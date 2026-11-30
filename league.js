@@ -323,13 +323,14 @@ function liveLoss() {
    bruker ikke opp noe. S.evt = { day, k, ty, stars } gjelder kampdagen day (k = '' når dagen er vanlig), S.evg = kampdager siden sist.
    surge:  høyst SURGEN av dine som har en Mega-form, starter kampen i den (uten ring og stein). Du velger hvem (S.evt.mg = u-ene deres);
            uten valg er det de første på laget som har en form. Leide Pokémon i Frontier: de SURGEN første på laget.
+           Ikke i raid og pakke-raid (S2, 30.11): der starter laget som vanlig (evApply). De andre eventene gjelder i raid som før.
    type:   dagens type får +15 % i alle verdier, og møtene du vinner er oftere av den typen.
    stars:  tre av dine egne som ikke står på laget, står i rampelyset: de kjemper på lagets nivå med +20 % i alle verdier.
    little: de som ennå kan utvikle seg, får +35 % i alle verdier.
    gold:   alle kamper gir 1,5 ganger så mange mynter. wind: ett forsøk til i ligaen og ett løp til i Frontier.
    lucky:  fem ganger så stor sjanse for shiny på alt du vinner eller åpner, og hver boss gir ett møte ekstra. camp: trening koster 40 % mindre. */
 const EVENTS = {
-  surge: { n: 'Mega Surge', c: '#b9a5e8', c2: '#7fd4f5', ic: 'M', s: 'Three Mega forms for free', d: 'Three of your Pokémon that have a Mega form start each battle Mega Evolved today, and you choose which three. No ring and no stones needed, and your own Mega is still yours to use.' },
+  surge: { n: 'Mega Surge', c: '#b9a5e8', c2: '#7fd4f5', ic: 'M', s: 'Three Mega forms for free', d: 'Three of your Pokémon that have a Mega form start each battle Mega Evolved today, and you choose which three. No ring and no stones needed, and your own Mega is still yours to use. Not in raids: there your team starts as usual.' },
   type: { n: 'Festival', c: '#a6c59c', c2: '#e3c577', ic: '✦', s: '+15 % in every stat', d: '' },
   stars: { n: 'Spotlight', c: '#e3c577', c2: '#f1ede6', ic: '★', s: 'Three of yours shine', d: "Three Pokémon from your box are in the spotlight. Put them on the team: they fight at your team's level with +20 % in every stat, and keep the XP they earn." },
   little: { n: 'Little League', c: '#a6c59c', c2: '#7fa8e6', ic: '◔', s: '+35 % for the small ones', d: 'Your Pokémon that can still evolve get +35 % in every stat today.' },
@@ -400,9 +401,11 @@ function evBoost(src, e) {
 }
 /* De som står i rampelyset kjemper på lagets nivå: kampen får en kopi med det nivået. XP-en går likevel til den ekte (grantXp slår opp på u). */
 const evSrc = m => { const b = evBoost(m); return b.lv ? Object.assign({}, m, { lv: b.lv, mv: m.mv }) : m; };
-/* Legger dagens fordeler på laget ditt i en kamp som nettopp er laget. Motstanderne røres aldri. evb = merket på kampskjermen. */
+/* Legger dagens fordeler på laget ditt i en kamp som nettopp er laget. Motstanderne røres aldri. evb = merket på kampskjermen.
+   Mega Surge gjelder ikke i raid og pakke-raid (B.raid, S2): da gjør eventet ingenting i kampen, og merket øverst (B.ev) vises ikke.
+   De andre eventene gjelder i raid som før, så gangeren (b.evm) og evStats/evKeep regner likt. */
 function evApply(B) {
-  const e = evNow(); if (!e || !B || B.mode === 'lab') return B;
+  const e = evNow(); if (!e || !B || B.mode === 'lab' || (B.raid && e.k === 'surge')) return B;
   B.ev = e.k;
   let mg = 0;
   for (const b of B.me) {
@@ -1488,8 +1491,12 @@ const raidLvFor = t => Math.max(15, Math.min(raidCap(t), raidWant(t)));
    tøffere for lag på 90–100, og det er meningen (perleg Hard, T3@100: de største 88 → 74 %). Taket selv tas i 7.0 (MONDAY.md, «Nivåtaket»). */
 const RAIDFLOOR = 3;
 const raidFloor = () => Math.min(100, Math.round(leagueLv()) + RAIDFLOOR);
-/* Nivået i kampen: raidnivået (R.lv) etter vanskelighetsgraden og arten, aldri under gulvet. Gaven (R.ev) står på 100. */
-const raidFoeLv = R => R.ev ? 100 : Math.max(R.fl || raidFloor(), Math.max(10, Math.round(R.lv * diff().rlv * (R.dk ? 1 : raidX(R.id)[1]))));
+/* Nivået i kampen: raidnivået (R.lv) etter vanskelighetsgraden og arten, aldri under gulvet. Gaven (R.ev) står på 100.
+   Dark Mewtwo står DKLV nivåer over det (S2, 30.11; Jazz: den skal være den vanskeligste): Hard 102 → 107, Normal 100 → 105. Raidkortet viser R.lv som før.
+   Målt 30.11 på Macen (m1b raid, laget til Jazz, n = 1 000): Hard V 40 → 30 %, F 72 → 62 %; Normal F 97 → 88 %. +8 og +10 ga F 55 og 53 %:
+   nivået alene biter lite på det laget (dev/wip/s2_30_11). */
+const DKLV = 5;
+const raidFoeLv = R => R.ev ? 100 : Math.max(R.fl || raidFloor(), Math.max(10, Math.round(R.lv * diff().rlv * (R.dk ? 1 : raidX(R.id)[1])) + (R.dk ? DKLV : 0)));
 /* Dark Mewtwo (5) får ikke dette tillegget: den står alltid på toppnivået sitt, og med tillegget hadde den nær ti ganger vanlig HP mot et lag på
    nivå 100. Da var den umulig for alle, uansett lag. Nå er den RAIDHP[4] ganger vanlig HP, og fortsatt den hardeste i spillet. */
 const raidHx = t => t === 5 ? 1 : 1 + RAIDCAPHP * Math.max(0, raidWant(t) - Math.max(15, raidCap(t)));
