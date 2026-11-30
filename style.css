@@ -1619,6 +1619,8 @@ button.fct-r{cursor:pointer;background:color-mix(in srgb,var(--tc) 10%,transpare
 .lgi.c3{transition:opacity .42s ease-out}
 .lgi-go{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:11px 28px;border-radius:14px;background:rgba(22,8,8,.74);color:#fff;font-size:15px;font-weight:800;letter-spacing:.06em;box-shadow:0 0 0 1.5px var(--cc,#fff),0 6px 22px rgba(0,0,0,.5);animation:lgGo .45s ease-out both}
 .lgi-go:active{background:rgba(255,255,255,.24)}
+/* Continue låst rundt 1 s (cont1, steg 0 mandag 30.11): toner inn over låsen og tar ikke imot trykk før den er over (bui.js, CONTL). */
+.lgi-go.lock{pointer-events:none;animation:lgGo 1s ease-out both}
 @keyframes lgGo{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 
 /* ---------- Kallenavn, former og låste områder ---------- */

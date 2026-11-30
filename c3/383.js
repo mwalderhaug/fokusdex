@@ -222,6 +222,9 @@ void main(){ float y = vUv.y, x = vUv.x * 6.2832; vec2 c = vec2(cos(x), sin(x));
      verktøyene: PRE='G3D.alt={383:"stiv"}'). G3D.dbgKey = 1: posene uten fjærene (posearket, work/g3d/scripts/poser.js; aldri satt i appen).
      Nye poser har egne navn: STAT, ROAR, DUCK, PROAR og PDUCK er også kampfigurens (form i arenaen), og STAT steinflakenes (bodyPts). */
   const altv = () => String((G3D.alt && G3D.alt[383]) || ''), STIV = () => /stiv|gammel/.test(altv());   /* 'gammel' også: live.html sin &gammel=1 gir 'gammel' (retting 25.11) */
+  /* Nøklene i G3D.alt[383]: 'stiv' eller 'gammel' = den godkjente bevegelsen (v91, Fable 23.11).
+     'fm' (steg 0 mandag 30.11) = arten slik den er i v98, sluppet 26.11: i dag lik standard. Endrer du filmen, legg det gamle bak 'fm' også (og bak din egen nøkkel), så
+     PRE='sluppet' i verktøyene (g3d/www/sluppet.js) er lik referansen i out/ref_mandag/sluppet.json, og 'fm' lik seg selv før og etter (hasj.js). */
   /* En pose som vektor for en gruppe av ben (roller som i posene): PV(G, [[pose, vekt], …]); putV legger vektoren på figuren. */
   const PV = (G, L) => { const v = new Array(G.length * 3).fill(0); for (const [po, w] of L) G.forEach((k, i) => { const a = po[k]; if (a) for (let c = 0; c < 3; c++) v[3 * i + c] += (a[c] || 0) * w; }); return v; };
   const putV = (f, G, v, w) => { w = w == null ? 1 : w; G.forEach((k, i) => { if (v[3 * i] || v[3 * i + 1] || v[3 * i + 2]) f.add({ [k]: [v[3 * i], v[3 * i + 1], v[3 * i + 2]] }, w); }); };
@@ -241,7 +244,7 @@ void main(){ float y = vUv.y, x = vUv.x * 6.2832; vec2 c = vec2(cos(x), sin(x));
     return t => { const v = src(t), c = lag(t), w = o.tIn != null ? io(seg(t, o.tIn, o.tIn + 0.6)) : 1, e = o.tEnd != null ? 1 - io(seg(t, o.tEnd - (o.ut || 1), o.tEnd)) : 1;
       for (let i = 0; i < 6; i++) c[i] = v[i] + (c[i] - v[i]) * e + X.noise(t, (o.seed || 1) + i * 17, o.hz || 0.6) * A[i < 3 ? 0 : 1] * w * e;
       return c.concat([v[6], v[7] || 0]); }; };
-  /* G3D.alt.kam = 'ny' (REGLER del 4 «Kameraets liv», 26.11 morgen): samme baner, men livet i grader ganget med linsa og fjæra med målfart (X.camLiv). */
+  /* G3D.alt.kam, standard fra steg 0; 'gammel' = før (REGLER del 4 «Kameraets liv», 26.11 morgen): samme baner, men livet i grader ganget med linsa og fjæra med målfart (X.camLiv). */
   const camLive = (src, o) => X.kamVelg(camLive0(src, o), X.camLiv(src, o));
   const camV = v => K.cam(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]);
   /* Lys og glød som skal stå mot kameraet (K.face), og ting som plasseres etter figuren (g.at), regnes i act, før stillingen og kameraet for bildet er satt: de fikk

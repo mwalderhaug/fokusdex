@@ -105,6 +105,9 @@
      styrken (ikke ett slag ganget opp), nedslagets andel etter oppgaven, kroppen som gynger mot slaget og hodet som står (nakken tar gyngingen). Banen, tidene, stillingene,
      halen og kameraene er dagens, og bunnen av nedslaget ligger fortsatt på B0 + k · HP. Fuglelaben (work/g3d/www/fuglelab.js) viser hver måte å fly på. */
   const altv = () => String((G3D.alt && G3D.alt[144]) || ''), STIV = () => /stiv|gammel/.test(altv());
+  /* Nøklene i G3D.alt[144]: 'stiv' eller 'gammel' = den godkjente (v91); 'del1', 'ghale', 'gkam', 'geff', 'gblikk', '60', 'gman', 'gmage', 'gholdning' (under).
+     'fm' (steg 0 mandag 30.11) = arten slik den er i v98, sluppet 26.11: i dag lik standard. Endrer du filmen, legg det gamle bak 'fm' også (og bak din egen nøkkel), så
+     PRE='sluppet' i verktøyene (g3d/www/sluppet.js) er lik referansen i out/ref_mandag/sluppet.json, og 'fm' lik seg selv før og etter (hasj.js). */
   BIRD.fly = { foldMax: 1, hold: { neck: 'Neck', head: 'Head', max: 0.22, g: 0.45 },   /* ar32: foldingen helt ut (før 0,85; Jazz 25.11: «ser ikke forskjell») */
     /* Nakkens form (ar32; X.fly.neck2 og nlim i raid3c.js): ryggleddet foran nakken og nakken fram, hodet i linje med kroppen og nebbet litt ned (i flukt), og nakken fram foran
        brystet med nebbet vannrett når den står oppreist; grensen: nakken aldri over 5° mot ryggen fra kroppens akse (myk fra −5°), hodet aldri over 80° bakover fra nakken. */
