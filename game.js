@@ -827,11 +827,14 @@ const LNO = {
   'Battles point out where to tap to see what the foe is weak to.': 'Kampene viser hvor du trykker for å se hva motstanderen er svak mot.',
   'Size and training are easier to read on a Pokémon\'s card.': 'Størrelse og trening er lettere å lese på kortet til en Pokémon.',
   'Bug fixes.': 'Feilrettinger.',
+  'In the Battle Frontier you can now compare all rentals side by side, and switch between stats and base stats.': 'I Battle Frontier kan du nå sammenligne alle leie-Pokémon side om side, og bytte mellom verdier og base stats.',
+  'Special events now show what they do to your stats, on the rental cards in the Battle Frontier and on your own Pokémon.': 'Special events viser nå hva de gjør med verdiene, på leie-kortene i Battle Frontier og på dine egne Pokémon.',
   'Packs now open one card at a time, like a real pack.': 'Pakker åpnes nå ett kort om gangen, som en ekte pakke.',
   'Pokémon from packs go straight to your collection.': 'Pokémon fra pakker går rett i samlingen.',
   'Some adjustments to packs.': 'Noen justeringer av pakkene.',
   'New and improved intros for some legendary raids.': 'Nye og bedre introer for noen legendariske raid.',
   'Smoother camera shake in the 3D intros.': 'Jevnere kameraristing i 3D-introene.',
+  'Unfinished battles from your last battle day are now on the Focus page until you start a session.': 'Uferdige kamper fra forrige kampdag ligger nå på Fokus-siden til du starter en økt.',
   'Raid battles now always run at normal speed.': 'Raidkamper går nå alltid i vanlig fart.',
   'Bug fixes and some adjustments to raids.': 'Feilrettinger og noen justeringer av raid.',
   'The game now asks before you let a Pokémon go.': 'Spillet spør nå før du lar en Pokémon gå.',
@@ -1037,7 +1040,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 89, WN = ['New and improved intros for some legendary raids.', 'Smoother camera shake in the 3D intros.', 'Raid battles now always run at normal speed.', 'Bug fixes and some adjustments to raids.'];
+const WNV = 92, WN = ['In the Battle Frontier you can now compare all rentals side by side, and switch between stats and base stats.', 'Special events now show what they do to your stats, on the rental cards in the Battle Frontier and on your own Pokémon.', 'Bug fixes.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
@@ -1286,7 +1289,7 @@ function carry(p) {
   const ge = (a, b) => (a || '') >= (b || ''), tr = (a, b) => !a ? b : !b ? a : a.d === b.d ? (a.n >= b.n ? a : b) : (a.d > b.d ? a : b);
   /* Et tap den andre lagringen ikke kjenner til, avslutter runden der også (ligaen: tap = runden over), og en runde som er vunnet i dag, er dagens runde. */
   if (p.lad) { S.lad.tries = tr(p.lad.tries, S.lad.tries) || null; if (ge(p.lad.lost, S.lad.lost)) { if (p.lad.lost && p.lad.lost !== S.lad.lost) { S.lad.n = 0; S.lad.c = 0; S.lad.seen = []; S.lad.next = null; S.lad.fell = p.lad.fell || 0; } S.lad.lost = p.lad.lost || ''; } if (ge(p.lad.fw, S.lad.fw) && p.lad.fw) S.lad.fw = p.lad.fw; if (p.lad.lapd && ge(p.lad.lapd, S.lad.lapd)) S.lad.lapd = p.lad.lapd; if (p.lad.lk && ge(p.lad.lk, S.lad.lk)) S.lad.lk = p.lad.lk; }
-  if (p.fac) { S.fac.tries = tr(p.fac.tries, S.fac.tries) || null; if (ge(p.fac.lost, S.fac.lost)) S.fac.lost = p.fac.lost || ''; }
+  if (p.fac) { S.fac.tries = tr(p.fac.tries, S.fac.tries) || null; if (ge(p.fac.sc, S.fac.sc) && p.fac.sc) S.fac.sc = p.fac.sc; if (ge(p.fac.lost, S.fac.lost)) S.fac.lost = p.fac.lost || ''; if (p.fac.far && (!S.fac.far || p.fac.far.d > S.fac.far.d || (p.fac.far.d === S.fac.far.d && p.fac.far.r > S.fac.far.r))) S.fac.far = p.fac.far; }
   if (p.pwt && p.pwt.day && (!S.pwt || ge(p.pwt.day, S.pwt.day))) { if (!S.pwt) S.pwt = { day: '', run: null, won: 0, cups: {} }; if (S.pwt.day !== p.pwt.day) { S.pwt.day = p.pwt.day; S.pwt.run = null; } }
   if (p.mode && p.mode.day && (!S.mode || ge(p.mode.day, S.mode.day))) S.mode = p.mode;
   if (p.evt && p.evt.day && (!S.evt || ge(p.evt.day, S.evt.day))) S.evt = p.evt;

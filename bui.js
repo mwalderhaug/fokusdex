@@ -707,7 +707,7 @@ function evSheet(e) {
   const I = evInfo(e), who = evWho(e, 6), stat = e.k === 'surge' || EVSTAT[e.k], pick = e.k === 'surge' && surgeCan().length > 0, rent = modeOn('factory') && MODESN < MODES.length && (e.k === 'surge' || e.k === 'type');
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Today only</span></div>
     <div class="evrev"><div class="evr-rays"></div><div class="evr-ic">${I.ic}</div><div class="evr-k">Special event ${hq('events', 'What are special events?')}</div><h1 class="evr-n">${esc(I.n)}</h1><p class="evr-s">${esc(I.s)}</p>
-      <p class="evr-d">${esc(I.d)}</p>${rent ? '<p class="sm" style="position:relative;text-align:center">In the Battle Frontier it counts for the rental Pokémon you pick. Your own get it in raids.</p>' : ''}
+      <p class="evr-d">${esc(I.d)}${EVSTAT[e.k] ? ' The bonus stays if one of them Mega Evolves in battle.' : ''}</p>${rent ? '<p class="sm" style="position:relative;text-align:center">In the Battle Frontier it counts for the rental Pokémon you pick. Your own get it in raids.</p>' : ''}
       ${pick ? `<div id="evpk" style="position:relative;width:100%">${surgePickEl(e)}</div>` : stat ? (who.length ? `<div class="evms">${who.map(evMon).join('')}</div>` : '<p class="sm" style="position:relative;text-align:center">None of your own Pokémon qualify today. It costs you nothing: everything else is as usual.</p>') : ''}
       <p class="sm" style="text-align:center">Events are only ever for you, never for your opponents. Nothing gets harder, and nothing is lost if you sit it out.</p></div>
     <div class="acts">${stat && (who.some(x => !x.on) || (pick && surgeCan().some(m => !S.party.includes(m.u)))) || e.k === 'camp' ? `<button type="button" class="btn" data-a="tab" data-k="lag">${e.k === 'camp' ? 'Open your team to train' : 'Change your team'}</button>` : e.k === 'lucky' ? '<button type="button" class="btn" data-a="tab" data-k="butikk">Packs are in the Shop</button>' : ''}<button type="button" class="btn gold" data-a="home">Got it</button></div>`, 'tint evov', I.c);
@@ -2055,7 +2055,7 @@ function overview() {
   const L = S.lad, R = S.fac.run;
   const wk = res.mode === 'wk';
   const next = wk ? (!res.win ? tl('The expedition ends here. Everything you won on the way is yours.') : res.end ? tl('That was everything your tickets opened this week.') : tl('Back to the map: choose your next room.')) : raid ? esc(res.note) : cup ? (!res.win ? esc(res.note) : res.done ? `You won the ${esc(res.cup)}. A new cup opens after your next day of focus.` : `Next: the ${ROUNDN[res.r + 1].toLowerCase()} of the ${esc(res.cup)}. Your team is healed.`) : lab ? (B.exh ? 'Showcase battle: nothing was at stake, and your progress is untouched.' : 'Sandbox battle: no XP or rewards, and your League and Frontier progress are untouched.')
-    : fac ? (res.win ? (res.done ? `Frontier conquered: all ${FACEND} rounds, ${res.streak} wins in a row. It opens again after your next day of focus.` : res.roundDone ? `Round ${res.round} cleared. Round ${res.round + 1} has stronger rentals and opponents.` : `Next: battle ${R.w + 1} of ${FACN}${R.w === FACN - 1 ? ' · the boss' : ''}`) : `The run ends at a streak of ${res.streak}. ${res.left ? 'You have one more run today.' : 'The Frontier opens again after your next day of focus.'}`)
+    : fac ? (res.win ? (res.done ? `Frontier conquered: all ${FACEND} rounds, ${res.streak} wins in a row. It opens again after your next day of focus.` : res.roundDone ? `Round ${res.round} cleared. Round ${res.round + 1} has stronger rentals and opponents.` : `Next: battle ${R.w + 1} of ${FACN}${R.w === FACN - 1 ? ' · the boss' : ''}`) : `The run ends at a streak of ${res.streak}. ${res.sc ? 'The Frontier is tough, so you get one extra run today.' : res.left ? 'You have one more run today.' : 'The Frontier opens again after your next day of focus.'}`)
     : res.chl && !res.win ? `The challenger moves on, and so does your lap: battle ${L.n + 1} of ${LAPN} is next. No attempt was used.`
     : res.win ? (res.lapDone ? `Lap cleared: that was today's lap. Lap ${L.lap + 1} opens on your next battle day, with stronger trainers, bigger teams and better rewards.` : 'Next: ' + esc(leagueTag()) + (L.n >= LAPN - 1 ? ' · the final' : '')) : (res.left ? `You have one more attempt: ${esc(tr.n)} is still waiting.` : `The lap ends here, at battle ${(res.at || 0) + 1} of ${LAPN}. A new lap starts from battle 1 on your next battle day, and your team keeps the XP it earned.`);
   const open = lab ? true : raid ? false : cup ? !!pwtRun() : fac ? facOpen() && (!!R || !!res.left) : ladderOpen();
@@ -2246,7 +2246,7 @@ function facSwapScreen() {
   const W = BT.sw || (BT.sw = { a: null, b: null, view: null }), theirs = res.swap, mine = R.team, done = W.a != null && W.b != null;
   const myRow = mine.map((m, i) => done && i === W.b ? theirs[W.a] : m), thRow = theirs.map((m, i) => done && i === W.a ? mine[W.b] : m);
   const card = (m, side, i) => { const sel = side === 'th' ? W.a === i : W.b === i, on = W.view && W.view[0] === side && W.view[1] === i;
-    return `<button type="button" class="swc${sel ? ' sel' : ''}${done && sel ? ' moved' : ''}${on ? ' on' : ''}${m.mega ? ' mega' : ''}" data-a="swtap" data-s="${side}" data-k="${i}" id="sw-${side}-${i}" style="--tc:var(--t${mTypes(m)[0]})" aria-pressed="${sel}">${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh, s: '52px' })}<b>${esc(mName(m))}</b>${rateEl(m, { sm: 1 })}${sel ? `<span class="swt">${done ? (side === 'my' ? 'NEW' : 'GIVEN') : side === 'my' ? 'OUT' : 'IN'}</span>` : ''}</button>`; };
+    return `<button type="button" class="swc${sel ? ' sel' : ''}${done && sel ? ' moved' : ''}${on ? ' on' : ''}${m.mega ? ' mega' : ''}" data-a="swtap" data-s="${side}" data-k="${i}" id="sw-${side}-${i}" style="--tc:var(--t${mTypes(m)[0]})" aria-pressed="${sel}">${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh, s: '52px' })}<b>${esc(mName(m))}</b>${rateEl(m, { sm: 1 })}${evPct(m)}${sel ? `<span class="swt">${done ? (side === 'my' ? 'NEW' : 'GIVEN') : side === 'my' ? 'OUT' : 'IN'}</span>` : ''}</button>`; };
   const v = W.view, vm = v ? (v[0] === 'th' ? thRow : myRow)[v[1]] : null;
   /* Pilene på kortet: mot den fra det andre laget som er valgt, ellers mot laget ditt. */
   const other = !vm || done ? null : v[0] === 'th' ? (W.b != null ? mine[W.b] : null) : (W.a != null ? theirs[W.a] : null), vref = other ? [other] : myRow, vcap = other ? 'against ' + mName(other) : 'against your team';
@@ -2256,7 +2256,7 @@ function facSwapScreen() {
       <div class="swmid" aria-hidden="true"><i></i><span>${done ? 'swapped' : 'swap'}</span><i></i></div>
       <div class="swl my"><span>Lv ${FACLV} rentals</span><b>Your team</b></div><div class="swr my">${myRow.map((m, i) => card(m, 'my', i)).join('')}</div></div>
     <div class="acts">${done ? '<button type="button" class="btn nf" data-a="swundo">Undo</button>' : ''}<button type="button" class="btn gold" data-a="swnext">${done ? 'Next · lock this team' : 'Next · keep my four'}</button></div>
-    ${vm ? sumCard(vm, 0, { ref: vref, cap: vcap }) : '<div class="fsum empty"><p class="mut">Tap a Pokémon to see its rating, stats and moves.</p></div>'}`, 'tint', 'var(--t8)');
+    ${facViewCtl()}${BT.fcmp ? facTable(thRow.map((m, i) => ({ m, a: 'swview', s: 'th', k: i, sel: W.a === i, g: i ? '' : 'Their team' })).concat(myRow.map((m, i) => ({ m, a: 'swview', s: 'my', k: i, sel: W.b === i, g: i ? '' : 'Your team' })))) : vm ? sumCard(vm, 0, { ref: vref, cap: vcap }) : '<div class="fsum empty"><p class="mut">Tap a Pokémon to see its rating, stats and moves.</p></div>'}`, 'tint', 'var(--t8)');
 }
 
 /* ---------- Battle Frontier: leie-Pokémonene på skjermen (steg 1c.3 og 1c.4) ----------
@@ -2268,11 +2268,47 @@ function facSwapScreen() {
                o.ref = hvem pilene måles mot, o.cap = teksten under strekene, o.pick = { i, on, full } gir velg-knappen på kortet. */
 const STN6 = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
 const rateEl = (m, o = {}) => { const r = facRate(m); return `<span class="frt${o.sm ? ' sm' : ''}" role="img" aria-label="Rated ${r.n} of 5">${[1, 2, 3, 4, 5].map(i => `<i${i <= r.n ? ' class="on"' : ''}></i>`).join('')}${o.num ? `<b class="tn">${r.p}</b>` : ''}</span>`; };
-const statMini = m => { const st = statsOf(m), top = Math.max(...st.slice(1)); return `<span class="fmb" aria-hidden="true">${st.map((v, i) => `<i style="height:${Math.max(10, Math.min(100, v / 1.9)).toFixed(0)}%"${i && v === top ? ' class="hi"' : ''}></i>`).join('')}</span>`; };
+/* VERDIENE ELLER BASE STATS (Jazz 28.11). fvals(m) = det kortene, flisene og tabellen viser: v = med dagens event, b = uten, bm = 1 når det er
+   artens base stats. Eventet regnes om til base: økningen i verdien delt på det ett basepoeng gir på nivået (2 × nivå / 100, med naturen). */
+const FBVK = 'fokusdex-fbv';
+const fbv = () => { if (typeof U === 'undefined') return 0; if (U.fbv == null) { try { U.fbv = localStorage.getItem(FBVK) === '1' ? 1 : 0; } catch (_) { U.fbv = 0; } } return U.fbv; };
+function fvals(m) {
+  const E = evStats(m); if (!fbv()) return { v: E.st, b: E.base, ev: E.m > 1, bm: 0 };
+  const bs = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], L = E.lv || m.lv, up = natUp(m.nat), dn = natDn(m.nat);
+  const v = bs.map((B, i) => { if (E.m <= 1) return B; const nf = i && up !== dn ? (i === up ? 1.1 : i === dn ? 0.9 : 1) : 1; return Math.round(B + (E.st[i] - E.st[i] / E.m) / (2 * L / 100 * nf)); });
+  return { v, b: bs.slice(), ev: E.m > 1, bm: 1 };
+}
+const statMini = m => { const F = fvals(m), st = F.v, top = Math.max(...st.slice(1)); return `<span class="fmb" aria-hidden="true">${st.map((v, i) => `<i style="height:${Math.max(10, Math.min(100, v / (F.bm ? 1.6 : 1.9))).toFixed(0)}%"${i && v === top ? ' class="hi"' : ''}></i>`).join('')}</span>`; };
 function facCmp(m, ref) {
   const l = (ref || []).filter(x => x && x !== m); if (!l.length) return [0, 0, 0, 0, 0, 0];
-  const st = statsOf(m), all = l.map(statsOf); return st.map((v, i) => { const av = all.reduce((a, s) => a + s[i], 0) / all.length; return v >= av * 1.12 ? 1 : v <= av * 0.88 ? -1 : 0; });
+  const st = fvals(m).v, all = l.map(x => fvals(x).v); return st.map((v, i) => { const av = all.reduce((a, s) => a + s[i], 0) / all.length; return v >= av * 1.12 ? 1 : v <= av * 0.88 ? -1 : 0; });
 }
+/* Dagens event på kortene: +15 % på flisen, og linja over verdiene på kortet (tallene under er med eventet). */
+const evPct = m => { const x = evStats(m).m; return x > 1 ? `<span class="ft-ev tn">+${Math.round((x - 1) * 100)} %</span>` : ''; };
+function evStLine(m, own) {
+  const E = evStats(m), e = evNow(); if (!e || E.m <= 1) return '';
+  const I = evInfo(e), p = Math.round((E.m - 1) * 100), lv = E.lv ? `, at Lv ${E.lv}` : '', mg = !m.mega && megaOpts(m.id).length ? ' It keeps the bonus if it Mega Evolves.' : '';
+  if (own) return `<div class="mc-x evx" style="--ec:${I.c}"><span><b>${esc(I.n)}</b> · +${p} % in every stat in battle today${lv}: ${SN.map((n, i) => `${n} <b class="tn">${E.st[i]}</b>`).join(' · ')}.${mg}</span></div>`;
+  const F = fvals(m), d = F.v.map((v, i) => v - F.b[i]), lo = Math.min(...d), hi = Math.max(...d);
+  return `<div class="fs-ev sm"><span class="pill evp" style="--ec:${I.c}">${esc(I.n)}</span><span>+${p} % in every stat today${lv}${F.bm ? `. As base stats that is about +${lo === hi ? lo : lo + ' to +' + hi}` : ''}, shown below.</span></div>`;
+}
+/* SAMMENLIGNINGEN (Jazz 28.11: «se direkte hvem som er best på hva»). rows = [{ m, a, k, s, sel, g }]: én rad hver, beste i hver kolonne i gull,
+   og over tabellen hvem som er raskest, slår hardest og tåler mest. g = overskrift før raden (lagene på bytteskjermen). Et trykk viser kortet. */
+const STN3 = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
+function facTable(rows) {
+  if (!rows.length) return '';
+  const V = rows.map(r => fvals(r.m).v), bm = fbv(), tot = V.map(v => v.reduce((a, b) => a + b, 0)), best = STN3.map((_, i) => Math.max(...V.map(v => v[i]))), bt = Math.max(...tot);
+  const top = f => { let k = 0; V.forEach((v, j) => { if (f(v) > f(V[k])) k = j; }); return esc(mName(rows[k].m)); };
+  const hit = v => Math.max(v[1], v[3]), bulk = v => v[0] + v[2] + v[4];
+  const one = rows.length > 1;
+  return `<div class="fct" role="table" aria-label="${bm ? 'Base stats' : 'Stats'} side by side">
+    ${one ? `<div class="fct-best"><span>Fastest <b>${top(v => v[5])}</b></span><span>Hits hardest <b>${top(hit)}</b></span><span>Toughest <b>${top(bulk)}</b></span></div>` : ''}
+    <div class="fct-r h" role="row"><span class="nm">${bm ? 'Base stats' : 'Stats'}${rows.some(r => fvals(r.m).ev) ? ' · with today\'s event' : ''}</span>${STN3.map(n => `<i>${n}</i>`).join('')}<i>Sum</i></div>
+    ${rows.map((r, j) => `${r.g ? `<div class="fct-g">${esc(r.g)}</div>` : ''}<button type="button" class="fct-r${r.sel ? ' sel' : ''}" role="row" data-a="${r.a}" data-k="${r.k}"${r.s ? ` data-s="${r.s}"` : ''} style="--tc:var(--t${mTypes(r.m)[0]})"><span class="nm">${spr(r.m.id, { mega: r.m.mega, sh: r.m.sh, s: '28px' })}<b>${esc(mName(r.m))}</b>${fvals(r.m).ev ? '<small class="pe">+</small>' : ''}</span>${V[j].map((v, i) => `<i class="tn${one && v === best[i] ? ' b' : ''}">${v}</i>`).join('')}<i class="tn s${one && tot[j] === bt ? ' b' : ''}">${tot[j]}</i></button>`).join('')}
+    <p class="fct-k sm">Gold is the best in each column.${rows.some(r => fvals(r.m).ev) ? ' <b class="pe">+</b> gets today\'s event bonus, and the numbers include it.' : ''} Tap a row to see the card.</p></div>`;
+}
+/* Bryteren over kortet: verdiene eller base stats, og ett kort om gangen eller alle i en tabell. */
+const facViewCtl = () => `<div class="fvc"><div class="seg sm2" role="group" aria-label="Show"><button type="button" data-a="fbv" data-k="0" aria-pressed="${!fbv()}">Stats</button><button type="button" data-a="fbv" data-k="1" aria-pressed="${!!fbv()}">Base stats</button></div><button type="button" class="btn sm2${BT.fcmp ? ' pri' : ''}" data-a="fcmp" aria-pressed="${!!BT.fcmp}">${BT.fcmp ? 'One at a time' : 'Compare all'}</button></div>`;
 const FACCALL = { mega: 'Mega!', sh: 'Shiny!', ace: 'An ace!', leg: 'A legend on loan!' };
 const rarePill = m => m.rr === 'leg' ? '<span class="pill frp leg">LEGEND ON LOAN</span>' : m.rr === 'ace' ? '<span class="pill frp ace">ACE</span>' : m.sh ? '<span class="pill frp sh">SHINY</span>' : '';
 function facMvEl(x, m) {
@@ -2281,7 +2317,7 @@ function facMvEl(x, m) {
   return `<div class="fs-m" style="--c:var(--t${mi.ty})"><div class="fs-mh"><b>${esc(mi.n)}</b><span class="tn">${head}</span></div><p>${own ? '<em>Its own type: half again as strong.</em> ' : ''}${esc(mi.txt)}${fit ? ' <em>Fits its attacks.</em>' : ''}</p></div>`;
 }
 function sumCard(m, fresh, o = {}) {
-  const g = megaOf(m), st = statsOf(m), ty = mTypes(m), top = Math.max(...st.slice(1)), r = facRate(m), up = natUp(m.nat), dn = natDn(m.nat), ab = abShow(m.id, m.mega), cmp = facCmp(m, o.ref), kind = facRare(m);
+  const g = megaOf(m), F = fvals(m), st = F.v, ty = mTypes(m), top = Math.max(...st.slice(1)), r = facRate(m), up = natUp(m.nat), dn = natDn(m.nat), ab = abShow(m.id, m.mega), cmp = facCmp(m, o.ref), kind = facRare(m);
   const pk = o.pick ? `<button type="button" class="btn ${o.pick.on ? 'nf' : 'gold'} wide fs-pk" data-a="fsel" data-k="${o.pick.i}"${!o.pick.on && o.pick.full ? ' disabled' : ''}>${o.pick.on ? `Picked · tap to take ${esc(mName(m))} out` : o.pick.full ? 'Four are picked' : `Pick ${esc(mName(m))}`}</button>` : '';
   return `<div class="fsum${g ? ' mega' : ''}${kind ? ' rr-' + kind : ''}${fresh ? ' pop' : ''}" style="--tc:var(--t${ty[0]})">
     <div class="fs-top">${spr(m.id, { it: m.item, ani: 1, mega: m.mega, sh: m.sh })}<div class="sp"><b class="fs-n">${esc(mName(m))}</b>
@@ -2289,7 +2325,7 @@ function sumCard(m, fresh, o = {}) {
       ${r.why.length ? `<div class="fs-why">${r.why.map(w => `<span class="${w[1] > 0 ? 'p' : 'n'}">${esc(w[0])}</span>`).join('')}</div>` : ''}
       <div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${tyEl(m)}${g ? '<span class="pill megap">MEGA</span>' : ''}${rarePill(m)}</div></div></div>
     <div class="sm tn fs-sub">Lv ${m.lv} · ${NAT[m.nat]}${up !== dn ? ` (+${STN6[up]}, −${STN6[dn]})` : ''}${ab ? ` · <b>${esc(ab.n)}</b>: ${esc(ab.d)}` : ''}</div>
-    <div class="fs-st">${STN6.map((n, i) => `<div><span>${n}${cmp[i] ? `<u class="far ${cmp[i] > 0 ? 'u' : 'd'}" aria-label="${cmp[i] > 0 ? 'higher' : 'lower'}">${cmp[i] > 0 ? '▲' : '▼'}</u>` : ''}</span><i><b style="width:${Math.min(100, st[i] / 220 * 100).toFixed(0)}%;background:${i && st[i] === top ? 'var(--gold)' : 'var(--tc)'}"></b></i><em class="tn">${st[i]}</em></div>`).join('')}</div>
+    ${evStLine(m)}${F.bm ? '<div class="fs-bl sm">Base stats of the species</div>' : ''}<div class="fs-st${F.ev ? ' ev' : ''}">${STN6.map((n, i) => `<div><span>${n}${cmp[i] ? `<u class="far ${cmp[i] > 0 ? 'u' : 'd'}" aria-label="${cmp[i] > 0 ? 'higher' : 'lower'}">${cmp[i] > 0 ? '▲' : '▼'}</u>` : ''}</span><i><b style="width:${Math.min(100, st[i] / (F.bm ? 180 : 220) * 100).toFixed(0)}%;background:${i && st[i] === top ? 'var(--gold)' : 'var(--tc)'}"></b></i><em class="tn">${F.ev ? `<small>${F.b[i]} →</small> ` : ''}${st[i]}</em></div>`).join('')}</div>
     ${o.cap && cmp.some(Boolean) ? `<div class="fs-cap sm"><u class="far u">▲</u><u class="far d">▼</u> ${esc(o.cap)}</div>` : ''}
     <div class="fs-ml">${m.mv.map(x => facMvEl(x, m)).join('')}</div>${m.rr === 'leg' ? '<p class="sm fs-loan">On loan for this round: it cannot be kept.</p>' : m.sh ? '<p class="sm fs-loan">Clear the round with it and you can keep it, shiny.</p>' : ''}${pk}</div>`;
 }
@@ -2307,17 +2343,17 @@ function facDraw(R) {
   const vi = BT.fview != null && BT.fview < n ? BT.fview : n - 1, cur = vi >= 0 ? R.offer[vi] : null, fresh = !!BT.fnew && vi === n - 1, opened = R.offer.slice(0, n), nx = n < 7 ? R.offer[n] : null, lk = facLuckShow(R, rev ? n - 1 : n);
   BT.fnew = false;
   const tile = (m, i) => i < n && !(rev && rev.i === i)
-    ? `<button type="button" class="ft open${m.mega ? ' mega' : ''}${facRare(m) ? ' rr-' + facRare(m) : ''}${i === vi && !rev ? ' on' : ''}${sel.includes(i) ? ' sel' : ''}" data-a="fview" data-k="${i}" style="--tc:var(--t${mTypes(m)[0]})" aria-label="${esc(mName(m))}, rated ${facRate(m).n} of 5${sel.includes(i) ? ', picked' : ''}">${sel.includes(i) ? `<span class="ord">${sel.indexOf(i) + 1}</span>` : ''}${spr(m.id, { mega: m.mega, sh: m.sh })}<b>${esc(mName(m))}</b>${rateEl(m, { sm: 1 })}${statMini(m)}</button>`
+    ? `<button type="button" class="ft open${m.mega ? ' mega' : ''}${facRare(m) ? ' rr-' + facRare(m) : ''}${i === vi && !rev ? ' on' : ''}${sel.includes(i) ? ' sel' : ''}" data-a="fview" data-k="${i}" style="--tc:var(--t${mTypes(m)[0]})" aria-label="${esc(mName(m))}, rated ${facRate(m).n} of 5${sel.includes(i) ? ', picked' : ''}">${sel.includes(i) ? `<span class="ord">${sel.indexOf(i) + 1}</span>` : ''}${spr(m.id, { mega: m.mega, sh: m.sh })}<b>${esc(mName(m))}</b>${rateEl(m, { sm: 1 })}${statMini(m)}${evPct(m)}</button>`
     : `<span class="ft shut b-${facBallK(m)}${i === n && !rev ? ' next' : ''}${n === 0 ? ' drop' : ''}${rev && rev.i === i ? ' gone' : ''}" style="--i:${i}">${ballEl(facBallImg(m))}</span>`;
   const head = n === 0 ? ['Seven Poké Balls.', 'Open them one at a time. The ball tells you a little: a Great Ball holds a better Pokémon than a Poké Ball, and an Ultra Ball the best. A ball that looks different holds something rare.']
     : !all ? [`Pokémon ${rev ? rev.i + 1 : Math.min(n, vi + 1)} of 7`, n >= 7 ? 'The last one.' : 'Look it over, then open the next ball.'] : ['Pick 4 of 7.', 'Tap one to look at it, and tap it again to pick it. The first one you pick leads.'];
-  const card = rev ? facStage(R.offer[rev.i]) : cur ? sumCard(cur, fresh, { ref: opened, cap: opened.length > 2 ? 'against the other rentals here' : '', pick: all ? { i: vi, on: sel.includes(vi), full: sel.length >= 4 } : null }) : '<div class="fsum empty"><p class="mut">Nothing opened yet.</p></div>';
+  const cmp = !rev && n >= 2 && BT.fcmp, card = rev ? facStage(R.offer[rev.i]) : cmp ? facTable(opened.map((m, i) => ({ m, a: 'fcrow', k: i, sel: sel.includes(i) }))) : cur ? sumCard(cur, fresh, { ref: opened, cap: opened.length > 2 ? 'against the other rentals here' : '', pick: all ? { i: vi, on: sel.includes(vi), full: sel.length >= 4 } : null }) : '<div class="fsum empty"><p class="mut">Nothing opened yet.</p></div>';
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Battle Frontier · Round ${R.round}</span></div>
     <div><h1 class="big">${head[0]}</h1><p class="mut" style="margin-top:6px">${head[1]}</p></div>
     <div class="fts">${R.offer.map(tile).join('')}<button type="button" class="ft luck${lk >= FACLUCKN ? ' full' : ''}" data-a="fluck"><b>Luck</b>${luckBar(lk)}<small class="tn">${lk >= FACLUCKN ? 'full' : `${lk} / ${FACLUCKN}`}</small></button></div>
     ${all && sel.length >= 2 ? `<p class="sm" style="text-align:center">${teamWeak(sel.map(i => R.offer[i]))}</p>` : ''}
     <div class="acts fact">${!all ? `<button type="button" class="btn gold" data-a="fopen">${rev ? 'Skip' : nx && (facRare(nx) || nx.mega) ? `Open the ${nx.mega ? 'Mega' : 'rare'} ball` : n === 0 ? 'Open the first ball' : n === 6 ? 'Open the last ball' : 'Open the next ball'} · ${n}/7</button>` : `<button type="button" class="btn gold" data-a="fpick"${sel.length === 4 ? '' : ' disabled'}>${sel.length === 4 ? 'Take these four' : `Pick ${4 - sel.length} more`}</button>`}</div>
-    ${card}`, 'tint', 'var(--t8)');
+    ${!rev && n >= 2 ? facViewCtl() : ''}${card}`, 'tint', 'var(--t8)');
 }
 function facReveal(i) {
   const R = S.fac.run, m = R && R.offer && R.offer[i], st = $('#fstage'), T = BT.frev; if (!m || !st || !T) return facRevealEnd();
@@ -2447,6 +2483,10 @@ const BA = {
   fgo: () => { if (!facOpen() || !S.fac.run || !S.fac.run.team) return; PACK.unlock(); sfx.start(); BT.busy = false; startBattle(facBattle()); },
   swopen: () => { if (!BT.res || !BT.res.swap || !S.fac.run) return; BT.sw = { a: null, b: null, view: null }; sfx.open(); facSwapScreen(); },
   /* Ett trykk velger og viser sammendraget. Når én fra hvert lag er valgt, bytter de plass (foreløpig) med en liten animasjon. */
+  fbv: el => { U.fbv = +el.dataset.k ? 1 : 0; try { localStorage.setItem(FBVK, String(U.fbv)); } catch (_) {} sfx.tap(); if ($('#ov .swg')) facSwapScreen(); else facScreen(); },
+  fcmp: () => { BT.fcmp = !BT.fcmp; sfx.tap(); if ($('#ov .swg')) facSwapScreen(); else facScreen(); },
+  fcrow: el => { BT.fview = +el.dataset.k; BT.fcmp = false; sfx.tap(); facScreen(); const c = $('#ov .fsum'); if (c) c.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); },
+  swview: el => { const W = BT.sw; if (!W) return; W.view = [el.dataset.s, +el.dataset.k]; BT.fcmp = false; sfx.tap(); facSwapScreen(); const c = $('#ov .fsum'); if (c) c.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); },
   swtap: el => {
     const W = BT.sw, side = el.dataset.s, k = +el.dataset.k; if (!W) return;
     W.view = [side, k];
