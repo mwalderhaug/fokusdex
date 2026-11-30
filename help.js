@@ -91,6 +91,7 @@ const HELP = [
     ${hNote(`One of the three pays bonus coins each day (×${DAYCOIN}). It is shown when you choose.`)}
     ${hH('In a battle')}
     ${hRow(hSym('⚔', 'var(--red)'), 'Fight, Bag, Pokémon', 'Pick a move, use an item from the Shop, or switch to another Pokémon. The move menu shows the type and how well it will hit.')}
+    ${hRow(hSym('A', 'var(--blue)'), 'Skip the text', 'Tap the battle screen, or press Enter or Space, to finish a message and go on to the next. Moves and animations still play out.')}
     ${hRow(hSym('⏸', 'var(--ink2)'), 'Pause menu', 'Battle speed, music, and giving up are in the Pause menu. FAST runs the battle at more than double speed, sounds included. Raids always run at normal speed.')}
     ${hRow(hSym('⟲', 'var(--sage)'), 'A battle you leave', 'Is saved after every turn and goes on where it was. Giving up counts as a loss.')}
     ${hH('No time today?')}
@@ -116,7 +117,7 @@ const HELP = [
     ${hRow(hSym('▲', 'var(--sage)'), 'It grows with your collection', 'The more legendaries you own, the more often the great ones and Arceus show themselves, and the less often the common and the mythical ones. Your very first raid is far above you. It is meant to be.')}
     ${hH('The fight')}
     ${hP(`It is one Pokémon with ${RAIDHP[0]} to ${RAIDHP[3]} times the HP of a normal one, against your whole team, and you may use the Bag. Its place fights too: something happens on the field every third turn, and below half HP it becomes enraged.`)}
-    ${hP('It cannot be knocked out in one hit, and moves that count in shares of HP (poison, a burn, Leech Seed, Super Fang) take no more from it than from any Pokémon. Sleep, paralysis and lowered stats work as usual, and a berry or a plate on the right Pokémon helps.')}
+    ${hP(`It cannot be knocked out in one hit, and moves that count in shares of HP (poison, a burn, Leech Seed, Super Fang) take no more from it than from any Pokémon. ${raidParTxt()} Sleep and lowered stats work as usual, and a berry or a plate on the right Pokémon helps.`)}
     ${hP(`You get <b>${RAIDTRIES} attempts</b>, one a day. The first time you do not know who is waiting. If you lose, you get one more attempt the next day, and now you know. Then it moves on. It stands well above your team, so a raid is meant to be hard.`)}
     ${hH('If you win')}
     ${hP('It is yours. Winning the raid is the catch: no throws. You also get a pile of coins, Rare Candy and XP for the whole team.')}

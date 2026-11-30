@@ -1062,7 +1062,7 @@ function mvInfo(x, m) {
 function effOf(B, m) {
   const foe = B.foe[B.b]; if (!foe || foe.hp <= 0 || !m || m[4] == null) return null;
   const e = effX(B, B.me[B.a], foe, m[1]);
-  if (m[4] === 0) return m[0] === 'Thunder Wave' && e === 0 ? 0 : null;
+  if (m[4] === 0) return (m[0] === 'Thunder Wave' && e === 0) || (m[6] === 1 && m[7] === 1 && parNo(foe)) ? 0 : null;
   if (e === 0) return 0;
   if ((typeof FIXED !== 'undefined' && FIXED[m[0]]) || m[6] === 9) return null;
   return e;
@@ -1074,6 +1074,7 @@ function fxTag(B, m) { if (S.hfx === 0) return ''; const e = effOf(B, m); return
 /* Hvorfor tallet ble som det ble, i én setning: hver av typene til motstanderen for seg. */
 function effWhy(B, m) {
   const foe = B.foe[B.b], e = effOf(B, m); if (e == null || e === 1 || !foe) return '';
+  if (m[4] === 0 && m[6] === 1 && m[7] === 1 && parNo(foe)) return tl('A raid boss cannot be paralyzed.');
   const tys = (foe.v && foe.v.roost ? foe.ty.filter(t => t !== 2) : foe.ty).filter((t, i, a) => t >= 0 && a.indexOf(t) === i), one = t => typeEff(m[1], { ty: [t, -1], v: foe.v || {} });
   const pick = f => tys.filter(t => f(one(t))).map(t => TYN[t]), and = l => l.join(' and '), a = TYN[m[1]];
   if (Math.abs(tys.reduce((p, t) => p * one(t), 1) - e) > 0.001) return '';
@@ -1321,6 +1322,24 @@ async function say(s, hold) {
   await new Promise(r => { const id = setTimeout(r, (bFast() ? 320 : 760)); BT.tap = () => { clearTimeout(id); r(); }; });
   BT.tap = null; b.classList.remove('wait');
 }
+/* TRYKK FORBI TEKST (tskip1, Jazz 30.11: «som A på DS»). Mens kampen venter på tekst (BT.tap: teksten skrives fram eller står og venter), gjør et trykk
+   hvor som helst på kampskjermen (banen, tekstboksen, den nederste skjermen), Enter eller mellomrom meldingen ferdig, og neste kommer med en gang.
+   Bare ventingen på tekst hoppes over: angrepene, HP-baren og filmene går i vanlig fart, så låsen fra rf1 står for resten.
+   Trykket som hoppet over, tar aldri en knapp: klikket det gir, spises (BT.eat), og menyen som kommer rett etter et hopp, tar ikke trykk de første
+   TAPLOCK ms (BT.menuAt, satt i drawMenu). Uten hopp er menyen som før. */
+const TAPLOCK = 450;
+const skipText = () => { if (!BT.tap || !BT.busy || !BT.B) return false; BT.skipAt = performance.now(); BT.tap(); return true; };
+const tapZone = el => !!(el && el.closest && el.closest('.bscreen, #bmenu') && !el.closest('#exx, #exb, #dkskip'));
+document.addEventListener('pointerdown', ev => { if (ev.button > 0 || !tapZone(ev.target)) return; if (skipText()) BT.eat = performance.now(); }, true);
+document.addEventListener('click', ev => {
+  const now = performance.now(), eat = BT.eat && now - BT.eat < 1500; BT.eat = 0;
+  if ((eat && tapZone(ev.target)) || (BT.menuAt && now - BT.menuAt < TAPLOCK && ev.target.closest && ev.target.closest('#bmenu'))) { ev.stopPropagation(); ev.preventDefault(); }
+}, true);
+document.addEventListener('keydown', ev => {
+  if ((ev.key !== 'Enter' && ev.key !== ' ') || !$('#arena') || (ev.target && /^(BUTTON|INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName))) return;   /* en knapp med fokus: dens eget klikk (btap) */
+  const sh = $('#sheet'); if (sh && !sh.hidden) return;
+  if (skipText()) ev.preventDefault();
+});
 /* Menyen under banen er bygd som den nederste skjermen i Black og White: den store ballen med FIGHT, og BAG, RUN og POKÉMON under.
    Angrepene ligger i fire felt i typens farge, og laget i paneler i to kolonner (blå, rød for besvimt, turkis for den som står inne).
    Bildene kommer fra ressurspakken. Uten den tegnes det samme med farger. Mens noe spilles av, hviler skjermen med ballen alene. */
@@ -1370,7 +1389,9 @@ function drawMenu() {
     if (on && ar && !b) ar.insertAdjacentHTML('beforeend', '<button type="button" id="dkskip" class="dkskip" data-a="dkskip">Skip to Dark Mewtwo ›</button>'); else if (!on && b) b.remove(); }
   const B = BT.B, pk = PACK.menu ? ' pk' : '', bg = mim('pbg'), cancel = (a, t) => `<button type="button" class="bw-cancel bback" data-a="${a || 'bback'}" aria-label="${t || 'Back'}" style="--c:#2f84e6">${MFR}${RET}</button>`;
   const myTy = `<button type="button" class="tyb bw-ty" id="bty-me" data-a="btypes" data-s="me" data-h="" aria-label="What hits your Pokémon hard">${BT.tyme || ''}</button>`;
-  if (!B || BT.busy || B.over) { el.innerHTML = `<div class="bw bw-main bw-idle${pk}" style="${mim('ball')}">${B && !B.over ? myTy : ''}</div>`; return; }
+  if (!B || BT.busy || B.over) { BT.mIdle = 1; el.innerHTML = `<div class="bw bw-main bw-idle${pk}" style="${mim('ball')}">${B && !B.over ? myTy : ''}</div>`; return; }
+  /* Menyen kommer fram: rett etter et hopp forbi tekst tar den ikke trykk på en liten stund (tskip1). */
+  if (BT.mIdle) { BT.mIdle = 0; const now = performance.now(); BT.menuAt = now - (BT.skipAt || -1e9) < 1500 ? now : 0; }
   const me = B.me[B.a];
   if (BT.menu === 'types') { el.innerHTML = typesPanel(B, cancel); return; }
   if (BT.menu !== 'moves') BT.info = 0;
@@ -2169,7 +2190,7 @@ function rulesSheet() {
     <div class="card stack"><b>World Tournament</b><p class="sm">One cup a day, a new one each day of the week. Quarter-final, semi-final and final, three on three. Your three all play at your team's level, whatever level they really are, and the opponents stand at the same level on Hard and a little below it on Normal and Easy. Both sides see each other's whole team, and both pick three without seeing the other's choice. Their ace always comes, but never first. No Bag, and one loss ends the cup. Every round you win gives your own team XP.</p>
       ${row('Coins per round', PWTCOIN.join(' · ') + ' × cup × bonus')}${row('Leaders cups · Elite Four · Champions', CUPS.slice(1, 2).concat(CUPS[6], CUPS[0]).map(c => '×' + c.f).join(' · '))}${row('Winner', `trophy · ${PWTCANDY} Rare Candy · a pack`)}</div>
     <div class="card stack"><b>Legendary raids</b><p class="sm">Rare, and never on a fixed day. One legendary against your whole team, and who it is stays secret until you stand in front of it. You get ${RAIDTRIES} attempts, one a day: the first without knowing who is waiting, the second knowing. Then it moves on. It stands well above your team's level and has ${RAIDHP[0]} to ${RAIDHP[4]} times the HP of a normal Pokémon. Beat it and it is yours: winning is the catch. One Max Revive per raid battle.</p>
-      <p class="sm">It cannot be knocked out in one hit, and Super Fang, Endeavor, Pain Split, Destiny Bond and Perish Song do nothing to it. Poison, a burn, Leech Seed and a curse take the same HP as from any Pokémon, which is a small part of its long HP bar. Sleep, paralysis and lowered stats work as usual.</p>
+      <p class="sm">It cannot be knocked out in one hit, and Super Fang, Endeavor, Pain Split, Destiny Bond and Perish Song do nothing to it. Poison, a burn, Leech Seed and a curse take the same HP as from any Pokémon, which is a small part of its long HP bar. ${raidParTxt()} Sleep and lowered stats work as usual.</p>
       ${row('It appears', 'about once a week on Normal if you study every day<br>nearly twice as often on Hard, less often on Easy<br>likelier the longer since the last one')}
       ${row('It shows itself', 'when the day\'s battles are played, simulated or skipped')}${row('New ones first', 'never one you own<br>while there is one you lack')}${row('As you collect', 'the great ones and Arceus come more often,<br>the common and the mythical less')}${row('Your first raid', 'one of the very strongest:<br>it shows how far there is to go')}
       ${row('One more draw', 'reaching your daily goal<br>winning a League lap or a Frontier round')}
@@ -2426,7 +2447,7 @@ const BA = {
   pzdone: () => { BT.pzr = null; overview(); },
   bteam: () => { closeOv(); U.tab = 'lag'; U.lag = 'lag'; render(); },
   bgo: () => { if (!ladderOpen()) { closeOv(); return render(); } if (!S.party.map(monBy).filter(Boolean).length) { snd('warn'); return toast('You need a Pokémon in your team.'); } { const F = forkNow(); if (F && F.s < 0) { snd('warn'); return toast('Pick your opponent first.'); } } PACK.unlock(); sfx.start(); BT.busy = false; startBattle(newBattle(BT.lead)); },
-  btap: () => { if (BT.tap) BT.tap(); },
+  btap: () => { skipText(); },
   bfightm: () => { BT.menu = 'moves'; drawMenu(); },
   bswitch: () => { BT.menu = 'team'; drawMenu(); },
   bpause: () => { BT.menu = 'pause'; drawMenu(); },
@@ -2440,7 +2461,7 @@ const BA = {
   /* Typehjelpen (steg 1.8): «i» slår forklaringen av og på, USE bruker angrepet derfra, og en HP-boks viser hva som treffer hardt. */
   binfo: () => { if (BT.busy || !BT.B || BT.B.over) return; BT.info = BT.info ? 0 : 1; BT.ik = -1; snd(BT.info ? 'open' : 'close'); drawMenu(); },
   buse: el => { if (BT.busy || !BT.B || BT.B.over || !moveOk(BT.B, +el.dataset.k)) return; BA.bmove(el, true); },
-  btypes: el => { const B = BT.B; if (!B || B.over) return; if (BT.busy) { if (BT.tap) BT.tap(); return; } if (BT.menu === 'types' && BT.tside === el.dataset.s) return BA.btyback(); if (BT.menu !== 'types') BT.tprev = BT.menu; BT.tside = el.dataset.s === 'me' ? 'me' : 'foe'; BT.menu = 'types'; { const t = S.tip || (S.tip = {}); if ((t.bty || 0) < 2) { t.bty = (t.bty || 0) + 1; save(); } } sfx.open(); drawMenu(); },
+  btypes: el => { const B = BT.B; if (!B || B.over) return; if (BT.busy) { skipText(); return; } if (BT.menu === 'types' && BT.tside === el.dataset.s) return BA.btyback(); if (BT.menu !== 'types') BT.tprev = BT.menu; BT.tside = el.dataset.s === 'me' ? 'me' : 'foe'; BT.menu = 'types'; { const t = S.tip || (S.tip = {}); if ((t.bty || 0) < 2) { t.bty = (t.bty || 0) + 1; save(); } } sfx.open(); drawMenu(); },
   btyback: () => { BT.menu = BT.tprev && BT.tprev !== 'types' ? BT.tprev : 'main'; BT.tprev = ''; drawMenu(); },
   bmega: () => { if (BT.busy || !BT.B || !canMega(BT.B, 'me')) return; BT.mega = BT.mega ? 0 : 1; if (BT.mega) BSFX.megaArm(); else sfx.chip(); drawMenu(); },
   bsw: el => { if (BT.busy) return; const B = BT.B, i = +el.dataset.k; BT.menu = 'main'; playEv(B.need ? sendIn(B, i) : runTurn(B, { t: 'switch', i })); },

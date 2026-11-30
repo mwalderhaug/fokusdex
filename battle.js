@@ -100,9 +100,17 @@ function bmon(src) {
 /* EN LEGENDARISK I RAID (b.big = hvor mange ganger så mye HP den har som ellers): skade som regnes i andeler av full HP (gift, brann, forbannelse,
    Leech Seed, vær, feller, Rough Skin, Rocky Helmet, Bad Dreams), regnes av HP-en den ville hatt uten raidet (mx). Ellers ville gift tatt like stor del av den
    enorme HP-streken hver runde som av en vanlig, og det gjorde raidene til et spørsmål om Toxic. Angrep som slår ut med ett slag, virker ikke på den,
-   og heller ikke Super Fang, Endeavor, Pain Split, Destiny Bond, Perish Song og Grudge. Tilstander (søvn, lammelse) og senkede verdier virker som ellers. */
+   og heller ikke Super Fang, Endeavor, Pain Split, Destiny Bond, Perish Song og Grudge. Søvn og senkede verdier virker som ellers, lammelse ikke (RAIDPAR). */
 const mx = b => b.big ? b.max / b.big : b.max;
 const BIGNO = new Set(['Super Fang', 'Endeavor']);
+/* LAMMELSE MOT RAIDBOSSEN (rpar1, Jazz 30.11: «lamme, Swords Dance eller Dragon Dance, hele laget og drepe» var alt for lett). Én konstant:
+   RAIDPAR = 0: bossen (b.big) kan ikke lammes, uansett vei (alt går gjennom ailOk). Spillet sier «It doesn't affect …» som mot en Ground-type.
+   RAIDPAR = N > 0: den kan lammes, men lammelsen går over av seg selv etter N av bossens runder (b.parN teller ned hver gang den prøver å
+   gjøre noe mens den er lammet, og i slutten av runden der den når 0, er den frisk).
+   Spillerens egne kan lammes som før. raidParTxt er linja i hjelpen og på regelkortet. */
+const RAIDPAR = 0;
+const parNo = b => !!(b && b.big) && !RAIDPAR;
+const raidParTxt = () => RAIDPAR ? `Paralysis wears off after ${RAIDPAR === 1 ? 'one of its turns' : RAIDPAR + ' of its turns'}.` : 'It cannot be paralyzed.';
 const hi = (B, b) => b && b.item && !(B && B.mroom) && !b.v.embargo ? HELD[b.item] : null;
 function heldUse(B, s, b, ev) {
   const k = b.item, h = HELD[k]; if (!h) return null;
@@ -154,6 +162,8 @@ function battleRestore(o) {
     return fill(Array.isArray(x) ? [] : {}, x);
   };
   const B = dec(o);
+  /* Bossen i et raid som ble lagret før rpar1 (eller før RAIDPAR ble endret): lammelsen tas bort, eller får sin nedtelling. */
+  (B.foe || []).forEach(b => { if (b && b.big && b.status === 'par') { if (!RAIDPAR) b.status = ''; else if (!(b.parN > 0)) b.parN = RAIDPAR; } });
   B.me.forEach(b => { const m = b.src && b.src.u ? monBy(b.src.u) : null; if (m && m.id === b.src.id && m.lv === b.src.lv) b.src = m; });
   return B;
 }
@@ -375,7 +385,7 @@ function dmgOf(B, u, t, m, pow, crit, roll) {
   if ((m[1] === 12 && B.mud) || (m[1] === 9 && B.wsp)) mod *= 0.33;
   return Math.max(1, Math.floor(base * mod));
 }
-const ailOk = (b, st) => !!st && !b.status && !(st === 'slp' && ab(b) === 'insomnia') && !((st === 'par' && b.ty.includes(12)) || (st === 'brn' && b.ty.includes(9)) || (st === 'psn' && (b.ty.includes(3) || b.ty.includes(8))) || (st === 'frz' && b.ty.includes(14)));
+const ailOk = (b, st) => !!st && !b.status && !(st === 'slp' && ab(b) === 'insomnia') && !(st === 'par' && parNo(b)) && !((st === 'par' && b.ty.includes(12)) || (st === 'brn' && b.ty.includes(9)) || (st === 'psn' && (b.ty.includes(3) || b.ty.includes(8))) || (st === 'frz' && b.ty.includes(14)));
 /* Gir siden s en tilstand. loud = si fra når det ikke virker (statusangrep). bad = kraftig forgiftet. */
 function applyAil(B, s, id, ev, loud, bad) {
   const b = act(B, s), N = nmOf(s, b), no = x => { if (loud) ev.push({ t: 'msg', s: x || 'But it failed!' }); return false; };
@@ -387,7 +397,7 @@ function applyAil(B, s, id, ev, loud, bad) {
   const st = AIL[id];
   if (!st) return no();
   if (!ailOk(b, st)) return no(b.status ? 'But it failed!' : `It doesn't affect ${lc(N)}…`);
-  b.status = st; b.tox = bad && st === 'psn' ? 1 : 0; if (st === 'slp') b.slp = 1 + rnd(3);
+  b.status = st; b.tox = bad && st === 'psn' ? 1 : 0; if (st === 'slp') b.slp = 1 + rnd(3); if (st === 'par' && b.big) b.parN = RAIDPAR;
   ev.push({ t: 'status', side: s, st, fx: st }, { t: 'msg', s: `${N} ${b.tox ? 'was badly poisoned!' : AILTXT[st]}` });
   lumCheck(B, s, ev);
   return true;
@@ -577,6 +587,7 @@ function useMove(B, s, k, ev, ord) {
       }
     }
   }
+  if (u.status === 'par' && u.big && RAIDPAR) u.parN = (u.parN > 0 ? u.parN : RAIDPAR) - 1;   /* RAIDPAR: én av bossens runder som lammet er brukt (går over i slutten av runden) */
   if (u.status === 'par' && Math.random() < 0.25) { say(`${N} is paralyzed! It can't move!`); return stop(); }
   if (V.love && t.hp > 0 && Math.random() < 0.5) { say(`${N} is immobilized by love!`); return stop(); }
   if (V.enc && k >= 0) k = V.enc.k;
@@ -850,6 +861,7 @@ function endTurn(B, ev) {
     else if (ba === 'solarpower' && B.wx.k === 'sun') { abSay(ev, s, b); hurt(s, b, mx(b) / 8, `${N} is hurt by the sunlight!`); if (b.hp <= 0) continue; }
     else if (ba === 'baddreams' && f.hp > 0 && f.status === 'slp') { abSay(ev, s, b); hurt(o, f, mx(f) / 8, `${nmOf(o, f)} is tormented!`); }
     if (V.slow && --V.slow <= 0) say(`${N} finally got its act together!`);
+    if (b.big && b.status === 'par' && RAIDPAR && !(b.parN > 0)) { b.status = ''; b.parN = 0; ev.push({ t: 'status', side: s, st: '' }); say(`${N} was cured of paralysis!`); }
     berryCheck(B, s, ev);
     V.t = (V.t || 0) + 1;
   }
