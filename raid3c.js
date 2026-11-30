@@ -106,12 +106,14 @@ const G3C = (() => {
        o = { t0, f (1,6), z (0,8), tIn (livet tones inn over 0,6 s), tEnd og ut (etterslepet og livet tones ut, så kameraet står på banen fra tEnd), rig, seed,
        amp (et tall, eller filmens gamle [plass, sikt] i enheter: forholdet til standarden 0,025 i siktet beholdes, så et rolig klipp er rolig også i grader) }.
      X.kamVelg(gammel, ny): velger per bilde etter bryteren (kameraene lages når filmen lastes, før bryteren settes). */
-  X.LIV = { hand: [[1.2, 0.09], [0.45, 0.75], [0.15, 1.8]], kran: [[0.9, 0.07], [0.18, 0.45], [0.03, 1.6]], heli: [[0.8, 0.08], [0.2, 0.5], [0.12, 2.2]], drone: [[0.7, 0.07], [0.12, 0.45]], stativ: [[0.06, 0.1], [0.02, 0.8]] };   /* af5 (før, af1: hand [[0.3, 0.12], [0.12, 0.7], [0.04, 1.8]], kran [[0.2, 0.1], [0.06, 0.6], [0.02, 1.6]], heli [[0.25, 0.1], [0.08, 0.5], [0.02, 1.4]], drone [[0.22, 0.1], [0.06, 0.45]]) */
-  X.KAMK = 3;   /* forsterkningen af5 ga vinklene (Kyogres egen camLive bruker den med bryteren) */
+  X.LIV = { hand: [[1.2, 0.09], [0.45, 0.75], [0.15, 1.8]], kran: [[0.9, 0.07], [0.18, 0.45], [0.03, 1.6]], heli: [[0.8, 0.08], [0.2, 0.5], [0.12, 2.2]], drone: [[0.7, 0.07], [0.12, 0.45]], stativ: [[0.06, 0.1], [0.02, 0.8]],
+    storm: [[1.2, 0.08], [0.3, 0.5], [0.18, 2.2]] };   /* storm: helikopteret i en storm (heli × 1,5; Kyogre, af8) */   /* af5 (før, af1: hand [[0.3, 0.12], [0.12, 0.7], [0.04, 1.8]], kran [[0.2, 0.1], [0.06, 0.6], [0.02, 1.6]], heli [[0.25, 0.1], [0.08, 0.5], [0.02, 1.4]], drone [[0.22, 0.1], [0.06, 0.45]]) */
+  X.KAMK = 4;   /* Kyogres båt (camLive med bryteren): vinklene ganger 4 (af8; af5 hadde 3, og ny − v98 ble 4,3 px rms i Kyogre, under 6) */
+  X.noiseL = (t, s, hz) => hz < 0.2 ? nz1(t * hz, s) : X.noise(t, s, hz);   /* som X.noise, men under 0,2 Hz én oktav (ingenting i kvalmebåndet 0,2–0,4 Hz; af8) */
   X.liv = (c, t, o) => { o = o || {}; const L = Array.isArray(o.rig) ? o.rig : X.LIV[o.rig || 'hand'] || X.LIV.hand, sd = o.seed || 1, k = (o.fov || 45) / 45 * PI / 180 * (o.w == null ? 1 : o.w) * (o.amp == null ? 1 : o.amp);
     const nz = (s, hz) => hz < 0.2 ? nz1(t * hz, s) : X.noise(t, s, hz);   /* under 0,2 Hz: én oktav (ingenting i kvalmebåndet 0,2–0,4 Hz) */
     if (!(k > 0)) return c; let yw = 0, pt = 0; L.forEach(([a, hz], i) => { pt += a * nz(sd + 7 * i, hz); yw += 0.7 * a * nz(sd + 40 + 7 * i, 0.9 * hz); });
-    const dx = c[3] - c[0], dy = c[4] - c[1], dz = c[5] - c[2], d = Math.hypot(dx, dy, dz) || 1, hh = Math.hypot(dx, dz) || 1, sy = Math.tan(yw * k) * d;
+    const dx = c[3] - c[0], dy = c[4] - c[1], dz = c[5] - c[2], d = Math.hypot(dx, dy, dz) || 1, hh = Math.hypot(dx, dz) || 1, sy = Math.tan(yw * k * (1 - io(seg(abs(dy) / d, 0.6, 0.95)))) * d;   /* et kamera som ser nesten rett ned eller opp (over 37°), får ikke giring: siktet sideveis snur retningen rundt loddlinja, og bildet ruller (Kyogres bilde ovenfra, −83°: 2–4° rull; af8) */
     c[3] -= dz / hh * sy; c[4] += Math.tan(pt * k) * d; c[5] += dx / hh * sy; return c; };
   X.camLiv = (src, o) => { o = o || {}; const lag = X.follow(t => src(t).slice(0, 6), { f: o.f || 1.6, z: o.z == null ? 0.8 : o.z, t0: o.t0, dt: o.dt, mf: 1 }), ut = o.ut || 1;
     const am = Array.isArray(o.amp) ? o.amp[1] / 0.025 : o.amp == null ? 1 : o.amp;

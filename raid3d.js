@@ -574,13 +574,16 @@ void main(){
      (smoothstep fra uFog.x til uFog.y), altså to lag dis oppå hverandre: nær og fjern får luft mellom seg, og horisonten er som i dag. b = DISB / uFog.x, så lufta
      alene gir 49 % der dagens dis starter (Groudon 60: 20 % ved 20 enheter, 62 % ved 86 enheter ≈ 150 m; af5, steg 0 mandag 30.11: tre ganger så tett som i af1, der
      DISB var 0,223, 20 % der disen starter og 7 % ved 20 enheter, og ingen så forskjell). En kurve per art og
-     klipp av seg selv, siden filmene setter uFog per bilde. Figuren beholder dagens dis i seks trinn (fogK0). Bryteren leses når materialene lages (når filmen bygges),
+     klipp av seg selv, siden filmene setter uFog per bilde. Lufta er tynnere oppover (af9, kontrollen av steg 0: sjøen ovenfra ble en jevn flate): tettheten faller som
+     e^(−y/H), så en stråle som stiger eller synker Δy får snittet (1 − e^(−q)) / q, q = |Δy| / H, H = DISH · uFog.x; vannrett som før. Figuren får samme luft (disL) glatt
+     oppå dagens dis i seks trinn (fogK0), så den ikke ser påklistret ut mot bakken på samme avstand (af9; før bare fogK0). Bryteren leses når materialene lages (når filmen bygges),
      og uten den er skyggerne tegn for tegn som før (en annen kode i fogK, også en gren som aldri ble tatt, flyttet piksler i fire av filmene).
      Ikke i rommet (kontrollen 26.11): lufta ganges med uDisB, som poseAt setter til 1 for hvert bilde, og en film i vakuum setter 0 i act (Shadow Mewtwo i rommet). */
-  const DISB = 0.67, FOGK = 'float fogK(vec3 w){ float f = clamp((length(cameraPosition - w) - uFog.x) / (uFog.y - uFog.x), 0., 1.); return f * f * (3. - 2. * f) * uFog.z; }';
+  const DISB = 0.67, DISH = 0.3, FOGK = 'float fogK(vec3 w){ float f = clamp((length(cameraPosition - w) - uFog.x) / (uFog.y - uFog.x), 0., 1.); return f * f * (3. - 2. * f) * uFog.z; }';
   const disFS = fs => (G3D.alt && G3D.alt.dis === 'gammel') || fs.indexOf(FOGK) < 0 ? fs : fs.replace(FOGK, FOGK.replace('float fogK(', 'float fogK0(') +
-    ' uniform float uDisB; float fogK(vec3 w){ float d = length(cameraPosition - w), f = clamp((d - uFog.x) / (uFog.y - uFog.x), 0., 1.); return (1. - (1. - f * f * (3. - 2. * f)) * exp(-' + DISB.toFixed(3) + ' * uDisB * d / max(uFog.x, 4.))) * uFog.z; }')
-    .replace('floor(fogK(vW) * 6.', 'floor(fogK0(vW) * 6.');
+    ' uniform float uDisB; float disL(vec3 w){ vec3 r = w - cameraPosition; float fx = max(uFog.x, 4.), d = length(r), q = abs(r.y) / (' + DISH.toFixed(3) + ' * fx); return 1. - exp(-' + DISB.toFixed(3) + ' * uDisB * d * (q > 1e-4 ? (1. - exp(-q)) / q : 1.) / fx); }' +
+    ' float fogK(vec3 w){ float d = length(cameraPosition - w), f = clamp((d - uFog.x) / (uFog.y - uFog.x), 0., 1.); return (1. - (1. - f * f * (3. - 2. * f)) * (1. - disL(w))) * uFog.z; }')
+    .replace('float fg = floor(fogK(vW) * 6. + .5) / 6.;', 'float fg = floor(fogK0(vW) * 6. + .5) / 6.; fg = 1. - (1. - fg) * (1. - disL(vW) * uFog.z);');
   const sm = (vs, fs, un, o) => new T.ShaderMaterial(Object.assign({ vertexShader: vs, fragmentShader: disFS(fs), uniforms: Object.assign(un, U) }, o || {}));
   const addBlend = () => ({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquationAlpha: T.AddEquation, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
   const softBlend = () => ({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendEquationAlpha: T.AddEquation, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor });

@@ -234,15 +234,15 @@ const CINE = (() => {
   const sst = x => { x = c01(x); return x * x * (3 - 2 * x); };
   const fjr = (u, f, z) => Math.exp(-z * TAU * f * u) * cos(TAU * f * Math.sqrt(1 - z * z) * u);   /* fullt i første bilde, så tilbake som en dempet fjær */
   /* Per type: [sparket: Hz, demping, del; støyen: Hz, del; lengden (s, til 1 %); toppen (s); slingringen etterpå (del)]
-     ri5 (steg 0 mandag 30.11): slaget (s) sparker med 4,5 Hz og demping 0,3 (risting.md 8: «f 4–8 Hz, z 0,3»), så sparket står i 3–4 bilder og svinger synlig tilbake; før
-     (ri1–ri4, slik spillerne har den i v98: SKT98) 5,5 Hz og 0,45, og et middels slag var nede i 31 % etter ett bilde (leste som ett rykk). */
-  const SKT = { s: [4.5, 0.3, 1.0, 4.4, 0.7, 0.8, 0.2, 0.22], e: [4.5, 0.22, 1.15, 3.2, 0.65, 1.2, 0.15, 0.3], f: [3.0, 0.65, 1.0, 0, 0, 0.5, 0, 0],
+     Slaget (s) har formen «Recoil» (risting.md 8: fullt i første bilde, så ned): 5,5 Hz og demping 0,45. ri5 (steg 0) prøvde 4,5 Hz og 0,3, men det skilte seg høyst rundt
+     1 px per bilde fra dette (kontrollen av steg 0) og er droppet (ri6); fjæra som svinger tilbake, er eksplosjonen (e, z 0,22). */
+  const SKT = { s: [5.5, 0.45, 1.0, 4.4, 0.7, 0.8, 0.2, 0.22], e: [4.5, 0.22, 1.15, 3.2, 0.65, 1.2, 0.15, 0.3], f: [3.0, 0.65, 1.0, 0, 0, 0.5, 0, 0],
     b: [4.0, 0.5, 0.55, 2.3, 0.9, 1.0, 0.4, 0.15], p: [0, 0, 0, 2.2, 0.8, 0.4, 0, 0] };
-  const SKT98 = Object.assign({}, SKT, { s: [5.5, 0.45, 1.0, 4.4, 0.7, 0.8, 0.2, 0.22] }), SKF = { s: [3.5, 6], e: [2.2, 6] }, SKF98 = { s: [3.5, 7], e: [2.2, 6] };   /* SKF: sparkets laveste og høyeste Hz */
+  const SKF = { s: [3.5, 7], e: [2.2, 6] };   /* sparkets laveste og høyeste Hz */
   const RR = 0.00074;   /* rull i radianer per piksel: 46° på 384 px, og rullen rundt 0,35 × dreiningen (den er mest kvalmende) */
   /* Hvilken risting bildet får (ri5, steg 0 mandag 30.11): den nye overalt, også i 2D-filmene, bossfilmene og arenaene (før ri5 bare i 3D-filmene, P.tq).
-     G3D.alt.rist = 'gammel': ristingen fra v97 overalt · 'v98': slik spillerne har den i v98 (den nye i 3D-filmene med sparket fra ri1–ri4, den gamle i resten) ·
-     'alle' = standard. C.ristAlt() til filmene: den nye ristingen også i 2D (Zekrom i raidf.js). */
+     G3D.alt.rist = 'gammel': ristingen fra v97 overalt · 'v98': slik spillerne har den i v98 (den nye i 3D-filmene, lik standard der fra ri6, den gamle i resten) ·
+     'alle' = standard. C.ristAlt() til filmene: den nye ristingen også i 2D (Zekrom og Deoxys i raidf.js). I 2D uten rull (ri6, under). */
   const ristA = () => typeof G3D !== 'undefined' && G3D.alt ? G3D.alt.rist : null;
   const ristOld = () => { const a = ristA(); return a === 'gammel' || (a === 'v98' && !(P && P.tq != null)); };
   C.ristAlt = () => { const a = ristA(); return a !== 'gammel' && a !== 'v98'; };
@@ -252,7 +252,7 @@ const CINE = (() => {
     for (const e of P.sk || []) {
       if (e[0] === 'z') { const u = e[1], d = e[3] || 0.233; if (u >= 0 && u < d) { const w = 1 - u / d, q = 2 * e[2] * cos(TAU * 7.5 * u - PI / 4) * w * w; y += q; x += 0.35 * q; } continue; }   /* z: skjelvet i det største nedslaget (G3C.frysStor, af5): 7,5 Hz, to bilder hver vei i 30 bilder/s, mest loddrett */
       if (e[0] === 'r') { const A = 2 * e[1]; if (!(A > 0.02)) continue; const am = 1.1 * A * A / (A + 1.5); if (e[2] === 'v') { nz(0.8 * am, 1.0, 61, 0.8); nz(0.35 * am, 3.6, 67, 0.6); } else nz(am, e[2] || 1.8, 41, 0.7); continue; }
-      const v98 = ristA() === 'v98', ty = SKT[e[0]] ? e[0] : 's', k = (v98 ? SKT98 : SKT)[ty], fr = (v98 ? SKF98 : SKF)[ty], u = e[1], a = e[2]; if (!(a > 0) || !(u >= 0) || u > 6) continue;
+      const ty = SKT[e[0]] ? e[0] : 's', k = SKT[ty], fr = SKF[ty], u = e[1], a = e[2]; if (!(a > 0) || !(u >= 0) || u > 6) continue;
       const A = 2 * a, S = min(2, max(0.5, Math.sqrt(a / 2))), E3 = min(1.6, max(0.6, Math.cbrt(a / 2))), sd = 7 + floor(rnd(floor((t - u) * 30 + 0.5), 3) * 90), d = e[3] || 0.5;
       const L = ty === 'b' ? max(0.8, d) : ty === 'p' ? max(0.4, 0.7 * d) : ty === 'f' ? k[5] : k[5] * (ty === 'e' ? E3 : S), h = ty === 'b' ? 0.4 * d : ty === 'p' ? 0.25 * d : k[6] * (ty === 'e' ? E3 : S);
       if (k[2]) { const f = ty === 'f' ? k[0] : ty === 'e' ? min(fr[1], max(fr[0], k[0] / E3)) : min(fr ? fr[1] : 7, max(fr ? fr[0] : 3.5, k[0] / Math.sqrt(S))), q = A * k[2] * fjr(u, f, k[1]);
@@ -261,7 +261,7 @@ const CINE = (() => {
       if (k[7]) { const w = k[7] * Math.exp(-u / (0.35 * max(1, S))); if (w > 0.004) nz(A * w, 1.1, sd + 50, 0.8); } }
     const res = (P.sh || 0) - 2 * (P.skv || 0);
     if (res > 0.02) { const am = res * res / (res + 2), w = c01((am - 1) / 5); if (w < 1) nz(1.4 * am * (1 - w), 1.8, 23, 0.75); if (w > 0) nz(1.4 * am * w, 4.4, 29, 0.75); }
-    return [x, y, r]; };
+    return [x, y, P.tq != null ? r : 0]; };   /* rullen bare i 3D-filmene (uCam.w): i et 2D-bilde i piksler dreier den pikslene og gir sømmer i varmeflimmerets striper (ri6) */
   const Z3 = [0, 0, 0];
   /* [x, y, rull] for bildet som tegnes nå (C.shkLast: til verktøyene). */
   const shk = () => { const s = ristOld() ? (P.sh ? [(rnd(frameNo, 1) - 0.5) * 2 * P.sh, (rnd(frameNo, 2) - 0.5) * 2 * P.sh, 0] : Z3) : shkNew(); C.shkLast = s; return s; };

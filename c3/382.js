@@ -83,16 +83,17 @@
      et lite skjelv; 'heli' = helikopter eller drone som glir (svak drift på 0,1 Hz). tIn: støyen tones inn; tEnd: fra da står kameraet nøyaktig på banen. src(t) → K.cam-argumentene. */
   const camLive = (src, o) => { const lag = X.follow(t => src(t).slice(0, 6), { f: o.f || 2.0, z: o.z == null ? 0.8 : o.z, t0: o.t0 }), sd = o.seed || 1, baat = o.rig === 'baat', A0 = o.amp == null ? 1 : o.amp;
     const lagM = X.follow(t => src(t).slice(0, 6), { f: o.f || 2.0, z: o.z == null ? 0.8 : o.z, t0: o.t0, mf: 1 });   /* G3D.alt.kam, standard fra steg 0; 'gammel' = før (REGLER del 4, 26.11 morgen): fjæra med målfart; vinklene er alt i grader */
-    return t => { const kn = X.alt('kam'), A = A0 * (kn ? X.KAMK || 1 : 1);   /* G3D.alt.kam (af5, steg 0 mandag 30.11): vinklene tre ganger så store, så livet synes; 'gammel' = før */
+    return t => { const kn = X.alt('kam'), A = A0 * (kn ? X.KAMK || 1 : 1), hl = kn && !baat, nz = kn ? X.noiseL : X.noise;   /* G3D.alt.kam (standard fra steg 0): båten ganger X.KAMK (4, af8), helikopteret er motorens rigg 'storm' (X.liv, under), og lagene under 0,2 Hz er én oktav (X.noiseL); 'gammel' = før */
       const v = src(t), c = G3D.dbgKey ? v.slice(0, 6) : (kn ? lagM : lag)(t), w = (o.tIn != null ? io(c01((t - o.tIn) / 0.6)) : 1) * (o.tEnd != null ? 1 - io(c01((t - (o.tEnd - (o.ut || 1))) / (o.ut || 1))) : 1);
       const dx = v[3] - v[0], dy = v[4] - v[1], dz = v[5] - v[2], d = Math.hypot(dx, dy, dz) || 1, fk = (v[6] || 40) / 45, D2R = PI / 180;
-      const yaw = (baat ? 0.1 * X.noise(t, sd, 0.55) + 0.06 * X.noise(t, sd + 5, 0.13) : 0.05 * X.noise(t, sd, 0.1) + 0.025 * X.noise(t, sd + 5, 0.45)) * fk * A * w * D2R;
-      const pit = (baat ? 0.32 * sin(TAU * 0.137 * t + sd) + 0.08 * X.noise(t, sd + 9, 0.55) : 0.04 * X.noise(t, sd + 9, 0.1) + 0.02 * X.noise(t, sd + 13, 0.45)) * fk * A * w * D2R;
-      const rol = baat ? (0.13 * sin(TAU * 0.121 * t + 2 * sd) + 0.03 * X.noise(t, sd + 17, 0.5)) * A * w * D2R : 0.012 * X.noise(t, sd + 17, 0.12) * A * w * D2R;   /* rullen høyst 0,4 × stampen (den er mest kvalmende; raids3d/research/REGLER.md, «Kamera: liv og risting») */
+      const yaw = hl ? 0 : (baat ? 0.1 * nz(t, sd, 0.55) + 0.06 * nz(t, sd + 5, 0.13) : 0.05 * nz(t, sd, 0.1) + 0.025 * nz(t, sd + 5, 0.45)) * fk * A * w * D2R;
+      const pit = hl ? 0 : (baat ? 0.32 * sin(TAU * 0.137 * t + sd) + 0.08 * nz(t, sd + 9, 0.55) : 0.04 * nz(t, sd + 9, 0.1) + 0.02 * nz(t, sd + 13, 0.45)) * fk * A * w * D2R;
+      const rol = baat ? (0.13 * sin(TAU * 0.121 * t + 2 * sd) + 0.03 * nz(t, sd + 17, 0.5)) * A * w * D2R : 0.012 * nz(t, sd + 17, 0.12) * (hl ? 1.5 * A0 : A) * w * D2R;   /* rullen høyst 0,4 × stampen (den er mest kvalmende; raids3d/research/REGLER.md, «Kamera: liv og risting») */
       const e = o.tEnd != null ? 1 - io(c01((t - (o.tEnd - (o.ut || 1))) / (o.ut || 1))) : 1;
       for (let i = 0; i < 6; i++) c[i] = v[i] + (c[i] - v[i]) * e;
       const hx = -dz / Math.hypot(dx, dz), hz = dx / Math.hypot(dx, dz);   /* vannrett, på tvers av synslinja */
       c[3] += hx * yaw * d; c[5] += hz * yaw * d; c[4] += pit * d;
+      if (hl) X.liv(c, t, { fov: v[6] || 40, rig: 'storm', seed: sd, w, amp: A0 });   /* helikopteret i stormen (af8): dreining i grader, som motorens rigger */
       return c.concat([v[6], (v[7] || 0) + rol]); }; };
   /* Kjeven går aldri forbi lukket (tennene): et mykt stopp et hårstrå åpent (−0,004), ikke en hard grense (den ga et rykk når kjeften lukket seg). */
   const kj = j => { const o = -j - 0.004; return -0.004 - 0.5 * (o + Math.sqrt(o * o + 0.0004)); };
