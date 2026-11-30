@@ -73,6 +73,32 @@
   --shade:rgba(40,35,70,.14);--scrim:rgba(25,22,40,.3);--track:rgba(40,35,70,.11);--r0:#8b8894;
   --au1:10%;--au2:8%;
 }
+/* JULETEMAET (jul1): på av seg selv 1. desember–6. januar (LOOK.xmas i look.js setter data-xmas på <html>), av under Profile → Appearance.
+   Julefargene gjelder bare #main, #nav og .topfade (og bakgrunnen på body via --xpage), aldri :root: alt i #ov (timeren, kampene, raidene, filmene,
+   ekspedisjonen) og #sheet arver :root og er urørt. Grønt er aksenten og gull den andre aksenten (Start, stolpene, orben og nordlyset); rødt bare i
+   lua og kulene, for rødt er fare i appen. Kontrast: --xa mot --bg ≥ 4,9:1 i alle seks fargesettene, --xai mot begge endene av Start ≥ 5,3:1.
+   Snøen: hvit i mørk modus, blågrå #76849f (≥ 3,2:1) i lys. Ingen snø under #ov, stille snø under et ark, ingen med redusert bevegelse. */
+:root[data-xmas]{--xa:#8fc49b;--xa2:#e2c682;--xai:#10241a;--xas:rgba(143,196,155,.16);--xsn:#ffffff;--xso:1}
+:root[data-xmas][data-theme="light"]{--xa:#2b7448;--xa2:#8a6414;--xai:#ffffff;--xas:rgba(43,116,72,.12);--xsn:#76849f;--xso:0}
+:root[data-xmas]{--xpage:radial-gradient(120% 60% at 50% 10%,color-mix(in srgb,var(--xa) var(--au1),transparent),transparent 62%),radial-gradient(90% 45% at 96% 60%,color-mix(in srgb,var(--xa2) var(--au2),transparent),transparent 65%),linear-gradient(175deg,var(--bg),var(--bg2))}
+[data-xmas] :is(#main,#nav,.topfade){--acc:var(--xa);--acc2:var(--xa2);--accink:var(--xai);--accsoft:var(--xas);--sage:var(--xa);--sage-d:var(--xas);--page:var(--xpage)}
+[data-xmas] body{background:var(--xpage)}
+/* Snølaget ligger absolutt (fixed tegnes ikke i den nederste stripa på iOS 26), over #main og under navigasjonen, og stopper over den.
+   Hvert fnugg er en søyle i full høyde som flyttes med transform (prosent av sin egen høyde = hele laget); selve fnugget er ::before. */
+.xsnow{position:absolute;left:0;right:0;top:0;bottom:calc(max(10px,calc(env(safe-area-inset-bottom,0px) - 12px)) + 70px);z-index:1;overflow:hidden;contain:strict;pointer-events:none}
+.xsnow i{position:absolute;top:0;left:var(--x);width:var(--s);height:100%;animation:xfall var(--t) linear var(--d) infinite}
+.xsnow i::before{content:"";position:absolute;left:0;top:0;width:var(--s);height:var(--s);border-radius:50%;background:var(--xsn);opacity:max(var(--o),1 - var(--xso))}
+@keyframes xfall{0%{transform:translate3d(0,-8px,0);opacity:0}8%{opacity:1}90%{opacity:1}100%{transform:translate3d(0,100%,0);opacity:0}}
+body:has(#ov:not([hidden])) .xsnow{display:none}
+body:has(#sheet:not([hidden])) .xsnow i{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.xsnow{display:none}}
+/* Treet og Pikachu sitter på overkanten av Today-kortet: raden ligger rett før kortet, og den negative margen tar bort avstanden i .wrap.
+   Pikselkunsten tegnes i hele CSS-piksler (Pikachu 1:1 med spriten på 96 px, lua på spritens rutenett), så den er skarp på alle skjermer. */
+.xrow{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;height:48px;margin:0 6px -12px 30px;pointer-events:none}
+.xtree{flex:none;width:33px;height:43px;margin-bottom:-1px;shape-rendering:crispEdges}
+.xpk{position:relative;flex:none;width:96px;height:96px;margin-bottom:-27px}
+.xpk img,.xpk .xhat{position:absolute;left:0;top:0;width:96px;height:96px;image-rendering:pixelated;shape-rendering:crispEdges}
+.xpk:not(.on) .xhat{visibility:hidden}
 /* MØRK SONE: kampene, raidene og filmene er tegnet for mørk bakgrunn og beholder den, også når resten av appen er lys. Alt inni får de mørke
    fargene fra før Dusk (tette kort, salviegrønt), så ingenting der endrer seg med valget i Settings. Sett klassen dkz på flaten som skal være mørk. */
 .dkz,.ov.battle,.ov.vsov,.ov.dk150{

@@ -804,6 +804,7 @@ const LNO = {
   'Wild Pokémon from here show up in your encounters when the route is on.': 'Ville Pokémon herfra dukker opp i møtene dine når ruta er på.',
   'Auto follows your device.': 'Auto følger enheten din.',
   'Battles, raids and films keep their own dark look.': 'Kampene, raidene og filmene beholder sitt eget mørke utseende.',
+  'Snow, a tree and Pikachu on the Focus page from 1 December to 6 January. Turned off, it stays off until next December.': 'Snø, et juletre og Pikachu på Focus-siden fra 1. desember til 6. januar. Slår du det av, er det av til neste desember.',
   'Battle rewards grow with today\'s focus and peak when you reach your goal: a higher goal has a higher peak. Past the goal your team is tired (half XP, no encounters).': 'Belønningene i kampene vokser med dagens fokus og topper når du når målet: et høyere mål har en høyere topp. Etter målet er laget slitent (halv XP, ingen møter).',
   'Move hints put 4×, 2×, ½, ¼ or 0× on each move. Type tags show the types by the HP boxes: tap a box to see what hits it hard. The i in the move menu tells what each move does.': 'Move hints setter 4×, 2×, ½, ¼ eller 0× på hvert angrep. Type tags viser typene ved HP-boksene: trykk på en boks for å se hva som treffer den hardt. i-en i angrepsmenyen forteller hva hvert angrep gjør.',
   'Battle speed, music and forfeit are in the Pause menu during a battle.': 'Kampfart, musikk og å gi opp ligger i pausemenyen under en kamp.',

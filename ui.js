@@ -328,7 +328,7 @@ const SND = {
   /* Faner og sider */
   tab: 'tab', lagv: 'tab', dexr: 'tab', sbxtab: 'tab', shopt: 'tab', pknext: 'tab', tourgo: 'tab', toshop: 'tab', bteam: 'tab', sbxsounds: 'tab',
   /* Valg og brytere */
-  fag: 'chip', min: 'chip', reg: 'chip', sort: 'chip', sety: 'chip', extog: 'chip', sbxr: 'chip', sbxo: 'chip', pktog: 'chip', look: 'chip', hfx: 'chip', hty: 'chip', rdet: 'chip',
+  fag: 'chip', min: 'chip', reg: 'chip', sort: 'chip', sety: 'chip', extog: 'chip', sbxr: 'chip', sbxo: 'chip', pktog: 'chip', look: 'chip', xmas: 'chip', hfx: 'chip', hty: 'chip', rdet: 'chip',
   stknow: 'chip', stdiff: 'chip', streg: 'chip', seopen: 'chip', know: 'chip', helpmore: 'chip', trsel: 'chip', bxg: 'chip', bxf: 'chip', dupt: 'chip', tord: 'chip', cmp: 'chip', cmpick: 'chip',
   tsws: 'chip', mvinfo: 'chip', mvtog: 'chip', pause: 'chip', pick: 'chip', smore: 'chip', adm: 'chip', fsnd: 'chip', lang: 'chip', diff: 'chip', adv: 'chip', wday: 'chip',
   trtip: 'chip', rlead: 'chip', blead: 'chip', flead: 'chip', labmode: 'chip', bfast: 'chip', bdx: 'chip', bmusic: 'chip', fview: 'chip', fsel: 'chip', wsel: 'chip',
@@ -399,6 +399,8 @@ function renderNav() {
 function render() {
   buildFags();
   if (!S.started) { $('#nav').hidden = true; $('#main').innerHTML = ''; return intro(); }
+  /* Juletemaet: forhåndsvisningen utenfor sesongen er bare for Admin view, og dagen kan ha skiftet (30.11 → 1.12) mens appen står åpen. */
+  LOOK.pv = admOn(); if (LOOK.xmas() !== ('xmas' in document.documentElement.dataset)) LOOK.apply();
   /* Arbeidsdager: i arbeidstida er appen låst (utenom pausene). Aldri midt i en økt, en kamp eller noe annet som står framme: da kommer låsen etterpå. */
   if (S.work) { workPromote(); if (workCredit()) save(true);
     const L = workLock(), busy = !!S.timer || !!SBX || (typeof BT !== 'undefined' && !!BT.B) || (!$('#ov').hidden && !U.wlock);
@@ -754,6 +756,13 @@ function todaySheet() {
     ${fx.length ? `<div><div class="lab">Active now</div>${fx.map(x => `<p class="sm" style="margin-top:4px">${x}</p>`).join('')}</div>` : ''}
     <button type="button" class="btn wide" data-a="close">Close</button>`);
 }
+/* JULETEMAET (jul1): et juletre i pikselkunst (statiske lys, ingen blink) og Pikachu med nisselue på overkanten av Today-kortet. Bare pynt:
+   aria-hidden og ingen trykk. Pikachu er PokeAPI-spriten appen bruker for alle arter (ingenting fra pakken); lua er tegnet på spritens rutenett
+   (96 × 96, hodet målt én gang: pannen på rad 33–34 mellom kolonne 37 og 51). Lua vises først når bildet er lastet (XPK), og feiler bildet,
+   forsvinner både Pikachu og lua, så lua aldri svever alene. */
+let XPK = 0;
+const XTREE = '<path fill="#16301e" d="M12 7h1v1h-1zM18 7h1v1h-1zM12 8h1v1h-1zM18 8h1v1h-1zM11 9h1v1h-1zM19 9h1v1h-1zM10 10h1v1h-1zM20 10h1v1h-1zM10 11h1v1h-1zM20 11h1v1h-1zM9 12h1v1h-1zM21 12h1v1h-1zM8 13h1v1h-1zM22 13h1v1h-1zM8 14h1v1h-1zM22 14h1v1h-1zM7 15h1v1h-1zM23 15h1v1h-1zM8 16h2v1h-2zM21 16h2v1h-2zM8 17h1v1h-1zM22 17h1v1h-1zM8 18h1v1h-1zM22 18h1v1h-1zM7 19h1v1h-1zM23 19h1v1h-1zM6 20h1v1h-1zM24 20h1v1h-1zM6 21h1v1h-1zM24 21h1v1h-1zM5 22h1v1h-1zM25 22h1v1h-1zM4 23h1v1h-1zM26 23h1v1h-1zM4 24h1v1h-1zM26 24h1v1h-1zM3 25h1v1h-1zM27 25h1v1h-1zM4 26h3v1h-3zM24 26h3v1h-3zM5 27h1v1h-1zM25 27h1v1h-1zM5 28h1v1h-1zM25 28h1v1h-1zM4 29h1v1h-1zM26 29h1v1h-1zM3 30h1v1h-1zM27 30h1v1h-1zM3 31h1v1h-1zM27 31h1v1h-1zM2 32h1v1h-1zM28 32h1v1h-1zM2 33h1v1h-1zM28 33h1v1h-1zM1 34h1v1h-1zM29 34h1v1h-1zM0 35h1v1h-1zM30 35h1v1h-1zM0 36h1v1h-1zM30 36h1v1h-1zM-1 37h1v1h-1zM31 37h1v1h-1zM0 38h13v1h-13zM18 38h13v1h-13zM12 39h1v1h-1zM18 39h1v1h-1zM12 40h1v1h-1zM18 40h1v1h-1zM12 41h1v1h-1zM18 41h1v1h-1zM13 42h5v1h-5z"/><path fill="#2a5a35" d="M15 6h1v1h-1zM13 7h2v1h-2zM13 8h2v1h-2zM12 9h2v1h-2zM11 10h2v1h-2zM11 11h2v1h-2zM10 12h2v1h-2zM9 13h2v1h-2zM12 13h2v1h-2zM9 14h4v1h-4zM8 15h5v1h-5zM20 15h3v1h-3zM10 16h2v1h-2zM9 17h2v1h-2zM9 18h2v1h-2zM8 19h2v1h-2zM7 20h2v1h-2zM7 21h2v1h-2zM10 21h2v1h-2zM6 22h2v1h-2zM9 22h2v1h-2zM5 23h2v1h-2zM9 23h2v1h-2zM5 24h2v1h-2zM8 24h2v1h-2zM4 25h4v1h-4zM24 25h3v1h-3zM7 26h2v1h-2zM6 27h2v1h-2zM6 28h2v1h-2zM5 29h2v1h-2zM4 30h2v1h-2zM4 31h2v1h-2zM3 32h2v1h-2zM3 33h2v1h-2zM2 34h2v1h-2zM1 35h2v1h-2zM1 36h2v1h-2zM0 37h31v1h-31z"/><path fill="#3b7a45" d="M15 7h2v1h-2zM15 8h2v1h-2zM14 9h4v1h-4zM14 10h5v1h-5zM13 11h6v1h-6zM12 12h4v1h-4zM17 12h3v1h-3zM11 13h1v1h-1zM14 13h4v1h-4zM19 13h2v1h-2zM13 14h6v1h-6zM20 14h1v1h-1zM13 15h6v1h-6zM12 16h5v1h-5zM18 16h2v1h-2zM11 17h10v1h-10zM11 18h9v1h-9zM10 19h4v1h-4zM15 19h7v1h-7zM9 20h2v1h-2zM12 20h11v1h-11zM9 21h1v1h-1zM12 21h8v1h-8zM21 21h2v1h-2zM8 22h1v1h-1zM11 22h8v1h-8zM20 22h1v1h-1zM22 22h2v1h-2zM7 23h2v1h-2zM11 23h10v1h-10zM22 23h3v1h-3zM7 24h1v1h-1zM10 24h2v1h-2zM13 24h9v1h-9zM23 24h2v1h-2zM9 25h14v1h-14zM9 26h14v1h-14zM8 27h10v1h-10zM19 27h5v1h-5zM8 28h6v1h-6zM15 28h9v1h-9zM7 29h3v1h-3zM11 29h14v1h-14zM6 30h20v1h-20zM6 31h15v1h-15zM22 31h4v1h-4zM5 32h22v1h-22zM5 33h4v1h-4zM10 33h17v1h-17zM4 34h9v1h-9zM14 34h14v1h-14zM3 35h14v1h-14zM18 35h4v1h-4zM23 35h6v1h-6zM3 36h26v1h-26z"/><path fill="#5c9e5c" d="M17 7h1v1h-1zM17 8h1v1h-1zM18 9h1v1h-1zM19 10h1v1h-1zM19 11h1v1h-1zM20 12h1v1h-1zM18 13h1v1h-1zM21 13h1v1h-1zM19 14h1v1h-1zM21 14h1v1h-1zM19 15h1v1h-1zM20 16h1v1h-1zM21 17h1v1h-1zM21 18h1v1h-1zM22 19h1v1h-1zM23 20h1v1h-1zM20 21h1v1h-1zM23 21h1v1h-1zM21 22h1v1h-1zM24 22h1v1h-1zM21 23h1v1h-1zM25 23h1v1h-1zM22 24h1v1h-1zM25 24h1v1h-1zM23 25h1v1h-1zM23 26h1v1h-1zM24 27h1v1h-1zM24 28h1v1h-1zM25 29h1v1h-1zM26 30h1v1h-1zM26 31h1v1h-1zM27 32h1v1h-1zM27 33h1v1h-1zM28 34h1v1h-1zM29 35h1v1h-1zM29 36h1v1h-1z"/><path fill="#7a4a2c" d="M13 38h4v1h-4zM13 39h4v1h-4zM13 40h4v1h-4zM13 41h4v1h-4z"/><path fill="#5a3420" d="M17 38h1v1h-1zM17 39h1v1h-1zM17 40h1v1h-1zM17 41h1v1h-1z"/><path fill="#f0c64e" d="M15 0h1v1h-1zM15 1h1v1h-1zM14 2h3v1h-3zM12 3h3v1h-3zM16 3h3v1h-3zM13 4h5v1h-5zM14 5h3v1h-3zM13 6h2v1h-2zM16 6h2v1h-2z"/><path fill="#fff1b8" d="M15 3h1v1h-1z"/><path fill="#d2404a" d="M13 10h1v1h-1zM17 16h1v1h-1zM11 20h1v1h-1zM19 22h1v1h-1zM21 31h1v1h-1zM9 33h1v1h-1zM17 35h1v1h-1z"/><path fill="#e8b84a" d="M12 24h1v1h-1zM14 28h1v1h-1z"/><path fill="#fff6d8" d="M16 12h1v1h-1zM20 18h1v1h-1zM14 19h1v1h-1zM8 25h1v1h-1zM18 27h1v1h-1zM10 29h1v1h-1zM13 34h1v1h-1zM22 35h1v1h-1z"/>', XHAT = '<path fill="#4a1a22" d="M53 20h2v1h-2zM52 21h1v1h-1zM55 21h1v1h-1zM49 22h3v1h-3zM56 22h1v1h-1zM47 23h2v1h-2zM56 23h1v1h-1zM45 24h2v1h-2zM52 24h1v1h-1zM55 24h1v1h-1zM43 25h2v1h-2zM51 25h1v1h-1zM53 25h2v1h-2zM42 26h1v1h-1zM50 26h1v1h-1zM41 27h1v1h-1zM49 27h1v1h-1zM40 28h1v1h-1zM49 28h1v1h-1zM39 29h1v1h-1zM49 29h1v1h-1zM38 30h1v1h-1zM50 30h1v1h-1zM37 31h1v1h-1zM51 31h1v1h-1zM36 32h1v1h-1zM52 32h1v1h-1zM36 33h1v1h-1zM52 33h1v1h-1zM36 34h1v1h-1zM52 34h1v1h-1z"/><path fill="#9e2531" d="M49 23h1v1h-1zM47 24h1v1h-1zM45 25h1v1h-1zM43 26h1v1h-1zM42 27h1v1h-1zM41 28h1v1h-1zM40 29h1v1h-1zM39 30h1v1h-1zM38 31h1v1h-1z"/><path fill="#c8333c" d="M50 23h2v1h-2zM48 24h3v1h-3zM46 25h4v1h-4zM44 26h5v1h-5zM43 27h5v1h-5zM42 28h6v1h-6zM41 29h8v1h-8zM40 30h10v1h-10zM39 31h12v1h-12z"/><path fill="#e0545a" d="M51 24h1v1h-1zM50 25h1v1h-1zM49 26h1v1h-1zM48 27h1v1h-1zM48 28h1v1h-1z"/><path fill="#f6f3ee" d="M53 21h2v1h-2zM52 22h4v1h-4zM52 23h3v1h-3zM53 24h1v1h-1zM37 32h15v1h-15zM37 33h15v1h-15z"/><path fill="#d6d2dc" d="M55 23h1v1h-1zM54 24h1v1h-1zM37 34h15v1h-15z"/>';
+const xmasRow = () => LOOK.xmas() ? `<div class="xrow" aria-hidden="true"><svg class="xtree" viewBox="-1 0 33 43">${XTREE}</svg><span class="xpk${XPK ? ' on' : ''}"><img src="${SPR}pokemon/25.png" alt="" width="96" height="96" onload="this.parentNode.classList.add('on');XPK=1" onerror="this.parentNode.remove()"><svg class="xhat" viewBox="0 0 96 96">${XHAT}</svg></span></div>` : '';
 /* FORSIDEN. Før «Done for today»: toppstripa, partneren i XP-ringen med laget under, økta (fag, lengde, Start og det som kan kjøpes til den),
    Today (buen) og «Done for today». Etterpå kommer reisen, raidet og kampene i tillegg (se nederst). Alt annet ligger bak et trykk. */
 VIEW.fokus = () => {
@@ -786,11 +795,11 @@ VIEW.fokus = () => {
   /* En vanlig dag ligger kampene nederst. På en eventdag står eventet og kampene øverst, og det som har med studeringen å gjøre, under. */
   const CL = clockLock(); if (CL) top += clockCard(CL);
   const fpk = S.fpk && Object.keys(S.fpk).length ? `<button type="button" class="btn wide gold" data-a="fpk">${icn('gift')}Open your free packs</button>` : '';
-  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + fpk + ses + today + wkStrip() + studyFoot() + admRow();
+  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + fpk + ses + xmasRow() + today + wkStrip() + studyFoot() + admRow();
   /* Etter «Done for today»: økta er foldet sammen til én rad («Study more») til den åpnes. */
   const sesRow = U.sopen ? ses : `<button type="button" class="card sesrow" data-a="sopen" aria-expanded="false">${icn('clock')}<span class="sp"><b>Study more</b><span class="sm tn">${esc(F(fag).n)}<i class="sep"></i>${min} min</span></span>${icn('chev')}</button>`;
   const battles = S.party.length ? (has('battles') ? raidCard() + ladderCard() : lockCard('battles')) : '';
-  return top + hero + newsEl() + journeyCard() + praidCards() + fpk + battles + wkStrip() + today + sesRow + admRow();
+  return top + hero + newsEl() + journeyCard() + praidCards() + fpk + battles + wkStrip() + xmasRow() + today + sesRow + admRow();
 };
 
 /* ---------- Laget, Box og Duplicates ---------- */
@@ -1291,7 +1300,7 @@ function tutMonSheet(m, re) {
 const PSET = [['look', 'Appearance', 'sun'], ['study', 'Study', 'clock'], ['battle', 'Battles', 'sword'], ['sound', 'Sound', 'bell'], ['lang', 'Explanations', 'globe'], ['data', 'Save and sync', 'cloud'], ['about', 'Guide and rules', 'info'], ['fair', 'Fair play', 'shield'], ['admin', 'Admin', 'wrench']];
 /* Det raden sier om hva som gjelder nå. */
 function psetNow(k) {
-  if (k === 'look') { const o = LOOK.get(); return `${o.t === 'auto' ? 'Auto' : o.t === 'light' ? 'Light' : 'Dark'} · ${LOOK.COLORS[o.c].n}`; }
+  if (k === 'look') { const o = LOOK.get(); return `${o.t === 'auto' ? 'Auto' : o.t === 'light' ? 'Light' : 'Dark'} · ${LOOK.COLORS[o.c].n}${LOOK.xmas() ? ' · Christmas' : ''}`; }
   if (k === 'study') { const n = Object.keys(S.fag).length; return `${hm(S.cap)} goal · ${n} subject${n === 1 ? '' : 's'}${workIsOn() ? ' · work days' : ''}`; }
   if (k === 'battle') return diff().n;
   if (k === 'sound') return S.sound ? (S.music === 0 ? 'On · no music' : 'On') : 'Off';
@@ -1311,6 +1320,7 @@ function setSheet(k, re) {
   if (k === 'look') { const o = LOOK.get();
     h = `<div><div class="lab">Mode</div><div class="seg">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, n]) => `<button type="button" data-a="look" data-k="t" data-v="${v}" aria-pressed="${o.t === v}">${n}</button>`).join('')}</div><p class="sm" style="margin-top:6px">${tl('Auto follows your device.')}</p></div>
       <div><div class="lab">Colour</div><div class="lkl">${Object.keys(LOOK.COLORS).map(c => `<button type="button" class="lkc lkc-${c}" data-a="look" data-k="c" data-v="${c}" aria-pressed="${o.c === c}"><i></i><b>${LOOK.COLORS[c].n}</b></button>`).join('')}</div></div>
+      ${LOOK.season() || admOn() ? `<div><div class="lab">Christmas</div><div class="tgls">${tog('xmas', LOOK.xmas(), 'Christmas theme')}</div><p class="sm" style="margin-top:6px">${tl('Snow, a tree and Pikachu on the Focus page from 1 December to 6 January. Turned off, it stays off until next December.')}</p></div>` : ''}
       <p class="sm">${tl('Battles, raids and films keep their own dark look.')}</p>`; }
   else if (k === 'study') h = `<label class="field">Daily goal<select data-c="cap">${[120, 180, 240, 300, 360, 420, 480].map(c => `<option value="${c}"${S.cap === c ? ' selected' : ''}>${c / 60} hours · battle rewards up to ×${topFor(c).toFixed(1)}</option>`).join('')}</select></label>
       <p class="sm" style="margin-top:-6px">${tl('Battle rewards grow with today\'s focus and peak when you reach your goal: a higher goal has a higher peak. Past the goal your team is tired (half XP, no encounters).')}</p>
@@ -2066,6 +2076,8 @@ const A = {
   today: () => todaySheet(),
   pset: el => setSheet(el.dataset.k),
   look: el => { LOOK.set(el.dataset.k, el.dataset.v); render(); setRe(); },
+  /* Juletemaet av eller på: «av» gjelder denne sesongen (xs), og temaet kommer igjen neste desember. */
+  xmas: () => { const on = !LOOK.xmas(); LOOK.set('xs', LOOK.sy()); LOOK.set('x', on ? 1 : 0); render(); setRe(); },
   badge: el => badgeSheet(el.dataset.k),
   sopen: () => { U.sopen = 1; render(); },
   minfo: el => modeInfo(el.dataset.k || ''),
