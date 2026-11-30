@@ -18,15 +18,24 @@ const LOOK = {
   sy(d) { d = d || new Date(); return d.getMonth() === 11 ? d.getFullYear() : d.getFullYear() - 1; },
   pv: false,
   xmas(d) { d = d || new Date(); const o = LOOK.get(); if (!LOOK.season(d)) return !!LOOK.pv && o.x === 1; return !(o.x === 0 && (o.xs == null || o.xs === LOOK.sy(d))); },
-  /* Snølaget: lages én gang (etter DOMContentLoaded) foran #main, utenfor den, så render() ikke starter snøen på nytt. Fjernes når temaet slås av. */
+  /* Snølaget: lages én gang (etter DOMContentLoaded) foran #main, utenfor den, så render() ikke starter snøen på nytt. Fjernes når temaet slås av.
+     Tre lag med dybde (jul2): x0 små og langsomme langt unna, x1 mellomstore, x2 noen store, myke fnugg nær. Hvert fnugg faller (xfall på <i>) og
+     driver fra side til side (xsw1–2 på <b> inni, ikke det fjerne laget; ikke på ::before, som må regnes på nytt i hvert bilde), begge bare med transform. Telefon (≤ 480 px): 18 + 15 + 7 = 40 fnugg; ellers 28 + 22 + 10.
+     Fonnen nederst på Focus-siden er bare CSS (.wrap::after) og står stille. */
   snow() {
     if (document.readyState === 'loading') return;
     const el = document.querySelector('.xsnow'), m = document.getElementById('main');
-    if (!('xmas' in document.documentElement.dataset)) { if (el) el.remove(); return; }
+    if (!('xmas' in document.documentElement.dataset)) { document.querySelectorAll('.xsnow,.xlights').forEach(e => e.remove()); return; }
     if (el || !m) return;
-    const s = document.createElement('div'), n = innerWidth <= 480 ? 16 : 26, R = Math.random; let h = '';
-    for (let i = 0; i < n; i++) h += `<i style="--x:${(i + R()) * 100 / n | 0}%;--s:${(2.4 + R() * 2.6).toFixed(1)}px;--t:${(13 + R() * 9).toFixed(1)}s;--d:${(-R() * 22).toFixed(1)}s;--o:${(.5 + R() * .45).toFixed(2)}"></i>`;
-    s.className = 'xsnow'; s.setAttribute('aria-hidden', 'true'); s.innerHTML = h; m.parentNode.insertBefore(s, m);
+    const ph = innerWidth <= 480, R = Math.random, f = (a, b, k) => (a + R() * b).toFixed(k), h = ['', '', ''];
+    /* [antall telefon, ellers, størrelse, +, fart (s), +, dekning, +] per lag */
+    [[18, 28, 1.7, 1.2, 18, 8, .55, .3], [15, 22, 3.2, 1.8, 11, 5, .8, .2], [7, 10, 8, 5, 7.5, 3, .45, .25]].forEach((L, k) => {
+      const n = ph ? L[0] : L[1];
+      for (let i = 0; i < n; i++) h[k] += `<i class="x${k}" style="--x:${(i + R()) * 100 / n | 0}%;--s:${f(L[2], L[3], 1)}px;--t:${f(L[4], L[5], 1)}s;--d:${(-R() * 26).toFixed(1)}s;--o:${f(L[6], L[7], 2)};--u:${f(2.6, 2.6, 1)}s;--v:${(-R() * 5).toFixed(1)}s"><b></b></i>`;
+    });
+    /* Bak #main (z 0): de små og mellomstore, så de aldri ligger over teksten; foran (z 1): bare de få store, myke og gjennomsiktige. Lyslenka øverst står stille. */
+    const mk = (c, x) => { const e = document.createElement('div'); e.className = c; e.setAttribute('aria-hidden', 'true'); e.innerHTML = x; m.parentNode.insertBefore(e, m); };
+    mk('xsnow', h[0] + h[1]); mk('xsnow xfront', h[2]); mk('xlights', '');
   },
   apply() {
     const o = LOOK.now(), r = document.documentElement; r.dataset.theme = o.t; r.dataset.color = o.c;
