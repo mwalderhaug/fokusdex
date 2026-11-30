@@ -126,7 +126,7 @@ const G3C = (() => {
      den som slår, rører seg nesten umerkelig) og et skjelv i BILDET (af5, steg 0 mandag 30.11): 7,5 Hz, to bilder hver vei i 30 bilder/s, avtar som (1 − u)² over de
      7 bildene, mest loddrett, lagt som hendelsen 'z' i ristingen (raid.js), så det følger G3D.alt.rist. Før (af1–af3) lå en vibrasjon på 0–0,02 s i figurens tid, og den
      synte ikke (figuren står nesten stille i slaget). Så tar figuren igjen tiden på cu sekunder uten sprang. Låta, ristingen, kameraet og effektene går på t som før. */
-  const FZA = 3, FZD = 7 / 30;   /* skjelvet: styrken i S.post.sh-tall (2 · 3 · 0,71 ≈ 4 px i første bilde) og lengden */
+  const FZA = 5, FZD = 7 / 30;   /* skjelvet: styrken i S.post.sh-tall (2 · 5 · 0,71 ≈ 7 px i første bilde av 384, rundt 5 punkter på en telefon; af6: 3 ga 4 px, som ikke syntes) og lengden */
   X.frysStor = (t, list, cu) => { const d = FZD, r = 0.06; cu = cu || 0.3;
     for (const h of list || []) { if (t < h) continue; const a = t - h;
       if (a < d) { const S = G3D.curS; if (S && S.post && !S.post.fz) { S.post.fz = 1; skA(S, ['z', a, FZA, d]); } return h + r * a; }   /* skjelvet i bildet: én gang per bilde (G3D.curS: scenen som stilles nå) */

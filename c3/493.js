@@ -428,7 +428,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
     const mane = X.chain({ bones: MANE, drive: t => [pitch(t), 0.6 * sYN(t) + 0.4 * sY(t), 0], f: 1.2, fo: 0.85, z: 0.6, lim: 0.3, t0: o.mane });
     const tail = X.chain({ bones: TAIL, drive: t => [o.jolt(t), 0, 0], pose: (t, i) => i ? null : o.tail(t), f: 0.9, fo: 0.85, z: 0.5, lim: 0.4, t0: o.tail0 });
     return { at(t) { if (G3D.dbgKey) { const q = Q(t), tp = o.tail(t); return { bB: q.b, nB: q.n, bT: q.b, nT: q.n, bH: q.bh, h: q.h, yH: q.y, yN: q.y, c: q.c, f: o.hoof(t), mane: ZZ, tail: [[tp[0], tp[1], 0], [0, 0, 0], [0, 0, 0]] }; }
-      const tf = o.hits ? X.freeze(t, o.hits, 3, 0.3, 1) : t,   /* 1: stampen er filmens største nedslag (G3D.alt.frys, standard fra steg 0; 'gammel' = før: 7 bilder med restfart og vibrasjon) */ b = sB(tf), u = sT(tf), h = sH(tf), tp = o.tail(tf);
+      const tf = o.hits ? X.freeze(t, o.hits, 3, 0.3, 1) : t,   /* 1: stampen er filmens største nedslag (standard fra steg 0: 7 bilder med restfart og et skjelv i bildet, af5–af6; G3D.alt.frys = 'gammel': 3 bilder som før) */ b = sB(tf), u = sT(tf), h = sH(tf), tp = o.tail(tf);
       return { bB: b[0], nB: b[1], bT: u[0], nT: u[1], bH: h[0], h: h[1], yH: sY(tf), yN: sYN(tf), c: sC(tf), f: o.hoof(tf), mane: mane.at(tf), tail: tail.at(tf).map((r, i) => i ? r : [r[0] + tp[0], r[1] + tp[1], 0]) }; } }; };
   /* Liv i holdeposene: et hode som aldri står helt stille (svak, langsom støy i blikket og nesa) og en pust som er litt ujevn (fasen glir med støyen). */
   const liveH = (t, s) => [0.016 * X.noise(t, s, 0.33), 0.03 * X.noise(t, s + 7, 0.27)];

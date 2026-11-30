@@ -774,7 +774,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
 
         /* Kyogre: forbi under båten (0:04,57–0:12,5), opp fra dypet under den (0:13,2–0:23), finnene først (0:23,03), ryggen som en øy, så ligger han høyt og rir på dønningene. */
         let x = 0, y = -40, z = 0, yaw = 0, pit = 0, sh = 0, fin = 0, gl = 0, mv = null;
-        const tf = ny ? X.freeze(t, [QI.SLAM], 3, 0.3, 1) : t;   /* 1: filmens største nedslag (G3D.alt.frys, standard fra steg 0; 'gammel' = før: 7 bilder med restfart og vibrasjon) */   /* figurens tid: tre like bilder (to stille steg) når finnene treffer vannet i slaget (låta, kameraet og vannet går videre) */
+        const tf = ny ? X.freeze(t, [QI.SLAM], 3, 0.3, 1) : t;   /* 1: filmens største nedslag (standard fra steg 0: 7 bilder med restfart og et skjelv i bildet, af5–af6; G3D.alt.frys = 'gammel': 3 bilder som før) */   /* figurens tid: tre like bilder (to stille steg) når finnene treffer vannet i slaget (låta, kameraet og vannet går videre) */
         if (ny && tf !== t) setRH(su, tf);   /* ny: i de frosne bildene flyter han på havet slik det var i nedslaget (ringen fra slaget står), så ingenting av ham rører seg */
         if (t >= QI.PASS - 0.3 && t < QI.B6 - 0.02) {
           z = t < QI.PASS - 0.04 ? 2.9 - 8 * (t - QI.MID) : PASSZ(t);   /* jevn fart i bildet, han stopper aldri (Jazz 20.11 og 24.11): inn på 0:04,57, midt under båten i lynet 0:07,66, halen ute rundt 0:10,8 (PASSZ). Før klippet (bilde 1, der han synes svakt langt ute) som før */ x = BT[0] + 0.4; y = -7; yaw = PI; sh = 0.8; gl = 0.12; }
