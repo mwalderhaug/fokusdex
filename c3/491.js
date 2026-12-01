@@ -649,6 +649,43 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
       /* tekstene */
       for (const [a, b, s] of TXT) { const al = seg(t, a, a + 0.5) * (1 - seg(t, b, b + 0.4)); if (al <= 0) continue; const f = C.fontN(); g.font = `${f[1]}17px ${f[0]}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = `rgba(214,224,240,${(0.86 * al).toFixed(3)})`; g.fillText(s, 256, t < Q.vaakn ? 192 : 268); }
     } });
+  /* ---------- Darkrai i 3D i kampen ('c3:491b', Opus 1.12; Jazz 1.12: «Darkai kan også være sånn i fighten … istedet for sprite om mulig») ----------
+     Samme figur som i filmen: skalert og uten bein (lårene krympet inn i skjørtet, som i makeFig), og livet fra filmen: pusten i en ellipse (her i hele piksler, S.fo, så
+     pikslene ikke kryper), håret og flikene som kjeder med fjærer og langsom drift. I kampen tegnes han i spritekorn (12,5 bilder i sekundet, kontur), så han lyses
+     forfra (uKf mot din Pokémon, et kaldt måneskinn), med en kald kant fra månen bak ham og et svakt eget lys i øyet; røyken under ham, og ingen trær rett bak ham.
+     Stillingene (aksene målt 1.12): står (svever, flikene spredt fra skuldrene som kappen i Gen 5-bildet; hengende rett ned leste de som bein), dukker (krymper seg sammen: hoftene fram, flikene rundt seg) og brøler uten munn (flikene ut,
+     håret opp, brystet fram). Kameraet er nærmere enn med Gen 5-bildet, så han fyller øvre høyre del av bildet (oppstillingen fra Black/White). */
+  const AFIG = { fv: 44, cp: [-0.2, 1.5, 0.6], kq: 0.012, tg: [2.3, 1.6, -7.4] }, AK = 1.0, AHOV = 0.35;
+  const FSTAND = { '*Shoulder': [0, 0, -0.58], Waist: [0.05, 0, 0], Head: [0, -0.08, 0] },
+    FDUCK = { Waist: [0.34, 0, 0], Spine: [0, -0.18, 0], Head: [0, 0.22, 0], '*Shoulder': [0, 0, -0.32] },
+    FROAR = { '*FeelerA1': [0, 0, 0.85], '*FeelerA2': [0, 0, 0.3], Hair1: [0, -0.32, 0], Hair2: [0, -0.16, 0], Spine: [0, 0.16, 0], Head: [0, 0.2, 0], Waist: [-0.1, 0, 0] };
+  const figArena = {
+    models: ['darkrai'], at: [362, 228], me: [132, 452], turn: 0.38, sink: 2.6,
+    make(S, K, T) { const D = S.Df = K.figure(K.model('darkrai'), { mip: 1 }); S.scene.add(D.root); S.figs.push(D); S.forms = [D];
+      D.clear(); D.apply(); const top = D.at('EndHead').y, hip = D.at('Hips').y, foot = min(D.at('EndLFoot').y, D.at('EndRFoot').y), sk = hip - 0.205 * (hip - foot), k = (DH - SVEV) / (top - sk) * AK;
+      D.root.scale.setScalar(k); S.ady = AHOV - sk * k;
+      const late0 = D.late; D.late = F => { if (late0) late0(F); for (const n of ['LThigh', 'RThigh']) if (D.bones[n]) D.bones[n].scale.setScalar(0.02); };   /* ingen bein, heller ikke i kampen */
+      S.Dch = null;
+      /* Mega Darkrai i 3D er ikke bygget (1.12: modellen fra pakken står i T-stilling med et annet skjelett, og et første forsøk leste som bein og en klump); etter
+         forvandlingen står den vanlige figuren med raseriets lys (glow). Forsøket: git show 'steg-3:c3/491.js' fra commit «Darkrai in 3D in the battle», og opus4_mega_forsok.png. */ },
+    form: (S, pr) => pr && S.Dm && 0 ? { f: S.Dm, y: 0.2 + S.mdy, stand: [{ left_arm_01: [-1.15, 0, 0.35], right_arm_01: [1.15, 0, -0.35], waist: [0.08, 0, 0], head: [0, -0.06, 0] }, 1], duck: { waist: [0.3, 0, 0], left_arm_01: [-0.2, 0, 0.3], right_arm_01: [0.2, 0, -0.3] }, roar: { left_arm_01: [1.0, 0, 0], right_arm_01: [-1.0, 0, 0], head: [0, 0.2, 0], waist: [-0.1, 0, 0] }, rk: 0.6 } : { f: S.Df, y: 0.2 + S.ady, stand: [FSTAND, 1], duck: FDUCK, roar: FROAR, rk: 0.6 },
+    idle(f, t) { const c = TAU * t / PUST, wx = 0.025 * sin(c + 0.8), wz = 0.02 * cos(c);
+      f.add({ Waist: [wx, 0, wz], Head: [0, 0.7 * wx, -0.7 * wz] }, 1);
+      /* kjedene: lages første gang (fra kampens tid nå), med samme drift som i filmen */
+      const S = f.S; if (!S) return; if (!S.Dch || t < S.Dch.t0 - 0.5) { const t0 = t - 1, sw = (a, hz, ph, u) => a * sin(TAU * hz * u + ph) + 0.6 * a * sin(TAU * (hz * 1.75 + 0.01) * u + ph * 1.9 + 0.7), N = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1)),
+          KJ = (bones, o) => { const ch = X.chain(Object.assign({ bones, fo: 0.97, z: 0.72, t0 }, o)); return u => { for (let i = 0; i < bones.length; i++) { const p = o.pose(u, i); if (p) f.add({ [bones[i]]: p }, 1); } ch.add(f, u); }; };
+        S.Dch = { t0, L: [KJ(N('Hair', 7), { f: 0.42, pose: (u, i) => i ? [0, -0.05, 0] : [sw(0.11, 0.11, 0.4, u), -0.05 + sw(0.18, 0.13, 0, u), sw(0.16, 0.13, 1.7, u)] }),
+          KJ(N('LFeelerA', 7), { f: 0.48, pose: (u, i) => i ? [0, 0, 0.02] : [sw(0.1, 0.12, 0, u), sw(0.08, 0.09, 2, u), sw(0.12, 0.14, 1, u)] }),
+          KJ(N('RFeelerA', 7), { f: 0.46, pose: (u, i) => i ? [0, 0, -0.02] : [-sw(0.1, 0.11, 1.3, u), sw(0.08, 0.1, 0.4, u), -sw(0.12, 0.13, 2.6, u)] }),
+          KJ(N('Tail', 6), { f: 0.45, pose: (u, i) => i ? [0, i < 4 ? 0.16 : 0, 0] : [sw(0.1, 0.1, 0.3, u), 0.16 + sw(0.12, 0.13, 0, u), sw(0.1, 0.08, 2, u)] })] }; }
+      for (const q of S.Dch.L) q(t); },
+    glow(S, f, t, st, pr) { const U = K.U(), md = S.moonD || AMOON;
+      /* lyset på ham: et kaldt måneskinn forfra (uKf settes av verktøykassa mot din Pokémon), mørk blå skygge, og den kalde kanten fra månen bak ham */
+      U.uKeyC.value.setRGB(0.4, 0.46, 0.6); U.uShC.value.setRGB(0.035, 0.04, 0.07); U.uRim.value.set(md[0], md[1] * 0.6 + 0.2, md[2]).normalize(); U.uRimC.value.setRGB(mix(0.66, 1.0, st.p2), mix(0.8, 0.42, st.p2), mix(1.0, 0.48, st.p2)); U.uRimK.value = 1.25 + 0.3 * st.p2; U.uGlow.value = 0; f.eye(0, 0, 0.5 + 0.6 * max(st.p2, st.pk));
+      /* pusten i roten i hele piksler (ellers kryper pikslene i spritekornet): rundt 11 cm opp og ned */
+      if (S.fo) S.fo[1] += Math.round(3 * sin(TAU * t / PUST)); },
+    after(S, K, T, m) { S.Df.S = S; },
+    ink2: () => 0.72 };
   /* ---------- Arenaen i kampen ('c3:491a'): skogen marerittet endte i. Han svever over det svarte vannet oppe til høyre med månesigden bak seg, og din Pokémon står på
      senga, som er blitt en flåte. Stedet lever i hjertets takt (76 slag i minuttet, mork_energi.md 16): tåka puster, ringene går ut fra flåten og fra røyken hans, og
      når stedet slår til (Dark Void), synker mørket ned mellom dere. I raseriet blir tåka og månen røde. Arten er Gen 5-bildet lyst av stedet (ingen 3D-figur). ---------- */
@@ -658,15 +695,15 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
     ev: { enter: { len: 0.6, cues: [[0, 'tick']] }, field: { len: 1.2, cues: [[0, 'rumble'], [0.45, 'hit'], [0.45, 'sfx', 'Dark Pulse']] }, rage: { len: 1.5, cues: [[0, 'rumble'], [0.5, 'cry']] } } });
   X.arena(491, {
     home: AHOME, foe: [377, 198], me: [190, 372], models: [], edge: null, env: { rim: '#cfe2ff', glow: '#000000', fog: '#020308', glowH: 1, ink: '#020203' },
-    cam: () => ({ fv: ACAM.fv, cp: ACAM.cp.slice(), kq: ACAM.kq, tg: ACAM.tg.slice() }),
-    place(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; const RU = ruMake(T, S); wood(T, S, { moon: AMOON, fri: [[ACAM.cp[0], ACAM.cp[2], Math.atan2(AHOME[0] - ACAM.cp[0], ACAM.cp[2] - AHOME[2]), 8 * RAD]] }); S.wood.visible = true; S.water.position.y = 0.2; S.bed = bedMake(T, S, RU); S.scene.add(S.bed);
+    cam: fig => { const c = fig ? AFIG : ACAM; return { fv: c.fv, cp: c.cp.slice(), kq: c.kq, tg: c.tg.slice() }; },
+    place(K, T, fig) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; const RU = ruMake(T, S), cc = (fig ? AFIG : ACAM).cp; wood(T, S, { moon: AMOON, fri: [[cc[0], cc[2], Math.atan2(AHOME[0] - cc[0], cc[2] - AHOME[2]), (fig ? 11 : 8) * RAD]] }); S.wood.visible = true; S.water.position.y = 0.2; S.bed = bedMake(T, S, RU); S.scene.add(S.bed);
       S.smk = K.pts(90, i => { const a = rnd(i, 409) * TAU, v = 0.15 + 0.4 * rnd(i, 410), r = 0.5 * rnd(i, 411); return { p: [cos(a) * r, 0.5 + 1.3 * rnd(i, 404), sin(a) * r * 0.6], v: [cos(a) * v, -0.12 - 0.16 * rnd(i, 405), sin(a) * v * 0.6], b: rnd(i, 406) * 9, l: 3.4 + 2.6 * rnd(i, 407), z: 0.7 + 1.0 * rnd(i, 408) }; },
         { loop: 1, drag: 0.7, px: 260, sz0: 0.5, sz1: 2.8, c: ['#010103', '#020308', '#04060c'], fade: 0.4, a: 0.75 }); S.smk.position.set(AHOME[0], 0.2, AHOME[2]); S.scene.add(S.smk);
       /* Dark Void: en svart sky som synker ned mellom dere når stedet slår til (blekk i vann: den velter utover idet den når flaten) */
       S.vd = K.pts(70, i => { const a = rnd(i, 421) * TAU, r = 0.7 * Math.sqrt(rnd(i, 422)); return { p: [cos(a) * r, 5.5 + 1.2 * rnd(i, 423), sin(a) * r], v: [cos(a) * 0.5 * rnd(i, 424), -9, sin(a) * 0.5 * rnd(i, 424)], b: 0.3 * rnd(i, 425), l: 1.6 + 0.6 * rnd(i, 426), z: 1.2 + 1.4 * rnd(i, 427) }; },
         { t0: -1e5, drag: 1.75, px: 260, sz0: 0.6, sz1: 2.6, c: ['#010103', '#020307', '#03050a'], fade: 0.5, a: 0.9 }); S.scene.add(S.vd); return S; },
     /* flåten: senga legges under din Pokémon (den står midt på dyna), dreid litt, og gynger */
-    dress(S, K, T, fig, m) { const g0 = K.ray(190, 372, 0.74), th = 0.42; S.meG = [g0.x, 0.74, g0.z]; S.bedP = [g0.x + 0.95 * sin(th), g0.z + 0.95 * cos(th), th];
+    dress(S, K, T, fig, m) { const g0 = fig ? K.ray(figArena.me[0] + 18, figArena.me[1] - 62, 0.74) : K.ray(190, 372, 0.74), th = 0.42; S.meG = [g0.x, 0.74, g0.z]; S.bedP = [g0.x + 0.95 * sin(th), g0.z + 0.95 * cos(th), th];
       /* månesigden står bak og over ham i bildet (KORT §7): retningen gjennom et punkt oppe til høyre for ham */
       const q = K.ray(436, 40, 90), c = K.camPos(), d = [q.x - c.x, q.y - c.y, q.z - c.z], l = Math.hypot(d[0], d[1], d[2]); S.moonD = d.map(v => v / l); S.WU.uMoonD.value.set(S.moonD[0], S.moonD[1], S.moonD[2]); },
     state(S, t, o, st) { const R = S.RU, W = S.WU, { p2, fT, pk, pr } = st, hb = Math.pow(0.5 + 0.5 * sin(TAU * t / 0.79), 3), fa = fT < 98 ? fT : -1, chg = fa >= 0 && fa < 0.45 ? fa / 0.45 : 0, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 2.6) : 0;
@@ -686,5 +723,6 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
         me: { amb: C.blend('#97a3bd', '#343c50', 0.6 * chg), sat: 0.92, lights: [{ col: '#bcd4ff', a: 0.22 + 0.35 * zap, h: 0.6, top: 1 }], rim: [{ col: red, dx: 1, dy: -1, a: 0.6 + 0.3 * zap }] } });
       C.contact(As.foe[0], As.foe[1] + 8, 58 * As.fk, { a: 0.55, col: '#000000', sy: 0.16 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.55, col: '#000000', sy: 0.2 });
       P.bloom = 0.42 + 0.15 * fk + 0.2 * zap; P.bloomT = 0.62; P.vig = 0.5 + 0.2 * chg; P.vigc = '#020308'; P.grain = 0.04; if (zap > 0.5) P.sh = (P.sh || 0) + 1.6 * zap; },
+    fig: figArena,
   });
 })();
