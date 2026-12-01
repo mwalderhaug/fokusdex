@@ -115,9 +115,9 @@ void main(){ vec2 p = vW.xz; float r = length(p), a = atan(p.y, p.x);
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)), c = gi + o; c.x = mod(c.x, 16.);
       vec2 h = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453); float e = length(o + .12 + h * .76 - gf); if (e < m1) { m2 = m1; m1 = e; } else if (e < m2) m2 = e; }
     float ed = (m2 - m1) * d * .3, cr = (1. - smoothstep(0., fw * 1.5 + .012 * d, ed)) * smoothstep(.9, 1.6, d) * (1. - smoothstep(uCk2.x * .82, uCk2.x, d));
-    col += (vec3(1., .9, .66) * cr * (.55 + .9 * exp(-d * .1)) / dim + vec3(1., .8, .45) * exp(-d * .45) * .7) * uCk.z; }
+    col += (uCkC * cr * (.55 + .9 * exp(-d * .1)) / dim + uCkC * vec3(1., .89, .68) * exp(-d * .45) * .7) * uCk.z; }
 `;
-  const LINE2_F = LINE_F.replace('uniform float uMr;', 'uniform float uMr; uniform vec3 uCk; uniform vec4 uCk2;').replace('  gl_FragColor = vec4(col * dim * uA', CRACK + '  gl_FragColor = vec4(col * dim * uA');
+  const LINE2_F = LINE_F.replace('uniform float uMr;', 'uniform float uMr; uniform vec3 uCk, uCkC; uniform vec4 uCk2;').replace('  gl_FragColor = vec4(col * dim * uA', CRACK + '  gl_FragColor = vec4(col * dim * uA');
   /* SØYLENE: marmor med riller og gull i fot og kapitél. De stiger opp GJENNOM glasset (kapitélet først), tent av ringen som går forbi (aI: når, hvor lenge, høyden, frø).
      uMir = −1 for speilbildet under gulvet (lyset regnes da som for den ekte søylen), uRef = hvor sterkt speilbildet er. Lyset kommer fra scenen (uEgg) og kaldt fra kosmos. */
   const PIL_V = `attribute vec4 aI; varying vec3 vW, vN; varying float vG, vK, vA, vS; uniform float uTime, uHv; uniform vec3 uGw;
@@ -346,7 +346,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(rt * position.x * uTr.x + vec3(0., position.y * uTr.y, 0.), 1.); }`, `varying vec2 vQ; uniform float uA; void main(){ float x = 1. - abs(vQ.x), y = vQ.y;
   gl_FragColor = vec4((vec3(1., .97, .88) * pow(x, 3.) * (.5 + 1.8 * y * y) + vec3(1., .78, .4) * x * x * (.2 + .6 * y)) * smoothstep(0., .1, y) * uA, 0.); }`, { uA: K.uv(0), uTr: K.uv(new T.Vector3(1, 1, 0)) }, Object.assign(K.blend.add(), { side: T.DoubleSide }))), 5)); }
     /* Platene. */
-    S.linesM = [S.lines.material, K.shader(FLV, LINE2_F, Object.assign({}, S.lines.material.uniforms, { uCk: K.uv(new T.Vector3(0, 2.4, 0)), uCk2: K.uv(new T.Vector4(0, 0, 0, 0)) }), K.blend.add())];   /* mandag: linjene med sprekkene */
+    S.linesM = [S.lines.material, K.shader(FLV, LINE2_F, Object.assign({}, S.lines.material.uniforms, { uCk: K.uv(new T.Vector3(0, 2.4, 0)), uCk2: K.uv(new T.Vector4(0, 0, 0, 0)), uCkC: K.uv(new T.Vector3(1, 0.9, 0.66)) }), K.blend.add())];   /* mandag: linjene med sprekkene */
     S.pl = []; for (let i = 0; i < NP; i++) { const m = mir(S, add(new T.Mesh(new T.BoxGeometry(0.88, 1.24, 0.1), K.shader(PLATE_V, PLATE_F, { uC: K.uv(pal[i + 1].clone()), uA: K.uv(1), uGo: K.uv(0) })))); m.visible = false; S.pl.push(m); }
     makeArceus(T, S);
     /* Gullet som faller av: bladgull i figurens piksler (fire takter: beina, kroppen, halsen, hodet) og gullstøv. Bitene starter der kroppen er (målt på benene). */
@@ -475,6 +475,11 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
      brystet ned: forvarselet), steilingen til 65,0 (forparten opp rundt bakhovene, rundt 25°: forhovene over 2 m over glasset, forbeina foldet og padler), toppen henger til
      65,08, og slaget akselererer ned til hovene står i glasset på droppet (65,27, filmens største slag). Kroppen dreies om bakhovene (RP, figurens ramme), så de står; hodet
      holdes nesten stille i rommet (nakken og hodet motdreies med det meste av steilingen: firbeinte_drager.md 8). Venstre forbein strekkes ett bilde før høyre. */
+  const rearF = (R4, D) => t => t < R4[1] || t >= D ? 0 : t < R4[2] ? RTH * 1.05 * io(seg(t, R4[1], R4[2])) : t < R4[3] ? RTH * mix(1.05, 1, io(seg(t, R4[2], R4[3]))) : RTH * (1 - Math.pow(seg(t, R4[3], D), 2.2));
+  const foldF = (R4, D) => (t, k) => { const a = R4[1] + 0.05 + 0.04 * k, b = D - 0.066 + 0.033 * k; return t < a || t >= b ? 0 : io(seg(t, a, a + 0.32)) * (1.12 + 0.12 * sin((t - a) * 8.5 + k * PI)) * (1 - Math.pow(seg(t, D - 0.21, b), 1.4)); };
+  /* Kranen i slaget (introen og løftet): fra skrått siden, lavt og vidt, til kampens bilde (KJ: [start, slaget, kampens bilde]). */
+  const KJ = (t0, td, tn) => { const tg = camEnd(), cp = CAMB.cp; return [[t0, -9.3, 0.8, 7.6, 0, 4.9, 0.2, 60], [td - 0.27, -9.0, 0.75, 7.3, 0, 6.6, 0, 62], [td, -9.1, 0.8, 7.5, 0, 5.4, 0.5, 62],
+    [td + 0.75, -9.8, 1.4, 11.8, 0, 8.8, 0.2, 58], [tn, cp[0], cp[1], cp[2], tg[0], tg[1], tg[2], CAMB.fv]]; };
   const RJ = [BRE - 0.32, BRE + 0.06, BRE + 0.5, BRE + 0.58], RTH = 0.44, RP = [0, -0.13, -2.75];
   const rearJ = t => t < RJ[1] || t >= DROP ? 0 : t < RJ[2] ? RTH * 1.05 * io(seg(t, RJ[1], RJ[2])) : t < RJ[3] ? RTH * mix(1.05, 1, io(seg(t, RJ[2], RJ[3]))) : RTH * (1 - Math.pow(seg(t, RJ[3], DROP), 2.2));
   const foldJ = (t, k) => { const a = RJ[1] + 0.05 + 0.04 * k, b = DROP - 0.066 + 0.033 * k; return t < a || t >= b ? 0 : io(seg(t, a, a + 0.32)) * (1.12 + 0.12 * sin((t - a) * 8.5 + k * PI)) * (1 - Math.pow(seg(t, DROP - 0.21, b), 1.4)); };
@@ -837,11 +842,20 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
     h: kf(t, [[0.4, 0.06], [2.6, 0.24], [PL - 1.05, 0.28], [PL - 0.5, 0.3], [PL - 0.2, 0.22], [PL - 0.04, 0.24], [PL + 0.1, 0.24], [PL + 0.42, -0.08], [PL + 1.4, -0.02], [PL + 1.6, -0.02], [PL + 2.35, 0.06]]) + 1.3 * L[0] * lv,
     y: kf(t, [[0.4, -0.4], [2.6, -0.15], [PL - 1.05, 0.12], [PL - 0.5, 0], [PL + 0.1, 0], [PL + 0.5, -0.45], [PL + 1.4, -0.45], [PL + 2.0, -0.3], [PL + 2.6, -0.4]]) + L[1] * lv,   /* i holdet følger blikket platene rundt ham */
     c: kf(t, [[PL - 1.0, 0], [PL - 0.45, -0.04], [PL - 0.2, -0.04], [PL, 0.03, ei], [PL + 0.1, 0.03], [PL + 0.5, -0.02], [PL + 2.4, 0]]) - 0.013 * brV(t, 0.3, 3.0, 53) }; };
-  const MVL = mover(LQ, { key: 'loft', t0: 0, hits: [PL], mane: 0, tail0: 0,
+  /* LØFTET, mandag: steilingen som i Judgment (krøket fra PL − 1,0, toppen PL − 0,18, slaget på løftet), og de samme kanalene for nakken, hodet og brystet. */
+  const RJL = [PL - 1.0, PL - 0.62, PL - 0.18, PL - 0.1], rearL = rearF(RJL, PL), foldL = foldF(RJL, PL);
+  const LQ2 = t => { const q = LQ(t); if (t < RJL[0]) return q; const r = rearL(t), L = liveH(t, 47), lv = 1 - 0.85 * seg(t, PL - 1.1, PL - 0.8) * (1 - seg(t, PL + 0.8, PL + 1.4));
+    q.n = kf(t, [[0.4, 0.03], [2.6, 0.18], [RJL[0], 0.23], [RJL[1], 0.27], [RJL[2], -0.04], [RJL[3], -0.04], [PL - 0.03, 0.13], [PL + 0.1, 0.13], [PL + 0.5, -0.14], [PL + 1.4, -0.09], [PL + 1.6, -0.09], [PL + 2.4, 0.03]]) + 0.5 * r;
+    q.h = kf(t, [[0.4, 0.06], [2.6, 0.24], [RJL[0], 0.28], [RJL[1], 0.3], [RJL[2], -0.08], [RJL[3], -0.08], [PL - 0.03, 0.2], [PL + 0.1, 0.2], [PL + 0.42, -0.08], [PL + 1.4, -0.02], [PL + 1.6, -0.02], [PL + 2.35, 0.06]]) + 0.22 * r + 1.3 * L[0] * lv;
+    q.c = kf(t, [[RJL[0], 0], [RJL[1], 0.055], [RJL[2], -0.03], [RJL[3], -0.03], [PL - 0.03, 0.02], [PL, 0.05, ei], [PL + 0.1, 0.05], [PL + 0.5, -0.02], [PL + 2.4, 0]]) - 0.013 * brV(t, 0.3, 3.0, 53);
+    return q; };
+  const OL = { key: 'loft', t0: 0, hits: [PL], mane: 0, tail0: 0,
     hoof: t => kf(t, [[PL - 1.0, 0], [PL - 0.45, 1.07], [PL - 0.3, 1], [PL - 0.21, 1], [PL, 0, ei]]),
     tail: t => [kf(t, [[0.4, 0.04], [2.6, -0.02], [PL - 0.4, -0.03], [PL + 0.1, -0.03], [PL + 0.6, 0.14], [PL + 1.5, 0.12], [PL + 2.7, 0.04]]) + 0.025 * X.noise(t, 39, 0.4),
       0.07 * X.noise(t, 37, 0.45) + kf(t, [[PL + 0.1, 0], [PL + 0.6, 0.07], [PL + 1.6, 0.03], [PL + 2.7, 0]])],
-    jolt: t => { const a = t - PL; return a < 0 || a > 0.26 ? 0 : -0.09 * Math.pow(sin(PI * a / 0.26), 2); } });
+    jolt: t => { const a = t - PL; return a < 0 || a > 0.26 ? 0 : -0.09 * Math.pow(sin(PI * a / 0.26), 2); } };
+  const MVL = mover(LQ, OL), MVL2 = mover(LQ2, Object.assign({}, OL, { hoof: () => 0 }));
+  let camLN = null; const camLiftN = t => { const v = (camLN = camLN || camLive(t => pathAt(t, KJ(PL - 0.75, PL, PL + 2.3)), { t0: PL - 0.75, f: 2.0, z: 0.85, rig: 'kran', seed: 14, tEnd: PL + 2.3 }))(t); cam(v[0], v[1], v[2], v[3], v[4], v[5], v[6]); };
   let camL = null; const KL = () => { const tg = camEnd(), cp = CAMB.cp; return [[[0, cp[0], cp[1], cp[2], tg[0], tg[1], tg[2], CAMB.fv], GM('loft') ? [2.6, -8.6, 3.6, 28, -2, 5.4, 0, 36] : [2.6, -8.6, 7.4, 27, -2, 4.9, 0, 36], GM('loft') ? [PL - 0.75, -6.4, 3.2, 20, 0, 5.2, 0, 38] : [PL - 0.75, -6.4, 6.4, 19.5, 0, 4.9, 0, 38]],
     [[PL, -6.2, 1.1, 14, 0, 7.5, 0, 56], [PL + 0.7, -7, 1.5, 17, 0, 9, 0, 56], [PL + 2.3, cp[0], cp[1], cp[2], tg[0], tg[1], tg[2], CAMB.fv]]]; };
   const camLift = (k, t) => { if (!camL) camL = [camLive(t => pathAt(t, KL()[0]), { t0: 0, f: 1.8, amp: [0.05, 0.03], seed: 11, tIn: 0 }),
@@ -851,6 +865,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
   G3D.def('c3:493p', {
     len: PEND, R: PL, at: 78.5, mus: { bed: 'sfx/natur/arceus_loft.mp3' },   /* lydsengen følger låtas klokke (work/raids3d/arceus/lyd/loft.py) */ fig: 2, models: ['arceus'], edge: null, env: { rim: '#ffe2a0', glow: '#bfe9ff', fog: '#04050b', glowH: 6, ink: '#191430' },
     make(K, T) { const S = { scene: new T.Scene(), figs: [], tex: {} }; place(K, T, S, { all: 1 }); const add = (m, ro) => { m.frustumCulled = false; if (ro != null) m.renderOrder = ro; S.scene.add(m); return m; };
+      S.linesM = [S.lines.material, K.shader(FLV, LINE2_F, Object.assign({}, S.lines.material.uniforms, { uCk: K.uv(new T.Vector3(0, 2.4, 0)), uCk2: K.uv(new T.Vector4(0, 0, 0, 0)), uCkC: K.uv(new T.Vector3(1, 0.9, 0.66)) }), K.blend.add())];   /* mandag: sprekkene */
       S.pl = []; for (let i = 0; i < NP; i++) { const m = mir(S, add(new T.Mesh(new T.BoxGeometry(0.88, 1.24, 0.1), K.shader(PLATE_V, PLATE_F, { uC: K.uv(S.pal[i + 1].clone()), uA: K.uv(1), uGo: K.uv(0) })))); m.visible = false; S.pl.push(m); }
       S.glow = mir(S, add(K.pts(3, i => ({ p: [0, 0, 0], v: [0, 0, 0], b: 0, l: 1e9, z: [7, 3, 1.2][i] }), { add: 1, px: 150, c: ['#ffffff', '#ffffff', '#ffffff'], fade: 0.99, a: 0 }), 5));
       S.halo = mir(S, add(ring(T, 6.4, 1.2), 4));
@@ -858,7 +873,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
       S.burst = add(K.pts(520, i => { const u = rnd(i, 61) * 2 - 1, a = rnd(i, 62) * TAU, q = Math.sqrt(1 - u * u), sp = 8 + 26 * rnd(i, 63); return { p: [cos(a) * q * 1.5, 4.6 + u * 2.5, sin(a) * q * 1.5], v: [cos(a) * q * sp, 2 + u * sp * 0.5 + 6 * rnd(i, 64), sin(a) * q * sp], b: rnd(i, 65) * 0.12, l: 1.4 + rnd(i, 66) * 1.6, z: 0.4 + rnd(i, 67) * 0.9 }; },
         { t0: PL, g: 3, drag: 1.4, add: 1, px: 44, sway: 0.3, c: ['#ffffff', '#ffffff', '#ffffff'], fade: 0.4, a: 1, near: 2 }));
       return S; },
-    act(S, t, o) { CS = S; const U = K.U(), us = S.us, lu = S.lines.material.uniforms, g = S.gr; starV(S);
+    act(S, t, o) { CS = S; { const m = S.linesM[GM('loft') ? 0 : 1]; if (S.lines.material !== m) S.lines.material = m; } const U = K.U(), us = S.us, lu = S.lines.material.uniforms, g = S.gr; starV(S);
       if (S.ty == null || t < 0.05) S.ty = tyNow(); const ty = S.ty, tc = tyC(ty), c3 = hex(tc), tex = tyTex(S, ty), re = t >= PL, rk = eo(seg(t, PL, PL + 0.75));
       U.uKey.value.set(-0.4, 0.7, 0.6).normalize(); U.uKeyC.value.setRGB(1.0, 0.97, 0.9); U.uShC.value.setRGB(0.42, 0.4, 0.62); U.uRim.value.set(0.1, 0.35, -1).normalize(); U.uRimK.value = 0.85; U.uGlow.value = 0.3; U.uFog.value.set(160, 1100, 0.9); U.uFogC.value.setRGB(0.012, 0.014, 0.04);
       /* Avskapelsen (til PL) og gjenskapelsen (fra PL): fronten som søylene, linjene og glasset følger, og bølgen over himmelen. */
@@ -885,7 +900,9 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
       /* ARCEUS: hodet senkes mens verden blir borte; hoven løftes i pusten og slår i glasset på løftet, og hodet kastes mot himmelen. Typens farger fra løftet. */
       for (const f of [g, S.rf]) { f.root.visible = true; f.root.scale.setScalar(1); f.root.position.set(0, S.fy, 0); f.root.rotation.set(0, 0, 0); }
       const roar = !re ? 0 : kf(t, [[PL, 0], [PL + 0.3, 1, eo], [PL + 1.5, 1], [PL + 2.8, 0.1, io]]); S.rw = roar;
-      { const A = MVL.at(t); poseN(S, g, S.rg, A); poseN(S, S.rf, S.rrg, A); } setCoat(S, 0, -99); g.set('uStone', 0); g.eye(0, 0, 0.4);
+      { const nl = !GM('loft'), A = (nl ? MVL2 : MVL).at(t); if (nl) { A.fL = foldL(t, 0); A.fR = foldL(t, 1); A.ik = 1 - seg(rearL(t), 0, 0.3); } poseN(S, g, S.rg, A); poseN(S, S.rf, S.rrg, A);
+        const r = nl ? rearL(t) : 0; if (r > 0) for (const f of [g, S.rf]) { const s = f.root.scale.x, y = RP[1] * s, z = RP[2] * s, c = cos(r), sn = sin(r); f.root.rotation.x = -r; f.root.position.y += y - (y * c + z * sn); f.root.position.z += z - (z * c - y * sn); }
+        if (nl) { const a = t - PL; lu.uCk.value.z = a < 0.033 ? 0 : 1.6 * Math.exp(-(a - 0.033) * 0.9) * (1 - seg(a, 2.2, 3.0)); lu.uCk2.value.x = a < 0.2 ? 8 : a < 0.5 ? 16 : 27; lu.uCkC.value.set(...mixHex('#ffffff', tc, 0.55)); } }   /* sprekkene i platens farge */ setCoat(S, 0, -99); g.set('uStone', 0); g.eye(0, 0, 0.4);
       if (re) tySet(S, tex); else if (S.texOn) tySet(S, S.tex0);
       g.set('uFlK', max(0.85 * hit(t, PL, 0.16), 0.3 * hit(t, PL, 0.5))); g.set('uFlC', t < PL + 0.1 ? '#ffffff' : tc);
       lu.uWv.value[0].set(-1.5, 2.6, PL + 0.05, t >= PL + 0.05 ? 1.6 : 0);
@@ -896,16 +913,17 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
       /* 1 Fra kampens bilde og inn mot ham, mens hallen blir borte rundt ham. */
       [0, (S, u, a, t) => { camLift(0, t); S.post.sh = X.rk(S, 0.5 * seg(t, 1.6, 5), 2.0); }],
       /* 2 Pusten: tett på ham og den ene platen. Alt annet er tomrom. */
-      [PL - 0.75, (S, u, a, t) => camLift(1, t)],
+      [PL - 0.75, (S, u, a, t) => GM('loft') ? camLift(1, t) : camLiftN(t)],   /* mandag: kranen fra skrått siden gjennom steilingen og slaget */
       /* 3 Løftet: lavt og vidt. Hoven i glasset, og hallen skapes på nytt i platens farge; kameraet glir til kampens bilde, og typen står på skiltet. */
-      [PL, (S, u, a, t) => { camLift(2, t); mouth(S, PL, t);
+      [PL, (S, u, a, t) => { if (GM('loft')) camLift(2, t); else camLiftN(t); mouth(S, PL, t);
         S.post.sh = X.hk(S, t, PL, 1, 2.4, 'e') + X.rk(S, 0.8 * seg(t, PL + 0.1, PL + 0.5) * (1 - seg(t, PL + 0.9, PL + 1.8)), 2.2); S.post.fl = max(0.5 * hit(t, PL, 0.12), seg(t, PEND - 0.32, PEND - 0.06)); S.post.flc = t < PL + 1 ? S.ty != null ? tyC(S.ty) : '#ffffff' : '#ffffff'; }],
     ],
   });
   X.reg('c3:493p', { spid: 493, swirl: 0, skin: SKIN, roar: () => PL, cues: [[0.3, 'aplate'], [PL - 0.8, 'aring', 4], [PL, 'ajdg'], [PL, 'cry']],
     look(S, t, P) { P.bloom = 0.32; P.bloomT = 0.76; P.vig = 0.36; P.vigc = '#04030c'; P.grain = 0.03; },
     over: (x, t, o) => { const S = G3D.S('c3:493p'), ty = S && S.ty != null ? S.ty : 9; return X.plate(x, t - PL - 1.25, Object.assign({}, o, { name: typeof TYN !== 'undefined' ? TYN[ty] : TYNL[ty], cap: 'Arceus takes the plate of', lv: 0, skin: tySkin(ty) })); },
-    fx(S, t, P) { if (P.shock) for (const q of P.shock) q.a *= 0.3; if (P.bulge) P.bulge.a *= 0.4; } });
+    fx(S, t, P) { if (P.shock) for (const q of P.shock) q.a *= 0.3; if (P.bulge) P.bulge.a *= 0.4;
+      if (!GM('loft')) { const a = t - PL; if (a > -0.02 && a < 2.4) { const q = K.proj(0, 1.2, 2.2), s = 1.1 * Math.exp(-max(0, a) * 1.2) * seg(a, -0.02, 0.05) * (1 - seg(a, 1.6, 2.4)); if (q.z < 1 && s > 0.01) P.rays = { x: q.x, y: q.y, a: s, len: 0.9 }; } } } });   /* mandag: lyset fra slaget gjennom søylene (hellig_lys.md 17–19) */
 
   /* ---------- Arenaen i kampen: hallen han skapte ----------
      Samme sted som filmen sluttet i, fra kampens kamera: glassgulvet med seglet, søylene og kosmos. Han er Gen 5-bildet lyst av stedet, med speilbildet i glasset.
