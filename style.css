@@ -2476,7 +2476,7 @@ button.pkm{cursor:pointer}
 .mvd-t{font-size:calc(var(--u)*8.8);line-height:1.28;font-weight:500}
 .mvd-e{font-size:calc(var(--u)*8.4);line-height:1.25;font-weight:650}
 .mvd-e i{display:inline-block;font-style:normal;margin-right:calc(var(--u)*3);padding:0 calc(var(--u)*2.4);border-radius:calc(var(--u)*2);background:currentColor;font-weight:800;-webkit-text-fill-color:#101114}
-.mvd-e.s{color:#8dfca0}.mvd-e.s4{color:#5dff7e}.mvd-e.w{color:#ffc27a}.mvd-e.w4{color:#ff8f6b}.mvd-e.n{color:#cfcfda}
+.mvd-e.s{color:#8dfca0}.mvd-e.s4{color:#5dff7e}.mvd-e.w{color:#ffc27a}.mvd-e.w4{color:#ff8f6b}.mvd-e.n{color:#cfcfda}.mvd-e.rst{color:#ffd76e}
 .mvd.lg .mvd-t{font-size:calc(var(--u)*7.9)}.mvd.lg .mvd-e{font-size:calc(var(--u)*7.7)}
 .bw button.bw-use{right:calc(var(--u)*1);bottom:calc(var(--u)*39);width:calc(var(--u)*68);height:calc(var(--u)*30);background:none!important;border-radius:0!important;font-family:var(--dsf);font-weight:var(--fw);font-size:calc(var(--u)*14*var(--fz));letter-spacing:.06em;text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 rgba(0,0,0,.85)}
 .bw-use span{position:relative}

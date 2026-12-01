@@ -1066,7 +1066,7 @@ function mvInfo(x, m) {
 function effOf(B, m) {
   const foe = B.foe[B.b]; if (!foe || foe.hp <= 0 || !m || m[4] == null) return null;
   const e = effX(B, B.me[B.a], foe, m[1]);
-  if (m[4] === 0) return (m[0] === 'Thunder Wave' && e === 0) || (m[6] === 1 && m[7] === 1 && parNo(foe)) ? 0 : null;
+  if (m[4] === 0) return m[0] === 'Thunder Wave' && e === 0 ? 0 : null;
   if (e === 0) return 0;
   if ((typeof FIXED !== 'undefined' && FIXED[m[0]]) || m[6] === 9) return null;
   return e;
@@ -1078,7 +1078,6 @@ function fxTag(B, m) { if (S.hfx === 0) return ''; const e = effOf(B, m); return
 /* Hvorfor tallet ble som det ble, i én setning: hver av typene til motstanderen for seg. */
 function effWhy(B, m) {
   const foe = B.foe[B.b], e = effOf(B, m); if (e == null || e === 1 || !foe) return '';
-  if (m[4] === 0 && m[6] === 1 && m[7] === 1 && parNo(foe)) return tl('A raid boss cannot be paralyzed.');
   const tys = (foe.v && foe.v.roost ? foe.ty.filter(t => t !== 2) : foe.ty).filter((t, i, a) => t >= 0 && a.indexOf(t) === i), one = t => typeEff(m[1], { ty: [t, -1], v: foe.v || {} });
   const pick = f => tys.filter(t => f(one(t))).map(t => TYN[t]), and = l => l.join(' and '), a = TYN[m[1]];
   if (Math.abs(tys.reduce((p, t) => p * one(t), 1) - e) > 0.001) return '';
@@ -1098,13 +1097,21 @@ function typesPanel(B, cancel) {
     <p class="tyh-s">${tl(side === 'me' ? 'How hard each type of move hits your Pokémon' : 'How hard each type of move hits it')}</p>
     ${row(4, 's s4')}${row(2, 's')}${row(0.5, 'w')}${row(0.25, 'w w4')}${row(0, 'n')}</div><p class="bw-tip">${tl('Every other type: normal damage')}</p>${cancel('btyback', 'Back')}</div>`;
 }
+/* RAIDST (bossb): et statusangrep som legger noe på en raidboss (tilstand, forvirring, Yawn, Leech Seed, Attract, Swagger og Flatter, Psycho Shift, Curse fra en
+   Ghost), og som kan virke på den: i-en sier at bossen rister det av seg (stMenuTxt i battle.js). Tomt ellers. */
+function stNote(B, u, m) {
+  const foe = B.foe[B.b]; if (!stOn(foe) || foe.hp <= 0 || !m || m[4] !== 0) return '';
+  const st = m[6] === 1 ? AIL[m[7]] : '', any = m[6] === 5 || m[0] === 'Psycho Shift' || (m[0] === 'Curse' && u.ty.includes(7)) || (m[6] === 1 && (!!st || [6, 7, 14, 18].includes(m[7])));
+  if (!any || effOf(B, m) === 0 || (st && !ailOk(Object.assign({}, foe, { status: '' }), st)) || (m[6] === 1 && m[7] === 18 && foe.ty.includes(11)) || (m[6] === 1 && m[7] === 7 && !canLove(u, foe))) return '';
+  return tl(stMenuTxt());
+}
 /* Foten i angrepsmenyen når «i» er på: forklaringen til det valgte angrepet, og «USE». */
 function moveFoot(B, me, k) {
   const x = me.mv[k]; if (!x) return '';
-  const m = mvEff(B, me, MOVES[x.i]), i = mvInfo(x.i, me.src), e = effOf(B, m), why = effWhy(B, m), ok = moveOk(B, k);
+  const m = mvEff(B, me, MOVES[x.i]), i = mvInfo(x.i, me.src), e = effOf(B, m), why = effWhy(B, m), ok = moveOk(B, k), sn = stNote(B, me, m);
   const nums = [i.cls ? `Power <b>${i.pw}</b>` : '', i.acc ? (i.acc === 'never misses' ? 'Never misses' : `Accuracy <b>${i.acc}</b>`) : ''].filter(Boolean).join('<u>·</u>');
-  return `<div class="mvd${i.txt.length + why.length > 120 ? ' lg' : ''}" style="--c:var(--t${m[1]})"><p class="mvd-n"><span class="mcat s ${['stt', 'ph', 'spc'][i.cls]}"></span>${['Status', 'Physical', 'Special'][i.cls]}${nums ? '<u>·</u>' + nums : ''}</p>
-    ${i.txt ? `<p class="mvd-t">${esc(i.txt)}</p>` : ''}${e != null && e !== 1 ? `<p class="mvd-e ${effC(e)}"><i>${effN(e)}</i>${esc(why || effW(e))}</p>` : ''}</div>
+  return `<div class="mvd${i.txt.length + why.length + sn.length > 120 ? ' lg' : ''}" style="--c:var(--t${m[1]})"><p class="mvd-n"><span class="mcat s ${['stt', 'ph', 'spc'][i.cls]}"></span>${['Status', 'Physical', 'Special'][i.cls]}${nums ? '<u>·</u>' + nums : ''}</p>
+    ${i.txt ? `<p class="mvd-t">${esc(i.txt)}</p>` : ''}${e != null && e !== 1 ? `<p class="mvd-e ${effC(e)}"><i>${effN(e)}</i>${esc(why || effW(e))}</p>` : ''}${sn ? `<p class="mvd-e rst">${esc(sn)}</p>` : ''}</div>
     <button type="button" class="bw-use" data-a="buse" data-k="${k}" style="--c:#4fae5d"${ok ? '' : ' disabled'}>${MFR}<span>${ok ? 'USE' : 'NO PP'}</span></button>`;
 }
 /* Hold på et angrep: forklaringen åpnes med det angrepet valgt (det samme som «i»). */
@@ -1701,6 +1708,7 @@ async function playOne(B, e) {
   else if (e.t === 'heal') { if (!PACK.sfx('In-Battle Heal HP Restore')) BSFX.heal(); if (!e.q && !(await common('HealthUp', side))) FX.heal(fxPos(side)); await Promise.all([hpTo(side, e.hp), bwait(400)]); }
   else if (e.t === 'status') {
     v.st = e.st; paintBox(side);
+    if (e.off) { if (!calm()) wob(side, 600); await bwait(260); }   /* RAIDST: bossen rister noe av seg */
     if (e.fx) { if (!PACK.sfx({ brn: 'Status Burned', psn: 'Status Poisoned', par: 'Status Paralyzed', frz: 'Status Frozen' }[e.fx])) BSFX.ail(); if (!(await common({ slp: 'Sleep', psn: 'Poison', brn: 'Burn', par: 'Paralysis', frz: 'Frozen', conf: 'Confusion', seed: 'LeechSeed' }[e.fx], side))) { FX.status(e.fx, fxPos(side)); await bwait(520); } }
   }
   else if (e.t === 'stat') { if (!PACK.sfx(e.up ? 'Stat Rise Up' : 'Stat Fall')) (e.up ? BSFX.up : BSFX.down)(); sp.classList.add(e.up ? 'sup' : 'sdn'); if (side === 'foe') fig3Mark('stat', e.up ? 1 : -1); if (!(await common(e.up ? 'StatUp' : 'StatDown', side))) { FX.stat(fxPos(side), e.up); await bwait(520); } sp.classList.remove('sup', 'sdn'); }
@@ -2210,7 +2218,7 @@ function rulesSheet() {
     <div class="card stack"><b>World Tournament</b><p class="sm">One cup a day, a new one each day of the week. Quarter-final, semi-final and final, three on three. Your three all play at your team's level, whatever level they really are, and the opponents stand at the same level on Hard and a little below it on Normal and Easy. Both sides see each other's whole team, and both pick three without seeing the other's choice. Their ace always comes, but never first. No Bag, and one loss ends the cup. Every round you win gives your own team XP.</p>
       ${row('Coins per round', PWTCOIN.join(' · ') + ' × cup × bonus')}${row('Leaders cups · Elite Four · Champions', CUPS.slice(1, 2).concat(CUPS[6], CUPS[0]).map(c => '×' + c.f).join(' · '))}${row('Winner', `trophy · ${PWTCANDY} Rare Candy · a pack`)}</div>
     <div class="card stack"><b>Legendary raids</b><p class="sm">Rare, and never on a fixed day. One legendary against your whole team, and who it is stays secret until you stand in front of it. You get ${RAIDTRIES} attempts, one a day: the first without knowing who is waiting, the second knowing. Then it moves on. It stands well above your team's level and has ${RAIDHP[0]} to ${RAIDHP[4]} times the HP of a normal Pokémon. Beat it and it is yours: winning is the catch. One Max Revive per raid battle.</p>
-      <p class="sm">It cannot be knocked out in one hit, and Super Fang, Endeavor, Pain Split, Destiny Bond and Perish Song do nothing to it. Poison, a burn, Leech Seed and a curse take the same HP as from any Pokémon, which is a small part of its long HP bar. ${raidParTxt()} Sleep and lowered stats work as usual.</p>
+      <p class="sm">It cannot be knocked out in one hit, and Super Fang, Endeavor, Pain Split, Destiny Bond and Perish Song do nothing to it. Poison, a burn, Leech Seed and a curse take the same HP as from any Pokémon, which is a small part of its long HP bar. ${raidStTxt()} Lowered stats work as usual.</p>
       ${row('It appears', 'about once a week on Normal if you study every day<br>nearly twice as often on Hard, less often on Easy<br>likelier the longer since the last one')}
       ${row('It shows itself', 'when the day\'s battles are played, simulated or skipped')}${row('New ones first', 'never one you own<br>while there is one you lack')}${row('As you collect', 'the great ones and Arceus come more often,<br>the common and the mythical less')}${row('Your first raid', 'one of the very strongest:<br>it shows how far there is to go')}
       ${row('One more draw', 'reaching your daily goal<br>winning a League lap or a Frontier round')}

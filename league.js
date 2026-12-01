@@ -1494,8 +1494,11 @@ const raidFloor = () => Math.min(100, Math.round(leagueLv()) + RAIDFLOOR);
 /* Nivået i kampen: raidnivået (R.lv) etter vanskelighetsgraden og arten, aldri under gulvet. Gaven (R.ev) står på 100.
    Dark Mewtwo står DKLV nivåer over det (S2, 30.11; Jazz: den skal være den vanskeligste): Hard 102 → 107, Normal 100 → 105. Raidkortet viser R.lv som før.
    Målt 30.11 på Macen (m1b raid, laget til Jazz, n = 1 000): Hard V 40 → 30 %, F 72 → 62 %; Normal F 97 → 88 %. +8 og +10 ga F 55 og 53 %:
-   nivået alene biter lite på det laget (dev/wip/s2_30_11). */
-const DKLV = 5;
+   nivået alene biter lite på det laget (dev/wip/s2_30_11).
+   DKLV = 0 fra bossb (1.12, forslag_boss.md §3.5): +5 ble stilt mens lammelsen varte hele kampen. Målt på den ekte koden (boss_strat.js, Hard, frø 21, 100 kamper
+   med den flinke boten): laget til Jazz vinner 10 % med RAIDST og +5, 37 % med RAIDST og 0 (raid-par med +5: 12 %; Arceus 91 %), og T5@100 5 og 16 %.
+   Dark Mewtwo står fortsatt klart øverst. Sett 5 igjen for en nesten uslåelig Dark Mewtwo. */
+const DKLV = 0;
 const raidFoeLv = R => R.ev ? 100 : Math.max(R.fl || raidFloor(), Math.max(10, Math.round(R.lv * diff().rlv * (R.dk ? 1 : raidX(R.id)[1])) + (R.dk ? DKLV : 0)));
 /* Dark Mewtwo (5) får ikke dette tillegget: den står alltid på toppnivået sitt, og med tillegget hadde den nær ti ganger vanlig HP mot et lag på
    nivå 100. Da var den umulig for alle, uansett lag. Nå er den RAIDHP[4] ganger vanlig HP, og fortsatt den hardeste i spillet. */

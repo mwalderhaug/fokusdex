@@ -811,7 +811,7 @@ const LNO = {
   'Raids always run at normal speed.': 'Raid går alltid i vanlig fart.',
   'Tap the battle screen to skip ahead in the text.': 'Trykk på kampskjermen for å hoppe videre i teksten.',
   'Tap the battle screen to skip through battle text.': 'Trykk på kampskjermen for å hoppe gjennom teksten i kampene.',
-  'A raid boss cannot be paralyzed.': 'En raidboss kan ikke lammes.',
+  'A raid boss shakes it off after two of its turns.': 'En raidboss rister det av seg etter to av sine runder.',
   '1 per raid': 'Én per raid',
   'How hard each type of move hits it': 'Hvor hardt hver angrepstype treffer den',
   'How hard each type of move hits your Pokémon': 'Hvor hardt hver angrepstype treffer din Pokémon',

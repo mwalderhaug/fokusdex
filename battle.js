@@ -100,17 +100,47 @@ function bmon(src) {
 /* EN LEGENDARISK I RAID (b.big = hvor mange ganger så mye HP den har som ellers): skade som regnes i andeler av full HP (gift, brann, forbannelse,
    Leech Seed, vær, feller, Rough Skin, Rocky Helmet, Bad Dreams), regnes av HP-en den ville hatt uten raidet (mx). Ellers ville gift tatt like stor del av den
    enorme HP-streken hver runde som av en vanlig, og det gjorde raidene til et spørsmål om Toxic. Angrep som slår ut med ett slag, virker ikke på den,
-   og heller ikke Super Fang, Endeavor, Pain Split, Destiny Bond, Perish Song og Grudge. Søvn og senkede verdier virker som ellers, lammelse ikke (RAIDPAR). */
+   og heller ikke Super Fang, Endeavor, Pain Split, Destiny Bond, Perish Song og Grudge. Senkede verdier virker som ellers, og tilstandene i RAIDST runder. */
 const mx = b => b.big ? b.max / b.big : b.max;
 const BIGNO = new Set(['Super Fang', 'Endeavor']);
-/* LAMMELSE MOT RAIDBOSSEN (rpar1, Jazz 30.11: «lamme, Swords Dance eller Dragon Dance, hele laget og drepe» var alt for lett). Én konstant:
-   RAIDPAR = 0: bossen (b.big) kan ikke lammes, uansett vei (alt går gjennom ailOk). Spillet sier «It doesn't affect …» som mot en Ground-type.
-   RAIDPAR = N > 0: den kan lammes, men lammelsen går over av seg selv etter N av bossens runder (b.parN teller ned hver gang den prøver å
-   gjøre noe mens den er lammet, og i slutten av runden der den når 0, er den frisk).
-   Spillerens egne kan lammes som før. raidParTxt er linja i hjelpen og på regelkortet. */
-const RAIDPAR = 0;
-const parNo = b => !!(b && b.big) && !RAIDPAR;
-const raidParTxt = () => RAIDPAR ? `Paralysis wears off after ${RAIDPAR === 1 ? 'one of its turns' : RAIDPAR + ' of its turns'}.` : 'It cannot be paralyzed.';
+/* ALT SPILLEREN LEGGER PÅ RAIDBOSSEN, VARER HØYST RAIDST AV DENS RUNDER (bossb 1.12, dev/forslag_boss.md §3.1; Jazz 30.11: «kun kan være paralyzed i et
+   par runder», og «se på andre "chease"-metoder»: Toxic, Leech Seed og Curse som varte hele kampen, var den store osten). Bare raidbossen (b.big: raidet,
+   pakke-raidene, Dark Mewtwo, Sandbox), aldri laget ditt eller en legendarisk hos en trener. Erstatter RAIDPAR (raid-par, v106: bossen kunne ikke lammes).
+   - Lammelse, frost, brann og gift (også Toxic): b.stN = RAIDST når den legges på. Toxic starter på 1/16 igjen hver gang (b.tox = 1), så den stiger aldri langt.
+   - Søvn: b.slp høyst 2, oftest 1 (avgjort 18.11), også fra Yawn. Forvirring: b.v.conf = RAIDST + 1, altså RAIDST forvirrede runder. Begge går over
+     med linjene de har fra før («woke up!», «snapped out of its confusion!»).
+   - Leech Seed, Curse fra en Ghost og Attract (sju bosser har kjønn): b.v.seedN, curseN og loveN = RAIDST.
+   - Tellingen: én ned øverst i useMove for bossen (stTick, rett etter HP-sjekken), så også en runde der den lader, viker eller er forvirret, teller.
+     I endTurn, etter skaden fra gift, brann, Leech Seed og Curse, rister den av seg det som har nådd 0, med en linje (stOff). Da virker det i RAIDST av
+     bossens runder uansett hvem som er raskest, og gift og Leech Seed tikker to–tre ganger. Det kan legges på igjen med en gang: det koster en runde hver gang.
+   - Første gang noe legges på bossen i en kamp, sier spillet regelen (stSet, B.stHint).
+   FOCUS SASH OG STURDY holder mot raidbossens slag RAIDSASH ganger per kamp for hele laget (B.sashN, i useMove). Den neste brukes ikke opp, og spillet sier det.
+   raidStTxt er linja i hjelpen og på regelkortet, stMenuTxt i-en i angrepsmenyen (stNote i bui.js). RAIDST = 0 gir reglene fra før raid-par. */
+const RAIDST = 2, RAIDSASH = 1;
+const stOn = b => !!(b && b.big) && RAIDST > 0;
+const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+const stTurns = (n, who) => `${NUMW[n] || n} of ${who} turn${n === 1 ? '' : 's'}`;
+const stMenuTxt = () => `A raid boss shakes it off after ${stTurns(RAIDST, 'its')}.`;
+const raidStTxt = () => (RAIDST > 0 ? `It shakes off paralysis, sleep, freezing, a burn, poison, confusion, infatuation, Leech Seed and a curse after ${stTurns(RAIDST, 'its')}, but you can use them again.` : 'Paralysis, sleep and the other conditions work as usual.')
+  + (RAIDSASH === 0 ? ' Focus Sash and Sturdy do not hold against it.' : RAIDSASH < 9 ? ` Focus Sash and Sturdy hold against it only ${RAIDSASH === 1 ? 'once' : NUMW[RAIDSASH] + ' times'} a battle.` : '');
+const sashNo = (B, u) => !!(u && u.big) && (B.sashN || 0) >= RAIDSASH;
+/* Noe er nettopp lagt på raidbossen b (k = 'st' tilstand, 'slp' søvn, 'conf', 'seed', 'curse', 'love'): tellerne, og regelen én gang per kamp. */
+function stSet(B, b, k, ev) {
+  if (!stOn(b)) return;
+  if (k === 'slp') b.slp = Math.min(RAIDST, rnd(3) ? 1 : 2); else if (k === 'conf') b.v.conf = RAIDST + 1; else if (k === 'st') b.stN = RAIDST; else b.v[k + 'N'] = RAIDST;
+  if (!B.stHint) { B.stHint = 1; ev.push({ t: 'msg', s: `Raid bosses shake off conditions after ${stTurns(RAIDST, 'their')}.` }); }
+}
+/* Øverst i bossens useMove: én av dens runder er brukt for det som ligger på den, uansett hva som stopper den. */
+const stTick = b => { if (b.stN > 0 && b.status && b.status !== 'slp') b.stN--; for (const k of ['seed', 'curse', 'love']) if (b.v[k + 'N'] > 0) b.v[k + 'N']--; };
+/* I endTurn: bossen rister av seg det som har vart RAIDST av dens runder (status 'off' gir en kort risting på kampskjermen). */
+const STOFF = { par: 'shook off the paralysis!', brn: 'shook off its burn!', psn: 'shook off the poison!', frz: 'broke out of the ice!' };
+function stOff(B, s, b, ev) {
+  const N = nmOf(s, b), V = b.v, off = x => ev.push({ t: 'status', side: s, st: b.status, off: 1 }, { t: 'msg', s: `${N} ${x}` });
+  if (b.status && b.status !== 'slp' && !(b.stN > 0)) { const st = b.status; b.status = ''; b.tox = 0; b.stN = 0; off(STOFF[st] || 'shook off its condition!'); }
+  if (V.seed && !(V.seedN > 0)) { V.seed = 0; off('shook off the Leech Seed!'); }
+  if (V.curse && !(V.curseN > 0)) { V.curse = 0; off('shook off the curse!'); }
+  if (V.love && !(V.loveN > 0)) { V.love = 0; off('got over its infatuation!'); }
+}
 const hi = (B, b) => b && b.item && !(B && B.mroom) && !b.v.embargo ? HELD[b.item] : null;
 function heldUse(B, s, b, ev) {
   const k = b.item, h = HELD[k]; if (!h) return null;
@@ -162,8 +192,9 @@ function battleRestore(o) {
     return fill(Array.isArray(x) ? [] : {}, x);
   };
   const B = dec(o);
-  /* Bossen i et raid som ble lagret før rpar1 (eller før RAIDPAR ble endret): lammelsen tas bort, eller får sin nedtelling. */
-  (B.foe || []).forEach(b => { if (b && b.big && b.status === 'par') { if (!RAIDPAR) b.status = ''; else if (!(b.parN > 0)) b.parN = RAIDPAR; } });
+  /* Bossen i et raid som ble lagret før bossb (v106 eller eldre): det som ligger på den uten teller, får RAIDST runder (før rpar1 kunne lammelsen ligge der). */
+  (B.foe || []).forEach(b => { if (!stOn(b)) return; const V = b.v || (b.v = {}); if (b.status && b.status !== 'slp' && !(b.stN > 0)) b.stN = RAIDST; if (b.status === 'slp' && b.slp > 2) b.slp = 2;
+    if (V.conf > RAIDST + 1) V.conf = RAIDST + 1; for (const k of ['seed', 'curse', 'love']) if (V[k] && !(V[k + 'N'] > 0)) V[k + 'N'] = RAIDST; });
   B.me.forEach(b => { const m = b.src && b.src.u ? monBy(b.src.u) : null; if (m && m.id === b.src.id && m.lv === b.src.lv) b.src = m; });
   return B;
 }
@@ -385,7 +416,7 @@ function dmgOf(B, u, t, m, pow, crit, roll) {
   if ((m[1] === 12 && B.mud) || (m[1] === 9 && B.wsp)) mod *= 0.33;
   return Math.max(1, Math.floor(base * mod));
 }
-const ailOk = (b, st) => !!st && !b.status && !(st === 'slp' && ab(b) === 'insomnia') && !(st === 'par' && parNo(b)) && !((st === 'par' && b.ty.includes(12)) || (st === 'brn' && b.ty.includes(9)) || (st === 'psn' && (b.ty.includes(3) || b.ty.includes(8))) || (st === 'frz' && b.ty.includes(14)));
+const ailOk = (b, st) => !!st && !b.status && !(st === 'slp' && ab(b) === 'insomnia') && !((st === 'par' && b.ty.includes(12)) || (st === 'brn' && b.ty.includes(9)) || (st === 'psn' && (b.ty.includes(3) || b.ty.includes(8))) || (st === 'frz' && b.ty.includes(14)));
 /* Gir siden s en tilstand. loud = si fra når det ikke virker (statusangrep). bad = kraftig forgiftet. */
 function applyAil(B, s, id, ev, loud, bad) {
   const b = act(B, s), N = nmOf(s, b), no = x => { if (loud) ev.push({ t: 'msg', s: x || 'But it failed!' }); return false; };
@@ -393,12 +424,13 @@ function applyAil(B, s, id, ev, loud, bad) {
   if (b.v.sub) return no();
   if (B.sd[s].safe && ab(act(B, opp(s))) !== 'infiltrator') return no(`${N} is protected by Safeguard!`);
   if (id === 2 && B.terr && grounded(b)) return no(`${N} is protected by the Electric Terrain!`);
-  if (id === 6) { if (b.v.conf) return no(); b.v.conf = 2 + rnd(4); ev.push({ t: 'status', side: s, st: b.status, fx: 'conf' }, { t: 'msg', s: `${N} became confused!` }); lumCheck(B, s, ev); return true; }
+  if (id === 6) { if (b.v.conf) return no(); b.v.conf = 2 + rnd(4); ev.push({ t: 'status', side: s, st: b.status, fx: 'conf' }, { t: 'msg', s: `${N} became confused!` }); stSet(B, b, 'conf', ev); lumCheck(B, s, ev); return true; }
   const st = AIL[id];
   if (!st) return no();
   if (!ailOk(b, st)) return no(b.status ? 'But it failed!' : `It doesn't affect ${lc(N)}…`);
-  b.status = st; b.tox = bad && st === 'psn' ? 1 : 0; if (st === 'slp') b.slp = 1 + rnd(3); if (st === 'par' && b.big) b.parN = RAIDPAR;
+  b.status = st; b.tox = bad && st === 'psn' ? 1 : 0; if (st === 'slp') b.slp = 1 + rnd(3);
   ev.push({ t: 'status', side: s, st, fx: st }, { t: 'msg', s: `${N} ${b.tox ? 'was badly poisoned!' : AILTXT[st]}` });
+  stSet(B, b, st === 'slp' ? 'slp' : 'st', ev);
   lumCheck(B, s, ev);
   return true;
 }
@@ -480,7 +512,7 @@ const UM = {
   'Roar': c => forceOut(c.B, c.o, c.ev), 'Whirlwind': c => forceOut(c.B, c.o, c.ev),
   'Haze': c => { act(c.B, 'me').sg = Z8(); act(c.B, 'foe').sg = Z8(); c.say('All stat changes were eliminated!'); },
   'Focus Energy': c => { if (c.V.focus) return fail(c); c.V.focus = 1; c.say(`${c.N} is getting pumped!`); },
-  'Curse': c => { if (!c.u.ty.includes(7)) return changeStats(c.B, c.s, [[6, -1], [2, 1], [3, 1]], c.ev); if (c.t.hp <= 0 || c.t.v.curse) return fail(c); c.t.v.curse = 1; c.u.hp = Math.max(0, c.u.hp - Math.floor(c.u.max / 2)); c.ev.push({ t: 'hit', side: c.s, hp: c.u.hp, e: 1, quiet: 1 }); c.say(`${c.N} cut its own HP and laid a curse on ${lc(nmOf(c.o, c.t))}!`); },
+  'Curse': c => { if (!c.u.ty.includes(7)) return changeStats(c.B, c.s, [[6, -1], [2, 1], [3, 1]], c.ev); if (c.t.hp <= 0 || c.t.v.curse) return fail(c); c.t.v.curse = 1; c.u.hp = Math.max(0, c.u.hp - Math.floor(c.u.max / 2)); c.ev.push({ t: 'hit', side: c.s, hp: c.u.hp, e: 1, quiet: 1 }); c.say(`${c.N} cut its own HP and laid a curse on ${lc(nmOf(c.o, c.t))}!`); stSet(c.B, c.t, 'curse', c.ev); },
   'Taunt': c => { if (c.t.v.taunt) return fail(c); c.t.v.taunt = 3; c.say(`${nmOf(c.o, c.t)} fell for the taunt!`); },
   'Encore': c => { const tv = c.t.v; if (tv.enc || tv.last == null || tv.last < 0 || tv.lock) return fail(c); tv.enc = { k: tv.last, n: 3 }; c.say(`${nmOf(c.o, c.t)} received an encore!`); },
   'Disable': c => { const tv = c.t.v; if (tv.dis || tv.last == null || tv.last < 0) return fail(c); tv.dis = { k: tv.last, n: 4 }; c.say(`${nmOf(c.o, c.t)}'s ${MOVES[c.t.mv[tv.last].i][0]} was disabled!`); },
@@ -547,10 +579,10 @@ function abShow(id, mega) { const a = abilityOf(id, mega); return a && ABN[a] ? 
 /* Attract virker bare mellom en hann og en hunn (ikke på dem uten kjønn). */
 const canLove = (u, t) => u.g < 2 && t.g < 2 && u.g !== t.g;
 const AILX = {
-  7: c => { if (c.t.v.love || !canLove(c.u, c.t)) return fail(c); c.t.v.love = 1; c.say(`${nmOf(c.o, c.t)} fell in love!`); },
+  7: c => { if (c.t.v.love || !canLove(c.u, c.t)) return fail(c); c.t.v.love = 1; c.say(`${nmOf(c.o, c.t)} fell in love!`); stSet(c.B, c.t, 'love', c.ev); },
   9: c => { if (c.t.status !== 'slp' || c.t.v.night) return fail(c); c.t.v.night = 1; c.say(`${nmOf(c.o, c.t)} began having a nightmare!`); },
   14: c => { if (c.t.status || c.t.v.yawn || c.B.sd[c.o].safe) return fail(c); c.t.v.yawn = 2; c.say(`${c.N} made ${lc(nmOf(c.o, c.t))} drowsy!`); },
-  18: c => { if (c.t.v.seed) return fail(c); if (c.t.ty.includes(11)) return c.say(`It doesn't affect ${lc(nmOf(c.o, c.t))}…`); c.t.v.seed = 1; c.ev.push({ t: 'status', side: c.o, st: c.t.status, fx: 'seed' }); c.say(`${nmOf(c.o, c.t)} was seeded!`); },
+  18: c => { if (c.t.v.seed) return fail(c); if (c.t.ty.includes(11)) return c.say(`It doesn't affect ${lc(nmOf(c.o, c.t))}…`); c.t.v.seed = 1; c.ev.push({ t: 'status', side: c.o, st: c.t.status, fx: 'seed' }); c.say(`${nmOf(c.o, c.t)} was seeded!`); stSet(c.B, c.t, 'seed', c.ev); },
   12: c => { if (c.t.v.torm) return fail(c); c.t.v.torm = 1; c.say(`${nmOf(c.o, c.t)} was subjected to torment!`); },
   15: c => { if (c.t.v.hblock) return fail(c); c.t.v.hblock = 5; c.say(`${nmOf(c.o, c.t)} was prevented from healing!`); },
   17: c => { c.t.v.fore = c.m[0] === 'Miracle Eye' ? 2 : 1; c.say(`${nmOf(c.o, c.t)} was identified!`); },
@@ -567,7 +599,7 @@ const METRO = MOVES.map((m, i) => m[4] > 0 && m[2] > 0 && !CHARGE[m[0]] && !BOOM
 function useMove(B, s, k, ev, ord) {
   const u = act(B, s), o = opp(s), t = act(B, o), N = nmOf(s, u), V = u.v, say = x => ev.push({ t: 'msg', s: x });
   if (u.hp <= 0) return;
-  if (u.status === 'par' && u.big && RAIDPAR) u.parN = (u.parN > 0 ? u.parN : RAIDPAR) - 1;   /* RAIDPAR: én av bossens runder som lammet er brukt, uansett hva som stopper den (går over i slutten av runden) */
+  if (stOn(u)) stTick(u);   /* RAIDST: én av bossens runder er brukt for det som ligger på den, uansett hva som stopper den (rister det av seg i endTurn) */
   const wasProt = V.lastProt; V.lastProt = 0; V.dbond = 0; V.grudge = 0; V.mefirst = 0;
   const stop = () => { if (V.away) { V.away = 0; ev.push({ t: 'vanish', side: s, on: 0 }); } V.lock = null; V.roll = 0; V.chain = 0; V.cm = ''; };
   if (V.rech) { V.rech = 0; say(`${N} must recharge!`); return; }
@@ -677,7 +709,7 @@ function useMove(B, s, k, ev, ord) {
     const bu = m[0] === 'Beat Up' ? beatUp(B, u) : null, hits = hitsFor(B, u, m), cs = Math.min(3, m[16] + (V.focus ? 2 : 0) + ((hi(B, u) || {}).scope ? 1 : 0));
     /* Parental Bond: angrep med ett slag slår to ganger, det andre med en firedel. sec = tilleggsvirkningene: borte med Sheer Force, dobbelt så ofte med Serene Grace. */
     const pb = ua === 'parentalbond' && hits === 1 && !fixed && m[6] !== 9 && m !== STRUGGLE, sec = ua === 'sheerforce' && hasSec(m) ? 0 : ua === 'serenegrace' ? 2 : 1;
-    let total = 0, n = 0, crit = false, sub = false, held = false, sturdy = false, sash = false, weak = '', hp0 = t.hp;
+    let total = 0, n = 0, crit = false, sub = false, held = false, sturdy = false, sash = false, tore = '', weak = '', hp0 = t.hp;
     for (; n < (pb ? 2 : hits) && t.hp > 0 && u.hp > 0; n++) {
       /* Kritisk treff: 1 av 24 til vanlig, 1 av 8 for angrep med høy sjanse, og halvparten eller alltid over det. Skaden er × 1,5. */
       crit = !fixed && m[6] !== 9 && m !== STRUGGLE && !B.sd[o].lucky && tab !== 'shellarmor' && Math.random() < [1 / 24, 1 / 8, 1 / 2, 1][cs];
@@ -697,8 +729,9 @@ function useMove(B, s, k, ev, ord) {
       { const tb = hi(B, t); if (tb && tb.res === m[1] && !fixed && m[6] !== 9 && m !== STRUGGLE && (e > 1 || tb.res === 0)) { d = Math.max(1, Math.floor(d / 2)); weak = tb.n; heldUse(B, o, t, ev); } }
       d = Math.min(t.hp, d);
       if (d >= t.hp && (t.v.endure || m[0] === 'False Swipe')) { d = t.hp - 1; held = !!t.v.endure; }
-      else if (d >= t.hp && t.hp === t.max && t.max > 1 && (hi(B, t) || {}).sash) { d = t.hp - 1; sash = true; heldUse(B, o, t, ev); }
-      else if (d >= t.hp && t.hp === t.max && t.max > 1 && ab(t) === 'sturdy' && !mold(u)) { d = t.hp - 1; sturdy = true; }
+      /* Mot raidbossen holder Focus Sash og Sturdy RAIDSASH ganger per kamp for hele laget (B.sashN); så slår den gjennom, og Sash-en brukes ikke opp. */
+      else if (d >= t.hp && t.hp === t.max && t.max > 1 && (hi(B, t) || {}).sash) { if (sashNo(B, u)) tore = 'sash'; else { d = t.hp - 1; sash = true; heldUse(B, o, t, ev); if (u.big) B.sashN = (B.sashN || 0) + 1; } }
+      else if (d >= t.hp && t.hp === t.max && t.max > 1 && ab(t) === 'sturdy' && !mold(u)) { if (sashNo(B, u)) tore = 'sturdy'; else { d = t.hp - 1; sturdy = true; if (u.big) B.sashN = (B.sashN || 0) + 1; } }
       t.hp -= d; total += d; t.v.hit = { d: (t.v.hit ? t.v.hit.d : 0) + d, p: m[4] }; if (t.v.bide != null) t.v.bide += d;
       ev.push({ t: 'hit', side: o, hp: t.hp, e, crit });
     }
@@ -712,6 +745,7 @@ function useMove(B, s, k, ev, ord) {
     if (sturdy) abSay(ev, o, t, `${nmOf(o, t)} endured the hit with Sturdy!`);
     if (weak) say(`The ${weak} weakened the damage to ${lc(nmOf(o, t))}!`);
     if (sash) say(`${nmOf(o, t)} hung on using its Focus Sash!`);
+    if (tore) say(tore === 'sash' ? `${N}'s power tore through the Focus Sash!` : `${N}'s power broke through Sturdy!`);
     if (total > 0 && !sub) abHit(B, s, o, u, t, m, ev);
     if (t.hp <= 0 && total > 0 && tab === 'innardsout' && u.hp > 0) { abSay(ev, o, t); u.hp = Math.max(0, u.hp - Math.min(hp0, Math.floor(mx(u)))); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }, { t: 'msg', s: `${N} was hurt!` }); }
     if (t.status === 'frz' && (m[1] === 9 || m[0] === 'Scald') && t.hp > 0) { t.status = ''; ev.push({ t: 'status', side: o, st: '' }); say(`${nmOf(o, t)} thawed out!`); }
@@ -847,7 +881,7 @@ function endTurn(B, ev) {
     if (V.night && b.status === 'slp') { hurt(s, b, mx(b) / 4, `${N} is locked in a nightmare!`); if (b.hp <= 0) continue; }
     if (V.curse) { hurt(s, b, mx(b) / 4, `${N} is afflicted by the curse!`); if (b.hp <= 0) continue; }
     if (V.trap) { if (--V.trap <= 0) say(`${N} was freed from ${V.trapn}!`); else { hurt(s, b, mx(b) / 16, `${N} is hurt by ${V.trapn}!`); if (b.hp <= 0) continue; } }
-    if (V.yawn && --V.yawn <= 0 && ailOk(b, 'slp') && !sd.safe && !(B.terr && grounded(b))) { b.status = 'slp'; b.slp = 1 + rnd(3); ev.push({ t: 'status', side: s, st: 'slp', fx: 'slp' }); say(`${N} fell asleep!`); lumCheck(B, s, ev); }
+    if (V.yawn && --V.yawn <= 0 && ailOk(b, 'slp') && !sd.safe && !(B.terr && grounded(b))) { b.status = 'slp'; b.slp = 1 + rnd(3); ev.push({ t: 'status', side: s, st: 'slp', fx: 'slp' }); say(`${N} fell asleep!`); stSet(B, b, 'slp', ev); lumCheck(B, s, ev); }
     if (V.perish) { V.perish--; say(`${N}'s perish count fell to ${V.perish}!`); if (!V.perish) { b.hp = 0; ev.push({ t: 'hit', side: s, hp: 0, e: 1, quiet: 1 }); settle(B, ev); continue; } }
     if (V.taunt && --V.taunt <= 0) say(`${N}'s taunt wore off!`);
     if (V.enc && --V.enc.n <= 0) { V.enc = null; say(`${N}'s encore ended!`); }
@@ -861,7 +895,7 @@ function endTurn(B, ev) {
     else if (ba === 'solarpower' && B.wx.k === 'sun') { abSay(ev, s, b); hurt(s, b, mx(b) / 8, `${N} is hurt by the sunlight!`); if (b.hp <= 0) continue; }
     else if (ba === 'baddreams' && f.hp > 0 && f.status === 'slp') { abSay(ev, s, b); hurt(o, f, mx(f) / 8, `${nmOf(o, f)} is tormented!`); }
     if (V.slow && --V.slow <= 0) say(`${N} finally got its act together!`);
-    if (b.big && b.status === 'par' && RAIDPAR && !(b.parN > 0)) { b.status = ''; b.parN = 0; ev.push({ t: 'status', side: s, st: '' }); say(`${N} was cured of paralysis!`); }
+    if (stOn(b)) stOff(B, s, b, ev);   /* RAIDST: bossen rister av seg det som har vart sine runder */
     berryCheck(B, s, ev);
     V.t = (V.t || 0) + 1;
   }
