@@ -78,8 +78,8 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     const isl = new T.Mesh(new T.CylinderGeometry(7.4, 8.6, 3, 40, 1), K.shader(RV, NYG() ? RF2 : RF, Object.assign(rockU(), { uTop: K.uv(1) }, NYG() ? gndU(T) : {})));   /* sm18, sm19 */ isl.position.y = -1.5; g.add(isl);
     const lake = new T.Mesh(new T.CircleGeometry(60, 64), K.shader(RV, NYG() ? LF2 : LF, { uCk: K.uv(new T.Vector4(0, 0, 0, 0)), uPl: K.uv(new T.Vector4(0, 0, 2, 0)), uHq: K.uv(new T.Vector4(0, 0, 0, 0)), uCkC: K.uv(K.u3('#ff8a2a')), uHd: K.uv(new T.Vector3(HD[0], HD[1], HD[2])), uNeg: K.uv(0), uGl: K.uv(1), uDark: K.uv(0), uOr: K.uv(0), uC1: K.uv(K.u3('#04101e')), uC2: K.uv(K.u3('#1c6aa4')),
       uN1: K.uv(K.u3('#2a0f08')), uN2: K.uv(K.u3('#7a3416')), uO: K.uv(K.u3('#ff8a2a')) })); lake.rotation.x = -PI / 2; lake.position.y = -0.35; g.add(lake);
-    const wall = new T.Mesh(new T.CylinderGeometry(42, 46, 40, 48, 4, true), K.shader(RV, RF, rockU(), { side: T.BackSide })); wall.position.y = 14; g.add(wall);
-    const roof = new T.Mesh(new T.SphereGeometry(44, 32, 12, 0, TAU, 0, PI / 2), K.shader(RV, RF, rockU(), { side: T.BackSide })); roof.scale.y = 0.35; roof.position.y = 33; g.add(roof);
+    const RW = HFX() ? RF3 : RF, wall = new T.Mesh(new T.CylinderGeometry(42, 46, 40, 48, 4, true), K.shader(RV, RW, rockU(), { side: T.BackSide }));   /* sm21 */ wall.position.y = 14; g.add(wall);
+    const roof = new T.Mesh(new T.SphereGeometry(44, 32, 12, 0, TAU, 0, PI / 2), K.shader(RV, RW, rockU(), { side: T.BackSide })); roof.scale.y = 0.35; roof.position.y = 33; g.add(roof);
     const st = new T.InstancedMesh(new T.ConeGeometry(1, 1, 7), K.shader(RVI, RF, rockU()), 70), o = new T.Object3D();
     for (let i = 0; i < 70; i++) { const a = rnd(i, 21) * TAU, r = 9 + 30 * rnd(i, 22), L = 2 + 7 * rnd(i, 23); o.position.set(cos(a) * r, 33 - L / 2 - 2 * rnd(i, 24), sin(a) * r); o.rotation.set(PI, 0, 0); o.scale.set(0.5 + 0.9 * rnd(i, 25), L, 0.5 + 0.9 * rnd(i, 25)); o.updateMatrix(); st.setMatrixAt(i, o.matrix); }
     st.frustumCulled = false; g.add(st);
@@ -581,7 +581,7 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
   const LFX = () => !GM('ladfx'), need = (s, a, b) => { if (s.indexOf(a) < 0) throw new Error('c3/150: mangler ' + a.slice(0, 40)); return s.replace(a, b); };
   /* BAKKEN OG SJØEN (RF2, LF2): speilingen av skiva rundt hullet (uHd = retningen, uHq = [vinkelradius, mating, ring, på]) i svart, våt stein og i vannet, lyspølen
      under ham (uPl = [x, z, radius, styrke]) og sprekkene av korrupsjon (uCk = [x, z, frontens radius, styrke]; Voronoi-kanter, fronten med tunger og hvit i kanten). */
-  const GRF = `uniform vec4 uCk, uPl, uHq; uniform vec3 uCkC, uHd;
+  const GRF = `uniform vec4 uCk, uPl, uHq, uSh; uniform vec3 uCkC, uHd; uniform float uCv;
 vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition - w), Rf = reflect(-V, Nw); float an = acos(clamp(dot(Rf, uHd), -1., 1.)), Rr = max(uHq.x, .006);
   float ring = exp(-pow((an - Rr * 1.22) / (Rr * .32 + rough), 2.)), glow = exp(-an * an / (Rr * Rr * 3. + rough * rough * 4.)), fr = .05 + .95 * pow(1. - max(dot(V, Nw), 0.), 3.);
   return (vec3(1., .46, .13) * (ring * (.22 + .6 * uHq.y) + glow * .07 * (.4 + uHq.y)) + vec3(1., .88, .7) * ring * ring * uHq.z * .35) * fr * uHq.w; }
@@ -593,13 +593,16 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
     float wet = smoothstep(.38, .62, fbm(vW.xz * .9 + 11.)); vec3 Nw = normalize(vec3((fbm(vW.xz * 2.3) - .5) * .3, 1., (fbm(vW.xz * 2.3 + 5.3) - .5) * .3)); c += holeRefl(vW, Nw, .03) * top * (.12 + .88 * wet);   /* våt stein i flekker: speilingen er brutt opp */
     float dc = length(vW.xz - uCk.xy) + (vn(vW.xz * 1.2) - .5) * 1.7 + (vn(vW.xz * 4.1 + 2.) - .5) * .5; vec3 vv = voro(vW.xz * 1.05 + vec2(fbm(vW.xz * .7), fbm(vW.xz * .7 + 3.)) * 1.5); float e = vv.y - vv.x;
     float on = step(dc, uCk.z) * top * step(.12, vv.z), fresh = 1. - smoothstep(0., .8, uCk.z - dc), ln = (1. - smoothstep(.018, .05, e)) * on, hl = (1. - smoothstep(.03, .26, e)) * on;
-    c += uCkC * hl * (.22 + .5 * fresh) * uCk.w; c = mix(c, mix(uCkC, vec3(1., .95, .82), max(fresh, .25 * uCk.w)) * (.55 + .9 * min(uCk.w, 1.3)), ln * min(1., .4 + uCk.w)); }
+    c += uCkC * hl * (.22 + .5 * fresh) * uCk.w; c = mix(c, mix(uCkC, vec3(1., .95, .82), max(fresh, .25 * uCk.w)) * (.55 + .9 * min(uCk.w, 1.3)), ln * min(1., .4 + uCk.w));
+    if (uCv > 0.) { float r2 = length(vW.xz), rg = exp(-pow((r2 - 6.7) / 1.25, 2.)), sv = vW.xz.x - uSh.x, sw = vW.xz.y - uSh.y;
+      c *= 1. - uCv * top * .5 * smoothstep(2.2, 6., r2) * (1. - rg); c += uUpC * uCv * top * rg * (.3 + .7 * fbm(vW.xz * .9 + 2.)) * .8;
+      c *= 1. - .62 * uSh.w * exp(-(sv * sv + sw * sw) / (uSh.z * uSh.z)) * top; } }
   gl_FragColor`);
   const LF2 = need(need(LF, 'uniform vec3 uC1, uC2, uN1, uN2, uO;', 'uniform vec3 uC1, uC2, uN1, uN2, uO;\n' + GRF),
     'c *= 1. - uDark; gl_FragColor', `c *= 1. - uDark;
   { vec2 rp = vec2(fbm(vW.xz * .5 + uTime * .05), fbm(vW.xz * .5 + 7. - uTime * .04)) - .5; c += holeRefl(vW, normalize(vec3(rp.x * .16, 1., rp.y * .16)), .03) * (.7 + .5 * rip); }
   gl_FragColor`);
-  const gndU = T => ({ uCk: K.uv(new T.Vector4(0, 0, 0, 0)), uPl: K.uv(new T.Vector4(0, 0, 2, 0)), uHq: K.uv(new T.Vector4(0, 0, 0, 0)), uCkC: K.uv(K.u3('#ff8a2a')), uHd: K.uv(new T.Vector3(HD[0], HD[1], HD[2])) });
+  const gndU = T => ({ uCk: K.uv(new T.Vector4(0, 0, 0, 0)), uPl: K.uv(new T.Vector4(0, 0, 2, 0)), uHq: K.uv(new T.Vector4(0, 0, 0, 0)), uCkC: K.uv(K.u3('#ff8a2a')), uHd: K.uv(new T.Vector3(HD[0], HD[1], HD[2])), uSh: K.uv(new T.Vector4(0, 0, 1, 0)), uCv: K.uv(0) });
   /* o = { ck: [x, z, radius, styrke], pl: [x, z, radius, styrke], hq: [R, mating, ring, på] } */
   const gndSet = (S, o) => { for (const m of [S.cv.isl, S.cv.lake]) { const u = m.material.uniforms; if (!u.uHq) continue; if (u.uCk && o.ck) u.uCk.value.set(o.ck[0], o.ck[1], o.ck[2], o.ck[3]); if (u.uPl && o.pl) u.uPl.value.set(o.pl[0], o.pl[1], o.pl[2], o.pl[3]);
       u.uHq.value.set(o.hq[0], o.hq[1], o.hq[2], o.hq[3]); } };
@@ -626,6 +629,16 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
       for (let j = 0; j < 3; j++) { const u = ((t - 0.04 * j) / Tp + rnd(i, 912)) % 1, e = u ** 1.7, a = a0 + 2.6 * e * sg, al = on * sin(PI * u) ** 0.6 * (0.3 + 0.7 * pr) * [0.9, 0.45, 0.2][j]; if (al < 0.03) continue;
         const R1 = R0 * (1 - e), k = e; pw.put(c[0] * e + cos(a) * R1, mix(y0, c[1], e), c[2] * e + sin(a) * R1, al * mix(0.75, 1, k), al * mix(0.2, 0.55, k), al * mix(0.05, 0.2, k), 1.7 + 1.4 * rnd(i, 916)); } }
     pw.end(); pk.end(); };
+  /* ---------- HULA (sm21; 'ghule' = skissens) ---------- veggene med lyset fra sjøen (RF3), bakken i hula (uCv, uSh i RF2), støvet i lyssøylen og livet som forlater ham. */
+  const HFX = () => !GM('hule') && NYG();
+  const RF3 = need(RF, 'c = mix(c, b * 1.2, uTop * step(.8, N.y));', `c = mix(c, b * 1.2, uTop * step(.8, N.y));
+  { float az = atan(vW.z, vW.x), ca = fbm(vec2(az * 6. + uTime * .07, vW.y * .35 - uTime * .11)), cb = fbm(vec2(az * 9. - uTime * .05, vW.y * .5 + uTime * .08));
+    c += uUpC * uUp * smoothstep(.5, .8, 1. - abs(ca - cb) * 3.2) * .4 * (1. - smoothstep(1., 24., vW.y)) * (1. - uTop); c *= .84 + .16 * step(.45, fract(vW.y * .2 + n * 1.4)); }`);
+  const hulaMake = (T, S) => {
+    S.mote = K.pts(150, i => { const a = rnd(i, 981) * TAU, r = 3.4 * Math.sqrt(rnd(i, 982)); return { p: [cos(a) * r, 14 * rnd(i, 983), sin(a) * r], v: [0.08 * (rnd(i, 984) - 0.5), 0.1 + 0.16 * rnd(i, 985), 0.08 * (rnd(i, 986) - 0.5)], b: 14 * rnd(i, 987), l: 9 + 6 * rnd(i, 988), z: 0.03 + 0.05 * rnd(i, 989) }; },
+      { t0: -20, loop: 1, add: 1, g: 0, drag: 0, px: 60, sway: 0.4, c: ['#eaf6ff', '#9fd8ff', '#3a8fd8'], fade: 0.5, a: 0.8 }); S.scene.add(S.mote);
+    S.life = K.pts(110, i => { const a = rnd(i, 991) * TAU; return { p: [(rnd(i, 992) - 0.5) * 1.1, 0.15 + 0.7 * rnd(i, 993), 0.1 + 1.3 * rnd(i, 994)], v: [cos(a) * 0.25, 0.5 + 1.1 * rnd(i, 995), sin(a) * 0.25], b: 2.6 * rnd(i, 996), l: 1.6 + 1.8 * rnd(i, 997), z: 0.07 + 0.11 * rnd(i, 998) }; },
+      { t0: BR0 - 0.4, add: 1, g: -0.3, drag: 0.5, px: 130, sway: 0.8, c: ['#f4e6ff', '#b884ff', '#5a2aa8'], fade: 0.6 }); S.scene.add(S.life); };
   /* ---------- SMELLET (sm19; 'gsmell' = skissens 2D-lyn og glitchen) ---------- */
   const SFX = () => !GM('smell'), F2X = () => !GM('f2fx'), NYG = () => !(ord('fm') || ord('gammel'));
   /* Riftene: ni hovedlinjer ut fra ham, i piksler rundt brystet (512 × 384), med greiner fra det tredje leddet og utover. Faste: de tegnes aldri om. */
@@ -683,10 +696,11 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
     mus: { cold: [S5 + 12.02, 7.22], pre: [[S5, 0, S5 + 9.62], [S5 + 9.62, 7.22, S5 + 12.02]], xf: 0.02, j2d: WIN, j2f: 0.2, get j2r() { return GM('arena') ? null : S5 + 12.02 - 0.05; }, get bed() { return BED('intro'); },
       get bar() { return GM('cont') ? null : [EXP5, 2.4]; }, get auto() { return GM('cont') ? null : EXP5 + 4 * 2.4; } },   /* sm9: Continue på taktstreken (100 bpm, takten 2,40 s fra smellet), og av seg selv på den fjerde */ fig: 2, models: ['mewtwo', 'mewtwo_dark', 'mewtwo_anim'], edge: null, env: { rim: '#9ad8ff', glow: '#3a8fd8', fog: '#030710', glowH: 6 },
     make(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; cave(T, S); makeFigs(T, S); cosmosMake(T, S, 0); (SFX() ? burstN : burst)(S, EXP5, 1.5); if (S.mx) dustM(T, S); bevMake(S, riseY5, t => seg(t, EXP5 + 0.2, EXP5 + 1.4));
+      if (HFX()) hulaMake(T, S);   /* sm21 */
       S.ladT = NOVA5.map(q => q.a).sort((a, b) => a - b); svevMake(S, riseY5N, EXP5 - 1);   /* sm16 */   /* sm13: ladningene (ankomstene i brystet, filmens tid): kroken til effektene (mandag.md «Til Fable-agenten») */
       if (S.mx) { fallClip(S, T5.WIDE); S.eyk = 1; S.M.clear(); S.M.apply(); camMake(S); }   /* sm8: hodets plass i dødsstillingen (nærbildets mål) */
       const tw = new T.Mesh(new T.CylinderGeometry(42, 46, 40, 48, 4, true, PI + PI / 3, PI * 4 / 3), S.cv.wall.material); tw.position.y = 14; tw.visible = false; S.scene.add(tw); S.tw = tw;
-      const aI = S.cv.cr.geometry.attributes.aI; CRY.forEach((q, i) => { aI.array[i * 4 + 1] = S5 + 1.1; aI.array[i * 4 + 2] = EXP5 + 0.07 * q.ring + q.s * 0.06; }); aI.needsUpdate = true;
+      const aI = S.cv.cr.geometry.attributes.aI; CRY.forEach((q, i) => { aI.array[i * 4 + 1] = HFX() ? DIE + 0.7 + 1.0 * q.ring + 0.7 * q.s : S5 + 1.1; aI.array[i * 4 + 2] = EXP5 + 0.07 * q.ring + q.s * 0.06; }); aI.needsUpdate = true;   /* sm21: livet dras ut: de slukner ring for ring innenfra mens han dør */
       return S; },
     act(S, t, o) { const U = K.U(), cosm = t >= COS5, ex = t >= EXP5, G = cosm && !ex ? glow5(t) : 0, cu = (t >= T5.CU || J2D()) && t < T5.WIDE;
       const BLACK = { key: '#000000', sh: '#000000', fog: '#000000', fogK: 0.9, rim: 0, glow: 0 };
@@ -695,7 +709,10 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
       else if (!ex) lightCave(U, Object.assign({}, BLACK, { rim: 2.0 * min(1, G), rimc: '#ff8a3a' }));
       else lightCave(U, { key: '#ffb070', sh: '#2a1208', fog: '#0a0402', fogK: 0.6, rim: 1.0, rimc: '#ffd0a0', glowc: '#ff7a2a', glow: 0.45 });
       if (cosm && U.uDisB) U.uDisB.value = 0;   /* rommet: ingen luft, så ingen luftdis fra null (REGLER «ALLE i rommet: … ingen dis»); hula før har luft */
-      caveSet(S, t, !cosm ? { mode: 1, dark: 0, up: 1, upc: '#3a9ad8', gl: 1, col: cu ? 0.02 : 0.12, emb: 0 }
+      const hf = HFX(), dy = hf ? io(seg(t, DIE + 0.4, S5 - 0.2)) : 0;   /* sm21: lyset dør med ham */
+      if (S.mote) { S.mote.visible = S.life.visible = !cosm; S.mote.material.uniforms.uA.value = 0.8 * (1 - 0.8 * dy); }
+      if (hf && S.cv.isl.material.uniforms.uCv) { const iu = S.cv.isl.material.uniforms, dn = seg(t, IMP() - 0.1, IMP() + 0.3); iu.uCv.value = cosm ? 0 : 1 - 0.55 * dy; iu.uSh.value.set(0, mix(0.1, 0.55, dn), mix(0.6, 1.25, dn), cosm ? 0 : 0.9); }
+      caveSet(S, t, !cosm ? { mode: 1, dark: 0, up: 1 - 0.45 * dy, upc: '#3a9ad8', gl: 1 - 0.5 * dy, col: (cu ? 0.02 : 0.12) * (hf ? (cu ? 2.2 : 1.25) * (1 - 0.85 * dy) : 1), emb: 0 }
         : !ex ? { mode: 1, dark: 1, up: 0, gl: 0, col: 0, emb: LFX() ? 1.2 * seg(t, ARR0 - 0.2, ARR0 + 0.3) + 5 * min(1.6, G) : 0 } : { mode: 1, dark: 0, up: 1.3, upc: '#ff7a2a', gl: 0, col: 0, emb: 1, or: 1 });
       const c = S.cv; c.wall.visible = c.roof.visible = c.st.visible = !cosm; S.tw.visible = cosm;
       if (S.mx) { fallClip(S, t); S.eyk = io(seg(t, T5.EYC[0], T5.EYC[1])); if (S.dust) { S.dust.visible = t < S5; S.dust.material.uniforms.uT0.value = IMP() + (t - figT(t)) * (ord('gfrys') ? 1 : 0); } }
