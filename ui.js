@@ -841,7 +841,7 @@ function boxView(head) {
    antallet og summen, og andre trykk bekrefter. Reglene: dupGroups i game.js. */
 /* Valget for pakkene (dup2): S.dauto = 1 selger det pakkeåpningen foreslår (duplikater som ikke er bedre enn det du har), med en gang den er ferdig (pkEnd).
    Av som standard; på reisen først når valget i pakkene er åpnet (pkPickOn, dag 4). */
-const dautoEl = () => pkPickOn() ? `<div class="card dup-o"><div class="tgls">${tog('dauto', S.dauto, 'Sell duplicates from packs at once')}</div><p class="sm">${tl('When packs are opened, the duplicates no better than what you have are sold for you. Epic, shiny and rare finds are always kept.')}</p></div>` : '';
+const dautoEl = () => pkPickOn() ? `<div class="card dup-o"><div class="tgls">${tog('dauto', S.dauto, 'Sell duplicates from packs at once')}</div><p class="sm">${tl('When packs are opened, the duplicates no better than what you have are sold for you. Epic, shiny, Giant and four- or five-star cards are always kept.')}</p></div>` : '';
 function dupView(head) {
   const G = dupGroups(), du = dupes(), val = du.reduce((s, m) => s + sellValue(m), 0);
   const row = (m, g) => { const why = dupWhy(m), keep = why ? '' : dupKeep(m, g), sz = szOn() ? szOf(m) : 1;
@@ -852,7 +852,7 @@ function dupView(head) {
   /* Artene der noe selges, står først; de der alt blir, under «Kept». */
   const any = g => g.list.some(m => !dupWhy(m) && !dupKeep(m, g)), G1 = G.filter(any), G2 = G.filter(g => !any(g));
   return `${head}
-    <p class="sm">${tl('Of each species the best one stays: a shiny first, then the strongest. Shinies and rare finds are only sold if you tap them.')}</p>
+    <p class="sm">${tl('Of each species the best one stays: a shiny first, then the strongest. Shinies, legendaries, Giants and four- or five-star ones are only sold if you tap them.')}</p>
     ${du.length ? '' : `<p class="sm tn dup-none">${tl('Nothing is marked to be sold.')}</p>`}
     ${G1.length ? `<div class="stack">${G1.map(grp).join('')}</div>` : ''}
     ${G2.length ? `<div class="lab dup-k">Kept</div><div class="stack">${G2.map(grp).join('')}</div>` : ''}
@@ -2173,11 +2173,12 @@ const A = {
   sort: el => { (S.bx || (S.bx = {})).s = el.dataset.k; save(true); render(); },
   bxg: () => { const b = S.bx || (S.bx = {}); b.g = bxGrp() ? 0 : 1; save(true); render(); },
   bxf: el => { U.bxf = U.bxf === el.dataset.k ? '' : el.dataset.k; render(); },
-  dupt: el => { const m = monBy(+el.dataset.u); if (m && dupToggle(m)) render(); },
+  /* dup4: svaret 2 = m var den siste av arten uten salgsmerke, og den beste av de andre blir stående i stedet. */
+  dupt: el => { const m = monBy(+el.dataset.u), r = m ? dupToggle(m) : false; if (!r) return; render(); if (r === 2) toast(tl('One of each species always stays.')); },
   dexr: el => { U.dex = +el.dataset.k; render(); },
   lead: el => { const m = monBy(+el.dataset.u); setPartner(m); closeSheet(); render(); toast(`${D(m.id)[0]} is now your partner.`); },
   party: el => { const m = monBy(+el.dataset.u); if (!m) return; if (!S.party.includes(m.u) && S.party.length >= 6) { snd('open'); U.sw = { mode: 'slot', u: m.u }; return swapSheet(); } const was = S.party.includes(m.u); toggleParty(m); snd(S.party.includes(m.u) === was ? 'warn' : was ? 'close' : 'ok'); render(); monSheet(m, 1); },
-  fav: el => { const m = monBy(+el.dataset.u); m.fav = m.fav ? 0 : 1; save(); render(); monSheet(m, 1); },
+  fav: el => { const m = monBy(+el.dataset.u); m.fav = m.fav ? 0 : 1; if (m.fav) dupUnmark(m); save(); render(); monSheet(m, 1); },
   mvpick: el => { const m = monBy(+el.dataset.u); U.mvsel = m.mv.slice(); U.mvu = m.u; movePick(m); },
   mlearn: el => { const m = monBy(+el.dataset.u); if (m) learnSheet(m, 'sheet'); },
   mvtog: el => { const x = +el.dataset.k, s = U.mvsel, i = s.indexOf(x); if (i >= 0) s.splice(i, 1); else if (s.length < 4) s.push(x); else { $('#mv-err').textContent = 'Four is the limit. Tap one to remove it first.'; return snd('warn'); } movePick(monBy(U.mvu), 1); },
@@ -2199,8 +2200,9 @@ const A = {
   sell: el => { const m = monBy(+el.dataset.u); if (!m) return; if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.innerHTML = `Tap again to sell for ${coinEl(sellValue(m))}`; return; } const bag = !!(heldOf(m) || (m.ms && !isLeg(m.id))), v = sell(m), ps = SOLDPASS; save(); sfx.sell(); closeSheet(); render(); toast(`Sold for ${nb(v)} coins.${bag ? ' What it held is back in your bag.' : ''}${ps ? ` ${mName(ps.to)} learned ${ps.mv.map(x => MOVES[x][0]).join(' and ')} from it.` : ''}`); },
   /* Første trykk: «Tap again» med antallet og summen. Hver endring i lista tegner knappen på nytt, så det som selges, er alltid det som sto på den. */
   selldupes: el => { const du = dupes(), val = du.reduce((s, m) => s + sellValue(m), 0); if (!du.length) return; if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.innerHTML = `Tap again to sell ${du.length} for ${coinEl(val)}`; return; }
-    let v = 0, ps = 0, bag = 0; du.forEach(m => { if (heldOf(m) || (m.ms && !isLeg(m.id))) bag++; v += sell(m); if (SOLDPASS) ps++; }); save(); sfx.sell(); render();
-    toast(`${du.length} sold for ${nb(v)} coins.${bag ? ' What they held is back in your bag.' : ''}${ps ? ' Their egg moves were passed on to the ones that stay.' : ''}`); },
+    /* sellDupes (game.js, dup4) selger og tar etterpå salgsmerket av dem som ble igjen. */
+    const r = sellDupes(); save(); sfx.sell(); render();
+    toast(`${r.n} sold for ${nb(r.v)} coins.${r.bag ? ' What they held is back in your bag.' : ''}${r.ps ? ' Their egg moves were passed on to the ones that stay.' : ''}`); },
   dauto: () => { S.dauto = S.dauto ? 0 : 1; save(); render(); },
   buy: el => { const k = el.dataset.k; if (buy(k)) { (k === 'egg' ? sfx.egg : sfx.coin)(); render(); if (el.dataset.s) itemSheet(k); toast(BOUGHT[k] || `${SHOP[k].n} bought.`); } },
   buy10: el => { const k = el.dataset.k; if (buyN(k, 10)) { sfx.coin(); setTimeout(sfx.coin, 90); render(); if (el.dataset.s) itemSheet(k); toast(`10 × ${SHOP[k].n} bought.`); } },

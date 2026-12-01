@@ -106,7 +106,7 @@ function giveHeld(m, k) {
   if (locked()) return false;
   if (!m || (m.item || '') === (k || '') || (k && (!HELD[k] || !(S.items[k] > 0)))) return false;
   if (heldOf(m)) S.items[m.item] = (S.items[m.item] || 0) + 1;
-  if (k) { S.items[k]--; m.item = k; } else delete m.item;
+  if (k) { S.items[k]--; m.item = k; dupUnmark(m); } else delete m.item;
   save(); return true;
 }
 /* Den som selges eller byttes bort, legger fra seg det den holder. */
@@ -420,9 +420,9 @@ function megaForm(src) {
 /* Gir en Mega Stone til en av dine (bruker opp steinen), eller bytter form på en som alt har en (gratis). Legendariske bytter bare form. */
 function bondMega(m, k) {
   const o = megaOpts(m.id); if (locked() || !S.ring || !o.includes(k)) return false;
-  if (isLeg(m.id)) { if (!hasStone(m.id)) return false; m.ms = k; save(); return true; }
+  if (isLeg(m.id)) { if (!hasStone(m.id)) return false; m.ms = k; dupUnmark(m); save(); return true; }
   if (!o.includes(m.ms)) { if (!(S.items.mstone > 0)) return false; S.items.mstone--; }
-  m.ms = k; save(); return true;
+  m.ms = k; dupUnmark(m); save(); return true;
 }
 /* Når en Pokémon forlater deg (salg, bytte), får du steinen dens tilbake. */
 function unbond(m) { if (m && m.ms && !isLeg(m.id) && megaOpts(m.id).includes(m.ms)) { S.items.mstone = (S.items.mstone || 0) + 1; m.ms = 0; return true; } return false; }
@@ -509,12 +509,12 @@ const evRoom = (m, i) => Math.max(0, Math.min(EVMAX - m.ev[i], EVTOT - evSum(m))
 /* Så mange poeng et ønske om n faktisk gir: aldri mer enn det er plass til og råd til. */
 const trainCut = () => typeof evPrice === 'function' ? evPrice() : 1, evPriceOf = n => Math.ceil(n * EVP * trainCut());
 const evCan = (m, i, n) => { n = Math.max(0, Math.min(n, evRoom(m, i))); while (n > 0 && evPriceOf(n) > S.coins) n--; return n; };
-function buyEv(m, i, n) { n = locked() ? 0 : evCan(m, i, n); if (!(n > 0)) return 0; m.ev[i] += n; S.coins -= evPriceOf(n); save(); return n; }
+function buyEv(m, i, n) { n = locked() ? 0 : evCan(m, i, n); if (!(n > 0)) return 0; m.ev[i] += n; S.coins -= evPriceOf(n); dupUnmark(m); save(); return n; }
 function clearEv(m, i) { const n = locked() ? 0 : m.ev[i]; if (n) { m.ev[i] = 0; save(); } return n; }
 /* Hypertrening av én verdi: prisen (0 når verdien alt er 31), og om nivået er høyt nok. */
 const ivCost = (m, i) => ivOf(m, i) >= 31 ? 0 : Math.ceil(HTP * trainCut());
 const htOk = m => m.lv >= HTLV;
-function buyIv(m, i) { const c = locked() ? 0 : ivCost(m, i); if (!(c > 0) || !htOk(m) || S.coins < c) return 0; if (!m.ht) m.ht = [0, 0, 0, 0, 0, 0]; m.ht[i] = 1; S.coins -= c; save(); return c; }
+function buyIv(m, i) { const c = locked() ? 0 : ivCost(m, i); if (!(c > 0) || !htOk(m) || S.coins < c) return 0; if (!m.ht) m.ht = [0, 0, 0, 0, 0, 0]; m.ht[i] = 1; S.coins -= c; dupUnmark(m); save(); return c; }
 /* EV-er fra økter legges først i den staten som alt er mest trent, og ellers i artens beste stat (maks 252 per stat, 510 totalt). For en Pokémon
    som bare er trent av økter, er det samme rekkefølge som før; har du selv kjøpt trening i en stat, fortsetter øktene der. */
 function addEv(m, n) {
@@ -894,9 +894,10 @@ const LNO = {
   'No shiny Pokémon yet. They are rare: one may turn up in any session, pack or egg.': 'Ingen shiny Pokémon ennå. De er sjeldne: en kan dukke opp i en hvilken som helst økt, pakke eller i et egg.',
   'a glowing corner: gets today\'s bonus': 'et lysende hjørne: får dagens bonus',
   'No duplicates right now. When you catch a species you already have, it shows up here.': 'Ingen duplikater akkurat nå. Når du fanger en art du alt har, dukker den opp her.',
-  'Of each species the best one stays: a shiny first, then the strongest. Shinies and rare finds are only sold if you tap them.': 'Av hver art blir den beste: en shiny først, så den sterkeste. Shinies og sjeldne funn selges bare hvis du trykker på dem.',
+  'Of each species the best one stays: a shiny first, then the strongest. Shinies, legendaries, Giants and four- or five-star ones are only sold if you tap them.': 'Av hver art blir den beste: en shiny først, så den sterkeste. Shinies, legendariske, Giant og de med fire eller fem stjerner selges bare hvis du trykker på dem.',
   'Nothing is marked to be sold.': 'Ingenting er merket for salg.',
-  'When packs are opened, the duplicates no better than what you have are sold for you. Epic, shiny and rare finds are always kept.': 'Når pakker åpnes, selges duplikatene som ikke er bedre enn det du har, for deg. Epic, shiny og sjeldne funn blir alltid.',
+  'One of each species always stays.': 'Av hver art blir alltid én.',
+  'When packs are opened, the duplicates no better than what you have are sold for you. Epic, shiny, Giant and four- or five-star cards are always kept.': 'Når pakker åpnes, selges duplikatene som ikke er bedre enn det du har, for deg. Epic, shiny, Giant og kort med fire eller fem stjerner blir alltid.',
   // Steg 1.7: pakkene
   'Three to six Pokémon in every pack, more in the dearer ones. Tap a pack to see your odds, and open one or ten.': 'Tre til seks Pokémon i hver pakke, flere i de dyreste. Trykk på en pakke for å se sjansene dine, og åpne én eller ti.',
   'Your odds in one pack right now': 'Sjansene dine i én pakke akkurat nå',
@@ -1161,6 +1162,9 @@ function adopt(o) {
   if (!S.pity || typeof S.pity !== 'object' || Array.isArray(S.pity)) S.pity = {};
   try { pkSweep(); } catch (_) {}
   S.mons.forEach(ensure);
+  /* Et salgsmerke (m.kp = 2, Duplicates) varer bare til appen lastes på nytt (dup4): et merke fra en tidligere økt, eller fra v111 og før (der trente og
+     de med Mega-stein aldri ble solgt herfra), skal aldri selge noe du ikke ser at du velger nå. Valget om å beholde (m.kp = 1) står. */
+  for (const m of S.mons) if (m.kp === 2) delete m.kp;
   unlockRegions();
   buildFags();
 }
@@ -1449,7 +1453,7 @@ function addMon(id, lv, sh, egg, g) {
   const m = { u: S.uid++, id, lv, xp: xpAt(lv), sh: sh === 2 ? 2 : sh ? 1 : 0, fav: 0, at: Date.now(), iv: sh ? [31, 31, 31, 31, 31, 31] : rollIv(egg), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25), mv: (typeof legSet === 'function' && legSet(id, sh === 2)) || defaultMoves(id, lv), g: g == null ? rollG(id) : g };
   if (defForm(id)) m.mega = defForm(id);
   const sz = rollSz(id); if (sz !== 1) m.sz = sz;
-  S.mons.push(m);
+  dupHeal(id); S.mons.push(m);
   S.seen[id] = 1; S.caught[id] = 1; unlockRegions();
   /* Mens laget er låst under et løp (steg 1b.7), går en ny rett i boksen. */
   if (S.party.length < 6 && !locked()) S.party.push(m.u);
@@ -1755,7 +1759,7 @@ function evolve(m, to) {
   if (!o || !o.ok || locked()) return false;
   if (o.stone) S.items.stone--;
   achInit().ev++;
-  m.id = to; S.seen[to] = 1; S.caught[to] = 1;
+  dupHeal(to); dupUnmark(m); m.id = to; S.seen[to] = 1; S.caught[to] = 1;
   save(); return true;
 }
 /* Pokémon fra kjøpte pakker selges for 30 %, ellers kunne en pakke kjøpes og selges med fortjeneste. */
@@ -1771,7 +1775,7 @@ function sell(m) {
   if (S.mons.length <= 1 || (S.party.includes(m.u) && locked())) return 0;
   const v = sellValue(m); unbond(m); dropHeld(m); if (typeof eggPass === 'function') SOLDPASS = eggPass(m);
   S.mons = S.mons.filter(x => x !== m); S.party = S.party.filter(u => u !== m.u);
-  if (!S.party.length && S.mons.length) S.party.push(S.mons[0].u);
+  if (!S.party.length && S.mons.length) { S.party.push(S.mons[0].u); dupUnmark(S.mons[0]); }
   S.coins += v; return v;
 }
 /* DUPLIKATENE (steg 1.7, ønske 6; enklere fra dup1, 1.12). Før ble den største OG den med flest fødte stjerner av hver art, så et par (det vanligste)
@@ -1782,7 +1786,8 @@ function sell(m) {
      dupWhy  = hvorfor en aldri selges herfra: laget (alt som er i bruk: ligaen, Frontier, cupen, ekspedisjonen og raidene bruker laget) og favoritter.
                Den kan fortsatt selges fra sitt eget kort (står den på laget under et løp, stopper låsen det, lockStops i ui.js).
      dupKeep = hvorfor en blir når resten selges: valgt av deg (m.kp = 1), den beste av arten, det sjeldne den er født med (dupRare: shiny, legendarisk,
-               Giant, fire–fem stjerner), trent, Mega-stein eller noe den holder (steinen og gjenstanden går tilbake i veska om den selges, unbond og dropHeld).
+               Giant, fire–fem stjerner), trent, Mega-stein eller noe den holder (steinen og gjenstanden går tilbake i veska om den selges, unbond og dropHeld),
+               og dagens Spotlight (dupSpot, dup6: tre fra boksen får lagets nivå og +20 % i dag).
                m.kp = 2 = du har valgt at den skal selges likevel, også en shiny. Den beste regnes blant dem som ikke er merket for salg, så av hver art
                blir alltid minst én; den siste selges bare fra sitt eget kort.
    Det som er igjen, er dupes(): det knappen «Sell» tar. Pakkene foreslår etter de samme reglene (packKeepers). */
@@ -1795,7 +1800,8 @@ const dupCmp = dupCmpOf(dupPw);
 /* Det sjeldne en Pokémon (eller et kort) er født med: blir uten at du velger det, også i pakkene. sh = 2 er den mørke (Shadow Mewtwo). */
 const dupRare = m => m.sh === 2 ? 'Shadow' : m.sh ? 'Shiny' : isLeg(m.id) ? 'Legendary' : szOf(m) === 3 ? 'Giant' : ivSum(m) >= IVTOP ? starsFor(ivSum(m)) + ' stars' : '';
 const dupWhy = m => S.party.includes(m.u) ? 'Team' : m.fav ? 'Favourite' : '';
-const dupKeep = (m, g) => m.kp === 1 ? 'Your pick' : m === g.best ? 'Best' : m.kp === 2 ? '' : dupRare(m) || (evSum(m) || (m.ht && m.ht.some(Boolean)) ? 'Trained' : m.ms ? 'Mega Stone' : heldOf(m) ? 'Item' : '');
+const dupSpot = m => { const e = typeof evNow === 'function' ? evNow() : null; return !!e && e.k === 'stars' && (e.stars || []).includes(m.u); };
+const dupKeep = (m, g) => m.kp === 1 ? 'Your pick' : m === g.best ? 'Best' : m.kp === 2 ? '' : dupRare(m) || (evSum(m) || (m.ht && m.ht.some(Boolean)) ? 'Trained' : m.ms ? 'Mega Stone' : heldOf(m) ? 'Item' : dupSpot(m) ? 'Spotlight' : '');
 function dupGroups() {
   const by = {}, P = new Map(), cmp = dupCmpOf(m => { let v = P.get(m); if (v == null) P.set(m, v = dupPw(m)); return v; });
   for (const m of S.mons) (by[m.id] = by[m.id] || []).push(m);
@@ -1820,33 +1826,53 @@ function packKeepers(cards) {
   return keep;
 }
 /* Ett trykk i lista snur alltid det som står: det som blir, selges (m.kp = 2), og det som selges, blir («Your pick», m.kp = 1). Er det nye det samme som
-   forslaget uten ditt valg, slettes valget, så grunnen står igjen (Best, Shiny …). Laget og favorittene kan ikke trykkes. */
+   forslaget uten ditt valg, slettes valget, så grunnen står igjen (Best, Shiny …). Laget og favorittene kan ikke trykkes.
+   Reserven bærer aldri merket (dup4): var m den siste av arten uten salgsmerke, selges den likevel, og den beste av de andre blir stående i stedet (merket
+   tas av den). Før ble merket liggende på reserven og solgte den senere, også en shiny, når en ny og svakere av arten kom. Svaret er da 2, så lista kan si
+   «One of each species always stays». */
 function dupToggle(m) {
   const g = dupGroups().find(x => x.id === m.id); if (!g || dupWhy(m)) return false;
   const kept = !!dupKeep(m, g); delete m.kp;
   const g2 = dupGroups().find(x => x.id === m.id); if (!!dupKeep(m, g2) === kept) m.kp = kept ? 2 : 1;
-  save(); return true;
+  let r = true;
+  if (m.kp === 2 && g2.list.every(x => x.kp === 2)) { delete g2.list.filter(x => x !== m).sort(dupCmp)[0].kp; r = 2; }
+  save(); return r;
+}
+/* SALGSMERKET (m.kp = 2) varer bare så lenge det betyr det du valgte (dup4):
+     dupUnmark = arbeid på en Pokémon fjerner det: trening, en gjenstand, Mega-stein, Rare Candy, en lærer, utvikling, en plass på laget, favoritt.
+     dupHeal   = kommer det en ny av en art der alle har merket (reserven ble solgt fra kortet eller byttet bort), tas merket av den beste av dem først, så den
+                 blir stående og den nye ikke tar plassen dens (addMon og evolve).
+     sellDupes = salget med knappen i Duplicates: alt i dupes() selges, og etterpå tas merket av dem som ble igjen (laget, favorittene, reserven).
+   Og når appen lastes, tas alle salgsmerker bort (adopt). */
+function dupUnmark(m) { if (m && m.kp === 2) delete m.kp; }
+function dupHeal(id) { const l = S.mons.filter(m => m.id === id); if (l.length && l.every(m => m.kp === 2)) delete l.sort(dupCmp)[0].kp; }
+/* Svaret: n solgt for v mynter; bag = hvor mange som holdt noe (det er tilbake i veska), ps = hvor mange som ga et egg-angrep videre. */
+function sellDupes() {
+  const r = { n: 0, v: 0, bag: 0, ps: 0 };
+  for (const m of dupes()) { const b = !!(heldOf(m) || (m.ms && !isLeg(m.id))), v = sell(m); if (!v) continue; r.n++; r.v += v; if (b) r.bag++; if (SOLDPASS) r.ps++; }
+  for (const m of S.mons) dupUnmark(m);
+  return r;
 }
 /* Låsen under et løp (steg 1b.7, runLock i league.js): sann fra første kamp i et løp til løpet er over. Alt som endrer laget eller gjør
    det sterkere, spør her først. */
 const locked = () => typeof runLock === 'function' && !!runLock();
-function setPartner(m) { if (locked()) return false; S.party = [m.u, ...S.party.filter(u => u !== m.u)].slice(0, 6); save(); }
+function setPartner(m) { if (locked()) return false; S.party = [m.u, ...S.party.filter(u => u !== m.u)].slice(0, 6); dupUnmark(m); save(); }
 /* Bytt rett fra Team (ønske 1): inn på plassen til den som går ut (outU = 0: en ledig plass). Går partneren ut, blir den nye partner.
    Alt som endrer hvem som er på laget, går gjennom setPartner, swapParty og toggleParty: der skal låsen under et løp (steg 1b.7) stå. */
 function swapParty(outU, inU) {
   if (locked() || !monBy(inU) || S.party.includes(inU)) return false;
   const i = S.party.indexOf(outU);
   if (i >= 0) S.party[i] = inU; else if (S.party.length < 6) S.party.push(inU); else return false;
-  save(); return true;
+  dupUnmark(monBy(inU)); save(); return true;
 }
 function toggleParty(m) {
   if (locked()) return false;
   if (S.party.includes(m.u)) { if (S.party.length > 1) S.party = S.party.filter(u => u !== m.u); }
-  else if (S.party.length < 6) S.party.push(m.u);
+  else if (S.party.length < 6) { S.party.push(m.u); dupUnmark(m); }
   save();
 }
 /* Rare Candy: n om gangen (ønske 23). Svaret er hvor mange som ble brukt. Angrepene den går forbi, læres eller venter som ellers. */
-function useCandyN(m, n) { let k = 0; while (!locked() && k < n && S.items.candy > 0 && m.lv < 100) { S.items.candy--; m.lv++; m.xp = Math.max(m.xp, xpAt(m.lv)); learnUp(m, m.lv - 1); k++; } if (k) save(); return k; }
+function useCandyN(m, n) { let k = 0; while (!locked() && k < n && S.items.candy > 0 && m.lv < 100) { S.items.candy--; m.lv++; m.xp = Math.max(m.xp, xpAt(m.lv)); learnUp(m, m.lv - 1); k++; } if (k) { dupUnmark(m); save(); } return k; }
 function useCandy(m) { return useCandyN(m, 1) > 0; }
 function buy(k) {
   const it = SHOP[k];
