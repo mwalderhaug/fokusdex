@@ -22,7 +22,7 @@
   /* ---------- Tidene i Born Sinister (målt 22.11, work/raids3d/darkrai/laata_kart_born_sinister.json) ---------- */
   const PAR = [[21.23, 21.53], [23.63, 23.90], [26.56, 26.93], [28.85, 29.22], [31.97, 32.14], [34.19, 34.58], [37.19, 37.53], [39.63, 39.83], [42.52, 42.93]];
   const Q = { opp: 5.3, gjesp: 9.5, glipp: 13.05, glott: 14.17, rykk: 14.7, lampe: 17.2, sovn: 18.2, bytte: 18.8, vaakn: 19.9, lukk: 44.86, slag: 45.17, aapne: 49.8, tone: 51.5, blunk: 52.4,
-    smell: 53.18, brol: 53.28, navn: 54.58, hold: 55.9, pust: 57.4, kamp: 61.17 };
+    smell: 53.18, brol: 53.28, navn: 54.58, hold: 55.9, pust: 57.4, kamp: 62.34 };
   const LEN = Q.hold, END = Q.kamp;
   /* Tilstanden mellom blunkene: 0 = våknet (19,9), 1–9 = etter hvert par. Alt som flytter seg, gjør det mens øynene er lukket (midt i paret). */
   const stAt = t => { let n = 0; for (let i = 0; i < PAR.length; i++) if (t >= (PAR[i][0] + PAR[i][1]) / 2) n = i + 1; return n; };
@@ -343,7 +343,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   const doorAng = t => { if (t >= Q.smell) { const s = t - Q.smell; return 1.86 * (1 - Math.exp(-22 * s) * cos(26 * s)); } if (t >= Q.lukk + 0.15) return 0; if (t < Q.glott) return 0; if (t < Q.bytte) return 0.2; if (t < Q.vaakn) return 0.1;
     return [0.1, 0.3, 0.62, 1.83, 1.86, 1.86, 1.86, 1.86, 1.86, 1.86][stAt(t)]; };
   G3D.def('c3:491', {
-    len: LEN, hold: 1, R: Q.brol, at: 0, mus: { song: 'Born Sinister', auto: Q.pust + 0.3, next: { fade: 0.6, gap: 0.3, at: 2.6, hit: 5.14 } },
+    len: LEN, hold: 1, R: Q.brol, at: 0, mus: { song: 'Born Sinister', auto: Q.pust + 1.5, next: { fade: 0.6, gap: 0.3, at: 2.6, hit: 5.14 } },
     fig: 2, models: ['darkrai'], edge: null, env: { rim: '#dfeaff', glow: '#000000', fog: '#020308', glowH: 1, ink: '#020203' },
     make(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; room(T, S); wood(T, S); makeFig(T, S); return S; },
     act(S, t, o) { K.near(0.06); K.far(500); const U = K.U(), R = S.RU, n = stAt(t), natt = t >= Q.bytte && t < Q.aapne, vaak = t >= Q.aapne && t < Q.smell, sm = t >= Q.smell, sk = SKOG(t), dz = sk ? sm5(seg(t, Q.hold + 0.6, Q.hold + 2.5)) : 0;
@@ -444,7 +444,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
         if (k > 0.985) { g.fillStyle = '#000'; g.fillRect(0, 0, 512, 384); } }
       lids(g, t); dark(g, S, t);
       /* skiltet tegnes her (ikke i over), så det står oppå mørket */
-      if (t >= Q.navn && !(G3D.out > 0.3)) { g.imageSmoothingEnabled = false; g.drawImage(G3D.text(x => X.plate(x, t - Q.navn, Object.assign({}, C.cur || {}, { name: 'Darkrai', cap: 'Pitch-Black Pokémon', skin: SKIN })), 2, SKIN.ink), 0, 0, 512, 384); g.imageSmoothingEnabled = true; }
+      if (t >= Q.navn && t < Q.hold + 2.8 && !(G3D.out > 0.3)) { g.imageSmoothingEnabled = false; g.globalAlpha = 1 - sm5(seg(t, Q.hold + 2.2, Q.hold + 2.8)); g.drawImage(G3D.text(x => X.plate(x, t - Q.navn, Object.assign({}, C.cur || {}, { name: 'Darkrai', cap: 'Pitch-Black Pokémon', skin: SKIN })), 2, SKIN.ink), 0, 0, 512, 384); g.imageSmoothingEnabled = true; g.globalAlpha = 1; }
       /* tekstene */
       for (const [a, b, s] of TXT) { const al = seg(t, a, a + 0.5) * (1 - seg(t, b, b + 0.4)); if (al <= 0) continue; const f = C.fontN(); g.font = `${f[1]}17px ${f[0]}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = `rgba(214,224,240,${(0.86 * al).toFixed(3)})`; g.fillText(s, 256, t < Q.vaakn ? 192 : 268); }
     } });
