@@ -293,7 +293,7 @@ float seaH(vec2 w, float t){ vec2 d = normalize(uWind.xy + vec2(1e-4, 0.)), e = 
   const VS_SEA = `varying vec3 vW; varying float vH; uniform float uTime;
 ${SEA_H}
 void main(){ vec4 w = modelMatrix * vec4(position, 1.); float k = 1. - smoothstep(180., 420., length(w.xz)); vH = seaH(w.xz, uTime) * k; w.y += vH; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-  const FS_SEA = `varying vec3 vW; varying float vH; uniform vec4 uRing[4]; uniform vec4 uWade, uBody, uBodyD, uGlo, uStm, uDL; uniform vec3 uDeep, uShal, uSkyA, uSkyB, uFoamC, uGloC; uniform float uBri, uSk;
+  const FS_SEA = `varying vec3 vW; varying float vH; uniform vec4 uRing[4]; uniform vec4 uWade, uBody, uBodyD, uGlo, uStm, uDL; uniform vec3 uDeep, uShal, uSkyA, uSkyB, uFoamC, uGloC; uniform float uBri, uSk, uRk;
 ${COMMON}
 ${SEA_H}
 float chop(vec2 w, float t){ return (fbm(w * .32 + vec2(t * .5, t * .31)) - .5) * 1.4 + .3 * sin(w.x * .9 + w.y * .7 + t * 2.3); }
@@ -340,9 +340,9 @@ void main(){
   col = mix(col, uFoamC * (.72 + .28 * smoothstep(-.2, .8, dot(N, uKey))), foam);
   /* Regnet (2b.3): små ringer som bare synes tett på (fw er bildepunktets størrelse i verden), og lenger unna et svakt slør i himmelens farge. Før: ringer i ruter
      på 1,9 enheter, som ble prikker på 13 meter i filmenes målestokk. */
-  if (uSea.w > 0.) { float rk = min(1., uSea.w + .7 * sz), l2 = 1. - smoothstep(.008, .03, fw);
+  if (uSea.w > 0.) { float rk = min(1., uSea.w + .7 * sz), l2 = 1. - smoothstep(.008 * uRk, .03 * uRk, fw);   /* uRk (Kyogre mandag 1.12): regnringenes størrelse (1 = ruter på 0,24 enh) */
     if (uSk > .5) { vec2 gp = w / 1.9, ci = floor(gp), o = h22(ci); float ph = fract(t * (.8 + o.x * .6) + o.y), rr = length(fract(gp) - .5 - (o - .5) * .5), ring = exp(-pow((rr - ph * .42) / .05, 2.)) * (1. - ph) * step(o.x, rk); col += uSkyA * ring * .5 * lod; }   /* uSk: regnringene fra før */
-    else { if (l2 > 0.) { vec2 gp = w / .24, ci = floor(gp), o = h22(ci); float ph = fract(t * (2.2 + o.x * 1.6) + o.y), rr = length(fract(gp) - .5 - (o - .5) * .5); col += uSkyA * exp(-pow((rr - ph * .4) / .07, 2.)) * (1. - ph) * step(o.x, rk) * .26 * l2; }
+    else { if (l2 > 0.) { vec2 gp = w / (.24 * uRk), ci = floor(gp), o = h22(ci); float ph = fract(t * (2.2 + o.x * 1.6) + o.y), rr = length(fract(gp) - .5 - (o - .5) * .5); col += uSkyA * exp(-pow((rr - ph * .4) / .07, 2.)) * (1. - ph) * step(o.x, rk) * .26 * l2; }
     col += uSkyA * rk * .05 * (1. - l2) * (.6 + .8 * vn(w * 3. + vec2(t * 2., -t * 1.3)) * lod); } }
   col *= uBri;
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.);
@@ -375,12 +375,12 @@ void main(){
   /* Partikler (punkter): banen regnes ut i skyggeleggeren fra frø, fart og tiden, så det ikke finnes noen tilstand. uLoop = 1: evig strøm (glør),
      ellers et utbrudd som starter i uT0. Myke og runde i omgivelsene (lys som legges oppå, eller røyk og støv); uPix = 1: harde firkanter i figurens
      oppløsning (steinflakene som faller av ham), som løses opp i raster. */
-  const VS_PTS = `attribute vec3 aV; attribute vec4 aS; varying float vK, vSd, vNr; uniform float uTime, uT0, uLoop, uG, uDrag, uPx, uSway, uFloor, uMin, uPs, uFs, uPix, uNear; uniform vec2 uSz; uniform vec3 uWind;
+  const VS_PTS = `attribute vec3 aV; attribute vec4 aS; varying float vK, vSd, vNr; uniform float uTime, uT0, uLoop, uG, uDrag, uPx, uSway, uFloor, uMin, uPs, uFs, uPix, uNear, uTau; uniform vec2 uSz; uniform vec3 uWind;
 void main(){ float tau = uLoop > .5 ? mod(uTime + aS.y, aS.z) : uTime - uT0 - aS.y; float k = tau / aS.z; vK = k; vSd = aS.x;
   float dr = 1. - uDrag * clamp(k, 0., 1.) * .5;
   vec3 p = position + aV * tau * dr + vec3(0., -.5 * uG * tau * tau, 0.) + uWind * tau * tau;
   p.x += sin(tau * 2.1 + aS.x * 40.) * uSway; p.z += cos(tau * 1.7 + aS.x * 23.) * uSway;
-  vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; vNr = uNear > 0. ? smoothstep(uNear, uNear * 1.8, -mv.z) : 1.;
+  vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; vNr = (uNear > 0. ? smoothstep(uNear, uNear * 1.8, -mv.z) : 1.) * (uTau > 0. ? exp(-max(tau, 0.) / uTau) : 1.);   /* uTau (Kyogre mandag 1.12): skummet blekner i ekte tid, uansett banen (vann.md 14) */
   gl_PointSize = max(aS.w * uPx / max(-mv.z, .1) * mix(uSz.x, uSz.y, clamp(k, 0., 1.)), uMin) * mix(uPs, uFs, uPix);
   if (k < 0. || k > 1. || p.y < uFloor) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; } }`;
   const FS_PTS = `varying float vK, vSd, vNr; uniform vec3 uC0, uC1, uC2; uniform float uFade, uId, uShade, uPix, uAdd, uA;
@@ -623,7 +623,7 @@ void main(){
      · sea: o = { size, seg (ruter i flaten: flere gir jevnere dønninger), swell, chop, foam, rain, wind: [x, z, fart], deep, shal, skyA, skyB, foamC }. Uniformene uSea og uWind kan endres i act.
      · ice: o = { size, mirror, rime, cracks, snow, deep, shal, skyA, skyB, foamC }. uStar = sprekk-stjernen. */
   const gU = () => ({ uStm: uv(new T.Vector4(0, 4, 0, 0)), uDL: uv(new T.Vector4(0, 0, 1, 0)), uRH: uv([0, 1, 2, 3].map(() => new T.Vector4(0, 0, 0, 0))), uRing: uv([0, 1, 2, 3].map(() => new T.Vector4())), uWade: uv(new T.Vector4()), uBri: uv(1), uBody: uv(new T.Vector4()), uBodyD: uv(new T.Vector4(0, 1, 1, 1)), uGlo: uv(new T.Vector4()), uGloC: uv(new T.Vector3(0.3, 0.8, 1)) });
-  K.sea = o => { o = o || {}; const n = o.seg || 160; return new T.Mesh(new T.PlaneGeometry(o.size || 900, o.size || 900, n, n).rotateX(-PI / 2), sm(VS_SEA, FS_SEA, Object.assign(gU(), { uSk: uv(0), uSea: uv(new T.Vector4(o.swell == null ? 0.6 : o.swell, o.chop == null ? 1 : o.chop, o.foam == null ? 0.7 : o.foam, o.rain || 0)), uWind: uv(new T.Vector4(...(o.wind || [0.25, 1, 1]), 0)),
+  K.sea = o => { o = o || {}; const n = o.seg || 160; return new T.Mesh(new T.PlaneGeometry(o.size || 900, o.size || 900, n, n).rotateX(-PI / 2), sm(VS_SEA, FS_SEA, Object.assign(gU(), { uSk: uv(0), uRk: uv(1), uSea: uv(new T.Vector4(o.swell == null ? 0.6 : o.swell, o.chop == null ? 1 : o.chop, o.foam == null ? 0.7 : o.foam, o.rain || 0)), uWind: uv(new T.Vector4(...(o.wind || [0.25, 1, 1]), 0)),
     uDeep: uv(u3(o.deep || '#06202e')), uShal: uv(u3(o.shal || '#1c7c8c')), uSkyA: uv(u3(o.skyA || '#8aa2b4')), uSkyB: uv(u3(o.skyB || '#1c2c44')), uFoamC: uv(u3(o.foamC || '#e8f4fa')) }))); };
   K.ice = o => { o = o || {}; return new T.Mesh(new T.PlaneGeometry(o.size || 900, o.size || 900).rotateX(-PI / 2), sm(VS, FS_ICE, Object.assign(gU(), { uStar: uv(new T.Vector4()), uIce: uv(new T.Vector4(o.mirror == null ? 0.8 : o.mirror, o.rime == null ? 0.7 : o.rime, o.cracks == null ? 0.8 : o.cracks, o.snow == null ? 0.6 : o.snow)),
     uDeep: uv(u3(o.deep || '#16304e')), uShal: uv(u3(o.shal || '#5a9ac8')), uSkyA: uv(u3(o.skyA || '#e8b8d8')), uSkyB: uv(u3(o.skyB || '#5a5a9c')), uFoamC: uv(u3(o.foamC || '#f2f8ff')) }))); };
@@ -638,7 +638,7 @@ void main(){
     for (let i = 0; i < n; i++) { const q = init(i); P.set(q.p, i * 3); V.set(q.v || [0, 0, 0], i * 3); S.set([q.s == null ? rnd(i, 77) : q.s, q.b || 0, q.l || 1, q.z || 1], i * 4); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('aV', new T.BufferAttribute(V, 3)); g.setAttribute('aS', new T.BufferAttribute(S, 4));
     const c = o.c || ['#ffffff', '#ffb040', '#c03010'];
-    const m = sm(VS_PTS, FS_PTS, { uT0: uv(o.t0 == null ? -1e5 : o.t0), uLoop: uv(o.loop ? 1 : 0), uG: uv(o.g || 0), uDrag: uv(o.drag || 0), uPx: uv((o.px || 180) * (o.pix ? 1 : 2)), uSway: uv(o.sway || 0), uFloor: uv(o.floor == null ? -1e4 : o.floor), uMin: uv(o.min || (o.pix ? 1 : 2)), uNear: uv(o.near || 0), uSz: uv(new T.Vector2(o.sz0 == null ? 1 : o.sz0, o.sz1 == null ? 1 : o.sz1)), uWind: uv(new T.Vector3(...(o.wind || [0, 0, 0]))),
+    const m = sm(VS_PTS, FS_PTS, { uT0: uv(o.t0 == null ? -1e5 : o.t0), uLoop: uv(o.loop ? 1 : 0), uG: uv(o.g || 0), uDrag: uv(o.drag || 0), uPx: uv((o.px || 180) * (o.pix ? 1 : 2)), uSway: uv(o.sway || 0), uFloor: uv(o.floor == null ? -1e4 : o.floor), uMin: uv(o.min || (o.pix ? 1 : 2)), uNear: uv(o.near || 0), uTau: uv(o.tau || 0), uSz: uv(new T.Vector2(o.sz0 == null ? 1 : o.sz0, o.sz1 == null ? 1 : o.sz1)), uWind: uv(new T.Vector3(...(o.wind || [0, 0, 0]))),
       uC0: uv(u3(c[0])), uC1: uv(u3(c[1])), uC2: uv(u3(c[2])), uFade: uv(o.fade == null ? 0.7 : o.fade), uId: uv(o.id == null ? 200 : o.id), uShade: uv(o.shade ? 1 : 0), uPix: uv(o.pix ? 1 : 0), uAdd: uv(o.add ? 1 : 0), uA: uv(o.a == null ? 1 : o.a) }, o.pix ? {} : o.add ? addBlend() : softBlend());
     const pts = new T.Points(g, m); pts.frustumCulled = false; if (o.pix) pts.layers.set(1); return pts; };
   /* Steinflak (piksler som figuren, lag 1): n kantete biter som slynges ut og spinner. init(i) gir { p, v, r: spinn per sekund, s: frø, b: forsinkelse, l: levetid, z: størrelse }.

@@ -63,7 +63,10 @@
      'gbaat'  båten med BG 3,0 og bildet forfra langt unna · ny: BG 1,75, lander 34,41, bildet forfra nær og lavt til 34,75, ruller tungt og kantrer langsomt
      'gstorm' lynene og sengen som før · ny: fast liste, lynet i stillheten 5,95 med tordenen 2 s etter, lydsengen kyogre_intro_ny, Primal uten pumpet eksponering
      'gskilt' skiltet på 42,92 og 31,15 · ny: på slaget 43,04 og 31,36, brølets lydbølger tones ut når skiltet kommer (Primal 0,35 ×, bare rundt hodet)
-     'grist'  Primal med grunnristing 0,25 og bruddet 5 · ny: ingen grunn, bruddet 3,5 */
+     'grist'  Primal med grunnristing 0,25 og bruddet 5 · ny: ingen grunn, bruddet 3,5
+   Retteagentens nøkler (1.12, etter kontrollen):
+     'gskum'  punktsprutet uten forfall (SLOW ganger også levetiden) · ny: hver dott blekner som e^(-alder/3 s) i ekte tid (vann.md 14, strid 5; motorens uTau)
+     'gregn'  regnringene på 0,24 enh (rundt 2 m) · ny: ruter på 0,06 enh (ringer på 10-20 cm), bare rett ved linsa (vann.md 15, strid 4; motorens uRk) */
   const sm5 = x => { x = c01(x); return x * x * x * (x * (6 * x - 15) + 10); };
   /* Nøklene [[tid, vektor eller tall, (kurve)], …]: målet glir mellom dem (io, eller nøkkelens egen kurve inn til den), og står før den første og etter den siste. */
   const keyAt = (L, t) => { if (t <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (t < L[i][0]) { const a = L[i - 1], b = L[i], u = (b[2] || io)((t - a[0]) / (b[0] - a[0]));
@@ -191,7 +194,7 @@ void main(){ float th = vUv.x, v = vUv.y, tn = vK; vec2 c = vec2(cos(th), sin(th
         if (dir) { const k = 0.5 + 0.9 * rnd(i, sd + 3); vx = vx * 0.4 + dir[0] * out * 0.6 * k; vz = vz * 0.4 + dir[1] * out * 0.6 * k; }
         const vy = v0 * up * kk, b = (lay === 0 ? tc : 0) + rnd(i, sd + 4) * (lay === 0 ? 0.35 : 0.18);
         return { p: [ca * r * q, 0.1 + rnd(i, sd + 7) * 0.4, sa * r * q], v: [vx * kk, vy, vz * kk], b, l: min(lmax, (2 * vy / PGN) * (0.85 + 0.2 * rnd(i, sd + 5)) + 0.25), z: lay === 2 ? 1.2 + rnd(i, sd + 6) * 1.2 : 0.8 + rnd(i, sd + 6) * 1.1 }; },
-      { t0: -1e5, shade: 0, g: PGN, drag: o.drag || 0.08, px: o.px || 120, near: 3, sz0: 0.7, sz1: 1.2, c: o.c || PCN, a: o.a == null ? 0.3 : o.a, fade: 0.45, floor: -0.3 });   /* near: dotter rett ved linsa tones ut (de ble store, hvite flater) */
+      { t0: -1e5, shade: 0, g: PGN, drag: o.drag || 0.08, px: o.px || 120, near: o.near || 3, sz0: 0.7, sz1: 1.2, c: o.c || PCN, a: o.a == null ? 0.3 : o.a, fade: 0.45, floor: -0.3 });   /* near: dotter rett ved linsa tones ut (de ble store, hvite flater) */
     const fine = K.pts(o.nf || Math.round(n * 0.6), i => { const a = rnd(i, sd + 50) * TAU, q = Math.sqrt(rnd(i, sd + 51)), hy = h * (0.35 + 0.6 * rnd(i, sd + 52)), w = 0.5 * rnd(i, sd + 55);
         const b = (rnd(i, sd + 53) < 0.4 ? tc : 0) + tUp * (0.55 + 0.5 * rnd(i, sd + 54));   /* i toppen når kjernen snur */
         return { p: [cos(a) * r * (0.4 + 0.8 * q), hy, sin(a) * r * (0.4 + 0.8 * q)], v: [cos(a) * w + 0.15, -0.25 - 0.45 * rnd(i, sd + 56), sin(a) * w + 0.45], b, l: min(lmax, 2.4 + 1.2 * rnd(i, sd + 57)), z: 0.4 + rnd(i, sd + 58) * 0.6 }; },
@@ -464,6 +467,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
        ryggen hever seg som en øy, og båten glir av og velter · 5–6 ringbølgene · 7 forvarselet og brølet med lyn bak ham (låst), bare havet foran ham. */
     /* Rettelse 3 (Jazz 24.11 kl. 17:12): ny rekkefølge. CW: klippet til bølgen mot klippen, CL–CL3: den knuser; PASS: skyggen kommer inn under båten, MID: midten under
        båten (farten i bildet som før), LY: lynet viser ham; B6: noe stort kommer; UP: finnene; HIT: båten i vannet; SLAM: slaget med finnene. */
+    const SKUM = new WeakSet();   /* punktsprutet med SLOW (vannVer) */
     const QI = { LY0: 1.51, CW: 4.57, CL: 7.66, CL2: 9.08, CL3: 10.73, PASS: 13.2, MID: 16.29, LY: 16.9, W1: 17.9, W2: 19.11, OUT: 19.6, B6: 20.06, W3: 23.03, W4: 25.12,
       UP: 28.36, LIFT: 29.03, HIT: 31.91, BH: 33.59, S5: 34.6, SLAM: 35.51, DK: 39.24, RO: 41.52, NM: 42.92, END: 46 };
     const TS = 0.48, SLOW = 0.35;   /* havets tid og tiden i sprutet (se over) */
@@ -662,9 +666,12 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
     const cwAt = t => { if (t < QI.CW - 0.3 || t > QI.PASS) return null; const R = 22 + (t - QI.CW + 0.04) * (CWR - 22) / (QI.CL - QI.CW + 0.04);
       return { R, a: 4 * io(seg(t, QI.CW - 0.3, QI.CL - 0.6)) * (1 - 0.7 * seg(t, QI.CL, QI.CL + 2.5)) * (1 - seg(t, QI.PASS - 0.6, QI.PASS)) }; };
     /* Sprut i stor målestokk: samme bane, men tiden går SLOW ganger så fort (farten × s, tyngden × s², levetiden og forsinkelsen ÷ s). */
-    const slowP = (n, init, o, s) => K.pts(n, i => { const q = init(i); return Object.assign({}, q, { v: q.v.map(v => v * s), b: (q.b || 0) / s, l: (q.l || 1) / s }); }, Object.assign({}, o, { g: (o.g || 0) * s * s }));
+    const slowP = (n, init, o, s) => { const p = K.pts(n, i => { const q = init(i); return Object.assign({}, q, { v: q.v.map(v => v * s), b: (q.b || 0) / s, l: (q.l || 1) / s }); }, Object.assign({}, o, { g: (o.g || 0) * s * s })); SKUM.add(p); return p; };
     const slowIn = (p, s) => { const g = p.geometry, V = g.attributes.aV, A = g.attributes.aS; for (let i = 0; i < V.count; i++) { V.setXYZ(i, V.getX(i) * s, V.getY(i) * s, V.getZ(i) * s); A.setY(i, A.getY(i) / s); A.setZ(i, A.getZ(i) / s); }
-      V.needsUpdate = A.needsUpdate = true; p.material.uniforms.uG.value *= s * s; };
+      V.needsUpdate = A.needsUpdate = true; p.material.uniforms.uG.value *= s * s; SKUM.add(p); };
+    /* Retteagenten 1.12 (bør 5): alt punktsprut med SLOW (slowP, slowIn) blekner i ekte tid (motorens uTau, e^(-alder/3 s); vann.md 14: skummet dør på 1,4-4,8 s uansett størrelse),
+       og regnringene er centimeter og synes bare rett ved linsa (uRk 0,25). 'gskum' og 'gregn' = som før. vannVer(S) settes i hvert bilde i act. */
+    const vannVer = S => { const tau = G('gskum') ? 0 : 3; S.scene.traverse(o => { if (SKUM.has(o)) o.material.uniforms.uTau.value = tau; }); const u = S.sea.material.uniforms; if (u.uRk) u.uRk.value = G('gregn') ? 1 : 0.25; };
     /* Ryggen hans, målt på figuren med stråler ovenfra (q.js, 20.11): høyden over roten langs kroppen (lz: fram mot hodet) og hvor bred den er (rundt 3,6 til hver side).
        Han kommer opp med hodet mot +Z (yaw 0), så lz = z og lx = x. Båten ligger på ryggen når han kommer opp. */
     const PROF = [[-9, -0.6], [-6, 0.36], [-3, 1.31], [0, 2.19], [3, 2.4], [6, 1.6], [9, -0.5]];
@@ -830,7 +837,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         S.tcr = crown(S, T, { r: 2.2, out: 2.4, h: 6.5, up: 1.3, sd: 77, a: 0.85 });
         /* Rettelse 3: plumes for alle plaskene i introen (kronene ble grå rør: Jazz «Det ser ikke naturlig ut det vannet som splasher opp»). Kronene står, men tegnes ikke. */
         S.fcp = [-1, 1].map(sd => plume(S, T, { r: 1.8, h: 5, out: 2.2, n: 150, sd: 201 + sd * 3 }));
-        S.ccp = plume(S, T, { r: 1.6, h: 6.5, hN: 3.5, lmax: 2.2, out: 2.6, n: 170, sd: 211 }); S.tcp = plume(S, T, { r: 2, h: 5.5, out: 2.4, n: 150, sd: 221 });
+        S.ccp = plume(S, T, { r: 1.6, h: 6.5, hN: 3.5, lmax: 2.2, out: 2.6, n: 170, sd: 211, c: ['#aab9c4', '#7f93a1', '#536878'], a: 0.28, near: 4 });   /* retteagenten (ky30): lander nær linsa i det nye båtbildet: grått vann i mørket */ S.tcp = plume(S, T, { r: 2, h: 5.5, out: 2.4, n: 150, sd: 221 });
         S.rcp = RK.map(([x, z, r, h], i) => { const d = Math.hypot(x, z), ox = x / d, oz = z / d, p = plume(S, T, { r, h: 6 + h * 0.7, out: r * 0.9, dir: [ox, oz], n: 200, sd: 231 + i * 7 }); p.position.set(x - ox * r * 0.7, 0, z - oz * r * 0.7); return p; });
         S.scp = STACKS.map(([x, z, r, h], i) => { const p = plume(S, T, { r: r * 0.9, h: 7 + h * 0.55, out: r * 0.7, dir: CWD, n: 140, sd: 251 + i * 7 }); p.position.set(x - 0.33 * r * 0.6, 0, z - 0.94 * r * 0.6); return p; });
         S.cwp = [[22, 5, 7, 420, 22], [13, 4, 5, 260, 11], [9, 3.2, 4, 220, 7.5], [7, 3, 4, 200, 6]].map(([h, r, out, n, hN], i) => plume(S, T, { r, h, hN, out, n, dir: CWD.map(v => -v), sd: 301 + i * 13, px: i ? 150 : 175, a: i ? 0.38 : 0.44,
@@ -838,7 +845,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         mkStorm(S, K, T);   /* 2b.3 (Fable): stormen i det første bildet er den samme i 3D som i Primal, ikke den flate veggen (Jazz 20.11: «Noter at stormen må forbedres både på intro og til primal») */
         return S; },
       act(S, t, o) {
-        const ny = !STIV();   /* den nye bevegelsen (Opus 25.11); 'stiv' = slik den var */
+        const ny = !STIV();   /* den nye bevegelsen (Opus 25.11); 'stiv' = slik den var */ vannVer(S);
         const tsea = t >= QI.PASS - (ny ? 0.04 : 0.02) && t < QI.B6 - 0.02 ? t - (QI.PASS - 4.57) : t;   /* rettelse 3: havet i bildet ovenfra går på den gamle tiden (samme hav som Jazz godkjente) */
         const g = S.gr, U = K.U(), su = S.sea.material.uniforms, ts = tsea * TS; su.uTime.value = ts;
         const H = (x, z) => K.seaH(su, x, z, ts);
@@ -1151,7 +1158,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         S.wcr = crown(S, T, { r: 9, out: 9, h: 22, up: 1.3, dir: [-0.47, -0.88], arc: -0.25, lean: 3, sd: 27, a: 0.78, c0: '#b9c9d4', c1: '#73899a' });   /* mørkere enn de andre: den står rett bak ham i lynet og skal ikke bli en hvit vegg */ S.pmist = mistP(46, 9, 16, 321); S.scene.add(S.pmist);
         return S; },
       act(S, t, o) {
-        const ny = !STIV();   /* den nye bevegelsen (Opus 25.11); 'stiv' = slik den var */
+        const ny = !STIV();   /* den nye bevegelsen (Opus 25.11); 'stiv' = slik den var */ vannVer(S);
         const g = S.gr, p = S.pg, U = K.U(), su = S.sea.material.uniforms, ts = t * TS; su.uTime.value = ts; S.under = 0;
         const black = (t >= QP.B1 && t < QP.S) || (t >= QP.B2 && t < QP.L); S.black = black;
         const drone = t >= QP.DR - 0.02 && t < QP.DV - 0.05, outside = t < QP.DV - 0.05;
