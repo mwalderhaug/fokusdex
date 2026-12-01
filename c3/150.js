@@ -522,6 +522,8 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
   const riseY5 = t => 0.5 * (kf(t, [[EXP5 - 0.03, 0], [EXP5 + 0.3, 1, eo], [EXP5 + 0.85, 0, io]]) || 0) + breathY(t) * seg(t, EXP5 + 0.6, EXP5 + 1.6);
   /* Vendingen mot venstre (KORT §7: arten står oppe til høyre i kampen og ser ned mot din Pokémon nede til venstre): hodet først, så kroppen. */
   const vend = (t, t0) => [io(seg(t, t0, t0 + 0.9)), io(seg(t, t0 + 0.2, t0 + 1.4))];
+  /* sm7e: brølet i introen: hodet og brystet fra ett bilde før skriket (EXP5 + 0,1), helt ute på 0,2 s, holdet til etter skiltet, så ned til 0,3. */
+  const roar7 = t => t < EXP5 + 0.07 ? 0 : kf(t, [[EXP5 + 0.07, 0], [EXP5 + 0.27, 1, eo], [NAME5 + 0.6, 1], [NAME5 + 1.6, 0.3, io]]);
   const CRK6 = Array.from({ length: 12 }, (_, i) => { const a = (i / 12 + 0.08 * rnd(i, 401)) * TAU, L = 0.35 + 0.75 * rnd(i, 402), pts = [[0, 0]];
     let x = 0, z = 0, d = a; for (let j = 1; j <= 4; j++) { d += (rnd(i * 7 + j, 403) - 0.5) * 0.9; x += cos(d) * L / 4; z += sin(d) * L / 4 * 0.8; pts.push([x, z]); } return pts; });
   const cracks6 = (g, S, t) => { if (!S.hand) return; const G = S.G || 0, ex = t >= EXP5, k = ex ? 0.9 * (1 - seg(t, EXP5 + 0.3, EXP5 + 2.0)) : min(0.55, 0.32 * G); if (k <= 0.01) return;
@@ -557,21 +559,21 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
       const D = S.D, P = P0(t); D.root.visible = ex || (cosm && G > 0.04);
       const nb = BEV(), k = nb ? 1 - eo(seg(t, EXP5 - 0.03, EXP5 + 0.3)) : 1 - eo(seg(t, UP6[0], UP6[1])), lu = io(seg(t, LOOK5[0], LOOK5[1])), coil = io(seg(t, COIL6[0], COIL6[1])) * (1 - seg(t, UP6[0], UP6[0] + 0.12));
       P.bow = 0.6 * (1 - lu) * k; P.roar = !nb ? (t < EXP5 + 0.1 ? 0 : kf(t, [[EXP5 + 0.1, 0], [EXP5 + 0.4, 1, eo], [NAME5 + 0.6, 1], [NAME5 + 1.6, 0.25, io]]))
-        : t < EXP5 + 0.02 ? 0 : kf(t, [[EXP5 + 0.02, 0], [EXP5 + 0.22, 1, eo], [NAME5 + 0.6, 1], [NAME5 + 1.6, 0.3, io]]);
+        : roar7(t - 0.05);   /* sm7e: armene (poseKR) 0,05 s etter hodet */
       if (!nb) { poseKR(D, P, k, 0); D.add({ Neck: [-0.4 * lu * k, 0, 0], Head: [-0.7 * lu * k, 0, 0], Spine1: [0.12 * coil, 0, 0], L_ForeArm: [0, 0, -0.25 * coil] }, 1); }
-      else { const J = S.jf.map(f => f(t)), br = sin(TAU * t / 4.8), ro = P.roar, hl = HALE() ? 1 - k : 0;
+      else { const J = S.jf.map(f => f(t)), br = sin(TAU * t / 4.8), ro = P.roar, rH = roar7(t), hl = HALE() ? 1 - k : 0;
         P.t = 0;   /* pusten er i brystet (br) og i roten (breathY), ikke i ryggens gamle sin */
         poseKR(D, P, k, 0); if (hl > 0) D.add(TAILR, hl);
-        D.add({ Spine1: [(-0.55 * J[0] + 0.03 * br) * k + 0.3 * coil * k - 0.16 * ro, 0, 0], Spine2: [(-0.3 * J[0] + 0.03 * br) * k + 0.14 * coil * k - 0.12 * ro, 0, 0],
-          Neck: [-0.4 * lu * k - 0.3 * J[1] * k + 0.1 * coil * k - 0.12 * ro, 0, 0], Head: [-0.7 * lu * k - 0.42 * J[2] * k + 0.18 * coil * k, 0, 0],
-          L_Arm: [0, (0.45 * J[3] + 0.02 * br) * k - 0.2 * coil * k + 0.42 * ro, -0.3 * J[3] * k + 0.25 * coil * k - 0.3 * ro], R_Arm: [0, -0.42 * ro, -0.3 * ro],
+        D.add({ Spine1: [(-0.55 * J[0] + 0.03 * br) * k + 0.3 * coil * k - 0.16 * rH - 0.22 * (rH - ro), 0, 0], Spine2: [(-0.3 * J[0] + 0.03 * br) * k + 0.14 * coil * k - 0.12 * rH, 0, 0],
+          Neck: [-0.4 * lu * k - 0.3 * J[1] * k + 0.1 * coil * k - 0.12 * rH, 0, 0], Head: [-0.7 * lu * k - 0.42 * J[2] * k + 0.18 * coil * k - 0.45 * (rH - ro), 0, 0],
+          L_Arm: [0, (0.45 * J[3] + 0.02 * br) * k - 0.2 * coil * k + 0.42 * ro, -0.3 * J[3] * k + 0.25 * coil * k - 0.3 * ro], R_Arm: [0, -0.42 * ro - 0.4 * J[3] * k, -0.3 * ro - 0.15 * J[3] * k],
           L_ForeArm: [0, 0, -0.35 * coil * k - 0.1 * ro], R_ForeArm: [0, 0, -0.1 * ro], L_UpLeg: [0, -0.08 * ro, 0.06 * ro], R_UpLeg: [0, 0.08 * ro, 0.06 * ro] }, 1);
         if (hl > 0 && S.tc) S.tc.add(D, t, hl); }
       if (VEND()) { const [vh, vb] = vend(t, NAME5 + 1.0); D.add({ Head: [0.14 * vh, -0.35 * vh, 0], Neck: [0, -0.15 * vh, 0] }, 1); D.yaw = -0.62 * vb; } else D.yaw = 0;
       setMouth(D, t >= EXP5 + 0.1 ? 'attack_strong_' : 'normal_');
       const yk = k > 0 ? kneelY(D) : 0, ov = kf(t, [[UP6[0], 0], [UP6[1], 1, eo], [UP6[1] + 0.45, 0.82, io]]) || 0;
       if (!nb) D.root.position.set(0, mix(yk, D.fy + 0.35 + 0.04 * sin(t * 1.5) + 0.35 * (ov > 0.82 ? ov - 0.82 : 0) / 0.18, 1 - k), 0);
-      else D.root.position.set(0, mix(yk - 0.07 * coil + 0.12 * S.jf[0](t), D.fy + 0.35 + S.rf(t), 1 - k), 0);
+      else D.root.position.set(0, mix(yk - 0.07 * coil + 0.2 * S.jf[0](t), D.fy + 0.35 + S.rf(t), 1 - k), 0);
       D.root.rotation.set(0, D.yaw, 0);
       const q5 = !ex ? { body: 0.16 * min(1, G), bodyC: '#ff7a2a', stone: min(1, G), eye: 1 } : { body: 0.25 * (1 - seg(t, EXP5, EXP5 + 2)), bodyC: '#ff9a3c', stone: 0.85, eye: 1 };
       dMats(S, q5); D.eye(0, 0, 0); eyeSet(S, q5, null);   /* ingen lys i øynene før 0:32,4 i fase 2 (låst) */
@@ -586,11 +588,11 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
       [T5.WIDE, (S, u, a, t) => { if (S.cl) camLv(S, 2, wideSrc, t); else { const k = io(c01((t - T5.WIDE) / (S5 - T5.WIDE))); K.cam(mix(-8.5, -7.2, k), mix(5.8, 4.9, k), mix(13.5, 11.2, k), -0.9, 0.3, 0, 40); }
         S.post.sh = X.hk(S, t, S5, 0.9, 2.2); S.post.fl = 0.5 * hit(t, S5, 0.1); S.post.flc = '#ffb070'; }],
       /* 4 Rommet bak ham: svart, teksten, stjernene, hullet; han kneler og synes bare i ladningene (målet litt lavere enn i skisse 5: han er lavere). */
-      [COS5, (S, u, a, t) => { const k = io(c01((t - COS5) / (PUSH5 - COS5))); K.cam(mix(0.9, 0.6, k), mix(0.8, 0.9, k), mix(9.0, 8.0, k), 0, 2.05, 0, 42);
+      [COS5, (S, u, a, t) => { const k = io(c01((t - COS5) / (PUSH5 - COS5))), pz = BEV() && S.jf ? 1 - 0.05 * S.jf[0](t) : 1; K.cam(mix(0.9, 0.6, k), mix(0.8, 0.9, k), mix(9.0, 8.0, k), 0, 2.05, 0, 42 * pz);   /* sm7f: linsa dytter inn med kastet */
         S.post.sh = NOVA5.reduce((s, q) => s + X.hk(S, t, q.t, 0.5, 0.45 * q.app * (1 - q.di), 'e'), 0); }],
       /* 5 Skyv inn til ansiktet; han løfter hodet og ser på deg. */
       [PUSH5, (S, u, a, t) => { const k = io(c01((t - PUSH5) / (EXP5 - PUSH5))), h = S.D.at('Head');
-        K.cam(mix(0.6, 0.14, k), mix(0.9, h.y + 0.05, k), mix(8.0, 2.5, k), 0, mix(2.05, h.y + 0.12, k), 0, mix(42, 34, k)); S.post.sh = NOVA5.reduce((s, q) => s + X.hk(S, t, q.t, 0.5, 0.45 * q.app * (1 - q.di), 'e'), 0) + X.rk(S, 0.6 * seg(t, EXP5 - 0.5, EXP5), 2.2); }],
+        K.cam(mix(0.6, 0.14, k), mix(0.9, h.y + 0.05, k), mix(8.0, 2.5, k), 0, mix(2.05, h.y + 0.12, k), 0, mix(42, 34, k) * (BEV() && S.jf ? 1 - 0.05 * S.jf[0](t) : 1)); S.post.sh = NOVA5.reduce((s, q) => s + X.hk(S, t, q.t, 0.5, 0.45 * q.app * (1 - q.di), 'e'), 0) + X.rk(S, 0.6 * seg(t, EXP5 - 0.5, EXP5), 2.2); }],
       /* 6 Full styrke: han reiser seg i eksplosjonen (lavere og nærmere enn i skisse 5, så han er større enn smellet og vi ser ham reise seg; kameraet følger ham opp);
          krystallene tennes oransje; liket ved føttene; hullet bak; brølet og navnet. */
       [EXP5, (S, u, a, t) => { const r = eo(seg(t, UP6[0], UP6[1] + 0.3)); K.cam(mix(0.6, 0.4, u), mix(0.55, 0.85, r), mix(6.0, 5.4, io(u)), -0.1, mix(1.25, 1.95, r), 0, 50);

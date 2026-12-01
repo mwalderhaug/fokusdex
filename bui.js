@@ -581,7 +581,9 @@ async function bossFilm(B) {
    bevegelse. Shadow Mewtwo ('c3:dk150', steg 3.2) bare rett etter Mewtwo-kampen (B.dk3, der B.rise holder hodetelefonkortet borte) og i Sandbox/showcase (B.show). legendIntro venter så på artens fil og modellene; lar de seg ikke hente i tide, går sprite-filmen som før. */
 const CONTL = 1.0;   /* Continue låst så mange sekunder etter at det kommer (cont1, steg 0 mandag 30.11; fast fra v108) */
 const c3Can = (tr, B) => !calm() && typeof G3C !== 'undefined' && G3D.can() && (tr.dk ? !!B && !!(B.dk3 || B.show) && tr.leg === 150 && G3C.hasDk() : G3C.has(tr.leg));
-const hpOn = B => (B.mode === 'raid' || B.mode === 'myst') && !B.rise && typeof CINE !== 'undefined' && !!CINE.info(B.tr.dk ? 'dk' + B.tr.leg : B.tr.leg) && c3Can(B.tr, B);
+const hpOn = B => (B.mode === 'raid' || B.mode === 'myst') && !B.rise && typeof CINE !== 'undefined' && !!CINE.info(B.tr.dk ? 'dk' + B.tr.leg : B.tr.leg) && (c3Can(B.tr, B) || dkAhead(B));
+/* sm11 (mandag 1.12): raidet mot Mewtwo der Shadow Mewtwo reiser seg med filmen i 3D (finishRaid: ingen Shadow Mewtwo fra før), så kortet kommer før hele raidet. */
+const dkAhead = B => B.mode === 'raid' && !!B.raid && B.tr.leg === 150 && !B.tr.dk && !hasDark() && !calm() && typeof G3C !== 'undefined' && G3D.can() && G3C.hasDk();
 const HPSVG = '<svg viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M27 41v-1a21 21 0 0 1 42 0v1"/><rect x="20" y="41" width="14" height="24" rx="7"/><rect x="62" y="41" width="14" height="24" rx="7"/><path class="w1" d="M13.5 47q-3.2 6 0 12M82.5 47q3.2 6 0 12"/><path class="w2" d="M7.5 43q-5.5 10 0 20M88.5 43q5.5 10 0 20"/></svg>';
 function hpCard(B) {
   const off = !S.sound;
