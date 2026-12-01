@@ -674,16 +674,65 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   const FSTAND = { '*Shoulder': [0, 0, -0.58], Waist: [0.05, 0, 0], Head: [0, -0.08, 0] },
     FDUCK = { Waist: [0.34, 0, 0], Spine: [0, -0.18, 0], Head: [0, 0.22, 0], '*Shoulder': [0, 0, -0.32] },
     FROAR = { '*FeelerA1': [0, 0, 0.85], '*FeelerA2': [0, 0, 0.3], Hair1: [0, -0.32, 0], Hair2: [0, -0.16, 0], Spine: [0, 0.16, 0], Head: [0, 0.2, 0], Waist: [-0.1, 0, 0] };
+  /* ---------- Mega Darkrai i 3D i kampen (drm2, Opus 1.12 natt) ----------
+     Arkivets modell fra Legends Z-A med spillets egne klipp (pakkens darkrai_mega.glb: conv.js --ark mega/491 darkrai_mega --anim --clips
+     '_battlewait01_loop$|_damage01$|_damage02$|_attack01$|_megaappeal01$' --fps 15). Det som så ut som en T-stilling i første forsøk (dr8f/dr8g), er spillets egen
+     kampstilling: Mega-formen svever vannrett med hodet og den hvite kammen foran, armene spredt som vinger og beina som et langt slep bak (ingenting henger ned som bein).
+     Klippene spilles med AnimationMixer i M.late, satt fra kampens tid (en ren funksjon av tiden, i figurens trinn): ventingen i sløyfe (4 s), Mega-posen rett etter
+     forvandlingen (megaappeal01 fra 1,1 s: den mørke kula foldes ut, og hodet med kammen kommer til slutt; før 1,1 s er armene strukket tynne over hele bildet), treffet
+     (damage01), angrepet (attack01: et slag med armene, rundt 0,4–0,6 s, der utfallet er) og besvimelsen (damage02 mens den synker). Lagene legges oppå hverandre med
+     vekter som summerer til 1, og alle bindingene skrives etter update (KORT, Shadow Mewtwo sm6c). Størrelsen: MK ganger den vanliges høyde (spissen under kroppen til
+     toppen av kammen), så vingene fyller omtrent det samme som flikene på den vanlige; lavest MHOV over vannet, og dreid MTURN mer mot deg enn den vanlige (sett for mye
+     fra siden ble den en lang klump). Jazz 1.12: «Kan gjøre område mer mørk så man ser mindre detaljer av mega darkrai eventuelt»: en mørk silhuett (lite nøkkellys)
+     med rødt kantlys ovenfra, kragen (de røde merkene i huden) gløder svakt i hjertets takt (o.glow), og stedet mørkner etter forvandlingen (state).
+     Det gamle: 'gmega' (den vanlige figuren med raseriets lys etter forvandlingen) og 'gmork' (stedet som før). */
+  const MCL = { wait: 'battlewait01_loop', mega: 'megaappeal01', hit: 'damage01', atk: 'attack01', faint: 'damage02' }, MK = 1.4, MHOV = 0.3, MTURN = 0.25;
+  /* Øyet: Switch-modellens øyetekstur er en maske (magenta flate, hvit ring, blå buer) som spillets skygger farger; her farges den som øyet til den vanlige: cyan iris,
+     lys ring og høylys, mørke buer. */
+  const megaEye = (T, M) => { const m = M.eyes[0], src = m && m.uniforms.map.value, img = src && src.image; if (!img || !img.width) return;
+    const W = 128, cv = document.createElement('canvas'); cv.width = cv.height = W; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, W);
+    const d = x.getImageData(0, 0, W, W), a = d.data;
+    for (let i = 0; i < a.length; i += 4) { const r = a[i] / 255, g = a[i + 1] / 255, b = a[i + 2] / 255, c = r > 0.75 && g > 0.75 && b > 0.75 ? [0.85, 1, 1] : b > 0.5 && r < 0.4 ? [0.02, 0.04, 0.1] : r > 0.75 && g > 0.25 ? [0.55, 0.95, 1] : [0.1, 0.7, 0.95];
+      a[i] = 255 * c[0]; a[i + 1] = 255 * c[1]; a[i + 2] = 255 * c[2]; }
+    x.putImageData(d, 0, 0); const t = new T.CanvasTexture(cv); for (const k of ['flipY', 'wrapS', 'wrapT', 'colorSpace', 'minFilter', 'magFilter', 'generateMipmaps']) if (k in src) t[k] = src[k]; m.uniforms.map.value = t; };
+  const megaMake = (T, S, gm) => { const M = S.Dm; S.mx = new T.AnimationMixer(gm.scene); S.mcl = {}; S.macts = {}; S.mq = [['wait', 0, 1]];
+    for (const c of gm.animations) S.mcl[c.name.replace(/^.*_\d{5}_/, '')] = c;
+    M.late = () => { if (!M.root.visible) return; for (const k in S.macts) S.macts[k].enabled = false;
+      for (const [n, tm, w] of S.mq) { const c = S.mcl[MCL[n]]; if (!c || !(w > 0)) continue; let a = S.macts[n];
+        if (!a) { a = S.macts[n] = S.mx.clipAction(c); a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.play(); }
+        a.enabled = true; a.paused = false; a.play(); a.setEffectiveWeight(w); a.time = min(max(tm, 0), c.duration - 1e-3); }
+      S.mx.update(0);
+      /* sm6c: skriv alle (PropertyMixer skriver bare det som er endret siden forrige update, og F.apply har satt benene tilbake) */
+      const mx = S.mx, Bd = mx._bindings || [], ai = mx._accuIndex; for (let i = 0, n = mx._nActiveBindings || 0; i < n; i++) { const pm = Bd[i], st = pm.valueSize; pm.binding.setValue(pm.buffer, ai * st + st); } };
+    /* høyden i ventestillingen: fra spissen under kroppen til toppen av kammen (benene; roten og origo står i 0) */
+    M.clear(); M.apply(); let y0 = 1e9, y1 = -1e9; const v = new T.Vector3(); for (const n in M.bones) { if (/^(_root|pm0|origin|lod)/.test(n)) continue; const y = M.at(n, v).y; y0 = min(y0, y); y1 = max(y1, y); }
+    const k = MK * (DH - SVEV) / max(1e-3, y1 - y0); M.root.scale.setScalar(k); S.mdy = MHOV - y0 * k; gm.scene.rotation.y = MTURN; megaEye(T, M); };
+  /* Klippene i dette bildet: ventingen i bunnen og hvert lag oppå med sin vekt (laget lerpes inn over det som ligger under, så vektene summerer til 1). */
+  const megaQ = (S, t, st) => { const o = S.ao || {}, fh = o.fh == null ? 99 : o.fh, aT = o.aT == null ? 99 : o.aT, dT = o.dT == null ? 99 : o.dT, pT = st.pT, L = [['wait', t % 4, 1]];
+    const lay = (n, tm, w) => { if (!(w > 1e-3)) return; for (const q of L) q[2] *= 1 - w; L.push([n, tm, w]); };
+    if (pT < 2.4) lay('mega', 1.1 + pT, 1 - sm5(seg(pT, 1.9, 2.4)));
+    if (aT < 2.23) lay('atk', aT, sm5(seg(aT, 0, 0.08)) * (1 - sm5(seg(aT, 1.75, 2.23))));
+    if (fh < 1) lay('hit', fh, sm5(seg(fh, 0, 0.04)) * (1 - sm5(seg(fh, 0.7, 1))));
+    if (dT < 1.5) lay('faint', dT, sm5(seg(dT, 0, 0.08)));
+    S.mq = L; };
+  /* Lyset på Mega (prøvd i varianter 1.12): en mørk silhuett (lite nøkkellys: den svarte huden forblir svart, men den hvite kammen leses som en blågrå fjær; med 0,18
+     forsvant den mot himmelen på telefonen), og kantlyset rødt og ovenfra: fra månen bak ham traff det nesten ingen kanter sett
+     herfra, ovenfra tegner det de øvre kantene på vingene og fillene på ryggen. Kragen (de røde merkene i huden) gløder svakt i hjertets takt (76 i minuttet, som stedet);
+     sterkere ble den et flatt rødt merke. Øyet er bare én skjermpiksel og står bak kragen sett herfra. */
+  const megaLys = (S, f, t) => { const U = K.U(), hb = Math.pow(0.5 + 0.5 * sin(TAU * t / 0.79), 3);
+    U.uKeyC.value.setRGB(0.32, 0.32, 0.44); U.uShC.value.setRGB(0.012, 0.01, 0.02); U.uRim.value.set(0.25, 1, 0.1).normalize(); U.uRimC.value.setRGB(1, 0.22, 0.27); U.uRimK.value = 2.5; f.eye(0, 0, 1);
+    const m = f.mats.mask; if (m) { m.uniforms.uCrack.value = 0.03 + 0.22 * hb; m.uniforms.uCrackC.value.setRGB(1, 0.12, 0.16); } };
   const figArena = {
-    models: ['darkrai'], at: [362, 228], me: [132, 452], turn: 0.38, sink: 2.6,
+    models: ['darkrai', 'darkrai_mega'], at: [362, 228], me: [132, 452], turn: 0.38, sink: 2.6,
     make(S, K, T) { const D = S.Df = K.figure(K.model('darkrai'), { mip: 1 }); S.scene.add(D.root); S.figs.push(D); S.forms = [D];
       D.clear(); D.apply(); const top = D.at('EndHead').y, hip = D.at('Hips').y, foot = min(D.at('EndLFoot').y, D.at('EndRFoot').y), sk = hip - 0.205 * (hip - foot), k = (DH - SVEV) / (top - sk) * AK;
       D.root.scale.setScalar(k); S.ady = AHOV - sk * k;
       const late0 = D.late; D.late = F => { if (late0) late0(F); for (const n of ['LThigh', 'RThigh']) if (D.bones[n]) D.bones[n].scale.setScalar(0.02); };   /* ingen bein, heller ikke i kampen */
       S.Dch = null; oyeFix(D);
-      /* Mega Darkrai i 3D er ikke bygget (1.12: modellen fra pakken står i T-stilling med et annet skjelett, og et første forsøk leste som bein og en klump); etter
-         forvandlingen står den vanlige figuren med raseriets lys (glow). Forsøket: work/patch/dr8f.py og dr8g.py (aksene målt der), bildet work/out/darkrai/opus4_mega_forsok.png. */ },
-    form: (S, pr) => pr && S.Dm && 0 ? { f: S.Dm, y: 0.2 + S.mdy, stand: [{ left_arm_01: [-1.15, 0, 0.35], right_arm_01: [1.15, 0, -0.35], waist: [0.08, 0, 0], head: [0, -0.06, 0] }, 1], duck: { waist: [0.3, 0, 0], left_arm_01: [-0.2, 0, 0.3], right_arm_01: [0.2, 0, -0.3] }, roar: { left_arm_01: [1.0, 0, 0], right_arm_01: [-1.0, 0, 0], head: [0, 0.2, 0], waist: [-0.1, 0, 0] }, rk: 0.6 } : { f: S.Df, y: 0.2 + S.ady, stand: [FSTAND, 1], duck: FDUCK, roar: FROAR, rk: 0.6 },
+      /* Mega Darkrai (drm2, over): arkivets modell med spillets klipp. En eldre pakke uten klippene i fila, eller 'gmega': den vanlige figuren med raseriets lys. */
+      const gm = !GM('mega') && K.model('darkrai_mega'); if (gm && (gm.animations || []).length) { const M = S.Dm = K.figure(gm, { mip: 1, rules: [[/r_eye/, { eye: 1, atlas: 0 }]], glow: [[/body_b_01/, (r, g, b) => r > 0.5 && r > 2.2 * g && r > 1.8 * b]] });
+        S.scene.add(M.root); S.figs.push(M); S.forms.push(M); megaMake(T, S, gm); } },
+    form: (S, pr) => pr && S.Dm ? { f: S.Dm, y: 0.2 + S.mdy, stand: [{}, 0], duck: {}, roar: {}, rk: 0 } : { f: S.Df, y: 0.2 + S.ady, stand: [FSTAND, 1], duck: FDUCK, roar: FROAR, rk: 0.6 },
     idle(f, t) { const c = TAU * t / PUST, wx = 0.025 * sin(c + 0.8), wz = 0.02 * cos(c);
       f.add({ Waist: [wx, 0, wz], Head: [0, 0.7 * wx, -0.7 * wz] }, 1);
       /* kjedene: lages første gang (fra kampens tid nå), med samme drift som i filmen */
@@ -698,6 +747,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
       /* lyset på ham: et kaldt måneskinn forfra (uKf settes av verktøykassa mot din Pokémon), mørk blå skygge, og den kalde kanten fra månen bak ham */
       U.uKeyC.value.setRGB(0.4, 0.46, 0.6); U.uShC.value.setRGB(0.035, 0.04, 0.07); U.uRim.value.set(md[0], md[1] * 0.6 + 0.2, md[2]).normalize(); U.uRimC.value.setRGB(mix(0.66, 1.0, st.p2), mix(0.8, 0.42, st.p2), mix(1.0, 0.48, st.p2)); U.uRimK.value = 1.25 + 0.3 * st.p2; U.uGlow.value = 0; f.eye(0, 0, 0.5 + 0.6 * max(st.p2, st.pk));
       /* pusten i roten i hele piksler (ellers kryper pikslene i spritekornet): rundt 11 cm opp og ned */
+      if (f === S.Dm) { megaQ(S, t, st); megaLys(S, f, t); }
       if (S.fo) S.fo[1] += Math.round(3 * sin(TAU * t / PUST)); },
     after(S, K, T, m) { S.Df.S = S; },
     ink2: () => 0.72 };
@@ -721,11 +771,11 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
     dress(S, K, T, fig, m) { const g0 = fig ? K.ray(figArena.me[0] + 18, figArena.me[1] - 62, 0.74) : K.ray(190, 372, 0.74), th = 0.42; S.meG = [g0.x, 0.74, g0.z]; S.bedP = [g0.x + 0.95 * sin(th), g0.z + 0.95 * cos(th), th];
       /* månesigden står bak og over ham i bildet (KORT §7): retningen gjennom et punkt oppe til høyre for ham */
       const q = K.ray(436, 40, 90), c = K.camPos(), d = [q.x - c.x, q.y - c.y, q.z - c.z], l = Math.hypot(d[0], d[1], d[2]); S.moonD = d.map(v => v / l); S.WU.uMoonD.value.set(S.moonD[0], S.moonD[1], S.moonD[2]); },
-    state(S, t, o, st) { const R = S.RU, W = S.WU, { p2, fT, pk, pr } = st, hb = Math.pow(0.5 + 0.5 * sin(TAU * t / 0.79), 3), fa = fT < 98 ? fT : -1, chg = fa >= 0 && fa < 0.45 ? fa / 0.45 : 0, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 2.6) : 0;
+    state(S, t, o, st) { S.ao = o; const R = S.RU, W = S.WU, { p2, fT, pk, pr } = st, hb = Math.pow(0.5 + 0.5 * sin(TAU * t / 0.79), 3), fa = fT < 98 ? fT : -1, chg = fa >= 0 && fa < 0.45 ? fa / 0.45 : 0, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 2.6) : 0;
       const h = o.hit, hk = h && h[2] >= 0 && h[2] < 3 ? Math.exp(-h[2] * 1.6) : 0, fh = o.fh == null ? 99 : o.fh, fk = fh < 3 ? Math.exp(-fh * 2.6) : 0, U = K.U(); U.uFog.value.set(60, 300, 0); U.uDisB.value = 0;
-      R.uHc.value.set(0, 0, 0); R.uHaze.value = 0; R.uShP.value.y = 0; R.uDiss.value = 0; { const md = S.moonD || AMOON; R.uLp.value.set(md[0] * 30, md[1] * 30 + 6, md[2] * 30); } setV(R.uLc, lin('#b9d2ff'), 120 * (1 - 0.5 * chg) + 160 * zap); R.uPc.value.set(0, 0, 0);
-      const am = 0.05 + 0.02 * hb; R.uAmbT.value.set(0.55 * am, 0.7 * am, am); R.uAmbB.value.set(0.4 * am, 0.5 * am, 0.8 * am); R.uExp.value = 1.25; R.uLift.value = 0.014;
-      W.uMist.value = (1 + 0.1 * hb + 0.35 * fk) * (1 - 0.55 * chg) + 0.5 * zap; W.uTint.value.set(1, mix(1, 0.42, max(p2 * 0.6, pk)), mix(1, 0.46, max(p2 * 0.6, pk)));
+      R.uHc.value.set(0, 0, 0); R.uHaze.value = 0; R.uShP.value.y = 0; R.uDiss.value = 0; { const md = S.moonD || AMOON; R.uLp.value.set(md[0] * 30, md[1] * 30 + 6, md[2] * 30); } const mk = GM('mork') ? 0 : pk; S.mk = mk;   /* drm2 (Jazz 1.12): mørkere etter forvandlingen, så Mega er en silhuett */ setV(R.uLc, lin('#b9d2ff'), (120 * (1 - 0.5 * chg) + 160 * zap) * (1 - 0.5 * mk)); R.uPc.value.set(0, 0, 0);
+      const am = (0.05 + 0.02 * hb) * (1 - 0.45 * mk); R.uAmbT.value.set(0.55 * am, 0.7 * am, am); R.uAmbB.value.set(0.4 * am, 0.5 * am, 0.8 * am); R.uExp.value = 1.25; R.uLift.value = 0.014;
+      W.uMist.value = ((1 + 0.1 * hb + 0.35 * fk) * (1 - 0.55 * chg) + 0.5 * zap) * (1 - 0.3 * mk); W.uTint.value.set(1, mix(1, 0.42, max(p2 * 0.6, pk)), mix(1, 0.46, max(p2 * 0.6, pk)));
       const mg = S.meG || [-1, 0.74, 1], zt = [mix(mg[0], AHOME[0], 0.4), mix(mg[2], AHOME[2], 0.4)], rg = W.uRg.value; rg[0].set(S.bedP ? S.bedP[0] : 0, S.bedP ? S.bedP[1] - 0.8 : 0, 0.9 + 0.5 * hb, 0.45);
       if (zap > 0.02) rg[1].set(zt[0], zt[1], 5 * zap, 0.22); else if (h && hk > 0.02) rg[1].set(h[0], h[1], 3.2 * hk, 0.3); else rg[1].set(AHOME[0], AHOME[2], 1 + 0.6 * hb + 1.5 * fk, 0.4);
       if (S.bedP) { S.bed.position.set(S.bedP[0], -0.12 + 0.025 * sin(TAU * t / 3.7), S.bedP[1]); S.bed.rotation.set(0.014 * sin(TAU * t / 4.3), S.bedP[2], 0.018 * sin(TAU * t / 3.1 + 1)); }
@@ -734,8 +784,8 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
       S.zap = zap; S.fk = fk; S.chg = chg; },
     scene(As, S3, sn, q) { const P = q.P, p2 = As.p2, zap = S3.zap || 0, fk = S3.fk || 0, chg = S3.chg || 0, hb = Math.pow(0.5 + 0.5 * sin(TAU * As.t / 0.79), 3), red = C.blend('#cfe2ff', '#ff9aa6', p2);
       /* Lyset på figurene: kaldt og mørkt, med en lys rand fra månen bak til høyre; når stedet slår til, mørkner alt først */
-      C.lightSet({ amb: C.blend('#8f9bb4', '#30384a', 0.6 * chg), sat: 0.9, lift: '#04060c', lights: [{ col: red, a: 0.2 + 0.1 * hb + 0.3 * fk, h: 0.5 }], rim: [{ col: red, dx: -0.3, dy: -1, a: 0.75 }],
-        me: { amb: C.blend('#97a3bd', '#343c50', 0.6 * chg), sat: 0.92, lights: [{ col: '#bcd4ff', a: 0.22 + 0.35 * zap, h: 0.6, top: 1 }], rim: [{ col: red, dx: 1, dy: -1, a: 0.6 + 0.3 * zap }] } });
+      const mk = S3.mk || 0; C.lightSet({ amb: C.blend('#8f9bb4', '#30384a', max(0.6 * chg, 0.5 * mk)), sat: 0.9, lift: '#04060c', lights: [{ col: red, a: 0.2 + 0.1 * hb + 0.3 * fk, h: 0.5 }], rim: [{ col: red, dx: -0.3, dy: -1, a: 0.75 }],
+        me: { amb: C.blend('#97a3bd', '#343c50', max(0.6 * chg, 0.3 * mk)), sat: 0.92, lights: [{ col: '#bcd4ff', a: 0.22 + 0.35 * zap, h: 0.6, top: 1 }], rim: [{ col: red, dx: 1, dy: -1, a: 0.6 + 0.3 * zap }] } });
       C.contact(As.foe[0], As.foe[1] + 8, 58 * As.fk, { a: 0.55, col: '#000000', sy: 0.16 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.55, col: '#000000', sy: 0.2 });
       P.bloom = 0.42 + 0.15 * fk + 0.2 * zap; P.bloomT = 0.62; P.vig = 0.5 + 0.2 * chg; P.vigc = '#020308'; P.grain = 0.04; if (zap > 0.5) P.sh = (P.sh || 0) + 1.6 * zap; },
     fig: figArena,
