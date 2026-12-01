@@ -667,7 +667,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
       const late0 = D.late; D.late = F => { if (late0) late0(F); for (const n of ['LThigh', 'RThigh']) if (D.bones[n]) D.bones[n].scale.setScalar(0.02); };   /* ingen bein, heller ikke i kampen */
       S.Dch = null;
       /* Mega Darkrai i 3D er ikke bygget (1.12: modellen fra pakken står i T-stilling med et annet skjelett, og et første forsøk leste som bein og en klump); etter
-         forvandlingen står den vanlige figuren med raseriets lys (glow). Forsøket: git show 'steg-3:c3/491.js' fra commit «Darkrai in 3D in the battle», og opus4_mega_forsok.png. */ },
+         forvandlingen står den vanlige figuren med raseriets lys (glow). Forsøket: work/patch/dr8f.py og dr8g.py (aksene målt der), bildet work/out/darkrai/opus4_mega_forsok.png. */ },
     form: (S, pr) => pr && S.Dm && 0 ? { f: S.Dm, y: 0.2 + S.mdy, stand: [{ left_arm_01: [-1.15, 0, 0.35], right_arm_01: [1.15, 0, -0.35], waist: [0.08, 0, 0], head: [0, -0.06, 0] }, 1], duck: { waist: [0.3, 0, 0], left_arm_01: [-0.2, 0, 0.3], right_arm_01: [0.2, 0, -0.3] }, roar: { left_arm_01: [1.0, 0, 0], right_arm_01: [-1.0, 0, 0], head: [0, 0.2, 0], waist: [-0.1, 0, 0] }, rk: 0.6 } : { f: S.Df, y: 0.2 + S.ady, stand: [FSTAND, 1], duck: FDUCK, roar: FROAR, rk: 0.6 },
     idle(f, t) { const c = TAU * t / PUST, wx = 0.025 * sin(c + 0.8), wz = 0.02 * cos(c);
       f.add({ Waist: [wx, 0, wz], Head: [0, 0.7 * wx, -0.7 * wz] }, 1);
