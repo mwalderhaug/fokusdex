@@ -51,7 +51,7 @@
      Nye poser og kurver har egne navn: ROAR, DUCK og SWIM er også kampfigurens (form og idle i arenaen). */
   const altv = () => String((G3D.alt && G3D.alt[382]) || ''), STIV = () => /stiv|gammel/.test(altv());
   /* Mandag 1.12 (work/raids3d/kyogre/mandag.md): G(k) = den gamle utgaven av akkurat den delen ('g<navn>' i G3D.alt[382]); 'fm' (= v98) og 'stiv'/'gammel' gir alle de gamle. */
-  const G = k => STIV() || /\bfm\b/.test(altv()) || new RegExp('\\b' + k + '\\b').test(altv());
+  const G = k => STIV() || /\bfm\b/.test(altv()) || new RegExp('\\b' + k + '\\b').test(altv()), GK = G;   /* GK: samme hjelper der G er et annet navn (gruppene i MVI) */
   /* Nøklene i G3D.alt[382]: 'stiv' eller 'gammel' = den godkjente bevegelsen (v91).
      'fm' (steg 0 mandag 30.11) = arten slik den er i v98, sluppet 26.11: i dag lik standard. Endrer du filmen, legg det gamle bak 'fm' også (og bak din egen nøkkel), så
      PRE='sluppet' i verktøyene (g3d/www/sluppet.js) er lik referansen i out/ref_mandag/sluppet.json, og 'fm' lik seg selv før og etter (hasj.js). */
@@ -569,8 +569,11 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       const kastF = t => max(win(t, 35.05, 35.9, 0.45), 0.6 * win(t, 41.32, RO + 0.6, 0.5), 0.5 * (1 - io(c01((t - (UP + 0.5)) / 0.6))));   /* stivere i de første bildene: finnene bryter flaten som i dag */
       const shF = P => followV(t => [hs(t, P) + swim(t)], t => [mix(1.6, 4.0, kastF(t)), 0.7], T0);
       const SL2 = shF(KL2), SR2 = shF(KR2);
+      /* Mandag: det tyngre finneslaget (toppen 34,93/34,96, inn i vannet med −2,6 rad/s; se ky22): egne nøkler, fjærer og kjeder, valgt per bilde ('gplask' = det gamle). */
+      const slagN = (P, top, at, v) => P.filter(q => !(q[0] > 34.9 && q[0] < 35.7)).concat([[top, P === KL2 ? 0.9 : 0.86, 0], [at, P === KL2 ? -0.1 : -0.08, v], [at + 0.2, P === KL2 ? -0.22 : -0.2]]).sort((a, b) => a[0] - b[0]);
+      const KL3 = slagN(KL2, 34.93, 35.40, -2.6), KR3 = slagN(KR2, 34.96, 35.42, -2.6), SL3 = shF(KL3), SR3 = shF(KR3);
       const hI = t => sm5((t - (RO + 0.35)) / 0.3) * (1 - sm5((t - 42.85) / 0.4)), skj = (t, ph) => 0.65 * sin(TAU * 1.6 * t + ph) + 0.35 * sin(TAU * 2.35 * t + 2 * ph);   /* holdet: skuldrene skjelver med skriket (1,6 og 2,35 Hz, under 3 Hz; X.noise på 1 Hz var bare en langsom drift), og finnene tar det opp */
-      const shZ = (P, t) => (G3D.dbgKey ? hs(t, P) + swim(t) : (P === KL2 ? SL2 : SR2)(t)[0] + 0.015 * hI(t) * skj(t, P === KL2 ? 0 : 1.9)) + S.sh(t)[2] + 0.03 * pust(t, 30.6, 4.6, 61) * lv0(t);
+      const shZ = (P, t) => (G3D.dbgKey ? hs(t, P) + swim(t) : (P === KL2 ? SL2 : P === KR2 ? SR2 : P === KL3 ? SL3 : SR3)(t)[0] + 0.015 * hI(t) * skj(t, P === KL2 || P === KL3 ? 0 : 1.9)) + S.sh(t)[2] + 0.03 * pust(t, 30.6, 4.6, 61) * lv0(t);
       const sagOf = (P, t) => -0.12 * c01((hs(t, P) + swim(t) - 0.18) / 0.6) * c01((t - UP) / 1.5) + 0.05 * (1 - sm5((t - UP - 0.4) / 0.9));   /* tyngden i tuppene kommer når finnen er ute av vannet (som i dag: finnene bryter flaten rette) */
       const bump = (t, a0, a1, b0, b1) => sm5((t - a0) / (a1 - a0)) * (1 - sm5((t - b0) / (b1 - b0)));
       const rest = t => bump(t, 31.6, 32.4, 33.7, 34.4) + bump(t, 36.3, 37.1, 37.75, 38.45) + sm5((t - 43.3) / 1.0);   /* han ligger stille: finnene og halen er myke og bølger (som dagens levende bølge, men fra kjeden) */
@@ -580,7 +583,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       const fin = (P, ph, fk) => kjede({ n: 3, t0: T0, fo: 0.86, lim: 0.7, fz: t => [fk * finF(t), mix(0.58, 0.45, rest(t))],
         drive: t => [0, 0, shZ(P, t) + 0.05 * dyR(t) + (0.1 * sin(TAU * 0.24 * t + ph) + 0.04 * sin(TAU * 0.11 * t + 2 * ph)) * rest(t)],
         pose: (t, i) => [0, 0, sagOf(P, t) * (0.7 + 0.15 * i)] });
-      const FL = fin(KL2, 0, 1), FR = fin(KR2, 1.9, 0.93);
+      const FL = fin(KL2, 0, 1), FR = fin(KR2, 1.9, 0.93), FL3 = fin(KL3, 0, 1), FR3 = fin(KR3, 1.9, 0.93);
       /* Halen: en kjede fra roten og ut (Tail1, Tail2 og halefinnene), som henger etter hoftene, kroppens stamp og løftet, og svinger sakte når han ligger stille. */
       const life = t => sm5((t - 32.6) / 2) * (1 - 0.6 * sm5((t - 40.85) / 0.6) * (1 - sm5((t - (RO + 0.6)) / 0.8)));   /* tones med sm5 (kontrollen: med kastR, 0,08 s, rykket halen like før brølet) */
       const kastT = t => max(win(t, 35.05, 35.9, 0.45), 0.6 * io(c01((t - 40.9) / 0.45)) * (1 - io(c01((t - (RO + 0.6)) / 0.6))));   /* halen skifter stivhet langsomt (den svinger hele tiden) */
@@ -603,7 +606,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
           g.add({ Spine: [q.ch[0], q.ch[1] + 0.014 * b * l, q.ch[2]], Neck: [0, q.nk[1] + 0.012 * hold * X.noise(t, 47, 1.2) + 0.009 * b * l, q.nk[2] + 0.6 * g2],
             Head: [0, q.hd[1] + 0.01 * hold * X.noise(t, 55, 2.4), q.hd[2] + 0.014 * hold * X.noise(t, 53, 2.1) + g1], Jaw: [0, kj(q.jw[1] + syl + 0.022 * hold * X.noise(t, 51, 2.6) - 0.015 * b * l), 0],
             '*Arm': q.ar, Hips: q.hp }, 1);
-          for (const [s, P, C, sg] of [['L', KL2, FL, 1], ['R', KR2, FR, -1]]) { const d = dbg ? [Z3, Z3, Z3] : C(t), sag = sagOf(P, t), fz = fl ? fl[s] || 0 : 0;
+          const gp = GK('gplask'); for (const [s, P, C, sg] of [['L', gp ? KL2 : KL3, gp ? FL : FL3, 1], ['R', gp ? KR2 : KR3, gp ? FR : FR3, -1]]) { const d = dbg ? [Z3, Z3, Z3] : C(t), sag = sagOf(P, t), fz = fl ? fl[s] || 0 : 0;
             g.add({ [s + 'Shoulder']: [0, 0, sg * shZ(P, t)], [s + 'Arm']: [0, 0, sg * (d[0][2] + 0.7 * sag + fz)], [s + 'ForeArm']: [0, 0, sg * (d[1][2] + 0.85 * sag + fz)], [s + 'Hand']: [0, 0, sg * (d[2][2] + sag)] }, 1);
             for (const [k, f] of [['FingerA', 0.55], ['FingerB', 0.7], ['FingerC', 0.6], ['FingerD', 0.45]]) g.add({ [s + k]: [0, 0, sg * f * d[2][2]] }, 1); }
           const tl = dbg ? ZZ() : tail(t);
@@ -767,7 +770,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       camLive(t => { const e = io(seg(t, QI.UP, 32.2)), e2 = io(seg(t, 32.2, S5N)); return [mix(4, 5, e) + 1.2 * e2, mix(5.2, 6.2, e), mix(34, 30, e), mix(0, 1.2, e) + 2.4 * e2, mix(2.0, 3.8, e) - 0.6 * e2, BT[1] + 2 * e2, mix(42, 40, e), 0.01]; },
         { t0: QI.UP - 0.05, rig: 'baat', seed: 35 })];
     G3D.def('c3:382', {
-      len: QI.END, hold: 1, R: QI.RO, at: 0, mus: { bed: 'sfx/natur/kyogre_intro.mp3' },   /* lydsengen følger kamplåta (raids3d/kyogre/lyd/bed.py) */ models: ['kyogre'], edge: 'sea', env: { rim: '#a8c8ff', glow: '#2a6c9a', fog: '#16222e', glowH: 3 },
+      len: QI.END, hold: 1, R: QI.RO, at: 0, mus: { get bed() { return G('gbaat') || G('gstorm') ? 'sfx/natur/kyogre_intro.mp3' : 'sfx/natur/kyogre_intro_ny.mp3'; } },   /* mandag: den nye sengen (båten 34,41, tordenen etter lynet; raids3d/kyogre/lyd/bed.py intro_ny) */   /* lydsengen følger kamplåta (raids3d/kyogre/lyd/bed.py) */ models: ['kyogre'], edge: 'sea', env: { rim: '#a8c8ff', glow: '#2a6c9a', fog: '#16222e', glowH: 3 },
       make(K, T) { const S = storm(T), g = S.gr = kyFig(); S.T = T; S.scene.add(g.root); S.figs.push(g); S.v3 = new T.Vector3();
         const su = S.sea.material.uniforms; su.uTime = { value: 0 };            /* havets egen tid (TS), se over */
         S.sprays.forEach(p => { slowIn(p, SLOW); p.material.uniforms.uA.value = 0.3; });   /* langsomt sprut som henger, ser ut som snø: dråpene er svake, kronen bærer plasket */
