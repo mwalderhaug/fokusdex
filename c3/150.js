@@ -534,7 +534,7 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
     vec2 wp = w + (vec2(fbm(w * .8 + tt), fbm(w * .8 + 5.2 - tt)) - .5) * 2.2 + vec2(0., -tt * 1.4); float n = fbm(wp), n2 = fbm(wp * 2.4 + 9. + tt), body = exp(-c2 * c2 / 9.) * fr;
     float bil = smoothstep(.39, .53, n), br = .82 + .18 * sin(uTime * .85), tc = atan(q.y, q.x);
     col *= 1. - .95 * body * uAu;
-    col += (vec3(1., .36, .07) * exp(-sq((n - .39) / .05)) * (.35 + .8 * n2) + vec3(1., .78, .46) * exp(-sq((n - .39) / .014)) * .6) * body * uAu * (.25 + .75 * exp(-c2 * .5)) * br;
+    col += (vec3(1., .36, .07) * exp(-sq((n - .39) / .05)) * (.55 + 1.2 * n2) + vec3(1., .78, .46) * exp(-sq((n - .39) / .016)) * 1.0) * body * uAu * (.25 + .75 * exp(-c2 * .5)) * br;
     col += (vec3(1., .36, .08) * exp(-c2 * .9) * .5 + vec3(1., .7, .4) * exp(-c2 * c2 * 1.4) * .3) * (1. - .95 * bil) * uAu * br;
     float ry = smoothstep(.45, .75, fbm(vec2(cos(tc), sin(tc)) * 2.1 + n * 1.3 + vec2(tt, c2 * .2 - tt * 2.))) * smoothstep(.3, .7, fbm(w * .5 - 4. + tt));
     col += vec3(1., .42, .12) * ry * exp(-c2 * .35) * smoothstep(1.2, 3., c2) * uAu * uAu * .32 * fr; }
@@ -986,7 +986,7 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
       /* Rommet: hullet bak ham, matet i hjertets takt; etter fase 2 er stjernene borte og hullet er skya (den mørke auraen). */
       const R = AR0 * (1 + 0.04 * hb * p2), feed = 0.7 + 0.18 * hb + 0.5 * chg + 0.5 * fk, ring = 0.45 + 1.0 * chg + 0.8 * zap + 0.5 * fk;
       u.uOn.value.set(-100, -100, -100); u.uR.value = R; u.uHa.value = 1 - pk; u.uFeed.value = feed; u.uRing.value = ring; u.uNeb.value = 0.7; u.uStar.value = 1; u.uLit.value = 1;
-      u.uAllX.value.set(pr ? t - st.pT - 4 : 1e9, 0.22); u.uAu.value = SKYN() ? 0.78 * pk : 0; u.uCl.value.set(SKYN() ? 0 : 0.72 * pk + 0.1 * pk * hb, R * ((SKYN() ? 17 : 7.5) + 0.3 * sin(t * 0.21)), pr ? 0.6 * Math.exp(-st.pT * 1.5) : 0); u.uBh.value.w = 0;
+      u.uAllX.value.set(pr ? t - st.pT - 4 : 1e9, 0.22); u.uAu.value = SKYN() ? 0.9 * pk : 0; u.uCl.value.set(SKYN() ? 0 : 0.72 * pk + 0.1 * pk * hb, R * ((SKYN() ? 17 : 7.5) + 0.3 * sin(t * 0.21)), pr ? 0.6 * Math.exp(-st.pT * 1.5) : 0); u.uBh.value.w = 0;
       S.sky.visible = true; S.pS.end(); S.pW.end(); S.pK.end();
       /* Bakken: sprekkene slår i hjertets takt og blusser når han treffes; lyspølen der et treff eller stedets slag lander. */
       const mg = S.meG || [1, 0, 5], zt = [mg[0] * 0.7 - 0.45, 0.05, mg[2] * 0.7],   /* mellom dere, like foran din Pokémon (aldri på den) */ lp = zap > 0.02 ? [zt[0], zt[2], 2.6, 1.6 * zap] : h && hk > 0.02 ? [h[0], h[1], 2.6, 1.1 * hk] : STAND() ? [0, 0.1, 1.5, 0.28 + 0.22 * hb] : [0, 0, 2, 0];   /* sm30: lyspølen under føttene i hjertets takt */
