@@ -7,7 +7,18 @@
    på aksenten 0:13,91 som fryser hele innsjøen (og et skrik langt borte), en vingeover over skogen med en full rull (0:16,68), Ice Beam som en lang feiing mot
    kameraet (0:22,23 · 0:23,62 · 0:25,00), den står i lufta over plassen fra 0:26,39 (lander ikke), brølet 0:27,78 og navnet 0:29,17. Ingen ettersyn, ingen isspir.
    Filmens tid t = tiden i låta s + CO (den kalde starten er to takter uten musikk: def.at er negativ, se pack.js). 1 enhet = 1 m. Innsjøen har sentrum i origo og
-   radius RL; −Z er nord. Sola har nettopp gått ned i nord-nordvest, så himmelen der er fersken og rosa, og motsatt side har jordskyggen med et rosa belte over. */
+   radius RL; −Z er nord. Sola har nettopp gått ned i nord-nordvest, så himmelen der er fersken og rosa, og motsatt side har jordskyggen med et rosa belte over.
+   Nøklene i G3D.alt[144] (live &gammel=<nøkkel>, gjennomgangssiden &alt=<nøkkel>, verktøyene PRE='G3D.alt={144:"<nøkkel>"}'; flere: 'gvend gving'):
+   · mandag 1.12 (ny er standard; nøkkelen gir det gamle for akkurat den delen, resten nytt):
+     'gvend'  vendingen før rullen: den gamle banen, krengingen (løftet + 3,5, ledet 0,22 s), linsa og vingene i svingen (ar37)
+     'gving'  vingeslaget fra ar32–ar36 (lite etterslep, symmetriske vinger) i stedet for forbildenes (spissene henger etter, vingene ulike; ar38)
+     'gror'   halen uten ror (bare ar33 sin vridning i vingeoveren; ar40) · 'gaare' halen bred forbi linsa i passeringen over kameraet (ar40)
+     'gtopp'  bildet ovenfra med linsa 31° fram til aksenten (ar39) · 'gskilt' skiltet og klippet på 29,165 i stedet for slaget 28,819 (ar39)
+     'gbrol'  vingene åpnes på 0,28 s i brølet (ar39)
+     kameraets liv med riggene er steg 0 sin bryter: G3D.alt.kam = 'gammel' gir v98 (ar39)
+   · 'fm' = filmen i v98 (slik spillerne har den, sammen med de felles på 'gammel': PRE='sluppet'); ingen av mandagens endringer
+   · fra før mandag (gir akkurat det de ga før, uten mandagens endringer): 'stiv'/'gammel' (den godkjente bevegelsen, v91), 'del1', 'ghale', 'gkam', 'geff', 'gblikk',
+     '60' (forsøket), 'gman' (v1), 'gmage' (v3), 'gholdning' (ar35) */
 (() => {
   const K = G3D.K, C = CINE.kit, X = G3C, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, hit, rnd } = K, kf = C.kf, bk = K.back, hyp = Math.hypot;
   const CO = 2.774, F = s => s + CO;                               /* kald start: to takter (2 × 1,387 s) */
@@ -207,7 +218,7 @@
   const FSETS3 = X.fly.sets({ w: { lag: 0.09, tw: 12, fold: 0.45, curl: 12, slot: 6 }, c: { lag: 0.16, tw: 22, fold: 1.0, curl: 32, slot: 16, sw: 10 },
     p: { el: 52, em: 7, lag: 0.17, tw: 28, curl: 40, slot: 22 }, h: { el: 40, hv: 0.36, fold: 0.95, pt: 4.5, lag: 0.15, tw: 24, curl: 26, slot: 24 } });   /* ar38b: sterkere */
   const DVING = { ff: [0, -24, 20, -44, -68, -80], fd: [0, 2, 8, -16, -38, -50], fq: [0, 0, -6, -12, -20, -26], cu: [0, 0, 0.15, 0.4, 0.75, 1], lg: [0, 0.05, 0.3, 0.55, 0.8, 1] };
-  const VING = s => ({ D: DVING, cuu: 0.06, asf: 0.04 + 0.02 * X.noise(s, 31, 0.23), asa: 0.07 * X.noise(s, 37, 0.17), asb: 0.1 * X.noise(s, 41, 0.19), asd: 2 * X.noise(s, 43, 0.13) });
+  const VING = s => ({ D: DVING, lagT: 1, cuu: 0.06,   /* ar38d: etterslepet i tid (hånda der skulderen var), så fasens fartsskifte kommer i håndas vendepunkt */ asf: 0.04 + 0.02 * X.noise(s, 31, 0.23), asa: 0.07 * X.noise(s, 37, 0.17), asb: 0.1 * X.noise(s, 41, 0.19), asd: 2 * X.noise(s, 43, 0.13) });
   const setsMix = (A, Bs, x) => { if (x <= 0) return A; const S = {}; for (const k in A) { S[k] = {}; for (const key in A[k]) S[k][key] = mix(A[k][key], Bs[k][key], x); } return S; };
   /* Rettelsene i glid (faste hendelser, [låtas tid, type, styrke]): to små styringer i stupet, et vindkast over innsjøen (sett ovenfra), og vingene felles og ett rykk i
      én vinge i klatringen og vingeoveren. Varigheten 0,8 s (en ørn 0,35 s, ganget med √størrelse). */
