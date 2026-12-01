@@ -257,8 +257,8 @@ function cryBuf(id) {
 }
 window.cryCount = 0;
 const CRYDEEP = 0.78;   /* hvor langt ned brølet legges i cutscenene (1 = uendret) */
-/* LYDEN PÅ MOBIL (oppdrag_lyd_mobil.md, 26.11 natt): bak bryteren G3D.alt.lyd = 'mob' til Jazz har hørt den (live: &lyd=mob). */
-const lydMob = () => typeof G3D !== 'undefined' && !!G3D.alt && G3D.alt.lyd === 'mob';
+/* LYDEN PÅ MOBIL (oppdrag_lyd_mobil.md, 26.11 natt; standard fra steg 0 mandag 30.11, fast fra v108, lm5): brølet i cutscenene (cryMob), filmens nivå i summen (filmLvl)
+   og natursengene med lavpass (<navn>_m.mp3, PACK.sting). Den gamle lyden og bryteren G3D.alt.lyd er slettet. */
 /* Brølet på telefonen (lyd.md 9, 12–14): høyttaleren spiller nesten ingenting under 300 Hz, så bass-laget (en oktav under med lavpass 300 Hz) og hylla på +8 dB under
    240 Hz fylte begrenseren uten å høres der. Her: hylla +4 dB under 200 Hz, lavpass 7 kHz og +4 dB rundt 2,5 kHz (skriket bærer i 1–5 kHz); bass-laget mettet (myk
    metning av det under 300 Hz, så høypass 150 Hz og lavpass 1,8 kHz: overtonene ligger der telefonen spiller); sub-laget under 60 Hz bare i slaget (inn på 20 ms, ut med
@@ -286,9 +286,8 @@ const FILMDB = { 'c3:383': 2.2, 'c3:383p': 0, 'c3:382': 3.5, 'c3:382p': 0.8, 'c3
    midt i låta. Nå glir nivået ned lineært i dB med høyst FILMFALL dB/s (4,6 dB over 23 s), så langsomt at det ikke høres som et fall; eller over dur sekunder i stillheten
    mellom to låter (Groudon: introlåta tones ut, stillhet, så kamplåta: legendIntro, leave), så kamplåta starter på dagens nivå. */
 function filmLvl(id, on, now, dur) {
-  if (!lydMob() && !(BUS && BUS.fl)) return;   /* uten bryteren: ingenting (og ingen lydgraf lages her) */
   const b = bus(), a = ac(); if (!b || !b.post || !a) return;
-  const db = on && lydMob() ? FILMDB[id] || 0 : 0, k = Math.pow(10, db / 20), c = db ? FILMTAK : 1, t = a.currentTime; b.fl = db;
+  const db = on ? FILMDB[id] || 0 : 0, k = Math.pow(10, db / 20), c = db ? FILMTAK : 1, t = a.currentTime; b.fl = db;
   if (now) { b.pre.gain.setValueAtTime(k / c / SUMIN, t); b.post.gain.setValueAtTime(c, t); return; }
   const p0 = b.pre.gain.value, q0 = b.post.gain.value;
   b.pre.gain.cancelScheduledValues(t); b.post.gain.cancelScheduledValues(t); b.pre.gain.setValueAtTime(p0, t); b.post.gain.setValueAtTime(q0, t);
@@ -306,10 +305,7 @@ function cry(id, delay = 0, vol = 0.45, deep = 0) {
     const L = loudOf(buf), norm = L > -90 ? Math.max(0.12, Math.min(2, Math.pow(10, (-18 - L) / 20))) : 0.4;
     src.buffer = buf; g.gain.value = Math.min(1.6, vol * norm * Math.pow((S.cvol == null ? 70 : S.cvol) / 100, 1.6) * 4.27); g.connect(fxBus() || a.destination);
     const at = a.currentTime + Math.max(0, delay - (performance.now() - t0)) / 1000;
-    if (deep && lydMob()) cryMob(a, src, buf, g, at, norm);   /* lyden på mobil (bryteren) */
-    else if (deep) { const lo = a.createBiquadFilter(), hi = a.createBiquadFilter(), sub = a.createBufferSource(), lp = a.createBiquadFilter(), sg = a.createGain();
-      lo.type = 'lowshelf'; lo.frequency.value = 240; lo.gain.value = 8; hi.type = 'lowpass'; hi.frequency.value = 5200; src.playbackRate.value = CRYDEEP; src.connect(lo); lo.connect(hi); hi.connect(g);
-      sub.buffer = buf; sub.playbackRate.value = CRYDEEP / 2; lp.type = 'lowpass'; lp.frequency.value = 300; sg.gain.value = 1.2; sub.connect(lp); lp.connect(sg); sg.connect(g); sub.start(at); g.gain.value *= 0.85; }
+    if (deep) cryMob(a, src, buf, g, at, norm);   /* lyden på mobil (lm5: det gamle brølet med hylla på +8 dB under 240 Hz er slettet) */
     else src.connect(g);
     src.start(at);
     window.cryCount++;
@@ -1030,7 +1026,7 @@ function monSheet(m, re) {
       <div class="sp"><div class="sm tn">No. ${m.id} · ${REG[regOf(m.id)].n} · Level ${m.lv}</div>
         ${ed ? `<div class="nkrow"><input class="nkin" id="nkin" maxlength="12" value="${esc(m.nn || '')}" placeholder="${esc(d[0])}" autocomplete="off" autocapitalize="words" aria-label="Nickname"><button type="button" class="btn sm2 pri" data-a="nicksave" data-u="${m.u}">Save</button></div>` : `<div class="pn">${esc(mName(m))}${gs(m)}<button type="button" class="nkb" data-a="nick" data-u="${m.u}" aria-label="Give a nickname">✎</button></div>`}
         ${m.nn && !ed ? `<div class="sm">${esc(spName(m))}</div>` : ''}
-        <div class="mc-t">${mTyChips(m)}${tierEl(m.id)}${m.sh === 2 ? '<span class="pill dkp">Dark</span>' : m.sh ? '<span class="pill au">Shiny</span>' : ''}${fn ? `<span class="pill">${fn} Forme</span>` : ''}${szTag(m, 1)}</div></div>
+        <div class="mc-t">${mTyChips(m)}${tierEl(m.id)}${m.sh === 2 ? '<span class="pill dkp">Shadow</span>' : m.sh ? '<span class="pill au">Shiny</span>' : ''}${fn ? `<span class="pill">${fn} Forme</span>` : ''}${szTag(m, 1)}</div></div>
       <button type="button" class="mc-f${m.fav ? ' on' : ''}" data-a="fav" data-u="${m.u}" aria-pressed="${!!m.fav}" aria-label="${m.fav ? 'Favourite: on' : 'Mark as favourite'}">${icn('heart')}</button></div>
     ${lockEl()}${cardTip(m)}<div class="card2 mc-s" style="--tc:var(--t${ty[0]})">
       <button type="button" class="mc-pw" data-a="mstat" data-u="${m.u}" aria-label="Power ${pwOf(m)}. See the numbers"><span class="pw tn"><b>${nb(pwOf(m))}</b><small>power</small></span><span class="sp">${potOn() ? `${starRow(m, 'lg')}<small>${now > born ? `Born ${JT[born - 1].toLowerCase()} · trained to ${now} stars` : `Born ${JT[born - 1].toLowerCase()}`}</small>` : ''}
@@ -1968,13 +1964,13 @@ async function mystIntro(e) {
 }
 function drawEnc(reveal) {
   if (!(S.items[E.ball] > 0)) E.ball = bestBall();
-  const e = E.e, d = D(e.id), n = countOf(e.id), noBalls = !BALLS.some(k => S.items[k] > 0), call = e.sh ? (e.sh === 2 ? 'Dark' : 'Shiny') : e.t >= 2 ? TIERS[e.t] : '';
+  const e = E.e, d = D(e.id), n = countOf(e.id), noBalls = !BALLS.some(k => S.items[k] > 0), call = e.sh ? (e.sh === 2 ? 'Shadow' : 'Shiny') : e.t >= 2 ? TIERS[e.t] : '';
   /* Køen: en prikk for hvert møte som venter. Prikkene er like: hverken hvem det er eller hvor sjeldent det er, vises før du møter det. */
   const q = S.pend.filter(x => x !== e).slice(0, 10).map(() => '<i></i>').join('');
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="later">Save for later</button><span class="row" style="gap:8px">${(S.cst || 0) >= 2 ? `<span class="pill tn estk">${S.cst} in a row</span>` : ''}<span class="pill tn" id="e-left">${S.pend.length} ${S.pend.length === 1 ? 'encounter' : 'encounters'} left</span></span></div>
     ${q ? `<div class="encq" aria-label="Encounters waiting">${q}</div>` : ''}
     <div class="mid r${e.t}${e.sh ? ' shy' : ''}"><div class="stage${reveal ? ' rev' + (encQ(e) ? ' q' : '') : ''}" id="e-stage">${spr(e.id, { ani: 1, sh: e.sh, mega: defForm(e.id) })}<span class="tball">${ballEl(E.ball, '54px')}</span><span class="stars" id="e-stars"></span><span class="egrass" aria-hidden="true">${'<i></i>'.repeat(15)}</span>${reveal && call ? `<span class="ecall">${call}!</span>` : ''}</div>
-      <div><div class="ename">${e.sh === 2 ? 'Dark ' : e.sh ? 'Shiny ' : ''}${esc(d[0])}${gs(e)}</div><div class="row" style="justify-content:center;margin-top:8px;flex-wrap:wrap;gap:6px">${tierEl(e.id)} ${types(e.id)} <span class="pill tn">Level ${e.lv}</span>${e.tp && e.tp !== 'calm' && !isLeg(e.id) ? `<span class="pill tn tpp tp-${e.tp}">${TEMPER[e.tp].n}</span>` : ''}</div>
+      <div><div class="ename">${e.sh === 2 ? 'Shadow ' : e.sh ? 'Shiny ' : ''}${esc(d[0])}${gs(e)}</div><div class="row" style="justify-content:center;margin-top:8px;flex-wrap:wrap;gap:6px">${tierEl(e.id)} ${types(e.id)} <span class="pill tn">Level ${e.lv}</span>${e.tp && e.tp !== 'calm' && !isLeg(e.id) ? `<span class="pill tn tpp tp-${e.tp}">${TEMPER[e.tp].n}</span>` : ''}</div>
       <div id="e-info"><p class="sm" style="margin-top:8px" id="e-msg">${e.ch != null && S.chain ? `<b style="color:var(--gold)">Chain ${S.chain.n}</b> · catch it to keep the chain going` : S.caught[e.id] ? (n ? `You already have ${n}.` : 'You have had it before.') : `<b style="color:var(--sage)">New to your collection</b> · +${NEWCOIN[e.t]} coins if you catch it`}</p>
       <div class="hearts" id="e-hearts" aria-label="Attempts left" style="margin-top:10px">${Array.from({ length: encTr(e) + (e.fed ? 1 : 0) }, (_, i) => `<i class="${i < e.tr ? '' : 'off'}"></i>`).join('')}</div>${e.fed ? '<p class="sm tn" style="margin-top:6px;color:var(--gold)">It ate a Golden Razz Berry: one more throw, and better odds.</p>' : ''}</div></div></div>
     <div id="e-ctl" style="display:flex;flex-direction:column;gap:12px">${noBalls ? `<p class="sm" style="text-align:center">You are out of balls. Buy more in the shop and the encounter will wait here.</p><div class="acts"><button type="button" class="btn pri" data-a="toshop">To the shop</button><button type="button" class="btn nf" data-a="skip">Let it go</button></div>` : `
@@ -1993,7 +1989,7 @@ function drawEnc(reveal) {
    så den ikke dekker teksten. U.lg = { e: møtet arket gjelder, t: da arket kom opp }. */
 const LGWAIT = 400;
 function letGoAsk() {
-  const e = E.e, l = [], k = [e.sh === 2 ? 'Dark' : e.sh ? 'shiny' : '', S.caught[e.id] ? '' : 'new to your collection'].filter(Boolean).join(' and ');
+  const e = E.e, l = [], k = [e.sh === 2 ? 'Shadow' : e.sh ? 'shiny' : '', S.caught[e.id] ? '' : 'new to your collection'].filter(Boolean).join(' and ');
   if ((S.cst || 0) >= 3) l.push(`Your streak of ${S.cst} catches will end.`);
   if (e.ch != null && S.chain) l.push(`Your chain of ${S.chain.n} will end.`);
   if (k) l.push(`This one is ${k}.`);

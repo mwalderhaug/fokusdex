@@ -375,12 +375,12 @@ void main(){
   /* Partikler (punkter): banen regnes ut i skyggeleggeren fra frø, fart og tiden, så det ikke finnes noen tilstand. uLoop = 1: evig strøm (glør),
      ellers et utbrudd som starter i uT0. Myke og runde i omgivelsene (lys som legges oppå, eller røyk og støv); uPix = 1: harde firkanter i figurens
      oppløsning (steinflakene som faller av ham), som løses opp i raster. */
-  const VS_PTS = `attribute vec3 aV; attribute vec4 aS; varying float vK, vSd, vNr; uniform float uTime, uT0, uLoop, uG, uDrag, uPx, uSway, uFloor, uMin, uPs, uFs, uPix, uNear; uniform vec2 uSz; uniform vec3 uWind;
+  const VS_PTS = `attribute vec3 aV; attribute vec4 aS; varying float vK, vSd, vNr; uniform float uTime, uT0, uLoop, uG, uDrag, uPx, uSway, uFloor, uMin, uPs, uFs, uPix, uNear, uTau; uniform vec2 uSz; uniform vec3 uWind;
 void main(){ float tau = uLoop > .5 ? mod(uTime + aS.y, aS.z) : uTime - uT0 - aS.y; float k = tau / aS.z; vK = k; vSd = aS.x;
   float dr = 1. - uDrag * clamp(k, 0., 1.) * .5;
   vec3 p = position + aV * tau * dr + vec3(0., -.5 * uG * tau * tau, 0.) + uWind * tau * tau;
   p.x += sin(tau * 2.1 + aS.x * 40.) * uSway; p.z += cos(tau * 1.7 + aS.x * 23.) * uSway;
-  vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; vNr = uNear > 0. ? smoothstep(uNear, uNear * 1.8, -mv.z) : 1.;
+  vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; vNr = (uNear > 0. ? smoothstep(uNear, uNear * 1.8, -mv.z) : 1.) * (uTau > 0. ? exp(-max(tau, 0.) / uTau) : 1.);   /* uTau (Kyogre mandag 1.12): skummet blekner i ekte tid, uansett banen (vann.md 14) */
   gl_PointSize = max(aS.w * uPx / max(-mv.z, .1) * mix(uSz.x, uSz.y, clamp(k, 0., 1.)), uMin) * mix(uPs, uFs, uPix);
   if (k < 0. || k > 1. || p.y < uFloor) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; } }`;
   const FS_PTS = `varying float vK, vSd, vNr; uniform vec3 uC0, uC1, uC2; uniform float uFade, uId, uShade, uPix, uAdd, uA;
@@ -556,7 +556,7 @@ void main(){
     cam = new T.PerspectiveCamera(40, G.W / G.H, 0.5, 900);
     /* Felles lys for alle materialene: én verdi, delt av alle. */
     U = { uTime: uv(0), uPs: uv(1), uFs: uv(1), uLavaY: uv(0), uGlow: uv(1), uGlowH: uv(14), uRimK: uv(1), uKey: uv(new T.Vector3(0.4, 0.8, 0.45).normalize()), uKeyC: uv(u3('#fff2e0')), uShC: uv(u3('#3a1a22')),
-      uRim: uv(new T.Vector3(0, 0.3, -1).normalize()), uRimC: uv(u3('#ffb040')), uLavaC: uv(u3('#ff6a14')), uFogC: uv(u3('#6a1c08')), uFog: uv(new T.Vector3(60, 300, 0.8)), uDisB: uv(1) };   /* uDisB: lufta i disen fra null (bare med G3D.alt.dis = 'ny'); 0 i rommet */
+      uRim: uv(new T.Vector3(0, 0.3, -1).normalize()), uRimC: uv(u3('#ffb040')), uLavaC: uv(u3('#ff6a14')), uFogC: uv(u3('#6a1c08')), uFog: uv(new T.Vector3(60, 300, 0.8)), uDisB: uv(1) };   /* uDisB: lufta i disen fra null (fast fra v108); 0 i rommet */
     post = new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FS_POST,
       uniforms: { tE: uv(rtE.texture), tED: uv(de), tF: uv(rtF.texture), tFD: uv(dt), uRes: uv(new T.Vector2(512, 384)), uLo: uv(new T.Vector2(G.W, G.H)), uNF: uv(new T.Vector2(0.5, 900)), uInk: uv(u3('#1c0a0c')), uInkK: uv(1), uInkO: uv(0), uSub: uv(new T.Vector4()), uSubC: uv(u3('#3a6a9a')), uSpdC: uv(new T.Vector3(1, 0.5, 0.16)), uInkD: uv(new T.Vector4(0.05, 0.004, 0.5, 0.03)), uSpd: uv(new T.Vector4()), uSwirl: uv(0), uFrame: uv(0), uFig: uv(1), uInkW: uv(new T.Vector2(G.W, G.H)) } });
     postScene = new T.Scene(); const tri = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), post); tri.frustumCulled = false; postScene.add(tri);
@@ -570,16 +570,20 @@ void main(){
   const scale = rs => { rs = rs || 1; if (rs === rsNow) return; rsNow = rs; const w = Math.round(512 * rs), h = Math.round(384 * rs); R.setSize(w, h, false); rtE.setSize(w, h); post.uniforms.uRes.value.set(w, h); };
 
   /* ---------- Byggeklossene (K): materialer og former. Alt lages én gang per cutscene. ---------- */
-  /* Disen fra null (REGLER del 4 «Disen», research/kjemper.md 26 og strid 5; bak G3D.alt.dis = 'ny', av som standard): lufta 1 − e^(−b·d) ganget med dagens bånd
+  /* Disen fra null (REGLER del 4 «Disen», research/kjemper.md 26 og strid 5; steg 0 mandag 30.11, fast fra v108, af10): lufta 1 − e^(−b·d) ganget med dagens bånd
      (smoothstep fra uFog.x til uFog.y), altså to lag dis oppå hverandre: nær og fjern får luft mellom seg, og horisonten er som i dag. b = DISB / uFog.x, så lufta
-     alene gir 20 % der dagens dis starter (Groudon 60: 7 % ved 20 enheter, 27 % ved 86 enheter ≈ 150 m, som researchens 75 % kontrast på 150 m). En kurve per art og
-     klipp av seg selv, siden filmene setter uFog per bilde. Figuren beholder dagens dis i seks trinn (fogK0). Bryteren leses når materialene lages (når filmen bygges),
-     og uten den er skyggerne tegn for tegn som før (en annen kode i fogK, også en gren som aldri ble tatt, flyttet piksler i fire av filmene).
+     alene gir 49 % der dagens dis starter (Groudon 60: 20 % ved 20 enheter, 62 % ved 86 enheter ≈ 150 m; af5, steg 0 mandag 30.11: tre ganger så tett som i af1, der
+     DISB var 0,223, 20 % der disen starter og 7 % ved 20 enheter, og ingen så forskjell). En kurve per art og
+     klipp av seg selv, siden filmene setter uFog per bilde. Lufta er tynnere oppover (af9, kontrollen av steg 0: sjøen ovenfra ble en jevn flate): tettheten faller som
+     e^(−y/H), så en stråle som stiger eller synker Δy får snittet (1 − e^(−q)) / q, q = |Δy| / H, H = DISH · uFog.x; vannrett som før. Figuren får samme luft (disL) glatt
+     oppå dagens dis i seks trinn (fogK0), så den ikke ser påklistret ut mot bakken på samme avstand (af9; før bare fogK0). Skyggere uten fogK er tegn for tegn som før
+     (en annen kode i fogK, også en gren som aldri ble tatt, flyttet piksler i fire av filmene).
      Ikke i rommet (kontrollen 26.11): lufta ganges med uDisB, som poseAt setter til 1 for hvert bilde, og en film i vakuum setter 0 i act (Shadow Mewtwo i rommet). */
-  const DISB = 0.223, FOGK = 'float fogK(vec3 w){ float f = clamp((length(cameraPosition - w) - uFog.x) / (uFog.y - uFog.x), 0., 1.); return f * f * (3. - 2. * f) * uFog.z; }';
-  const disFS = fs => !(G3D.alt && G3D.alt.dis === 'ny') || fs.indexOf(FOGK) < 0 ? fs : fs.replace(FOGK, FOGK.replace('float fogK(', 'float fogK0(') +
-    ' uniform float uDisB; float fogK(vec3 w){ float d = length(cameraPosition - w), f = clamp((d - uFog.x) / (uFog.y - uFog.x), 0., 1.); return (1. - (1. - f * f * (3. - 2. * f)) * exp(-' + DISB.toFixed(3) + ' * uDisB * d / max(uFog.x, 4.))) * uFog.z; }')
-    .replace('floor(fogK(vW) * 6.', 'floor(fogK0(vW) * 6.');
+  const DISB = 0.67, DISH = 0.3, FOGK = 'float fogK(vec3 w){ float f = clamp((length(cameraPosition - w) - uFog.x) / (uFog.y - uFog.x), 0., 1.); return f * f * (3. - 2. * f) * uFog.z; }';
+  const disFS = fs => fs.indexOf(FOGK) < 0 ? fs : fs.replace(FOGK, FOGK.replace('float fogK(', 'float fogK0(') +
+    ' uniform float uDisB; float disL(vec3 w){ vec3 r = w - cameraPosition; float fx = max(uFog.x, 4.), d = length(r), q = abs(r.y) / (' + DISH.toFixed(3) + ' * fx); return 1. - exp(-' + DISB.toFixed(3) + ' * uDisB * d * (q > 1e-4 ? (1. - exp(-q)) / q : 1.) / fx); }' +
+    ' float fogK(vec3 w){ float d = length(cameraPosition - w), f = clamp((d - uFog.x) / (uFog.y - uFog.x), 0., 1.); return (1. - (1. - f * f * (3. - 2. * f)) * (1. - disL(w))) * uFog.z; }')
+    .replace('float fg = floor(fogK(vW) * 6. + .5) / 6.;', 'float fg = floor(fogK0(vW) * 6. + .5) / 6.; fg = 1. - (1. - fg) * (1. - disL(vW) * uFog.z);');
   const sm = (vs, fs, un, o) => new T.ShaderMaterial(Object.assign({ vertexShader: vs, fragmentShader: disFS(fs), uniforms: Object.assign(un, U) }, o || {}));
   const addBlend = () => ({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquationAlpha: T.AddEquation, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
   const softBlend = () => ({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendEquationAlpha: T.AddEquation, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor });
@@ -634,7 +638,7 @@ void main(){
     for (let i = 0; i < n; i++) { const q = init(i); P.set(q.p, i * 3); V.set(q.v || [0, 0, 0], i * 3); S.set([q.s == null ? rnd(i, 77) : q.s, q.b || 0, q.l || 1, q.z || 1], i * 4); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('aV', new T.BufferAttribute(V, 3)); g.setAttribute('aS', new T.BufferAttribute(S, 4));
     const c = o.c || ['#ffffff', '#ffb040', '#c03010'];
-    const m = sm(VS_PTS, FS_PTS, { uT0: uv(o.t0 == null ? -1e5 : o.t0), uLoop: uv(o.loop ? 1 : 0), uG: uv(o.g || 0), uDrag: uv(o.drag || 0), uPx: uv((o.px || 180) * (o.pix ? 1 : 2)), uSway: uv(o.sway || 0), uFloor: uv(o.floor == null ? -1e4 : o.floor), uMin: uv(o.min || (o.pix ? 1 : 2)), uNear: uv(o.near || 0), uSz: uv(new T.Vector2(o.sz0 == null ? 1 : o.sz0, o.sz1 == null ? 1 : o.sz1)), uWind: uv(new T.Vector3(...(o.wind || [0, 0, 0]))),
+    const m = sm(VS_PTS, FS_PTS, { uT0: uv(o.t0 == null ? -1e5 : o.t0), uLoop: uv(o.loop ? 1 : 0), uG: uv(o.g || 0), uDrag: uv(o.drag || 0), uPx: uv((o.px || 180) * (o.pix ? 1 : 2)), uSway: uv(o.sway || 0), uFloor: uv(o.floor == null ? -1e4 : o.floor), uMin: uv(o.min || (o.pix ? 1 : 2)), uNear: uv(o.near || 0), uTau: uv(o.tau || 0), uSz: uv(new T.Vector2(o.sz0 == null ? 1 : o.sz0, o.sz1 == null ? 1 : o.sz1)), uWind: uv(new T.Vector3(...(o.wind || [0, 0, 0]))),
       uC0: uv(u3(c[0])), uC1: uv(u3(c[1])), uC2: uv(u3(c[2])), uFade: uv(o.fade == null ? 0.7 : o.fade), uId: uv(o.id == null ? 200 : o.id), uShade: uv(o.shade ? 1 : 0), uPix: uv(o.pix ? 1 : 0), uAdd: uv(o.add ? 1 : 0), uA: uv(o.a == null ? 1 : o.a) }, o.pix ? {} : o.add ? addBlend() : softBlend());
     const pts = new T.Points(g, m); pts.frustumCulled = false; if (o.pix) pts.layers.set(1); return pts; };
   /* Steinflak (piksler som figuren, lag 1): n kantete biter som slynges ut og spinner. init(i) gir { p, v, r: spinn per sekund, s: frø, b: forsinkelse, l: levetid, z: størrelse }.
@@ -794,10 +798,10 @@ void main(){ float x = 1. - abs(vQ.x * 2. - 1.), a = x * x * (1. - vQ.y) * (1. -
   const poseAt = (D, S, t, o) => {
     const P = S.post = P0(); P.tq = t; U.uTime.value = t; envSet(D.env); K.far();   /* tq: filmbildets tid (ristingen i raid.js går i filmbildets takt) */
     for (const f of S.figs || []) f.clear(); U.uFog.value.set(60, 300, 0.8); U.uDisB.value = 1; U.uKey.value.set(0.4, 0.8, 0.45).normalize(); U.uRim.value.set(0, 0.3, -1).normalize();   /* lysets retning settes tilbake for hvert bilde: en art som flytter det (Articuno), gjør det i act */
-    D.act(S, t, o); for (const f of S.figs || []) f.apply();
+    G.curS = S; D.act(S, t, o); for (const f of S.figs || []) f.apply();   /* curS: scenen som stilles nå (G3C.frysStor legger skjelvet i dens ristingen) */
     let si = 0; for (let i = 0; i < D.shots.length; i++) if (t >= D.shots[i][0] - 1e-6) si = i;
     const s0 = D.shots[si][0], s1 = si + 1 < D.shots.length ? D.shots[si + 1][0] : D.len; S.shot = si;
-    D.shots[si][1](S, c01((t - s0) / max(1e-6, s1 - s0)), t - s0, t);
+    D.shots[si][1](S, c01((t - s0) / max(1e-6, s1 - s0)), t - s0, t); G.curS = null;
     if (o.out > 0) { P.swirl = max(P.swirl, c01(o.out * 1.25)); P.fl = max(P.fl, seg(o.out, 0.62, 1)); P.flc = '#ffffff'; }
     S.scene.updateMatrixWorld(true); cam.updateMatrixWorld(true); return P;
   };

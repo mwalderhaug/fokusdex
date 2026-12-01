@@ -431,8 +431,8 @@ const GR = '11111111144444444444444444448880006666664444444444444444422444222222
 const rollG = (id, r) => { const q = +GR[id - 1]; return q === 9 || isNaN(q) ? 2 : (r == null ? Math.random() : r) * 8 < q ? 1 : 0; };
 const GSYM = ['♂', '♀', ''];
 const megaBst = k => MEGA[k][4].reduce((a, c) => a + c, 0);
-/* Artsnavnet med form (Dark, Mega, Primal). mName gir kallenavnet hvis Pokémonen har fått et. */
-const spName = m => { const g = megaOf(m), n = (m.sh === 2 ? 'Dark ' : '') + D(m.id)[0]; return g ? (g[1] === 'Primal' ? 'Primal ' + n : FORMS.has(g[1]) ? n : 'Mega ' + n + (g[1] ? ' ' + g[1] : '')) : n; };
+/* Artsnavnet med form (Shadow, Mega, Primal). mName gir kallenavnet hvis Pokémonen har fått et. */
+const spName = m => { const g = megaOf(m), n = (m.sh === 2 ? 'Shadow ' : '') + D(m.id)[0]; return g ? (g[1] === 'Primal' ? 'Primal ' + n : FORMS.has(g[1]) ? n : 'Mega ' + n + (g[1] ? ' ' + g[1] : '')) : n; };
 const mName = m => m.nn || spName(m);
 /* Kallenavn: bokstaver, tall og noen få tegn (de som finnes i skrifta på HP-boksene), høyst 12. Tomt navn fjerner kallenavnet. */
 const cleanNick = s => String(s || '').replace(/[^A-Za-z0-9 .\-?]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
@@ -854,6 +854,7 @@ const LNO = {
   'Pokémon from packs go straight into your collection. Only the special ones wait in the grass.': 'Pokémon fra pakker går rett i samlingen. Bare de spesielle venter i gresset.',
   'Encounters in the grass are quicker.': 'Møtene i gresset går raskere.',
   'Some legendary Pokémon have new intros.': 'Noen legendariske Pokémon har fått nye introer.',
+  'The raid intros sound fuller on phone speakers.': 'Introene til raidene låter fyldigere på mobilhøyttaleren.',
   'Some adjustments to raids, sound and music.': 'Noen justeringer av raid, lyd og musikk.',
   'Some adjustments to rarity and encounter packs.': 'Noen justeringer av sjeldenhet og pakkene.',
   'Every other type: normal damage': 'Alle andre typer: vanlig skade',
@@ -1048,7 +1049,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 96, WN = ['Christmas comes to the app in December, with snow and a few decorations.', 'Tap the battle screen to skip through battle text.', 'Raid bosses now shake off conditions after a while.', 'Some adjustments to raids and bosses.'];
+const WNV = 97, WN = ['Some legendary Pokémon have new intros.', 'The raid intros sound fuller on phone speakers.', 'Bug fixes and some adjustments to raids.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
@@ -1691,7 +1692,7 @@ const ACH = [
   { g: 'Frontier and cups', k: 'fsym', n: 'Frontier Symbols', f: (v, n, s) => v >= 4 ? 'Diamond Symbol: Frontier conquered' : v ? `${['', 'Bronze', 'Silver', 'Gold'][v]} Symbol · next: the boss of round ${[0, 3, 4, 6][v]}` : 'Beat the boss of round 2 for the Bronze Symbol', v: () => S.fac.sym || 0, t: [1, 2, 3, 4], r: [{ c: 600, k: 2 }, { c: 1500, k: 3 }, { c: 3000, k: 3, m: 1 }, { c: 8000, k: 5, m: 1 }] },
   { g: 'Frontier and cups', k: 'cup', n: 'Trophies', u: 'cups won in the World Tournament', v: () => (S.pwt || {}).won || 0, t: [1, 5, 15, 40] },
   { g: 'Raids', k: 'raid', n: 'Raid victories', u: 'legendary raids won', v: () => achInit().rw || 0, t: [1, 3, 8, 15], r: [{ c: 600, k: 2 }, { c: 1500, k: 3 }, { c: 4000, k: 5 }, { c: 8000, m: 1 }] },
-  { g: 'Raids', k: 'dark', n: 'The shadow', u: 'Catch Dark Mewtwo', v: () => S.mons.some(m => m.id === 150 && m.sh === 2) ? 1 : 0, t: [1], r: [{ c: 5000, m: 1 }] },
+  { g: 'Raids', k: 'dark', n: 'The shadow', u: 'Catch Shadow Mewtwo', v: () => S.mons.some(m => m.id === 150 && m.sh === 2) ? 1 : 0, t: [1], r: [{ c: 5000, m: 1 }] },
   { g: 'Raids', k: 'ring', n: 'The Mega Ring', u: 'Earn the Mega Ring', v: () => S.ring ? 1 : 0, t: [1], r: [{ c: 1000, k: 2 }] }
 ].concat(TYN.map((n, t) => ({ g: 'Types', k: 'ty' + t, n: `${n} collector`, ty: t, u: `${n}-type species caught`, v: () => tyCount(t), t: [5, 12, 25], r: ATY.map(c => ({ c })) })));
 const achBy = k => ACH.find(a => a.k === k);

@@ -1498,8 +1498,9 @@ const raidFloor = () => Math.min(100, Math.round(leagueLv()) + RAIDFLOOR);
    nivået alene biter lite på det laget (dev/wip/s2_30_11).
    DKLV = 0 fra bossb (1.12, forslag_boss.md §3.5): +5 ble stilt mens lammelsen varte hele kampen. Målt på den ekte koden (boss_strat.js, Hard, frø 21, 100 kamper
    med den flinke boten): laget til Jazz vinner 10 % med RAIDST og +5, 37 % med RAIDST og 0 (raid-par med +5: 12 %; Arceus 91 %), og T5@100 5 og 16 %.
-   Dark Mewtwo står fortsatt klart øverst. Sett 5 igjen for en nesten uslåelig Dark Mewtwo. */
-const DKLV = 0;
+   DKLV = 5 igjen fra v108 (dk5; Jazz 1.12 kl. 08.48: «dark mewtwo, ta den vanskelige versjonen.»): Shadow Mewtwo er den vanskelige, nesten uslåelig med RAIDST
+   (laget til Jazz rundt 10 %, T5@100 rundt 5 % i målingen over). Sett 0 for den lettere (37 og 16 %). */
+const DKLV = 5;
 const raidFoeLv = R => R.ev ? 100 : Math.max(R.fl || raidFloor(), Math.max(10, Math.round(R.lv * diff().rlv * (R.dk ? 1 : raidX(R.id)[1])) + (R.dk ? DKLV : 0)));
 /* Dark Mewtwo (5) får ikke dette tillegget: den står alltid på toppnivået sitt, og med tillegget hadde den nær ti ganger vanlig HP mot et lag på
    nivå 100. Da var den umulig for alle, uansett lag. Nå er den RAIDHP[4] ganger vanlig HP, og fortsatt den hardeste i spillet. */
@@ -1509,7 +1510,7 @@ const raidHx = t => t === 5 ? 1 : 1 + RAIDCAPHP * Math.max(0, raidWant(t) - Math
    med en gang, og skyggen reiser seg ALLTID som Dark Mewtwo (finishRaid), helt til du eier den mørke. Laget ditt er friskt igjen (en ny kamp), og du må slåss
    en gang til, med en gang. Vinner du, tar den mørke plassen til Mewtwoen din (darkTake): du har aldri begge fra samme raid. Taper du, står den igjen som raid
    med RAIDTRIES forsøk, og går også de tapt, slipper skyggen taket. Mewtwo beholder du uansett, og neste gang du slår en Mewtwo, reiser skyggen seg igjen. */
-const DARK = { id: 150, t: 5, mre: 'X & Y - Mewtwo>>Mewtwo', sc: 'cave', th: 'evil', cc: '#ff8a2a', bg: 'void', sig: 'rings', n: 'Dark Mewtwo', title: 'Shadow Pokémon' };
+const DARK = { id: 150, t: 5, mre: 'X & Y - Mewtwo>>Mewtwo', sc: 'cave', th: 'evil', cc: '#ff8a2a', bg: 'void', sig: 'rings', n: 'Shadow Mewtwo', title: 'Shadow Pokémon' };
 const hasDark = () => S.mons.some(m => m.id === 150 && m.sh === 2);
 const raidInfo = R => R && R.dk ? DARK : R ? LEG[R.id] : null;
 /* Det raidkortet viser før kampen. */
@@ -1985,8 +1986,8 @@ function finishRaid(B) {
     } else if (B.tr.dk) {
       /* Den mørke tar plassen til Mewtwoen din (darkTake). Har du ingen lenger (eller bare en shiny, som aldri overskrives), kommer den som ny. */
       const mu = R && R.mu != null ? monBy(R.mu) : null, m0 = mu && mu.id === 150 && !mu.sh ? mu : dkTarget();
-      if (m0) { darkTake(m0); res.cau = { u: m0.u, isNew: false, took: 1 }; res.note = 'Dark Mewtwo has taken the place of your Mewtwo. It is yours.'; }
-      else { darkTake(raidCatch(150, 1, res)); res.note = 'Dark Mewtwo is yours.'; }
+      if (m0) { darkTake(m0); res.cau = { u: m0.u, isNew: false, took: 1 }; res.note = 'Shadow Mewtwo has taken the place of your Mewtwo. It is yours.'; }
+      else { darkTake(raidCatch(150, 1, res)); res.note = 'Shadow Mewtwo is yours.'; }
       S.raid = null;
       if (R && R.r1) res.perks.push(`Mewtwo gave its rewards before it changed: ${R.r1}.`);
     } else {
@@ -1999,7 +2000,7 @@ function finishRaid(B) {
       raidGone();
       if (R.ev === 2) { S.items.candy = (S.items.candy || 0) + 2; res.items.push('2 × Rare Candy'); S.seen[386] = 1; (S.jx = S.jx || {}).r = 1; res.note = tl('That was {name}. You never had a chance, and that was the point: now you know what is out there. Train your team, and the next legendary Pokémon will be a fair fight. It comes in a few days.', { name: nm }); }
       else if (R.ev) res.note = `${nm} was never going to fall today, and that is how it was meant to be. It has moved on. Train your team: legendary Pokémon will show themselves again.`;
-      else if (R.dk) res.note = `${pre}The shadow lets go and Dark Mewtwo is gone. Mewtwo stays with you. Beat a Mewtwo again, and the shadow will rise once more.`;
+      else if (R.dk) res.note = `${pre}The shadow lets go and Shadow Mewtwo is gone. Mewtwo stays with you. Beat a Mewtwo again, and the shadow will rise once more.`;
       else res.note = `${nm} has moved on. Another legendary Pokémon will show itself in time.`;
     } else res.note = `${pre}${nm} stays where it is. You have one more attempt, tomorrow${R.dk ? '' : ', and now you know who is waiting'}.`;
   }

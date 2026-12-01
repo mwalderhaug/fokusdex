@@ -118,7 +118,6 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
   /* Mewtwo faller: stiv, sidelengs mot venstre i bildet (rundt føttene), med et lite sprett. */
   const fallM = (S, t, t0) => { const k = t < t0 ? 0 : kf(t, [[t0, 0], [t0 + 0.75, 1.06, x => x * x], [t0 + 0.95, 0.97, eo], [t0 + 1.12, 1, io]]); const r = S.M.root; S.M.add(MPOSE, 1);
     r.position.set(0, S.M.fy + 0.33 * min(1, k), 0); r.rotation.set(0, 0, PI / 2 * k + 0.08 * hit(t, t0 - 0.2, 0.3)); return k; };
-  const eyesW = (S, g) => { const h = g.at('Head'), f = g.k / S.D.k; return [[h.x - 0.09 * f, h.y + 0.17, h.z + 0.16], [h.x + 0.09 * f, h.y + 0.17, h.z + 0.16]]; };
 
   /* ---------- 2D oppå filmen: kampens HUD, teksten, resultatkortet, sprekkene, skårene, øynene, glitchen ---------- */
   const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
@@ -136,9 +135,6 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     font(g, 24, '700 '); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd25a'; g.fillText('VICTORY!', j(1, 1), -50 + j(2, 1) * 0.3);
     font(g, 14, '600 '); g.fillStyle = '#e8e2d6'; const x = XC(); g.fillText('Mewtwo fainted · Lv ' + (x.mlv || 70), j(3, 2), -18); g.fillStyle = '#b8b2a6'; g.fillText('+' + NUM(x.xp, 1240) + ' XP   ·   +' + NUM(x.coins, 380) + ' coins', j(4, 3), 8);
     rr(g, -60, 34, 120, 30, 15); g.fillStyle = 'rgba(255,214,120,.18)'; g.fill(); g.fillStyle = '#ffe2a0'; g.fillText('Continue', 0, 49); g.restore(); };
-  const eyes2 = (g, pts, k, t) => { if (k <= 0) return; for (const p of pts) { const q = K.proj(...p); if (q.z > 1) continue; const r = 2.6 + 1.4 * k + 0.5 * sin(t * 17 + p[0]);
-    const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * 2.4); gr.addColorStop(0, `rgba(255,236,200,${k})`); gr.addColorStop(0.25, `rgba(255,150,50,${0.9 * k})`); gr.addColorStop(1, 'rgba(255,90,20,0)');
-    g.fillStyle = gr; g.fillRect(q.x - r * 2.4, q.y - r * 2.4, r * 4.8, r * 4.8); } };
   /* Glitch (signaturen: korrupsjonen): RGB-splitt og et bånd som renner nedover (pikselsortering i grovt). */
   const glitch = (g, k, t) => { if (k <= 0.02) return; const y0 = floor(60 + rnd(floor(t * 20), 81) * 260), h = floor(20 + 50 * k), d = g.getImageData(0, y0, 512, h), s = d.data, o = new Uint8ClampedArray(s), sh = floor(4 + 10 * k);
     for (let y = 0; y < h; y++) for (let x = 0; x < 512; x++) { const i = (y * 512 + x) * 4, ir = (y * 512 + min(511, x + sh)) * 4, ib = (y * 512 + max(0, x - sh)) * 4; s[i] = o[ir]; s[i + 2] = o[ib + 2]; }
@@ -180,9 +176,8 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
      maske (alfa under 0,5) er øyet, tegnet i lokket selv, så det sitter i øyet fra alle vinkler: masken er lavest midt i øyet, og tre harde toner går innenfra (kjernen nesten
      hvit, gul, oransje), med en smal lys rand på lokket langs kanten (1 piksel) og en liten, tett glød i 2D utenfor. Øyeeplet bak (smewtwo_eye) skjules.
      Før 0:32,4 er øyet mørkt (låst), også i introen. På 0:32,4 (sub-pulsen i sengen) tennes det med vilje: en mørk rød glo i øyet de siste 0,4 s (forvarselet, KORT: forvarsel,
-     slag og etter), så lyset fra kjernen og ut på fire bilder med et lite overskudd, og gløden etter. Ingen flimmer.
-     Bryteren G3D.alt[150] = 'goyne' gir øynene slik Fable laget dem (live: &gammel=goyne; verktøyene: PRE='G3D.alt={150:"goyne"}'). */
-  const OEY = () => /goyne/.test(String((G3D.alt && G3D.alt[150]) || ''));
+     slag og etter), så lyset fra kjernen og ut på fire bilder med et lite overskudd, og gløden etter. Ingen flimmer. Fable sine øyne (bryteren 'goyne') og nøklene i
+     G3D.alt[150] er slettet i v108 (sm5; git show 180d240:c3/150.js). Endrer en agent filmen, legges det gamle bak en ny nøkkel i G3D.alt[150] (work/RAIDS3D.md). */
   const EYF = ` { float ea = tx.a, ee = 1. - 2. * ea, ew = max(fwidth(ea), .04);
     vec3 eL = (ee > uEyT.x ? uEyC0 : ee > uEyT.y ? uEyC1 : uEyC2) * uEyB, eD = mix(uEyD, uEyE, uEyE2 * (.4 + .6 * step(uEyT.y, ee)));
     col = ea < .5 ? mix(eD, eL, step(1.001 - uEyL, ee)) : mix(col, uEyR, uEyRk * step(ea, .5 + uEyW * ew)); }`;
@@ -218,9 +213,9 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     if (!EYG || EYG.length !== Lm.length || EYG.some(x => !x)) EYG = Lm.map(eyeOpen);
     const L = Lm.map((q, i) => { const g = EYG[i], si = q.geometry.attributes.skinIndex, sw = q.geometry.attributes.skinWeight; if (!g || !si || !sw || !q.skeleton) return null; let bi = si.getX(0), bw = sw.getX(0);
       for (let k = 1; k < 4; k++) if (sw.getComponent(0, k) > bw) { bw = sw.getComponent(0, k); bi = si.getComponent(0, k); } return { m: q, bi, p: g.map(v => new T.Vector3(v[0], v[1], v[2])), M: new T.Matrix4() }; }).filter(Boolean);
-    return { old, nw, Lm, B, L, V: new T.Vector3() }; };
+    return { nw, Lm, B, L, V: new T.Vector3() }; };
   /* Øynene i dette bildet: q = det dMats fikk (lokkene blir som kroppen), ig = tenningen (eyeIg; null = mørke), hb = treffet (gløden løftes litt). */
-  const eyeSet = (S, q, ig, hb) => { const E = S.eyN; S.eyG = 0; if (!E) return; const o = OEY(); for (const m of E.Lm) m.material = o ? E.old : E.nw; for (const m of E.B) m.visible = o; if (o) return;
+  const eyeSet = (S, q, ig, hb) => { const E = S.eyN; S.eyG = 0; if (!E) return; for (const m of E.Lm) m.material = E.nw; for (const m of E.B) m.visible = false;
     const u = E.nw.uniforms, z = ig || { L: 0, B: 1, emb: 0, G: 0 }; u.uFlK.value = q.body || 0; u.uFlC.value.setRGB(...hx(q.bodyC || '#000000'));
     u.uEyL.value = z.L; u.uEyB.value = z.B; u.uEyE2.value = z.emb; u.uEyRk.value = 0.8 * seg(z.L, 0.75, 1); S.eyG = z.G * (1 + 0.35 * (hb || 0)); };
   /* Tenningen på t0: glo i øyet de siste 0,42 s (sterkest i midten), lyset fra kjernen og ut på fire bilder (0,13 s, lineært; det som ikke er tent ennå, gløder), et overskudd
@@ -469,7 +464,7 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
       if (!cosm) lightCave(U, cu ? { key: '#9fb4cc', sh: '#1c2a40', rim: 0.5, glow: 0.15 } : {});
       else if (!ex) lightCave(U, Object.assign({}, BLACK, { rim: 2.0 * min(1, G), rimc: '#ff8a3a' }));
       else lightCave(U, { key: '#ffb070', sh: '#2a1208', fog: '#0a0402', fogK: 0.6, rim: 1.0, rimc: '#ffd0a0', glowc: '#ff7a2a', glow: 0.45 });
-      if (cosm && U.uDisB) U.uDisB.value = 0;   /* rommet: ingen luft, så ingen luftdis med G3D.alt.dis = 'ny' (REGLER «ALLE i rommet: … ingen dis»); hula før har luft */
+      if (cosm && U.uDisB) U.uDisB.value = 0;   /* rommet: ingen luft, så ingen luftdis fra null (REGLER «ALLE i rommet: … ingen dis»); hula før har luft */
       caveSet(S, t, !cosm ? { mode: 1, dark: 0, up: 1, upc: '#3a9ad8', gl: 1, col: cu ? 0.02 : 0.12, emb: 0 }
         : !ex ? { mode: 1, dark: 1, up: 0, gl: 0, col: 0 } : { mode: 1, dark: 0, up: 1.3, upc: '#ff7a2a', gl: 0, col: 0, emb: 1, or: 1 });
       const c = S.cv; c.wall.visible = c.roof.visible = c.st.visible = !cosm; S.tw.visible = cosm;
@@ -484,7 +479,7 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
       D.root.position.set(0, mix(yk, D.fy + 0.35 + 0.04 * sin(t * 1.5) + 0.35 * (ov > 0.82 ? ov - 0.82 : 0) / 0.18, 1 - k), 0); D.root.rotation.set(0, 0, 0);
       const q5 = !ex ? { body: 0.16 * min(1, G), bodyC: '#ff7a2a', stone: min(1, G), eye: 1 } : { body: 0.25 * (1 - seg(t, EXP5, EXP5 + 2)), bodyC: '#ff9a3c', stone: 0.85, eye: 1 };
       dMats(S, q5); D.eye(0, 0, 0); eyeSet(S, q5, null);   /* ingen lys i øynene før 0:32,4 i fase 2 (låst) */
-      S.rw = P.roar; S.G = G; S.eyes = null;
+      S.rw = P.roar; S.G = G;
       if (k > 0.5) { D.apply(); const h = D.at('R_Middle3'); S.hand = [h.x, 0, h.z + 0.05]; }
       cosmos5(S, t);
     },
@@ -575,7 +570,7 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
       S.o3 = new T.Object3D(); return S; },
     act(S, t, o) { const U = K.U(), qk = seg(t, QU[0], QU[0] + 1.5) * (1 - seg(t, HIT6, HIT6 + 0.4)), br = t >= HIT6;
       { const bk = io(seg(t, RUN6 + 0.6, EYE6 - 0.3)) * (1 - seg(t, HIT6, HIT6 + 0.25)), lc = lerpHex('#ffb070', '#4a2410', bk), ls = lerpHex('#2a1208', '#0c0503', bk), h2 = c => '#' + c.map(v => (v < 16 ? '0' : '') + v.toString(16)).join('');   /* lyset flytter seg bak ham når strålen nærmer seg: han blir en mørk skikkelse med lys kant, og øynene tennes i mørket */
-        lightCave(U, { key: h2(lc), sh: h2(ls), fog: '#0a0402', fogK: 0.6, rim: 1.0 + 1.5 * qk + 1.6 * seg(t, EYE6 - 1.5, HIT6), rimc: '#ffd0a0', glowc: '#ff7a2a', glow: 0.45 * (1 - 0.6 * qk) }); if (U.uDisB) U.uDisB.value = 0; }   /* fase 2 er i rommet: ingen luftdis (G3D.alt.dis = 'ny') */
+        lightCave(U, { key: h2(lc), sh: h2(ls), fog: '#0a0402', fogK: 0.6, rim: 1.0 + 1.5 * qk + 1.6 * seg(t, EYE6 - 1.5, HIT6), rimc: '#ffd0a0', glowc: '#ff7a2a', glow: 0.45 * (1 - 0.6 * qk) }); if (U.uDisB) U.uDisB.value = 0; }   /* fase 2 er i rommet: ingen luftdis fra null */
       caveSet(S, t, { mode: 1, dark: 0.55 * qk, up: 1.3 * (1 - 0.5 * qk) + 1.5 * hit(t, HIT6, 1.2), upc: '#ff7a2a', gl: 0, col: 0, emb: 1, or: 1 });
       const c = S.cv; c.wall.visible = c.roof.visible = c.st.visible = false; S.tw.visible = true; S.fk.material.uniforms.uUp.value = 0.45;   /* flakene holder seg mørke (de ble gule flater i lyset fra treffet) */
       fallM(S, 99, FALL); S.M.add(EYELID(1), 1); S.M.root.visible = true;
@@ -586,8 +581,8 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
       const jolt = kf(t, [[HIT6, 0], [HIT6 + 0.12, 1, eo], [HIT6 + 0.9, 0.55, io]]) || 0;
       D.root.position.set(0, D.fy + 0.35 + 0.04 * sin(t * 1.5) + 1.1 * io(seg(t, RUN6, HIT6)) + 0.3 * jolt, 0.25 * jolt); D.root.rotation.set(-0.12 * jolt, 0, 0);
       const ey = seg(t, EYE6, EYE6 + 0.3), q6 = { body: 0.12 + 0.4 * hit(t, HIT6, 2.0), bodyC: '#ff9a3c', stone: 0.85 + 0.15 * hit(t, HIT6, 2), eye: ey > 0 ? 0 : 1 }; dMats(S, q6); D.eye(0, 0, 1.8 * ey);
-      eyeSet(S, q6, eyeIg(t, EYE6), hit(t, HIT6, 1.5));   /* de nye øynene (sm4): tennes med vilje på 0:32,4; med G3D.alt[150] = 'goyne' som Fable laget dem */
-      S.rw = P.roar; S.eyes = ey > 0 ? eyesW(S, D) : null; S.eyK = ey * (1 + 0.4 * hit(t, HIT6, 1.5));
+      eyeSet(S, q6, eyeIg(t, EYE6), hit(t, HIT6, 1.5));   /* øynene (sm4): tennes med vilje på 0:32,4 */
+      S.rw = P.roar;
       /* Flakene: løsner fra bakken etter tur, stiger sakte og vrir seg; på treffet slynges de utover og opp. */
       const ob = S.o3; FLK6.forEach((q, i) => { const u = io(seg(t, q.t0, q.t0 + 3.2)), b = max(0, t - HIT6), up = q.h * u + 0.08 * sin(t * 1.3 + i), out = b > 0 ? q.v * (1 - Math.exp(-b * 1.6)) : 0;
         ob.position.set(q.x + cos(q.a) * out, -0.14 + up + 0.4 * out, q.z + sin(q.a) * out); ob.rotation.set(q.sp * u + 0.3 * b, q.a + 0.25 * t * q.sp, 0.5 * q.sp * u + 0.4 * b);
@@ -618,7 +613,7 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
       if (t < 1.6) { const a = 1 - seg(t, 1.2, 1.6); g.save(); g.globalAlpha = a; rr(g, 10, 306, 492, 66, 8); g.fillStyle = 'rgba(14,14,20,.9)'; g.fill(); font(g, 17, '600 '); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left';
         g.fillText('Something is happening…'.slice(0, max(0, floor(t * 34))), 28, 339); g.restore(); }
       if (t >= RUN6 && t < HIT6 + 2.6) cracksP6(g, S, t);
-      if (OEY()) { if (S.eyes) eyes2(g, S.eyes, S.eyK, t); } else eyeGlow(g, S);
+      eyeGlow(g, S);
       if (t >= HIT6 - 0.15 && t < HIT6 + 0.5) { const c = K.proj(...chestW(S)), k = seg(t, HIT6 - 0.15, HIT6) * (1 - seg(t, HIT6 + 0.1, HIT6 + 0.5)); g.save(); g.globalCompositeOperation = 'lighter'; const r = 40 + 200 * seg(t, HIT6 - 0.15, HIT6 + 0.3), gr = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
         gr.addColorStop(0, `rgba(255,240,220,${k})`); gr.addColorStop(0.3, `rgba(255,150,60,${0.7 * k})`); gr.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = gr; g.fillRect(c.x - r, c.y - r, 2 * r, 2 * r); g.restore(); }
       spikes6(g, S, t); boom(g, S, t - HIT6 + EXP);
