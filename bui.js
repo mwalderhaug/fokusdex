@@ -329,12 +329,15 @@ async function envFx(B, e) {
    opp, og skyen og de lysende øynene blir stående resten av kampen (B.sin).
    Klokka går bare mens kampen vises (dkPause når appen legges bort), og hvor langt den er kommet, lagres med kampen (B.dks = { ph, el }: ph 1 = første låt,
    2 = forvandlet; el = sekunder), så en kamp som hentes fram igjen fortsetter der låta var. Uten pakke skjer det samme til samme tid, med innebygd musikk.
-   B.dkq (sandkassa) kutter ventetiden til DKQUICK sekunder og starter låta tilsvarende langt ute, så slutten høres. */
-const DKSEC = 172.2, DKQUICK = 22;
+   B.dkq (sandkassa) kutter ventetiden til DKQUICK sekunder og starter låta tilsvarende langt ute, så slutten høres.
+   SENEST ETTER DKTURNS RUNDER (tskip2, 1.12): med trykk forbi tekst går en runde dobbelt så fort, og forvandlingen kom da rundt runde 18 eller aldri.
+   Nå kommer den når låta er slutt eller når DKTURNS runder er spilt, det som kommer først (som i simmene: DKTURN i sim/agent2.js). Den første låta
+   tones ut som før. 0 = bare låta. */
+const DKSEC = 172.2, DKQUICK = 22, DKTURNS = 12;
 const dkOn = B => !!(B && B.raid && B.tr && B.tr.dk);
 const dkSec = B => B.dkq ? DKQUICK : DKSEC;
 const dkEl = B => BT.dkB === B ? (performance.now() - BT.dkT0) / 1000 : (B.dks && B.dks.el) || 0;
-const dkDue = B => dkOn(B) && !!B.dks && B.dks.ph === 1 && !B.over && B.foe[B.b].hp > 0 && dkEl(B) >= dkSec(B);
+const dkDue = B => dkOn(B) && !!B.dks && B.dks.ph === 1 && !B.over && B.foe[B.b].hp > 0 && (dkEl(B) >= dkSec(B) || (DKTURNS > 0 && B.turn >= DKTURNS));
 /* Hvor i den første låta klokka står (i sandkassa starter låta langt ute). */
 const dkAt = (B, V) => dkEl(B) + (B.dkq ? Math.max(0, (PACK.lenOf(V) || DKSEC + 2.7) - 2.7 - DKQUICK) : 0);
 function dkClock(B, el) {
@@ -453,7 +456,8 @@ async function dkShift(B) {
   if (c3p) { const G3 = PACK.special(/God Now/), st3 = G3 ? await PACK.music(G3, { at: 20.4, fade: 0.1 }) : false; if (!ok()) return; if (st3) music(''); textAway();
     await dkCut(B, st3); if (!ok()) return; dkLook(B); if (!st3) { PACK.music(''); music('evil'); } typeOut(`${f.name} feels provoked!`);
     await bwait(400); for (const e of ev) { if (!ok()) return; await playOne(B, e); } if (!ok()) return; liveSave(B); BT.busy = false; if (B.over) return endBattle(); return turnIdle(B); }
-  await say('Something is happening…', 1100); if (!ok()) return;
+  /* Teksten kan hoppes over, men pausen etter at den første låta toner ut (1,6 s), står som uten hopp (tskip2). */
+  await Promise.all([say('Something is happening…', 1100), T(1300)]); if (!ok()) return;
   const G = PACK.special(/God Now/), cv = $('#rfx'), fxok = !!cv && !calm() && typeof CINE !== 'undefined' && !!CINE.fxInfo('ev:sin');
   if (fxok) await CINE.fxPrep('ev:sin', 'dk150');
   const started = G ? await PACK.music(G, { at: CINE.SIN.at, fade: 0.1 }) : false; if (!ok()) return;
@@ -1325,16 +1329,31 @@ async function say(s, hold) {
 /* TRYKK FORBI TEKST (tskip1, Jazz 30.11: «som A på DS»). Mens kampen venter på tekst (BT.tap: teksten skrives fram eller står og venter), gjør et trykk
    hvor som helst på kampskjermen (banen, tekstboksen, den nederste skjermen), Enter eller mellomrom meldingen ferdig, og neste kommer med en gang.
    Bare ventingen på tekst hoppes over: angrepene, HP-baren og filmene går i vanlig fart, så låsen fra rf1 står for resten.
-   Trykket som hoppet over, tar aldri en knapp: klikket det gir, spises (BT.eat), og menyen som kommer rett etter et hopp, tar ikke trykk de første
-   TAPLOCK ms (BT.menuAt, satt i drawMenu). Uten hopp er menyen som før. */
-const TAPLOCK = 450;
-const skipText = () => { if (!BT.tap || !BT.busy || !BT.B) return false; BT.skipAt = performance.now(); BT.tap(); return true; };
-const tapZone = el => !!(el && el.closest && el.closest('.bscreen, #bmenu') && !el.closest('#exx, #exb, #dkskip'));
-document.addEventListener('pointerdown', ev => { if (ev.button > 0 || !tapZone(ev.target)) return; if (skipText()) BT.eat = performance.now(); }, true);
-document.addEventListener('click', ev => {
-  const now = performance.now(), eat = BT.eat && now - BT.eat < 1500; BT.eat = 0;
-  if ((eat && tapZone(ev.target)) || (BT.menuAt && now - BT.menuAt < TAPLOCK && ev.target.closest && ev.target.closest('#bmenu'))) { ev.stopPropagation(); ev.preventDefault(); }
+   ET TRYKK TAR ALDRI EN KNAPP VED ET UHELL (tskip2, kontrollen 1.12: hoppetrykket tok knappen på resultatskjermen, og hamring valgte angrep):
+   - Klikket fra et trykk som hopper over tekst eller holdes tilbake, spises uansett hvor det lander, også når resultatskjermen har kommet fram under fingeren.
+     Det gjelder bare det samme trykket (BT.eat): neste pointerdown eller en pointercancel nullstiller det, så det aldri blir hengende (iPhone gir ikke
+     alltid et klikk for et trykk på banen).
+   - Mens kampen spilles av, holdes trykk på kampskjermen tilbake (de gjør ingenting der uansett), og de teller som hopp.
+   - Hamring: et trykk under TAPGAP ms etter forrige hopp eller holdte trykk holdes tilbake i kampen og i det som kommer etter den (#ov), høyst TAPMAX ms
+     etter det siste hoppet.
+   - Det som kommer fram rett etter et hopp (tapLock), tar ikke trykk på en liten stund: menyen TAPLOCK ms (drawMenu), resultatskjermen TAPRES ms (overview).
+   Første trykk etter en pause virker, og Exit, «Auto · take over» og «Skip to Dark Mewtwo» virker alltid. Uten hopp er alt som før (BT.lastTap er 0). */
+const TAPLOCK = 450, TAPRES = 700, TAPGAP = 350, TAPMAX = 2000;
+const skipText = () => { if (!BT.tap || !BT.busy || !BT.B) return false; BT.lastTap = BT.skipAt = performance.now(); BT.tap(); return true; };
+const tapNo = el => !!el.closest('#exx, #exb, #dkskip');
+const tapZone = el => !!(el && el.closest && el.closest('.bscreen, #bmenu') && !tapNo(el));
+const tapHeld = (el, now) => !!(el && el.closest && el.closest('#ov') && !tapNo(el))
+  && ((BT.lastTap > 0 && now - BT.lastTap < TAPGAP && now - BT.skipAt < TAPMAX) || (BT.lockAt > 0 && now - BT.lockAt < BT.lockMs));
+const tapLock = ms => { const now = performance.now(); BT.lockAt = BT.lastTap > 0 && now - BT.lastTap < 1500 ? now : 0; BT.lockMs = ms; };
+document.addEventListener('pointerdown', ev => {
+  const now = performance.now(), el = ev.target; BT.eat = 0;
+  if (ev.button > 0) return;
+  if (tapZone(el) && (skipText() || (BT.busy && BT.B))) { BT.eat = 1; BT.lastTap = BT.skipAt = now; return; }
+  if (tapHeld(el, now)) { BT.eat = 1; BT.lastTap = now; return; }
+  BT.lastTap = 0; BT.lockAt = 0;
 }, true);
+document.addEventListener('pointercancel', () => { BT.eat = 0; }, true);
+document.addEventListener('click', ev => { if (!BT.eat) return; BT.eat = 0; ev.stopPropagation(); ev.preventDefault(); }, true);
 document.addEventListener('keydown', ev => {
   if ((ev.key !== 'Enter' && ev.key !== ' ') || !$('#arena') || (ev.target && /^(BUTTON|INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName))) return;   /* en knapp med fokus: dens eget klikk (btap) */
   const sh = $('#sheet'); if (sh && !sh.hidden) return;
@@ -1390,8 +1409,8 @@ function drawMenu() {
   const B = BT.B, pk = PACK.menu ? ' pk' : '', bg = mim('pbg'), cancel = (a, t) => `<button type="button" class="bw-cancel bback" data-a="${a || 'bback'}" aria-label="${t || 'Back'}" style="--c:#2f84e6">${MFR}${RET}</button>`;
   const myTy = `<button type="button" class="tyb bw-ty" id="bty-me" data-a="btypes" data-s="me" data-h="" aria-label="What hits your Pokémon hard">${BT.tyme || ''}</button>`;
   if (!B || BT.busy || B.over) { BT.mIdle = 1; el.innerHTML = `<div class="bw bw-main bw-idle${pk}" style="${mim('ball')}">${B && !B.over ? myTy : ''}</div>`; return; }
-  /* Menyen kommer fram: rett etter et hopp forbi tekst tar den ikke trykk på en liten stund (tskip1). */
-  if (BT.mIdle) { BT.mIdle = 0; const now = performance.now(); BT.menuAt = now - (BT.skipAt || -1e9) < 1500 ? now : 0; }
+  /* Menyen kommer fram: rett etter et hopp forbi tekst tar den ikke trykk på en liten stund (tskip1, tskip2). */
+  if (BT.mIdle) { BT.mIdle = 0; tapLock(TAPLOCK); }
   const me = B.me[B.a];
   if (BT.menu === 'types') { el.innerHTML = typesPanel(B, cancel); return; }
   if (BT.menu !== 'moves') BT.info = 0;
@@ -2026,6 +2045,7 @@ function resItem(x, names) {
 /* Premiene som er verdt en egen linje i sammendraget (resten av res.perks forklarer bare hvorfor tallet ble som det ble). */
 const resHi = res => (res.perks || []).filter(x => /^(A rare prize|You found|Champion of|You earned|You beat the challenger|You unmasked|A legendary raid)/.test(x));
 function overview() {
+  tapLock(TAPRES);   /* rett etter et hopp forbi tekst tar resultatskjermen ikke trykk på en liten stund (tskip2) */
   const B = BT.B, res = BT.res, tr = B.tr, fac = res.mode === 'fac', lab = res.mode === 'lab', raid = res.mode === 'raid', cup = res.mode === 'pwt', first = !res.shown, nm = esc(tr.wild ? tr.n : who(tr));
   if (first) BT.rdet = 0;
   /* Laget: XP-linja fylles opp etter kampen, og nye nivåer og angrep vises her. */

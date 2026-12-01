@@ -567,6 +567,7 @@ const METRO = MOVES.map((m, i) => m[4] > 0 && m[2] > 0 && !CHARGE[m[0]] && !BOOM
 function useMove(B, s, k, ev, ord) {
   const u = act(B, s), o = opp(s), t = act(B, o), N = nmOf(s, u), V = u.v, say = x => ev.push({ t: 'msg', s: x });
   if (u.hp <= 0) return;
+  if (u.status === 'par' && u.big && RAIDPAR) u.parN = (u.parN > 0 ? u.parN : RAIDPAR) - 1;   /* RAIDPAR: én av bossens runder som lammet er brukt, uansett hva som stopper den (går over i slutten av runden) */
   const wasProt = V.lastProt; V.lastProt = 0; V.dbond = 0; V.grudge = 0; V.mefirst = 0;
   const stop = () => { if (V.away) { V.away = 0; ev.push({ t: 'vanish', side: s, on: 0 }); } V.lock = null; V.roll = 0; V.chain = 0; V.cm = ''; };
   if (V.rech) { V.rech = 0; say(`${N} must recharge!`); return; }
@@ -587,7 +588,6 @@ function useMove(B, s, k, ev, ord) {
       }
     }
   }
-  if (u.status === 'par' && u.big && RAIDPAR) u.parN = (u.parN > 0 ? u.parN : RAIDPAR) - 1;   /* RAIDPAR: én av bossens runder som lammet er brukt (går over i slutten av runden) */
   if (u.status === 'par' && Math.random() < 0.25) { say(`${N} is paralyzed! It can't move!`); return stop(); }
   if (V.love && t.hp > 0 && Math.random() < 0.5) { say(`${N} is immobilized by love!`); return stop(); }
   if (V.enc && k >= 0) k = V.enc.k;
