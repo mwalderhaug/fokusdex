@@ -50,6 +50,8 @@
      (godkjent 24.11) i begge filmene (live: &gammel=stiv; gjennomgangssiden: &alt=stiv; verktøyene: PRE='G3D.alt={382:"stiv"}'). G3D.dbgKey = 1: posene uten fjærene (posearket).
      Nye poser og kurver har egne navn: ROAR, DUCK og SWIM er også kampfigurens (form og idle i arenaen). */
   const altv = () => String((G3D.alt && G3D.alt[382]) || ''), STIV = () => /stiv|gammel/.test(altv());
+  /* Mandag 1.12 (work/raids3d/kyogre/mandag.md): G(k) = den gamle utgaven av akkurat den delen ('g<navn>' i G3D.alt[382]); 'fm' (= v98) og 'stiv'/'gammel' gir alle de gamle. */
+  const G = k => STIV() || /\bfm\b/.test(altv()) || new RegExp('\\b' + k + '\\b').test(altv());
   /* Nøklene i G3D.alt[382]: 'stiv' eller 'gammel' = den godkjente bevegelsen (v91).
      'fm' (steg 0 mandag 30.11) = arten slik den er i v98, sluppet 26.11: i dag lik standard. Endrer du filmen, legg det gamle bak 'fm' også (og bak din egen nøkkel), så
      PRE='sluppet' i verktøyene (g3d/www/sluppet.js) er lik referansen i out/ref_mandag/sluppet.json, og 'fm' lik seg selv før og etter (hasj.js). */
@@ -583,6 +585,20 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
     /* Slagene: [tid, side (1 venstre, +x; −1 høyre), størrelse]. Kronen står der finnen treffer (8 ut fra midten, 1,5 fram), dreid med ham i treffet. */
     const SL = [[QI.SLAM, 1, 2], [QI.SLAM + 0.02, -1, 2]];   /* rettelse 3: ett slag med begge finnene (før tre) */
     const SLZ = [{ r: 2.4, out: 2.6, h: 8, up: 1.4 }, { r: 2.9, out: 3.2, h: 10, up: 1.5 }, { r: 3.1, out: 3.4, h: 11.5, up: 1.6 }];
+    /* ---------- Bremsen i slaget (mandag 1.12; Jazz 26.11: «Nedplaskingen til kyogre hakket også») ----------
+       Før: 7 frosne bilder (X.freeze, det største nedslaget fra steg 0) med et hopp i bildet og et lyn i samme bilde, så tok figuren igjen tiden med opptil 2 × fart: et hakk.
+       Nå er figurens tid T(t) = ∫ v dt, der farten v går glatt (sm5) fra 1 til 0,25 mens finnene presses ned i vannet (35,45–35,53), står der til 35,68, og så over 1 (1,35 ×)
+       til tiden er tatt igjen 1,0 s etter slaget (før halesprutet 36,55). Farten hopper aldri, og havet, sprutet, regnet og kameraet går på t (REGLER «Frosset tid er et kamera
+       som går»; oppdraget: «frys bare figuren, brems mykt eller ta dem bort»). Regnet én gang i steg på 1/480 s: en ren funksjon av tiden. */
+    const BREMS = (() => { const h = QI.SLAM, a0 = h - 0.06, dt = 1 / 480, n = Math.ceil(1.15 / dt), Tq = new Float64Array(n + 1);
+      const b1 = u => sm5((u + 0.06) / 0.08) * (1 - sm5((u - 0.17) / 0.14)), b2 = u => sm5((u - 0.22) / 0.2) * (1 - sm5((u - 0.72) / 0.3));
+      let I1 = 0, I2 = 0; for (let i = 0; i < n; i++) { const u = a0 - h + (i + 0.5) * dt; I1 += b1(u) * dt; I2 += b2(u) * dt; }
+      const c = 0.75 * I1 / I2; let x = a0; Tq[0] = a0; for (let i = 0; i < n; i++) { const u = a0 - h + (i + 0.5) * dt; x += (1 - 0.75 * b1(u) + c * b2(u)) * dt; Tq[i + 1] = x; }
+      return t => { if (t <= a0 || t >= a0 + n * dt) return t; const f = (t - a0) / dt, i = floor(f), w = f - i; return Tq[i] + (Tq[i + 1] - Tq[i]) * w; }; })();
+    /* Kameraet i slaget (helikopteret, bilde 5): et dytt inn mot ham (linsa 46 -> 41° over 0,45 s, så tilbake mot 44° før forvarselet), og når trykkbølgen fra slaget når
+       helikopteret rundt 200 m unna (0,55 s etter: d/343), dukker siktet mykt (opp over 0,1 s, så en dempet svingning på 1,4 Hz), i stedet for et spark i første bilde. */
+    const slagKam = (c, t) => { const u = t - (QI.SLAM + 0.55); c[6] = c[6] - 5 * sm5((t - QI.SLAM + 0.05) / 0.45) + 2 * sm5((t - 36.5) / 1.9);
+      if (u > 0) c[4] -= 0.5 * sm5(u / 0.1) * Math.exp(-u / 0.5) * cos(TAU * 1.4 * u); return c; };
     const slXZ = (s, t0, lx, lz) => { const yw = KYM(t0).yaw; lx = lx == null ? 8 * s : lx; lz = lz == null ? 1.5 : lz; return [lx * cos(yw) + lz * sin(yw), -lx * sin(yw) + lz * cos(yw)]; };
     /* Båten sklir av skrått framover (rettelse 2): fra hodet (BT) til foran venstre finne, der den lander (BL), kantrer og flyter med kjølen opp til den første
        ringbølgen skyller over den. */
@@ -661,7 +677,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
 
     /* Lynene i introen (en ren funksjon av tiden; act og den nye fargen på skyen og regnet bruker den samme). Lynene slår ned et stykke unna, bak og rundt ham, aldri på ham
        (Jazz 20.11). Bare lynet i brølet står nær, bak ham, som i skisse 1 («Det passet»). */
-    const lynI = t => { const L = []; for (const q of strikes(t, 0.12 + 0.3 * seg(t, 0, QI.RO), 61)) L.push({ d: t - q[0], k: q[1] * 0.7, a: q[2] * 0.5, s: q[3] });
+    const lynI = t => { const L = [], gp = G('gplask'); for (const q of strikes(t, 0.12 + 0.3 * seg(t, 0, QI.RO), 61)) { if (!gp && q[0] > QI.SLAM - 0.6 && q[0] < QI.SLAM + 1.1) continue; L.push({ d: t - q[0], k: q[1] * 0.7, a: q[2] * 0.5, s: q[3] }); }   /* mandag: ingen tilfeldige lyn i slaget (ett slo ned i bildet 35,533, sammen med hoppet og stoppet: «hakket»); 'gplask' = som før */
       for (const [tb, kk2, a, near] of [[QI.LY0, 0.7, 0.05, 0], [QI.CW, 0.55, 0.4, 0], [QI.CL2, 0.6, 1.4, 0], [QI.PASS, 0.6, -0.9, 0], [QI.LY, 1, 0.6, 0], [QI.W2, 0.75, -0.8, 0], [QI.W3, 0.8, 1.1, 0], [QI.W4, 0.9, -1.2, 0]])
         L.push({ d: t - tb, k: kk2, a, s: floor(tb * 31), near: !!near });
       for (const [tb, kb, sx, big] of [[QI.CL, 1, -34, 1], [QI.RO, 1, 62, 1], [QI.RO + 0.38, 0.85, -196, 0], [QI.RO + 0.74, 0.8, 214, 0]]) L.push({ d: t - tb, k: kb, a: 0, sx, big, s: floor(tb * 31) });   /* 2b.3: brølet. Det store lynet står bak ham (bak ryggen), i bakteppet */
@@ -775,7 +791,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
 
         /* Kyogre: forbi under båten (0:04,57–0:12,5), opp fra dypet under den (0:13,2–0:23), finnene først (0:23,03), ryggen som en øy, så ligger han høyt og rir på dønningene. */
         let x = 0, y = -40, z = 0, yaw = 0, pit = 0, sh = 0, fin = 0, gl = 0, mv = null;
-        const tf = ny ? X.freeze(t, [QI.SLAM], 3, 0.3, 1) : t;   /* 1: filmens største nedslag (standard fra steg 0: 7 bilder med restfart og et skjelv i bildet, af5–af6; G3D.alt.frys = 'gammel': 3 bilder som før) */   /* figurens tid: tre like bilder (to stille steg) når finnene treffer vannet i slaget (låta, kameraet og vannet går videre) */
+        const tf = ny ? (G('gplask') ? X.freeze(t, [QI.SLAM], 3, 0.3, 1) : BREMS(t)) : t;   /* mandag: bremsen i stedet for de frosne bildene (BREMS, over) */   /* 1: filmens største nedslag (standard fra steg 0: 7 bilder med restfart og et skjelv i bildet, af5–af6; G3D.alt.frys = 'gammel': 3 bilder som før) */   /* figurens tid: tre like bilder (to stille steg) når finnene treffer vannet i slaget (låta, kameraet og vannet går videre) */
         if (ny && tf !== t) setRH(su, tf);   /* ny: i de frosne bildene flyter han på havet slik det var i nedslaget (ringen fra slaget står), så ingenting av ham rører seg */
         if (t >= QI.PASS - 0.3 && t < QI.B6 - 0.02) {
           z = t < QI.PASS - 0.04 ? 2.9 - 8 * (t - QI.MID) : PASSZ(t);   /* jevn fart i bildet, han stopper aldri (Jazz 20.11 og 24.11): inn på 0:04,57, midt under båten i lynet 0:07,66, halen ute rundt 0:10,8 (PASSZ). Før klippet (bilde 1, der han synes svakt langt ute) som før */ x = BT[0] + 0.4; y = -7; yaw = PI; sh = 0.8; gl = 0.12; }
@@ -866,7 +882,8 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         /* 4 Finnene først: lavt og rett forfra; båten midt i bildet mellom finnene. Ryggen løfter den, den glir av og velter. */
         [QI.UP - 0.05, (S, u, a, t) => { const e = io(seg(t, QI.UP, QI.HIT)), e2 = io(seg(t, QI.HIT, QI.S5)), x = mix(5, 6, e), z = 54, h = K.seaH(S.sea.material.uniforms, x, z, t * TS); if (STIV()) K.cam(x, h * 0.2 + mix(11.2, 11.8, e), z, mix(0, 2.2, e) + 1.6 * e2, mix(1.4, 2.6, e), BT[1], mix(23, 26, e), 0.01); else camRid(S, CAMI[4](t), t, 0.2, 0); S.post.sh = X.hk(S, t, QI.UP, 1.6, 1.6, 'e') + X.hk(S, t, QI.HIT, 1.0, 0.5) + X.hk(S, t, QI.BH, 1.2, 1.3, 'e'); }],
         /* 5 Ringbølgene, litt ovenfra: han ligger høyt i vannet, og ringene ruller ut mot stakkene. */
-        [QI.S5, (S, u, a, t) => { const e = io(u); if (STIV()) K.cam(mix(26, 24, e), mix(12, 11, e), mix(25, 23, e), -2, 1, -4, 46, -0.01); else camV(CAMI[5](t)); S.post.sh = X.hk(S, t, QI.SLAM, 1.0, 1.1); }],   /* rettelse 3: slaget (før ringbølgene 0:27,9) */
+        [QI.S5, (S, u, a, t) => { const e = io(u); if (STIV()) K.cam(mix(26, 24, e), mix(12, 11, e), mix(25, 23, e), -2, 1, -4, 46, -0.01); else { const c = CAMI[5](t); if (!G('gplask')) slagKam(c, t); camV(c); }
+          S.post.sh = G('gplask') ? X.hk(S, t, QI.SLAM, 1.0, 1.1) : X.hk(S, t, QI.SLAM + 0.02, 1.6, 0.6, 'p'); }],   /* mandag: en lav rumling i vannet fra slaget (ingen spark i første bilde: luftbilder rister ikke, risting.md 18) */   /* rettelse 3: slaget (før ringbølgene 0:27,9) */
         /* 6 Lavt ved stakken: ringen ruller mot kameraet og knuser mot stakken (0:35,51). */
         /* 7 Vidt og lavt for forvarselet og brølet (som i skisse 1, uten båten); kameraet høyt nok til at ingen bølge skjuler ham. */
         [38.45, (S, u, a, t) => { const k2 = io(seg(t, 38.45, QI.RO)), w = 0.05 * sin(max(0, t - QI.RO) * 0.25), x = mix(8.5, 5.5, k2) + w * 4, z = mix(31, 24.5, k2), h = K.seaH(S.sea.material.uniforms, x, z, t * TS);
