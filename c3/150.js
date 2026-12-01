@@ -21,6 +21,12 @@
        gskilt  skiltet 1,4 s etter smellet (33,01) som før, ikke på det tunge slaget i låta 32,81
        gcont   Continue med en gang (som før), ikke på taktstreken og uten å gå videre av seg selv
        glyd    de gamle lydsengene (smewtwo_intro, smewtwo_fase2) uten dunket i det nye fallet, suget inn i smellet, rommets drone og _m (lyden på mobil)
+     Etter Jazz 1.12 kl. 16.3x (sm12–sm16b; ordet gir v1 for den delen, alle fem sammen = v1, filmen Jazz så):
+       glik    liket av den vanlige Mewtwo ligger til siden etter knuset og synes i navnet, brølet og fase 2 (ny: borte fra rommet og ut, og i hele fase 2)
+       gladn   ladningene kaster ham bakover, hånda rives opp, roten løftes og linsa dytter inn (ny: bare neven strammes; effektene bærer kraften)
+       glukk   øynene mørke (lukket) til tenningen i fase 2 (ny: lukket mens han kneler, åpnes på slaget før smellet 31,01 og står åpne; åpne i hele fase 2)
+       ghode   hodet, nakken og brystet dreid på skissens akser (ny: målt, så han ser på deg, brølet kaster hodet bakover og vendingen ser ned)
+       gsvev   den stive figuren i svevet (ny: bøyde, ulike lemmer etter spillets løft, bekkenet gynger, ellipsen i pustens takt, lemmene som fjærer, hodet leder)
        fm (og gammel) = alle de gamle sammen = filmen slik spillerne har den (v108; g3d/www/sluppet.js)
      Live: &gammel=<ord>; gjennomgangssiden: &alt=<ord>; verktøyene: PRE='G3D.alt={150:"<ord>"}'. */
   /* sm10: de nye lydsengene, og de gamle når pakken ikke har dem (en eldre pakke) eller med 'glyd' (som Kyogres BEDNY) */
@@ -249,7 +255,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
   /* sm14: ÅPNE ØYNE (Jazz 1.12). Det samme lokket, men åpningen slippes der den ikke er tent, så modellens eget øye bak synes (eget materiale: EYF står urørt). */
   const EYFO = EYF.replace('ew = max(fwidth(ea), .04);', 'ew = max(fwidth(ea), .04); if (ea < .5 && ee < 1.001 - uEyL) discard;');
   /* Øyet bak (smewtwo_eye): blekt varmt hvitt med lilla iris (modellens tekstur), litt eget lys så det synes i mørket (ingen glød); lokkets celler i atlaset
-     (glTF-UV, raden øverst): lukket r0c3, halvt r1c0, vidt r0c2, åpent r0c0 (det lokket står i fra modellen). Åpnes på EYOT i introen. */
+     (glTF-UV, raden øverst): lukket r0c3, halvt r1c0, åpent r0c0 (det lokket står i fra modellen; det vide r0c2 leste som overrasket, sm14b). Åpnes på EYOT i introen. */
   const EYO = { emis: 0.42, mul: '#e2d0bc', cell: { shut: [0.75, 0], half: [0, 0.25], open: [0, 0] } };
   const eyeLid = (t, t0) => t < t0 ? 'shut' : t < t0 + 0.07 ? 'half' : 'open';
   /* Åpningen i et lokk (i flatens eget rom, hvilestillingen): punkter der masken er under 0,5, vektet med trekantens areal. Gir midtpunktet, enden av den lange og den korte
@@ -287,7 +293,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
       for (let k = 1; k < 4; k++) if (sw.getComponent(0, k) > bw) { bw = sw.getComponent(0, k); bi = si.getComponent(0, k); } return { m: q, bi, p: g.map(v => new T.Vector3(v[0], v[1], v[2])), M: new T.Matrix4() }; }).filter(Boolean);
     return { nw, nwO, Lm, B, L, V: new T.Vector3() }; };
   /* Øynene i dette bildet: q = det dMats fikk (lokkene blir som kroppen), ig = tenningen (eyeIg; null = mørke), hb = treffet (gløden løftes litt). */
-  const eyeSet = (S, q, ig, hb, op) => { const E = S.eyN; S.eyG = 0; if (!E) return; const on = !!op && op !== 'shut', ce = (op && EYO.cell[op]) || [0, 0];   /* sm14: op = lokket ('shut', 'half', 'wide', 'open'; null = som før) */
+  const eyeSet = (S, q, ig, hb, op) => { const E = S.eyN; S.eyG = 0; if (!E) return; const on = !!op && op !== 'shut', ce = (op && EYO.cell[op]) || [0, 0];   /* sm14: op = lokket ('shut', 'half', 'open'; null = som før) */
     for (const m of E.Lm) m.material = on ? E.nwO : E.nw; for (const m of E.B) m.visible = on; E.nw.uniforms.uUvOff.value.set(ce[0], ce[1]);
     const bm = E.B.length && E.B[0].material, bu = bm && bm.uniforms, zz = ig || { emb: 0 }; if (bu) { u3s(bu.uMul, on ? EYO.mul : '#ffb36a'); if (on) { bu.uEmis.value = EYO.emis; bu.uFlK.value = 0.75 * zz.emb; bu.uFlC.value.setRGB(...hx('#8a1c08')); } }
     const u = E.nw.uniforms, z = ig || { L: 0, B: 1, emb: 0, G: 0 }; u.uFlK.value = q.body || 0; u.uFlC.value.setRGB(...hx(q.bodyC || '#000000'));
