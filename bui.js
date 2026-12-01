@@ -669,7 +669,12 @@ async function legendIntro(B) {
     const d = (tb - now()) * 1000, fd = nx.fade == null ? 0.6 : nx.fade, gp = nx.gap == null ? 0.5 : nx.gap, lead = Math.max(0, (nx.hit || 0) - (nx.at || 0));
     later(() => { PACK.music('', { out: fd }); PACK.stingOut(fd); if (typeof filmLvl === 'function') filmLvl(id, 0, 0, fd + gp); }, d); later(() => battleMusic(B, { at: nx.at || 0 }), d + (fd + gp) * 1000);   /* lyden på mobil (standard fra steg 0): nivået ned i uttoningen og stillheten, så kamplåta starter på dagens nivå */
     later(() => { skipped = true; stop(); pl.skip(); }, d + (fd + gp + lead) * 1000 - 850); };
+  /* SHADOW MEWTWO (sm9, mandag 1.12): filmen går på kamplåta (cold), og fase 2 kommer når låta er slutt, så fase 1 krympet så lenge spilleren ventet ved navnet. Continue lander
+     på neste taktstrek (mus.bar: virvelen, 0,85 s, ender på den), og venter spilleren, går det videre av seg selv på mus.auto. Låta går videre inn i kampen som før. */
+  const coldGo = tb => { if (leaving || skipped) return; leaving = true; if (sk) sk.hidden = true; if (go) go.hidden = true;
+    later(() => { skipped = true; stop(); pl.skip(); if (seqOn) PACK.seqStop(0.3); }, (tb - now()) * 1000 - 850); };
   const skip = () => { if (skipped || leaving) return; const held = go && !go.hidden; if (held && goLock()) return; if (noskip && !held && now() < noskip) return;   /* hele fløyta spilles før en kan gå videre; Continue låst den første CONTL s */
+    if (cold && held && c3 && mus && mus.bar) { sfx.tap(); const t = now() + 0.9, b = mus.bar; return coldGo(b[0] + Math.ceil((t - b[0]) / b[1]) * b[1]); }   /* sm9: på neste taktstrek */
     if (ownOn && held) { sfx.tap(); const t = now() + 0.1, b = mus.bar; return leave(b ? b[0] + Math.ceil((t - b[0]) / b[1]) * b[1] : t); }   /* Continue: på neste taktstrek */
     skipped = true; sfx.tap(); stop(); if (c3) { if (sk) sk.hidden = true; if (go) go.hidden = true; if (!held) { cry(f.id, 0, 0.7, 1); buzz([80, 40, 260]); } } pl.skip();   /* Continue: brølet er over, ikke et nytt inn i kampen. Skip midt i filmen: brølet han ellers ville gitt */
     if (ownOn) { PACK.music('', { out: 0.3 }); PACK.stingOut(0.3); later(() => battleMusic(B, { at: nx.at || 0 }), 350); } else if (bedOn) PACK.stingOut(0.5);
@@ -681,7 +686,8 @@ async function legendIntro(B) {
   /* HOLD (Arceus): fingeren mot skjermen mens lyset regner. Filmen leser G3D.hold og gjør resten selv (valgfritt, bare for følelsen: filmen er den samme uten). */
   let hh = null; const holdT = hs ? setInterval(() => { const on = !gone() && !skipped && !leaving && !!G3D.hold && now() >= hs[2]; if (on && !hh) hh = PACK.loop(hs[0], hs[1]); else if (!on && hh) { hh.stop(0.5); hh = null; } }, 50) : 0;   /* sløyfa spilles mens fingeren holdes fra droppet, og tones ut når den slipper */
   const hold = v => { if (c3) { if (v && !G3D.hold) buzz(14); G3D.hold = v; } }; root.addEventListener('pointerdown', e => { if (!(e.target && e.target.closest && e.target.closest('button'))) hold(1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(n, () => hold(0));
-  const watch = setInterval(() => { if (gone()) return pl.stop(); if (noskip) skOn(); if (ownOn && mus.auto && !leaving && !skipped && now() >= mus.auto - 0.5) leave(mus.auto); }, 200);
+  const watch = setInterval(() => { if (gone()) return pl.stop(); if (noskip) skOn(); if (ownOn && mus.auto && !leaving && !skipped && now() >= mus.auto - 0.5) leave(mus.auto);
+    if (cold && c3 && mus && mus.auto && go && !go.hidden && !leaving && !skipped && now() >= mus.auto - 1.1) coldGo(mus.auto);   /* sm9: av seg selv på taktstreken */ }, 200);
   await pl.done; clearInterval(watch); document.removeEventListener('keydown', key); hold(0); if (holdT) clearInterval(holdT); if (hh) { hh.stop(0.3); hh = null; }
   if (gone()) { tms.forEach(clearTimeout); if (ownOn || bedOn) PACK.stingOut(0.2); PACK.seqStop(0.2); return stop(); }
   if (noskip && now() >= noskip) introSaw(tr.leg);   /* spilt helt ut, eller hoppet over etter fløyta: neste gang virker Skip hele veien */
