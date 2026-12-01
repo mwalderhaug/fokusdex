@@ -225,6 +225,12 @@ void main(){ float y = vUv.y, x = vUv.x * 6.2832; vec2 c = vec2(cos(x), sin(x));
   /* Nøklene i G3D.alt[383]: 'stiv' eller 'gammel' = den godkjente bevegelsen (v91, Fable 23.11).
      'fm' (steg 0 mandag 30.11) = arten slik den er i v98, sluppet 26.11: i dag lik standard. Endrer du filmen, legg det gamle bak 'fm' også (og bak din egen nøkkel), så
      PRE='sluppet' i verktøyene (g3d/www/sluppet.js) er lik referansen i out/ref_mandag/sluppet.json, og 'fm' lik seg selv før og etter (hasj.js). */
+  /* MANDAG 1.12 (Opus 5.5, «Groudon på nytt med researchen først»; Jazz 26.11: regler etter research veier tyngre, alt kan endres; work/raids3d/groudon/mandag.md og
+     regelkart.md): det nye er standard, og hver større del har sin egen nøkkel som gir det gamle for akkurat den delen (flere ord kan kombineres: 'gfly gknus').
+     'fm', 'stiv' og 'gammel' gir det gamle for alle delene, så de er like seg selv før og etter. Nøklene står med én linje hver i mandag.md:
+     'gfly' flyturen · 'gkam' kameraets liv i introen før knuset · 'gknus' knuset, brølet, navnet og blikket · 'gfrys' (et valg, ikke det gamle) bitene og blinket fryser
+     med ham i stoppet · 'gsmell' smellet fra fjellet i Primal · 'gbomb' bombene i Primal · 'gblink' lyset som samler seg i starten av Primal · 'grist' grunnristingen i Primal. */
+  const ord = w => new RegExp('(^|[^a-z])' + w + '([^a-z]|$)').test(altv()), GML = w => STIV() || ord('fm') || ord('g' + w), NY = w => !GML(w);
   /* En pose som vektor for en gruppe av ben (roller som i posene): PV(G, [[pose, vekt], …]); putV legger vektoren på figuren. */
   const PV = (G, L) => { const v = new Array(G.length * 3).fill(0); for (const [po, w] of L) G.forEach((k, i) => { const a = po[k]; if (a) for (let c = 0; c < 3; c++) v[3 * i + c] += (a[c] || 0) * w; }); return v; };
   const putV = (f, G, v, w) => { w = w == null ? 1 : w; G.forEach((k, i) => { if (v[3 * i] || v[3 * i + 1] || v[3 * i + 2]) f.add({ [k]: [v[3 * i], v[3 * i + 1], v[3 * i + 2]] }, w); }); };
@@ -957,6 +963,27 @@ void main(){
       return [flyPos(t), Mv.map((v, i) => mix(v, Mh[i], w)), mix(50, 40, kh)]; };
     const bankAt = t => { const k = seg(t, FT0, Q.FACE), s = 4 * k * (1 - k); return -0.14 * s * s; };   /* samme form som dreiningen */
     const dbg = () => { if (window.SKCAM) { K.far(1600); K.cam(...window.SKCAM); } };
+    /* ---------- FLYTUREN PÅ NYTT (mandag 1.12, Opus 5.5; det gamle bak 'gfly') ----------
+       Før dreide spiralen rundt ham opp til 56 °/s (7–9 × hFOV / 7: research/kamera_kjemper.md strid 1, risting.md strid 7), farten var 89–158 m/s (en jet, ingen rigg),
+       nedstigningen 14–18 s var mørk og tom, og det første bildet av ham var en liten grå klump ovenfra i en snurrende spiral (17,5 s). Nå (REGLER «Kamera: plassering og
+       linse», «følge og fart», «Iscenesettelse og klipp»):
+       · 1a HELIKOPTERET (0–15,68): ≥ 150 m over askelandet i rundt 61 m/s (35 enh/s), rett mot fjellet, over kraterkanten når takten kommer (12,86), og det bremser over
+         lavasjøen og ser ned i den. Ingen sving (dreiningen er under rundt 10 °/s, og bare over store former).
+       · Klipp på taktstreken 15,68 (12,86 + 2,82) med en grunn: komme nærmere og vise stedet på nytt (filmatiske_oyeblikk.md 10–11).
+       · 1b DRONEN (15,68–21,53): over helligdommen sør for ham, inn og ned mot toriien med samme linse (41°), fra 11 m/s til den står. Han er hel fra første bilde
+         (hele silhuetten: kamera_kjemper.md strid 2), med lyktene, broa og toriien i menneskestørrelse foran seg (kamera_kjemper.md 6), og dronen stopper ved
+         toriien, som rammer ham inn med vulkanen bak hodet (Fable sitt forslag 23.11, FINPUSS). Dreiningen er under 3 °/s.
+       Livet etter riggen (livI under: 'heli', så 'drone'). */
+    const FT1 = Q.TK + 2.82;   /* 15,68: taktstreken der klippet til dronen ligger */
+    const HELP = mkPath([[-125, 262, -830], [-108, 246, -735], [-84, 220, -590], [-64, 196, -460], [-52, 184, -400], [-46, 178, -365], [-43, 175, -345]], 24);
+    const HELD = (() => { const TC = 11.6, D = 5.1, L = HELP.len, v = L / (TC + 0.55 * D); return t => t < TC ? v * max(0, t) : quint(min(1, (t - TC) / D), v * TC, v * D, L); })();   /* marsjfart, så bremsen (femtegradskurve til ro 16,7 s: ved klippet 14 % av farten) */
+    const HELI = t => { const P = HELP.at(HELD(t)), m = io(seg(t, 0, 15.7)); return [P[0], P[1], P[2], mix(-40, -41, m), mix(104, 116, m), mix(-330, -333, m), 48, 0]; };   /* siktet: lavasjøen i krateret */
+    const DB0 = [11.5, 7.4, 44], DB1 = [4.7, 1.38, 20.2], DM0 = [0.5, 3.65, 3], DM1 = [0.6, 2.85, 8], DTE = Q.UB - 0.03;
+    const DRONE = t => { const k = c01((t - FT1) / (DTE - FT1)), q = i => quint(k, DB0[i], 1.5 * (DB1[i] - DB0[i]), DB1[i]), m = io(k);   /* 1,5 × snittfarten i klippet (i fart fra første bilde), så den sakker jevnt av og står ved toriien */
+      return [q(0), q(1), q(2), mix(DM0[0], DM1[0], m), mix(DM0[1], DM1[1], m), mix(DM0[2], DM1[2], m), 41, 0]; };
+    /* Kameraets liv i introen før knuset (mandag 1.12; KORT §3: en rigg per klipp og minst rundt 6 px rms på en telefon; før hadde bare klipp 9 liv). Dreining i grader ganget
+       med linsa (X.liv), uten fjær: banene er glatte. 'gkam' (og G3D.alt.kam = 'gammel', 'fm', 'stiv') gir banene uten liv. */
+    const livI = (v, t, rig, sd, amp) => { if (!X.alt('kam') || GML('kam')) return v; const c = v.slice(0, 6); X.liv(c, t, { fov: v[6] || 40, rig, seed: sd, amp: amp || 1 }); return c.concat([v[6], v[7]]); };
     /* FARGEMANUSET (Fable 23.11): lyset forteller. ASKE: verden er kald og askegrå, og bare lavaen langt borte er varm. ILD: det oransje tar over når fjellet
        flyter over. MØRKT: mens lyset klatrer i steinen, slukner alt annet. RØDT: han sprenger seg fri, og stedet står som arenaen i kampen.
        key og sh = lyset og skyggen på alt, fog = disen (og fargen det fjerne går mot), rim = kantlyset bakfra, sky = himmelen (topp, høyt, lavt, horisont, under),
@@ -1211,10 +1238,11 @@ void main(){
       act(S, t, o) {
         const g = S.gr, U = K.U(), L = S.lava.material.uniforms, out = o.out || 0, pre = t < Q.CLX;
         /* Flyturen ser langt; tynnere dis også mens vulkanen er tett på. Kraterbunnen er tørr til flommen, så det lyser ikke nedenfra før lavaen er der. */
-        if (t < 20.2) { const k = seg(t, 17.6, 20.2); U.uFog.value.set(mix(220, 60, k), mix(1300, 300, k), 0.68 + 0.12 * k); } else if (t >= Q.OV && t < Q.S5) U.uFog.value.set(140, 1100, 0.55);
+        if (t >= FT1 && t < Q.UB - 0.03 && NY('fly')) U.uFog.value.set(75, 420, 0.76);   /* dronebildet (mandag 1.12): lufta mellom dronen og ham, så han står langt borte og stor */
+        else if (t < 20.2) { const k = seg(t, 17.6, 20.2); U.uFog.value.set(mix(220, 60, k), mix(1300, 300, k), 0.68 + 0.12 * k); } else if (t >= Q.OV && t < Q.S5) U.uFog.value.set(140, 1100, 0.55);
         else if (t >= Q.UB - 0.03 && t < Q.S3) U.uFog.value.set(7, 64, 0.78);   /* under broa: disen ligger mellom buen og ham, så han står langt borte og er enorm */
         else if (t >= Q.S3 && t < Q.OV) U.uFog.value.set(120, 900, 0.5);   /* Skisse 4: «Det kommer» med tynnere dis (skissen: fjellfoten ble en flat, beige flate) */
-        U.uLavaY.value = t < 16.4 ? 0 : t < Q.S5 ? -6 * io(seg(t, 16.4, 18.6)) : mix(-6, 0, c01((t - Q.S5) / 8));
+        U.uLavaY.value = t < 16.4 && !(t >= FT1 && NY('fly')) ? 0 : t < Q.S5 ? (NY('fly') ? -6 : -6 * io(seg(t, 16.4, 18.6))) : mix(-6, 0, c01((t - Q.S5) / 8));   /* dronebildet ser bunnen: den er tørr fra første bilde (ellers sank lavaen i bildet) */
         S.floorM.uniforms.uCk.value = t < 12.5 ? 0 : 0.36 * c01((t - 12.5) / 3) * (t < Q.S5 + 4 ? 1 : 0);   /* glødende sprekker i kraterbunnen: de tegner stedet sett ovenfra, og er hintet av lava før flommen */   /* skisse 3: glødende sprekker (hint av lava) så snart vi er i krateret */
         /* 1 Statuen: helt stiv og grå til klimakset. Bakken rister på bass-slagene, når broa raser, og mer og mer i oppladningen. */
         const jolt = pre ? 0.6 * hit(t, Q.UB, 0.3) + 0.6 * hit(t, Q.R2, 0.3) + 0.4 * hit(t, Q.BRO, 0.3) + 0.4 * hit(t, Q.HIT, 0.4) : 0; let ry, rw;
@@ -1333,45 +1361,53 @@ void main(){
       },
       shots: [
         /* 1 FLYTUREN (0:01–0:21,3; låst: «At den flyr over vulkanen er tøft»): ut av svart høyt over askelandet, mot fjellet, over kraterkanten når takten kommer inn
-           (0:12,86), ned den andre siden og i en bue rundt ham som bremser og stopper lavt foran det bøyde hodet. Kameraet krenger i svingene. */
-        [0, (S, u, a, t) => { K.far(1600); const [P, M, fv] = flyAt(t); K.cam(P[0], P[1], P[2], M[0], M[1], M[2], fv, bankAt(t));
-          S.post.fade = 1 - seg(t, Q.B0, Q.B0 + 1.4); S.post.sh = X.hk(S, t, Q.TK, 0.6, 0.8); S.post.vig = 0.62; dbg(); }],
+           (0:12,86), ned den andre siden og i en bue rundt ham som bremser og stopper lavt foran det bøyde hodet. Kameraet krenger i svingene.
+           MANDAG 1.12 (standard; 'gfly' = slik det var): 1a helikopteret til taktstreken 15,68, så 1b dronen mot toriien («FLYTUREN PÅ NYTT» over). Livet: 'heli'. */
+        [0, (S, u, a, t) => { K.far(1600); if (NY('fly')) { camV(livI(HELI(t), t, 'heli', 31, 1.2)); S.post.vig = 0.58; }
+            else { const [P, M, fv] = flyAt(t); camV(livI([P[0], P[1], P[2], M[0], M[1], M[2], fv, bankAt(t)], t, 'heli', 31, 1.2)); S.post.vig = 0.62; }
+          S.post.fade = 1 - seg(t, Q.B0, Q.B0 + 1.4); S.post.sh = X.hk(S, t, Q.TK, 0.6, 0.8); dbg(); }],
+        /* 1b DRONEN (0:15,68–0:21,53; mandag 1.12): over helligdommen, inn og ned mot toriien; han er hel fra første bilde, og toriien rammer ham inn til slutt.
+           Med 'gfly' går den gamle flyturen videre her, lik som før. */
+        [FT1, (S, u, a, t) => { if (NY('fly')) { K.far(1200); camV(livI(DRONE(t), t, 'drone', 32, 1.3)); S.post.vig = 0.6; }
+            else { K.far(1600); const [P, M, fv] = flyAt(t); camV(livI([P[0], P[1], P[2], M[0], M[1], M[2], fv, bankAt(t)], t, 'heli', 31, 1.2)); S.post.vig = 0.62; }
+          S.post.fade = 1 - seg(t, Q.B0, Q.B0 + 1.4); S.post.sh = X.hk(S, t, Q.TK, 0.6, 0.8); dbg(); }],
         /* 2 UNDER DEN LILLE BROA (0:21,56, bass-slaget): lavt i bekkeleiet like sør for buen. Gjennom buen: stien, toriien og han, grå og enorm bak alt som er i
-           menneskestørrelse. Støv drysser fra buen på slagene, og kameraet siger sakte inn. */
-        [Q.UB - 0.03, (S, u, a, t) => { const e = io(u); K.cam(-2.5, 0.22, mix(25.4, 24.9, e), mix(-0.3, -0.1, e), mix(3.75, 3.95, e), 2.8, mix(44, 46, e), 0.012);
+           menneskestørrelse. Støv drysser fra buen på slagene, og kameraet siger sakte inn. Livet (mandag): 'hand' (en operatør i bekken). */
+        [Q.UB - 0.03, (S, u, a, t) => { const e = io(u); camV(livI([-2.5, 0.22, mix(25.4, 24.9, e), mix(-0.3, -0.1, e), mix(3.75, 3.95, e), 2.8, mix(44, 46, e), 0.012], t, 'hand', 33));
           S.post.sh = X.hk(S, t, Q.UB, 0.7, 2.4) + X.hk(S, t, Q.R2, 0.7, 2.4) + X.hks(S, t, [23.07, 24.04], 0.4, 0.6); S.post.vig = 0.7; dbg(); }],
         /* 3 DET KOMMER (0:26,96–0:35,4): fra stien vest for broa, mellom steinlyktene, mot fjellet. Gløden stiger i krateret, røyken pulserer, bakken rister på
-           slagene, og en lykt velter (0:32,6). Kameraet zoomer sakte inn. */
-        [Q.S3, (S, u, a, t) => { K.far(1200); const e = io(u); K.cam(mix(-7.2, -7.0, e), 0.7, mix(26.4, 26.0, e), -40, mix(58, 70, e), -330, mix(36, 27, e));
+           slagene, og en lykt velter (0:32,6). Kameraet zoomer sakte inn. Livet: 'hand' (lang linse fra stien). */
+        [Q.S3, (S, u, a, t) => { K.far(1200); const e = io(u); camV(livI([mix(-7.2, -7.0, e), 0.7, mix(26.4, 26.0, e), -40, mix(58, 70, e), -330, mix(36, 27, e)], t, 'hand', 34));
           S.post.sh = X.rk(S, 0.4 * seg(t, Q.S3, Q.OV), 2.0) + X.hks(S, t, [29.78, 32.6, 34.54], 0.5, 1.5, 'e'); S.post.vig = 0.6; dbg(); }],
         /* 4 ILDFONTENENE (0:35,42–0:49,5): fjellet tett på med lang linse. Gardinet av ildfontener sprekker opp på slaget, lava spruter ned sidene og elvene raser,
-           lyn i askeskyen (0:39,64), og så sakte ut til han står som en svart silhuett foran fjellet (0:46,7; «Tøft med vulkanen»). */
+           lyn i askeskyen (0:39,64), og så sakte ut til han står som en svart silhuett foran fjellet (0:46,7; «Tøft med vulkanen»). Livet: 'kran'. */
         [Q.OV, (S, u, a, t) => { K.far(1400); const z = io(seg(t, 40.4, 48.6)), fov = 15 * Math.pow(50 / 15, z), M = [mix(-40, -1.0, z), mix(150, 9, z * z * 0.4 + z * 0.6), mix(-330, -20, z)];
-          K.cam(mix(11, 1.45, z), mix(1.8, 0.9, z), mix(24, 16.0, z), M[0], M[1], M[2], fov, -0.03 * z); S.post.sh = X.hk(S, t, Q.OV, 1.0, 1.6, 'e') + X.hk(S, t, Q.LY, 0.6, 1.2, 'e') + X.hk(S, t, 40.75, 0.5, 1.0, 'e'); S.post.fl = 0.25 * hit(t, Q.OV, 0.15); S.post.flc = '#ffd890'; dbg(); }],
+          camV(livI([mix(11, 1.45, z), mix(1.8, 0.9, z), mix(24, 16.0, z), M[0], M[1], M[2], fov, -0.03 * z], t, 'kran', 35, 1.3)); S.post.sh = X.hk(S, t, Q.OV, 1.0, 1.6, 'e') + X.hk(S, t, Q.LY, 0.6, 1.2, 'e') + X.hk(S, t, 40.75, 0.5, 1.0, 'e'); S.post.fl = 0.25 * hit(t, Q.OV, 0.15); S.post.flc = '#ffd890'; dbg(); }],
         /* 5 FLOMMEN, kilden først (Jazz 20.11: «det føles ut som det kommer fra ingen plass»): dronen følger fronten på den midterste elva ned fjellsiden mot
-           krateret hans (0:49,52), og så et nærbilde der fronten velter forbi (0:53,77). */
+           krateret hans (0:49,52), og så et nærbilde der fronten velter forbi (0:53,77). Livet: 'drone', så 'hand'. */
         [Q.S5, (S, u, a, t) => { K.far(1100); const P = rivFront(5, t), dx = P[0] - VOL.x, dz = P[2] - VOL.z, dl = Math.hypot(dx, dz), fx = dx / dl, fz = dz / dl, k = io(seg(t, Q.S5, 53.77));
-          K.cam(P[0] - fx * mix(26, 15, k) - fz * 7, P[1] + mix(19, 9, k), P[2] - fz * mix(26, 15, k) + fx * 7, P[0] + fx * 40, P[1] - mix(8, 6, k), P[2] + fz * 40, 52, 0.05 * sin(t * 0.7));
+          camV(livI([P[0] - fx * mix(26, 15, k) - fz * 7, P[1] + mix(19, 9, k), P[2] - fz * mix(26, 15, k) + fx * 7, P[0] + fx * 40, P[1] - mix(8, 6, k), P[2] + fz * 40, 52, 0.05 * sin(t * 0.7)], t, 'drone', 36, 1.3));
           S.post.sh = X.hk(S, t, Q.S5, 0.6, 0.5) + X.hk(S, t, Q.FALL, 0.5, 0.9, 'e') + X.rk(S, 0.25); dbg(); }],
         [53.77, (S, u, a, t) => { const P0 = rivFront(5, Q.WALL + 0.2), P = rivFront(5, t), dx = P0[0] - VOL.x, dz = P0[2] - VOL.z, dl = Math.hypot(dx, dz), fx = dx / dl, fz = dz / dl;
-          K.cam(P0[0] + fx * 9 + fz * 4.5, P0[1] + 2.2, P0[2] + fz * 9 - fx * 4.5, P[0], P[1] + 0.6, P[2], 46); S.post.sh = X.hk(S, t, 53.77, 0.5, 0.6, 'e') + X.rk(S, 0.35); dbg(); }],
+          camV(livI([P0[0] + fx * 9 + fz * 4.5, P0[1] + 2.2, P0[2] + fz * 9 - fx * 4.5, P[0], P[1] + 0.6, P[2], 46], t, 'hand', 37)); S.post.sh = X.hk(S, t, 53.77, 0.5, 0.6, 'e') + X.rk(S, 0.35); dbg(); }],
         /* Det vide bildet (0:55,16): høyt over krateret. Lavafallet står over den høye veggen til venstre, lunta raser ned bekkeleiet, og veggen av lava kommer ut
-           under fjellets skjørt bak ham. */
-        [Q.WALL - 0.03, (S, u, a, t) => { const e = io(seg(t, Q.WALL, 57.4)); K.cam(mix(15, 11, e), mix(11, 8.5, e), mix(46, 41, e), mix(-16, -11, e), mix(2, 1.5, e), mix(-10, -6, e), 52); S.post.sh = X.hk(S, t, Q.WALL, 0.8, 1.4, 'e') + X.rk(S, 0.3); dbg(); }],
-        /* Broa (0:57,3): samme sted som bilde 2, lavt i bekken. Lunta kommer mot oss gjennom buen og knuser den på slaget (0:57,98); steinene kastes mot kameraet. */
-        [57.3, (S, u, a, t) => { const e = seg(t, 57.3, 59.0); K.cam(-2.6, mix(0.3, 0.7, e), mix(25.2, 26.4, e), -2.3, mix(1.4, 1.7, e), 16, 46, -0.02); S.post.sh = X.rk(S, 0.5, 2.0) + X.hk(S, t, Q.BRO, 0.9, 3.4); S.post.fl = 0.3 * hit(t, Q.BRO, 0.12); S.post.flc = '#ffd890'; dbg(); }],
-        /* Krystallene (0:59,0): lavt foran veggen av lava der den ruller over sletta. Krystallene i veien velter, lyser opp og går under. */
-        [59.0, (S, u, a, t) => { const zf = wallZ(16.5, t), e = seg(t, 59.0, Q.S6); K.cam(16.2, mix(0.7, 0.95, e), zf + mix(7.6, 6.2, e), 16.9, mix(2.4, 2.0, e), zf - 3, 58, 0.03); S.post.sh = X.rk(S, 1.0 + 0.8 * e, 2.0); dbg(); }],
-        /* 6 VEGGEN MOT HÆLENE (1:00,8–1:03,6): lavt foran veggen ved hans venstre side; den slår inn i hælene og halen på 1:03,62, der låta går ned et hakk. */
-        [Q.S6, (S, u, a, t) => { const zf = wallZ(3, t), k = seg(t, Q.S6, Q.HIT); K.cam(mix(11, 9.5, k), mix(1.2, 0.9, k), min(zf + 9, 4.0), mix(2, 2.6, k), mix(1.2, 0.9, k), mix(zf - 6, 0.6, io(k)), 50); S.post.sh = X.rk(S, 0.6 + 1.2 * k, 2.2); dbg(); }],
-        /* 7 LYSET, del 1 (1:03,62–1:12,08): bak ham, lavt ved hælen der lavaen traff. Lyset tennes i lavalinja og klatrer jevnt opp beinet, halen og ryggen. */
-        [Q.HIT, (S, u, a, t) => { const e = io(u); K.cam(mix(6.6, 5.4, e), mix(0.7, 3.8, e), mix(-3.2, -5.4, e), mix(2.6, 0.6, e), mix(0.9, 4.2, e), mix(1.0, 0.2, e), 48); S.post.sh = X.hk(S, t, Q.HIT, 0.5, 1.4); dbg(); }],
+           under fjellets skjørt bak ham. Livet: 'kran'. */
+        [Q.WALL - 0.03, (S, u, a, t) => { const e = io(seg(t, Q.WALL, 57.4)); camV(livI([mix(15, 11, e), mix(11, 8.5, e), mix(46, 41, e), mix(-16, -11, e), mix(2, 1.5, e), mix(-10, -6, e), 52], t, 'kran', 38, 1.3)); S.post.sh = X.hk(S, t, Q.WALL, 0.8, 1.4, 'e') + X.rk(S, 0.3); dbg(); }],
+        /* Broa (0:57,3): samme sted som bilde 2, lavt i bekken. Lunta kommer mot oss gjennom buen og knuser den på slaget (0:57,98); steinene kastes mot kameraet. Livet: 'hand'. */
+        [57.3, (S, u, a, t) => { const e = seg(t, 57.3, 59.0); camV(livI([-2.6, mix(0.3, 0.7, e), mix(25.2, 26.4, e), -2.3, mix(1.4, 1.7, e), 16, 46, -0.02], t, 'hand', 39)); S.post.sh = X.rk(S, 0.5, 2.0) + X.hk(S, t, Q.BRO, 0.9, 3.4); S.post.fl = 0.3 * hit(t, Q.BRO, 0.12); S.post.flc = '#ffd890'; dbg(); }],
+        /* Krystallene (0:59,0): lavt foran veggen av lava der den ruller over sletta. Krystallene i veien velter, lyser opp og går under. Livet: 'hand'. */
+        [59.0, (S, u, a, t) => { const zf = wallZ(16.5, t), e = seg(t, 59.0, Q.S6); camV(livI([16.2, mix(0.7, 0.95, e), zf + mix(7.6, 6.2, e), 16.9, mix(2.4, 2.0, e), zf - 3, 58, 0.03], t, 'hand', 40)); S.post.sh = X.rk(S, 1.0 + 0.8 * e, 2.0); dbg(); }],
+        /* 6 VEGGEN MOT HÆLENE (1:00,8–1:03,6): lavt foran veggen ved hans venstre side; den slår inn i hælene og halen på 1:03,62, der låta går ned et hakk. Livet: 'hand'. */
+        [Q.S6, (S, u, a, t) => { const zf = wallZ(3, t), k = seg(t, Q.S6, Q.HIT); camV(livI([mix(11, 9.5, k), mix(1.2, 0.9, k), min(zf + 9, 4.0), mix(2, 2.6, k), mix(1.2, 0.9, k), mix(zf - 6, 0.6, io(k)), 50], t, 'hand', 41)); S.post.sh = X.rk(S, 0.6 + 1.2 * k, 2.2); dbg(); }],
+        /* 7 LYSET, del 1 (1:03,62–1:12,08): bak ham, lavt ved hælen der lavaen traff. Lyset tennes i lavalinja og klatrer jevnt opp beinet, halen og ryggen. Livet: 'kran' (den løftes). */
+        [Q.HIT, (S, u, a, t) => { const e = io(u); camV(livI([mix(6.6, 5.4, e), mix(0.7, 3.8, e), mix(-3.2, -5.4, e), mix(2.6, 0.6, e), mix(0.9, 4.2, e), mix(1.0, 0.2, e), 48], t, 'kran', 42, 1.3)); S.post.sh = X.hk(S, t, Q.HIT, 0.5, 1.4); dbg(); }],
         /* 8 LYSET, del 2 (1:12,08–1:21,0): vidt bakfra i det mørke rommet, så hele ryggen står og gløder; fra løftet (1:17,72) går kameraet rundt og opp over
-           skulderen mens lyset når toppen av hodet. */
+           skulderen mens lyset når toppen av hodet. Livet: 'kran'. */
         [Q.QUIET, (S, u, a, t) => { const P = crs([[Q.QUIET, [9.5, 3.0, -9.5]], [Q.LIFT, [11, 3.6, -5.5]], [79.8, [10.4, 5.2, 3.2]], [81.0, [9.6, 5.6, 6.4]], [82, [9, 5.8, 8]]], t), M = crs([[Q.QUIET, [0, 4.0, 0.8]], [Q.LIFT, [0, 4.4, 1.4]], [79.8, [0.3, 4.9, 4.2]], [81.0, [0.4, 5.0, 5.4]], [82, [0.4, 5, 5.6]]], t);
-          K.cam(P[0], P[1], P[2], M[0], M[1], M[2], 46); S.post.vig = 0.6 + 0.2 * seg(t, Q.LIFT, 81); S.post.sh = X.tatt(S, 0.3 * (hit(t, 72.11, 0.4) + hit(t, Q.LIFT, 0.5))); X.ev(S, 's', t - 72.11, 0.3); X.ev(S, 's', t - Q.LIFT, 0.3); dbg(); }],
-        /* 8b ØYET (1:21,0–1:24,47): helt nært. Det åpner seg på bass-slaget 1:21,89 med et blaff, og holdes. De siste 0,35 s står alt stille: bare låta. */
-        [81.0, (S, u, a, t) => { const e = S.W('Head', S.A.eye), c = S.W('Head', S.A.eyeCam), k = io(seg(t, 81.0, Q.CLX)); K.cam(mix(c.x, e.x, 0.16 * k), c.y, mix(c.z, e.z, 0.16 * k), e.x, e.y, e.z, 26);
+          camV(livI([P[0], P[1], P[2], M[0], M[1], M[2], 46], t, 'kran', 43, 1.3)); S.post.vig = 0.6 + 0.2 * seg(t, Q.LIFT, 81); S.post.sh = X.tatt(S, 0.3 * (hit(t, 72.11, 0.4) + hit(t, Q.LIFT, 0.5))); X.ev(S, 's', t - 72.11, 0.3); X.ev(S, 's', t - Q.LIFT, 0.3); dbg(); }],
+        /* 8b ØYET (1:21,0–1:24,47): helt nært. Det åpner seg på bass-slaget 1:21,89 med et blaff, og holdes. De siste 0,35 s står alt stille: bare låta.
+           Livet (mandag): et rolig 'kran'-liv, så kameraet går gjennom det stille øyeblikket (REGLER «Frosset tid er et kamera som går»). */
+        [81.0, (S, u, a, t) => { const e = S.W('Head', S.A.eye), c = S.W('Head', S.A.eyeCam), k = io(seg(t, 81.0, Q.CLX)); camV(livI([mix(c.x, e.x, 0.16 * k), c.y, mix(c.z, e.z, 0.16 * k), e.x, e.y, e.z, 26], t, 'kran', 44, 0.8));
           S.post.vig = 0.9; S.post.fl = 0.55 * hit(t, Q.EYE, 0.2); S.post.flc = '#ffe890'; S.post.sh = t < Q.STILL ? X.hk(S, t, Q.EYE, 0.6, 3.2) + X.rk(S, 1.1 * seg(t, Q.EYE + 0.5, Q.STILL), 2.2) : 0; dbg(); }],
         /* 9 HAN EKSPLODERER PÅ SLAGET (1:24,47): klipp til det lave, vide bildet forfra. Alt knuses på slaget, han er rød med en gang, brølet kommer 0,1 s etter
            med lyn i askeskyen, navnet på 1:25,9, og scenen lever videre til Continue eller 1:48. */
