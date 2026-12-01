@@ -1104,7 +1104,7 @@ function facOffer(r, o) {
   let kind = o.rare || '';
   if (free) { const x = Math.random(); kind = facLuck() >= FACLUCKN ? pickW(FACLUCKW) : x < FACRARE.leg ? 'leg' : x < FACRARE.leg + FACRARE.sh ? 'sh' : x < FACRARE.leg + FACRARE.sh + FACRARE.ace ? 'ace' : ''; }
   const rare = kind === 'leg' ? facLegend(used) : kind === 'ace' ? facAce(r, used, tys) : null, l = Array.from({ length: rare ? 6 : 7 }, () => facMon(r, used, null, tys));
-  if (kind === 'sh') { const m = l.splice(rnd(l.length), 1)[0]; m.sh = 1; m.rr = 'sh'; l.push(m); } else if (rare) l.push(rare); else kind = '';
+  if (kind === 'sh') { const m = l.splice(rnd(l.length), 1)[0]; m.sh = 1; m.rr = 'sh'; m.iv = [31, 31, 31, 31, 31, 31]; rentSet(m); l.push(m); } else if (rare) l.push(rare); else kind = '';   /* full IV som alle shiny (ff3) */
   if (o.mg || Math.random() < facMegaP(r)) { const k = megaPick(used), g = MEGA[k], n = kind ? 6 : 7, i = rnd(n), old = l.splice(i, 1)[0]; l.splice(n - 1, 0, rentSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 0, iv: old.iv, ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) })); }
   /* lk0 = det måleren sto på før dette tilbudet: skjermen fyller den ball for ball (facLuckShow i bui.js). */
   if (F) F.lk0 = facLuck();
