@@ -302,13 +302,19 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
     S.dm = { top, hip, foot, hair }; const sk = hip - 0.205 * (hip - foot), k = S.dk = (DH - SVEV) / (top - sk);
     D.root.scale.setScalar(k); S.dy = SVEV - sk * k;
     let em = null; D.root.traverse(q => { if (q.isMesh && D.eyes.indexOf(q.material) >= 0) em = q; });
-    S.eyeM = em;
+    S.eyeM = em; oyeFix(D);
     /* Røyken han svever i: tung, den synker og legger seg utover (mork_energi.md 11); mørk, så den synes bare foran noe lyst */
     const gs = i => (rnd(i, 301) + rnd(i, 302) + rnd(i, 303) - 1.5) * 0.9;
     S.smk = K.pts(120, i => { const a = rnd(i, 309) * TAU, v = 0.12 + 0.26 * rnd(i, 310); return { p: [gs(i) * 0.4, 0.15 + 0.75 * rnd(i, 304), gs(i + 500) * 0.34], v: [cos(a) * v, -0.07 - 0.1 * rnd(i, 305), sin(a) * v], b: rnd(i, 306) * 9, l: 3 + 2.4 * rnd(i, 307), z: 0.5 + 0.8 * rnd(i, 308) }; },
       { loop: 1, drag: 0.7, px: 190, sz0: 0.5, sz1: 2.6, c: ['#010103', '#020308', '#04060c'], fade: 0.4, a: 0.8 }); S.scene.add(S.smk);
     /* Ingen føtter (Jazz 18.11): beina krympes inn i skjørtet, og han svever i røyk */
     const late0 = D.late; D.late = F => { if (late0) late0(F); const q = G3D.dbg491 || {}, L = q.leg || ['LThigh', 'RThigh']; for (const n of ['LThigh', 'RThigh', 'LLeg', 'RLeg', 'LFoot', 'RFoot']) if (D.bones[n]) D.bones[n].scale.setScalar(L.indexOf(n) >= 0 ? (q.legk == null ? 0.02 : q.legk) : 1); }; };
+  /* Øyet lyser bare der det er cyant (irisen), ikke den grå huden rundt (den ga en stor grå dråpe som så trist ut). En egen variant av figurmaterialets skygger for Darkrai
+     sine øyne; 'goyne' slår den av (uEoK 0) uten ny skygger. */
+  const OYEA = 'col = mix(col, base * 1.25, uEmis);';
+  const oyeFix = D => { for (const m of D.eyes || []) { const f = m.fragmentShader; if (!f || f.split(OYEA).length !== 2 || m.uniforms.uEoK) continue;
+    m.fragmentShader = f.replace('void main(', 'uniform float uEoK;\nvoid main(').replace(OYEA, 'col = mix(col, base * 1.25, uEmis * mix(1., max(smoothstep(.06, .3, base.b - base.r), smoothstep(.62, .85, min(base.r, min(base.g, base.b)))), uEoK));'); m.uniforms.uEoK = K.uv(1); m.needsUpdate = true; } };
+  const oyeK = D => { for (const m of D.eyes || []) if (m.uniforms.uEoK) m.uniforms.uEoK.value = GM('oyne') ? 0 : 1; };
   /* Øyets plass (til gløden i 2D og glipa i mørket): et merke på hodebenet, midt i øyet som synes (det venstre; det høyre ligger under håret). Regnes første gang det
      trengs, av øyets hjørner slik skjelettet stiller dem, og følger så hodet. */
   const eyeMark = S => { const em = S.eyeM, T = S.T, D = S.D; if (!em || !em.getVertexPosition) return null; const n = em.geometry.attributes.position.count, L = [], inv = new T.Matrix4().copy(D.root.matrixWorld).invert(); let mx = 0;
@@ -322,7 +328,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   /* Etter Jazz (kl. 23.4x: «posisjoneringene hver gang blikket åpnes er litt rart … Føler ikke det er så skummelt»): han kommer rett mot deg langs lyset fra døra (linja fra
      øynene dine til døra: x ≈ 0,11 · z), nærmere for hvert blunk, alltid med lyset bak seg og skyggen sin over dyna: døra 6,3 m → innenfor døra 3,45 → ved fotenden 2,55
      (der hodet vris mot deg) → borte → på fotenden 1,95 → over deg 1,2. */
-  const STP = { 5: { p: [-0.4, -3.45], yaw: 0.05, sk: 1, arm: 1.15, rim: 0.7 }, 6: { p: [-0.3, -2.55], y: -0.32 }, 8: { p: [-0.2, -1.95], y: -0.25, arm: 0.6 }, 9: { p: [-0.12, -1.2], y: -0.55, bukk: 0.38 } };
+  const STP = { 5: { p: [-0.4, -3.45], yaw: 0.05, sk: 1, arm: 1.15, rim: 0.7 }, 6: { p: [-0.3, -2.55], y: -0.32, yaw: 0.75 }, 8: { p: [-0.2, -1.95], y: -0.25, arm: 0.6 }, 9: { p: [-0.12, -1.2], y: -0.55, bukk: 0.38 } };
   const STF = [null, null, null,
     { p: [-0.42, -7.0], p1: [-0.42, -6.42], y: 0, yaw: 0, bow: 0, vis: 0, sk: 1, arm: 1.25 },
     { p: [-0.42, -6.3], y: 0, yaw: 0, bow: 0.02, vis: 1, sk: 1, arm: 1.25, rim: 0.3 },
@@ -376,14 +382,14 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   const holdAt = t => { if (t >= Q.smell) { const f = figSm(t); return { bow: f.bow, arm: f.arm, hode: f.hode || 0 }; } if (t >= Q.lukk) return holdN(9);
     let i = -1; for (let k = 0; k < PAR.length; k++) if (t >= PAR[k][0]) i = k; if (i < 0) return holdN(3);
     const A = holdN(i), B = holdN(i + 1), u = sm5(seg(t, PAR[i][0], PAR[i][1] + 0.05)); return { bow: mix(A.bow, B.bow, u), arm: mix(A.arm, B.arm, u), hode: mix(A.hode || 0, B.hode || 0, u) }; };
-  const hodeV = t => { const h = holdAt(t), vr = t < Q.lukk && stAt(t) === 6 ? vri(t, ST[6].vri) : 0; return [0.8 * vr * HVR, 0.25 * h.bow + 0.1 + h.hode, 0.12 * vr]; };   /* hodets dreining, løft og rull */
+  const hodeV = t => { const h = holdAt(t), vr = t < Q.lukk && stAt(t) === 6 ? vri(t, ST[6].vri) : 0; return [0.8 * vr * HVR, 0.25 * h.bow + 0.1 + h.hode, GM('rykk') ? 0.12 * vr : 0]; };   /* hodets dreining, løft og rull (rull bare i Fable sin vending: med den lente han seg) */
   /* farten opp og ned: pusten og smellet (aldri hoppene mellom blunkene) */
   const vyAt = t => { let v = pustV(t); if (t >= Q.smell && t < Q.hold + 0.4) { const h = 1 / 240, a = figSm(min(Q.hold + 0.39, t + h)).y, b = figSm(max(Q.smell, t - h)).y; v += (a - b) / (2 * h); } return v; };
   const kjederMake = S => { const sw = (a, hz, ph, t) => a * sin(TAU * hz * t + ph) + 0.6 * a * sin(TAU * (hz * 1.75 + 0.01) * t + ph * 1.9 + 0.7), v = t => vsat(vyAt(t)), N = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1));
     const KJ = (bones, o) => { const c = X.chain(Object.assign({ bones, fo: 0.97, z: 0.72, t0: 25 }, o)); return { c, put(D, t) { for (let i = 0; i < bones.length; i++) { const p = o.pose(t, i); if (p) D.add({ [bones[i]]: p }, 1); } c.add(D, t); } }; };
     const fill = (b, ph, m) => KJ(N(b, 2), { f: 0.65, pose: (t, i) => i ? null : [0, sw(0.13, 0.14, ph, t) + 0.3 * v(t), m * sw(0.12, 0.11, ph + 1.3, t)] });
     S.chs = [
-      KJ(N('Hair', 7), { f: 0.42, drive: t => { const h = hodeV(t); return [0.6 * h[2], h[1], 0.9 * h[0]]; },
+      KJ(N('Hair', 7), { f: 0.42, drive: t => { const h = hodeV(t); return [0.6 * h[2], h[1], 0.5 * h[0]]; },
         pose: (t, i) => i ? [0, -0.05, 0] : [sw(0.11, 0.11, 0.4, t), -0.05 + sw(0.18, 0.13, 0, t) + 0.5 * v(t), sw(0.16, 0.13, 1.7, t)] }),
       KJ(N('LFeelerA', 7), { f: 0.48, drive: t => [0, 0, -holdAt(t).arm], pose: (t, i) => i ? [0, 0, -0.1] : [sw(0.12, 0.12, 0, t), sw(0.1, 0.09, 2, t), -0.1 + sw(0.15, 0.14, 1, t) - 0.3 * v(t) + 0.9 * UTF(t)] }),
       KJ(N('RFeelerA', 7), { f: 0.46, drive: t => [0, 0, holdAt(t).arm], pose: (t, i) => i ? [0, 0, 0.1] : [-sw(0.12, 0.11, 1.3, t), sw(0.1, 0.1, 0.4, t), 0.1 - (sw(0.15, 0.13, 2.6, t) - 0.3 * v(t) + 0.9 * UTF(t))] }),
@@ -394,7 +400,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
     D.root.position.set(f.p[0] + pr[0] * cos(yw), S.dy + f.y + pr[1], f.p[1] - pr[0] * sin(yw)); D.root.rotation.set(0, yw, 0); S.smk.position.set(f.p[0], max(0, f.y) + 0.12, f.p[1]);
     const vr = f.vri ? vri(t, f.vri) : 0, vs = f.vri ? (GM('rykk') ? vr : vri(t - 0.2, f.vri)) : 0, wx = 0.025 * sin(c + 0.8), wz = 0.02 * cos(c);   /* vs: brystet følger hodet */
     const bk = f.bukk || 0;   /* bøyen fram over deg (gplass): hoftene og brystet fram, hodet løftes så ansiktet står mot deg */
-    D.add({ Waist: [wx + 0.32 * ld + bk, 0.35 * b, wz], Spine: [0.3 * vs * HVR, 0.75 * b - 0.35 * bk, 0], Head: [0.8 * vr * HVR, 0.25 * b + 0.1 + (f.hode || 0) + 0.7 * wx + 0.25 * ld + 0.85 * bk, 0.12 * vr - 0.7 * wz], '*Shoulder': [0, 0, -(f.arm == null ? 0.62 : f.arm)] }, 1);
+    D.add({ Waist: [wx + 0.32 * ld + bk, 0.35 * b, wz], Spine: [0.3 * vs * HVR, 0.75 * b - 0.35 * bk, 0], Head: [0.8 * vr * HVR, 0.25 * b + 0.1 + (f.hode || 0) + 0.7 * wx + 0.25 * ld + 0.85 * bk, (GM('rykk') ? 0.12 * vr : 0) - 0.7 * wz], '*Shoulder': [0, 0, -(f.arm == null ? 0.62 : f.arm)] }, 1);
     for (const ch of S.chs) ch.put(D, t); };
   const poseFig = (S, t) => { const D = S.D, dq = G3D.dbg491, f = dq && dq.fig ? dq.fig : figAt(t); S.fq = f; D.root.visible = S.smk.visible = !!(f && f.vis); if (!f) return;
     if (!GM('liv')) { poseN(S, t, f); if (dq && dq.pose) D.add(dq.pose, 1); return; }
@@ -584,7 +590,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
       U.uKeyC.value.setRGB(0.05, 0.06, 0.085); U.uShC.value.setRGB(0.012, 0.014, 0.022); U.uKey.value.set(-0.1, 0.5, -0.85).normalize(); U.uRim.value.set(0, 0.25, -1).normalize(); U.uRimK.value = (natt || sm ? 1 : 0) * (S.fq && S.fq.rim != null ? S.fq.rim : 1); U.uGlow.value = 0;
       { const f = S.fq; if (f && f.p) { if (f.rimW) U.uRim.value.set((WIN.x0 + WIN.x1) / 2 - f.p[0], 1.1, ZW - f.p[1]).normalize(); else U.uRim.value.set(hp[0] - f.p[0] + 0.25 * (0 - f.p[0]), 2.6, (hp[2] - f.p[1]) * 0.55 + 0.6).normalize(); } }
       if (sk) { U.uKeyC.value.setRGB(mix(0.05, 0.2, dz), mix(0.06, 0.25, dz), mix(0.085, 0.36, dz)); U.uShC.value.setRGB(0.02, 0.024, 0.04); U.uKey.value.set(MOON[0], MOON[1], MOON[2]); U.uRim.value.set(0.3, 0.25, -1).normalize(); U.uRimC.value.setRGB(0.62, 0.74, 0.95); }
-      const ey = S.eyeK = sm ? (GM('naer') ? eo(seg(t, Q.smell + 0.02, Q.smell + 0.1)) : eo(seg(t, Q.smell - 0.01, Q.smell + 0.06))) : natt && n === 9 ? max(0.3 * io(seg(t, stT0(9) + 0.5, stT0(9) + 1.2)), 0.32 * fl) : natt ? 0.32 * fl : 0; D.eye(0, ey > 0.6 ? 0 : ey > 0.1 ? 0.75 : 0.5, ey);
+      const ey = S.eyeK = sm ? (GM('naer') ? eo(seg(t, Q.smell + 0.02, Q.smell + 0.1)) : eo(seg(t, Q.smell - 0.01, Q.smell + 0.06))) : natt && n === 9 ? max(0.3 * io(seg(t, stT0(9) + 0.5, stT0(9) + 1.2)), 0.32 * fl) : natt ? 0.32 * fl : 0; D.eye(0, GM('oyne') ? (ey > 0.6 ? 0 : ey > 0.1 ? 0.75 : 0.5) : 0, ey); oyeK(D);   /* øyet alltid åpent (det smale var et halvlukket lokk som så trist ut); 'goyne': Fable sine */
       if (G3D.dbg491 && G3D.dbg491.lys) { U.uKeyC.value.setRGB(1, 1, 1); U.uShC.value.setRGB(0.45, 0.45, 0.5); U.uKey.value.set(0.3, 0.6, 0.7).normalize(); U.uRimK.value = 0; D.eye(0, 0, 0.3); R.uExp.value = 3; setV(R.uLc, LAMPC, 3); R.uHaze.value = 0; setV(R.uHc, HALLC, 0); R.uAmbT.value.set(0.3, 0.3, 0.3); R.uAmbB.value.set(0.2, 0.2, 0.2); } },
     shots: [[0, (S, u, a, t) => { const c = G3D.dbg491 && G3D.dbg491.cam ? G3D.dbg491.cam : pov(t, S); K.cam(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]);
       /* omrisset hans sett fra lyset i gangen (skyggen på rommet og hullet i lysstøvet) */
@@ -674,7 +680,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
       D.clear(); D.apply(); const top = D.at('EndHead').y, hip = D.at('Hips').y, foot = min(D.at('EndLFoot').y, D.at('EndRFoot').y), sk = hip - 0.205 * (hip - foot), k = (DH - SVEV) / (top - sk) * AK;
       D.root.scale.setScalar(k); S.ady = AHOV - sk * k;
       const late0 = D.late; D.late = F => { if (late0) late0(F); for (const n of ['LThigh', 'RThigh']) if (D.bones[n]) D.bones[n].scale.setScalar(0.02); };   /* ingen bein, heller ikke i kampen */
-      S.Dch = null;
+      S.Dch = null; oyeFix(D);
       /* Mega Darkrai i 3D er ikke bygget (1.12: modellen fra pakken står i T-stilling med et annet skjelett, og et første forsøk leste som bein og en klump); etter
          forvandlingen står den vanlige figuren med raseriets lys (glow). Forsøket: work/patch/dr8f.py og dr8g.py (aksene målt der), bildet work/out/darkrai/opus4_mega_forsok.png. */ },
     form: (S, pr) => pr && S.Dm && 0 ? { f: S.Dm, y: 0.2 + S.mdy, stand: [{ left_arm_01: [-1.15, 0, 0.35], right_arm_01: [1.15, 0, -0.35], waist: [0.08, 0, 0], head: [0, -0.06, 0] }, 1], duck: { waist: [0.3, 0, 0], left_arm_01: [-0.2, 0, 0.3], right_arm_01: [0.2, 0, -0.3] }, roar: { left_arm_01: [1.0, 0, 0], right_arm_01: [-1.0, 0, 0], head: [0, 0.2, 0], waist: [-0.1, 0, 0] }, rk: 0.6 } : { f: S.Df, y: 0.2 + S.ady, stand: [FSTAND, 1], duck: FDUCK, roar: FROAR, rk: 0.6 },
