@@ -1,6 +1,6 @@
 /* Fokusdex – lagrer appen på enheten så den åpner uten nett. Bildene fra PokeAPI og Showdown mellomlagres første gang de vises.
    Øk versjonsnummeret når fillista endres. */
-const CACHE = 'fokusdex-v111', IMG = 'fokusdex-img-v1';
+const CACHE = 'fokusdex-v112', IMG = 'fokusdex-img-v1';
 /* QUIET = stille oppdatering (v110, 1.12; Jazz: den skal ikke komme som «new update»). Når den er sann, kaller install skipWaiting bare ved den første
    installasjonen (ingen aktiv versjon fra før). En app som står åpen, beholder da versjonen den har: siden får ingen controllerchange, så appen verken lastes på
    nytt eller viser stripa med «Reload» (updReady i ui.js). Den nye versjonen venter og tar over neste gang appen åpnes etter at alle vinduene er lukket.
@@ -10,7 +10,7 @@ const CACHE = 'fokusdex-v111', IMG = 'fokusdex-img-v1';
    én og én i bakgrunnen når de hentes (c3/*.js først når en film trengs), så én åpning kan få nye filer sammen med gamle.
    iPhone (en antakelse, ikke prøvd): lagrer Safari bare aktive versjoner, kan den nye installeres (hele FILES) og vente på nytt ved hver kaldstart, fram til
    et vanlig slipp. */
-const QUIET = CACHE === 'fokusdex-v110';
+const QUIET = CACHE === 'fokusdex-v112';   /* v112 (gx1, 1.12): det heldige løpet i Frontier er bare for eieren, så spillerne skal ikke merke noe */
 const FILES = ['./', './index.html', './style.css', './look.js', './data.js', './data2.js', './game.js', './battle.js', './league.js', './week.js', './bfx.js', './ebx.js', './ebxp.js', './raid.js', './raidf.js', './raidx.js', './fxgl.js', './raidk.js', './arena.js', './raid2.js', './raid1.js', './raid3d.js', './raid3c.js', './c3/383.js', './c3/382.js', './c3/144.js', './c3/493.js', './c3/150.js', './bossf.js', './darkf.js', './music.js', './pack.js', './bui.js', './help.js', './show.js', './weekui.js', './ui.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 /* cache: 'reload' = hent filene fra nettet, ikke fra nettleserens egen mellomlagring (GitHub Pages kan ellers gi den gamle versjonen i ti minutter). */
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => { if (!QUIET || !self.registration.active) return self.skipWaiting(); })); });
