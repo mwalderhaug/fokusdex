@@ -33,13 +33,14 @@ const TCL = {
    På lavere grad stiller motstanderne svakere: lavere nivå (rel), dummere spill (sk), dårligere oppdrett (iv, ev), enklere angrep (q), færre Pokémon (mons)
    og senere utvikling (slack) – og du får flere gjenstander i veska (bag). Belønningen følger graden (coin, xp), så det lønner seg å gå opp når laget tåler det.
    rlv/rhp = nivå og HP for de legendariske i raid (Normal rhp 0,9 → 1 fra 1.12, Jazz: «Normal må også bli litt vanskeligere»: før hadde Normal samme HP
-   som Easy, nå ligger den mellom Easy og Hard). rf = hvor ofte en legendarisk viser seg (ganges med sjansen i raidRoll), rc = dager lagt til eller
+   som Easy, nå ligger den mellom Easy og Hard). rdk = HP-en til Shadow Mewtwo i raid, det rhp var før 1.12 (norm2): Normal-HP-en kom samtidig med
+   DKLV 5 i v108, og sammen ble det mye mer enn «litt». rf = hvor ofte en legendarisk viser seg (ganges med sjansen i raidRoll), rc = dager lagt til eller
    trukket fra pausen etter et raid (RAIDCOOL), lg = sjansen for det legendariske møtet fra de aller største (rareLoot). Målt over 28 dager med tre timer
    om dagen gir Hard rundt 30 % flere mynter og seks nivåer mer enn Normal, og nesten dobbelt så mange raid. */
 const DIFF = [
-  { n: 'Easy', rel: -0.1, sk: 0.6, iv: 0.4, ev: 0, q: 1, tut: -9, mons: -1, slack: 0.5, coin: 0.5, xp: 0.75, candy: 0.6, lives: 2, bag: 5, rlv: 0.96, rhp: 0.9, rf: 0.6, rc: 1, lg: 0.5 },
-  { n: 'Normal', rel: -0.05, sk: 0.85, iv: 0.75, ev: 0.5, q: 2, tut: -1, mons: 0, slack: 0.8, coin: 1, xp: 1, candy: 1, lives: 1, bag: 4, rlv: 1, rhp: 1, rf: 1, rc: 0, lg: 1 },
-  { n: 'Hard', rel: 0, sk: 1, iv: 1, ev: 1, q: 2, tut: 0, mons: 0, slack: 1, coin: 2.3, xp: 1.5, candy: 1.7, lives: 1, bag: 3, rlv: 1.02, rhp: 1.05, rf: 1.8, rc: -1, lg: 1 }
+  { n: 'Easy', rel: -0.1, sk: 0.6, iv: 0.4, ev: 0, q: 1, tut: -9, mons: -1, slack: 0.5, coin: 0.5, xp: 0.75, candy: 0.6, lives: 2, bag: 5, rlv: 0.96, rhp: 0.9, rdk: 0.9, rf: 0.6, rc: 1, lg: 0.5 },
+  { n: 'Normal', rel: -0.05, sk: 0.85, iv: 0.75, ev: 0.5, q: 2, tut: -1, mons: 0, slack: 0.8, coin: 1, xp: 1, candy: 1, lives: 1, bag: 4, rlv: 1, rhp: 1, rdk: 0.9, rf: 1, rc: 0, lg: 1 },
+  { n: 'Hard', rel: 0, sk: 1, iv: 1, ev: 1, q: 2, tut: 0, mons: 0, slack: 1, coin: 2.3, xp: 1.5, candy: 1.7, lives: 1, bag: 3, rlv: 1.02, rhp: 1.05, rdk: 1.05, rf: 1.8, rc: -1, lg: 1 }
 ];
 const diff = () => DIFF[S.diff == null ? 2 : S.diff] || DIFF[2];
 const diffSt = st => { const d = diff(); return d.rel === 0 ? st : Object.assign({}, st, { mons: Math.max(st.i >= 2 ? 3 : 2, st.mons + d.mons), rel: st.rel + d.rel, sk: st.sk * d.sk, iv: Math.round(st.iv * d.iv), ev: Math.round(st.ev * d.ev), q: Math.min(st.q, d.q), tut: Math.max(0, (st.tut || 0) + (d.tut || 0)), slack: Math.round((st.slack || 0) * d.slack) }); };
@@ -1734,22 +1735,31 @@ function darkShift(B, ev) {
   changeStats(B, 'foe', DKUP, ev); return true;
 }
 /* PRIMAL-HELINGEN (1.12; Jazz: «Groudon er for lett i primal»): når raidbossen går Primal i raseriet (Groudon og Kyogre: Primal Reversion, ved halv HP i
-   raidField eller fra stormen i stormRage), løftes helsa til PRIMHP av full hvis den er lavere, med en linje i kampen og samme hendelse som hos Dark Mewtwo
-   (DKHP). Verdiene endres ikke: de er alt Primal-formens (megaEvolve). rageMega er den eneste veien til en forvandling i raseri, så din egen Primal, en
-   treners, ligaen og Battle Frontier går aldri hit; pakke-raidet og Sandbox er raid som ellers. Høyst én gang i en kamp (B.prh; den og megaUsed lagres med
-   kampen, så en kamp som gjenopptas, heles ikke på nytt). PRIMHP = 0 gir reglene fra før. primTxt er linja i hjelpen og på regelkortet. */
-const PRIMHP = 0.75;
+   raidField eller fra stormen i stormRage), løftes helsa til primHp av full hvis den er lavere, med en linje i kampen og samme hendelse som hos Shadow
+   Mewtwo (DKHP). Verdiene endres ikke: de er alt Primal-formens (megaEvolve). rageMega er den eneste veien til en forvandling i raseri, så din egen Primal,
+   en treners, ligaen og Battle Frontier går aldri hit; pakke-raidet og Sandbox er raid som ellers. Høyst én gang i en kamp (B.prh; den og megaUsed lagres
+   med kampen, så en kamp som gjenopptas, heles ikke på nytt). primTxt er linja i hjelpen og på regelkortet, for graden du spiller.
+   PRIMHP = hvor langt helsa løftes, per art og grad [Easy, Normal, Hard]; 0 = ingen heling. Etter kontrollen 1.12 (prim2) bare Hard, der Jazz spiller:
+   på Easy rammet helingen bare de svake lagene, og på Normal gjorde den Groudon og Kyogre mye mer enn «litt» vanskeligere, også med 0,6, så Normal får bare
+   HP-en (rhp). Kyogre 0,6: med 0,75 ble den tyngre enn Arceus for laget til Jazz. Målingen: dev/wip/prim_1_12/README.md. */
+const PRIMHP = { 383: [0, 0, 0.75], 382: [0, 0, 0.6] }, primHp = id => (PRIMHP[id] || [])[DIFF.indexOf(diff())] || 0;
 function rageMega(B, ev) {
   if (!megaEvolve(B, 'foe', ev, 'rage')) return false;
-  const f = B.foe[B.b], g = f && f.mega ? MEGA[f.mega - 1] : null;
-  if (PRIMHP > 0 && g && g[1] === 'Primal' && B.tr && B.tr.leg && !B.tr.dk && !B.prh && f.hp > 0) {
-    B.prh = 1; const to = Math.ceil(f.max * PRIMHP);
+  const f = B.foe[B.b], g = f && f.mega ? MEGA[f.mega - 1] : null, p = f ? primHp(f.id) : 0;
+  if (p > 0 && g && g[1] === 'Primal' && B.tr && B.tr.leg && !B.tr.dk && !B.prh && f.hp > 0) {
+    B.prh = 1; const to = Math.ceil(f.max * p);
     if (f.hp < to) { f.hp = to; ev.push({ t: 'heal', side: 'foe', hp: f.hp }, { t: 'msg', s: `${D(f.id)[0]}'s primal power restored its strength!` }); }
   }
   return true;
 }
-const primTxt = named => PRIMHP > 0 ? (named ? '<b>Groudon</b> and <b>Kyogre</b> revert to their primal forms when they are enraged, and their primal power brings them back up to '
-  : 'Some revert to their primal form then and get back their strength, up to ') + `${Math.round(PRIMHP * 100)} % of their HP.` : '';
+/* Linja i hjelpen (named = 0) og på regelkortet (named = 1), for graden du spiller; tom på en grad uten heling. Er tallene ulike, står de per art. */
+const primTxt = named => {
+  const L = Object.keys(PRIMHP).map(Number).filter(id => primHp(id) > 0).map(id => [D(id)[0], Math.round(primHp(id) * 100)]).sort((a, b) => b[1] - a[1]), dn = diff().n;
+  if (!L.length) return '';
+  if (!named) return `Some revert to their primal form then, and on ${dn} they get back their strength, up to ${L[0][1]} % of their HP.`;
+  return `<b>Groudon</b> and <b>Kyogre</b> revert to their primal forms when they are enraged, and on ${dn} their primal power brings ` + (L.length > 1 && L.every(x => x[1] === L[0][1])
+    ? `them back up to ${L[0][1]} % of their HP.` : L.map((x, i) => i ? `${x[0]} to ${x[1]} %` : `${x[0]} back up to ${x[1]} % of its HP`).join(' and ') + '.');
+};
 /* KYOGRE I RAID (Jazz 19.11): kamplåta («All-Devouring Narwhal») bygger seg opp mot phase 2 ved 3:43. Har ikke halv HP gjort Kyogre rasende innen da, gjør stormen
    det: raseriet kommer som ellers (verdiene, hendelsene hver RAIDEV2-te runde) med Primal Reversion. Kampskjermen bestemmer når (kyShift i bui.js: når låta når
    cutscenens start), reglene står her. Skjer bare med låta (uten den: halv HP som før), og høyst én gang. */
@@ -1958,7 +1968,7 @@ function raidBattle(lead, demo, R0) {
   B.tr.skill = dd.sk; if (demo) labMega(B); else evApply(B);
   if (R0) { B.pkr = R0.k; if (R0.by) B.pkb = R0.by; }
   /* I demoen har Mewtwo vanlig HP (ikke raid-HP), så en kommer fram til forvandlingen: det er den demoen er til for. */
-  const f = B.foe[0], big = demo === 150 ? 1 : RAIDHP[L.t - 1] * (R.ev ? 1 : dd.rhp) * (R.dk ? 1 : (R.hx || 1) * raidX(R.id)[0]); f.max = f.hp = Math.round(f.max * big); f.big = big; if (R.dk) f.short = 'D.Mewtwo';
+  const f = B.foe[0], big = demo === 150 ? 1 : RAIDHP[L.t - 1] * (R.ev ? 1 : R.dk ? dd.rdk : dd.rhp) * (R.dk ? 1 : (R.hx || 1) * raidX(R.id)[0]); f.max = f.hp = Math.round(f.max * big); f.big = big; if (R.dk) f.short = 'D.Mewtwo';
   return B;
 }
 function finishRaid(B) {
