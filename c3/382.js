@@ -583,24 +583,27 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
          den stanser, og henger under sin egen tyngde når den er løftet. Fingrene følger hånda. */
       const tidlig = P => P.map(q => q[0] > 34 && q[0] < 36.2 ? [q[0] - (q[0] > 35.3 ? 0.1 : 0.035)].concat(q.slice(1)) : q), KL2 = tidlig(KFL), KR2 = tidlig(KFR);
       const swim = t => { const fo = 1 - io(c01((t - UP) / 0.7)); return fo > 0 ? 0.8 * fo * 0.32 * sin(t * 1.1) : 0; };
-      const kastF = t => max(win(t, 35.05, 35.9, 0.45), 0.6 * win(t, 41.32, RO + 0.6, 0.5), 0.5 * (1 - io(c01((t - (UP + 0.5)) / 0.6))));   /* stivere i de første bildene: finnene bryter flaten som i dag */
-      const shF = P => followV(t => [hs(t, P) + swim(t)], t => [mix(1.6, 4.0, kastF(t)), 0.7], T0);
+      const kastF = (t, w0) => max(win(t, w0 || 35.05, 35.9, 0.45), 0.6 * win(t, 41.32, RO + 0.6, 0.5), 0.5 * (1 - io(c01((t - (UP + 0.5)) / 0.6))));   /* stivere i de første bildene: finnene bryter flaten som i dag */
+      const shF = (P, w0) => followV(t => [hs(t, P) + swim(t)], t => [mix(1.6, 4.0, kastF(t, w0)), 0.7], T0);   /* w0: når fjæren blir stiv før slaget (standard 35,05) */
       const SL2 = shF(KL2), SR2 = shF(KR2);
-      /* Mandag: det tyngre finneslaget (toppen 34,93/34,96, inn i vannet med −2,6 rad/s; se ky22): egne nøkler, fjærer og kjeder, valgt per bilde ('gplask' = det gamle). */
-      const slagN = (P, top, at, v) => P.filter(q => !(q[0] > 34.9 && q[0] < 35.7)).concat([[top, P === KL2 ? 0.9 : 0.86, 0], [at, P === KL2 ? -0.1 : -0.08, v], [at + 0.2, P === KL2 ? -0.22 : -0.2]]).sort((a, b) => a[0] - b[0]);
-      const KL3 = slagN(KL2, 34.93, 35.40, -2.6), KR3 = slagN(KR2, 34.96, 35.42, -2.6), SL3 = shF(KL3), SR3 = shF(KR3);
+      /* Mandag: det tyngre finneslaget, egne nøkler, fjærer og kjeder, valgt per bilde ('gplask' = det gamle). Rettet 1.12 (kontrollen bør 6; kjemper 8): toppen 34,55 og lavere
+         (0,75), inn i nøkkelen 35,32 med −1,3 rad/s, så tuppen treffer vannet på slaget og høyst 14 enh/s (før toppen 34,93, −2,6 rad/s og 19 enh/s, i vannet 35,80); i vannet
+         ikke så dypt (−0,14), så ligger finnen (−0,12 til 36,5) og flyter sakte opp (37,15) i stedet for å sprette opp på 36,0. */
+      const slagN = (P, top, at, v) => P.filter(q => !(q[0] > 34.23 && q[0] < 37.2)).concat([[top, P === KL2 ? 0.75 : 0.71, 0], [at, P === KL2 ? -0.1 : -0.08, v], [at + 0.18, P === KL2 ? -0.14 : -0.12],
+        [36.5, -0.12], [37.15, P === KL2 ? 0.06 : 0.05]]).sort((a, b) => a[0] - b[0]);
+      const KL3 = slagN(KL2, 34.55, 35.32, -1.3), KR3 = slagN(KR2, 34.58, 35.34, -1.3), SL3 = shF(KL3, 34.45), SR3 = shF(KR3, 34.45);
       const hI = t => sm5((t - (RO + 0.35)) / 0.3) * (1 - sm5((t - 42.85) / 0.4)), skj = (t, ph) => 0.65 * sin(TAU * 1.6 * t + ph) + 0.35 * sin(TAU * 2.35 * t + 2 * ph);   /* holdet: skuldrene skjelver med skriket (1,6 og 2,35 Hz, under 3 Hz; X.noise på 1 Hz var bare en langsom drift), og finnene tar det opp */
       const shZ = (P, t) => (G3D.dbgKey ? hs(t, P) + swim(t) : (P === KL2 ? SL2 : P === KR2 ? SR2 : P === KL3 ? SL3 : SR3)(t)[0] + 0.015 * hI(t) * skj(t, P === KL2 || P === KL3 ? 0 : 1.9)) + S.sh(t)[2] + 0.03 * pust(t, 30.6, 4.6, 61) * lv0(t);
       const sagOf = (P, t) => -0.12 * c01((hs(t, P) + swim(t) - 0.18) / 0.6) * c01((t - UP) / 1.5) + 0.05 * (1 - sm5((t - UP - 0.4) / 0.9));   /* tyngden i tuppene kommer når finnen er ute av vannet (som i dag: finnene bryter flaten rette) */
       const bump = (t, a0, a1, b0, b1) => sm5((t - a0) / (a1 - a0)) * (1 - sm5((t - b0) / (b1 - b0)));
       const rest = t => bump(t, 31.6, 32.4, 33.7, 34.4) + bump(t, 36.3, 37.1, 37.75, 38.45) + sm5((t - 43.3) / 1.0);   /* han ligger stille: finnene og halen er myke og bølger (som dagens levende bølge, men fra kjeden) */
       const dyR = t => t < RJ ? hs(t, KD) : hs(t, KD2);
-      const kFU = t => 0.5 * (1 - io(c01((t - (UP + 0.5)) / 0.6))), kFS = t => win(t, 35.05, 35.9, 0.45), kFR = t => win(t, 41.3, RO + 0.6, 0.5), kFD = t => 0.8 * win(t, 38.37, 39.45, 0.5);
-      const finF = t => mix(mix(mix(mix(mix(0.95, 0.5, rest(t)), 1.7, kFU(t)), 2.0, kFD(t)), 2.4, kFS(t)), 4.2, kFR(t));   /* kontrollen: med 0,6 av 1,7 i brølet kom finnen halvveis opp 0,3 s etter lyden */
-      const fin = (P, ph, fk) => kjede({ n: 3, t0: T0, fo: 0.86, lim: 0.7, fz: t => [fk * finF(t), mix(0.58, 0.45, rest(t))],
+      const kFU = t => 0.5 * (1 - io(c01((t - (UP + 0.5)) / 0.6))), kFS = (t, w0) => win(t, w0 || 35.05, 35.9, 0.45), kFR = t => win(t, 41.3, RO + 0.6, 0.5), kFD = t => 0.8 * win(t, 38.37, 39.45, 0.5);
+      const finF = (t, w0) => mix(mix(mix(mix(mix(0.95, 0.5, rest(t)), 1.7, kFU(t)), 2.0, kFD(t)), 2.4, kFS(t, w0)), 4.2, kFR(t));   /* kontrollen: med 0,6 av 1,7 i brølet kom finnen halvveis opp 0,3 s etter lyden */
+      const fin = (P, ph, fk, w0) => kjede({ n: 3, t0: T0, fo: 0.86, lim: 0.7, fz: t => [fk * finF(t, w0), mix(0.58, 0.45, rest(t))],
         drive: t => [0, 0, shZ(P, t) + 0.05 * dyR(t) + (0.1 * sin(TAU * 0.24 * t + ph) + 0.04 * sin(TAU * 0.11 * t + 2 * ph)) * rest(t)],
         pose: (t, i) => [0, 0, sagOf(P, t) * (0.7 + 0.15 * i)] });
-      const FL = fin(KL2, 0, 1), FR = fin(KR2, 1.9, 0.93), FL3 = fin(KL3, 0, 1), FR3 = fin(KR3, 1.9, 0.93);
+      const FL = fin(KL2, 0, 1), FR = fin(KR2, 1.9, 0.93), FL3 = fin(KL3, 0, 1, 34.45), FR3 = fin(KR3, 1.9, 0.93, 34.45);
       /* Halen: en kjede fra roten og ut (Tail1, Tail2 og halefinnene), som henger etter hoftene, kroppens stamp og løftet, og svinger sakte når han ligger stille. */
       const life = t => sm5((t - 32.6) / 2) * (1 - 0.6 * sm5((t - 40.85) / 0.6) * (1 - sm5((t - (RO + 0.6)) / 0.8)));   /* tones med sm5 (kontrollen: med kastR, 0,08 s, rykket halen like før brølet) */
       const kastT = t => max(win(t, 35.05, 35.9, 0.45), 0.6 * io(c01((t - 40.9) / 0.45)) * (1 - io(c01((t - (RO + 0.6)) / 0.6))));   /* halen skifter stivhet langsomt (den svinger hele tiden) */
@@ -635,11 +638,11 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
     const SLZ = [{ r: 2.4, out: 2.6, h: 8, up: 1.4 }, { r: 2.9, out: 3.2, h: 10, up: 1.5 }, { r: 3.1, out: 3.4, h: 11.5, up: 1.6 }];
     /* ---------- Bremsen i slaget (mandag 1.12; Jazz 26.11: «Nedplaskingen til kyogre hakket også») ----------
        Før: 7 frosne bilder (X.freeze, det største nedslaget fra steg 0) med et hopp i bildet og et lyn i samme bilde, så tok figuren igjen tiden med opptil 2 × fart: et hakk.
-       Nå er figurens tid T(t) = ∫ v dt, der farten v går glatt (sm5) fra 1 til 0,25 mens finnene presses ned i vannet (35,45–35,53), står der til 35,68, og så over 1 (1,35 ×)
-       til tiden er tatt igjen 1,0 s etter slaget (før halesprutet 36,55). Farten hopper aldri, og havet, sprutet, regnet og kameraet går på t (REGLER «Frosset tid er et kamera
+       Nå er figurens tid T(t) = ∫ v dt, der farten v går glatt (sm5) fra 1 til 0,25 mens finnene presses ned i vannet (35,45–35,53), står der til 35,68, og så over 1 (rundt
+       1,55 × 36,13–36,35, mens han hviler; rettet 1.12, kontrollen bør 6: før 1,35 × fra 35,73, mens finnen ennå var på vei ned i vannet) til tiden er tatt igjen 36,5 (før halesprutet 36,55). Farten hopper aldri, og havet, sprutet, regnet og kameraet går på t (REGLER «Frosset tid er et kamera
        som går»; oppdraget: «frys bare figuren, brems mykt eller ta dem bort»). Regnet én gang i steg på 1/480 s: en ren funksjon av tiden. */
     const BREMS = (() => { const h = QI.SLAM, a0 = h - 0.06, dt = 1 / 480, n = Math.ceil(1.15 / dt), Tq = new Float64Array(n + 1);
-      const b1 = u => sm5((u + 0.06) / 0.08) * (1 - sm5((u - 0.17) / 0.14)), b2 = u => sm5((u - 0.22) / 0.2) * (1 - sm5((u - 0.72) / 0.3));
+      const b1 = u => sm5((u + 0.06) / 0.08) * (1 - sm5((u - 0.17) / 0.14)), b2 = u => sm5((u - 0.49) / 0.15) * (1 - sm5((u - 0.84) / 0.15));
       let I1 = 0, I2 = 0; for (let i = 0; i < n; i++) { const u = a0 - h + (i + 0.5) * dt; I1 += b1(u) * dt; I2 += b2(u) * dt; }
       const c = 0.75 * I1 / I2; let x = a0; Tq[0] = a0; for (let i = 0; i < n; i++) { const u = a0 - h + (i + 0.5) * dt; x += (1 - 0.75 * b1(u) + c * b2(u)) * dt; Tq[i + 1] = x; }
       return t => { if (t <= a0 || t >= a0 + n * dt) return t; const f = (t - a0) / dt, i = floor(f), w = f - i; return Tq[i] + (Tq[i + 1] - Tq[i]) * w; }; })();
