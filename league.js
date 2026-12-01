@@ -350,6 +350,10 @@ const evSm = () => Math.round(studyMult() * evCoin() * 10) / 10;
 /* Ekstra forsøk i Frontier til alle en bestemt kampdag (Jazz 16.11: «Ett forsøk til hos begge»). Går ut av seg selv dagen etter. */
 const FACGIFT = { '2026-11-16': 1 }, facGift = () => FACGIFT[S.lad.day || dayKey()] || 0;
 const facXb = () => { const x = S.fac && S.fac.xb, d = S.lad.day || dayKey(); return x && x.d === d ? Math.max(0, x.n | 0) : 0; };
+/* Et heldig løp i Frontier, gitt i lagringen (S.fac.gx = { d, n }; Jazz 1.12, bare eieren; ikke S.gx, som er Electivire-gaven). Neste løp som startes den
+   kampdagen, er heldig (facStart: R.gx = 1, og gaven brukes opp), og det er heldig til det er slutt, også over midnatt. Hva det gir, står ved de
+   sjeldne ballene (FACGXR og FACGXM ved FACRARE). carry rører det ikke, som fac.xb. */
+const facGx = () => { const x = S.fac && S.fac.gx, d = S.lad.day || dayKey(); return x && x.d === d ? Math.max(0, x.n | 0) : 0; };
 /* Ekstra sjanse (Jazz 26.11, fra 27.11): har alle dagens løp endt i runde 1, gis ett løp til, én gang per dag. S.fac.far = { d, r } er dagens lengste runde, S.fac.sc = dagen sjansen ble gitt. */
 const FACSC0 = '2026-11-27', facSc = () => { const d = S.lad.day || dayKey(); return S.fac && S.fac.sc === d ? 1 : 0; };
 function facSecond(d, r) {
@@ -1073,8 +1077,12 @@ function megaPick(used) {
    FLAKSMÅLEREN (S.fac.luck): hver ball i et tilbud uten en sjelden ball teller, på tvers av løp og dager. Når den er full (FACLUCKN baller,
    altså fem tilbud på rad uten), har neste tilbud garantert en sjelden ball (FACLUCKW = hvilken). Et tap er aldri bortkastet: måleren står til
    neste løp. Med måleren medregnet har rundt hvert fjerde tilbud en sjelden ball: en shiny i 1 av 20, en ace i 1 av 5 og en legendarisk i 1 av 35. o = { mg: 1 } en Mega blant de sju, { rare: 'sh' | 'ace' | 'leg' | '' } bestemmer den sjeldne
-   ballen (begge bare fra sandkassa; da røres ikke måleren). */
+   ballen (begge bare fra sandkassa; da røres ikke måleren). { gx: 1 } = et heldig løp (se under).
+   DET HELDIGE LØPET (R.gx, gitt i lagringen: facGx): leie-Pokémonene trekkes som om løpet var FACGXR runder lenger kommet (facMon, facAce og sjansen for en
+   Mega; aldri over runde FACEND), så artene er sterkere, IV-ene høyere og naturen oftere den som passer, og de sjeldne ballene kommer FACGXM ganger så
+   ofte (FACRAREGX: rundt halvparten av tilbudene i stedet for ett av fem, med måleren tom). Flaksmåleren virker som før. */
 const FACRARE = { leg: 0.022, sh: 0.035, ace: 0.14 }, FACLUCKN = 35, FACLUCKW = { sh: 0.2, leg: 0.1, ace: 0.7 }, FACACEP = 68, FACACEIV = 8;
+const FACGXR = 2, FACGXM = 2.5, FACRAREGX = { leg: FACRARE.leg * FACGXM, sh: FACRARE.sh * FACGXM, ace: FACRARE.ace * FACGXM };
 const FACRN = { sh: 'Shiny', ace: 'Ace', leg: 'Legend on loan' };
 const facRare = m => m ? m.rr || (m.sh ? 'sh' : '') : '';
 /* Naturen som passer: hever den sterkeste av Attack og Sp. Atk (farten for den som er rask og jevn) og senker den slagkraften den ikke bruker.
@@ -1100,18 +1108,23 @@ function facLegend(used) {
 const facLuck = () => Math.max(0, Math.min(FACLUCKN, (S.fac && S.fac.luck) || 0));
 function facOffer(r, o) {
   o = o === true ? { mg: 1 } : o || {};
-  const F = S.fac, used = new Set(), tys = {}, free = o.rare == null;
+  /* rg = runden leie-Pokémonene trekkes for, rp = sjansene for de sjeldne ballene: begge som før, utenom i et heldig løp (o.gx). */
+  const F = S.fac, used = new Set(), tys = {}, free = o.rare == null, rg = o.gx ? Math.min(FACEND, r + FACGXR) : r, rp = o.gx ? FACRAREGX : FACRARE;
   let kind = o.rare || '';
-  if (free) { const x = Math.random(); kind = facLuck() >= FACLUCKN ? pickW(FACLUCKW) : x < FACRARE.leg ? 'leg' : x < FACRARE.leg + FACRARE.sh ? 'sh' : x < FACRARE.leg + FACRARE.sh + FACRARE.ace ? 'ace' : ''; }
-  const rare = kind === 'leg' ? facLegend(used) : kind === 'ace' ? facAce(r, used, tys) : null, l = Array.from({ length: rare ? 6 : 7 }, () => facMon(r, used, null, tys));
+  if (free) { const x = Math.random(); kind = facLuck() >= FACLUCKN ? pickW(FACLUCKW) : x < rp.leg ? 'leg' : x < rp.leg + rp.sh ? 'sh' : x < rp.leg + rp.sh + rp.ace ? 'ace' : ''; }
+  const rare = kind === 'leg' ? facLegend(used) : kind === 'ace' ? facAce(rg, used, tys) : null, l = Array.from({ length: rare ? 6 : 7 }, () => facMon(rg, used, null, tys));
   if (kind === 'sh') { const m = l.splice(rnd(l.length), 1)[0]; m.sh = 1; m.rr = 'sh'; m.iv = [31, 31, 31, 31, 31, 31]; rentSet(m); l.push(m); } else if (rare) l.push(rare); else kind = '';   /* full IV som alle shiny (ff3) */
-  if (o.mg || Math.random() < facMegaP(r)) { const k = megaPick(used), g = MEGA[k], n = kind ? 6 : 7, i = rnd(n), old = l.splice(i, 1)[0]; l.splice(n - 1, 0, rentSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 0, iv: old.iv, ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) })); }
+  if (o.mg || Math.random() < facMegaP(rg)) { const k = megaPick(used), g = MEGA[k], n = kind ? 6 : 7, i = rnd(n), old = l.splice(i, 1)[0]; l.splice(n - 1, 0, rentSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 0, iv: old.iv, ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) })); }
   /* lk0 = det måleren sto på før dette tilbudet: skjermen fyller den ball for ball (facLuckShow i bui.js). */
   if (F) F.lk0 = facLuck();
   if (free && F) { F.luck = kind ? 0 : Math.min(FACLUCKN, facLuck() + 7); F.seen = (F.seen || []).concat(l.map(m => m.id)).slice(-FACSEENN); }
   return l;
 }
-function facStart() { S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1), open: 0, team: null, foe: null, brain: rnd(POOL.brain.length) }; save(); }
+/* Er et heldig løp gitt for kampdagen (facGx), brukes én gave, og løpet får R.gx = 1. Uten gaven er løpet som før (og uten feltet gx). */
+function facStart() {
+  const gx = facGx() > 0 ? 1 : 0; if (gx) S.fac.gx.n = facGx() - 1;
+  S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, brain: rnd(POOL.brain.length) }; if (gx) S.fac.run.gx = 1; save();
+}
 function facPick(idx) { const R = S.fac.run; R.team = idx.map(i => R.offer[i]); R.offer = null; R.foe = null; save(); }
 /* Neste motstander. Den femte i hver runde er bossen (FACBOSS). */
 function facFoe() {
@@ -1175,7 +1188,7 @@ function finishFactory(B) {
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Symbol. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
     if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'Frontier conquered.'; S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
-    R.round++; R.w = 0; R.team = null; R.offer = facOffer(R.round); R.open = 0;
+    R.round++; R.w = 0; R.team = null; R.offer = facOffer(R.round, { gx: R.gx }); R.open = 0;
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
   save();

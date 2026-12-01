@@ -1018,6 +1018,8 @@ const LNO = {
   '+{p} % in every stat. As base stats that is about +{d}, shown below.': '+{p} % i alle verdier. Som base stats er det omtrent +{d}, vist under.',
   '+{p} % in every stat. As base stats that is about +{lo} to +{hi}, shown below.': '+{p} % i alle verdier. Som base stats er det omtrent +{lo} til +{hi}, vist under.',
   'is shiny, with +{p} % in every stat, and the numbers include it.': 'er shiny, med +{p} % i alle verdier, og det er tatt med i tallene.',
+  // gx (1.12): det heldige løpet i Battle Frontier (facDraw i bui.js; bare eieren, gitt i lagringen)
+  'Lucky run: stronger rentals and more rare balls this run.': 'Heldig løp: sterkere leie-Pokémon og flere sjeldne baller i dette løpet.',
   'Your game is saved on this device as you go. Sync keeps a copy in a private GitHub repository, so it follows you between devices.': 'Spillet lagres på denne enheten underveis. Synk holder en kopi i et privat GitHub-repo, så det følger deg mellom enheter.',
 };
 const tl = (s, v) => { const x = typeof S !== 'undefined' && S && S.lang === 'no' && LNO[s] != null ? LNO[s] : s; return v ? x.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m) : x; };
