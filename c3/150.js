@@ -924,8 +924,7 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
       if (S.shd) S.shd.at(t, S.shdT, { g: 13, floor: 0.02 });
       { const f2 = F2X(), ap = seg(t, RUN6 + 0.8, HIT6), vg = t < HIT6 ? 0.18 + 0.34 * ap * ap : 0.5 + 0.5 * Math.exp(-(t - HIT6) * 0.9) + 0.07 * sin(TAU * t / 0.98);   /* sm19: korrupsjonen brer seg mens strålen nærmer seg, og står tent etter treffet */
         if (f2) veinSet(S, t < HIT6 ? 2.3 + (VRM - 2.3) * Math.sqrt(ap) * 0.8 : VRM, vg, mixC('#b8481a', '#ffa44a', c01(vg))); else veinSet(S, 0, 0, [1, 1, 1]);
-        if (f2 && S.cv.isl.material.uniforms.uHq) { const su = S.su; gndSet(S, { ck: [0, 0.2, 12, t < HIT6 ? 0.4 + 0.75 * ap * ap : 0.75 + 0.9 * Math.exp(-(t - HIT6) * 1.2)],
-          pl: [0, 0.2, 5.5, 1.3 * hit(t, HIT6, 1.1)], hq: [su.uR.value, min(1.5, su.uFeed.value), su.uRing.value, su.uHa.value] }); } }   /* øynene (sm4): tennes med vilje på 0:32,4; sm14: åpne fra start ('glukk': mørke til tenningen) */
+        S.gq = f2 && S.cv.isl.material.uniforms.uHq ? { ck: [0, 0.2, 12, t < HIT6 ? 0.4 + 0.75 * ap * ap : 0.75 + 0.9 * Math.exp(-(t - HIT6) * 1.2)], pl: [0, 0.2, 5.5, 1.3 * hit(t, HIT6, 1.1)] } : null; }   /* øynene (sm4): tennes med vilje på 0:32,4; sm14: åpne fra start ('glukk': mørke til tenningen) */
       S.rw = P.roar;
       /* Flakene: løsner fra bakken etter tur, stiger sakte og vrir seg; på treffet slynges de utover og opp. */
       const ob = S.o3, f2k = F2X(); FLK6.forEach((q, i) => { const u = io(seg(t, q.t0, q.t0 + 3.2)), b = max(0, t - HIT6), up = q.h * u + 0.08 * sin(t * 1.3 + i), out = b > 0 ? q.v * (f2k ? 2.6 : 1) * (1 - Math.exp(-b * 1.6)) : 0;
@@ -933,6 +932,7 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
         ob.position.set(q.x + cos(fa) * out, -0.14 + up + 0.4 * out, q.z + sin(fa) * out); ob.rotation.set(q.sp * u + 0.3 * b, q.a + 0.25 * t * q.sp, 0.5 * q.sp * u + 0.4 * b);
         ob.scale.set(q.s, 1, q.s * 0.8); ob.updateMatrix(); S.fk.setMatrixAt(i, ob.matrix); }); S.fk.instanceMatrix.needsUpdate = true;
       cosmosP(S, t);
+      if (S.gq) { const su = S.su; S.gq.hq = [su.uR.value, min(1.5, su.uFeed.value), su.uRing.value, su.uHa.value]; gndSet(S, S.gq); }   /* sm22: etter himmelen (bildet er en ren funksjon av tiden) */
     },
     shots: late(lateP)([
       /* 1 Kampens vinkel: han står i den revne hula med hullet bak; «Something is happening…»; 0:20,53 eksploderer alle stjernene; det rosa støvet går i spiral inn i hullet. */
