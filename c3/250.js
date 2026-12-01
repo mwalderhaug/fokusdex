@@ -331,7 +331,7 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
   const trees = (T, S, lifeU) => { const L = [];
     /* alleen langs veien (ginkgo, lave nær plassen), lunden rundt tunet, og resten av dalen */
     const px = TW[0] - CB[0], pz = TW[2] - CB[2], l = hyp(px, pz), ux = px / l, uz = pz / l;
-    for (let i = 0; i < 9; i++) for (const sd of [-1, 1]) { const u = (sd > 0 ? 52 : 22) + i * 8.5 + rnd(i, sd + 5) * 2, v = sd * (15 + rnd(i, sd + 3) * 4); if (u > l - 30) continue; L.push([CB[0] + ux * u - uz * v, CB[2] + uz * u + ux * v, i % 4 === 0 ? 1 : 0, 8.5 + rnd(i, sd + 7) * 3]); }
+    for (let i = 0; i < 9; i++) for (const sd of [-1, 1]) { const u = 52 + i * 8.5 + rnd(i, sd + 5) * 2, v = sd * (15 + rnd(i, sd + 3) * 4); if (u > l - 30) continue; L.push([CB[0] + ux * u - uz * v, CB[2] + uz * u + ux * v, i % 4 === 0 ? 1 : 0, 8.5 + rnd(i, sd + 7) * 3]); }
     for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = 42 + rnd(i, 9) * 9, x = TW[0] + cos(a) * r, z = TW[2] + sin(a) * r; if (clear(x, z)) continue; L.push([x, z, i % 2, 11 + rnd(i, 10) * 5]); }
     for (let i = 0; i < 620; i++) { const x = (rnd(i, 21) - 0.5) * 700, z = -560 + rnd(i, 22) * 690; if (clear(x, z) || open(x, z)) continue; L.push([x, z, rnd(i, 23) < 0.24 ? 1 : 0, 7 + rnd(i, 24) * 7]); }
     const NB = 3, cm = K.shader(TREEV, TREEF, lifeU), crowns = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), cm, L.length * NB), trunks = new T.InstancedMesh(new T.CylinderGeometry(0.22, 0.42, 1, 5), lit('#241a16'), L.length), o = new T.Object3D();
@@ -383,7 +383,7 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
     const c = r ? [P.x + q.f.x * r[0] + q.u.x * r[1] + l.x * r[2], P.y + q.f.y * r[0] + q.u.y * r[1] + l.y * r[2], P.z + q.f.z * r[0] + q.u.z * r[1] + l.z * r[2]] : [P.x + d.cam[0], P.y + d.cam[1], P.z + d.cam[2]];
     K.cam(c[0], c[1], c[2], P.x, P.y, P.z, (r || d.cam)[3] || 30); S.bow.position.set(c[0], c[1], c[2]); S.post.vig = 0; S.post.ink = 1; };
   const wrapShots = L => L.map(([t0, fn]) => [t0, (S, u, a, t) => { fn(S, u, a, t); dbgCam(S, t); }]);
-  const CAM8 = X.follow(t => { const p = path(t + 0.2); return [1 + 0.8 * (t - Q.low), 2.6, 8, p[0], p[1] - 5, p[2]]; }, { f: 1.5, z: 0.85, t0: Q.low, mf: 1 });   /* siktet følger ham med en fjær (målfart) */
+  const CAM8 = X.follow(t => { const p = path(t + 0.2); return [1 + 0.8 * (t - Q.low), 2.6, 8, p[0], p[1] - 2.2, p[2]]; }, { f: 1.5, z: 0.85, t0: Q.low, mf: 1 });   /* siktet følger ham med en fjær (målfart) */
   const F7 = 30;   /* linsa i bildet fra sola */
   const ZOOM = X.follow(x => x < Q.roar ? 0 : 1, { f: 1.4, z: 0.55, t0: Q.roar - 0.5 });   /* linsa dytter inn i brølet (rundt 6 %) */
   G3D.def('c3:250', {
