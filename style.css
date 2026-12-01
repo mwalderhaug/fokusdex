@@ -738,7 +738,7 @@ button.mvc[aria-pressed="false"]{opacity:.62}
 .dr{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0}
 .dr-m{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left}
 .dr .sp{display:flex;flex-direction:column;gap:4px;min-width:0}
-.dr-n{display:flex;align-items:center;gap:7px;font-size:13.5px}.dr-n b{font-weight:500}.dr-n .sm{color:var(--ink3)}
+.dr-n{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;font-size:13.5px}.dr-n b{font-weight:500;white-space:nowrap}.dr-n .sm{color:var(--ink3)}
 .dr-s{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink3)}
 .dr-w{flex:none;font-size:11px;color:var(--ink2)}
 .dr-t{flex:none;min-width:86px;min-height:42px;padding:4px 12px;border-radius:21px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
@@ -746,6 +746,13 @@ button.mvc[aria-pressed="false"]{opacity:.62}
 .dr-t[aria-pressed="true"]{background:var(--accsoft);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 55%,transparent)}.dr-t[aria-pressed="true"] b{color:var(--acc)}
 .dr.sl .dr-t b{color:var(--gold)}
 .dr.sl .dr-m{opacity:.72}
+/* dup2: «Kept», valget for pakkene og knappen som står fast over fanene mens lista rulles. Fanene (.nav) er 64 px høye og står 10 px fra bunnen, eller
+   12 px inn i hjemstreken; knappen skal stå 10 px over dem. En klebrig kant regnes fra innsiden av paddingen til .main (96 px pluss hjemstreken), i alle tre
+   motorene, derfor den negative avstanden: 74 + 10 − 96 = −12 px uten hjemstrek, −34 px på en iPhone med 34 px. */
+.dup-k{margin:6px 2px -4px}.dup-none{text-align:center}
+.dup-o{padding-top:4px}.dup-o .sm{color:var(--ink2);margin-top:2px}
+.dup-bar{position:sticky;z-index:4;bottom:calc(max(10px,calc(env(safe-area-inset-bottom,0px) - 12px)) - env(safe-area-inset-bottom,0px) - 22px)}
+.dup-bar .btn.gold{background:color-mix(in srgb,var(--gold) 16%,var(--panel));box-shadow:inset 0 0 0 1.5px var(--gold),0 12px 26px -12px var(--shade)}
 /* ---------- PROFILE (Dusk): trenerkortet, merkene, tallene og radene ---------- */
 .pcard{display:flex;align-items:center;gap:18px;padding:18px 16px 22px}
 .pcard .sp{display:flex;flex-direction:column;gap:3px;min-width:0}

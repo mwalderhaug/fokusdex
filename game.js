@@ -262,10 +262,13 @@ function slotOdds(slots) {
 /* Salgsverdi: sjeldenheten teller mest. Steg 1.7: epic er sjeldnere og verdt mer (før 450), og det den er født med teller (salgsbonus):
    STARSELL etter fødte stjerner (1–5), SZSELL etter størrelsen. En shiny har alltid fem stjerner, og det ligger alt i de fem gangene. */
 const SELL = [10, 30, 100, 1000, 3000], STARSELL = [1, 1, 1, 1.2, 2, 4], SZSELL = [1, 1, 1.2, 3];
+/* Et salg gir aldri under SELLMIN (dup1, 1.12): et vanlig duplikat fra en pakke ga 3 mynter. Det løfter en pakke med under 10 mynter i snitt (en Poké Pack
+   gir fortsatt bare rundt en tredjedel av prisen tilbake om alt selges), så ingen pakke blir lønnsom å kjøpe for å selge. */
+const SELLMIN = 10;
 const qualM = m => (m.iv && !m.sh ? STARSELL[starsFor(m.iv.reduce((a, b) => a + b, 0))] : 1) * SZSELL[szOf(m)];
 /* Et kort fra en pakke kan slippes for mynter (sammendraget etter åpningen): det gir det den ville vært verdt solgt. Et vanlig kort er alt i samlingen
    (e.u, v92) og selges derfra (sell, samme verdi); et som venter i gresset, tas bort derfra. Legendariske slippes ikke. */
-const encValue = e => Math.round(SELL[e.t] * (e.sh ? 5 : 1) * (e.pk ? PKSELL : 1) * qualM(e));
+const encValue = e => Math.max(SELLMIN, Math.round(SELL[e.t] * (e.sh ? 5 : 1) * (e.pk ? PKSELL : 1) * qualM(e)));
 function releaseEncs(list) {
   let v = 0, n = 0;
   for (const e of list) {
@@ -891,9 +894,9 @@ const LNO = {
   'No shiny Pokémon yet. They are rare: one may turn up in any session, pack or egg.': 'Ingen shiny Pokémon ennå. De er sjeldne: en kan dukke opp i en hvilken som helst økt, pakke eller i et egg.',
   'a glowing corner: gets today\'s bonus': 'et lysende hjørne: får dagens bonus',
   'No duplicates right now. When you catch a species you already have, it shows up here.': 'Ingen duplikater akkurat nå. Når du fanger en art du alt har, dukker den opp her.',
-  'Of each species the biggest and the one born with the most stars stay. Level does not count: it can be trained. Tap Stays or Sells to change one.': 'Av hver art blir den største og den som er født med flest stjerner. Nivået teller ikke: det kan trenes. Trykk på Stays eller Sells for å endre en.',
+  'Of each species the best one stays: a shiny first, then the strongest. Shinies and rare finds are only sold if you tap them.': 'Av hver art blir den beste: en shiny først, så den sterkeste. Shinies og sjeldne funn selges bare hvis du trykker på dem.',
   'Nothing is marked to be sold.': 'Ingenting er merket for salg.',
-  'The team, shinies, favourites and trained ones are never sold from here. The ones that stay sell for more if you ever sell them from their own card.': 'Laget, shinies, favoritter og trente selges aldri herfra. De som blir, gir mer hvis du en gang selger dem fra sitt eget kort.',
+  'When packs are opened, the duplicates no better than what you have are sold for you. Epic, shiny and rare finds are always kept.': 'Når pakker åpnes, selges duplikatene som ikke er bedre enn det du har, for deg. Epic, shiny og sjeldne funn blir alltid.',
   // Steg 1.7: pakkene
   'Three to six Pokémon in every pack, more in the dearer ones. Tap a pack to see your odds, and open one or ten.': 'Tre til seks Pokémon i hver pakke, flere i de dyreste. Trykk på en pakke for å se sjansene dine, og åpne én eller ti.',
   'Your odds in one pack right now': 'Sjansene dine i én pakke akkurat nå',
@@ -902,7 +905,10 @@ const LNO = {
   'packs at most to a legendary': 'pakker på det meste til en legendarisk',
   'packs at most to a shiny': 'pakker på det meste til en shiny',
   'The dimmed ones are duplicates no better than what you have. Tap a card to change it.': 'De dempede er duplikater som ikke er bedre enn det du har. Trykk på et kort for å endre det.',
-  'Tap a card to let it go for coins instead of keeping it.': 'Trykk på et kort for å slippe det for mynter i stedet for å beholde det.',
+  'Tap a card to sell it instead of keeping it.': 'Trykk på et kort for å selge det i stedet for å beholde det.',
+  'The dimmed ones are duplicates no better than what you have.': 'De dempede er duplikater som ikke er bedre enn det du har.',
+  'One duplicate was sold for {v} coins. Change this in Team › Duplicates.': 'Ett duplikat ble solgt for {v} mynter. Dette endres i Team › Duplicates.',
+  '{n} duplicates were sold for {v} coins. Change this in Team › Duplicates.': '{n} duplikater ble solgt for {v} mynter. Dette endres i Team › Duplicates.',
   // Steg 1 (Dusk): flere
   'Every number in the game. Tap a topic to open it.': 'Hvert tall i spillet. Trykk på et tema for å åpne det.',
   'Study': 'Lesing',
@@ -1758,7 +1764,7 @@ const IVTOP = 151, ivTop = m => m.iv.reduce((a, b) => a + b, 0) >= IVTOP;
 const PKSELL = 0.3;
 /* Salgsverdien følger sjeldenheten, ikke nivået: før vokste den med nivået (og ville Pokémon følger laget ditt), så salg av duplikater ble den
    største inntektskilden sent i spillet. */
-const sellValue = m => Math.round(SELL[tierOf(m.id)] * (m.sh ? 5 : 1) * (m.pk ? PKSELL : 1) * qualM(m));
+const sellValue = m => Math.max(SELLMIN, Math.round(SELL[tierOf(m.id)] * (m.sh ? 5 : 1) * (m.pk ? PKSELL : 1) * qualM(m)));
 let SOLDPASS = null;
 function sell(m) {
   SOLDPASS = null;
@@ -1768,40 +1774,59 @@ function sell(m) {
   if (!S.party.length && S.mons.length) S.party.push(S.mons[0].u);
   S.coins += v; return v;
 }
-/* DUPLIKATENE (steg 1.7, ønske 6). Per art blir høyst to når resten selges samlet: den største (big) og den med flest fødte stjerner (star);
-   er det samme Pokémon, blir én. Nivå teller ikke (det kan trenes), bare som siste skille. Lista står med dem som blir, øverst.
-     dupWhy  = hvorfor en aldri selges herfra: laget, shiny, favoritt, Mega-stein eller trent. Den kan fortsatt selges fra sitt eget kort.
-     dupKeep = hvorfor en blir når resten selges: valgt av deg (m.kp = 1), fem fødte stjerner, Giant, størst eller flest stjerner.
-               m.kp = 2 betyr at du har valgt at den skal selges likevel. Trykket i lista bytter mellom de to (dupToggle).
-   Det som er igjen, er dupes(): det knappen «Sell» tar med ett trykk. */
-const ivSum = m => m.iv.reduce((a, b) => a + b, 0);
-const szCmp = (a, b) => szOf(b) - szOf(a) || ivSum(b) - ivSum(a) || b.lv - a.lv || a.u - b.u, ivCmp = (a, b) => ivSum(b) - ivSum(a) || szOf(b) - szOf(a) || b.lv - a.lv || a.u - b.u;
-const dupWhy = m => S.party.includes(m.u) ? 'Team' : m.sh ? 'Shiny' : m.fav ? 'Favourite' : m.ms ? 'Mega Stone' : evSum(m) || (m.ht && m.ht.some(Boolean)) ? 'Trained' : '';
-const dupKeep = (m, g) => m.kp === 1 ? 'Your pick' : m.kp === 2 ? '' : isLeg(m.id) ? 'Legendary' : bornStars(m) >= 5 ? '5 stars' : szOf(m) === 3 ? 'Giant' : m === g.big && m === g.star ? 'Best' : m === g.big ? 'Biggest' : m === g.star ? 'Most stars' : '';
+/* DUPLIKATENE (steg 1.7, ønske 6; enklere fra dup1, 1.12). Før ble den største OG den med flest fødte stjerner av hver art, så et par (det vanligste)
+   ble aldri solgt uten at hver enkelt ble trykket om, og en shiny kunne bare selges fra sitt eget kort. Nå blir ÉN av hver art: den beste (dupCmp:
+   shiny først, så den sterkeste, det lista viser: styrken følger mest nivået, så IV-ene, naturen og størrelsen; så flest fødte stjerner og den eldste).
+   Resten selges med knappen (to trykk, summen står på den),
+   unntatt det som er sjeldent eller noe du har lagt arbeid i: det blir til du selv trykker på det.
+     dupWhy  = hvorfor en aldri selges herfra: laget (alt som er i bruk: ligaen, Frontier, cupen, ekspedisjonen og raidene bruker laget) og favoritter.
+               Den kan fortsatt selges fra sitt eget kort (står den på laget under et løp, stopper låsen det, lockStops i ui.js).
+     dupKeep = hvorfor en blir når resten selges: valgt av deg (m.kp = 1), den beste av arten, det sjeldne den er født med (dupRare: shiny, legendarisk,
+               Giant, fire–fem stjerner), trent, Mega-stein eller noe den holder (steinen og gjenstanden går tilbake i veska om den selges, unbond og dropHeld).
+               m.kp = 2 = du har valgt at den skal selges likevel, også en shiny. Den beste regnes blant dem som ikke er merket for salg, så av hver art
+               blir alltid minst én; den siste selges bare fra sitt eget kort.
+   Det som er igjen, er dupes(): det knappen «Sell» tar. Pakkene foreslår etter de samme reglene (packKeepers). */
+const ivSum = m => (m.iv || []).reduce((a, b) => a + b, 0);
+/* Styrken (pwOf, det lista viser), også for et kort fra en pakke, som ikke har EV ennå (og et møte uten IV, som testene lager). dupCmpOf(pw) lar dupGroups
+   regne styrken én gang per Pokémon. */
+const dupPw = m => pwOf(m.ev && m.iv ? m : Object.assign({}, m, { ev: m.ev || [0, 0, 0, 0, 0, 0], iv: m.iv || [0, 0, 0, 0, 0, 0] }));
+const dupCmpOf = pw => (a, b) => (b.sh ? 1 : 0) - (a.sh ? 1 : 0) || pw(b) - pw(a) || starsFor(ivSum(b)) - starsFor(ivSum(a)) || ivSum(b) - ivSum(a) || szOf(b) - szOf(a) || (a.u || 1e12) - (b.u || 1e12);
+const dupCmp = dupCmpOf(dupPw);
+/* Det sjeldne en Pokémon (eller et kort) er født med: blir uten at du velger det, også i pakkene. sh = 2 er den mørke (Shadow Mewtwo). */
+const dupRare = m => m.sh === 2 ? 'Shadow' : m.sh ? 'Shiny' : isLeg(m.id) ? 'Legendary' : szOf(m) === 3 ? 'Giant' : ivSum(m) >= IVTOP ? starsFor(ivSum(m)) + ' stars' : '';
+const dupWhy = m => S.party.includes(m.u) ? 'Team' : m.fav ? 'Favourite' : '';
+const dupKeep = (m, g) => m.kp === 1 ? 'Your pick' : m === g.best ? 'Best' : m.kp === 2 ? '' : dupRare(m) || (evSum(m) || (m.ht && m.ht.some(Boolean)) ? 'Trained' : m.ms ? 'Mega Stone' : heldOf(m) ? 'Item' : '');
 function dupGroups() {
-  const by = {}; for (const m of S.mons) (by[m.id] = by[m.id] || []).push(m);
+  const by = {}, P = new Map(), cmp = dupCmpOf(m => { let v = P.get(m); if (v == null) P.set(m, v = dupPw(m)); return v; });
+  for (const m of S.mons) (by[m.id] = by[m.id] || []).push(m);
   return Object.keys(by).map(Number).filter(id => by[id].length > 1).map(id => {
-    const l = by[id], g = { id, big: l.slice().sort(szCmp)[0], star: l.slice().sort(ivCmp)[0] }; g.best = g.star;
-    const rank = m => dupWhy(m) ? 0 : dupKeep(m, g) ? 1 : 2; g.list = l.slice().sort((a, b) => rank(a) - rank(b) || ivCmp(a, b)); return g;
+    const l = by[id].slice().sort(cmp), c = l.filter(m => m.kp !== 2), g = { id, best: (c.length ? c : l)[0] };
+    /* Lista: de som blir, øverst (den beste først), så de som selges. */
+    const rank = m => dupWhy(m) || dupKeep(m, g) ? 0 : 1; g.list = l.sort((a, b) => rank(a) - rank(b) || cmp(a, b)); return g;
   }).sort((a, b) => tierOf(b.id) - tierOf(a.id) || a.id - b.id);
 }
 function dupes() { const out = []; for (const g of dupGroups()) for (const m of g.list) if (!dupWhy(m) && !dupKeep(m, g)) out.push(m); return out; }
-/* SAMMENDRAGET ETTER EN PAKKEÅPNING (ønske 13): hvilke kort det er verdt å beholde, etter samme regler som duplikatene. Alt som er shiny, epic
-   eller legendarisk blir. Av hver art blant kortene blir den med flest fødte stjerner og den største, hvis du ikke har arten eller de er bedre
-   enn det du eier. Resten foreslås sluppet for mynter (releaseEncs). Pokémonene kortene selv ble (e.u, v92), teller ikke som det du eier. */
+/* SAMMENDRAGET ETTER EN PAKKEÅPNING (ønske 13; dup1: de samme reglene som duplikatene): hvilke kort det er verdt å beholde. Epic og legendariske blir,
+   og det sjeldne et kort er født med (dupRare: shiny, Giant, fire–fem stjerner). Av hver art blir det beste kortet (dupCmp) hvis du ikke alt har en
+   som er minst like god; har du ikke arten, blir det beste av kortene. Resten foreslås solgt (releaseEncs). Pokémonene kortene selv ble (e.u, v92),
+   teller ikke som det du eier, og heller ikke det du har merket for salg. */
 function packKeepers(cards) {
   const keep = new Set(), by = {}, mine = new Set(cards.map(e => e.u).filter(Boolean));
-  for (const e of cards) { if (e.myst || e.t >= 3 || e.sh) keep.add(e); else (by[e.id] = by[e.id] || []).push(e); }
+  for (const e of cards) { if (e.myst || e.t >= 3 || dupRare(e)) keep.add(e); else (by[e.id] = by[e.id] || []).push(e); }
   for (const id in by) {
-    const l = by[id], own = S.mons.filter(m => m.id === +id && !mine.has(m.u)), big = l.slice().sort(szCmp)[0], star = l.slice().sort(ivCmp)[0];
-    if (!own.length) { keep.add(star); if (szOf(big) > szOf(star)) keep.add(big); continue; }
-    if (szOf(big) > Math.max(...own.map(szOf))) keep.add(big);
-    if (ivSum(star) > Math.max(...own.map(ivSum))) keep.add(star);
+    const own = S.mons.filter(m => m.id === +id && !mine.has(m.u) && m.kp !== 2), best = own.concat(by[id]).sort(dupCmp)[0];
+    if (by[id].includes(best)) keep.add(best);
   }
   return keep;
 }
-/* Bytt mellom «blir» og «selges» for én (ett trykk i lista). */
-function dupToggle(m) { const g = dupGroups().find(x => x.id === m.id); if (!g || dupWhy(m)) return false; if (dupKeep(m, g)) m.kp = 2; else m.kp = 1; save(); return true; }
+/* Ett trykk i lista snur alltid det som står: det som blir, selges (m.kp = 2), og det som selges, blir («Your pick», m.kp = 1). Er det nye det samme som
+   forslaget uten ditt valg, slettes valget, så grunnen står igjen (Best, Shiny …). Laget og favorittene kan ikke trykkes. */
+function dupToggle(m) {
+  const g = dupGroups().find(x => x.id === m.id); if (!g || dupWhy(m)) return false;
+  const kept = !!dupKeep(m, g); delete m.kp;
+  const g2 = dupGroups().find(x => x.id === m.id); if (!!dupKeep(m, g2) === kept) m.kp = kept ? 2 : 1;
+  save(); return true;
+}
 /* Låsen under et løp (steg 1b.7, runLock i league.js): sann fra første kamp i et løp til løpet er over. Alt som endrer laget eller gjør
    det sterkere, spør her først. */
 const locked = () => typeof runLock === 'function' && !!runLock();

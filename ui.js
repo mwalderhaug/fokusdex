@@ -325,7 +325,7 @@ const SND = {
   tab: 'tab', lagv: 'tab', dexr: 'tab', sbxtab: 'tab', shopt: 'tab', pknext: 'tab', tourgo: 'tab', toshop: 'tab', bteam: 'tab', sbxsounds: 'tab',
   /* Valg og brytere */
   fag: 'chip', min: 'chip', reg: 'chip', sort: 'chip', sety: 'chip', extog: 'chip', sbxr: 'chip', sbxo: 'chip', pktog: 'chip', look: 'chip', xmas: 'chip', hfx: 'chip', hty: 'chip', rdet: 'chip',
-  stknow: 'chip', stdiff: 'chip', streg: 'chip', seopen: 'chip', know: 'chip', helpmore: 'chip', trsel: 'chip', bxg: 'chip', bxf: 'chip', dupt: 'chip', tord: 'chip', cmp: 'chip', cmpick: 'chip',
+  stknow: 'chip', stdiff: 'chip', streg: 'chip', seopen: 'chip', know: 'chip', helpmore: 'chip', trsel: 'chip', bxg: 'chip', bxf: 'chip', dupt: 'chip', dauto: 'chip', tord: 'chip', cmp: 'chip', cmpick: 'chip',
   tsws: 'chip', mvinfo: 'chip', mvtog: 'chip', pause: 'chip', pick: 'chip', smore: 'chip', adm: 'chip', fsnd: 'chip', lang: 'chip', diff: 'chip', adv: 'chip', wday: 'chip',
   trtip: 'chip', rlead: 'chip', blead: 'chip', flead: 'chip', labmode: 'chip', bfast: 'chip', bdx: 'chip', bmusic: 'chip', fview: 'chip', fsel: 'chip', wsel: 'chip',
   /* Et ark eller en meny åpnes */
@@ -803,7 +803,7 @@ VIEW.fokus = () => {
 /* ---------- Laget, Box og Duplicates ---------- */
 VIEW.lag = () => {
   const head = `<div class="row" style="justify-content:space-between"><h1 class="big">${U.lag === 'boks' ? 'Box' : U.lag === 'dup' ? 'Duplicates' : 'Team'}</h1>${coinEl(S.coins)}</div>
-    <div class="seg">${[['lag', `Team · ${S.party.length}`], ['boks', `Box · ${S.mons.length}`], ['dup', `Duplicates · ${S.mons.length - new Set(S.mons.map(m => m.id)).size}`]].map(([k, n]) => `<button type="button" data-a="lagv" data-k="${k}" aria-pressed="${U.lag === k}">${n}</button>`).join('')}</div>`;
+    <div class="seg">${[['lag', `Team · ${S.party.length}`], ['boks', `Box · ${S.mons.length}`], ['dup', (n => n ? `Duplicates · ${n}` : 'Duplicates')(dupes().length)]].map(([k, n]) => `<button type="button" data-a="lagv" data-k="${k}" aria-pressed="${U.lag === k}">${n}</button>`).join('')}</div>`;
   return U.lag === 'dup' ? dupView(head) : U.lag === 'boks' ? boxView(head) : teamView(head);
 };
 /* BOX (ønske 5 og 20): delt inn etter region, med sortering etter styrke, sjeldenhet, nivå, nummer og nyeste, og filter for shiny og favoritter.
@@ -835,22 +835,30 @@ function boxView(head) {
     <div id="bxl">${boxGrid()}</div>
     <p class="sm bxk"><span><i class="k-t"></i>on the team</span><span><i class="k-r r2"></i>rare</span><span><i class="k-r r3"></i>epic</span><span><i class="k-r r4"></i>legendary</span>${evb && (evb.k === 'surge' || EVSTAT[evb.k]) ? `<span>${tl('a glowing corner: gets today\'s bonus')}</span>` : ''}</p>`;
 }
-/* DUPLICATES (ønske 6): per art blir den største og den med flest fødte stjerner. Lista viser hvem som blir og hvem som selges, og et trykk bytter.
-   Laget, shinies, favoritter og trente står med grunnen og røres ikke herfra. */
+/* DUPLICATES (ønske 6; dup2, 1.12, Jazz: «funker dårlig og er rotete … tungvindt»). Én linje om regelen, så artene: de der noe selges, først, og resten
+   under «Kept». Hver rad viser det som skjer med den: «Stays» og grunnen, eller «Sells» og myntene, og et trykk snur den (dupToggle). Laget og favorittene har
+   en rolig merkelapp og kan ikke trykkes her. Nederst valget for pakkene (dautoEl) og knappen, som står fast over fanene mens lista rulles (.dup-bar):
+   antallet og summen, og andre trykk bekrefter. Reglene: dupGroups i game.js. */
+/* Valget for pakkene (dup2): S.dauto = 1 selger det pakkeåpningen foreslår (duplikater som ikke er bedre enn det du har), med en gang den er ferdig (pkEnd).
+   Av som standard; på reisen først når valget i pakkene er åpnet (pkPickOn, dag 4). */
+const dautoEl = () => pkPickOn() ? `<div class="card dup-o"><div class="tgls">${tog('dauto', S.dauto, 'Sell duplicates from packs at once')}</div><p class="sm">${tl('When packs are opened, the duplicates no better than what you have are sold for you. Epic, shiny and rare finds are always kept.')}</p></div>` : '';
 function dupView(head) {
   const G = dupGroups(), du = dupes(), val = du.reduce((s, m) => s + sellValue(m), 0);
   const row = (m, g) => { const why = dupWhy(m), keep = why ? '' : dupKeep(m, g), sz = szOn() ? szOf(m) : 1;
-    return `<div class="dr${why ? ' pr' : keep ? ' kp' : ' sl'}"><button type="button" class="dr-m" data-a="mon" data-u="${m.u}" aria-label="${esc(mName(m))}, level ${m.lv}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '44px', lazy: 1 })}<span class="sp"><span class="dr-n tn"><b>Lv ${m.lv}</b>${sz !== 1 ? szTag(m) : ''}${potOn() ? `<span class="sm">${NAT[m.nat]}</span>` : ''}${(m.em || []).length ? `<span class="pill eggp">Egg: ${esc(MOVES[m.em[0]][0])}</span>` : ''}</span><span class="dr-s tn">${potOn() ? starRow(m) : ''}<span>${nb(pwOf(m))} power</span></span></span></button>
-      ${why ? `<span class="pill dr-w">${why}</span>` : `<button type="button" class="dr-t" data-a="dupt" data-u="${m.u}" aria-pressed="${!!keep}" aria-label="${keep ? 'Stays: ' + keep + '. Tap to sell it with the rest' : 'Sells for ' + sellValue(m) + ' coins. Tap to keep it'}"><b>${keep ? 'Stays' : 'Sells'}</b><small class="tn">${keep ? keep : coinEl(sellValue(m))}</small></button>`}</div>`; };
-  if (!G.length) return `${head}<div class="card"><p class="sm" style="text-align:center">${tl('No duplicates right now. When you catch a species you already have, it shows up here.')}</p></div>`;
-  /* Artene der noe selges, står først. */
-  const any = g => g.list.some(m => !dupWhy(m) && !dupKeep(m, g)), GG = G.filter(any).concat(G.filter(g => !any(g)));
+    return `<div class="dr${why ? ' pr' : keep ? ' kp' : ' sl'}"><button type="button" class="dr-m" data-a="mon" data-u="${m.u}" aria-label="${esc(mName(m))}, level ${m.lv}${m.sh === 2 ? ', shadow' : m.sh ? ', shiny' : ''}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '44px', lazy: 1 })}<span class="sp"><span class="dr-n tn"><b>Lv ${m.lv}</b>${sz !== 1 ? szTag(m) : ''}${potOn() ? `<span class="sm">${NAT[m.nat]}</span>` : ''}${(m.em || []).length ? `<span class="pill eggp">Egg: ${esc(MOVES[m.em[0]][0])}</span>` : ''}</span><span class="dr-s tn">${potOn() ? starRow(m) : ''}<span>${nb(pwOf(m))} power</span></span></span></button>
+      ${why ? `<span class="pill dr-w">${why}</span>` : `<button type="button" class="dr-t" data-a="dupt" data-u="${m.u}" aria-pressed="${!!keep}" aria-label="${keep ? 'Stays: ' + keep + '. Tap to sell it' : 'Sells for ' + sellValue(m) + ' coins. Tap to keep it'}"><b>${keep ? 'Stays' : 'Sells'}</b><small class="tn">${keep ? keep : coinEl(sellValue(m))}</small></button>`}</div>`; };
+  if (!G.length) return `${head}<div class="card"><p class="sm" style="text-align:center">${tl('No duplicates right now. When you catch a species you already have, it shows up here.')}</p></div>${dautoEl()}`;
+  const grp = g => `<div class="card dg"><div class="dg-h"><b>${esc(D(g.id)[0])}</b><span class="sm tn">× ${g.list.length}</span>${tierEl(g.id)}</div>${g.list.map(m => row(m, g)).join('')}</div>`;
+  /* Artene der noe selges, står først; de der alt blir, under «Kept». */
+  const any = g => g.list.some(m => !dupWhy(m) && !dupKeep(m, g)), G1 = G.filter(any), G2 = G.filter(g => !any(g));
   return `${head}
-    <p class="sm">${tl('Of each species the biggest and the one born with the most stars stay. Level does not count: it can be trained. Tap Stays or Sells to change one.')}</p>
-    ${du.length ? `<button type="button" class="btn wide gold" data-a="selldupes">Sell ${du.length} for ${coinEl(val)}</button>` : `<p class="sm tn" style="text-align:center">${tl('Nothing is marked to be sold.')}</p>`}
-    <div class="stack">${GG.map(g => `<div class="card dg"><div class="dg-h"><b>${esc(D(g.id)[0])}</b><span class="sm tn">× ${g.list.length}</span>${tierEl(g.id)}</div>${g.list.map(m => row(m, g)).join('')}</div>`).join('')}</div>
-    <p class="sm">${tl('The team, shinies, favourites and trained ones are never sold from here. The ones that stay sell for more if you ever sell them from their own card.')}</p>
-    ${S.mons.some(m => (m.em || []).length) ? `<p class="sm">${tl('An egg move is never lost: when one that knows it is sold, another of the same family learns it.')}</p>` : ''}`;
+    <p class="sm">${tl('Of each species the best one stays: a shiny first, then the strongest. Shinies and rare finds are only sold if you tap them.')}</p>
+    ${du.length ? '' : `<p class="sm tn dup-none">${tl('Nothing is marked to be sold.')}</p>`}
+    ${G1.length ? `<div class="stack">${G1.map(grp).join('')}</div>` : ''}
+    ${G2.length ? `<div class="lab dup-k">Kept</div><div class="stack">${G2.map(grp).join('')}</div>` : ''}
+    ${S.mons.some(m => (m.em || []).length) ? `<p class="sm">${tl('An egg move is never lost: when one that knows it is sold, another of the same family learns it.')}</p>` : ''}
+    ${dautoEl()}
+    ${du.length ? `<div class="dup-bar"><button type="button" class="btn wide gold" data-a="selldupes">Sell ${du.length} for ${coinEl(val)}</button></div>` : ''}`;
 }
 /* Sekskanten: hver akse viser staten målt mot en sterk art (base 130) på samme nivå. */
 /* Base stats, vist som på pokemondb.net: tallet og en farget stolpe for hver verdi, og summen nederst. Fargen følger verdien (rød under 30, oransje
@@ -1589,7 +1597,7 @@ function pkFront(e) {
 /* Et lite kort (raden øverst og sammendraget). o.act = knapp (trykk bytter mellom å beholde og å slippe), o.rel = slippes, o.in = kommer inn i raden,
    o.wild = venter i gresset (står «catch» under), o.raid = venter som pakke-raid («raid»). */
 function pkMini(e, i, o) {
-  o = o || {}; const tag = o.act ? `button type="button" data-a="${o.act}" data-k="${i}" aria-pressed="${!o.rel}" aria-label="${e.myst ? 'A legendary' : esc(D(e.id)[0])}: ${o.rel ? 'let go for ' + encValue(e) + ' coins' : 'kept'}"` : `span${o.in ? ` style="--i:${i}"` : ''}`;
+  o = o || {}; const tag = o.act ? `button type="button" data-a="${o.act}" data-k="${i}" aria-pressed="${!o.rel}" aria-label="${e.myst ? 'A legendary' : esc(D(e.id)[0])}: ${o.rel ? 'sells for ' + encValue(e) + ' coins' : 'kept'}"` : `span${o.in ? ` style="--i:${i}"` : ''}`;
   return `<${tag} class="pkm r${e.t}${e.sh ? ' shy' : ''}${o.rel ? ' rel' : ''}${o.in ? ' in' : ''}${o.wild || o.raid ? ' wild' : ''}">${e.myst ? '<span class="pkm-q">?</span>' : spr(e.id, { sh: e.sh, s: '42px', mega: defForm(e.id), lazy: 1 })}${pkNew(e) ? '<i class="pkm-n" title="New species"></i>' : ''}${e.sz === 3 && szOn() ? '<i class="pkm-g" title="Giant">G</i>' : ''}${o.act ? `<small class="tn">${o.rel ? '+' + nb(encValue(e)) : e.myst ? '? ? ?' : potOn() && e.iv ? '★'.repeat(starsFor(pkIv(e))) : 'keep'}</small>` : o.raid ? '<small class="tn">raid</small>' : o.wild ? '<small class="tn">catch</small>' : ''}</${o.act ? 'button' : 'span'}>`;
 }
 /* Raden øverst (pk6): én plass per kort i alle pakkene, også med én pakke, og kortene legger seg der i det de er sett. */
@@ -1733,10 +1741,14 @@ function pkPackDone(big) {
    første; resten står på forsiden). X.nc = myntene for nye arter (openPacks). */
 function pkEnd() {
   const X = U.pk, st = $('#pkst'); if (!X || !st) return; clearTimeout(pkPackDone.t); pkStop(X); X.ph = 'done'; { const o = $('#pko'); if (o) o.classList.remove('chg'); }
-  const all = X.packs.reduce((a, p) => a.concat(p), []), n = X.packs.length, live = all.filter(e => X.demo || pkMine(e)), wild = X.demo ? [] : live.filter(e => S.pend.includes(e)), rd = X.demo ? [] : all.filter(e => e.pr && praidBy(e.pr));
+  const all = X.packs.reduce((a, p) => a.concat(p), []), n = X.packs.length;
   const tray = $('#pktray'), top = $('#pko .pk-top'), sum = n > 1 || !!X.pick; if (tray && sum) tray.hidden = true; if (top) top.hidden = true;
   if (sum && !pkPickOn()) X.fin = 1;
-  if (!X.rel) { const keep = X.demo || !sum ? null : packKeepers(all); X.rel = new Set(keep ? all.filter(e => !keep.has(e)) : []); }
+  /* Forslaget følger reglene for duplikatene (packKeepers, bare kortene som fortsatt er dine), også etter én pakke (dup3). Står valget i Team › Duplicates
+     på (S.dauto), selges det med en gang (X.auto = det som ble solgt), og kortene som er solgt, er borte fra sammendraget (pkMine). */
+  if (!X.rel) { const keep = X.demo || !pkPickOn() ? null : packKeepers(all.filter(pkMine)); X.rel = new Set(keep ? all.filter(e => !keep.has(e)) : []);
+    if (S.dauto && !X.demo && !X.fin && !X.pick && X.rel.size) { X.auto = releaseEncs([...X.rel]); X.rel = new Set(); X.fin = 1; if (X.auto.n) sfx.sell(); } }
+  const live = all.filter(e => X.demo || pkMine(e)), wild = X.demo ? [] : live.filter(e => S.pend.includes(e)), rd = X.demo ? [] : all.filter(e => e.pr && praidBy(e.pr));
   const best = all.reduce((a, x) => Math.max(a, x.t + (x.sh ? 2 : 0)), 0), nw = new Set(all.filter(pkNew).map(e => e.id)).size, cnt = f => live.filter(f).length;
   const lead = n === 1 && pkGold(X.packs[0]) ? 'A golden pack: every card was rare or better.' : best >= 4 ? 'What a pull!' : best >= 3 ? 'A great pack.' : '';
   const word = X.demo ? lead || 'An ordinary pack.'
@@ -1748,10 +1760,17 @@ function pkEnd() {
       <div class="pk-grid">${sorted.map(([e, i]) => pkMini(e, i, X.demo ? {} : X.fin ? { wild: S.pend.includes(e), raid: !!(e.pr && praidBy(e.pr)) } : { act: 'pktog', rel: X.rel.has(e) })).join('')}</div></div>`;
   }
   const rel = [...X.rel].filter(e => X.demo || pkMine(e)), val = rel.reduce((s, e) => s + encValue(e), 0);
-  $('#pkt').textContent = X.demo ? word : sum && !X.fin ? (rel.length ? tl('The dimmed ones are duplicates no better than what you have. Tap a card to change it.') : tl('Tap a card to let it go for coins instead of keeping it.')) : live.length ? word + (X.nc ? ` New species: +${nb(X.nc)} coins.` : '') : 'All let go.';
+  /* Én pakke med duplikater (dup3): de dempes i raden øverst, og ett trykk selger dem. Det som er solgt, står dempet i raden etterpå. */
+  const one = !sum && !X.fin && !X.demo && rel.length > 0 && !wild.length && !rd.length;
+  if (tray && !sum) [...tray.children].forEach((c, i) => c.classList.toggle('rel', !!all[i] && ((one && rel.includes(all[i])) || (!X.demo && !pkMine(all[i])))));
+  const au = !(X.auto && X.auto.n) ? '' : ' ' + (X.auto.n === 1 ? tl('One duplicate was sold for {v} coins. Change this in Team › Duplicates.', { v: nb(X.auto.v) }) : tl('{n} duplicates were sold for {v} coins. Change this in Team › Duplicates.', { n: X.auto.n, v: nb(X.auto.v) }));
+  const nc = X.nc ? ` New species: +${nb(X.nc)} coins.` : '';
+  $('#pkt').textContent = X.demo ? word : sum && !X.fin ? (rel.length ? tl('The dimmed ones are duplicates no better than what you have. Tap a card to change it.') : tl('Tap a card to sell it instead of keeping it.'))
+    : one ? word + nc + ' ' + tl('The dimmed ones are duplicates no better than what you have.') : (live.length ? word + nc : 'All sold.') + au;
   $('#pka').innerHTML = X.demo ? `<button type="button" class="btn gold" data-a="pkdemo" data-k="${X.k}">Open another</button><button type="button" class="btn" data-a="pkdemo" data-k="${X.k}" data-n="10">Open ten</button><button type="button" class="btn nf" data-a="${U.pkFrom === 'odds' ? 'packlab' : 'lab'}">${U.pkFrom === 'odds' ? 'Back to the odds' : 'Back to the Sandbox'}</button>`
-    : sum && !X.fin ? `${rel.length ? `<button type="button" class="btn gold" data-a="pkrel">Let ${rel.length} go for ${coinEl(val)}</button>` : ''}<button type="button" class="btn${rel.length ? ' nf' : ' gold'}" data-a="pkkeep">${rel.length ? 'Keep them all' : 'Done'}</button>`
-    : `${rd.length ? `<button type="button" class="btn gold" data-a="pkraid" data-k="${rd[0].pr}">Face it now</button>` : ''}${wild.length ? `<button type="button" class="btn${rd.length ? '' : ' gold'}" data-a="pkhunt">${wild.length === 1 ? 'Catch it now' : 'Catch them now'}</button>` : ''}<button type="button" class="btn ${wild.length || rd.length ? 'nf' : 'gold'}" data-a="pkdone">${wild.length || rd.length ? 'Later' : 'Done'}</button>${!sum && pkPickOn() && live.some(e => !e.myst) ? '<button type="button" class="btn nf pk-lg" data-a="pkpick">Let some go for coins</button>' : ''}`;
+    : sum && !X.fin ? `${rel.length ? `<button type="button" class="btn gold" data-a="pkrel">Sell ${rel.length} for ${coinEl(val)}</button>` : ''}<button type="button" class="btn${rel.length ? ' nf' : ' gold'}" data-a="pkkeep">${rel.length ? 'Keep them all' : 'Done'}</button>`
+    : one ? `<button type="button" class="btn gold" data-a="pkrel">Sell ${rel.length} for ${coinEl(val)}</button><button type="button" class="btn nf" data-a="pkdone">Done</button>`
+    : `${rd.length ? `<button type="button" class="btn gold" data-a="pkraid" data-k="${rd[0].pr}">Face it now</button>` : ''}${wild.length ? `<button type="button" class="btn${rd.length ? '' : ' gold'}" data-a="pkhunt">${wild.length === 1 ? 'Catch it now' : 'Catch them now'}</button>` : ''}<button type="button" class="btn ${wild.length || rd.length ? 'nf' : 'gold'}" data-a="pkdone">${wild.length || rd.length ? 'Later' : 'Done'}</button>${!sum && pkPickOn() && live.some(e => !e.myst) ? '<button type="button" class="btn nf pk-lg" data-a="pkpick">Sell some for coins</button>' : ''}`;
 }
 function ov(html, cls, tc) { const o = $('#ov'); o.className = 'ov' + (cls ? ' ' + cls : ''); o.style.setProperty('--tc', tc || 'var(--sage)'); o.innerHTML = `<div class="ovin">${html}</div>`; o.hidden = false; }
 function closeOv() { const o = $('#ov'); o.hidden = true; o.innerHTML = ''; if (typeof wkAmbOff === 'function') wkAmbOff(); }
@@ -2177,8 +2196,12 @@ const A = {
   trev: el => { const m = monBy(U.tru); if (!m) return; const i = U.tri, n = buyEv(m, i, +el.dataset.n); if (n) { sfx.coin(); render(); trainSheet(m); } },
   trclr: el => { const m = monBy(U.tru); if (!m) return; const i = U.tri; if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.textContent = `Tap again: remove ${m.ev[i]}`; return; } clearEv(m, i); render(); trainSheet(m); toast(`${SN[i]} training removed. The points are free again.`); },
   evolve: el => { const m = monBy(+el.dataset.u), from = m.id; if (evolve(m, +el.dataset.k)) { render(); evoShow(m, from); } },
-  sell: el => { const m = monBy(+el.dataset.u); if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.innerHTML = 'Tap again to sell'; return; } const v = sell(m), ps = SOLDPASS; save(); sfx.sell(); closeSheet(); render(); toast(`Sold for ${nb(v)} coins.${ps ? ` ${mName(ps.to)} learned ${ps.mv.map(x => MOVES[x][0]).join(' and ')} from it.` : ''}`); },
-  selldupes: el => { const du = dupes(); if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.textContent = `Tap again to sell ${du.length}`; return; } let v = 0, ps = 0; du.forEach(m => { v += sell(m); if (SOLDPASS) ps++; }); save(); sfx.sell(); render(); toast(`${du.length} sold for ${nb(v)} coins.${ps ? ' Their egg moves were passed on to the ones that stay.' : ''}`); },
+  sell: el => { const m = monBy(+el.dataset.u); if (!m) return; if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.innerHTML = `Tap again to sell for ${coinEl(sellValue(m))}`; return; } const bag = !!(heldOf(m) || (m.ms && !isLeg(m.id))), v = sell(m), ps = SOLDPASS; save(); sfx.sell(); closeSheet(); render(); toast(`Sold for ${nb(v)} coins.${bag ? ' What it held is back in your bag.' : ''}${ps ? ` ${mName(ps.to)} learned ${ps.mv.map(x => MOVES[x][0]).join(' and ')} from it.` : ''}`); },
+  /* Første trykk: «Tap again» med antallet og summen. Hver endring i lista tegner knappen på nytt, så det som selges, er alltid det som sto på den. */
+  selldupes: el => { const du = dupes(), val = du.reduce((s, m) => s + sellValue(m), 0); if (!du.length) return; if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.innerHTML = `Tap again to sell ${du.length} for ${coinEl(val)}`; return; }
+    let v = 0, ps = 0, bag = 0; du.forEach(m => { if (heldOf(m) || (m.ms && !isLeg(m.id))) bag++; v += sell(m); if (SOLDPASS) ps++; }); save(); sfx.sell(); render();
+    toast(`${du.length} sold for ${nb(v)} coins.${bag ? ' What they held is back in your bag.' : ''}${ps ? ' Their egg moves were passed on to the ones that stay.' : ''}`); },
+  dauto: () => { S.dauto = S.dauto ? 0 : 1; save(); render(); },
   buy: el => { const k = el.dataset.k; if (buy(k)) { (k === 'egg' ? sfx.egg : sfx.coin)(); render(); if (el.dataset.s) itemSheet(k); toast(BOUGHT[k] || `${SHOP[k].n} bought.`); } },
   buy10: el => { const k = el.dataset.k; if (buyN(k, 10)) { sfx.coin(); setTimeout(sfx.coin, 90); render(); if (el.dataset.s) itemSheet(k); toast(`10 × ${SHOP[k].n} bought.`); } },
   shopt: el => { U.shop = el.dataset.k; render(); },
@@ -2213,9 +2236,9 @@ const A = {
   pkall: () => pkAll(),
   pkskip: () => { const X = U.pk; if (!X) return; pkStop(X); if (!X.demo) { X.packs.forEach(p => p.forEach(e => { if (!e.myst) S.seen[e.id] = 1; })); save(true); } X.i = X.packs.length - 1; pkEnd(); },
   pktog: el => { const X = U.pk; if (!X || X.fin || X.demo) return; const e = X.packs.reduce((a, p) => a.concat(p), [])[+el.dataset.k]; if (!e || e.myst) return; if (X.rel.has(e)) X.rel.delete(e); else X.rel.add(e); pkEnd(); },
-  pkrel: () => { const X = U.pk; if (!X) return; const r = releaseEncs([...X.rel]); X.rel = new Set(); X.fin = 1; if (r.n) { sfx.sell(); toast(`${r.n} let go for ${nb(r.v)} coins.`); } pkEnd(); },
+  pkrel: () => { const X = U.pk; if (!X) return; const r = releaseEncs([...X.rel]); X.rel = new Set(); X.fin = 1; if (r.n) { sfx.sell(); toast(`${r.n} sold for ${nb(r.v)} coins.`); } pkEnd(); },
   pkkeep: () => { const X = U.pk; if (!X) return; X.rel = new Set(); X.fin = 1; pkEnd(); },
-  pkpick: () => { const X = U.pk; if (!X) return; X.pick = 1; X.rel = null; pkEnd(); },
+  pkpick: () => { const X = U.pk; if (!X) return; X.pick = 1; X.fin = 0; X.rel = null; pkEnd(); },
   pkdone: () => { pkStop(U.pk); U.pk = null; closeOv(); render(); },
   /* «Face it now» (pa1): pakke-raidet med en gang, på raidskjermen. */
   pkraid: el => { pkStop(U.pk); U.pk = null; praidScreen(+el.dataset.k); },
