@@ -27,6 +27,13 @@
        glukk   øynene mørke (lukket) til tenningen i fase 2 (ny: lukket mens han kneler, åpnes på slaget før smellet 31,01 og står åpne; åpne i hele fase 2)
        ghode   hodet, nakken og brystet dreid på skissens akser (ny: målt, så han ser på deg, brølet kaster hodet bakover og vendingen ser ned)
        gsvev   den stive figuren i svevet (ny: bøyde, ulike lemmer etter spillets løft, bekkenet gynger, ellipsen i pustens takt, lemmene som fjærer, hodet leder)
+     Grafikken (Fable-delen mandag 1.12, sm18–sm22; ordet gir det gamle for den delen, alle fem sammen = filmene etter Opus-delen):
+       gladfx  ladningene som før: han synes bare i blinkene som en brun flate, svart bakke, 2D-sprekker ved hånda (ny: årer av korrupsjon i kroppen, kantlys fra hullet,
+               våt svart bakke som speiler skiva, sprekker i bakken fra hånda, krystallene som svart glass, strømmen inn i brystet, halv risting)
+       gsmell  smellet som før (31,61 og treffet i fase 2): skissens 2D-lyn tegnet om 16 ganger i sekundet og RGB-glitchen (ny: rifter, suget, trykkbølgen, strålene, glør, aske og glasskår i 3D)
+       ghule   hula og nærbildet som før (ny: krystallene slukner ring for ring mens han dør, det lilla forlater ham, lyset fra sjøen på veggene, lyset og skyggen på bakken, støv i lyssøylen)
+       gf2fx   fase 2 som før (ny: årene brer seg og står tent, sprekkene i bakken i 3D, skya tennes igjen bak ham, skårene i kantene, flakene bort fra linja mot kameraet, kameraet skyver inn i brølet)
+       garena  kampen i 2D-lufta 'dk150' og 2D-filmen på et nytt forsøk (ny: arenaen i 3D 'c3:dk150a', og filmen i 3D fra rommet på et nytt forsøk; leses også i bui.js: dkOld)
        fm (og gammel) = alle de gamle sammen = filmen slik spillerne har den (v108; g3d/www/sluppet.js)
      Live: &gammel=<ord>; gjennomgangssiden: &alt=<ord>; verktøyene: PRE='G3D.alt={150:"<ord>"}'. */
   /* sm10: de nye lydsengene, og de gamle når pakken ikke har dem (en eldre pakke) eller med 'glyd' (som Kyogres BEDNY) */
