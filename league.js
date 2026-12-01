@@ -350,6 +350,10 @@ const evSm = () => Math.round(studyMult() * evCoin() * 10) / 10;
 /* Ekstra forsøk i Frontier til alle en bestemt kampdag (Jazz 16.11: «Ett forsøk til hos begge»). Går ut av seg selv dagen etter. */
 const FACGIFT = { '2026-11-16': 1 }, facGift = () => FACGIFT[S.lad.day || dayKey()] || 0;
 const facXb = () => { const x = S.fac && S.fac.xb, d = S.lad.day || dayKey(); return x && x.d === d ? Math.max(0, x.n | 0) : 0; };
+/* Et heldig løp i Frontier, gitt i lagringen (S.fac.gx = { d, n }; Jazz 1.12, bare eieren; ikke S.gx, som er Electivire-gaven). Neste løp som startes den
+   kampdagen, er heldig (facStart: R.gx = 1, og gaven brukes opp), og det er heldig til det er slutt, også over midnatt. Hva det gir, står ved de
+   sjeldne ballene (FACGXR og FACGXM ved FACRARE). carry rører det ikke, som fac.xb. */
+const facGx = () => { const x = S.fac && S.fac.gx, d = S.lad.day || dayKey(); return x && x.d === d ? Math.max(0, x.n | 0) : 0; };
 /* Ekstra sjanse (Jazz 26.11, fra 27.11): har alle dagens løp endt i runde 1, gis ett løp til, én gang per dag. S.fac.far = { d, r } er dagens lengste runde, S.fac.sc = dagen sjansen ble gitt. */
 const FACSC0 = '2026-11-27', facSc = () => { const d = S.lad.day || dayKey(); return S.fac && S.fac.sc === d ? 1 : 0; };
 function facSecond(d, r) {
@@ -887,11 +891,9 @@ const facIq = (r, w) => r < 3 ? 0 : Math.min(0.5, 0.15 * (r - 2) + 0.03 * w), fa
 /* Hvor god en leie-Pokémon er, i merker (1–5, se facRate lenger ned), og ballen den ligger i før den åpnes. */
 const facStars = m => facRate(m).n;
 const facBall = m => { const n = facStars(m); return n >= 4 ? 'ultra' : n === 3 ? 'great' : 'poke'; };
-/* Rollen, lest av verdiene på nivå 50: til hjelp når laget velges. */
-function facRole(m) {
-  const st = statsOf(m), off = Math.max(st[1], st[3]), bulk = (st[0] - 60 + st[2] + st[4]) / 3, sp = st[5];
-  return sp >= 112 && off >= 112 ? 'Fast attacker' : off >= 128 ? (st[1] >= st[3] ? 'Heavy hitter' : 'Special cannon') : bulk >= 108 && off < 105 ? 'Wall' : sp >= 118 ? 'Speedster' : bulk >= 98 ? 'Tank' : 'All-rounder';
-}
+/* Rollen på kortet (gx2, v112): rollen settet har, lest av angrepene (roleOfSet, navnet fra ROLEN: Attacker, Sweeper, Wall, Disruptor, Support,
+   Trick Room eller Weather). Før var den lest av verdiene («Heavy hitter», «Speedster»); det verdiene sier, står i linja under («Fast», «Bulky»). */
+const facRole = m => ROLEN[roleOfSet(m.mv || [])];
 /* LEIEPOOLEN (steg 1c.2). Før ble artene trukket etter samlet basisverdi (FACBST), og i de høye rundene gikk de samme igjen: 400 tilbud ga
    90 arter i runde 4, 37 i runde 5 og 17 i runde 6, der Metagross, Tyranitar og Archeops var med i over halvparten. Nå trekkes de etter
    vurderingen (facRate), så en art med lavere verdier, men gode angrep eller en sterk evne, er med der den hører hjemme (Gengar, Starmie,
@@ -911,8 +913,10 @@ const FACIVF = [[-11, -9, -6, -4], [-3, -1, 1, 3], [4, 5, 6, 7], [8, 8, 8, 8], [
 const facPow = id => +FACPW.substr((id - 1) * 2, 2) || 0;
 const facFit = id => !isLeg(id) && !(D(id)[6] & 4) && !(EVO[id] && EVO[id].length) && reqLv(id) <= FACLV + 12;
 const facIvs = b => Array.from({ length: 6 }, () => Math.max(0, Math.min(31, b + 6 + rnd(14))));
-/* w = hvilken trener i runden (0–3) laget er til; uten w er det en leie-Pokémon. tys = hovedtypene som alt er trukket (bare for de sju). */
-function facMon(r, used, w, tys, wide) {
+/* w = hvilken trener i runden (0–3) laget er til; uten w er det en leie-Pokémon. tys = hovedtypene som alt er trukket (bare for de sju).
+   ro = runden rollen til en leie-Pokémon trekkes for (trappa, ROLER1), når den er en annen enn r: et heldig løp trekker arten, IV-ene og naturen for
+   runden + FACGXR, men rollen for den virkelige runden (gx7). Uten ro er det r. */
+function facMon(r, used, w, tys, wide, ro) {
   const ri = Math.max(0, Math.min(FACEND, r) - 1), foe = w != null, wi = Math.max(0, Math.min(3, w | 0)), ivb = foe ? FACIVF[ri][wi] : 4 * r;
   const c = (foe ? FACPF[ri][wi] : FACPB[ri]) - FACIVP * (Math.max(0, Math.min(31, ivb + 12.5)) - 15), h = FACPH[foe ? 1 : 0] + (wide || 0);
   const seen = !foe && S.fac && S.fac.seen ? S.fac.seen : [], pool = []; let tot = 0;
@@ -921,10 +925,10 @@ function facMon(r, used, w, tys, wide) {
     const dist = Math.abs(facPow(id) - c); if (dist > h) continue;
     const wg = (0.5 + 0.5 * (1 - dist / h)) * (seen.includes(id) ? FACSEENW : 1) * (tys && tys[D(id)[1]] ? 0.6 : 1); pool.push([id, wg]); tot += wg;
   }
-  if (pool.length < 6) return wide > 40 ? facMon(r, used, w, null, wide) : facMon(r, used, w, tys, (wide || 0) + 8);
+  if (pool.length < 6) return wide > 40 ? facMon(r, used, w, null, wide, ro) : facMon(r, used, w, tys, (wide || 0) + 8, ro);
   let x = Math.random() * tot, id = pool[pool.length - 1][0]; for (const [i, wg] of pool) { x -= wg; if (x <= 0) { id = i; break; } }
   used.add(id); if (tys) tys[D(id)[1]] = (tys[D(id)[1]] || 0) + 1;
-  return rentSet({ id, lv: FACLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: !foe && Math.random() < FACNATP[ri] ? facNat(id) : rnd(25) });
+  return facSet({ id, lv: FACLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: !foe && Math.random() < FACNATP[ri] ? facNat(id) : rnd(25) }, foe ? 0 : ro || ri + 1);
 }
 /* SETTENE I BATTLE FRONTIER (steg 1c.2). Leie-Pokémon, trenerne og bossene i Frontier kan det formene før lærte og det de tre vanlige lærerne
    lærer bort (som toppene i ligaen), og settet bygges slik «Suggest four» gjør: det beste angrepet i hver av dens egne typer, ett som dekker det
@@ -983,6 +987,177 @@ function rentMoves(m, fix) {
   return boostFix(pick, dmg, stat, tact);
 }
 const rentSet = m => { m.mv = rentMoves(m); return m; };
+/* ROLLENE I BATTLE FRONTIER (gx2, v112; Jazz 1.12 kl. 17.1x: «De er alt for like alle sammen … Ikke så mange forskjellige strategier heller»).
+   Før hadde tre av fire sett tre skadeangrep og ett taktisk, oftest et boost, og Protect, Trick Room, vær og pigger kom aldri med (et boost slo dem
+   alltid i den ene taktiske plassen). Nå får hver leie-Pokémon, trener og boss i Frontier én av sju roller når den trekkes (facSet), og settet bygges
+   av rollen. ROLEK = nøklene, ROLEN = navnet i appen:
+     atk      Attacker    fire skadeangrep; prioritet i egen type (eller Extreme Speed, Technician) eller U-turn/Volt Switch når poolen har det
+     setup    Sweeper     et boost som passer + tre skadeangrep
+     wall     Wall        helbredelse + en tilstand + Protect, Roar/Whirlwind eller et angrep til + det beste angrepet i egen type
+     status   Disruptor   en tilstand (søvn, lammelse, brann, gift, Leech Seed) + Protect, Substitute, Taunt eller Encore + to skadeangrep
+     support  Support     pigger, skjermer eller Tailwind (ett eller to) + Taunt, Roar, Rapid Spin eller U-turn + skadeangrep
+     tr       Trick Room  Trick Room + tre skadeangrep (bare de trege: base Speed høyst 60)
+     wx       Weather     vær som passer typen (regn: Water, sol: Fire, sand: Rock, hagl: Ice med Blizzard) + tre skadeangrep, helst de været styrker
+   Vektene (rentRoles) leser artens base stats og poolen: en rask og sterk art får oftere Attacker og Sweeper, en tung og treg Wall og Trick Room.
+   En rolle som er mer enn R_GAP under artens beste i vurderingen, faller bort (rentRoleFit), så en Volcarona aldri blir en Wall med to ruter, og
+   lagregelen (R_LAST) sprer dekningen. Tallene er fra prototypen i forslaget (work/frontier/roller_kode.js; målt i work/forslag_frontier.md og
+   work/frontier_v112.md): samme regning og samme trekk.
+   BARE FRONTIER: ekspedisjonen (week.js) bruker fortsatt rentSet, og det faste settet (rentMoves(m, 1): FACPW, panelet i facRate og facNat) er som
+   før, så tabellen FACPW gjelder. De legendariske har settet sitt fra LEGSET. Rollen på kortet leses av settet (roleOfSet: facRole), så den stemmer
+   også for et byttet sett. rentKit regner som rentMoves (val og tact er de samme): endres den ene, må den andre følge med (7.0: slå dem sammen). */
+const ROLEK = ['atk', 'setup', 'wall', 'status', 'support', 'tr', 'wx'];
+const ROLEN = { atk: 'Attacker', setup: 'Sweeper', wall: 'Wall', status: 'Disruptor', support: 'Support', tr: 'Trick Room', wx: 'Weather' };
+const RNS = s => new Set(s.split('|'));
+const R_HEAL = RNS('Recover|Roost|Soft-Boiled|Slack Off|Milk Drink|Moonlight|Synthesis|Morning Sun|Heal Order|Wish');
+const R_PROT = RNS('Protect|Detect'), R_HAZ = RNS('Stealth Rock|Spikes|Toxic Spikes'), R_SCR = RNS('Reflect|Light Screen');
+const R_UTIL = RNS('Taunt|Roar|Whirlwind|Rapid Spin|Defog|Encore'), R_PIV = RNS('U-turn|Volt Switch'), R_PHZ = RNS('Roar|Whirlwind|Dragon Tail|Circle Throw');
+const R_WX = { 'Rain Dance': 'rain', 'Sunny Day': 'sun', 'Sandstorm': 'sand', 'Hail': 'hail' };
+/* Tilstandene en Wall eller Disruptor kan bruke: lammelse 1, søvn 2, brann 4, gift 5, Yawn 14, Leech Seed 18 (MOVES[x][7]). */
+const R_AIL = [1, 2, 4, 5, 14, 18];
+/* LAGREGELEN (som Showdown: «høyst én Stealth Rock»): et skadeangrep som alt står i to av de seks siste settene som ble bygget, teller 25 % mindre
+   i dekningen. De seks siste er nesten det samme som de sju i et tilbud og de fire på et lag. */
+const R_LAST = [], R_SEENW = 0.75;
+const rSeen = x => { let n = 0; for (const l of R_LAST) if (l.includes(x)) n++; return n; };
+/* Verktøyene fra rentMoves (samme regning: val = styrken slik den treffer, tact = poengene for det taktiske), for én Pokémon. null = poolen har
+   fire eller færre angrep (da gjelder rentMoves). */
+function rentKit(m) {
+  const all = rentPool(m.id, m.lv); if (all.length <= 4) return null;
+  const st = statsOf(m), ab = abilityOf(m.id, m.mega), own = mTypes(m).filter(t => t >= 0), atk = st[1] * (ab === 'hugepower' || ab === 'purepower' ? 2 : 1), top = Math.max(atk, st[3], 1);
+  const mvOf = x => MOVES[x][0] === 'Hidden Power' ? mvEff(null, { src: m }, MOVES[x]) : MOVES[x], tyOf = x => { const mv = mvOf(x); return ATE[ab] != null && mv[1] === 0 ? ATE[ab] : mv[1]; };
+  const val = x => {
+    const mv = mvOf(x), n = mv[0]; let pw = mv[2] || (n === 'Return' ? 100 : FIXED[n] ? 45 : 60); if (ab === 'technician' && pw <= 60) pw *= 1.5;
+    let p = pw * (ab === 'noguard' || !mv[3] ? 1 : mv[3] / 100) * (mv[13] ? (ab === 'skilllink' ? mv[14] : (mv[13] + mv[14]) / 2) : 1);
+    if (CHARGE[n] || RECHARGE.has(n)) p *= 0.55;
+    if (BOOM.has(n) || RENTBAD.has(n)) p *= 0.3;
+    if (mv[9] < 0) p *= 0.9; if (mv[6] === 9) p = 30; if (n === 'Future Sight' || n === 'Doom Desire') p *= 0.6;
+    if (RAGE.has(n)) p *= 0.75; else if (mv[6] === 7 && mv[12].some(s => s[1] < 0)) p *= 0.85;
+    if (ATE[ab] != null && mv[1] === 0) p *= 1.2;
+    return p * (n === 'Foul Play' ? 0.8 : Math.max(0.45, (mv[4] === 1 ? atk : st[3]) / top)) * (own.includes(tyOf(x)) ? (ab === 'adaptability' ? 2 : 1.5) : 1);
+  };
+  const tact = x => {
+    const mv = MOVES[x], n = mv[0], acc = mv[3] ? mv[3] / 100 : 1;
+    if (n === 'Swallow' || n === 'Spit Up') return 0;
+    if (mv[6] === 1) return (mv[7] === 2 ? 9 : mv[7] === 1 || mv[7] === 4 || mv[7] === 18 ? 7 : n === 'Toxic' ? 5.5 : mv[7] === 5 || mv[7] === 6 || mv[7] === 14 ? 4.5 : 2) * acc;
+    if (n === 'Rest') return 4; if (mv[6] === 3) return 6;
+    if (mv[12].length && mv[17] === 1) {
+      const d = i => Math.max(0, ...mv[12].filter(s => s[0] === i).map(s => s[1])), off = Math.min(2, Math.max(d(2), d(4))), spe = Math.min(2, d(6));
+      return off || spe ? 5.5 + 1.25 * off + 0.5 * spe + (d(3) || d(5) ? 0.5 : 0) : d(8) ? 2 : 3;
+    }
+    return RENTUTIL[n] || (mv[12].length || UM[n] ? 2 : 0);
+  };
+  const dmg = all.filter(x => MOVES[x][4] > 0 && val(x) > 0).sort((a, b) => val(b) - val(a)), stat = all.filter(x => MOVES[x][4] === 0).sort((a, b) => tact(b) - tact(a));
+  const nm = x => MOVES[x][0], has = S => all.filter(x => S.has(nm(x)));
+  const K = { m, all, st, ab, own, atk, top, val, tact, tyOf, dmg, stat };
+  K.boost = stat.filter(x => { const mv = MOVES[x]; return mv[12].length && mv[17] === 1 && tact(x) >= 5.5; });
+  K.heal = has(R_HEAL); K.rest = all.filter(x => nm(x) === 'Rest'); K.talk = all.filter(x => nm(x) === 'Sleep Talk');
+  K.ail = stat.filter(x => MOVES[x][6] === 1 && R_AIL.includes(MOVES[x][7]) && tact(x) >= 3);
+  K.prot = has(R_PROT); K.sub = all.filter(x => nm(x) === 'Substitute'); K.taunt = all.filter(x => nm(x) === 'Taunt'); K.encore = all.filter(x => nm(x) === 'Encore');
+  K.haz = has(R_HAZ); K.scr = has(R_SCR); K.tail = all.filter(x => nm(x) === 'Tailwind'); K.util = has(R_UTIL); K.phz = stat.filter(x => R_PHZ.has(nm(x)));
+  K.piv = dmg.filter(x => R_PIV.has(nm(x))); K.tr = all.filter(x => nm(x) === 'Trick Room');
+  K.prio = dmg.filter(x => MOVES[x][5] > 0 && !RENTBAD.has(nm(x)) && val(x) >= 55);
+  /* Vær som passer: regn for Water, sol for Fire, sand for Rock, hagl for Ice med Blizzard (ikke for dem som har en værevne). */
+  const hasM = n => all.some(x => nm(x) === n);
+  K.wx = all.filter(x => { const w = R_WX[nm(x)]; if (!w) return false;
+    return w === 'rain' ? own.includes(10) : w === 'sun' ? own.includes(9) : w === 'sand' ? own.includes(5) : own.includes(14) && hasM('Blizzard'); });
+  return K;
+}
+/* Vektene for rollene til arten (0 = kan ikke). b = base stats, Mega-formens når den er Mega. */
+function rentRoles(m, K) {
+  const g = megaOf(m), b = g ? g[4] : BST[m.id - 1], off = Math.max(b[1] * (K.ab === 'hugepower' || K.ab === 'purepower' ? 2 : 1), b[3]), bulk = (b[0] + b[2] + b[4]) / 3, spe = b[5], W = {};
+  const n40 = K.dmg.filter(x => K.val(x) >= 40).length;
+  if (n40 >= 4) W.atk = 0.9 + (off >= 100 ? 0.3 : 0) + (spe >= 90 ? 0.3 : 0) + (K.prio.length || K.piv.length ? 0.4 : 0);
+  if (K.boost.length) W.setup = 1.6 + (K.boost.some(x => K.tact(x) >= 7) ? 0.3 : 0);
+  { const w = K.heal.length ? (bulk >= 95 ? 1.8 : bulk >= 85 ? 1.2 : bulk >= 76 ? 0.6 : 0) : bulk >= 90 ? 0.4 : 0; if (w) W.wall = w * (off >= 110 ? 0.6 : 1); }
+  if (K.ail.length && (K.prot.length || K.sub.length || K.taunt.length || K.encore.length)) W.status = 0.6 + (bulk >= 80 ? 0.3 : 0) + (K.ail.some(x => MOVES[x][7] === 2) ? 0.3 : 0);
+  if (K.haz.length || K.scr.length || K.tail.length) W.support = 0.5 + (bulk >= 80 ? 0.3 : 0) + 0.2 * Math.min(2, K.haz.length + K.scr.length + K.tail.length - 1);
+  if (K.tr.length && spe <= 60 && n40 >= 3) W.tr = spe <= 45 ? 1.3 : 0.8;
+  if (K.wx.length && n40 >= 3 && !['drizzle', 'drought', 'sandstream', 'snowwarning'].includes(K.ab)) W.wx = 0.5;
+  return W;
+}
+/* Settet for én rolle (fx = uten trekning, til vurderingen i rentRoleFit). Gir null når rollen ikke lar seg bygge (da brukes rentMoves). */
+function roleBuild(K, role, fx) {
+  const { dmg, val, tact, tyOf, own } = K, pick = [], tys = new Set(), rr = n => fx ? 0 : rnd(n);
+  const near = (l, sc, f) => { l = l.filter(x => !pick.includes(x)); if (!l.length) return null; const b = sc(l[0]), c = l.filter(x => sc(x) >= b * f); return c[rr(c.length)]; };
+  const any = l => { l = l.filter(x => !pick.includes(x)); return l.length ? l[rr(l.length)] : null; };
+  const add = x => { if (x != null && !pick.includes(x) && pick.length < 4) { pick.push(x); if (MOVES[x][4] > 0) tys.add(tyOf(x)); return true; } return false; };
+  const stab = (n = 2) => { let k = 0; for (const t of own) { if (k >= n) break; if (add(near(dmg.filter(x => tyOf(x) === t && val(x) >= 45), val, 0.88))) k++; } };
+  const cover = x => { const t = tyOf(x); let n = 0; for (let d = 0; d < TYN.length; d++) { const best = Math.max(0, ...[...tys].map(a => CH[a][d])); if (CH[t][d] > 1 && best <= 1) n += 1; else if (CH[t][d] >= 1 && best < 1) n += 0.5; } return n; };
+  /* Dekningen: som i rentMoves, men Normal-angrep uten STAB (Return, Double-Edge) treffer aldri supereffektivt og teller litt mindre. Lagregelen (R_SEENW)
+     teller bare i trekningen: med fx (rentRoleFit, huskes for hele økta) ville rollene en art kan få, ellers avhenge av hva som ble bygget før (gx7). */
+  const cv = x => val(x) * (1 + 0.12 * cover(x)) * (tyOf(x) === 0 && !own.includes(0) ? 0.85 : 1) * (!fx && rSeen(x) >= 2 ? R_SEENW : 1);
+  const covs = () => dmg.filter(x => !tys.has(tyOf(x)) && !pick.includes(x)).sort((a, b) => cv(b) - cv(a));
+  const fill = () => { for (const x of covs()) { if (pick.length >= 4) break; if (val(x) >= 40) add(x); } for (const x of dmg) add(x); };
+  const ailBest = () => near(K.ail, tact, 0.8);
+  switch (role) {
+    case 'atk': stab(); add(near(covs(), cv, 0.8)); add(K.prio.length ? near(K.prio, val, 0.8) : K.piv.length ? any(K.piv) : null); fill(); break;
+    case 'setup': if (!K.boost.length) return null; stab(); add(near(covs(), cv, 0.8));
+      { const fits = K.boost.filter(x => boostFits(x, pick)); if (!add(near(fits.length ? fits : K.boost, tact, 0.78))) return null; } fill(); break;
+    case 'wall': {
+      if (!K.heal.length && !K.rest.length) return null;
+      stab(1); add(K.heal.length ? near(K.heal, tact, 0.9) : K.rest[0]); if (!K.heal.length && K.talk.length) add(K.talk[0]);
+      const a = ailBest(); add(a);
+      const opt = []; if (K.prot.length && a != null && [4, 5, 18].includes(MOVES[a][7])) opt.push(K.prot[0]); if (K.phz.length) opt.push(any(K.phz)); opt.push(null);
+      add(opt[rr(opt.length)]); fill(); break; }
+    case 'status': {
+      if (!K.ail.length) return null; stab(); add(ailBest());
+      const u = [].concat(K.prot, K.sub, K.taunt, K.encore); add(any(u)); fill(); break; }
+    case 'support': {
+      const sup = [].concat(K.haz, K.scr, K.tail); if (!sup.length) return null;
+      stab(1); const w = sup.map(x => MOVES[x][0] === 'Stealth Rock' ? 2 : 1); let r = fx ? 0 : Math.random() * w.reduce((a, c) => a + c, 0), s1 = sup[0]; for (let i = 0; i < sup.length; i++) { r -= w[i]; if (r <= 0) { s1 = sup[i]; break; } }
+      add(s1); if (!fx && Math.random() < 0.5) add(any(sup)); else add(any([].concat(K.util, K.piv)));
+      add(near(covs(), cv, 0.8)); fill(); break; }
+    case 'tr': if (!K.tr.length) return null; add(K.tr[0]); stab(); add(near(covs(), cv, 0.8)); fill(); break;
+    case 'wx': {
+      if (!K.wx.length) return null; const w = any(K.wx), k = R_WX[MOVES[w][0]]; add(w);
+      const fav = { rain: ['Thunder', 'Hurricane'], sun: ['Solar Beam'], hail: ['Blizzard'], sand: [] }[k], wty = { rain: 10, sun: 9, hail: 14, sand: 5 }[k];
+      for (const x of dmg) if (fav.includes(MOVES[x][0]) && val(x) >= 60 && pick.length < 3) add(x);
+      add(near(dmg.filter(x => tyOf(x) === wty && val(x) >= 45), val, 0.88)); stab(); add(near(covs(), cv, 0.8)); fill(); break; }
+    default: return null;
+  }
+  if (pick.length < 4) for (const x of K.stat) { if (pick.length >= 4) break; if (tact(x) >= 4 && boostFits(x, pick)) add(x); }
+  if (!pick.some(x => MOVES[x][4] > 0)) return null;
+  return boostFix(pick, dmg, K.stat, tact);
+}
+/* Rollen et sett faktisk har, lest av angrepene (kortet, «Compare all» og stilen før kampen: også motstanderens lag, et byttet sett og LEGSET). */
+function roleOfSet(mv) {
+  const n = x => MOVES[x][0], st = mv.filter(x => MOVES[x][4] === 0), s = new Set(st.map(n));
+  if (s.has('Trick Room')) return 'tr';
+  if (st.some(x => R_WX[n(x)])) return 'wx';
+  if (st.some(x => R_HEAL.has(n(x)) || n(x) === 'Rest')) return 'wall';
+  if (st.some(x => R_HAZ.has(n(x)) || R_SCR.has(n(x)) || n(x) === 'Tailwind')) return 'support';
+  if (st.some(x => MOVES[x][12].length && MOVES[x][17] === 1 && MOVES[x][12].some(q => q[1] > 0 && (q[0] === 2 || q[0] === 4 || q[0] === 6)))) return 'setup';
+  if (st.some(x => MOVES[x][6] === 1 && R_AIL.includes(MOVES[x][7]))) return 'status';
+  return st.length ? 'status' : 'atk';
+}
+/* ROLLENE SOM PASSER ARTEN: hver rolle bygges én gang uten trekning (IV 15, nøytral natur) og vurderes (facRate). En rolle som er mer enn R_GAP under
+   artens beste, faller bort. Regnes første gang arten trekkes (rundt 2–3 ms i node) og huskes per art og Mega-form (_rfit, nøkkelen «id:mega»; før
+   id * 64 + mega, som kolliderte fra Mega nr. 64: MEGA har 85 former, gx7). */
+const R_GAP = 12, _rfit = {};
+function rentRoleFit(m) {
+  const k = m.id + ':' + (m.mega || 0); if (_rfit[k]) return _rfit[k];
+  const b = { id: m.id, mega: m.mega || 0, lv: FACLV, sh: 0, iv: [15, 15, 15, 15, 15, 15], ev: [0, 0, 0, 0, 0, 0], nat: 0 }, K = rentKit(b), out = { W: {}, p: {} };
+  if (K) { const W = rentRoles(b, K); for (const r in W) { const mv = roleBuild(K, r, 1); if (!mv || mv.length < 4) continue; const t = Object.assign({}, b, { mv }); out.p[r] = facRate(t).p; }
+    const best = Math.max(0, ...Object.values(out.p)); for (const r in out.p) if (out.p[r] >= best - R_GAP) out.W[r] = W[r]; }
+  return (_rfit[k] = out);
+}
+/* TRAPPA (gx3, kontrollen av forslaget, funn 1): den som bare angriper, ryker litt oftere i runde 1 med rollene, fordi egne leie-Pokémon med to
+   statusangrep (Wall, Disruptor, Support) har to angrep igjen. I runde 1–2 kommer de tre derfor halvparten så ofte blant leie-Pokémonene (ROLER1,
+   r = runden den trekkes for: i et heldig løp den virkelige runden, selv om arten trekkes fra runde 3, gx7). Trenerne og bossene har alle rollene fra
+   start (r = 0): de gjorde ingen forskjell.
+   Målt i work/frontier_v112.md (frontier/v112_kamp.js). */
+const ROLER1 = { wall: 0.5, status: 0.5, support: 0.5 };
+/* Settet med en rolle: rollen trekkes blant dem som passer arten (vektene), og settet bygges. Går det ikke, er det settet fra rentMoves. */
+function rentMovesRole(m, r) {
+  if (LEGSET[m.id]) return rentMoves(m);
+  const K = rentKit(m); if (!K) return rentMoves(m);
+  const W = Object.assign({}, rentRoleFit(m).W); if (r && r <= 2) for (const k in ROLER1) if (W[k]) W[k] *= ROLER1[k];
+  const role = Object.keys(W).length ? pickW(W) : null;
+  const mv = role ? roleBuild(K, role) : null, out = mv && mv.length === 4 ? mv : rentMoves(m);
+  R_LAST.push(out.slice()); if (R_LAST.length > 6) R_LAST.shift();
+  return out;
+}
+/* r = runden en leie-Pokémon trekkes for (trappa i runde 1–2); trenerne og bossene sender ingen (0). */
+const facSet = (m, r) => { m.mv = rentMovesRole(m, r); return m; };
 /* VURDERINGEN AV EN LEIE-POKÉMON (steg 1c.4, Jazz 14.11: «Stjerner må være basert på stats og moves og hvor god denne faktisk er»).
    Før var stjernene samlet basisverdi alene. Nå spiller den i tankene én mot én mot et fast panel av dem man møter i Frontier (FACREF: hver
    sjuende av de ferdig utviklede, nivå 50, med settet de ville hatt), med spillets egen skaderegning (bestDmg): verdiene med natur og IV,
@@ -1073,8 +1248,13 @@ function megaPick(used) {
    FLAKSMÅLEREN (S.fac.luck): hver ball i et tilbud uten en sjelden ball teller, på tvers av løp og dager. Når den er full (FACLUCKN baller,
    altså fem tilbud på rad uten), har neste tilbud garantert en sjelden ball (FACLUCKW = hvilken). Et tap er aldri bortkastet: måleren står til
    neste løp. Med måleren medregnet har rundt hvert fjerde tilbud en sjelden ball: en shiny i 1 av 20, en ace i 1 av 5 og en legendarisk i 1 av 35. o = { mg: 1 } en Mega blant de sju, { rare: 'sh' | 'ace' | 'leg' | '' } bestemmer den sjeldne
-   ballen (begge bare fra sandkassa; da røres ikke måleren). */
+   ballen (begge bare fra sandkassa; da røres ikke måleren). { gx: 1 } = et heldig løp (se under).
+   DET HELDIGE LØPET (R.gx, gitt i lagringen: facGx): leie-Pokémonene trekkes som om løpet var FACGXR runder lenger kommet (facMon, facAce og sjansen for en
+   Mega; aldri over runde FACEND), så artene er sterkere, IV-ene høyere og naturen oftere den som passer, og de sjeldne ballene kommer FACGXM ganger så
+   ofte (FACRAREGX: rundt halvparten av tilbudene i stedet for ett av fem, med måleren tom). Rollene trekkes for den virkelige runden, så trappa i runde
+   1–2 (ROLER1) gjelder også i et heldig løp (gx7). Flaksmåleren virker som før. */
 const FACRARE = { leg: 0.022, sh: 0.035, ace: 0.14 }, FACLUCKN = 35, FACLUCKW = { sh: 0.2, leg: 0.1, ace: 0.7 }, FACACEP = 68, FACACEIV = 8;
+const FACGXR = 2, FACGXM = 2.5, FACRAREGX = { leg: FACRARE.leg * FACGXM, sh: FACRARE.sh * FACGXM, ace: FACRARE.ace * FACGXM };
 const FACRN = { sh: 'Shiny', ace: 'Ace', leg: 'Legend on loan' };
 const facRare = m => m ? m.rr || (m.sh ? 'sh' : '') : '';
 /* Naturen som passer: hever den sterkeste av Attack og Sp. Atk (farten for den som er rask og jevn) og senker den slagkraften den ikke bruker.
@@ -1086,32 +1266,38 @@ function facNat(id, mega, mv) {
   const up = b[5] >= 100 && Math.abs(atk - b[3]) < 25 ? 5 : phys ? 1 : 3, dn = phys ? 3 : 1;
   const n = NAT.findIndex((_, k) => natUp(k) === up && natDn(k) === dn); return n < 0 ? 0 : n;
 }
-function facAce(r, used, tys) {
+function facAce(r, used, tys, ro) {
   const l = []; for (let id = 1; id <= 649; id++) if (facFit(id) && !used.has(id) && (facPow(id) >= FACACEP || bstSum(id) >= 590) && bstSum(id) <= 600 && !(tys && (tys[D(id)[1]] || 0) >= 2)) l.push(id);
   if (!l.length) return null;
   const id = l[rnd(l.length)]; used.add(id); if (tys) tys[D(id)[1]] = (tys[D(id)[1]] || 0) + 1;
-  return rentSet({ id, lv: FACLV, sh: 0, iv: facIvs(Math.min(25, 4 * r + FACACEIV)), ev: [0, 0, 0, 0, 0, 0], nat: facNat(id), rr: 'ace' });
+  return facSet({ id, lv: FACLV, sh: 0, iv: facIvs(Math.min(25, 4 * r + FACACEIV)), ev: [0, 0, 0, 0, 0, 0], nat: facNat(id), rr: 'ace' }, ro || r);
 }
 function facLegend(used) {
   const l = Object.keys(LEG).map(Number).filter(id => LEG[id].t === 1 && bstSum(id) <= 600 && id <= 649 && !used.has(id)); if (!l.length) return null;
   const id = l[rnd(l.length)]; used.add(id);
-  return rentSet({ id, lv: FACLV, sh: 0, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(id), rr: 'leg' });
+  return facSet({ id, lv: FACLV, sh: 0, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(id), rr: 'leg' });
 }
 const facLuck = () => Math.max(0, Math.min(FACLUCKN, (S.fac && S.fac.luck) || 0));
 function facOffer(r, o) {
   o = o === true ? { mg: 1 } : o || {};
-  const F = S.fac, used = new Set(), tys = {}, free = o.rare == null;
+  /* rg = runden leie-Pokémonene trekkes for, rp = sjansene for de sjeldne ballene: begge som før, utenom i et heldig løp (o.gx). Rollene (trappa) trekkes
+     alltid for den virkelige runden r (gx7). */
+  const F = S.fac, used = new Set(), tys = {}, free = o.rare == null, rg = o.gx ? Math.min(FACEND, r + FACGXR) : r, rp = o.gx ? FACRAREGX : FACRARE;
   let kind = o.rare || '';
-  if (free) { const x = Math.random(); kind = facLuck() >= FACLUCKN ? pickW(FACLUCKW) : x < FACRARE.leg ? 'leg' : x < FACRARE.leg + FACRARE.sh ? 'sh' : x < FACRARE.leg + FACRARE.sh + FACRARE.ace ? 'ace' : ''; }
-  const rare = kind === 'leg' ? facLegend(used) : kind === 'ace' ? facAce(r, used, tys) : null, l = Array.from({ length: rare ? 6 : 7 }, () => facMon(r, used, null, tys));
-  if (kind === 'sh') { const m = l.splice(rnd(l.length), 1)[0]; m.sh = 1; m.rr = 'sh'; l.push(m); } else if (rare) l.push(rare); else kind = '';
-  if (o.mg || Math.random() < facMegaP(r)) { const k = megaPick(used), g = MEGA[k], n = kind ? 6 : 7, i = rnd(n), old = l.splice(i, 1)[0]; l.splice(n - 1, 0, rentSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 0, iv: old.iv, ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) })); }
+  if (free) { const x = Math.random(); kind = facLuck() >= FACLUCKN ? pickW(FACLUCKW) : x < rp.leg ? 'leg' : x < rp.leg + rp.sh ? 'sh' : x < rp.leg + rp.sh + rp.ace ? 'ace' : ''; }
+  const rare = kind === 'leg' ? facLegend(used) : kind === 'ace' ? facAce(rg, used, tys, r) : null, l = Array.from({ length: rare ? 6 : 7 }, () => facMon(rg, used, null, tys, 0, r));
+  if (kind === 'sh') { const m = l.splice(rnd(l.length), 1)[0]; m.sh = 1; m.rr = 'sh'; m.iv = [31, 31, 31, 31, 31, 31]; facSet(m, r); l.push(m); } else if (rare) l.push(rare); else kind = '';   /* full IV som alle shiny (ff3) */
+  if (o.mg || Math.random() < facMegaP(rg)) { const k = megaPick(used), g = MEGA[k], n = kind ? 6 : 7, i = rnd(n), old = l.splice(i, 1)[0]; l.splice(n - 1, 0, facSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 0, iv: old.iv, ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, r)); }
   /* lk0 = det måleren sto på før dette tilbudet: skjermen fyller den ball for ball (facLuckShow i bui.js). */
   if (F) F.lk0 = facLuck();
   if (free && F) { F.luck = kind ? 0 : Math.min(FACLUCKN, facLuck() + 7); F.seen = (F.seen || []).concat(l.map(m => m.id)).slice(-FACSEENN); }
   return l;
 }
-function facStart() { S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1), open: 0, team: null, foe: null, brain: rnd(POOL.brain.length) }; save(); }
+/* Er et heldig løp gitt for kampdagen (facGx), brukes én gave, og løpet får R.gx = 1. Uten gaven er løpet som før (og uten feltet gx). */
+function facStart() {
+  const gx = facGx() > 0 ? 1 : 0; if (gx) S.fac.gx.n = facGx() - 1;
+  S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, brain: rnd(POOL.brain.length) }; if (gx) S.fac.run.gx = 1; save();
+}
 function facPick(idx) { const R = S.fac.run; R.team = idx.map(i => R.offer[i]); R.offer = null; R.foe = null; save(); }
 /* Neste motstander. Den femte i hver runde er bossen (FACBOSS). */
 function facFoe() {
@@ -1129,7 +1315,7 @@ function facFoe() {
     /* De sjeldne (u = 1 til 3 for klasse 7 til 9) ligger alltid et hakk eller mer over rundens boss, så de sjeldneste er vanskeligst også her. */
     const st = { iv: Math.min(31, T.iv + (u ? 4 + 4 * u : 0)), ev: T.ev + 8 * u, q: u ? 2 : T.q, slack: u >= 3 ? 99 : Math.max(T.slack, u ? [6, 14, 99][u - 1] : 0), mg: TCL[k].i >= 8 };
     const dd = diff(); st.iv = Math.round(st.iv * dd.iv); st.ev = Math.round(st.ev * dd.ev);
-    f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u), iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : T.mons || 4, FACLV, st, true).map(rentSet), hint: POOL[k][i][3] };
+    f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u), iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : T.mons || 4, FACLV, st, true).map(m => facSet(m)), hint: POOL[k][i][3] };
   } else {
     const rr = Math.max(1, Math.min(FACEND, R.round)), team = Array.from({ length: 4 }, () => facMon(rr, used, R.w));
     team.forEach(m => { const t = D(m.id)[1]; cnt[t] = (cnt[t] || 0) + 1; });
@@ -1175,7 +1361,7 @@ function finishFactory(B) {
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Symbol. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
     if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'Frontier conquered.'; S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
-    R.round++; R.w = 0; R.team = null; R.offer = facOffer(R.round); R.open = 0;
+    R.round++; R.w = 0; R.team = null; R.offer = facOffer(R.round, { gx: R.gx }); R.open = 0;
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
   save();

@@ -107,8 +107,11 @@ body:has(#ov:not([hidden])) .xlights{display:none}
 @keyframes xsw1{from{transform:translate3d(-7px,0,0)}to{transform:translate3d(7px,0,0)}}
 @keyframes xsw2{from{transform:translate3d(-14px,0,0)}to{transform:translate3d(14px,0,0)}}
 /* Fonnen nederst på skjermen (står stille): lav banke i midten og en haug i hvert hjørne. Under navigasjonen når den vises, og med snøkappe på den. */
-/* Fonnen nederst på Focus-siden (står stille): i flyten etter det siste, så den aldri ligger over Start eller teksten; lav banke og en haug i hvert hjørne. */
-[data-xmas] .wrap:has(>.xrow)::after{content:"";flex:none;height:44px;margin:0 -16px calc(-96px - env(safe-area-inset-bottom,0px));pointer-events:none;background:var(--xpile) left bottom/96px 40px no-repeat,var(--xpileR) right bottom/110px 44px no-repeat,var(--xbank) left bottom/120px 24px repeat-x}
+/* Fonnen nederst på Focus-siden (står stille): i flyten etter det siste, så den aldri ligger over Start eller teksten; lav banke og en haug i hvert hjørne.
+   jul3: like høy som marginen den tar (84 + 12 = 96 px + safe-area), så siden er like lang som uten temaet og den nederste raden aldri havner under navigasjonen. */
+[data-xmas] .wrap:has(>.xrow)::after{content:"";flex:none;height:calc(84px + env(safe-area-inset-bottom,0px));margin:0 -16px calc(-96px - env(safe-area-inset-bottom,0px));pointer-events:none;background:var(--xpile) left bottom/96px 40px no-repeat,var(--xpileR) right bottom/110px 44px no-repeat,var(--xbank) left bottom/120px 24px repeat-x}
+/* jul3b: i studiefasen (uten menylinja, .main.nonav: bunnpolstring 22 px + safe-area) står fonnen som i jul2, 44 px høy rett under den nederste raden. */
+[data-xmas] .main.nonav>.wrap:has(>.xrow)::after{height:44px}
 [data-xmas] #nav::before{content:"";position:absolute;left:22px;right:22px;top:-7px;height:14px;pointer-events:none;background:var(--xcap) center top/96px 14px repeat-x;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
 /* Snøkappene på Focus-siden: kortene rett i siden (og kampkortene), og Start. Bare pynt i kanten: aldri over teksten, og ingen trykk. */
 [data-xmas] .wrap:has(>.xrow)>.card,[data-xmas] .wrap:has(>.xrow)>#oldbt>.card,[data-xmas] .wrap:has(>.xrow) .ses .go{position:relative}
@@ -1631,6 +1634,7 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
 .fs-st em{font-style:normal;text-align:right;font-weight:700}
 .fs-st.ev div{grid-template-columns:64px 1fr auto}.fs-st.ev em{color:var(--gold)}.fs-st.ev em small{color:var(--ink3);font-weight:500;font-size:11px}
 .fs-ev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink2)}
+.fs-sh{color:var(--ink2);line-height:1.4}.fs-sh .au{font-weight:700}
 .ft-ev{position:absolute;right:4px;top:4px;padding:1px 5px;border-radius:8px;font-size:9.5px;font-weight:800;background:var(--gold);color:#2a2109;line-height:1.4;z-index:1}
 .ft.rr-sh .ft-ev,.ft.rr-ace .ft-ev,.ft.rr-leg .ft-ev{top:17px}
 .fvc{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -1644,8 +1648,9 @@ button.fct-r{cursor:pointer;background:color-mix(in srgb,var(--tc) 10%,transpare
 .fct-r .nm{display:flex;align-items:center;gap:4px;min-width:0;text-align:left}
 .fct-r .nm .sprb{--s:28px;flex:none}.fct-r .nm .spr{image-rendering:pixelated}
 .fct-r .nm b{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fct-r .nmt{display:flex;flex-direction:column;min-width:0;line-height:1.15}.fct-r .nmt small{font-size:10px;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fct-r i{font-style:normal;color:var(--ink2)}.fct-r i.s{color:var(--ink3)}.fct-r i.b{color:var(--gold);font-weight:800}
-.fct .pe{color:var(--gold);font-weight:900;font-size:12px}
+.fct .pe,.fct .psh{color:var(--gold);font-weight:900;font-size:12px}
 .fct-g{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);margin:6px 6px 1px}
 .fct-k{color:var(--ink3);padding:6px 6px 0;margin:0}
 .mc-x.evx{background:color-mix(in srgb,var(--ec,var(--gold)) 16%,var(--soft))}
@@ -2763,6 +2768,7 @@ button.pkm{cursor:pointer}
 .frt b{margin-left:5px;font-size:13px;color:var(--gold)}
 .frt.sm{gap:3px}.frt.sm i{width:6px;height:6px;border-radius:1.5px}
 .fs-role{display:flex;align-items:center;gap:9px;margin-top:5px;font-size:12.5px;flex-wrap:wrap}
+.fs-plan{margin-top:4px;font-size:12px;line-height:1.35;color:var(--ink2)}
 .fs-why{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
 .fs-why span{font-size:11px;font-weight:600;border-radius:99px;padding:2px 8px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .fs-why .p{color:color-mix(in srgb,var(--sage) 70%,var(--ink))}.fs-why .n{color:color-mix(in srgb,var(--red,#e0705f) 72%,var(--ink))}

@@ -447,8 +447,10 @@ const SZN = ['Small', 'Normal', 'Large', 'Giant'], SZHP = [0.97, 1, 1.03, 1.06];
 const szOf = m => m && m.sz != null ? m.sz : 1;
 const rollSz = (id, r) => { if (isLeg(id)) return 1; r = r == null ? Math.random() : r; return r < 0.02 ? 3 : r < 0.17 ? 2 : r < 0.32 ? 0 : 1; };
 const szOn = () => !jOn() || has('size');
+/* Hvor mye høyere verdiene til en shiny er: SHINYST, en shiny Arceus SHINYARC, ellers 1 (statsOf, og shiny-linja i Battle Frontier, ff2). */
+const shMul = m => m && m.sh ? (m.sh === 1 && m.id === ARCEUS ? SHINYARC : SHINYST) : 1;
 function statsOf(m) {
-  const b = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], up = natUp(m.nat), dn = natDn(m.nat), sx = m.sh ? (m.sh === 1 && m.id === ARCEUS ? SHINYARC : SHINYST) : 1;
+  const b = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], up = natUp(m.nat), dn = natDn(m.nat), sx = shMul(m);
   return b.map((B, i) => {
     const core = Math.floor((2 * B + ivOf(m, i) + Math.floor(m.ev[i] / 4)) * m.lv / 100);
     if (i === 0) return m.id === 292 ? 1 : Math.floor(Math.floor((core + m.lv + 10) * sx) * SZHP[szOf(m)]);
@@ -812,6 +814,11 @@ const LNO = {
   'Raids always run at normal speed.': 'Raid går alltid i vanlig fart.',
   'Tap the battle screen to skip ahead in the text.': 'Trykk på kampskjermen for å hoppe videre i teksten.',
   'Tap the battle screen to skip through battle text.': 'Trykk på kampskjermen for å hoppe gjennom teksten i kampene.',
+  // v111 (frontier-fight, ff5): What's new
+  'In battle, your moves stay open after an attack.': 'I kampene står angrepslista åpen etter et angrep.',
+  'The Battle Frontier now shows the shiny boost in stats and base stats.': 'Battle Frontier viser nå shiny-boosten i verdiene og base stats.',
+  // v112 (gx6): What's new
+  'Rentals and trainers in the Battle Frontier now have roles, and each card shows the plan.': 'Leie-Pokémon og trenere i Battle Frontier har nå roller, og kortet viser planen.',
   'Raid bosses now shake off conditions after a while.': 'Raidbossene rister nå av seg tilstander etter en stund.',
   'A raid boss shakes it off within two of its turns.': 'En raidboss rister det av seg etter høyst to av sine runder.',
   '1 per raid': 'Én per raid',
@@ -1007,6 +1014,23 @@ const LNO = {
   'Locked during your Frontier run.': 'Låst under løpet ditt i Battle Frontier.', 'It opens when the run is over.': 'Det åpnes når løpet er over.',
   'Locked during the cup.': 'Låst under cupen.', 'It opens when you are out or have won it.': 'Det åpnes når du er ute eller har vunnet.',
   'Your team, its levels, training, items, moves and the difficulty stay as they were at the first battle.': 'Laget, nivåene, treningen, gjenstandene, angrepene og vanskelighetsgraden står som de var ved første kamp.',
+  // ff2 (1.12): shiny-boosten på leie-kortene og i tabellen i Battle Frontier (shStLine og facTable i bui.js)
+  'Perfect IVs and +{p} % in every stat, included below.': 'Perfekte IV-er og +{p} % i alle verdier, tatt med i tallene under.',
+  '+{p} % in every stat, included below.': '+{p} % i alle verdier, tatt med i tallene under.',
+  '+{p} % in every stat. As base stats that is about +{d}, shown below.': '+{p} % i alle verdier. Som base stats er det omtrent +{d}, vist under.',
+  '+{p} % in every stat. As base stats that is about +{lo} to +{hi}, shown below.': '+{p} % i alle verdier. Som base stats er det omtrent +{lo} til +{hi}, vist under.',
+  'is shiny, with +{p} % in every stat, and the numbers include it.': 'er shiny, med +{p} % i alle verdier, og det er tatt med i tallene.',
+  // gx (1.12): det heldige løpet i Battle Frontier (facDraw i bui.js; bare eieren, gitt i lagringen)
+  'Lucky run: stronger rentals and more rare balls this run.': 'Heldig løp: sterkere leie-Pokémon og flere sjeldne baller i dette løpet.',
+  // gx4 (1.12): planen på kortet i Battle Frontier (facPlan i bui.js); {a} og {b} er angrep, som står på engelsk
+  '{a}, then {b}.': '{a}, så {b}.',
+  '{a}, then attack.': '{a}, så angrep.',
+  '{a}, then {b} to wear them down.': '{a}, så {b} for å slite dem ned.',
+  '{a} to stay in, then attack.': '{a} for å holde ut, så angrep.',
+  '{a} and {b}, then attack.': '{a} og {b}, så angrep.',
+  'Attack, and finish with {a}.': 'Angrep, og avslutt med {a}.',
+  'Attack, and {a} out of bad matchups.': 'Angrep, og {a} ut når motstanderen passer dårlig.',
+  'Attack from the first turn.': 'Angrep fra første tur.',
   'Your game is saved on this device as you go. Sync keeps a copy in a private GitHub repository, so it follows you between devices.': 'Spillet lagres på denne enheten underveis. Synk holder en kopi i et privat GitHub-repo, så det følger deg mellom enheter.',
 };
 const tl = (s, v) => { const x = typeof S !== 'undefined' && S && S.lang === 'no' && LNO[s] != null ? LNO[s] : s; return v ? x.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m) : x; };
@@ -1049,7 +1073,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 98, WN = ['Some legendary Pokémon have new intros.', 'The raid intros sound fuller on phone speakers.', 'Tap the battle screen to skip through battle text.', 'Some adjustments to raids and bosses.'];
+const WNV = 100, WN = ['Rentals and trainers in the Battle Frontier now have roles, and each card shows the plan.', 'In battle, your moves stay open after an attack.', 'The Battle Frontier now shows the shiny boost in stats and base stats.', 'Bug fixes.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }

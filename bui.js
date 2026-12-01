@@ -1363,14 +1363,18 @@ async function say(s, hold) {
    - Hamring: et trykk under TAPGAP ms etter forrige hopp eller holdte trykk holdes tilbake i kampen og i det som kommer etter den (#ov), høyst TAPMAX ms
      etter det siste hoppet.
    - Det som kommer fram rett etter et hopp (tapLock), tar ikke trykk på en liten stund: menyen TAPLOCK ms (drawMenu), resultatskjermen TAPRES ms (overview).
+   - Angrepslista som åpner av seg selv etter et angrep (ff1), tar ikke trykk de første TAPMV ms, heller ikke etter en pause: et trykk som var ment for den
+     siste teksten og lander i det lista kommer fram, skal aldri velge et angrep. Ingen rekker å se lista og sikte på et angrep så fort.
+     Rett etter et hopp tar den ikke trykk på TAPRES ms, som resultatskjermen (ff4, kontrollen 1.12): med TAPLOCK fikk den som trykker seg gjennom teksten
+     i rolig takt (0,4–0,8 s), angrepet under fingeren, der det samme trykket før ff1 bare åpnet FIGHT. Et bevisst trykk så tidlig spises (et nytt virker).
    Første trykk etter en pause virker, og Exit, «Auto · take over» og «Skip to Dark Mewtwo» virker alltid. Uten hopp er alt som før (BT.lastTap er 0). */
-const TAPLOCK = 450, TAPRES = 700, TAPGAP = 350, TAPMAX = 2000;
+const TAPLOCK = 450, TAPRES = 700, TAPGAP = 350, TAPMAX = 2000, TAPMV = 250;
 const skipText = () => { if (!BT.tap || !BT.busy || !BT.B) return false; BT.lastTap = BT.skipAt = performance.now(); BT.tap(); return true; };
 const tapNo = el => !!el.closest('#exx, #exb, #dkskip');
 const tapZone = el => !!(el && el.closest && el.closest('.bscreen, #bmenu') && !tapNo(el));
 const tapHeld = (el, now) => !!(el && el.closest && el.closest('#ov') && !tapNo(el))
   && ((BT.lastTap > 0 && now - BT.lastTap < TAPGAP && now - BT.skipAt < TAPMAX) || (BT.lockAt > 0 && now - BT.lockAt < BT.lockMs));
-const tapLock = ms => { const now = performance.now(); BT.lockAt = BT.lastTap > 0 && now - BT.lastTap < 1500 ? now : 0; BT.lockMs = ms; };
+const tapLock = (ms, min) => { const now = performance.now(), hot = BT.lastTap > 0 && now - BT.lastTap < 1500; BT.lockAt = hot || min ? now : 0; BT.lockMs = hot ? Math.max(ms, min || 0) : min || 0; };
 document.addEventListener('pointerdown', ev => {
   const now = performance.now(), el = ev.target; BT.eat = 0;
   if (ev.button > 0) return;
@@ -1435,8 +1439,9 @@ function drawMenu() {
   const B = BT.B, pk = PACK.menu ? ' pk' : '', bg = mim('pbg'), cancel = (a, t) => `<button type="button" class="bw-cancel bback" data-a="${a || 'bback'}" aria-label="${t || 'Back'}" style="--c:#2f84e6">${MFR}${RET}</button>`;
   const myTy = `<button type="button" class="tyb bw-ty" id="bty-me" data-a="btypes" data-s="me" data-h="" aria-label="What hits your Pokémon hard">${BT.tyme || ''}</button>`;
   if (!B || BT.busy || B.over) { BT.mIdle = 1; el.innerHTML = `<div class="bw bw-main bw-idle${pk}" style="${mim('ball')}">${B && !B.over ? myTy : ''}</div>`; return; }
-  /* Menyen kommer fram: rett etter et hopp forbi tekst tar den ikke trykk på en liten stund (tskip1, tskip2). */
-  if (BT.mIdle) { BT.mIdle = 0; tapLock(TAPLOCK); }
+  /* Menyen kommer fram: rett etter et hopp forbi tekst tar den ikke trykk på en liten stund (tskip1, tskip2). Angrepslista som åpner av seg selv (ff1):
+     TAPMV ms alltid, og TAPRES ms rett etter et hopp (ff4). */
+  if (BT.mIdle) { BT.mIdle = 0; const auto = BT.menu === 'moves' && !B.need; tapLock(auto ? TAPRES : TAPLOCK, auto ? TAPMV : 0); }
   const me = B.me[B.a];
   if (BT.menu === 'types') { el.innerHTML = typesPanel(B, cancel); return; }
   if (BT.menu !== 'moves') BT.info = 0;
@@ -1810,7 +1815,9 @@ async function playEv(ev) {
 async function turnIdle(B) {
   if (!B.need) { const a = autoAct(B); if (a) { BT.busy = true; await bwait(260); if (BT.B !== B) return; return playEv(runTurn(B, a)); } }
   setText(B.need ? 'Choose your next Pokémon.' : `What will ${B.me[B.a].name} do?`);
-  BT.menu = 'main'; drawMenu();
+  /* FIGHT HUSKES (ff1, Jazz 1.12): var det siste spilleren valgte et angrep (BT.mvNext), åpner turen rett på angrepslista. Etter et bytte, en gjenstand
+     eller et valg av ny Pokémon kommer hovedmenyen som før, og B.need viser valget uansett. */
+  BT.menu = !B.need && BT.mvNext ? 'moves' : 'main'; drawMenu();
 }
 /* Boss-introen, som i Black og White: fargebånd som feier inn fra hver side med treneren og din første Pokémon, lyn, og «VS» som smeller inn.
    De sjeldne bossene i ligaen har hvert sitt klipp først, i hver sin stil:
@@ -1886,7 +1893,7 @@ async function startBattle(B) {
     if (B.pkr) praidUse(B);   /* pakke-raidet (pa1): ett forsøk, brukt her */
     liveBegin(B);
   }
-  BT.B = B; BT.menu = 'main'; BT.res = null; BT.ty = 0; BT.busy = true;
+  BT.B = B; BT.menu = 'main'; BT.res = null; BT.ty = 0; BT.busy = true; BT.mvNext = 0;
   BT.v = { me: { i: 0, hp: B.me[0].hp, st: '' }, foe: { i: 0, hp: B.foe[0].hp, st: '' } };
   const prep = PACK.prep(B).catch(() => {});
   /* Bildene til begge lagene hentes mens introen går. De to første ventes det på (litt), resten kommer i bakgrunnen. */
@@ -1974,7 +1981,7 @@ function liveOther() {
 }
 /* Tegner kampen slik den sto: de to som er inne, HP, vær og raseri. Ingen intro, og ingen ny utsendelse. */
 async function resumeBattle(B) {
-  BT.B = B; BT.menu = 'main'; BT.res = null; BT.ty = 0; BT.busy = true; BT.live = null;
+  BT.B = B; BT.menu = 'main'; BT.res = null; BT.ty = 0; BT.busy = true; BT.live = null; BT.mvNext = 0;
   const vis = s => { const i = s === 'me' ? B.a : B.b, b = (s === 'me' ? B.me : B.foe)[i]; return { i, hp: b.hp, st: b.status }; };
   BT.v = { me: vis('me'), foe: vis('foe') };
   ov('<div class="mid"><p class="mut">Back to the battle…</p></div>', 'battle');
@@ -2307,7 +2314,7 @@ function facScreen() {
   if (R.offer) return facDraw(R);
   const f = facFoe(), tr = facInfo(f), tier = TIER(tr.kind);
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Round ${R.round} · battle ${R.w + 1} of ${FACN}</span></div>
-    <div class="card k-${tier}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? (tr.ultra ? `${esc(RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1))} · ${esc(tr.cn)} · extra rewards` : `Boss · ${esc(tr.cn)} · ${f.sym ? FACSYM[f.sym] + ' Symbol at stake' : 'last battle of the round'}`) : 'Battle Frontier'}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV} · favours ${TYN[f.hint]} types</div></div></div></div>
+    <div class="card k-${tier}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? (tr.ultra ? `${esc(RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1))} · ${esc(tr.cn)} · extra rewards` : `Boss · ${esc(tr.cn)} · ${f.sym ? FACSYM[f.sym] + ' Symbol at stake' : 'last battle of the round'}`) : 'Battle Frontier'}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV} · favours ${TYN[f.hint]} types${facStyle(f.team) ? ' · ' + facStyle(f.team) : ''}</div></div></div></div>
     <div><div class="lab">Your rentals · tap the one that leads</div><div class="lineup">${R.team.map((m, i) => `<button type="button" data-a="flead" data-k="${i}" class="${i ? '' : 'lead'}">${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh })}<span class="sp"><b>${esc(mName(m))}</b> ${rateEl(m, { sm: 1 })}<br><span class="sm tn">${m.mv.map(x => esc(MOVES[x][0])).join(', ')}</span></span>${i ? '' : '<span class="pill">Leads</span>'}</button>`).join('')}</div></div>
     <button type="button" class="btn wide nf" data-a="fstats">Stats and moves of your four</button>
     <div class="acts"><button type="button" class="btn gold" data-a="fgo">Start battle</button></div>`, 'tint', 'var(--t8)');
@@ -2348,14 +2355,19 @@ function facSwapScreen() {
 const STN6 = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
 const rateEl = (m, o = {}) => { const r = facRate(m); return `<span class="frt${o.sm ? ' sm' : ''}" role="img" aria-label="Rated ${r.n} of 5">${[1, 2, 3, 4, 5].map(i => `<i${i <= r.n ? ' class="on"' : ''}></i>`).join('')}${o.num ? `<b class="tn">${r.p}</b>` : ''}</span>`; };
 /* VERDIENE ELLER BASE STATS (Jazz 28.11). fvals(m) = det kortene, flisene og tabellen viser: v = med dagens event, b = uten, bm = 1 når det er
-   artens base stats. Eventet regnes om til base: økningen i verdien delt på det ett basepoeng gir på nivået (2 × nivå / 100, med naturen). */
+   artens base stats. Eventet regnes om til base: økningen i verdien delt på det ett basepoeng gir på nivået (2 × nivå / 100, med naturen).
+   SHINY (ff2, Jazz 1.12): verdiene har alltid shiny-boosten i seg (statsOf); sh = gangeren (0 = ikke shiny). I base stats regnes den om på samme måte som
+   eventet: økningen fra gangeren (statsOf med og uten, samme IV-er, nivå og natur) delt på det ett basepoeng gir. Eventet ganges oppå shiny-verdien (evStats),
+   så de to legges sammen uten å telle noe to ganger. ds og de = shiny-delen og eventets del i base, avrundet (linjene på kortet). */
 const FBVK = 'fokusdex-fbv';
 const fbv = () => { if (typeof U === 'undefined') return 0; if (U.fbv == null) { try { U.fbv = localStorage.getItem(FBVK) === '1' ? 1 : 0; } catch (_) { U.fbv = 0; } } return U.fbv; };
 function fvals(m) {
-  const E = evStats(m); if (!fbv()) return { v: E.st, b: E.base, ev: E.m > 1, bm: 0 };
+  const E = evStats(m), ev = E.m > 1, sx = shMul(m), sh = sx > 1 ? sx : 0; if (!fbv()) return { v: E.st, b: E.base, ev, sh, bm: 0 };
   const bs = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], L = E.lv || m.lv, up = natUp(m.nat), dn = natDn(m.nat);
-  const v = bs.map((B, i) => { if (E.m <= 1) return B; const nf = i && up !== dn ? (i === up ? 1.1 : i === dn ? 0.9 : 1) : 1; return Math.round(B + (E.st[i] - E.st[i] / E.m) / (2 * L / 100 * nf)); });
-  return { v, b: bs.slice(), ev: E.m > 1, bm: 1 };
+  const per = i => 2 * L / 100 * (i && up !== dn ? (i === up ? 1.1 : i === dn ? 0.9 : 1) : 1);
+  const s1 = sh ? statsOf(Object.assign({}, m, { lv: L })) : null, s0 = sh ? statsOf(Object.assign({}, m, { lv: L, sh: 0 })) : null;
+  const ds = bs.map((B, i) => sh ? (s1[i] - s0[i]) / per(i) : 0), de = bs.map((B, i) => ev ? (E.st[i] - E.st[i] / E.m) / per(i) : 0);
+  return { v: bs.map((B, i) => Math.round(B + ds[i] + de[i])), b: bs.slice(), ev, sh, bm: 1, ds: ds.map(Math.round), de: de.map(Math.round) };
 }
 const statMini = m => { const F = fvals(m), st = F.v, top = Math.max(...st.slice(1)); return `<span class="fmb" aria-hidden="true">${st.map((v, i) => `<i style="height:${Math.max(10, Math.min(100, v / (F.bm ? 1.6 : 1.9))).toFixed(0)}%"${i && v === top ? ' class="hi"' : ''}></i>`).join('')}</span>`; };
 function facCmp(m, ref) {
@@ -2368,8 +2380,16 @@ function evStLine(m, own) {
   const E = evStats(m), e = evNow(); if (!e || E.m <= 1) return '';
   const I = evInfo(e), p = Math.round((E.m - 1) * 100), lv = E.lv ? `, at Lv ${E.lv}` : '', mg = !m.mega && megaOpts(m.id).length ? ' It keeps the bonus if it Mega Evolves.' : '';
   if (own) return `<div class="mc-x evx" style="--ec:${I.c}"><span><b>${esc(I.n)}</b> · +${p} % in every stat in battle today${lv}: ${SN.map((n, i) => `${n} <b class="tn">${E.st[i]}</b>`).join(' · ')}.${mg}</span></div>`;
-  const F = fvals(m), d = F.v.map((v, i) => v - F.b[i]), lo = Math.min(...d), hi = Math.max(...d);
+  const F = fvals(m), d = F.bm ? F.de : [0], lo = Math.min(...d), hi = Math.max(...d);
   return `<div class="fs-ev sm"><span class="pill evp" style="--ec:${I.c}">${esc(I.n)}</span><span>+${p} % in every stat today${lv}${F.bm ? `. As base stats that is about +${lo === hi ? lo : lo + ' to +' + hi}` : ''}, shown below.</span></div>`;
+}
+/* Shiny-linja på kortet (ff2), under eventets: prosenten og IV-ene i verdiene (tallene under har den med), og i base stats det samme regnet om (ds). */
+function shStLine(m) {
+  const F = fvals(m); if (!F.sh) return '';
+  const p = Math.round((F.sh - 1) * 100), iv = [0, 1, 2, 3, 4, 5].every(i => ivOf(m, i) >= 31), lo = F.bm ? Math.min(...F.ds) : 0, hi = F.bm ? Math.max(...F.ds) : 0;
+  const t = !F.bm ? tl(iv ? 'Perfect IVs and +{p} % in every stat, included below.' : '+{p} % in every stat, included below.', { p })
+    : lo === hi ? tl('+{p} % in every stat. As base stats that is about +{d}, shown below.', { p, d: lo }) : tl('+{p} % in every stat. As base stats that is about +{lo} to +{hi}, shown below.', { p, lo, hi });
+  return `<div class="fs-sh sm"><b class="au">${m.sh === 2 ? 'Shadow' : 'Shiny'}</b> · ${esc(t.replace(/ %/g, '\u00a0%'))}</div>`;   /* «+5 %» brytes ikke */
 }
 /* SAMMENLIGNINGEN (Jazz 28.11: «se direkte hvem som er best på hva»). rows = [{ m, a, k, s, sel, g }]: én rad hver, beste i hver kolonne i gull,
    og over tabellen hvem som er raskest, slår hardest og tåler mest. g = overskrift før raden (lagene på bytteskjermen). Et trykk viser kortet. */
@@ -2377,14 +2397,15 @@ const STN3 = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
 function facTable(rows) {
   if (!rows.length) return '';
   const V = rows.map(r => fvals(r.m).v), bm = fbv(), tot = V.map(v => v.reduce((a, b) => a + b, 0)), best = STN3.map((_, i) => Math.max(...V.map(v => v[i]))), bt = Math.max(...tot);
+  const shy = Math.max(0, ...rows.map(r => fvals(r.m).sh));   /* den største shiny-gangeren blant radene (0 = ingen shiny): linja under tabellen */
   const top = f => { let k = 0; V.forEach((v, j) => { if (f(v) > f(V[k])) k = j; }); return esc(mName(rows[k].m)); };
   const hit = v => Math.max(v[1], v[3]), bulk = v => v[0] + v[2] + v[4];
   const one = rows.length > 1;
   return `<div class="fct" role="table" aria-label="${bm ? 'Base stats' : 'Stats'} side by side">
     ${one ? `<div class="fct-best"><span>Fastest <b>${top(v => v[5])}</b></span><span>Hits hardest <b>${top(hit)}</b></span><span>Toughest <b>${top(bulk)}</b></span></div>` : ''}
     <div class="fct-r h" role="row"><span class="nm">${bm ? 'Base stats' : 'Stats'}${rows.some(r => fvals(r.m).ev) ? ' · with today\'s event' : ''}</span>${STN3.map(n => `<i>${n}</i>`).join('')}<i>Sum</i></div>
-    ${rows.map((r, j) => `${r.g ? `<div class="fct-g">${esc(r.g)}</div>` : ''}<button type="button" class="fct-r${r.sel ? ' sel' : ''}" role="row" data-a="${r.a}" data-k="${r.k}"${r.s ? ` data-s="${r.s}"` : ''} style="--tc:var(--t${mTypes(r.m)[0]})"><span class="nm">${spr(r.m.id, { mega: r.m.mega, sh: r.m.sh, s: '28px' })}<b>${esc(mName(r.m))}</b>${fvals(r.m).ev ? '<small class="pe">+</small>' : ''}</span>${V[j].map((v, i) => `<i class="tn${one && v === best[i] ? ' b' : ''}">${v}</i>`).join('')}<i class="tn s${one && tot[j] === bt ? ' b' : ''}">${tot[j]}</i></button>`).join('')}
-    <p class="fct-k sm">Gold is the best in each column.${rows.some(r => fvals(r.m).ev) ? ' <b class="pe">+</b> gets today\'s event bonus, and the numbers include it.' : ''} Tap a row to see the card.</p></div>`;
+    ${rows.map((r, j) => `${r.g ? `<div class="fct-g">${esc(r.g)}</div>` : ''}<button type="button" class="fct-r${r.sel ? ' sel' : ''}" role="row" data-a="${r.a}" data-k="${r.k}"${r.s ? ` data-s="${r.s}"` : ''} style="--tc:var(--t${mTypes(r.m)[0]})"><span class="nm">${spr(r.m.id, { mega: r.m.mega, sh: r.m.sh, s: '28px' })}<span class="nmt"><b>${esc(mName(r.m))}</b><small class="frl">${esc(facRole(r.m))}</small></span>${fvals(r.m).ev ? '<small class="pe">+</small>' : ''}${fvals(r.m).sh ? '<small class="psh" aria-label="shiny">✦</small>' : ''}</span>${V[j].map((v, i) => `<i class="tn${one && v === best[i] ? ' b' : ''}">${v}</i>`).join('')}<i class="tn s${one && tot[j] === bt ? ' b' : ''}">${tot[j]}</i></button>`).join('')}
+    <p class="fct-k sm">Gold is the best in each column.${rows.some(r => fvals(r.m).ev) ? ' <b class="pe">+</b> gets today\'s event bonus, and the numbers include it.' : ''}${shy ? ` <b class="psh">✦</b> ${esc(tl('is shiny, with +{p} % in every stat, and the numbers include it.', { p: Math.round((shy - 1) * 100) }).replace(/ %/g, '\u00a0%'))}` : ''} Tap a row to see the card.</p></div>`;
 }
 /* Bryteren over kortet: verdiene eller base stats, og ett kort om gangen eller alle i en tabell. */
 const facViewCtl = () => `<div class="fvc"><div class="seg sm2" role="group" aria-label="Show"><button type="button" data-a="fbv" data-k="0" aria-pressed="${!fbv()}">Stats</button><button type="button" data-a="fbv" data-k="1" aria-pressed="${!!fbv()}">Base stats</button></div><button type="button" class="btn sm2${BT.fcmp ? ' pri' : ''}" data-a="fcmp" aria-pressed="${!!BT.fcmp}">${BT.fcmp ? 'One at a time' : 'Compare all'}</button></div>`;
@@ -2395,16 +2416,43 @@ function facMvEl(x, m) {
   const head = `${TYN[mi.ty]}${mi.cls ? ` · ${mi.cls === 1 ? 'Physical' : 'Special'}${mi.pw ? ' ' + mi.pw : ''}` : ' · Status'}${mi.acc && /^\d/.test(mi.acc) && mi.acc !== '100 %' ? ' · hits ' + mi.acc : ''}`;
   return `<div class="fs-m" style="--c:var(--t${mi.ty})"><div class="fs-mh"><b>${esc(mi.n)}</b><span class="tn">${head}</span></div><p>${own ? '<em>Its own type: half again as strong.</em> ' : ''}${esc(mi.txt)}${fit ? ' <em>Fits its attacks.</em>' : ''}</p></div>`;
 }
+/* PLANEN PÅ KORTET (gx4, v112): én kort linje under rollen, laget av angrepene settet har (roleOfSet i league.js), for eksempel «Dragon Dance, then
+   attack.» eller «Stealth Rock, then U-turn.». Forklaringen går gjennom tl (norsk i LNO); rollene og angrepene er navn og står på engelsk. */
+function facPlan(m) {
+  if (typeof roleOfSet !== 'function') return '';   /* en gammel league.js (stille slipp): ingen plan */
+  const mv = m.mv || [], nm = x => MOVES[x][0], st = mv.filter(x => MOVES[x][4] === 0), dm = mv.filter(x => MOVES[x][4] > 0), k = roleOfSet(mv);
+  const one = (l, f) => { const x = l.find(y => f(nm(y), MOVES[y])); return x == null ? '' : nm(x); };
+  const ail = one(st, (x, d) => d[6] === 1 && R_AIL.includes(d[7])), piv = one(dm, x => R_PIV.has(x)), fld = x => R_HAZ.has(x) || R_SCR.has(x) || x === 'Tailwind';
+  const then = (a, b) => b ? tl('{a}, then {b}.', { a, b }) : tl('{a}, then attack.', { a });
+  switch (k) {
+    case 'tr': return then('Trick Room');
+    case 'wx': return then(one(st, x => R_WX[x]), one(dm, x => ['Thunder', 'Hurricane', 'Solar Beam', 'Blizzard'].includes(x)));
+    case 'wall': { const h = one(st, x => R_HEAL.has(x) || x === 'Rest'); return ail ? tl('{a}, then {b} to wear them down.', { a: ail, b: h }) : tl('{a} to stay in, then attack.', { a: h }); }
+    case 'support': { const s = one(st, fld); return then(s, one(st, x => x !== s && (fld(x) || R_UTIL.has(x))) || piv); }
+    case 'setup': return then(one(st, (x, d) => d[12].length && d[17] === 1 && d[12].some(q => q[1] > 0 && (q[0] === 2 || q[0] === 4 || q[0] === 6))));
+    case 'status': { const u = one(st, x => R_PROT.has(x) || x === 'Substitute' || x === 'Taunt' || x === 'Encore'); return ail && u ? tl('{a} and {b}, then attack.', { a: ail, b: u }) : then(ail || one(st, () => true)); }
+    default: { const p = one(dm, (x, d) => d[5] > 0); return p ? tl('Attack, and finish with {a}.', { a: p }) : piv ? tl('Attack, and {a} out of bad matchups.', { a: piv }) : tl('Attack from the first turn.'); }
+  }
+}
+/* STILEN FØR KAMPEN (gx4): har to eller flere av motstanderens Pokémon samme rolle, sier linja det («likes to set up»), som Emerald gjør. Ved likt
+   antall vinner den sjeldneste rollen (rekkefølgen under), så «attacks head-on» bare står når ingen annen er like vanlig. */
+const FACSTY = { tr: 'uses Trick Room', wx: 'uses the weather', support: 'likes hazards and screens', wall: 'likes to stall', status: 'likes to disrupt', setup: 'likes to set up', atk: 'attacks head-on' };
+function facStyle(team) {
+  if (typeof roleOfSet !== 'function') return '';
+  const c = {}; for (const m of team || []) { const k = roleOfSet(m.mv || []); c[k] = (c[k] || 0) + 1; }
+  const k = Object.keys(FACSTY).sort((a, b) => (c[b] || 0) - (c[a] || 0))[0]; return (c[k] || 0) >= 2 ? FACSTY[k] : '';
+}
 function sumCard(m, fresh, o = {}) {
   const g = megaOf(m), F = fvals(m), st = F.v, ty = mTypes(m), top = Math.max(...st.slice(1)), r = facRate(m), up = natUp(m.nat), dn = natDn(m.nat), ab = abShow(m.id, m.mega), cmp = facCmp(m, o.ref), kind = facRare(m);
+  const arw = F.ev || (F.bm && !!F.sh);   /* pilene «uten → med»: eventet i verdiene; i base stats eventet og shiny-boosten (ff2) */
   const pk = o.pick ? `<button type="button" class="btn ${o.pick.on ? 'nf' : 'gold'} wide fs-pk" data-a="fsel" data-k="${o.pick.i}"${!o.pick.on && o.pick.full ? ' disabled' : ''}>${o.pick.on ? `Picked · tap to take ${esc(mName(m))} out` : o.pick.full ? 'Four are picked' : `Pick ${esc(mName(m))}`}</button>` : '';
   return `<div class="fsum${g ? ' mega' : ''}${kind ? ' rr-' + kind : ''}${fresh ? ' pop' : ''}" style="--tc:var(--t${ty[0]})">
     <div class="fs-top">${spr(m.id, { it: m.item, ani: 1, mega: m.mega, sh: m.sh })}<div class="sp"><b class="fs-n">${esc(mName(m))}</b>
-      <div class="fs-role">${rateEl(m, { num: 1 })}<b>${r.role}</b></div>
+      <div class="fs-role">${rateEl(m, { num: 1 })}<b>${r.role}</b></div>${(p => p ? `<div class="fs-plan">${esc(p)}</div>` : '')(facPlan(m))}
       ${r.why.length ? `<div class="fs-why">${r.why.map(w => `<span class="${w[1] > 0 ? 'p' : 'n'}">${esc(w[0])}</span>`).join('')}</div>` : ''}
       <div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${tyEl(m)}${g ? '<span class="pill megap">MEGA</span>' : ''}${rarePill(m)}</div></div></div>
     <div class="sm tn fs-sub">Lv ${m.lv} · ${NAT[m.nat]}${up !== dn ? ` (+${STN6[up]}, −${STN6[dn]})` : ''}${ab ? ` · <b>${esc(ab.n)}</b>: ${esc(ab.d)}` : ''}</div>
-    ${evStLine(m)}${F.bm ? '<div class="fs-bl sm">Base stats of the species</div>' : ''}<div class="fs-st${F.ev ? ' ev' : ''}">${STN6.map((n, i) => `<div><span>${n}${cmp[i] ? `<u class="far ${cmp[i] > 0 ? 'u' : 'd'}" aria-label="${cmp[i] > 0 ? 'higher' : 'lower'}">${cmp[i] > 0 ? '▲' : '▼'}</u>` : ''}</span><i><b style="width:${Math.min(100, st[i] / (F.bm ? 180 : 220) * 100).toFixed(0)}%;background:${i && st[i] === top ? 'var(--gold)' : 'var(--tc)'}"></b></i><em class="tn">${F.ev ? `<small>${F.b[i]} →</small> ` : ''}${st[i]}</em></div>`).join('')}</div>
+    ${evStLine(m)}${shStLine(m)}${F.bm ? '<div class="fs-bl sm">Base stats of the species</div>' : ''}<div class="fs-st${arw ? ' ev' : ''}">${STN6.map((n, i) => `<div><span>${n}${cmp[i] ? `<u class="far ${cmp[i] > 0 ? 'u' : 'd'}" aria-label="${cmp[i] > 0 ? 'higher' : 'lower'}">${cmp[i] > 0 ? '▲' : '▼'}</u>` : ''}</span><i><b style="width:${Math.min(100, st[i] / (F.bm ? 180 : 220) * 100).toFixed(0)}%;background:${i && st[i] === top ? 'var(--gold)' : 'var(--tc)'}"></b></i><em class="tn">${arw ? `<small>${F.b[i]} →</small> ` : ''}${st[i]}</em></div>`).join('')}</div>
     ${o.cap && cmp.some(Boolean) ? `<div class="fs-cap sm"><u class="far u">▲</u><u class="far d">▼</u> ${esc(o.cap)}</div>` : ''}
     <div class="fs-ml">${m.mv.map(x => facMvEl(x, m)).join('')}</div>${m.rr === 'leg' ? '<p class="sm fs-loan">On loan for this round: it cannot be kept.</p>' : m.sh ? '<p class="sm fs-loan">Clear the round with it and you can keep it, shiny.</p>' : ''}${pk}</div>`;
 }
@@ -2427,8 +2475,10 @@ function facDraw(R) {
   const head = n === 0 ? ['Seven Poké Balls.', 'Open them one at a time. The ball tells you a little: a Great Ball holds a better Pokémon than a Poké Ball, and an Ultra Ball the best. A ball that looks different holds something rare.']
     : !all ? [`Pokémon ${rev ? rev.i + 1 : Math.min(n, vi + 1)} of 7`, n >= 7 ? 'The last one.' : 'Look it over, then open the next ball.'] : ['Pick 4 of 7.', 'Tap one to look at it, and tap it again to pick it. The first one you pick leads.'];
   const cmp = !rev && n >= 2 && BT.fcmp, card = rev ? facStage(R.offer[rev.i]) : cmp ? facTable(opened.map((m, i) => ({ m, a: 'fcrow', k: i, sel: sel.includes(i) }))) : cur ? sumCard(cur, fresh, { ref: opened, cap: opened.length > 2 ? 'against the other rentals here' : '', pick: all ? { i: vi, on: sel.includes(vi), full: sel.length >= 4 } : null }) : '<div class="fsum empty"><p class="mut">Nothing opened yet.</p></div>';
+  /* Et heldig løp (R.gx, gitt i lagringen: facGx i league.js) får en liten, rolig linje under overskriften. */
+  const gx = R.gx ? `<p class="sm" style="margin-top:4px">${esc(tl('Lucky run: stronger rentals and more rare balls this run.'))}</p>` : '';
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Battle Frontier · Round ${R.round}</span></div>
-    <div><h1 class="big">${head[0]}</h1><p class="mut" style="margin-top:6px">${head[1]}</p></div>
+    <div><h1 class="big">${head[0]}</h1><p class="mut" style="margin-top:6px">${head[1]}</p>${gx}</div>
     <div class="fts">${R.offer.map(tile).join('')}<button type="button" class="ft luck${lk >= FACLUCKN ? ' full' : ''}" data-a="fluck"><b>Luck</b>${luckBar(lk)}<small class="tn">${lk >= FACLUCKN ? 'full' : `${lk} / ${FACLUCKN}`}</small></button></div>
     ${all && sel.length >= 2 ? `<p class="sm" style="text-align:center">${teamWeak(sel.map(i => R.offer[i]))}</p>` : ''}
     <div class="acts fact">${!all ? `<button type="button" class="btn gold" data-a="fopen">${rev ? 'Skip' : nx && (facRare(nx) || nx.mega) ? `Open the ${nx.mega ? 'Mega' : 'rare'} ball` : n === 0 ? 'Open the first ball' : n === 6 ? 'Open the last ball' : 'Open the next ball'} · ${n}/7</button>` : `<button type="button" class="btn gold" data-a="fpick"${sel.length === 4 ? '' : ' disabled'}>${sel.length === 4 ? 'Take these four' : `Pick ${4 - sel.length} more`}</button>`}</div>
@@ -2463,8 +2513,8 @@ const BA = {
   raidgo: () => { if (!raidOpen() || !S.party.map(monBy).filter(Boolean).length) return; PACK.unlock(); sfx.start(); BT.busy = false; startBattle(raidBattle(BT.lead)); },
   labraid: el => { if (!isAdmin()) return; if (!S.party.map(monBy).filter(Boolean).length) { snd('warn'); return toast('You need a Pokémon in your team.'); } const q = el.dataset.k === 'dkq', id = q || el.dataset.k === 'dk' ? 'dk' : +el.dataset.k; if (id !== 'dk' && !LEG[id]) return; PACK.unlock(); sfx.start(); BT.busy = false; const B = raidBattle(BT.lead, id); if (q) B.dkq = 1; startBattle(B); },
   bbag: () => { if (BT.busy || !BT.B || BT.B.over) return; BT.menu = 'bag'; drawMenu(); },
-  bitem: el => { const k = el.dataset.k; if (BAG[k] && BAG[k].all) { const B = BT.B; if (BT.busy || !(B.bag > 0) || !itemOk(B, k, B.a)) return; if (B.mode !== 'lab') { if (!(S.items[k] > 0)) return; S.items[k]--; save(true); } BT.menu = 'main'; return playEv(runTurn(B, { t: 'item', k, i: B.a })); } BT.item = k; BT.menu = 'bagt'; drawMenu(); },
-  btarget: el => { if (BT.busy) return; const B = BT.B, k = BT.item, i = +el.dataset.k; if (!(B.bag > 0) || !itemOk(B, k, i)) return; if (B.mode !== 'lab') { if (!(S.items[k] > 0)) return; S.items[k]--; save(true); } BT.menu = 'main'; playEv(runTurn(B, { t: 'item', k, i })); },
+  bitem: el => { const k = el.dataset.k; if (BAG[k] && BAG[k].all) { const B = BT.B; if (BT.busy || !(B.bag > 0) || !itemOk(B, k, B.a)) return; if (B.mode !== 'lab') { if (!(S.items[k] > 0)) return; S.items[k]--; save(true); } BT.menu = 'main'; BT.mvNext = 0; return playEv(runTurn(B, { t: 'item', k, i: B.a })); } BT.item = k; BT.menu = 'bagt'; drawMenu(); },
+  btarget: el => { if (BT.busy) return; const B = BT.B, k = BT.item, i = +el.dataset.k; if (!(B.bag > 0) || !itemOk(B, k, i)) return; if (B.mode !== 'lab') { if (!(S.items[k] > 0)) return; S.items[k]--; save(true); } BT.menu = 'main'; BT.mvNext = 0; playEv(runTurn(B, { t: 'item', k, i })); },
   labmode: el => { if (!isAdmin()) return; BT.labRent = el.dataset.k === '1'; labScreen(); },
   labgo: el => { if (!isAdmin()) return; if (!BT.labRent && !S.party.map(monBy).filter(Boolean).length) { snd('warn'); return toast('You need a Pokémon in your team, or pick Rentals.'); } closeSheet(); PACK.unlock(); sfx.start(); BT.busy = false; startBattle(labBattle(el.dataset.k, !!BT.labRent, el.dataset.i === '' || el.dataset.i == null ? null : +el.dataset.i)); },
   bdone: () => { if (typeof fairGate === 'function' && fairGate()) return; if (openNeed() > 0) { snd('warn'); return toast(`Study ${openNeed()} more ${openNeed() === 1 ? 'minute' : 'minutes'} today to open the battles.`); } S.lad.day = dayKey(); purseOpen(); stamp(); if (MODESN >= MODES.length) evRoll(); save(); render(); if (modePicks() > 0) { BT.msel = ''; sfx.open(); modeSheet(); } else { sfx.ok(); toast('Battles are open. Fight now or later tonight.'); } },
@@ -2514,14 +2564,14 @@ const BA = {
   /* Angrepsanimasjonene: de store fra Elite Battle DX, eller de enklere arkene og kodetegnede effektene (for den som vil ha det raskere, eller hvis noe ser rart ut). */
   bdx: () => { S.dx = S.dx === 0 ? 1 : 0; save(true); drawMenu(); },
   bmusic: () => { S.music = S.music === 0 ? 1 : 0; save(true); if (S.music === 0) stopMusic(); else battleMusic(BT.B); drawMenu(); },
-  bmove: (el, use) => { if (BT.busy || BT.B.over) return; if (BT.info && use !== true) { BT.ik = +el.dataset.k; sfx.tap(); return drawMenu(); } if (performance.now() - (BT.lp || 0) < 500) return; BT.info = 0; const mega = BT.mega ? 1 : 0; BT.mega = 0; BT.menu = 'main'; playEv(runTurn(BT.B, { t: 'move', k: +el.dataset.k, mega })); },
+  bmove: (el, use) => { if (BT.busy || BT.B.over) return; if (BT.info && use !== true) { BT.ik = +el.dataset.k; sfx.tap(); return drawMenu(); } if (performance.now() - (BT.lp || 0) < 500) return; BT.info = 0; const mega = BT.mega ? 1 : 0; BT.mega = 0; BT.menu = 'main'; BT.mvNext = 1; playEv(runTurn(BT.B, { t: 'move', k: +el.dataset.k, mega })); },
   /* Typehjelpen (steg 1.8): «i» slår forklaringen av og på, USE bruker angrepet derfra, og en HP-boks viser hva som treffer hardt. */
   binfo: () => { if (BT.busy || !BT.B || BT.B.over) return; BT.info = BT.info ? 0 : 1; BT.ik = -1; snd(BT.info ? 'open' : 'close'); drawMenu(); },
   buse: el => { if (BT.busy || !BT.B || BT.B.over || !moveOk(BT.B, +el.dataset.k)) return; BA.bmove(el, true); },
   btypes: el => { const B = BT.B; if (!B || B.over) return; if (BT.busy) { skipText(); return; } if (BT.menu === 'types' && BT.tside === el.dataset.s) return BA.btyback(); if (BT.menu !== 'types') BT.tprev = BT.menu; BT.tside = el.dataset.s === 'me' ? 'me' : 'foe'; BT.menu = 'types'; { const t = S.tip || (S.tip = {}); if ((t.bty || 0) < 2) { t.bty = (t.bty || 0) + 1; save(); } } sfx.open(); drawMenu(); },
   btyback: () => { BT.menu = BT.tprev && BT.tprev !== 'types' ? BT.tprev : 'main'; BT.tprev = ''; drawMenu(); },
   bmega: () => { if (BT.busy || !BT.B || !canMega(BT.B, 'me')) return; BT.mega = BT.mega ? 0 : 1; if (BT.mega) BSFX.megaArm(); else sfx.chip(); drawMenu(); },
-  bsw: el => { if (BT.busy) return; const B = BT.B, i = +el.dataset.k; BT.menu = 'main'; playEv(B.need ? sendIn(B, i) : runTurn(B, { t: 'switch', i })); },
+  bsw: el => { if (BT.busy) return; const B = BT.B, i = +el.dataset.k; BT.menu = 'main'; BT.mvNext = 0; playEv(B.need ? sendIn(B, i) : runTurn(B, { t: 'switch', i })); },
   bforfeit: el => { if (BT.busy) return; if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.innerHTML = MFR + '<span>TAP AGAIN</span><b>to give up</b>'; return; } BT.B.over = 'loss'; endBattle(); },
   packre: async () => { toast('Looking for your pack…'); const ok = await PACK.init(true); toast(ok ? `Pack found: ${Object.keys(PACK.man.scenes || {}).length} arenas, ${(PACK.man.music || []).length} tracks.` : 'No pack found in your sync repo.'); if (BT.B == null && $('.lablist')) labScreen(); },
   blearn: el => { const m = monBy(+el.dataset.u); if (m) learnSheet(m, 'ov'); },
