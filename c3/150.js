@@ -815,8 +815,9 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
       else if (!LAND() || k >= 1) D.root.position.set(svo ? svo[0] : 0, mix(yk - 0.07 * coil + (GM('ladn') ? 0.2 * S.jf[0](t) : 0), D.fy + 0.35 + (svo ? S.rfN(t) + svo[1] : S.rf(t)), 1 - k), 0);   /* sm13: roten løftes ikke av ladningene ('gladn': v1); sm16: ellipsen */
       else { /* sm26 (må 2): svevet 0,87 m over stående (tærne rundt 0,95 m over øya), nedstigningen, og bakken som holder ham: roten aldri lavere enn at tærne står på øya */
         const dk = dscK(t, LD0, LD1), yH = D.fy + HVR * (1 - dk) + HVG * dk - 0.14 * seg(t, LDC, LDC + 0.15) + (svo ? S.rfN(t) + svo[1] : S.rf(t)), x = svo ? svo[0] : 0;
-        D.root.position.set(x, 0, 0); D.root.rotation.set(0, D.yaw, 0); D.apply(); let m = 9; for (const n of TOES) m = min(m, D.at(n).y);
-        D.root.position.set(x, max(mix(yk - 0.07 * coil + (GM('ladn') ? 0.2 * S.jf[0](t) : 0), yH, 1 - k), 0.07 - m), 0); }
+        const zf = 0.2 * (u => u * u * (3 - 2 * u))(c01((t - LD0 + 0.15) / (LD1 - LD0 - 0.4)));   /* sm35: buen fram */
+        D.root.position.set(x, 0, zf); D.root.rotation.set(0, D.yaw, 0); D.apply(); let m = 9; for (const n of TOES) m = min(m, D.at(n).y);
+        D.root.position.set(x, max(mix(yk - 0.07 * coil + (GM('ladn') ? 0.2 * S.jf[0](t) : 0), yH, 1 - k), 0.07 - m), zf); }
       D.root.rotation.set(0, D.yaw, 0);
       /* sm26 (må 4 og 1): siktet: ansiktet mot linsa i brølet (vekten 0,75), og mot din Pokémon nede til venstre når han har landet; kameraet er dette bildets (cam6), ikke forrige */
       if (nb && BROL() && k < 1) { const gz = gzI ? io(seg(t, GZ0, GZ0 + 0.8)) : 0, wa = (1 - k) * (0.75 * seg(t, EXP5 - 0.05, EXP5 + 0.2) + 0.1 * gz);
@@ -876,7 +877,7 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
   const C6 = { HOLE: HX6 - 0.1, FAR: BM6 - 0.05, SIDE: WG(29.35), BACK: WG(30.95), FACE: WG(31.9) };
   /* sm27: nedstigningen i fase 2 (kuttet til kampen kommer på vei ned, rundt 0,25 m over øya), og klipp 7 forfra: skya og strålene står bak ham (fra 48° til 38°, skyver inn). */
   const dd6 = t => LAND() && BEV() ? dscK(t, HIT6 + 1.5, HIT6 + 3.7) : 0;
-  const cam7 = (t, u) => { const k = io(u), d = dd6(t); return [mix(1.5, 0.95, k), mix(1.25, 1.45, k) - 0.3 * d, mix(7.2, 5.9, k), 0.05, mix(3.0, 2.8, k) - 1.0 * d, 0.1, mix(46, 37, io(seg(t, HIT6 + 0.6, HIT6 + 2.6)))]; };
+  const cam7 = (t, u) => { const k = io(u), d = dd6(t); return [mix(1.5, 0.95, k), mix(2.25, 2.4, k) - 0.6 * d, mix(7.2, 5.9, k), 0.05, mix(3.0, 2.85, k) - 1.0 * d, 0.1, mix(46, 37, io(seg(t, HIT6 + 0.6, HIT6 + 2.6)))]; };
   const O6 = sph(HAZ, BEL, 300);
   /* Stjernene: lyser til de eksploderer, alle innenfor 0,22 s fra 0:20,53 («alle stjernene eksploderer sammen»). Hver tiende er stor og får et skall. */
   const STAR6 = (() => { const L = []; for (let i = 0; i < 330; i++) { const az = PI + (rnd(i, 501) - 0.5) * 3.0, el = -0.06 + rnd(i, 502) * 0.85;
@@ -1033,7 +1034,7 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
       const gzI = nb && VEND() && !SNU(), gz = gzI ? io(seg(t, HIT6 + 1.7, HIT6 + 2.5)) : 0;
       if (VEND() && nb && !gzI) { const [vh, vb] = vend(t, HIT6 + 1.9); D.add({ Head: [0.14 * vh, -0.35 * vh, 0], Neck: [0, -0.15 * vh, 0] }, 1); D.root.rotation.y = -0.62 * vb; }
       else if (gzI) { D.add({ Spine2: [0, 0, -0.13 * S.gzC(t)], BASE: [0, -0.06 * S.gzH(t), 0] }, 1); if (!BROL()) { const vh = io(seg(t, HIT6 + 1.9, HIT6 + 2.8)); D.add({ Head: [0.14 * vh, -0.35 * vh, 0], Neck: [0, -0.15 * vh, 0] }, 1); } }
-      if (nb && BROL() && t >= C6.FACE - 0.3) { const dip = seg(t, HIT6 - 0.05, HIT6 + 0.05) * (1 - seg(t, HIT6 + 0.15, HIT6 + 0.6)), wa = 0.75 * seg(t, C6.FACE - 0.3, C6.FACE) - 0.5 * dip + 0.1 * gz; D.apply();
+      if (nb && BROL() && t >= C6.FACE - 0.3) { const dip = seg(t, HIT6, HIT6 + 0.08) * (1 - seg(t, HIT6 + 0.2, HIT6 + 0.7)), wa = 0.75 * seg(t, C6.FACE - 0.3, C6.FACE) - 0.5 * dip + 0.1 * gz; D.apply();
         let cm; if (t < HIT6 - 0.02) { const F = beamFr6(S), uu = c01((t - C6.FACE) / (HIT6 - 0.02 - C6.FACE)), d = mix(3.9, 3.1, io(uu)); cm = [F.T[0] + F.u[0] * d, F.T[1] + F.u[1] * d + 0.35, F.T[2] + F.u[2] * d]; }
         else cm = cam7(t, c01((t - HIT6 + 0.02) / (LEN6 - HIT6 + 0.02)));
         D.add({ Head: aimHead(S, D, cm, gz, wa, 1.1) }, 1); }
