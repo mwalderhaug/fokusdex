@@ -779,7 +779,13 @@ void main(){ float x = 1. - abs(vQ.x * 2. - 1.), a = x * x * (1. - vQ.y) * (1. -
   K.cam = (px, py, pz, tx, ty, tz, fov, roll) => { cam.position.set(px, py, pz); cam.up.set(0, 1, 0); cam.lookAt(tx, ty, tz); if (roll) cam.rotateZ(roll); if (cam.fov !== (fov || 40)) { cam.fov = fov || 40; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(true); };   /* matrisene med en gang, så K.proj og K.ray gjelder dette bildet */
   K.U = () => U; K.face = m => { m.quaternion.copy(cam.quaternion); return m; }; K.camPos = () => cam.position;
   /* Kameraets fjerne grense for dette bildet (900 er standard; en flytur over et landskap trenger mer). Settes tilbake for hvert bilde (poseAt). */
+  /* Et eget lerret i minnet (K.rt) og scenen tegnet til det fra et eget kamera (K.snap; lag 1 = figurene, alfa = figurens id): omrisset av en figur sett fra et lys
+     (Darkrais skygge i dørlyset, c3/491.js). Kalles fra kameraet i bildet (shots), etter at benene er satt; tegneren settes tilbake som den sto. */
+  K.rt = (w, h, o) => new T.WebGLRenderTarget(w, h, Object.assign({ minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false, depthBuffer: true }, o || {}));
+  K.snap = (rt, scene, c, layer) => { c.layers.set(layer == null ? 1 : layer); c.updateMatrixWorld(true); const old = R.getRenderTarget(); R.setRenderTarget(rt); R.clear(); R.render(scene, c); R.setRenderTarget(old); };
   K.far = f => { f = f || 900; if (cam.far !== f) { cam.far = f; cam.updateProjectionMatrix(); } };
+  /* Den nære grensen (standarden er den kameraet ble laget med; et kamera som er øynene til en som ligger i en seng, trenger rundt 0,06). Settes tilbake for hvert bilde (poseAt). */
+  let near0 = 0; K.near = n => { if (!near0) near0 = cam.near; n = n || near0; if (cam.near !== n) { cam.near = n; cam.updateProjectionMatrix(); } };
   /* Et punkt i verden → filmens piksler (512 × 384). z > 1 = bak kameraet. */
   const pv = () => new T.Vector3();
   K.proj = (x, y, z) => { const v = pv().set(x, y, z).project(cam); return { x: (v.x * 0.5 + 0.5) * 512, y: (0.5 - v.y * 0.5) * 384, z: v.z }; };
@@ -796,7 +802,7 @@ void main(){ float x = 1. - abs(vQ.x * 2. - 1.), a = x * x * (1. - vQ.y) * (1. -
   const envSet = e => { e = e || ENV0; U.uRimC.value.setRGB(...hex(e.rim || ENV0.rim)); U.uLavaC.value.setRGB(...hex(e.glow || ENV0.glow)); U.uFogC.value.setRGB(...hex(e.fog || ENV0.fog)); U.uGlowH.value = e.glowH == null ? ENV0.glowH : e.glowH; U.uLavaY.value = e.y || 0; };
   /* Stillingen på tidspunktet t: skuespillet (act), benene, og kameraet i bildet (shots) som gjelder. Gir P (det kameraet ber om). */
   const poseAt = (D, S, t, o) => {
-    const P = S.post = P0(); P.tq = t; U.uTime.value = t; envSet(D.env); K.far();   /* tq: filmbildets tid (ristingen i raid.js går i filmbildets takt) */
+    const P = S.post = P0(); P.tq = t; U.uTime.value = t; envSet(D.env); K.far(); K.near();   /* tq: filmbildets tid (ristingen i raid.js går i filmbildets takt) */
     for (const f of S.figs || []) f.clear(); U.uFog.value.set(60, 300, 0.8); U.uDisB.value = 1; U.uKey.value.set(0.4, 0.8, 0.45).normalize(); U.uRim.value.set(0, 0.3, -1).normalize();   /* lysets retning settes tilbake for hvert bilde: en art som flytter det (Articuno), gjør det i act */
     G.curS = S; D.act(S, t, o); for (const f of S.figs || []) f.apply();   /* curS: scenen som stilles nå (G3C.frysStor legger skjelvet i dens ristingen) */
     let si = 0; for (let i = 0; i < D.shots.length; i++) if (t >= D.shots[i][0] - 1e-6) si = i;
