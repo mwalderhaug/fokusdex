@@ -459,10 +459,13 @@ function changeStats(B, s, list, ev, byFoe) {
 }
 /* Setter inn Pokémon i på siden s: nullstiller det flyktige og lar piggene på banen virke. */
 function sendOut(B, s, i, ev, txt) {
-  const b = (s === 'me' ? B.me : B.foe)[i], sd = B.sd[s], N = nmOf(s, b), air = b.ty.includes(2);
+  const b = (s === 'me' ? B.me : B.foe)[i], sd = B.sd[s], N = nmOf(s, b);
   if (s === 'me') B.a = i; else B.b = i;
   unform(b); b.v = {}; b.sg = Z8(); if (b.tox) b.tox = 1;
   if (B.pass && B.pass.s === s) { b.sg = B.pass.sg; Object.assign(b.v, B.pass.v); B.pass = null; }
+  /* Spikes og Toxic Spikes treffer bare den som står på bakken (gx5, v112): ikke Flying, Levitate, Magnet Rise eller Telekinesis, med mindre Gravity
+     virker (grounded). Regnes etter nullstillingen over, så Magnet Rise fra forrige gang den sto inne ikke teller. Før ble bare Flying-typen sjekket. */
+  const air = !grounded(b);
   ev.push({ t: 'send', side: s, i, hp: b.hp, st: b.status, txt: txt || (s === 'me' ? `Go! ${b.name}!` : `${B.tr.n} sent out ${b.name}!`) });
   const hurt = (d, x) => { b.hp = Math.max(0, b.hp - Math.max(1, Math.floor(d))); ev.push({ t: 'hit', side: s, hp: b.hp, e: 1, quiet: 1 }, { t: 'msg', s: x }); };
   if (sd.hw && b.hp > 0) { sd.hw = 0; if (b.hp < b.max || b.status) { b.hp = b.max; b.status = ''; b.tox = 0; ev.push({ t: 'heal', side: s, hp: b.hp }, { t: 'status', side: s, st: '' }, { t: 'msg', s: `The healing wish came true for ${lc(N)}!` }); } }
