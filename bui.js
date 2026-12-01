@@ -246,13 +246,13 @@ function praidScreen(k) {
       <p class="sm" style="margin-top:10px">A raid of its own, apart from the legendary raids that show up after your battles. One Pokémon against your whole team, with the Bag. Its level was set by your team when ${R.by ? 'you beat ' + esc(R.by) : 'you opened the pack'}, so training first helps.</p>
       <p class="sm" style="margin-top:6px">Its place fights with it: every third turn something happens on the field, and when it is hurt badly enough, it becomes enraged and grows stronger.</p>
       <p class="sm" style="margin-top:6px"><b>One attempt.</b> Win: it is yours, and your team gets XP. Lose: it is gone.</p></div>
-    <div><div class="lab">Your team · tap the one that leads</div><div class="lineup">${party.map(m => `<button type="button" data-a="prlead" data-k="${k}" data-u="${m.u}" class="${m.u === lead ? 'lead' : ''}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega })}<span class="sp"><b>${esc(mName(m))}</b><br><span class="sm tn">Lv ${m.lv}</span> ${evTag(m)}</span>${m.u === lead ? '<span class="pill">Leads</span>' : ''}</button>`).join('')}</div></div>
+    <div><div class="lab">Your team · tap the one that leads</div><div class="lineup">${party.map(m => `<button type="button" data-a="prlead" data-k="${k}" data-u="${m.u}" class="${m.u === lead ? 'lead' : ''}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega })}<span class="sp"><b>${esc(mName(m))}</b><br><span class="sm tn">Lv ${m.lv}</span> ${evTag(m, 1)}</span>${m.u === lead ? '<span class="pill">Leads</span>' : ''}</button>`).join('')}</div></div>
     <div class="acts"><button type="button" class="btn gold" data-a="prgo" data-k="${k}"${party.length ? '' : ' disabled'}>Start · one attempt</button><button type="button" class="btn nf" data-a="home">Later</button></div>`, 'tint', 'var(--gold)');
 }
 function raidScreen() {
   const R = S.raid; if (!R) return render();
   const V = raidShow(R), L = V.L, t = L.t, dom = raidDom({ dk: V.sh === 2, lbg: L.bg }), left = raidTries(R) - (R.tries || 0), party = S.party.map(monBy).filter(Boolean), lead = BT.lead && party.some(m => m.u === BT.lead) ? BT.lead : party[0] && party[0].u;
-  const team = `<div><div class="lab">Your team · tap the one that leads</div><div class="lineup">${party.map(m => `<button type="button" data-a="rlead" data-u="${m.u}" class="${m.u === lead ? 'lead' : ''}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega })}<span class="sp"><b>${esc(mName(m))}</b><br><span class="sm tn">Lv ${m.lv}</span> ${evTag(m)}</span>${m.u === lead ? '<span class="pill">Leads</span>' : ''}</button>`).join('')}</div></div>
+  const team = `<div><div class="lab">Your team · tap the one that leads</div><div class="lineup">${party.map(m => `<button type="button" data-a="rlead" data-u="${m.u}" class="${m.u === lead ? 'lead' : ''}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega })}<span class="sp"><b>${esc(mName(m))}</b><br><span class="sm tn">Lv ${m.lv}</span> ${evTag(m, 1)}</span>${m.u === lead ? '<span class="pill">Leads</span>' : ''}</button>`).join('')}</div></div>
     <div class="acts"><button type="button" class="btn gold" data-a="raidgo"${raidOpen() && party.length ? '' : ' disabled'}>${raidOpen() ? 'Start the raid' : 'Again tomorrow'}</button></div>`;
   const lose = left > 1 ? 'it stays, and you get one more attempt tomorrow, knowing who it is.' : 'this was your last attempt, and it moves on.';
   /* Første forsøk: ingenting om hvem det er. Navn, type, sted og premie ville røpet den. */
@@ -329,12 +329,15 @@ async function envFx(B, e) {
    opp, og skyen og de lysende øynene blir stående resten av kampen (B.sin).
    Klokka går bare mens kampen vises (dkPause når appen legges bort), og hvor langt den er kommet, lagres med kampen (B.dks = { ph, el }: ph 1 = første låt,
    2 = forvandlet; el = sekunder), så en kamp som hentes fram igjen fortsetter der låta var. Uten pakke skjer det samme til samme tid, med innebygd musikk.
-   B.dkq (sandkassa) kutter ventetiden til DKQUICK sekunder og starter låta tilsvarende langt ute, så slutten høres. */
-const DKSEC = 172.2, DKQUICK = 22;
+   B.dkq (sandkassa) kutter ventetiden til DKQUICK sekunder og starter låta tilsvarende langt ute, så slutten høres.
+   SENEST ETTER DKTURNS RUNDER (tskip2, 1.12): med trykk forbi tekst går en runde dobbelt så fort, og forvandlingen kom da rundt runde 18 eller aldri.
+   Nå kommer den når låta er slutt eller når DKTURNS runder er spilt, det som kommer først (som i simmene: DKTURN i sim/agent2.js). Den første låta
+   tones ut som før. 0 = bare låta. */
+const DKSEC = 172.2, DKQUICK = 22, DKTURNS = 12;
 const dkOn = B => !!(B && B.raid && B.tr && B.tr.dk);
 const dkSec = B => B.dkq ? DKQUICK : DKSEC;
 const dkEl = B => BT.dkB === B ? (performance.now() - BT.dkT0) / 1000 : (B.dks && B.dks.el) || 0;
-const dkDue = B => dkOn(B) && !!B.dks && B.dks.ph === 1 && !B.over && B.foe[B.b].hp > 0 && dkEl(B) >= dkSec(B);
+const dkDue = B => dkOn(B) && !!B.dks && B.dks.ph === 1 && !B.over && B.foe[B.b].hp > 0 && (dkEl(B) >= dkSec(B) || (DKTURNS > 0 && B.turn >= DKTURNS));
 /* Hvor i den første låta klokka står (i sandkassa starter låta langt ute). */
 const dkAt = (B, V) => dkEl(B) + (B.dkq ? Math.max(0, (PACK.lenOf(V) || DKSEC + 2.7) - 2.7 - DKQUICK) : 0);
 function dkClock(B, el) {
@@ -453,7 +456,8 @@ async function dkShift(B) {
   if (c3p) { const G3 = PACK.special(/God Now/), st3 = G3 ? await PACK.music(G3, { at: 20.4, fade: 0.1 }) : false; if (!ok()) return; if (st3) music(''); textAway();
     await dkCut(B, st3); if (!ok()) return; dkLook(B); if (!st3) { PACK.music(''); music('evil'); } typeOut(`${f.name} feels provoked!`);
     await bwait(400); for (const e of ev) { if (!ok()) return; await playOne(B, e); } if (!ok()) return; liveSave(B); BT.busy = false; if (B.over) return endBattle(); return turnIdle(B); }
-  await say('Something is happening…', 1100); if (!ok()) return;
+  /* Teksten kan hoppes over, men pausen etter at den første låta toner ut (1,6 s), står som uten hopp (tskip2). */
+  await Promise.all([say('Something is happening…', 1100), T(1300)]); if (!ok()) return;
   const G = PACK.special(/God Now/), cv = $('#rfx'), fxok = !!cv && !calm() && typeof CINE !== 'undefined' && !!CINE.fxInfo('ev:sin');
   if (fxok) await CINE.fxPrep('ev:sin', 'dk150');
   const started = G ? await PACK.music(G, { at: CINE.SIN.at, fade: 0.1 }) : false; if (!ok()) return;
@@ -693,7 +697,8 @@ function evWho(e, n) {
   const l = S.mons.map(m => ({ m, b: evBoost(m, e), on: S.party.includes(m.u) })).filter(x => x.b.m > 1 || x.b.mega);
   return l.sort((a, b) => (b.on - a.on) || b.m.lv - a.m.lv).slice(0, n || 6);
 }
-const evTag = m => { const b = evBoost(m); return b.mega ? '<span class="pill mgp">Mega today</span>' : b.m > 1 ? `<span class="pill evp">+${Math.round((b.m - 1) * 100)} %${b.lv ? ' · Lv ' + b.lv : ''}</span>` : ''; };
+/* rd = raidskjermen: Mega Surge gjelder ikke i raid (S2), så merket «Mega today» vises ikke der. */
+const evTag = (m, rd) => { const b = evBoost(m); return b.mega ? (rd ? '' : '<span class="pill mgp">Mega today</span>') : b.m > 1 ? `<span class="pill evp">+${Math.round((b.m - 1) * 100)} %${b.lv ? ' · Lv ' + b.lv : ''}</span>` : ''; };
 const evMon = x => `<button type="button" class="evm${x.on ? ' on' : ''}" data-a="mon" data-u="${x.m.u}">${spr(x.m.id, { sh: x.m.sh, mega: x.b.mega || x.m.mega, s: '52px' })}<b>${esc(mName(x.m))}</b><span class="sm tn">${x.b.mega ? 'Mega' : '+' + Math.round((x.b.m - 1) * 100) + ' %'}${x.b.lv ? ' · Lv ' + x.b.lv : ''}</span><span class="sm">${x.on ? 'on the team' : 'in the box'}</span></button>`;
 /* Dagens event som symbol over modusen: ett trykk viser hva det gjør. Nytt (ikke åpnet ennå) pulserer det. */
 function evChip(e) {
@@ -712,7 +717,7 @@ function evSheet(e) {
   const I = evInfo(e), who = evWho(e, 6), stat = e.k === 'surge' || EVSTAT[e.k], pick = e.k === 'surge' && surgeCan().length > 0, rent = modeOn('factory') && MODESN < MODES.length && (e.k === 'surge' || e.k === 'type');
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Today only</span></div>
     <div class="evrev"><div class="evr-rays"></div><div class="evr-ic">${I.ic}</div><div class="evr-k">Special event ${hq('events', 'What are special events?')}</div><h1 class="evr-n">${esc(I.n)}</h1><p class="evr-s">${esc(I.s)}</p>
-      <p class="evr-d">${esc(I.d)}${EVSTAT[e.k] ? ' The bonus stays if one of them Mega Evolves in battle.' : ''}</p>${rent ? '<p class="sm" style="position:relative;text-align:center">In the Battle Frontier it counts for the rental Pokémon you pick. Your own get it in raids.</p>' : ''}
+      <p class="evr-d">${esc(I.d)}${EVSTAT[e.k] ? ' The bonus stays if one of them Mega Evolves in battle.' : ''}</p>${rent ? `<p class="sm" style="position:relative;text-align:center">In the Battle Frontier it counts for the rental Pokémon you pick.${e.k === 'surge' ? '' : ' Your own get it in raids.'}</p>` : ''}
       ${pick ? `<div id="evpk" style="position:relative;width:100%">${surgePickEl(e)}</div>` : stat ? (who.length ? `<div class="evms">${who.map(evMon).join('')}</div>` : '<p class="sm" style="position:relative;text-align:center">None of your own Pokémon qualify today. It costs you nothing: everything else is as usual.</p>') : ''}
       <p class="sm" style="text-align:center">Events are only ever for you, never for your opponents. Nothing gets harder, and nothing is lost if you sit it out.</p></div>
     <div class="acts">${stat && (who.some(x => !x.on) || (pick && surgeCan().some(m => !S.party.includes(m.u)))) || e.k === 'camp' ? `<button type="button" class="btn" data-a="tab" data-k="lag">${e.k === 'camp' ? 'Open your team to train' : 'Change your team'}</button>` : e.k === 'lucky' ? '<button type="button" class="btn" data-a="tab" data-k="butikk">Packs are in the Shop</button>' : ''}<button type="button" class="btn gold" data-a="home">Got it</button></div>`, 'tint evov', I.c);
@@ -1097,13 +1102,21 @@ function typesPanel(B, cancel) {
     <p class="tyh-s">${tl(side === 'me' ? 'How hard each type of move hits your Pokémon' : 'How hard each type of move hits it')}</p>
     ${row(4, 's s4')}${row(2, 's')}${row(0.5, 'w')}${row(0.25, 'w w4')}${row(0, 'n')}</div><p class="bw-tip">${tl('Every other type: normal damage')}</p>${cancel('btyback', 'Back')}</div>`;
 }
+/* RAIDST (bossb): et statusangrep som legger noe på en raidboss (tilstand, forvirring, Yawn, Leech Seed, Attract, Swagger og Flatter, Psycho Shift, Curse fra en
+   Ghost), og som kan virke på den: i-en sier at bossen rister det av seg (stMenuTxt i battle.js). Tomt ellers. */
+function stNote(B, u, m) {
+  const foe = B.foe[B.b]; if (!stOn(foe) || foe.hp <= 0 || !m || m[4] !== 0) return '';
+  const st = m[6] === 1 ? AIL[m[7]] : '', any = m[6] === 5 || m[0] === 'Psycho Shift' || (m[0] === 'Curse' && u.ty.includes(7)) || (m[6] === 1 && (!!st || [6, 7, 14, 18].includes(m[7])));
+  if (!any || effOf(B, m) === 0 || (st && !ailOk(Object.assign({}, foe, { status: '' }), st)) || (m[6] === 1 && m[7] === 18 && foe.ty.includes(11)) || (m[6] === 1 && m[7] === 7 && !canLove(u, foe))) return '';
+  return tl(stMenuTxt());
+}
 /* Foten i angrepsmenyen når «i» er på: forklaringen til det valgte angrepet, og «USE». */
 function moveFoot(B, me, k) {
   const x = me.mv[k]; if (!x) return '';
-  const m = mvEff(B, me, MOVES[x.i]), i = mvInfo(x.i, me.src), e = effOf(B, m), why = effWhy(B, m), ok = moveOk(B, k);
+  const m = mvEff(B, me, MOVES[x.i]), i = mvInfo(x.i, me.src), e = effOf(B, m), why = effWhy(B, m), ok = moveOk(B, k), sn = stNote(B, me, m);
   const nums = [i.cls ? `Power <b>${i.pw}</b>` : '', i.acc ? (i.acc === 'never misses' ? 'Never misses' : `Accuracy <b>${i.acc}</b>`) : ''].filter(Boolean).join('<u>·</u>');
-  return `<div class="mvd${i.txt.length + why.length > 120 ? ' lg' : ''}" style="--c:var(--t${m[1]})"><p class="mvd-n"><span class="mcat s ${['stt', 'ph', 'spc'][i.cls]}"></span>${['Status', 'Physical', 'Special'][i.cls]}${nums ? '<u>·</u>' + nums : ''}</p>
-    ${i.txt ? `<p class="mvd-t">${esc(i.txt)}</p>` : ''}${e != null && e !== 1 ? `<p class="mvd-e ${effC(e)}"><i>${effN(e)}</i>${esc(why || effW(e))}</p>` : ''}</div>
+  return `<div class="mvd${i.txt.length + why.length + sn.length > 120 ? ' lg' : ''}" style="--c:var(--t${m[1]})"><p class="mvd-n"><span class="mcat s ${['stt', 'ph', 'spc'][i.cls]}"></span>${['Status', 'Physical', 'Special'][i.cls]}${nums ? '<u>·</u>' + nums : ''}</p>
+    ${i.txt ? `<p class="mvd-t">${esc(i.txt)}</p>` : ''}${e != null && e !== 1 ? `<p class="mvd-e ${effC(e)}"><i>${effN(e)}</i>${esc(why || effW(e))}</p>` : ''}${sn ? `<p class="mvd-e rst">${esc(sn)}</p>` : ''}</div>
     <button type="button" class="bw-use" data-a="buse" data-k="${k}" style="--c:#4fae5d"${ok ? '' : ' disabled'}>${MFR}<span>${ok ? 'USE' : 'NO PP'}</span></button>`;
 }
 /* Hold på et angrep: forklaringen åpnes med det angrepet valgt (det samme som «i»). */
@@ -1325,6 +1338,39 @@ async function say(s, hold) {
   await new Promise(r => { const id = setTimeout(r, (bFast() ? 320 : 760)); BT.tap = () => { clearTimeout(id); r(); }; });
   BT.tap = null; b.classList.remove('wait');
 }
+/* TRYKK FORBI TEKST (tskip1, Jazz 30.11: «som A på DS»). Mens kampen venter på tekst (BT.tap: teksten skrives fram eller står og venter), gjør et trykk
+   hvor som helst på kampskjermen (banen, tekstboksen, den nederste skjermen), Enter eller mellomrom meldingen ferdig, og neste kommer med en gang.
+   Bare ventingen på tekst hoppes over: angrepene, HP-baren og filmene går i vanlig fart, så låsen fra rf1 står for resten.
+   ET TRYKK TAR ALDRI EN KNAPP VED ET UHELL (tskip2, kontrollen 1.12: hoppetrykket tok knappen på resultatskjermen, og hamring valgte angrep):
+   - Klikket fra et trykk som hopper over tekst eller holdes tilbake, spises uansett hvor det lander, også når resultatskjermen har kommet fram under fingeren.
+     Det gjelder bare det samme trykket (BT.eat): neste pointerdown eller en pointercancel nullstiller det, så det aldri blir hengende (iPhone gir ikke
+     alltid et klikk for et trykk på banen).
+   - Mens kampen spilles av, holdes trykk på kampskjermen tilbake (de gjør ingenting der uansett), og de teller som hopp.
+   - Hamring: et trykk under TAPGAP ms etter forrige hopp eller holdte trykk holdes tilbake i kampen og i det som kommer etter den (#ov), høyst TAPMAX ms
+     etter det siste hoppet.
+   - Det som kommer fram rett etter et hopp (tapLock), tar ikke trykk på en liten stund: menyen TAPLOCK ms (drawMenu), resultatskjermen TAPRES ms (overview).
+   Første trykk etter en pause virker, og Exit, «Auto · take over» og «Skip to Dark Mewtwo» virker alltid. Uten hopp er alt som før (BT.lastTap er 0). */
+const TAPLOCK = 450, TAPRES = 700, TAPGAP = 350, TAPMAX = 2000;
+const skipText = () => { if (!BT.tap || !BT.busy || !BT.B) return false; BT.lastTap = BT.skipAt = performance.now(); BT.tap(); return true; };
+const tapNo = el => !!el.closest('#exx, #exb, #dkskip');
+const tapZone = el => !!(el && el.closest && el.closest('.bscreen, #bmenu') && !tapNo(el));
+const tapHeld = (el, now) => !!(el && el.closest && el.closest('#ov') && !tapNo(el))
+  && ((BT.lastTap > 0 && now - BT.lastTap < TAPGAP && now - BT.skipAt < TAPMAX) || (BT.lockAt > 0 && now - BT.lockAt < BT.lockMs));
+const tapLock = ms => { const now = performance.now(); BT.lockAt = BT.lastTap > 0 && now - BT.lastTap < 1500 ? now : 0; BT.lockMs = ms; };
+document.addEventListener('pointerdown', ev => {
+  const now = performance.now(), el = ev.target; BT.eat = 0;
+  if (ev.button > 0) return;
+  if (tapZone(el) && (skipText() || (BT.busy && BT.B))) { BT.eat = 1; BT.lastTap = BT.skipAt = now; return; }
+  if (tapHeld(el, now)) { BT.eat = 1; BT.lastTap = now; return; }
+  BT.lastTap = 0; BT.lockAt = 0;
+}, true);
+document.addEventListener('pointercancel', () => { BT.eat = 0; }, true);
+document.addEventListener('click', ev => { if (!BT.eat) return; BT.eat = 0; ev.stopPropagation(); ev.preventDefault(); }, true);
+document.addEventListener('keydown', ev => {
+  if ((ev.key !== 'Enter' && ev.key !== ' ') || !$('#arena') || (ev.target && /^(BUTTON|INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName))) return;   /* en knapp med fokus: dens eget klikk (btap) */
+  const sh = $('#sheet'); if (sh && !sh.hidden) return;
+  if (skipText()) ev.preventDefault();
+});
 /* Menyen under banen er bygd som den nederste skjermen i Black og White: den store ballen med FIGHT, og BAG, RUN og POKÉMON under.
    Angrepene ligger i fire felt i typens farge, og laget i paneler i to kolonner (blå, rød for besvimt, turkis for den som står inne).
    Bildene kommer fra ressurspakken. Uten den tegnes det samme med farger. Mens noe spilles av, hviler skjermen med ballen alene. */
@@ -1374,7 +1420,9 @@ function drawMenu() {
     if (on && ar && !b) ar.insertAdjacentHTML('beforeend', '<button type="button" id="dkskip" class="dkskip" data-a="dkskip">Skip to Dark Mewtwo ›</button>'); else if (!on && b) b.remove(); }
   const B = BT.B, pk = PACK.menu ? ' pk' : '', bg = mim('pbg'), cancel = (a, t) => `<button type="button" class="bw-cancel bback" data-a="${a || 'bback'}" aria-label="${t || 'Back'}" style="--c:#2f84e6">${MFR}${RET}</button>`;
   const myTy = `<button type="button" class="tyb bw-ty" id="bty-me" data-a="btypes" data-s="me" data-h="" aria-label="What hits your Pokémon hard">${BT.tyme || ''}</button>`;
-  if (!B || BT.busy || B.over) { el.innerHTML = `<div class="bw bw-main bw-idle${pk}" style="${mim('ball')}">${B && !B.over ? myTy : ''}</div>`; return; }
+  if (!B || BT.busy || B.over) { BT.mIdle = 1; el.innerHTML = `<div class="bw bw-main bw-idle${pk}" style="${mim('ball')}">${B && !B.over ? myTy : ''}</div>`; return; }
+  /* Menyen kommer fram: rett etter et hopp forbi tekst tar den ikke trykk på en liten stund (tskip1, tskip2). */
+  if (BT.mIdle) { BT.mIdle = 0; tapLock(TAPLOCK); }
   const me = B.me[B.a];
   if (BT.menu === 'types') { el.innerHTML = typesPanel(B, cancel); return; }
   if (BT.menu !== 'moves') BT.info = 0;
@@ -1665,6 +1713,7 @@ async function playOne(B, e) {
   else if (e.t === 'heal') { if (!PACK.sfx('In-Battle Heal HP Restore')) BSFX.heal(); if (!e.q && !(await common('HealthUp', side))) FX.heal(fxPos(side)); await Promise.all([hpTo(side, e.hp), bwait(400)]); }
   else if (e.t === 'status') {
     v.st = e.st; paintBox(side);
+    if (e.off) { if (!calm()) wob(side, 600); await bwait(260); }   /* RAIDST: bossen rister noe av seg */
     if (e.fx) { if (!PACK.sfx({ brn: 'Status Burned', psn: 'Status Poisoned', par: 'Status Paralyzed', frz: 'Status Frozen' }[e.fx])) BSFX.ail(); if (!(await common({ slp: 'Sleep', psn: 'Poison', brn: 'Burn', par: 'Paralysis', frz: 'Frozen', conf: 'Confusion', seed: 'LeechSeed' }[e.fx], side))) { FX.status(e.fx, fxPos(side)); await bwait(520); } }
   }
   else if (e.t === 'stat') { if (!PACK.sfx(e.up ? 'Stat Rise Up' : 'Stat Fall')) (e.up ? BSFX.up : BSFX.down)(); sp.classList.add(e.up ? 'sup' : 'sdn'); if (side === 'foe') fig3Mark('stat', e.up ? 1 : -1); if (!(await common(e.up ? 'StatUp' : 'StatDown', side))) { FX.stat(fxPos(side), e.up); await bwait(520); } sp.classList.remove('sup', 'sdn'); }
@@ -2009,6 +2058,7 @@ function resItem(x, names) {
 /* Premiene som er verdt en egen linje i sammendraget (resten av res.perks forklarer bare hvorfor tallet ble som det ble). */
 const resHi = res => (res.perks || []).filter(x => /^(A rare prize|You found|Champion of|You earned|You beat the challenger|You unmasked|A legendary raid)/.test(x));
 function overview() {
+  tapLock(TAPRES);   /* rett etter et hopp forbi tekst tar resultatskjermen ikke trykk på en liten stund (tskip2) */
   const B = BT.B, res = BT.res, tr = B.tr, fac = res.mode === 'fac', lab = res.mode === 'lab', raid = res.mode === 'raid', cup = res.mode === 'pwt', first = !res.shown, nm = esc(tr.wild ? tr.n : who(tr));
   if (first) BT.rdet = 0;
   /* Laget: XP-linja fylles opp etter kampen, og nye nivåer og angrep vises her. */
@@ -2173,7 +2223,7 @@ function rulesSheet() {
     <div class="card stack"><b>World Tournament</b><p class="sm">One cup a day, a new one each day of the week. Quarter-final, semi-final and final, three on three. Your three all play at your team's level, whatever level they really are, and the opponents stand at the same level on Hard and a little below it on Normal and Easy. Both sides see each other's whole team, and both pick three without seeing the other's choice. Their ace always comes, but never first. No Bag, and one loss ends the cup. Every round you win gives your own team XP.</p>
       ${row('Coins per round', PWTCOIN.join(' · ') + ' × cup × bonus')}${row('Leaders cups · Elite Four · Champions', CUPS.slice(1, 2).concat(CUPS[6], CUPS[0]).map(c => '×' + c.f).join(' · '))}${row('Winner', `trophy · ${PWTCANDY} Rare Candy · a pack`)}</div>
     <div class="card stack"><b>Legendary raids</b><p class="sm">Rare, and never on a fixed day. One legendary against your whole team, and who it is stays secret until you stand in front of it. You get ${RAIDTRIES} attempts, one a day: the first without knowing who is waiting, the second knowing. Then it moves on. It stands well above your team's level and has ${RAIDHP[0]} to ${RAIDHP[4]} times the HP of a normal Pokémon. Beat it and it is yours: winning is the catch. One Max Revive per raid battle.</p>
-      <p class="sm">It cannot be knocked out in one hit, and Super Fang, Endeavor, Pain Split, Destiny Bond and Perish Song do nothing to it. Poison, a burn, Leech Seed and a curse take the same HP as from any Pokémon, which is a small part of its long HP bar. Sleep, paralysis and lowered stats work as usual.</p>
+      <p class="sm">It cannot be knocked out in one hit, and Super Fang, Endeavor, Pain Split, Destiny Bond and Perish Song do nothing to it. Poison, a burn, Leech Seed and a curse take the same HP as from any Pokémon, which is a small part of its long HP bar. ${raidStTxt()} Lowered stats work as usual.</p>
       ${row('It appears', 'about once a week on Normal if you study every day<br>nearly twice as often on Hard, less often on Easy<br>likelier the longer since the last one')}
       ${row('It shows itself', 'when the day\'s battles are played, simulated or skipped')}${row('New ones first', 'never one you own<br>while there is one you lack')}${row('As you collect', 'the great ones and Arceus come more often,<br>the common and the mythical less')}${row('Your first raid', 'one of the very strongest:<br>it shows how far there is to go')}
       ${row('One more draw', 'reaching your daily goal<br>winning a League lap or a Frontier round')}
@@ -2189,7 +2239,7 @@ function rulesSheet() {
       ${row('Gear · it lasts', 'Leftovers: 1/16 HP every turn · Shell Bell: 1/8 of the damage dealt<br>Life Orb: ×1.3, costs 1/10 HP per attack · Expert Belt: ×1.2 when super effective<br>Muscle Band and Wise Glasses: ×1.1 · Scope Lens: more critical hits<br>Rocky Helmet: contact costs the attacker 1/6 HP · Eviolite: Def and Sp. Def ×1.5 for one that can still evolve')}
       ${row('Focus Sash · used up', 'at full HP it survives a knockout hit')}${row('Found', `a berry after some sessions of ${BERRYMIN} minutes or more<br>the plate of its type from every legendary you beat`)}</div>
     <div class="card stack"><b>Special events</b><p class="sm">Some battle days are special. You find out once you have chosen today's mode: the event shows as a symbol above it, and a tap tells you what it does. An event is only ever for you, never for your opponents: nothing gets harder, and a day you sit out costs nothing. They are counted in battle days, come about every third one, and never two days running.</p>
-      ${Object.keys(EVENTS).map(k => row(k === 'type' ? 'Type Festival' : EVENTS[k].n, k === 'surge' ? `${SURGEN} of your Pokémon with a Mega form start in it, and you choose which` : k === 'type' ? 'one type gets +15 % in every stat' : k === 'stars' ? 'three from your box: team level and +20 %' : k === 'little' ? '+35 % for those that can still evolve' : k === 'gold' ? 'coins ×1.5 from every battle' : k === 'wind' ? 'one more attempt in the League, one more run in the Frontier' : k === 'lucky' ? 'shiny odds ×5, one more encounter from bosses' : 'training costs 40 % less')).join('')}</div>
+      ${Object.keys(EVENTS).map(k => row(k === 'type' ? 'Type Festival' : EVENTS[k].n, k === 'surge' ? `${SURGEN} of your Pokémon with a Mega form start in it, and you choose which (not in raids)` : k === 'type' ? 'one type gets +15 % in every stat' : k === 'stars' ? 'three from your box: team level and +20 %' : k === 'little' ? '+35 % for those that can still evolve' : k === 'gold' ? 'coins ×1.5 from every battle' : k === 'wind' ? 'one more attempt in the League, one more run in the Frontier' : k === 'lucky' ? 'shiny odds ×5, one more encounter from bosses' : 'training costs 40 % less')).join('')}</div>
     <div class="card stack"><b>Mega Evolution</b><p class="sm">The first Champion or Supreme Boss you beat gives you the Mega Ring and a Mega Stone. A Pokémon that has a Mega form and holds a stone can Mega Evolve from the move menu: once a battle for your team, before it attacks, and it stays that way until the battle is over. Its HP is the same, its other stats and sometimes its types change, and some get an Ability of their own (Mega Mawile has Huge Power, Mega Charizard Y brings the sun, Mega Gengar no longer levitates). Stones are given on the Pokémon's card, and you get the stone back if you sell or trade it.</p>
       ${row('Mega Stone', `${nb(SHOP.mstone.p)} coins in the Shop, with the ring`)}${row('Won from', `Supreme Boss: always · Champion: ${Math.round(MSTONE[1] * 100)} % · Evil Leader: ${Math.round(MSTONE[0] * 100)} %<br>the Champions Cup · raids against the great ones`)}${row('Opponents', 'Champions and Supreme Bosses, on Normal and Hard')}
       <p class="sm"><b>Arceus</b> takes the type of the plate it holds, and Judgment with it.</p>
@@ -2430,7 +2480,7 @@ const BA = {
   pzdone: () => { BT.pzr = null; overview(); },
   bteam: () => { closeOv(); U.tab = 'lag'; U.lag = 'lag'; render(); },
   bgo: () => { if (!ladderOpen()) { closeOv(); return render(); } if (!S.party.map(monBy).filter(Boolean).length) { snd('warn'); return toast('You need a Pokémon in your team.'); } { const F = forkNow(); if (F && F.s < 0) { snd('warn'); return toast('Pick your opponent first.'); } } PACK.unlock(); sfx.start(); BT.busy = false; startBattle(newBattle(BT.lead)); },
-  btap: () => { if (BT.tap) BT.tap(); },
+  btap: () => { skipText(); },
   bfightm: () => { BT.menu = 'moves'; drawMenu(); },
   bswitch: () => { BT.menu = 'team'; drawMenu(); },
   bpause: () => { BT.menu = 'pause'; drawMenu(); },
@@ -2444,7 +2494,7 @@ const BA = {
   /* Typehjelpen (steg 1.8): «i» slår forklaringen av og på, USE bruker angrepet derfra, og en HP-boks viser hva som treffer hardt. */
   binfo: () => { if (BT.busy || !BT.B || BT.B.over) return; BT.info = BT.info ? 0 : 1; BT.ik = -1; snd(BT.info ? 'open' : 'close'); drawMenu(); },
   buse: el => { if (BT.busy || !BT.B || BT.B.over || !moveOk(BT.B, +el.dataset.k)) return; BA.bmove(el, true); },
-  btypes: el => { const B = BT.B; if (!B || B.over) return; if (BT.busy) { if (BT.tap) BT.tap(); return; } if (BT.menu === 'types' && BT.tside === el.dataset.s) return BA.btyback(); if (BT.menu !== 'types') BT.tprev = BT.menu; BT.tside = el.dataset.s === 'me' ? 'me' : 'foe'; BT.menu = 'types'; { const t = S.tip || (S.tip = {}); if ((t.bty || 0) < 2) { t.bty = (t.bty || 0) + 1; save(); } } sfx.open(); drawMenu(); },
+  btypes: el => { const B = BT.B; if (!B || B.over) return; if (BT.busy) { skipText(); return; } if (BT.menu === 'types' && BT.tside === el.dataset.s) return BA.btyback(); if (BT.menu !== 'types') BT.tprev = BT.menu; BT.tside = el.dataset.s === 'me' ? 'me' : 'foe'; BT.menu = 'types'; { const t = S.tip || (S.tip = {}); if ((t.bty || 0) < 2) { t.bty = (t.bty || 0) + 1; save(); } } sfx.open(); drawMenu(); },
   btyback: () => { BT.menu = BT.tprev && BT.tprev !== 'types' ? BT.tprev : 'main'; BT.tprev = ''; drawMenu(); },
   bmega: () => { if (BT.busy || !BT.B || !canMega(BT.B, 'me')) return; BT.mega = BT.mega ? 0 : 1; if (BT.mega) BSFX.megaArm(); else sfx.chip(); drawMenu(); },
   bsw: el => { if (BT.busy) return; const B = BT.B, i = +el.dataset.k; BT.menu = 'main'; playEv(B.need ? sendIn(B, i) : runTurn(B, { t: 'switch', i })); },

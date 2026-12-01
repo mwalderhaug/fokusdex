@@ -75,7 +75,8 @@ const SHELF = [['Balls', ['poke', 'great', 'ultra', 'dusk', 'master']], ['For th
      heal: f · hp: n   bær: gir tilbake f av full HP (eller n HP) når HP er nede på halvparten
      cure      Lum Berry: fjerner en tilstand eller forvirring, én gang
      pinch: i  bær: +1 i verdien i (som changeStats teller: 2 Attack … 6 Speed) når HP er nede på en firedel
-     sash      Focus Sash: med full HP overlever den et slag som ville slått den ut
+     sash      Focus Sash: med full HP overlever den et slag som ville slått den ut (mot raidbossen RAIDSASH ganger per kamp for hele laget; battle.js
+               legger regelen til teksten under, sashRule)
      left Leftovers · bell Shell Bell · lo Life Orb · belt Expert Belt · band Muscle Band · glass Wise Glasses · scope Scope Lens · helm Rocky Helmet · evio Eviolite
    Gjelder i ligaen, turneringen og raid (ditt eget lag). Leie-Pokémon i Battle Frontier holder ingenting, og motstanderne heller ikke. */
 const PLATEX = 1.2, HELD = {};
@@ -809,6 +810,10 @@ const LNO = {
   'Move hints put 4×, 2×, ½, ¼ or 0× on each move. Type tags show the types by the HP boxes: tap a box to see what hits it hard. The i in the move menu tells what each move does.': 'Move hints setter 4×, 2×, ½, ¼ eller 0× på hvert angrep. Type tags viser typene ved HP-boksene: trykk på en boks for å se hva som treffer den hardt. i-en i angrepsmenyen forteller hva hvert angrep gjør.',
   'Battle speed, music and forfeit are in the Pause menu during a battle.': 'Kampfart, musikk og å gi opp ligger i pausemenyen under en kamp.',
   'Raids always run at normal speed.': 'Raid går alltid i vanlig fart.',
+  'Tap the battle screen to skip ahead in the text.': 'Trykk på kampskjermen for å hoppe videre i teksten.',
+  'Tap the battle screen to skip through battle text.': 'Trykk på kampskjermen for å hoppe gjennom teksten i kampene.',
+  'Raid bosses now shake off conditions after a while.': 'Raidbossene rister nå av seg tilstander etter en stund.',
+  'A raid boss shakes it off within two of its turns.': 'En raidboss rister det av seg etter høyst to av sine runder.',
   '1 per raid': 'Én per raid',
   'How hard each type of move hits it': 'Hvor hardt hver angrepstype treffer den',
   'How hard each type of move hits your Pokémon': 'Hvor hardt hver angrepstype treffer din Pokémon',
@@ -1043,7 +1048,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 93, WN = ['Christmas comes to the app in December, with snow and a few decorations.', 'You can turn it off under Profile → Appearance.'];
+const WNV = 96, WN = ['Christmas comes to the app in December, with snow and a few decorations.', 'Tap the battle screen to skip through battle text.', 'Raid bosses now shake off conditions after a while.', 'Some adjustments to raids and bosses.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
