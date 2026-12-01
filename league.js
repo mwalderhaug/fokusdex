@@ -1668,7 +1668,7 @@ function raidField(B, ev) {
   const N = nmOf('me', b), F = f.name;
   /* Deoxys åpner i Attack Forme, går i Defense Forme når to runder er gått, og tilbake i Attack Forme når den blir rasende. */
   if (f.id === DEOXYS && f.mega === DEOXA && !B.rage && B.turn >= DEOXT && f.hp > f.max / 2) raidForm(B, ev, DEOXD);
-  if (!B.rage && f.hp <= f.max * rageAt(B.tr.dk ? 0 : f.id)) { B.rage = 1; ev.push({ t: 'env', k: 'rage', s: `${F} is enraged!` }); if (!(f.id === DEOXYS && raidForm(B, ev, DEOXA)) && !(f.id === 648 && formTo(B, 'foe', f, PIROU, ev)) && !megaEvolve(B, 'foe', ev, 'rage')) changeStats(B, 'foe', D0.up, ev); arcFirst(B, ev); }
+  if (!B.rage && f.hp <= f.max * rageAt(B.tr.dk ? 0 : f.id)) { B.rage = 1; ev.push({ t: 'env', k: 'rage', s: `${F} is enraged!` }); if (!(f.id === DEOXYS && raidForm(B, ev, DEOXA)) && !(f.id === 648 && formTo(B, 'foe', f, PIROU, ev)) && !rageMega(B, ev)) changeStats(B, 'foe', D0.up, ev); arcFirst(B, ev); }
   if (b.hp <= 0 || b.v.away) return;
   /* Arceus bytter plate i fase 2 (3.1, låst av Jazz 21.11: byttene starter på løftet i låta): den første idet han blir rasende (arcFirst), så hver ARCEV2-te runde. */
   if (f.id === ARCEUS && !B.tr.dk && B.rage) { B.arc = (B.arc || 0) + 1; if (B.arc > ARCEV2) { B.arc = 1; arcPlate(B, ev); } }
@@ -1731,6 +1731,23 @@ function darkShift(B, ev) {
   else if (f.hp < to) { f.hp = to; ev.push({ t: 'heal', side: 'foe', hp: f.hp }, { t: 'msg', s: `${f.name} restored its strength!` }); }
   changeStats(B, 'foe', DKUP, ev); return true;
 }
+/* PRIMAL-HELINGEN (1.12; Jazz: «Groudon er for lett i primal»): når raidbossen går Primal i raseriet (Groudon og Kyogre: Primal Reversion, ved halv HP i
+   raidField eller fra stormen i stormRage), løftes helsa til PRIMHP av full hvis den er lavere, med en linje i kampen og samme hendelse som hos Dark Mewtwo
+   (DKHP). Verdiene endres ikke: de er alt Primal-formens (megaEvolve). rageMega er den eneste veien til en forvandling i raseri, så din egen Primal, en
+   treners, ligaen og Battle Frontier går aldri hit; pakke-raidet og Sandbox er raid som ellers. Høyst én gang i en kamp (B.prh; den og megaUsed lagres med
+   kampen, så en kamp som gjenopptas, heles ikke på nytt). PRIMHP = 0 gir reglene fra før. primTxt er linja i hjelpen og på regelkortet. */
+const PRIMHP = 0.75;
+function rageMega(B, ev) {
+  if (!megaEvolve(B, 'foe', ev, 'rage')) return false;
+  const f = B.foe[B.b], g = f && f.mega ? MEGA[f.mega - 1] : null;
+  if (PRIMHP > 0 && g && g[1] === 'Primal' && B.tr && B.tr.leg && !B.tr.dk && !B.prh && f.hp > 0) {
+    B.prh = 1; const to = Math.ceil(f.max * PRIMHP);
+    if (f.hp < to) { f.hp = to; ev.push({ t: 'heal', side: 'foe', hp: f.hp }, { t: 'msg', s: `${D(f.id)[0]}'s primal power restored its strength!` }); }
+  }
+  return true;
+}
+const primTxt = named => PRIMHP > 0 ? (named ? '<b>Groudon</b> and <b>Kyogre</b> revert to their primal forms when they are enraged, and their primal power brings them back up to '
+  : 'Some revert to their primal form then and get back their strength, up to ') + `${Math.round(PRIMHP * 100)} % of their HP.` : '';
 /* KYOGRE I RAID (Jazz 19.11): kamplåta («All-Devouring Narwhal») bygger seg opp mot phase 2 ved 3:43. Har ikke halv HP gjort Kyogre rasende innen da, gjør stormen
    det: raseriet kommer som ellers (verdiene, hendelsene hver RAIDEV2-te runde) med Primal Reversion. Kampskjermen bestemmer når (kyShift i bui.js: når låta når
    cutscenens start), reglene står her. Skjer bare med låta (uten den: halv HP som før), og høyst én gang. */
@@ -1739,7 +1756,7 @@ const KYOGRE = 382, PEAK = { 382: 'The storm reaches its peak!', 383: 'The heat 
 function stormRage(B, ev) {
   const f = B.foe[B.b], D0 = raidDom(B.tr); if (!B.tr || B.tr.dk || !B.tr.leg || B.rage || B.over || !f || f.hp <= 0 || !D0) return false;
   B.rage = 1; ev.push({ t: 'env', k: 'rage', s: `${PEAK[B.tr.leg] ? PEAK[B.tr.leg] + ' ' : ''}${f.name} is enraged!` });
-  if (!megaEvolve(B, 'foe', ev, 'rage')) changeStats(B, 'foe', D0.up, ev);
+  if (!rageMega(B, ev)) changeStats(B, 'foe', D0.up, ev);
   arcFirst(B, ev);
   return true;
 }
