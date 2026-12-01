@@ -1351,6 +1351,8 @@ async function say(s, hold) {
    - Det som kommer fram rett etter et hopp (tapLock), tar ikke trykk på en liten stund: menyen TAPLOCK ms (drawMenu), resultatskjermen TAPRES ms (overview).
    - Angrepslista som åpner av seg selv etter et angrep (ff1), tar ikke trykk de første TAPMV ms, heller ikke etter en pause: et trykk som var ment for den
      siste teksten og lander i det lista kommer fram, skal aldri velge et angrep. Ingen rekker å se lista og sikte på et angrep så fort.
+     Rett etter et hopp tar den ikke trykk på TAPRES ms, som resultatskjermen (ff4, kontrollen 1.12): med TAPLOCK fikk den som trykker seg gjennom teksten
+     i rolig takt (0,4–0,8 s), angrepet under fingeren, der det samme trykket før ff1 bare åpnet FIGHT. Et bevisst trykk så tidlig spises (et nytt virker).
    Første trykk etter en pause virker, og Exit, «Auto · take over» og «Skip to Dark Mewtwo» virker alltid. Uten hopp er alt som før (BT.lastTap er 0). */
 const TAPLOCK = 450, TAPRES = 700, TAPGAP = 350, TAPMAX = 2000, TAPMV = 250;
 const skipText = () => { if (!BT.tap || !BT.busy || !BT.B) return false; BT.lastTap = BT.skipAt = performance.now(); BT.tap(); return true; };
@@ -1423,8 +1425,9 @@ function drawMenu() {
   const B = BT.B, pk = PACK.menu ? ' pk' : '', bg = mim('pbg'), cancel = (a, t) => `<button type="button" class="bw-cancel bback" data-a="${a || 'bback'}" aria-label="${t || 'Back'}" style="--c:#2f84e6">${MFR}${RET}</button>`;
   const myTy = `<button type="button" class="tyb bw-ty" id="bty-me" data-a="btypes" data-s="me" data-h="" aria-label="What hits your Pokémon hard">${BT.tyme || ''}</button>`;
   if (!B || BT.busy || B.over) { BT.mIdle = 1; el.innerHTML = `<div class="bw bw-main bw-idle${pk}" style="${mim('ball')}">${B && !B.over ? myTy : ''}</div>`; return; }
-  /* Menyen kommer fram: rett etter et hopp forbi tekst tar den ikke trykk på en liten stund (tskip1, tskip2). */
-  if (BT.mIdle) { BT.mIdle = 0; tapLock(TAPLOCK, BT.menu === 'moves' && !B.need ? TAPMV : 0); }
+  /* Menyen kommer fram: rett etter et hopp forbi tekst tar den ikke trykk på en liten stund (tskip1, tskip2). Angrepslista som åpner av seg selv (ff1):
+     TAPMV ms alltid, og TAPRES ms rett etter et hopp (ff4). */
+  if (BT.mIdle) { BT.mIdle = 0; const auto = BT.menu === 'moves' && !B.need; tapLock(auto ? TAPRES : TAPLOCK, auto ? TAPMV : 0); }
   const me = B.me[B.a];
   if (BT.menu === 'types') { el.innerHTML = typesPanel(B, cancel); return; }
   if (BT.menu !== 'moves') BT.info = 0;
