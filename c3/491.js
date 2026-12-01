@@ -28,6 +28,11 @@
      gklokke  klokka står; ny: kolonet blinker som på en ekte klokke, og slutter når han er i rommet (tiden står)
      gplass   Fable sine plasser og bøyen; ny: hodet og kragen står mot noe lyst (vinduet bak ham i hjørnet, døra bak ham ved senga og i fotenden), og over deg
               bøyer han seg virkelig fram (Fable sin «bøy» la ham bakover)
+   Mer hoppskrekk (oppdrag 3; fortsatt bare én), det gamle bak ordet:
+     gnaer    0,86 m fra linsa; ny: han kommer opp 0,72 m unna, trekker seg et øyeblikk tilbake (oppspillet) og kaster seg mot linsa til 0,5 m, og flikene slår ut
+     glette   svart i 0,78 s før smellet; ny: lampa blaffer på i 0,2 s og rommet er tomt (den falske lettelsen), så svart, så ham
+     gspark   sparket 2,4 og linsa 7 %; ny: et hardt slag i bildet, linsa 12 %, og hodet ditt kastes bakover i puta (og står der mens han kommer nærmere)
+     gsug     smellet kommer rett inn; ny: et sug som svulmer i mørket og stopper 0,06 s før smellet (stillhet, så smellet)
    Live: &gammel=<ord>; verktøyene: PRE='G3D.alt={491:"<ord>"}'. */
 (() => {
   const K = G3D.K, C = CINE.kit, X = G3C, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, hit, rnd } = K, kf = K.kf || C.kf;
@@ -328,11 +333,16 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   /* Skrekken: han kommer opp av senga rett foran deg på to bilder (et sprang med overskudd), flikene slår ut, og han blir stående og puste. Så glir han bakover og
      opp til høyre, der han står i kampen, vendt mot venstre (mot din Pokémon). */
   /* Etter Fable (gsmell; oppdrag 1: «Smellet (figSm) er en fjær i y: gi det oppspill og et hode som leder»): han synker 7 cm i mørket rett før (oppspillet, −0,07 til
-     −0,03 s), skyter opp på en fjær (5 Hz, z 0,42), så det første lyse bildet viser ham på vei opp (32 %), det neste nesten oppe og det tredje forbi (21 %), før han
-     legger seg; brystet og hodet strekker seg mot deg før roten er framme (en stivere fjær som starter før: en puls som roten tar igjen, så de leder). */
-  const smY = s => s < -0.07 ? -1.25 : s < -0.03 ? -1.25 - 0.07 * sm5((s + 0.07) / 0.04) : -1.32 + 0.82 * steg(s + 0.03, 5.0, 0.42);
-  const smLead = s => s < -0.05 ? 0 : steg(s + 0.05, 7.0, 0.55) - steg(s + 0.03, 5.0, 0.42);
-  const figSm = t => { const f = figSmF(t); if (GM('smell') || t >= Q.hold + 0.4) return f; const s = t - Q.smell; f.y = smY(s); f.lead = smLead(s); return f; };
+     −0,03 s), skyter opp på en fjær (5,6 Hz, z 0,58: lite overskudd, så øyet ikke går inn og ut av samme felt), så det første lyse bildet viser ham på vei opp, det neste nesten
+     oppe og det tredje litt forbi, før han legger seg; brystet og hodet strekker seg mot deg før roten er framme (en stivere fjær som starter før: en puls som roten tar igjen, så de leder). */
+  const smY = s => s < -0.07 ? -1.25 : s < -0.03 ? -1.25 - 0.07 * sm5((s + 0.07) / 0.04) : -1.32 + 0.82 * steg(s + 0.03, 5.6, 0.58);
+  const smLead = s => s < -0.05 ? 0 : steg(s + 0.05, 7.4, 0.6) - steg(s + 0.03, 5.6, 0.58);
+  /* Utfallet (gnaer): han kommer opp 0,72 m fra linsa, trekker seg 6 cm tilbake (0,09–0,15 s: oppspillet) og kaster seg mot deg på en fjær (3,6 Hz, z 0,62: øyet svinger ikke inn og ut av samme felt) til 0,5 m;
+     flikene slår ut i kastet (UTF: en puls i kjedene, så tuppene piskes etter). */
+  const smZ = s => s < 0.09 ? -0.72 : s < 0.15 ? -0.72 - 0.06 * sm5((s - 0.09) / 0.06) : -0.78 + 0.28 * steg(s - 0.15, 3.6, 0.62);
+  const UTF = t => { if (GM('naer') || t < Q.smell + 0.12 || t >= Q.hold + 0.4) return 0; const s = t - Q.smell; return steg(s - 0.13, 4.5, 0.5) - steg(s - 0.3, 1.6, 0.8); };
+  const figSm = t => { const f = figSmF(t); if (t >= Q.hold + 0.4) return f; const s = t - Q.smell; if (!GM('smell')) { f.y = smY(s); f.lead = smLead(s); }
+    if (!GM('naer')) { f.p = [f.p[0], smZ(s)]; f.lead = (f.lead || 0) + 0.6 * UTF(t); } return f; };
   const figSmF = t => { const s = t - Q.smell, up = 1 - Math.exp(-30 * s) * cos(16 * s), ut = t < Q.hold + 0.4 ? 0 : 1;
     return { p: [mix(-0.1, 2.15, ut), mix(-0.86, -6.4, ut)], y: mix(mix(-1.25, -0.5, up), 1.65, ut), yaw: mix(0, -0.5, ut), bow: mix(0.15, 0.1, ut), hode: mix(0.15, 0.05, ut), vis: 1, sk: ut < 0.02 ? 1 : 0, arm: mix(mix(0.9, 0.12, eo(seg(s, 0, 0.12))), 0.3, ut), smell: 1 }; };
   const figAt = t => { if (t >= Q.smell) return figSm(t);
@@ -367,8 +377,8 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
     S.chs = [
       KJ(N('Hair', 7), { f: 0.42, drive: t => { const h = hodeV(t); return [0.6 * h[2], h[1], 0.9 * h[0]]; },
         pose: (t, i) => i ? [0, -0.05, 0] : [sw(0.11, 0.11, 0.4, t), -0.05 + sw(0.18, 0.13, 0, t) + 0.5 * v(t), sw(0.16, 0.13, 1.7, t)] }),
-      KJ(N('LFeelerA', 7), { f: 0.48, drive: t => [0, 0, -holdAt(t).arm], pose: (t, i) => i ? [0, 0, -0.1] : [sw(0.12, 0.12, 0, t), sw(0.1, 0.09, 2, t), -0.1 + sw(0.15, 0.14, 1, t) - 0.3 * v(t)] }),
-      KJ(N('RFeelerA', 7), { f: 0.46, drive: t => [0, 0, holdAt(t).arm], pose: (t, i) => i ? [0, 0, 0.1] : [-sw(0.12, 0.11, 1.3, t), sw(0.1, 0.1, 0.4, t), 0.1 - (sw(0.15, 0.13, 2.6, t) - 0.3 * v(t))] }),
+      KJ(N('LFeelerA', 7), { f: 0.48, drive: t => [0, 0, -holdAt(t).arm], pose: (t, i) => i ? [0, 0, -0.1] : [sw(0.12, 0.12, 0, t), sw(0.1, 0.09, 2, t), -0.1 + sw(0.15, 0.14, 1, t) - 0.3 * v(t) + 0.9 * UTF(t)] }),
+      KJ(N('RFeelerA', 7), { f: 0.46, drive: t => [0, 0, holdAt(t).arm], pose: (t, i) => i ? [0, 0, 0.1] : [-sw(0.12, 0.11, 1.3, t), sw(0.1, 0.1, 0.4, t), 0.1 - (sw(0.15, 0.13, 2.6, t) - 0.3 * v(t) + 0.9 * UTF(t))] }),
       KJ(N('Tail', 6), { f: 0.45, pose: (t, i) => i ? [0, i < 4 ? 0.16 : 0, 0] : [sw(0.1, 0.1, 0.3, t), 0.16 + sw(0.12, 0.13, 0, t) + 0.35 * v(t), sw(0.1, 0.08, 2, t)] }),
       fill('FeelerB', 0.2, 1), fill('LFeelerC', 1.1, 1), fill('RFeelerC', 2.3, -1), fill('LFeelerD', 3.1, 1), fill('RFeelerD', 4.4, -1)]; };
   const poseN = (S, t, f) => { const D = S.D, b = f.bow, pr = pustR(t), c = TAU * t / PUST, yw = f.yaw, ld = f.lead || 0;
@@ -452,7 +462,9 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
       const g = OYE(t); yaw += g[0]; pit += g[1]; pit += 0.18 * sin(TAU * t / 3.6); }
     else { const a = t - Q.aapne, e = fiks(FIX3, a), h0 = S.bl.h3(a), h = [h0[0] + EW * (e[0] - h0[0]), h0[1] + EW * (e[1] - h0[1])], up = bump(a, 0.12, 0.55, 0.7, 1.25); fov = mix(46, 52, sm5(seg(a, 0.2, 1.4))); roll = 3.5 * (1 - sm5(seg(a, 0.3, 1.3))); y = mix(0.99, 1.16, sm5(seg(a, 0.25, 1.4)));
       yaw = h[0]; pit = h[1] + 3.2 * up; P = [yaw, pit];
-      if (t >= Q.smell) { const s = t - Q.smell, ut = t < Q.hold + 0.4 ? 0 : 1; pit = mix(5, 1.5, ut) + 3 * Math.exp(-6 * s) * cos(18 * s); yaw = mix(-1, 6, ut); z = 0.07 * (1 - Math.exp(-14 * s)); y = mix(1.16, 1.3, ut); fov = 52 * (1 - 0.07 * Math.exp(-7 * s)); P = null; } }
+      if (t >= Q.smell) { const s = t - Q.smell, ut = t < Q.hold + 0.4 ? 0 : 1; pit = mix(5, 1.5, ut) + 3 * Math.exp(-6 * s) * cos(18 * s); yaw = mix(-1, 6, ut); z = 0.07 * (1 - Math.exp(-14 * s)); y = mix(1.16, 1.3, ut); fov = 52 * (1 - 0.07 * Math.exp(-7 * s)); P = null;
+        /* gspark: hodet ditt kastes bakover i puta (10 cm bak, 5 cm ned, haka opp) på en stiv fjær og blir liggende presset der mens han kommer nærmere; linsa dytter inn 12 % */
+        if (!GM('spark') && !ut) { const k = steg(s, 3.4, 0.5); z = 0.1 * k; y = 1.16 - 0.05 * k; pit = 5 + 6 * k * Math.exp(-1.2 * s) + 2.5 * Math.exp(-6 * s) * cos(18 * s); fov = 52 * (1 - 0.12 * Math.exp(-6 * s)); } } }
     /* øynene sitter foran og over nakken: når hodet bøyes, flytter de seg (parallaksen i et ekte hode) */
     let px = 0, py = y, pz = z; if (P) { const f = dir(P[0], P[1]), u = dir(P[0], P[1] + 90); px = 0.12 * u[0] + 0.1 * f[0]; py = y - 0.12 + 0.12 * u[1] + 0.1 * f[1]; pz = z + 0.1 + 0.12 * u[2] + 0.1 * f[2]; }
     const d = dir(yaw, pit); return [px, py, pz, px + d[0], py + d[1], pz + d[2], fov, roll * RAD]; };
@@ -510,6 +522,10 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   /* Dyna (gdyne): mens han er borte (tilstand 7), er den dratt 25 cm mot fotenden, og den glir 9 cm til mens du ser på (søkkene står der de står) */
   const dragAt = t => GM('dyne') || t < PAR[6][0] || t >= Q.aapne ? 0 : 0.25 * sm5(seg(t, PAR[6][0], PAR[6][1])) + 0.09 * sm5(seg(t, stT0(7) + 0.35, stT1(7) - 0.1));
 
+  /* Den falske lettelsen (glette): lampa dør (52,4), og etter 0,3 s i mørket blaffer den på igjen i 0,2 s: rommet er tomt. Så svart igjen, og på smellet er han der. */
+  const LETT0 = Q.blunk + 0.32, LETT1 = LETT0 + 0.2;
+  const LETT = t => t < LETT0 || t >= LETT1 + 0.07 ? 0 : t < LETT0 + 0.035 ? 0.82 * eo((t - LETT0) / 0.035) : t < LETT1 ? 0.82 + 0.06 * sin(TAU * 19 * (t - LETT0)) : 0.82 * (1 - eo((t - LETT1) / 0.07));
+
   /* ---------- Filmen ---------- */
   const lin = h => K.hex(h).map(v => Math.pow(v, 2.2)), setV = (u, c, k) => u.value.set(c[0] * k, c[1] * k, c[2] * k);
   const HALLC = lin('#dfeaff'), LAMPC = lin('#ffb468'), PATC = lin('#9fc4e8');
@@ -530,7 +546,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
     act(S, t, o) { K.near(0.06); K.far(500); const U = K.U(), R = S.RU, n = stAt(t), natt = t >= Q.bytte && t < Q.aapne, vaak = t >= Q.aapne && t < Q.smell, sm = t >= Q.smell, sk = SKOG(t), dz = sk ? sm5(seg(t, Q.hold + 0.6, Q.hold + 2.5)) : 0;
       U.uFog.value.set(60, 300, 0); U.uDisB.value = 0;
       /* lysene */
-      const lampe = t < Q.lampe ? 1 : t < Q.bytte ? kf(t, [[Q.lampe, 1], [Q.lampe + 0.08, 0.25], [Q.lampe + 0.2, 0.8], [Q.lampe + 0.5, 0.5, io], [Q.lampe + 0.9, 0, io]]) : vaak ? kf(t, [[Q.aapne, 1.15], [Q.tone, 1.15], [Q.tone + 0.5, 0.8, io], [Q.blunk - 0.12, 0.72], [Q.blunk, 0, eo]]) : 0;
+      const lampe = t < Q.lampe ? 1 : t < Q.bytte ? kf(t, [[Q.lampe, 1], [Q.lampe + 0.08, 0.25], [Q.lampe + 0.2, 0.8], [Q.lampe + 0.5, 0.5, io], [Q.lampe + 0.9, 0, io]]) : vaak ? kf(t, [[Q.aapne, 1.15], [Q.tone, 1.15], [Q.tone + 0.5, 0.8, io], [Q.blunk - 0.12, 0.72], [Q.blunk, 0, eo]]) + (GM('lette') ? 0 : LETT(t)) : 0;
       const gang = t >= Q.lampe + 0.55 && t < Q.bytte ? 0.8 * eo(seg(t, Q.lampe + 0.55, Q.lampe + 0.62)) : natt ? 1 : sk ? 2.6 * (1 - seg(t, Q.hold + 0.45, Q.hold + 1.3)) : sm ? 2.6 : 0;
       const fl = flimA(t), hp = hallP(t); R.uHp.value.set(hp[0], hp[1], hp[2]); S.bulb.position.set(hp[0], hp[1], hp[2]);
       setV(R.uLc, LAMPC, 2.6 * lampe); setV(R.uHc, HALLC, 10 * gang * (1 - 0.94 * fl)); if (sk) { R.uLp.value.set(MOON[0] * 30, MOON[1] * 30, MOON[2] * 30); setV(R.uLc, lin('#b9d2ff'), 110 * dz); } else R.uLp.value.set(LAMP[0], LAMP[1], LAMP[2]); setV(R.uPc, PATC, natt ? 0.34 : vaak ? 0.05 : t < Q.bytte ? 0.03 : 0.2);
@@ -571,7 +587,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
       else R.uShP.value.y = 0;
       if (!S.eyeMk && D.root.visible) S.eyeMk = eyeMark(S);
       if (S.eyeMk) { const v = S.eyeMk.getWorldPosition(new S.T.Vector3()); S.eyeP = K.proj(v.x, v.y, v.z); S.eyeY = c01((S.eyeP.y - 150) / 110) * 110 + 150; }
-      S.post.vig = 0.3; if (t >= Q.smell) { S.post.sh = X.hk(S, t, Q.smell, 0.7, 2.4, 'e'); S.post.fl = 0.18 * hit(t, Q.smell, 0.09); S.post.flc = '#cfe6ff'; } }]],
+      S.post.vig = 0.3; if (t >= Q.smell) { S.post.sh = GM('spark') ? X.hk(S, t, Q.smell, 0.7, 2.4, 'e') : X.hk(S, t, Q.smell, 0.5, 3.4, 's', [0, 1.4, -0.7]) + X.hk(S, t, Q.smell + 0.15, 0.6, 1.4, 'e', [0, 1.4, -0.5]); S.post.fl = 0.18 * hit(t, Q.smell, 0.09); S.post.flc = '#cfe6ff'; } }]],
   });
   const SKIN = { bg: '#05060a', top: '#8fd8ff', bot: '#3a0c10', cap: '#c8372e', grad: ['#ffffff', '#bfe9ff', '#5aa6d8'], lv: '#e2f3ff', ink: [3, 4, 8] };
   const TXT = [[19.0, Q.vaakn - 0.25, 'You are asleep.'], [20.3, 23.4, 'You can’t move.'], [Q.aapne + 0.35, Q.tone - 0.1, 'You wake up.']];
@@ -613,10 +629,12 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   X.snd.dkshut = () => { pks('Nightmare', 0.3, { rate: 0.7, len: 3.2, fade: 1.6 }); if (hasT()) tone(52, 0, 1.6, 0.09, 'sine', 34); return [60, 40, 140]; };   /* øynene åpnes ikke */
   X.snd.dkink = () => { pks('Hypnosis', 0.14, { rate: 0.5, len: 1.9, fade: 0.9 }); return [10, 40, 10, 40, 10]; };   /* blekket ovenfra */
   X.snd.dkslam = () => { pks('Dark Void', 0.6, { len: 2.6, fade: 1.3 }); if (hasT()) { noise(0, 0.22, 0.2, 2600, 240); tone(74, 0, 0.7, 0.2, 'sine', 30); } return [120, 30, 90, 30, 260]; };   /* døra slår opp, og han er der */
+  X.snd.dksug = () => { if (GM('sug')) return [0]; if (hasT() && typeof swellN === 'function') { swellN(0, 0.3, 0.09, 260, 3200, 1); swell(62, 0, 0.3, 0.07, 'sine', 120, 1); } return [10, 20, 40]; };   /* suget inn: svulmer og stopper rett før smellet */
+  X.snd.dklamp = k => { if (GM('lette')) return [0]; if (hasT()) { noise(0, 0.05, 0.05 * (k || 1), 3800, 1800); tone(100, 0, 0.18, 0.018 * (k || 1), 'sawtooth', 96); } return [8]; };   /* lampa: et klikk og surring */
   X.snd.dkwood = () => { pks('Ominous Wind', 0.2, { rate: 0.7, len: 4.5, fade: 2.2 }); return [20]; };   /* rommet blir skog */
   X.sfx.push('Shadow Sneak', 'Nightmare', 'Hypnosis', 'Dark Void', 'Ominous Wind');
   const CUES = [[Q.glott, 'dkdoor', 0], [PAR[0][1], 'dkdoor', 0.3], [PAR[1][1], 'dkdoor', 0.6], [PAR[2][1] + 0.2, 'dkshade'], [PAR[3][1], 'dkstand', 0], [PAR[4][1], 'dkstand', 0.4], [PAR[5][1], 'dkstand', 0.7], [PAR[7][1], 'dkstand', 1], [PAR[8][1], 'dkstand', 1.3],
-    [Q.slag, 'dkshut'], [Q.tone, 'dkink'], [Q.smell, 'dkslam'], [Q.brol, 'cry'], [Q.hold + 0.7, 'dkwood']];
+    [Q.slag, 'dkshut'], [Q.tone, 'dkink'], [Q.blunk + 0.32, 'dklamp', 1], [Q.blunk + 0.52, 'dklamp', 0.6], [Q.smell - 0.36, 'dksug'], [Q.smell, 'dkslam'], [Q.brol, 'cry'], [Q.hold + 0.7, 'dkwood']];   /* dklamp og dksug: stille under glette og gsug (lydene sjekker bryteren) */
   X.reg('c3:491', { spid: 491, skin: SKIN, cues: CUES, roar: () => 1e9,
     look(S, t, P) { P.bloom = t >= Q.smell ? 0.7 : 0.55; P.bloomT = 0.58; P.vig = 0.35; P.grain = 0.05; P.ink = 0; },
     fx(S, t, P) { const g = C.g, k = lokk(t);
