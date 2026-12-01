@@ -361,7 +361,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
       /* døra, klokka, byen */
       const da = doorAng(t); S.leaf.rotation.y = -da; R.uLeaf.value.y = da;
       S.clkM.uniforms.uMap.value = S.clkT[t < Q.bytte ? 0 : 1]; S.clkM.uniforms.uEm.value = natt ? 1.5 : 1;
-      S.cityM.uniforms.uLit.value = t < Q.gjesp ? 1 : t < Q.bytte ? mix(1, 0.55, seg(t, Q.gjesp, Q.sovn)) : natt ? max(0.04, 0.3 - 0.03 * n) : 0.02;
+      S.cityM.uniforms.uLit.value = t < 10.6 ? 1 : t < 14.4 ? 0.62 : t < Q.bytte ? 0.34 : natt ? max(0.04, 0.24 - 0.025 * n) : 0.02;
       /* boka: holdt opp, senket, glipper mot ansiktet, blir liggende på dyna */
       const B = S.book, by = kf(t, [[0, 0.83], [Q.opp, 0.83], [Q.opp + 1.2, 0.76, io], [11.0, 0.76], [11.9, 0.82, io], [Q.glipp, 0.82], [13.95, 0.9, ei], [Q.rykk, 0.92], [Q.rykk + 0.3, 0.8, eo], [Q.rykk + 0.75, 0.2, ei]]);
       const bz = kf(t, [[0, -0.36], [Q.opp, -0.36], [Q.opp + 1.2, -0.48, io], [11.0, -0.48], [11.9, -0.37, io], [Q.glipp, -0.37], [13.95, -0.27, ei], [Q.rykk, -0.26], [Q.rykk + 0.35, -0.62, eo]]);
@@ -376,7 +376,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
       U.uKeyC.value.setRGB(0.05, 0.06, 0.085); U.uShC.value.setRGB(0.012, 0.014, 0.022); U.uKey.value.set(-0.1, 0.5, -0.85).normalize(); U.uRim.value.set(0, 0.25, -1).normalize(); U.uRimK.value = (natt || sm ? 1 : 0) * (S.fq && S.fq.rim != null ? S.fq.rim : 1); U.uGlow.value = 0;
       { const f = S.fq; if (f && f.p) U.uRim.value.set(HALL[0] - f.p[0] + 0.25 * (0 - f.p[0]), 2.6, (HALL[2] - f.p[1]) * 0.55 + 0.6).normalize(); }
       if (sk) { U.uKeyC.value.setRGB(mix(0.05, 0.2, dz), mix(0.06, 0.25, dz), mix(0.085, 0.36, dz)); U.uShC.value.setRGB(0.02, 0.024, 0.04); U.uKey.value.set(MOON[0], MOON[1], MOON[2]); U.uRim.value.set(0.3, 0.25, -1).normalize(); U.uRimC.value.setRGB(0.62, 0.74, 0.95); }
-      const ey = S.eyeK = sm ? eo(seg(t, Q.smell + 0.02, Q.smell + 0.1)) : 0; D.eye(0, ey > 0.6 ? 0 : ey > 0.1 ? 0.75 : 0.5, ey);
+      const ey = S.eyeK = sm ? eo(seg(t, Q.smell + 0.02, Q.smell + 0.1)) : natt && n === 9 ? 0.3 * io(seg(t, stT0(9) + 0.5, stT0(9) + 1.2)) : 0; D.eye(0, ey > 0.6 ? 0 : ey > 0.1 ? 0.75 : 0.5, ey);
       if (G3D.dbg491 && G3D.dbg491.lys) { U.uKeyC.value.setRGB(1, 1, 1); U.uShC.value.setRGB(0.45, 0.45, 0.5); U.uKey.value.set(0.3, 0.6, 0.7).normalize(); U.uRimK.value = 0; D.eye(0, 0, 0.3); R.uExp.value = 3; setV(R.uLc, LAMPC, 3); R.uHaze.value = 0; setV(R.uHc, HALLC, 0); R.uAmbT.value.set(0.3, 0.3, 0.3); R.uAmbB.value.set(0.2, 0.2, 0.2); } },
     shots: [[0, (S, u, a, t) => { const c = G3D.dbg491 && G3D.dbg491.cam ? G3D.dbg491.cam : pov(t); K.cam(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]);
       /* omrisset hans sett fra lyset i gangen (skyggen på rommet og hullet i lysstøvet) */
