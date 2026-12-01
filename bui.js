@@ -2328,14 +2328,19 @@ function facSwapScreen() {
 const STN6 = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
 const rateEl = (m, o = {}) => { const r = facRate(m); return `<span class="frt${o.sm ? ' sm' : ''}" role="img" aria-label="Rated ${r.n} of 5">${[1, 2, 3, 4, 5].map(i => `<i${i <= r.n ? ' class="on"' : ''}></i>`).join('')}${o.num ? `<b class="tn">${r.p}</b>` : ''}</span>`; };
 /* VERDIENE ELLER BASE STATS (Jazz 28.11). fvals(m) = det kortene, flisene og tabellen viser: v = med dagens event, b = uten, bm = 1 når det er
-   artens base stats. Eventet regnes om til base: økningen i verdien delt på det ett basepoeng gir på nivået (2 × nivå / 100, med naturen). */
+   artens base stats. Eventet regnes om til base: økningen i verdien delt på det ett basepoeng gir på nivået (2 × nivå / 100, med naturen).
+   SHINY (ff2, Jazz 1.12): verdiene har alltid shiny-boosten i seg (statsOf); sh = gangeren (0 = ikke shiny). I base stats regnes den om på samme måte som
+   eventet: økningen fra gangeren (statsOf med og uten, samme IV-er, nivå og natur) delt på det ett basepoeng gir. Eventet ganges oppå shiny-verdien (evStats),
+   så de to legges sammen uten å telle noe to ganger. ds og de = shiny-delen og eventets del i base, avrundet (linjene på kortet). */
 const FBVK = 'fokusdex-fbv';
 const fbv = () => { if (typeof U === 'undefined') return 0; if (U.fbv == null) { try { U.fbv = localStorage.getItem(FBVK) === '1' ? 1 : 0; } catch (_) { U.fbv = 0; } } return U.fbv; };
 function fvals(m) {
-  const E = evStats(m); if (!fbv()) return { v: E.st, b: E.base, ev: E.m > 1, bm: 0 };
+  const E = evStats(m), ev = E.m > 1, sx = shMul(m), sh = sx > 1 ? sx : 0; if (!fbv()) return { v: E.st, b: E.base, ev, sh, bm: 0 };
   const bs = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], L = E.lv || m.lv, up = natUp(m.nat), dn = natDn(m.nat);
-  const v = bs.map((B, i) => { if (E.m <= 1) return B; const nf = i && up !== dn ? (i === up ? 1.1 : i === dn ? 0.9 : 1) : 1; return Math.round(B + (E.st[i] - E.st[i] / E.m) / (2 * L / 100 * nf)); });
-  return { v, b: bs.slice(), ev: E.m > 1, bm: 1 };
+  const per = i => 2 * L / 100 * (i && up !== dn ? (i === up ? 1.1 : i === dn ? 0.9 : 1) : 1);
+  const s1 = sh ? statsOf(Object.assign({}, m, { lv: L })) : null, s0 = sh ? statsOf(Object.assign({}, m, { lv: L, sh: 0 })) : null;
+  const ds = bs.map((B, i) => sh ? (s1[i] - s0[i]) / per(i) : 0), de = bs.map((B, i) => ev ? (E.st[i] - E.st[i] / E.m) / per(i) : 0);
+  return { v: bs.map((B, i) => Math.round(B + ds[i] + de[i])), b: bs.slice(), ev, sh, bm: 1, ds: ds.map(Math.round), de: de.map(Math.round) };
 }
 const statMini = m => { const F = fvals(m), st = F.v, top = Math.max(...st.slice(1)); return `<span class="fmb" aria-hidden="true">${st.map((v, i) => `<i style="height:${Math.max(10, Math.min(100, v / (F.bm ? 1.6 : 1.9))).toFixed(0)}%"${i && v === top ? ' class="hi"' : ''}></i>`).join('')}</span>`; };
 function facCmp(m, ref) {
@@ -2348,8 +2353,16 @@ function evStLine(m, own) {
   const E = evStats(m), e = evNow(); if (!e || E.m <= 1) return '';
   const I = evInfo(e), p = Math.round((E.m - 1) * 100), lv = E.lv ? `, at Lv ${E.lv}` : '', mg = !m.mega && megaOpts(m.id).length ? ' It keeps the bonus if it Mega Evolves.' : '';
   if (own) return `<div class="mc-x evx" style="--ec:${I.c}"><span><b>${esc(I.n)}</b> · +${p} % in every stat in battle today${lv}: ${SN.map((n, i) => `${n} <b class="tn">${E.st[i]}</b>`).join(' · ')}.${mg}</span></div>`;
-  const F = fvals(m), d = F.v.map((v, i) => v - F.b[i]), lo = Math.min(...d), hi = Math.max(...d);
+  const F = fvals(m), d = F.bm ? F.de : [0], lo = Math.min(...d), hi = Math.max(...d);
   return `<div class="fs-ev sm"><span class="pill evp" style="--ec:${I.c}">${esc(I.n)}</span><span>+${p} % in every stat today${lv}${F.bm ? `. As base stats that is about +${lo === hi ? lo : lo + ' to +' + hi}` : ''}, shown below.</span></div>`;
+}
+/* Shiny-linja på kortet (ff2), under eventets: prosenten og IV-ene i verdiene (tallene under har den med), og i base stats det samme regnet om (ds). */
+function shStLine(m) {
+  const F = fvals(m); if (!F.sh) return '';
+  const p = Math.round((F.sh - 1) * 100), iv = [0, 1, 2, 3, 4, 5].every(i => ivOf(m, i) >= 31), lo = F.bm ? Math.min(...F.ds) : 0, hi = F.bm ? Math.max(...F.ds) : 0;
+  const t = !F.bm ? tl(iv ? 'Perfect IVs and +{p} % in every stat, included below.' : '+{p} % in every stat, included below.', { p })
+    : lo === hi ? tl('+{p} % in every stat. As base stats that is about +{d}, shown below.', { p, d: lo }) : tl('+{p} % in every stat. As base stats that is about +{lo} to +{hi}, shown below.', { p, lo, hi });
+  return `<div class="fs-sh sm"><b class="au">${m.sh === 2 ? 'Shadow' : 'Shiny'}</b> · ${esc(t.replace(/ %/g, '\u00a0%'))}</div>`;   /* «+5 %» brytes ikke */
 }
 /* SAMMENLIGNINGEN (Jazz 28.11: «se direkte hvem som er best på hva»). rows = [{ m, a, k, s, sel, g }]: én rad hver, beste i hver kolonne i gull,
    og over tabellen hvem som er raskest, slår hardest og tåler mest. g = overskrift før raden (lagene på bytteskjermen). Et trykk viser kortet. */
@@ -2357,14 +2370,15 @@ const STN3 = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
 function facTable(rows) {
   if (!rows.length) return '';
   const V = rows.map(r => fvals(r.m).v), bm = fbv(), tot = V.map(v => v.reduce((a, b) => a + b, 0)), best = STN3.map((_, i) => Math.max(...V.map(v => v[i]))), bt = Math.max(...tot);
+  const shy = Math.max(0, ...rows.map(r => fvals(r.m).sh));   /* den største shiny-gangeren blant radene (0 = ingen shiny): linja under tabellen */
   const top = f => { let k = 0; V.forEach((v, j) => { if (f(v) > f(V[k])) k = j; }); return esc(mName(rows[k].m)); };
   const hit = v => Math.max(v[1], v[3]), bulk = v => v[0] + v[2] + v[4];
   const one = rows.length > 1;
   return `<div class="fct" role="table" aria-label="${bm ? 'Base stats' : 'Stats'} side by side">
     ${one ? `<div class="fct-best"><span>Fastest <b>${top(v => v[5])}</b></span><span>Hits hardest <b>${top(hit)}</b></span><span>Toughest <b>${top(bulk)}</b></span></div>` : ''}
     <div class="fct-r h" role="row"><span class="nm">${bm ? 'Base stats' : 'Stats'}${rows.some(r => fvals(r.m).ev) ? ' · with today\'s event' : ''}</span>${STN3.map(n => `<i>${n}</i>`).join('')}<i>Sum</i></div>
-    ${rows.map((r, j) => `${r.g ? `<div class="fct-g">${esc(r.g)}</div>` : ''}<button type="button" class="fct-r${r.sel ? ' sel' : ''}" role="row" data-a="${r.a}" data-k="${r.k}"${r.s ? ` data-s="${r.s}"` : ''} style="--tc:var(--t${mTypes(r.m)[0]})"><span class="nm">${spr(r.m.id, { mega: r.m.mega, sh: r.m.sh, s: '28px' })}<b>${esc(mName(r.m))}</b>${fvals(r.m).ev ? '<small class="pe">+</small>' : ''}</span>${V[j].map((v, i) => `<i class="tn${one && v === best[i] ? ' b' : ''}">${v}</i>`).join('')}<i class="tn s${one && tot[j] === bt ? ' b' : ''}">${tot[j]}</i></button>`).join('')}
-    <p class="fct-k sm">Gold is the best in each column.${rows.some(r => fvals(r.m).ev) ? ' <b class="pe">+</b> gets today\'s event bonus, and the numbers include it.' : ''} Tap a row to see the card.</p></div>`;
+    ${rows.map((r, j) => `${r.g ? `<div class="fct-g">${esc(r.g)}</div>` : ''}<button type="button" class="fct-r${r.sel ? ' sel' : ''}" role="row" data-a="${r.a}" data-k="${r.k}"${r.s ? ` data-s="${r.s}"` : ''} style="--tc:var(--t${mTypes(r.m)[0]})"><span class="nm">${spr(r.m.id, { mega: r.m.mega, sh: r.m.sh, s: '28px' })}<b>${esc(mName(r.m))}</b>${fvals(r.m).ev ? '<small class="pe">+</small>' : ''}${fvals(r.m).sh ? '<small class="psh" aria-label="shiny">✦</small>' : ''}</span>${V[j].map((v, i) => `<i class="tn${one && v === best[i] ? ' b' : ''}">${v}</i>`).join('')}<i class="tn s${one && tot[j] === bt ? ' b' : ''}">${tot[j]}</i></button>`).join('')}
+    <p class="fct-k sm">Gold is the best in each column.${rows.some(r => fvals(r.m).ev) ? ' <b class="pe">+</b> gets today\'s event bonus, and the numbers include it.' : ''}${shy ? ` <b class="psh">✦</b> ${esc(tl('is shiny, with +{p} % in every stat, and the numbers include it.', { p: Math.round((shy - 1) * 100) }).replace(/ %/g, '\u00a0%'))}` : ''} Tap a row to see the card.</p></div>`;
 }
 /* Bryteren over kortet: verdiene eller base stats, og ett kort om gangen eller alle i en tabell. */
 const facViewCtl = () => `<div class="fvc"><div class="seg sm2" role="group" aria-label="Show"><button type="button" data-a="fbv" data-k="0" aria-pressed="${!fbv()}">Stats</button><button type="button" data-a="fbv" data-k="1" aria-pressed="${!!fbv()}">Base stats</button></div><button type="button" class="btn sm2${BT.fcmp ? ' pri' : ''}" data-a="fcmp" aria-pressed="${!!BT.fcmp}">${BT.fcmp ? 'One at a time' : 'Compare all'}</button></div>`;
@@ -2377,6 +2391,7 @@ function facMvEl(x, m) {
 }
 function sumCard(m, fresh, o = {}) {
   const g = megaOf(m), F = fvals(m), st = F.v, ty = mTypes(m), top = Math.max(...st.slice(1)), r = facRate(m), up = natUp(m.nat), dn = natDn(m.nat), ab = abShow(m.id, m.mega), cmp = facCmp(m, o.ref), kind = facRare(m);
+  const arw = F.ev || (F.bm && !!F.sh);   /* pilene «uten → med»: eventet i verdiene; i base stats eventet og shiny-boosten (ff2) */
   const pk = o.pick ? `<button type="button" class="btn ${o.pick.on ? 'nf' : 'gold'} wide fs-pk" data-a="fsel" data-k="${o.pick.i}"${!o.pick.on && o.pick.full ? ' disabled' : ''}>${o.pick.on ? `Picked · tap to take ${esc(mName(m))} out` : o.pick.full ? 'Four are picked' : `Pick ${esc(mName(m))}`}</button>` : '';
   return `<div class="fsum${g ? ' mega' : ''}${kind ? ' rr-' + kind : ''}${fresh ? ' pop' : ''}" style="--tc:var(--t${ty[0]})">
     <div class="fs-top">${spr(m.id, { it: m.item, ani: 1, mega: m.mega, sh: m.sh })}<div class="sp"><b class="fs-n">${esc(mName(m))}</b>
@@ -2384,7 +2399,7 @@ function sumCard(m, fresh, o = {}) {
       ${r.why.length ? `<div class="fs-why">${r.why.map(w => `<span class="${w[1] > 0 ? 'p' : 'n'}">${esc(w[0])}</span>`).join('')}</div>` : ''}
       <div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${tyEl(m)}${g ? '<span class="pill megap">MEGA</span>' : ''}${rarePill(m)}</div></div></div>
     <div class="sm tn fs-sub">Lv ${m.lv} · ${NAT[m.nat]}${up !== dn ? ` (+${STN6[up]}, −${STN6[dn]})` : ''}${ab ? ` · <b>${esc(ab.n)}</b>: ${esc(ab.d)}` : ''}</div>
-    ${evStLine(m)}${F.bm ? '<div class="fs-bl sm">Base stats of the species</div>' : ''}<div class="fs-st${F.ev ? ' ev' : ''}">${STN6.map((n, i) => `<div><span>${n}${cmp[i] ? `<u class="far ${cmp[i] > 0 ? 'u' : 'd'}" aria-label="${cmp[i] > 0 ? 'higher' : 'lower'}">${cmp[i] > 0 ? '▲' : '▼'}</u>` : ''}</span><i><b style="width:${Math.min(100, st[i] / (F.bm ? 180 : 220) * 100).toFixed(0)}%;background:${i && st[i] === top ? 'var(--gold)' : 'var(--tc)'}"></b></i><em class="tn">${F.ev ? `<small>${F.b[i]} →</small> ` : ''}${st[i]}</em></div>`).join('')}</div>
+    ${evStLine(m)}${shStLine(m)}${F.bm ? '<div class="fs-bl sm">Base stats of the species</div>' : ''}<div class="fs-st${arw ? ' ev' : ''}">${STN6.map((n, i) => `<div><span>${n}${cmp[i] ? `<u class="far ${cmp[i] > 0 ? 'u' : 'd'}" aria-label="${cmp[i] > 0 ? 'higher' : 'lower'}">${cmp[i] > 0 ? '▲' : '▼'}</u>` : ''}</span><i><b style="width:${Math.min(100, st[i] / (F.bm ? 180 : 220) * 100).toFixed(0)}%;background:${i && st[i] === top ? 'var(--gold)' : 'var(--tc)'}"></b></i><em class="tn">${arw ? `<small>${F.b[i]} →</small> ` : ''}${st[i]}</em></div>`).join('')}</div>
     ${o.cap && cmp.some(Boolean) ? `<div class="fs-cap sm"><u class="far u">▲</u><u class="far d">▼</u> ${esc(o.cap)}</div>` : ''}
     <div class="fs-ml">${m.mv.map(x => facMvEl(x, m)).join('')}</div>${m.rr === 'leg' ? '<p class="sm fs-loan">On loan for this round: it cannot be kept.</p>' : m.sh ? '<p class="sm fs-loan">Clear the round with it and you can keep it, shiny.</p>' : ''}${pk}</div>`;
 }

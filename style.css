@@ -1632,6 +1632,7 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
 .fs-st em{font-style:normal;text-align:right;font-weight:700}
 .fs-st.ev div{grid-template-columns:64px 1fr auto}.fs-st.ev em{color:var(--gold)}.fs-st.ev em small{color:var(--ink3);font-weight:500;font-size:11px}
 .fs-ev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink2)}
+.fs-sh{color:var(--ink2);line-height:1.4}.fs-sh .au{font-weight:700}
 .ft-ev{position:absolute;right:4px;top:4px;padding:1px 5px;border-radius:8px;font-size:9.5px;font-weight:800;background:var(--gold);color:#2a2109;line-height:1.4;z-index:1}
 .ft.rr-sh .ft-ev,.ft.rr-ace .ft-ev,.ft.rr-leg .ft-ev{top:17px}
 .fvc{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -1646,7 +1647,7 @@ button.fct-r{cursor:pointer;background:color-mix(in srgb,var(--tc) 10%,transpare
 .fct-r .nm .sprb{--s:28px;flex:none}.fct-r .nm .spr{image-rendering:pixelated}
 .fct-r .nm b{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fct-r i{font-style:normal;color:var(--ink2)}.fct-r i.s{color:var(--ink3)}.fct-r i.b{color:var(--gold);font-weight:800}
-.fct .pe{color:var(--gold);font-weight:900;font-size:12px}
+.fct .pe,.fct .psh{color:var(--gold);font-weight:900;font-size:12px}
 .fct-g{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);margin:6px 6px 1px}
 .fct-k{color:var(--ink3);padding:6px 6px 0;margin:0}
 .mc-x.evx{background:color-mix(in srgb,var(--ec,var(--gold)) 16%,var(--soft))}

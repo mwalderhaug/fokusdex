@@ -447,8 +447,10 @@ const SZN = ['Small', 'Normal', 'Large', 'Giant'], SZHP = [0.97, 1, 1.03, 1.06];
 const szOf = m => m && m.sz != null ? m.sz : 1;
 const rollSz = (id, r) => { if (isLeg(id)) return 1; r = r == null ? Math.random() : r; return r < 0.02 ? 3 : r < 0.17 ? 2 : r < 0.32 ? 0 : 1; };
 const szOn = () => !jOn() || has('size');
+/* Hvor mye høyere verdiene til en shiny er: SHINYST, en shiny Arceus SHINYARC, ellers 1 (statsOf, og shiny-linja i Battle Frontier, ff2). */
+const shMul = m => m && m.sh ? (m.sh === 1 && m.id === ARCEUS ? SHINYARC : SHINYST) : 1;
 function statsOf(m) {
-  const b = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], up = natUp(m.nat), dn = natDn(m.nat), sx = m.sh ? (m.sh === 1 && m.id === ARCEUS ? SHINYARC : SHINYST) : 1;
+  const b = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], up = natUp(m.nat), dn = natDn(m.nat), sx = shMul(m);
   return b.map((B, i) => {
     const core = Math.floor((2 * B + ivOf(m, i) + Math.floor(m.ev[i] / 4)) * m.lv / 100);
     if (i === 0) return m.id === 292 ? 1 : Math.floor(Math.floor((core + m.lv + 10) * sx) * SZHP[szOf(m)]);
@@ -1007,6 +1009,12 @@ const LNO = {
   'Locked during your Frontier run.': 'Låst under løpet ditt i Battle Frontier.', 'It opens when the run is over.': 'Det åpnes når løpet er over.',
   'Locked during the cup.': 'Låst under cupen.', 'It opens when you are out or have won it.': 'Det åpnes når du er ute eller har vunnet.',
   'Your team, its levels, training, items, moves and the difficulty stay as they were at the first battle.': 'Laget, nivåene, treningen, gjenstandene, angrepene og vanskelighetsgraden står som de var ved første kamp.',
+  // ff2 (1.12): shiny-boosten på leie-kortene og i tabellen i Battle Frontier (shStLine og facTable i bui.js)
+  'Perfect IVs and +{p} % in every stat, included below.': 'Perfekte IV-er og +{p} % i alle verdier, tatt med i tallene under.',
+  '+{p} % in every stat, included below.': '+{p} % i alle verdier, tatt med i tallene under.',
+  '+{p} % in every stat. As base stats that is about +{d}, shown below.': '+{p} % i alle verdier. Som base stats er det omtrent +{d}, vist under.',
+  '+{p} % in every stat. As base stats that is about +{lo} to +{hi}, shown below.': '+{p} % i alle verdier. Som base stats er det omtrent +{lo} til +{hi}, vist under.',
+  'is shiny, with +{p} % in every stat, and the numbers include it.': 'er shiny, med +{p} % i alle verdier, og det er tatt med i tallene.',
   'Your game is saved on this device as you go. Sync keeps a copy in a private GitHub repository, so it follows you between devices.': 'Spillet lagres på denne enheten underveis. Synk holder en kopi i et privat GitHub-repo, så det følger deg mellom enheter.',
 };
 const tl = (s, v) => { const x = typeof S !== 'undefined' && S && S.lang === 'no' && LNO[s] != null ? LNO[s] : s; return v ? x.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m) : x; };
