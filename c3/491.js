@@ -330,13 +330,13 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   /* ---------- Darkrai etter Fable (gliv; oppdrag 1, KORT «Bevegelse»: «Roten eller hodet leder, resten følger med fjærfysikk», «ALLE som svever, på telefonen»,
      lange_haler.md 14, svevende.md 27: skyggevesener som under vann) ----------
      Roten puster i en ellipse (11 cm opp og ned og 5 cm til siden på 5,4 s: 0,19 Hz), og kroppen gynger litt om midten mens hodet står. Det som henger, er kjeder med
-     fjærer (X.chain, fo 0,97, z 0,72, 0,6–0,95 Hz innerst): håret fra hodet (7 ledd), flikene fra skuldrene (7 + 7), halen (6) og fillene i skjørtet (5 × 2). Roten i hver
+     fjærer (X.chain, fo 0,97, z 0,72, 0,42–0,65 Hz innerst: myke, så den langsomme driften blir en bølge ut mot tuppen): håret fra hodet (7 ledd), flikene fra skuldrene (7 + 7), halen (6) og fillene i skjørtet (5 × 2). Roten i hver
      kjede driver langsomt, som i en strøm under vann (ulike takter under 0,2 Hz, så bølgen går ut mot tuppen), det henger etter når kroppen løftes og senkes (farten),
      og ankeret er det kjeden sitter på: hodet (bøyen og dreiningen i vri) og skuldrene (armene). Holdningen i hver tilstand glir over i den neste mens øynene er lukket,
      så det som henger, fortsatt finner plassen sin når de åpnes: han har nettopp flyttet seg. Vendingen 35,4 er fortsatt i rykk (gmyk), men håret og flikene svarer mykt.
      Aksene (målt 1.12): håret y+ ned og z til siden; flikene z+ ut og opp (høyre speilet), x+ og y+ fram; halen y+ ned; Waist x+ bøyer fram; Head x dreier, y+ ser opp, z ruller. */
   const PUST = 5.4, pustR = t => { const c = TAU * t / PUST; return [0.05 * cos(c), 0.11 * sin(c) + 0.02 * sin(TAU * t / 11.3 + 1)]; };
-  const pustV = t => 0.11 * TAU / PUST * cos(TAU * t / PUST) + 0.02 * TAU / 11.3 * cos(TAU * t / 11.3 + 1), vsat = v => v / (1 + abs(v) / 2.5);
+  const pustV = t => 0.11 * TAU / PUST * cos(TAU * t / PUST) + 0.02 * TAU / 11.3 * cos(TAU * t / 11.3 + 1), vsat = v => v / (1 + abs(v) / 1.2);
   /* holdningen kjedene ser: tilstandens bøy, armer og hode, glatt over blunket (før paret i er tilstanden i, etter er den i + 1) */
   const holdN = n => { for (let k = n; k >= 0; k--) if (ST[k]) return ST[k]; for (let k = n; k < ST.length; k++) if (ST[k]) return ST[k]; return ST[4]; };
   const holdAt = t => { if (t >= Q.smell) { const f = figSm(t); return { bow: f.bow, arm: f.arm, hode: f.hode || 0 }; } if (t >= Q.lukk) return holdN(9);
@@ -345,15 +345,15 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   const hodeV = t => { const h = holdAt(t), vr = t < Q.lukk && stAt(t) === 6 ? vri(t, ST[6].vri) : 0; return [0.8 * vr * HVR, 0.25 * h.bow + 0.1 + h.hode, 0.12 * vr]; };   /* hodets dreining, løft og rull */
   /* farten opp og ned: pusten og smellet (aldri hoppene mellom blunkene) */
   const vyAt = t => { let v = pustV(t); if (t >= Q.smell && t < Q.hold + 0.4) { const h = 1 / 240, a = figSm(min(Q.hold + 0.39, t + h)).y, b = figSm(max(Q.smell, t - h)).y; v += (a - b) / (2 * h); } return v; };
-  const kjederMake = S => { const sw = (a, hz, ph, t) => a * sin(TAU * hz * t + ph), v = t => vsat(vyAt(t)), N = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1));
+  const kjederMake = S => { const sw = (a, hz, ph, t) => a * sin(TAU * hz * t + ph) + 0.6 * a * sin(TAU * (hz * 1.75 + 0.01) * t + ph * 1.9 + 0.7), v = t => vsat(vyAt(t)), N = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1));
     const KJ = (bones, o) => { const c = X.chain(Object.assign({ bones, fo: 0.97, z: 0.72, t0: 25 }, o)); return { c, put(D, t) { for (let i = 0; i < bones.length; i++) { const p = o.pose(t, i); if (p) D.add({ [bones[i]]: p }, 1); } c.add(D, t); } }; };
-    const fill = (b, ph, m) => KJ(N(b, 2), { f: 0.95, pose: (t, i) => i ? null : [0, sw(0.07, 0.14, ph, t) + 0.15 * v(t), m * sw(0.06, 0.11, ph + 1.3, t)] });
+    const fill = (b, ph, m) => KJ(N(b, 2), { f: 0.65, pose: (t, i) => i ? null : [0, sw(0.13, 0.14, ph, t) + 0.3 * v(t), m * sw(0.12, 0.11, ph + 1.3, t)] });
     S.chs = [
-      KJ(N('Hair', 7), { f: 0.6, drive: t => { const h = hodeV(t); return [0.6 * h[2], h[1], 0.9 * h[0]]; },
-        pose: (t, i) => i ? [0, -0.05, 0] : [sw(0.04, 0.11, 0.4, t), -0.05 + sw(0.07, 0.15, 0, t) + 0.22 * v(t), sw(0.06, 0.13, 1.7, t)] }),
-      KJ(N('LFeelerA', 7), { f: 0.7, drive: t => [0, 0, -holdAt(t).arm], pose: (t, i) => i ? null : [sw(0.05, 0.12, 0, t), sw(0.04, 0.09, 2, t), sw(0.06, 0.14, 1, t) - 0.12 * v(t)] }),
-      KJ(N('RFeelerA', 7), { f: 0.68, drive: t => [0, 0, holdAt(t).arm], pose: (t, i) => i ? null : [-sw(0.05, 0.11, 1.3, t), sw(0.04, 0.1, 0.4, t), -(sw(0.06, 0.13, 2.6, t) - 0.12 * v(t))] }),
-      KJ(N('Tail', 6), { f: 0.65, pose: (t, i) => i ? [0, i < 4 ? 0.16 : 0, 0] : [sw(0.05, 0.1, 0.3, t), 0.16 + sw(0.06, 0.13, 0, t) + 0.18 * v(t), sw(0.05, 0.08, 2, t)] }),
+      KJ(N('Hair', 7), { f: 0.42, drive: t => { const h = hodeV(t); return [0.6 * h[2], h[1], 0.9 * h[0]]; },
+        pose: (t, i) => i ? [0, -0.05, 0] : [sw(0.11, 0.11, 0.4, t), -0.05 + sw(0.18, 0.13, 0, t) + 0.5 * v(t), sw(0.16, 0.13, 1.7, t)] }),
+      KJ(N('LFeelerA', 7), { f: 0.48, drive: t => [0, 0, -holdAt(t).arm], pose: (t, i) => i ? [0, 0, -0.1] : [sw(0.12, 0.12, 0, t), sw(0.1, 0.09, 2, t), -0.1 + sw(0.15, 0.14, 1, t) - 0.3 * v(t)] }),
+      KJ(N('RFeelerA', 7), { f: 0.46, drive: t => [0, 0, holdAt(t).arm], pose: (t, i) => i ? [0, 0, 0.1] : [-sw(0.12, 0.11, 1.3, t), sw(0.1, 0.1, 0.4, t), 0.1 - (sw(0.15, 0.13, 2.6, t) - 0.3 * v(t))] }),
+      KJ(N('Tail', 6), { f: 0.45, pose: (t, i) => i ? [0, i < 4 ? 0.16 : 0, 0] : [sw(0.1, 0.1, 0.3, t), 0.16 + sw(0.12, 0.13, 0, t) + 0.35 * v(t), sw(0.1, 0.08, 2, t)] }),
       fill('FeelerB', 0.2, 1), fill('LFeelerC', 1.1, 1), fill('RFeelerC', 2.3, -1), fill('LFeelerD', 3.1, 1), fill('RFeelerD', 4.4, -1)]; };
   const poseN = (S, t, f) => { const D = S.D, b = f.bow, pr = pustR(t), c = TAU * t / PUST, yw = f.yaw, ld = f.lead || 0;
     if (!S.chs) kjederMake(S);
