@@ -49,6 +49,8 @@
        gbunn   oppkjøringen stiger jevnt inn i smellet (ny: en bunn 30,3–31,6: lyset dras inn i ham, det står mørkt, øynene åpnes i mørket, så smellet)
        gtreff  treffet i fase 2 som i v2: hvitt bilde, glød og klumper over ham (ny: han er en mørk skikkelse foran lyset fra første bilde; midten under 0,6)
        gsky    skya etter hullet som harde, radielle stråler, og stjerner som blinker (ny: en mørk sky som velter med glo i kantene og bak ham, roligere i arenaen; ingen blinking)
+     Spriten i kampen (sms1, 1.12 kveld; Jazz 21.2x: «Litt striper etc. slik som hos introen da hovedsakelig til phase 2?»; ordet gir v113):
+       gspr    spriten i arenaen uten årene (ny: korrupsjonens årer på det mørke Gen 5-bildet, svake i fase 1 og tydelige i fase 2, i hjertets takt)
      Uten nøkkel: S.Mewtwo i HP-boksen og Shadow i Sandbox (sm24), filmen tar KO-et bare når skyggen reiser seg (sm25), teksten toner inn på et nytt forsøk (sm31).
        fm (og gammel) = alle de gamle sammen = filmen slik spillerne har den (v108; g3d/www/sluppet.js)
      Live: &gammel=<ord>; gjennomgangssiden: &alt=<ord>; verktøyene: PRE='G3D.alt={150:"<ord>"}'. */
@@ -955,6 +957,50 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
   const ACH = [0, 1.05, 0.12];   /* brystet hans i arenaen (spriten står med føttene i home): dit glørne suges */
   const ASPK = SPK.filter(q => q.z < 1.6 && Math.hypot(q.x, q.z) > 2.6 && Math.hypot(q.x, q.z) < 7).slice(0, 9);
   const AFV = `varying vec3 vW, vN; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+  /* SPRITEN I KAMPEN (sms1, 1.12 kveld; Jazz 21.2x: «Introen ble dritfet. Hvor lang tid tar det å få spriten litt bedre? Litt striper etc. slik som hos introen da
+     hovedsakelig til phase 2?»): korrupsjonens årer fra filmene (sm18, motorens uK3) på det mørke Gen 5-bildet, som et lag oppå bildet i dets egne piksler, bare der
+     bildet er. Lyset bærer laget til arena.js (L.fx, tegnet med K.mon o.fx etter stedets lys, så årene lyser selv). Svake i fase 1 (trukket inn til brystet, en glo i
+     hjertets takt, slik introen slutter), tydelige i fase 2 (over hele kroppen, slik fase 2 slutter): fronten brer seg som √p når fase 2 kommer, årene blusser når han
+     treffes og når stedet slår til, og lyse klumper vandrer utover langs dem (bl i uK3). Hjertet er arenaens (0,98 s), så bakken, lyspølen og årene slår sammen.
+     Pikslene (svVein, én gang per bilde): kantene i en Voronoi med celler på 7 px (én kjerne per celle på en tilfeldig plass; 84 % av kantene er årer, som uK3),
+     bare inni kroppen (ikke omrisset, strekene eller hodet), med tre harde trinn som uK3: streken, og et indre og et ytre trinn som vokser med styrken. Det oransje (buken
+     og halen) får bare streken, som varme sprekker, og bare i fase 2 (sms2: hele kroppen som i fase 2 i filmen; fase 1 står svak).
+     Plassene er målt i 96 × 96-bildet av nr. 150; et annet bilde, eller piksler som ikke kan leses, gir ingen årer. 'gspr': spriten som før (v113). */
+  const SVC = [50, 45], SVCELL = 7, SVL = hx('#b8481a'), SVH = hx('#ffa44a'), SVO = [hx('#ffb450'), hx('#ffe0a0')];   /* brystet, cellene, gloen og blusset (som årene i filmene), sprekkene i det oransje */
+  const svVein = sp => {
+    if (!sp || sp.svv !== undefined) return sp ? sp.svv : null; sp.svv = null;
+    const cv = sp.cv, w = cv ? cv.width : 0, h = cv ? cv.height : 0; if (w !== 96 || h !== 96) return null;
+    let d; try { d = cv.getContext('2d').getImageData(0, 0, w, h).data; } catch (_) { return null; }
+    const op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 40, sd = (gx, gy) => { const k = gx * 31 + gy; return [(gx + rnd(k, 701)) * SVCELL, (gy + rnd(k, 702)) * SVCELL, k]; }, L = [];
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      if (y < 40 && x < 62) continue;   /* hodet: ansiktet er hellig */
+      let ins = 1; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!op(x + i, y + j)) ins = 0; if (!ins) continue;   /* omrisset står */
+      const o = (y * w + x) * 4, r = d[o], g = d[o + 1], b = d[o + 2], oo = r > 120 && r > g * 1.4 ? 1 : 0; if (r + g + b < 45) continue;   /* strekene står; oo = det oransje (buken og halen) */
+      const px = x + 0.5, py = y + 0.5, gx = floor(px / SVCELL), gy = floor(py / SVCELL), S = []; let s1 = null, d1 = 1e9;
+      for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const s = sd(gx + i, gy + j), q = (s[0] - px) ** 2 + (s[1] - py) ** 2; S.push([s, q]); if (q < d1) { d1 = q; s1 = s; } }
+      let e = 1e9, s2 = null; for (const [s, q] of S) { if (s === s1) continue; const ee = (q - d1) / (2 * Math.hypot(s[0] - s1[0], s[1] - s1[1])); if (ee < e) { e = ee; s2 = s; } }   /* avstanden til cellekanten */
+      if (e >= 1.5) continue; const pr = min(s1[2], s2[2]) * 977 + max(s1[2], s2[2]); if (rnd(pr, 703) <= 0.16) continue;   /* 84 % av kantene er årer */
+      L.push([o, e, Math.hypot(px - SVC[0], py - SVC[1]) + (rnd(s1[2], 705) - 0.5) * 8, rnd(pr, 704), oo]); }   /* [pikselen, kanten, avstanden fra brystet med fingre, klumpenes fase, oransje] */
+    if (!L.length) return null; const c = document.createElement('canvas'); c.width = w; c.height = h; const cx = c.getContext('2d');
+    return (sp.svv = { L, c, cx, im: cx.createImageData(w, h), n: 0, R: 0, G: 0 }); };
+  /* Ett bilde av årene: R = fronten (px fra brystet), G = styrken (0–1), t = arenaens tid, F = hvor hvit fronten er, P = fase 2 (0–1: sprekkene i det oransje).
+     Trinnene som ett lag med alfa (laget legges med source-atop). */
+  const svDraw = (X, m, sp, R, G, t, F, P) => {
+    const V = svVein(sp); if (!V) return; const D = V.im.data, cr = [0, 1, 2].map(i => mix(SVL[i], SVH[i], G)), ci = [mix(0.8, 1, G), mix(0.24, 0.48, G), mix(0.04, 0.08, G)], co = [mix(0.46, 0.8, G), mix(0.1, 0.24, G), mix(0.02, 0.04, G)];
+    const a2 = 0.45 + 0.35 * G, a1 = 0.55 + 0.4 * G, e2 = 0.9 + 0.6 * G, e1 = 0.55 + 0.35 * G, k = 0.95 + 0.4 * G, al = 1 - (1 - a2) * (1 - a1), w2 = a2 * (1 - a1) / al, w1 = a1 / al; let n = 0; D.fill(0);
+    const oc = [0, 1, 2].map(i => mix(SVO[0][i], SVO[1][i], G)), oa = (0.45 + 0.45 * G) * c01(P || 0);
+    for (const q of V.L) { const o = q[0], e = q[1], df = q[2]; if (df >= R || e >= e2) continue;
+      if (q[4]) { if (e >= 0.5 || oa < 0.01) continue; D[o] = 255 * oc[0]; D[o + 1] = 255 * oc[1]; D[o + 2] = 255 * oc[2]; D[o + 3] = 255 * oa; n++; continue; }   /* det oransje: bare streken, i fase 2 */
+      if (e < 0.5) { const v = df / 12 - 0.45 * t + q[3] * 7.3, wk = c01((1 - io(c01((R - df) / 5))) * F + io(c01((v - floor(v) - 0.8) / 0.16)) * 0.75);   /* fronten, og klumpene som vandrer utover */
+        D[o] = 255 * min(1, mix(cr[0], 1, wk) * k); D[o + 1] = 255 * min(1, mix(cr[1], 0.97, wk) * k); D[o + 2] = 255 * min(1, mix(cr[2], 0.86, wk) * k); D[o + 3] = 255; n++; }
+      else if (e < e1) { D[o] = 255 * (co[0] * w2 + ci[0] * w1); D[o + 1] = 255 * (co[1] * w2 + ci[1] * w1); D[o + 2] = 255 * (co[2] * w2 + ci[2] * w1); D[o + 3] = 255 * al; }   /* indre trinn over det ytre */
+      else { D[o] = 255 * co[0]; D[o + 1] = 255 * co[1]; D[o + 2] = 255 * co[2]; D[o + 3] = 255 * a2; } }   /* ytre trinn */
+    V.n = n; V.R = R; V.G = G; if (!n) return; V.cx.putImageData(V.im, 0, 0); X.drawImage(V.c, -(sp.bx || 0) * m, -(sp.by || 0) * m, 96 * m, 96 * m); };
+  /* Laget i kampen (lyset bærer det): fase 1 R 16 px (brystet) og G 0,16–0,28 i hjertets takt; fase 2 (As.p2: 0 → 1 de første 3,2 s etter dkLook) R over hele kroppen
+     og G 0,55–0,8 (sms2); blusset når han treffes (S3.fk) og når stedet slår til (S3.zap). */
+  const svFx = (As, S3, hb) => { if (GM('spr')) return null; const p = As.p2 || 0, R = mix(16, 80, Math.sqrt(p)), t = As.t, F = p > 0.001 && p < 0.999 ? 0.8 : 0.35,
+      G = min(1, mix(0.16 + 0.12 * hb, 0.55 + 0.25 * hb, p) + 0.35 * (S3.fk || 0) + 0.3 * (S3.zap || 0)), f = (X, m, sp) => svDraw(X, m, sp, R, G, t, F, p);
+    f.id = 'vein'; f.R = R; f.G = G; return f; };
   if (typeof ARENA !== 'undefined') ARENA.def('dk150', { yh: 196, use: [], pose: { cz: 1, k: 1, km: 1.9 }, get litDark() { return STAND(); },   /* sm30: den mørke spriten får stedets lys (arena.js) */
     scene: S => { const g = C.g; g.fillStyle = '#040203'; g.fillRect(0, 0, 512, 384); C.blob(377, 70, 150, '#ff8a2a', 0.22, 1); C.blob(377, 70, 70, '#000000', 0.9, 0); C.blob(300, 330, 300, '#ff7a2a', 0.07, 1, 0.3); },
     ev: { enter: { len: 0.6, cues: [[0, 'tick']] }, field: { len: 1.2, cues: [[0, 'rumble'], [0.45, 'hit'], [0.45, 'sfx', 'Psystrike']] }, rage: { len: 1.5, cues: [[0, 'rumble'], [0.5, 'cry']] } } });
@@ -1010,10 +1056,11 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
     scene(As, S3, sn, q) { const P = q.P, p2 = As.p2, zap = S3.zap || 0, fk = S3.fk || 0;
       /* Lyset på din Pokémon: mørkt, varmt nedenfra fra sprekkene og en oransje kant fra skiva bak; stedets slag lyser den opp. Han selv er det mørke bildet. */
       const hb = 0.5 + 0.5 * sin(TAU * As.t / 0.98);
-      if (STAND()) C.lightSet({ amb: C.blend('#d0c2b8', '#ffe8d0', 0.5 * zap), sat: 1, lift: '#0e0503', lights: [{ col: '#ff7a2a', a: 0.34 + 0.2 * hb + 0.4 * fk + 0.3 * zap, h: 0.42 }], rim: [{ col: '#ffc890', dx: 0.35, dy: 1, a: 1 }, { col: '#ff8a3a', dx: -1, dy: 0.2, a: 0.35 + 0.2 * p2 }],   /* sm30: han (den mørke spriten) og din Pokémon (bør 3) */
-        me: { amb: C.blend('#cfc4bc', '#ffe0c0', 0.6 * zap), sat: 1, lights: [{ col: '#ff8a3a', a: 0.2, h: 0.4 }, { col: '#ffe6c8', a: 0.5 * zap, h: 0.7, top: 1 }], rim: [{ col: '#ffb878', dx: 1, dy: -1, a: 0.5 + 0.4 * zap }] } });
-      else C.lightSet({ amb: C.blend('#a39088', '#ffe0c0', 0.5 * zap), sat: 0.92, lift: '#1c0d08', lights: [{ col: '#ff8a3a', a: 0.22 + 0.1 * p2, h: 0.45 }], rim: [{ col: '#ffc890', dx: 1, dy: 1, a: 0.5 }],
+      const L = STAND() ? C.lightSet({ amb: C.blend('#d0c2b8', '#ffe8d0', 0.5 * zap), sat: 1, lift: '#0e0503', lights: [{ col: '#ff7a2a', a: 0.34 + 0.2 * hb + 0.4 * fk + 0.3 * zap, h: 0.42 }], rim: [{ col: '#ffc890', dx: 0.35, dy: 1, a: 1 }, { col: '#ff8a3a', dx: -1, dy: 0.2, a: 0.35 + 0.2 * p2 }],   /* sm30: han (den mørke spriten) og din Pokémon (bør 3) */
+        me: { amb: C.blend('#cfc4bc', '#ffe0c0', 0.6 * zap), sat: 1, lights: [{ col: '#ff8a3a', a: 0.2, h: 0.4 }, { col: '#ffe6c8', a: 0.5 * zap, h: 0.7, top: 1 }], rim: [{ col: '#ffb878', dx: 1, dy: -1, a: 0.5 + 0.4 * zap }] } })
+      : C.lightSet({ amb: C.blend('#a39088', '#ffe0c0', 0.5 * zap), sat: 0.92, lift: '#1c0d08', lights: [{ col: '#ff8a3a', a: 0.22 + 0.1 * p2, h: 0.45 }], rim: [{ col: '#ffc890', dx: 1, dy: 1, a: 0.5 }],
         me: { amb: C.blend('#9a8880', '#ffe0c0', 0.6 * zap), lights: [{ col: '#ff8a3a', a: 0.2, h: 0.4 }, { col: '#ffe6c8', a: 0.5 * zap, h: 0.7, top: 1 }], rim: [{ col: '#ffb878', dx: 1, dy: -1, a: 0.5 + 0.4 * zap }] } });
+      if (L) L.fx = svFx(As, S3, hb);   /* sms1: årene på spriten (svDraw, tegnet av arena.js) */
       C.contact(As.foe[0], As.foe[1] + 2, 62 * As.fk, STAND() ? { a: 0.7, col: '#000000', sy: 0.18 } : { a: 0.5, col: '#000000', sy: 0.13 });   /* sm30: skyggen etter den nye vinkelen */ C.contact(As.me[0], As.me[1] - 3, 64 * As.mk, { a: 0.6, col: '#000000', sy: 0.2 });
       P.bloom = 0.36 + 0.2 * zap + 0.12 * fk; P.bloomT = 0.64; P.vig = 0.42; P.vigc = '#050203'; P.grain = 0.03; if (zap > 0.5) { P.sh = (P.sh || 0) + 2 * zap; P.fl = max(P.fl || 0, 0.2 * (zap - 0.5) * 2); P.fc = '#ffd8b0'; } },
   });
