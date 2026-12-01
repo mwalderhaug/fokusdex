@@ -110,6 +110,8 @@ body:has(#ov:not([hidden])) .xlights{display:none}
 /* Fonnen nederst på Focus-siden (står stille): i flyten etter det siste, så den aldri ligger over Start eller teksten; lav banke og en haug i hvert hjørne.
    jul3: like høy som marginen den tar (84 + 12 = 96 px + safe-area), så siden er like lang som uten temaet og den nederste raden aldri havner under navigasjonen. */
 [data-xmas] .wrap:has(>.xrow)::after{content:"";flex:none;height:calc(84px + env(safe-area-inset-bottom,0px));margin:0 -16px calc(-96px - env(safe-area-inset-bottom,0px));pointer-events:none;background:var(--xpile) left bottom/96px 40px no-repeat,var(--xpileR) right bottom/110px 44px no-repeat,var(--xbank) left bottom/120px 24px repeat-x}
+/* jul3b: i studiefasen (uten menylinja, .main.nonav: bunnpolstring 22 px + safe-area) står fonnen som i jul2, 44 px høy rett under den nederste raden. */
+[data-xmas] .main.nonav>.wrap:has(>.xrow)::after{height:44px}
 [data-xmas] #nav::before{content:"";position:absolute;left:22px;right:22px;top:-7px;height:14px;pointer-events:none;background:var(--xcap) center top/96px 14px repeat-x;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
 /* Snøkappene på Focus-siden: kortene rett i siden (og kampkortene), og Start. Bare pynt i kanten: aldri over teksten, og ingen trykk. */
 [data-xmas] .wrap:has(>.xrow)>.card,[data-xmas] .wrap:has(>.xrow)>#oldbt>.card,[data-xmas] .wrap:has(>.xrow) .ses .go{position:relative}
