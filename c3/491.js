@@ -21,6 +21,13 @@
      gdor     døra hopper mellom faste vinkler bak blunkene; ny: det siste stykket går idet øynene åpnes, med treghet og et lite etterslag
      gliv     kroppen står stille og håret, flikene og halen er sinuser; ny: roten puster i en ellipse og det som henger, er kjeder med fjærer (X.chain)
      gsmell   smellet stiger som en eksponentialkurve; ny: en fjær med oppspill, og hodet og brystet leder
+   Skumlere fra døra åpnes (oppdrag 2), det gamle bak ordet:
+     gpendel  pæra i gangen henger stille; ny: han strøk forbi den, og den svinger (0,35 Hz), mer jo nærmere han er, så lyskilen og skyggen hans gynger over dyna
+     gflimmer lyset står; ny: før han flytter seg, dør lyset i gangen et øyeblikk, og bare øyet hans synes i mørket
+     gdyne    dyna ligger; ny: mens han er borte (37,5), er den dratt mot fotenden, og den glir videre mens du ser på
+     gklokke  klokka står; ny: kolonet blinker som på en ekte klokke, og slutter når han er i rommet (tiden står)
+     gplass   Fable sine plasser og bøyen; ny: hodet og kragen står mot noe lyst (vinduet bak ham i hjørnet, døra bak ham ved senga og i fotenden), og over deg
+              bøyer han seg virkelig fram (Fable sin «bøy» la ham bakover)
    Live: &gammel=<ord>; verktøyene: PRE='G3D.alt={491:"<ord>"}'. */
 (() => {
   const K = G3D.K, C = CINE.kit, X = G3C, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, hit, rnd } = K, kf = K.kf || C.kf;
@@ -119,10 +126,14 @@ void main(){
   c = ferdig(c, vW); if (uDiss > 0. && uKeep < .5) c *= 1. - smoothstep(-.16, -.02, ke);
   gl_FragColor = vec4(c, 1.); }`;
   /* Dyna: én flate med folder, regnet i hjørneskyggeren (høyden og normalen fra samme funksjon). uDent: søkk der noe tynger (x, z, dybde, radius). */
-  const DV = `varying vec3 vW, vN, vO; varying vec2 vUv; uniform vec4 uDent[2]; uniform float uBr;
+  const DV = `varying vec3 vW, vN, vO; varying vec2 vUv; uniform vec4 uDent[2]; uniform float uBr, uDrag;
 ${K.GLSL.COMMON.split('uniform float uTime')[0]}
-float dh(vec2 p){
+float dh(vec2 p0){
+  vec2 p = p0 + vec2(0., uDrag);   /* dratt mot fotenden (gdyne): foldene flytter seg med stoffet */
   float h = .085 + .1 * (fbm(p * vec2(1.9, 1.15) + 7.) - .5) + .022 * sin(p.x * 8. + fbm(p * 2.1) * 7.) + .012 * sin(p.y * 13. + p.x * 3. + fbm(p * 3.3 + 2.) * 5.);
+  h += .07 * uDrag * smoothstep(-1.2, -1.75, p0.y) * (1. - smoothstep(-1.85, -2.02, p0.y));   /* stoffet hoper seg opp mot fotenden */
+  h -= .45 * smoothstep(.245 - uDrag - .16, .245 - uDrag, p0.y) * step(.001, uDrag);   /* kanten nær deg har flyttet seg */
+  p = p0;
   h += .07 * exp(-p.x * p.x / .2) * smoothstep(-2.1, -1.1, p.y);
   h += (.1 + .014 * uBr) * smoothstep(-1.15, .1, p.y) * exp(-p.x * p.x / .34);
   for (int i = 0; i < 2; i++) { vec2 d = p - uDent[i].xy; h -= uDent[i].z * exp(-dot(d, d) / (uDent[i].w * uDent[i].w)); }
@@ -135,9 +146,9 @@ void main(){ vUv = uv; vec2 p = position.xz + vec2(0., -.98); float e = .012, h 
   const DF = `varying vec3 vW, vN, vO; varying vec2 vUv;
 ${K.GLSL.COMMON}
 ${LYS}
-uniform vec3 uC, uC2; uniform vec4 uInk;
+uniform vec3 uC, uC2; uniform vec4 uInk; uniform float uDrag;
 void main(){ vec3 N = normalize(vN);
-  vec2 q = vW.xz * vec2(1., 1.); float st = smoothstep(.42, .5, abs(fract(q.x * 2.2 + .25) - .5)) * .5 + smoothstep(.44, .5, abs(fract(q.y * 2.2) - .5)) * .5;
+  vec2 q = vW.xz + vec2(0., uDrag); float st = smoothstep(.42, .5, abs(fract(q.x * 2.2 + .25) - .5)) * .5 + smoothstep(.44, .5, abs(fract(q.y * 2.2) - .5)) * .5;
   vec3 alb = mix(pow(uC, vec3(2.2)), pow(uC2, vec3(2.2)), st) * (.9 + .1 * vn(vW.xz * 110.)); float ao = .6 + .4 * smoothstep(-.05, .12, vO.y);
   /* Blekket som kryper opp over dyna fra fotenden (uInk: fronten i z, styrken, fingrene): fronten går i fingre (støyen flytter kanten), og blekket er blankt og svart */
   float fr = uInk.x - vW.z - (fbm(vW.xz * vec2(5., 1.4) + 11.) - .5) * uInk.z - (vn(vW.xz * vec2(19., 5.)) - .5) * .12, ik = smoothstep(0., .05, fr) * uInk.y;
@@ -186,7 +197,7 @@ void main(){ vec3 p = position + vec3(sin(uTime * .21 + aS.x * 40.), sin(uTime *
   const bedMake = (T, S, RU) => { const g = new T.Group(), mat = matOf(T, RU), V4 = (x, y, z, w) => new T.Vector4(x, y, z, w), box = (w, h, d, m, x, y, z) => { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.set(x, y, z); q.frustumCulled = false; g.add(q); return q; };
     const woodB = mat(1, '#4a382c', '#2e221a', { uKeep: K.uv(1) }); box(BED.x * 2, 0.3, BED.z1 - BED.z0, mat(3, '#6d6a66', null, { uKeep: K.uv(1) }), 0, BED.top - 0.15, (BED.z0 + BED.z1) / 2); box(BED.x * 2 + 0.1, 0.56, 0.05, woodB, 0, 0.5, BED.z0 - 0.035);
     for (const x of [-BED.x - 0.02, BED.x + 0.02]) box(0.05, 0.22, BED.z1 - BED.z0, woodB, x, 0.3, (BED.z0 + BED.z1) / 2);
-    const dg = new T.PlaneGeometry(2.1, 2.45, 120, 140).rotateX(-PI / 2), DU = S.DU = { uC: K.uv(K.u3('#8c93a2')), uC2: K.uv(K.u3('#6a7286')), uDent: K.uv([V4(0, 0, 0, 0.3), V4(0, 0, 0, 0.3)]), uBr: K.uv(0), uInk: K.uv(V4(-9, 0, 0.5, 0)) };
+    const dg = new T.PlaneGeometry(2.1, 2.45, 120, 140).rotateX(-PI / 2), DU = S.DU = { uC: K.uv(K.u3('#8c93a2')), uC2: K.uv(K.u3('#6a7286')), uDent: K.uv([V4(0, 0, 0, 0.3), V4(0, 0, 0, 0.3)]), uBr: K.uv(0), uDrag: K.uv(0), uInk: K.uv(V4(-9, 0, 0.5, 0)) };
     S.duvet = new T.Mesh(dg, K.shader(DV, DF, Object.assign(DU, RU))); S.duvet.position.set(0, 0, -0.98); S.duvet.frustumCulled = false; g.add(S.duvet); return g; };
   const room = (T, S) => {
     const g = new T.Group(), V3 = (x, y, z) => new T.Vector3(x, y, z), V4 = (x, y, z, w) => new T.Vector4(x, y, z, w), RU = ruMake(T, S);
@@ -213,7 +224,7 @@ void main(){ vec3 p = position + vec3(sin(uTime * .21 + aS.x * 40.), sin(uTime *
     const wx = (WIN.x0 + WIN.x1) / 2, wy = (WIN.y0 + WIN.y1) / 2, ww = WIN.x1 - WIN.x0, wh = WIN.y1 - WIN.y0;
     for (const [bw, bh, bx, by] of [[ww + 0.14, 0.07, wx, WIN.y0 - 0.035], [ww + 0.14, 0.07, wx, WIN.y1 + 0.035], [0.07, wh, WIN.x0 - 0.035, wy], [0.07, wh, WIN.x1 + 0.035, wy], [0.035, wh, wx, wy], [ww, 0.035, wx, wy]]) add(box(bw, bh, 0.06, wood2), bx, by, ZW + 0.03);
     add(box(1.15, 0.84, 0.46, wood), 1.35, 0.42, ZW + 0.24);
-    S.clkT = [clockTex(T, '22:30'), clockTex(T, '03:07')]; S.clkM = mat(4, '#000000', '#000000', { uMap: K.uv(S.clkT[0]), uEm: K.uv(1) });
+    S.clkT = [clockTex(T, '22:30'), clockTex(T, '03:07'), clockTex(T, '22 30'), clockTex(T, '03 07')]; S.clkM = mat(4, '#000000', '#000000', { uMap: K.uv(S.clkT[0]), uEm: K.uv(1) });
     add(box(0.26, 0.11, 0.07, mat(0, '#0c0c0e')), CLK[0], CLK[1], CLK[2]); add(plane(0.23, 0.086, S.clkM), CLK[0], CLK[1], CLK[2] + 0.037);
     /* boka */
     const bk = new T.Group(); for (const s of [-1, 1]) { const pm = mat(5, '#e9dfc6', null, { uMap: K.uv(pageTex(T, s < 0)) }), pg = plane(0.15, 0.215, pm); pg.position.set(s * 0.076, 0, 0.022); pg.rotation.y = -s * 0.2; pg.frustumCulled = false; bk.add(pg); }
@@ -301,7 +312,10 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
     const mk = new T.Object3D(); D.bones.Head.updateWorldMatrix(true, false); mk.position.copy(D.bones.Head.worldToLocal(c)); D.bones.Head.add(mk); mk.updateWorldMatrix(true, false); return mk; };
   /* Der han er mellom blunkene. p = [x, z], y = løftet over svevehøyden, yaw (0 = vendt mot +z, mot deg), bow = hvor mye han bøyer seg fram, vis = kroppen synes,
      sk = kaster skygge. Tilstand 3 er skyggen uten kropp: han står i gangen mellom lyset og døra og synes ikke, men skyggen hans gjør det. */
-  const ST = [null, null, null,
+  /* Etter Fable (gplass): hjørnet er hjørnet ved vinduet (hodet og kragen mot byen og himmelen), ved senga og i fotenden står hodet mot døra, og over deg bøyer han seg fram
+     (bukk: Waist x+ fram, målt). Fable sine plasser står i STF. */
+  const STP = { 5: { p: [1.02, -3.85], yaw: -0.26, rimW: 1, arm: 1.32, rim: 1.0, y: -0.12 }, 6: { p: [-0.55, -2.95] }, 8: { p: [-0.3, -2.9] }, 9: { bukk: 0.34 } };
+  const STF = [null, null, null,
     { p: [-0.42, -7.0], p1: [-0.42, -6.42], y: 0, yaw: 0, bow: 0, vis: 0, sk: 1, arm: 1.25 },
     { p: [-0.42, -6.3], y: 0, yaw: 0, bow: 0.02, vis: 1, sk: 1, arm: 1.25, rim: 0.3 },
     { p: [-1.9, -3.9], y: 0, yaw: 1.0, bow: 0.04, vis: 1, sk: 0, arm: 0.95, rim: 0.6 },
@@ -309,6 +323,8 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
     null,
     { p: [0.0, -2.9], y: -0.15, yaw: -0.05, bow: 0.1, vis: 1, sk: 1, arm: 0.55 },
     { p: [-0.12, -1.95], y: -0.47, yaw: 0.02, bow: 0.24, hode: 0.04, vis: 1, sk: 1, arm: 0.45 }];
+  const STN = STF.map((s, i) => s && STP[i] ? Object.assign({}, s, STP[i]) : s);
+  const ST = new Proxy(STF, { get: (o, k) => (GM('plass') ? STF : STN)[k] });
   /* Skrekken: han kommer opp av senga rett foran deg på to bilder (et sprang med overskudd), flikene slår ut, og han blir stående og puste. Så glir han bakover og
      opp til høyre, der han står i kampen, vendt mot venstre (mot din Pokémon). */
   /* Etter Fable (gsmell; oppdrag 1: «Smellet (figSm) er en fjær i y: gi det oppspill og et hode som leder»): han synker 7 cm i mørket rett før (oppspillet, −0,07 til
@@ -359,7 +375,8 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
     if (!S.chs) kjederMake(S);
     D.root.position.set(f.p[0] + pr[0] * cos(yw), S.dy + f.y + pr[1], f.p[1] - pr[0] * sin(yw)); D.root.rotation.set(0, yw, 0); S.smk.position.set(f.p[0], max(0, f.y) + 0.12, f.p[1]);
     const vr = f.vri ? vri(t, f.vri) : 0, wx = 0.025 * sin(c + 0.8), wz = 0.02 * cos(c);
-    D.add({ Waist: [wx + 0.32 * ld, 0.35 * b, wz], Spine: [0.3 * vr * HVR, 0.75 * b, 0], Head: [0.8 * vr * HVR, 0.25 * b + 0.1 + (f.hode || 0) + 0.7 * wx + 0.25 * ld, 0.12 * vr - 0.7 * wz], '*Shoulder': [0, 0, -(f.arm == null ? 0.62 : f.arm)] }, 1);
+    const bk = f.bukk || 0;   /* bøyen fram over deg (gplass): hoftene og brystet fram, hodet løftes så ansiktet står mot deg */
+    D.add({ Waist: [wx + 0.32 * ld + bk, 0.35 * b, wz], Spine: [0.3 * vr * HVR, 0.75 * b - 0.35 * bk, 0], Head: [0.8 * vr * HVR, 0.25 * b + 0.1 + (f.hode || 0) + 0.7 * wx + 0.25 * ld + 0.85 * bk, 0.12 * vr - 0.7 * wz], '*Shoulder': [0, 0, -(f.arm == null ? 0.62 : f.arm)] }, 1);
     for (const ch of S.chs) ch.put(D, t); };
   const poseFig = (S, t) => { const D = S.D, dq = G3D.dbg491, f = dq && dq.fig ? dq.fig : figAt(t); S.fq = f; D.root.visible = S.smk.visible = !!(f && f.vis); if (!f) return;
     if (!GM('liv')) { poseN(S, t, f); if (dq && dq.pose) D.add(dq.pose, 1); return; }
@@ -475,6 +492,24 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
     const vx = v[0] + 0.42, vy = v[1] + 0.62, vz = v[2] - 0.12, y = p[1] + vy * u - 4.905 * u * u;
     return [p[0] + vx * u, y, p[2] + vz * u, p[3] + (v[3] - 6.2) * u, p[4] + (v[4] + 2.4) * u, -1.6 * u, u < 0.55 && y > 0.3 ? 1 : 0]; };
 
+  /* ---------- Skumlere fra døra åpnes (Opus 1.12, oppdrag 2) ----------
+     Pæra (gpendel): han strøk forbi den i gangen da skyggen kom (26,6), og fra da svinger den, 0,35 Hz i en svak ellipse på en snor på 45 cm (den løftes litt ytterst),
+     med utslaget etter hvor nær han er (glatt over blunkene, 10–26 cm), så lyskilen og skyggen hans gynger over dyna. I smellet slår døra den i gang på nytt. */
+  const PA = [0, 0, 0, 0.1, 0.12, 0.15, 0.2, 0.2, 0.22, 0.26];
+  const pendA = t => { if (t >= Q.lukk) return 0; let i = -1; for (let k = 0; k < PAR.length; k++) if (t >= PAR[k][0]) i = k; if (i < 2) return 0;
+    const a = PA[i] || 0, b = PA[i + 1] || 0, u = sm5(seg(t, PAR[i][0], PAR[i][1] + 0.05)); return (i === 2 ? u : 1) * mix(i === 2 ? 0 : a, b, u); };
+  const hallP = t => { if (GM('pendel')) return HALL; const t0 = PAR[2][0]; let a = pendA(t), ph = TAU * 0.35 * (t - t0);
+    if (t >= Q.smell) { const s = t - Q.smell; a = 0.3 * Math.exp(-0.9 * s) * sm5(s / 0.12); ph = TAU * 0.35 * s - 0.4; }
+    const x = a * sin(ph), z = 0.3 * a * sin(ph + 1.2); return [HALL[0] + x, HALL[1] + (x * x + z * z) / 0.9, HALL[2] + z]; };
+  /* Flimmeret (gflimmer): 0,9 s før blunket som flytter ham, faller lyset i gangen til 6 % på to bilder, ligger nede i 0,2 s, og blaffer opp igjen; da er øyet hans (et
+     svakt glimt) det eneste som synes. Før tilstandene 3, 4, 5, 6, 8 og 9 (ikke før han er borte), høyst ett blink i sekundet. */
+  const FLIM = [2, 3, 4, 5, 7, 8];
+  const flimA = t => { if (GM('flimmer')) return 0; for (const i of FLIM) { const a = t - (PAR[i][0] - 0.9); if (a > 0 && a < 0.38) return a < 0.065 ? eo(a / 0.065) : a < 0.27 ? 1 : 1 - sm5((a - 0.27) / 0.11); } return 0; };
+  /* Klokka (gklokke): kolonet blinker (0,5 s på, 0,5 av) som på en ekte klokke, og står stille når han er i rommet (fra tilstand 5) og fra blekket i oppvåkningen */
+  const kolon = t => GM('klokke') || (t >= PAR[4][1] && t < Q.aapne) || t >= Q.tone ? 1 : (t % 1) < 0.5 ? 1 : 0;
+  /* Dyna (gdyne): mens han er borte (tilstand 7), er den dratt 25 cm mot fotenden, og den glir 9 cm til mens du ser på (søkkene står der de står) */
+  const dragAt = t => GM('dyne') || t < PAR[6][0] || t >= Q.aapne ? 0 : 0.25 * sm5(seg(t, PAR[6][0], PAR[6][1])) + 0.09 * sm5(seg(t, stT0(7) + 0.35, stT1(7) - 0.1));
+
   /* ---------- Filmen ---------- */
   const lin = h => K.hex(h).map(v => Math.pow(v, 2.2)), setV = (u, c, k) => u.value.set(c[0] * k, c[1] * k, c[2] * k);
   const HALLC = lin('#dfeaff'), LAMPC = lin('#ffb468'), PATC = lin('#9fc4e8');
@@ -497,17 +532,18 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
       /* lysene */
       const lampe = t < Q.lampe ? 1 : t < Q.bytte ? kf(t, [[Q.lampe, 1], [Q.lampe + 0.08, 0.25], [Q.lampe + 0.2, 0.8], [Q.lampe + 0.5, 0.5, io], [Q.lampe + 0.9, 0, io]]) : vaak ? kf(t, [[Q.aapne, 1.15], [Q.tone, 1.15], [Q.tone + 0.5, 0.8, io], [Q.blunk - 0.12, 0.72], [Q.blunk, 0, eo]]) : 0;
       const gang = t >= Q.lampe + 0.55 && t < Q.bytte ? 0.8 * eo(seg(t, Q.lampe + 0.55, Q.lampe + 0.62)) : natt ? 1 : sk ? 2.6 * (1 - seg(t, Q.hold + 0.45, Q.hold + 1.3)) : sm ? 2.6 : 0;
-      setV(R.uLc, LAMPC, 2.6 * lampe); setV(R.uHc, HALLC, 10 * gang); if (sk) { R.uLp.value.set(MOON[0] * 30, MOON[1] * 30, MOON[2] * 30); setV(R.uLc, lin('#b9d2ff'), 110 * dz); } else R.uLp.value.set(LAMP[0], LAMP[1], LAMP[2]); setV(R.uPc, PATC, natt ? 0.34 : vaak ? 0.05 : t < Q.bytte ? 0.03 : 0.2);
+      const fl = flimA(t), hp = hallP(t); R.uHp.value.set(hp[0], hp[1], hp[2]); S.bulb.position.set(hp[0], hp[1], hp[2]);
+      setV(R.uLc, LAMPC, 2.6 * lampe); setV(R.uHc, HALLC, 10 * gang * (1 - 0.94 * fl)); if (sk) { R.uLp.value.set(MOON[0] * 30, MOON[1] * 30, MOON[2] * 30); setV(R.uLc, lin('#b9d2ff'), 110 * dz); } else R.uLp.value.set(LAMP[0], LAMP[1], LAMP[2]); setV(R.uPc, PATC, natt ? 0.34 : vaak ? 0.05 : t < Q.bytte ? 0.03 : 0.2);
       const am = natt ? 0.006 : sk ? mix(0.012, 0.05, dz) : sm ? 0.012 : 0.004 + 0.012 * lampe; R.uAmbT.value.set(0.55 * am, 0.7 * am, am); R.uAmbB.value.set(0.4 * am, 0.5 * am, 0.8 * am);
       R.uHaze.value = natt || sm || gang > 0 ? 0.0052 : 0; S.mote.material.uniforms.uMote.value = natt ? 0.8 : sm ? 0.6 * (1 - dz) : 0;
       R.uDiss.value = dz; S.wood.visible = sk; if (sk) { S.water.position.y = mix(-0.25, 0.2, sm5(seg(t, Q.hold + 0.5, Q.hold + 2.2))); S.WU.uMist.value = mix(0.25, 1, dz); const f = figAt(t); if (f && f.p) S.WU.uRg.value[1].set(f.p[0], f.p[1], 1, 0.4); }
       /* øynene venner seg til mørket */
       const ad = natt ? mix(0.3, 1, eo(seg(t - sistAapnet(t), 0.05, 1.0))) : 1; R.uExp.value = (natt ? 1.5 : sm ? 1.2 : 1.05) * ad; R.uLift.value = 0.014;
-      S.bulb.material.uniforms.uBc.value.set(1, 1, 1).multiplyScalar(gang > 0 ? min(1, gang) : 0.02); S.bulb.visible = !sk || dz < 0.5;
+      S.bulb.material.uniforms.uBc.value.set(1, 1, 1).multiplyScalar(gang > 0 ? min(1, gang) * (1 - 0.94 * fl) : 0.02); S.bulb.visible = !sk || dz < 0.5;
       /* døra, klokka, byen */
       const da = doorAng(t); S.leaf.rotation.y = -da; R.uLeaf.value.y = da;
-      S.clkM.uniforms.uMap.value = S.clkT[t < Q.bytte ? 0 : 1]; S.clkM.uniforms.uEm.value = natt ? 1.5 : 1;
-      S.cityM.uniforms.uLit.value = t < 10.6 ? 1 : t < 14.4 ? 0.62 : t < Q.bytte ? 0.34 : natt ? max(0.04, 0.24 - 0.025 * n) : 0.02;
+      S.clkM.uniforms.uMap.value = S.clkT[(t < Q.bytte ? 0 : 1) + (kolon(t) ? 0 : 2)]; S.clkM.uniforms.uEm.value = natt ? 1.5 : 1;
+      S.cityM.uniforms.uLit.value = t < 10.6 ? 1 : t < 14.4 ? 0.62 : t < Q.bytte ? 0.34 : natt ? (GM('plass') ? max(0.04, 0.24 - 0.025 * n) : max(0.1, 0.3 - 0.025 * n)) : 0.02; S.cityM.uniforms.uEm.value = natt && !GM('plass') ? 1.9 : 1;
       /* boka: holdt opp, senket, glipper mot ansiktet, blir liggende på dyna */
       const B = S.book; if (GM('bok')) { const by = kf(t, [[0, 0.83], [Q.opp, 0.83], [Q.opp + 1.2, 0.76, io], [11.0, 0.76], [11.9, 0.82, io], [Q.glipp, 0.82], [13.95, 0.9, ei], [Q.rykk, 0.92], [Q.rykk + 0.3, 0.8, eo], [Q.rykk + 0.75, 0.2, ei]]);
       const bz = kf(t, [[0, -0.36], [Q.opp, -0.36], [Q.opp + 1.2, -0.48, io], [11.0, -0.48], [11.9, -0.37, io], [Q.glipp, -0.37], [13.95, -0.27, ei], [Q.rykk, -0.26], [Q.rykk + 0.35, -0.62, eo]]);
@@ -515,21 +551,21 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
       B.position.set(0.04 + kf(t, [[0, 0], [Q.rykk, 0], [Q.rykk + 0.3, 0.45, eo], [Q.rykk + 0.75, 1.05]]), by, bz); B.rotation.set(bx, 0, kf(t, [[0, 0], [Q.rykk, 0.02], [Q.rykk + 0.75, 1.3, eo]])); B.visible = t < Q.rykk + 0.8; }
       else { const b = bokAt(S, t); B.position.set(b[0], b[1], b[2]); B.rotation.set(b[3], b[5] || 0, b[4]); B.visible = b[6] > 0; }
       /* dyna puster, og synker der noe tynger */
-      S.DU.uBr.value = sin(TAU * t / 4.4);
+      S.DU.uBr.value = sin(TAU * t / 4.4); S.DU.uDrag.value = dragAt(t);
       const dn = S.DU.uDent.value; dn[0].set(-0.28, -1.6, n === 7 && natt ? 0.11 * eo(seg(t, stT0(7) + 0.5, stT0(7) + 1.5)) : 0, 0.26); dn[1].set(0.12, -1.02, n === 7 && natt ? 0.1 * eo(seg(t, stT0(7) + 1.3, stT0(7) + 2.0)) : 0, 0.24);
       S.DU.uInk.value.set(n >= 8 && natt ? mix(-2.05, -0.9, Math.sqrt(seg(t, stT0(8), Q.lukk))) : -9, n >= 8 && natt ? 1 : 0, 0.55, 0);
       /* han: mørk, med kantlys fra gangen */
       poseFig(S, t); const D = S.D;
       U.uKeyC.value.setRGB(0.05, 0.06, 0.085); U.uShC.value.setRGB(0.012, 0.014, 0.022); U.uKey.value.set(-0.1, 0.5, -0.85).normalize(); U.uRim.value.set(0, 0.25, -1).normalize(); U.uRimK.value = (natt || sm ? 1 : 0) * (S.fq && S.fq.rim != null ? S.fq.rim : 1); U.uGlow.value = 0;
-      { const f = S.fq; if (f && f.p) U.uRim.value.set(HALL[0] - f.p[0] + 0.25 * (0 - f.p[0]), 2.6, (HALL[2] - f.p[1]) * 0.55 + 0.6).normalize(); }
+      { const f = S.fq; if (f && f.p) { if (f.rimW) U.uRim.value.set((WIN.x0 + WIN.x1) / 2 - f.p[0], 1.1, ZW - f.p[1]).normalize(); else U.uRim.value.set(hp[0] - f.p[0] + 0.25 * (0 - f.p[0]), 2.6, (hp[2] - f.p[1]) * 0.55 + 0.6).normalize(); } }
       if (sk) { U.uKeyC.value.setRGB(mix(0.05, 0.2, dz), mix(0.06, 0.25, dz), mix(0.085, 0.36, dz)); U.uShC.value.setRGB(0.02, 0.024, 0.04); U.uKey.value.set(MOON[0], MOON[1], MOON[2]); U.uRim.value.set(0.3, 0.25, -1).normalize(); U.uRimC.value.setRGB(0.62, 0.74, 0.95); }
-      const ey = S.eyeK = sm ? eo(seg(t, Q.smell + 0.02, Q.smell + 0.1)) : natt && n === 9 ? 0.3 * io(seg(t, stT0(9) + 0.5, stT0(9) + 1.2)) : 0; D.eye(0, ey > 0.6 ? 0 : ey > 0.1 ? 0.75 : 0.5, ey);
+      const ey = S.eyeK = sm ? eo(seg(t, Q.smell + 0.02, Q.smell + 0.1)) : natt && n === 9 ? max(0.3 * io(seg(t, stT0(9) + 0.5, stT0(9) + 1.2)), 0.32 * fl) : natt ? 0.32 * fl : 0; D.eye(0, ey > 0.6 ? 0 : ey > 0.1 ? 0.75 : 0.5, ey);
       if (G3D.dbg491 && G3D.dbg491.lys) { U.uKeyC.value.setRGB(1, 1, 1); U.uShC.value.setRGB(0.45, 0.45, 0.5); U.uKey.value.set(0.3, 0.6, 0.7).normalize(); U.uRimK.value = 0; D.eye(0, 0, 0.3); R.uExp.value = 3; setV(R.uLc, LAMPC, 3); R.uHaze.value = 0; setV(R.uHc, HALLC, 0); R.uAmbT.value.set(0.3, 0.3, 0.3); R.uAmbB.value.set(0.2, 0.2, 0.2); } },
     shots: [[0, (S, u, a, t) => { const c = G3D.dbg491 && G3D.dbg491.cam ? G3D.dbg491.cam : pov(t, S); K.cam(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]);
       /* omrisset hans sett fra lyset i gangen (skyggen på rommet og hullet i lysstøvet) */
       const f = S.fq, R = S.RU, D = S.D;
-      if (f && f.sk && !GM('skygge')) { const L = S.lcam, cy = S.dy + f.y + 1.15, dx = f.p[0] - HALL[0], dz = f.p[1] - HALL[2], dist = Math.hypot(dx, cy - HALL[1], dz);
-        L.position.set(HALL[0], HALL[1], HALL[2]); L.up.set(0, 1, 0); L.lookAt(f.p[0], cy, f.p[1]); L.fov = min(150, 2 * Math.atan(1.75 / max(0.3, dist)) / RAD * 1.1); L.updateProjectionMatrix(); L.updateMatrixWorld(true);
+      if (f && f.sk && !GM('skygge')) { const L = S.lcam, H = hallP(t), cy = S.dy + f.y + 1.15, dx = f.p[0] - H[0], dz = f.p[1] - H[2], dist = Math.hypot(dx, cy - H[1], dz);
+        L.position.set(H[0], H[1], H[2]); L.up.set(0, 1, 0); L.lookAt(f.p[0], cy, f.p[1]); L.fov = min(150, 2 * Math.atan(1.75 / max(0.3, dist)) / RAD * 1.1); L.updateProjectionMatrix(); L.updateMatrixWorld(true);
         const v = D.root.visible; D.root.visible = true; K.snap(S.sh, S.scene, L, 1); D.root.visible = v;
         R.uSM.value.multiplyMatrices(L.projectionMatrix, L.matrixWorldInverse); R.uShP.value.set(max(0.2, dist - 0.55), 1, 0.035, 0); }
       else R.uShP.value.y = 0;
