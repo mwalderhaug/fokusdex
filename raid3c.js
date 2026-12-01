@@ -430,7 +430,7 @@ const G3C = (() => {
       const tr = st.trn || 0, rl = st.rol || 0, sk = k ? 1 : -1, mk = (st.man || 0) + (MA.t * tr + MA.r * rl) * sk;   /* ar33: manøveren: hvor mye denne vingen bøyes (den indre i en sving, den som skal løfte minst i en rull) */
       for (let i = 0; i < n; i++) { let fw = ex.fw || 0, di = ex.di || 0, tw = ex.tw || 0;
         for (const key in w) { const q = PO[key], x = w[key]; if (!q || !x) continue; fw += q.fw[i] * x; di += q.di[i] * x; tw += q.tw[i] * x; }
-        const ui = st.lagT ? X.fly.u((st.v || 0) + st.ds + (st.asf ? s1 * st.asf / 2 : 0) - M.lag * sh(Dx.lg, i), st.ds) : u - M.lag * sh(Dx.lg, i), E = X.fly.E(ui, M.rv),   /* ar38d: lagT = etterslepet i tid */ ld = st.cuu == null ? X.fly.ld(ui) : X.fly.ld2(ui, st.cuu), cu = sh(Dx.cu, i);
+        const ui = u - M.lag * sh(Dx.lg, i), E = X.fly.E(ui, M.rv), ld = st.cuu == null ? X.fly.ld(ui) : X.fly.ld2(ui, st.cuu), cu = sh(Dx.cu, i);
         const el = (M.el * (st.asa ? 1 + s1 * st.asa : 1) * E + M.em + (st.asd ? s1 * st.asd : 0)) * sh(Dx.el, i) * DG, swp = -M.sw * sh(Dx.sw, i) * cos(TAU * (ui + M.sp)) * DG;   /* slaget og feiingen fra skulderen; ax = 1: slaget langs kroppen (står oppreist) */
         di += el * (1 - M.ax) + swp * M.ax; fw += swp * (1 - M.ax) + el * M.ax;
         tw += M.tw * sh(Dx.tw, i) * sin(TAU * ui) * DG;                                                 /* forkanten ned i nedslaget, opp i oppslaget */
@@ -599,7 +599,7 @@ const G3C = (() => {
   /* Lasten (−0,3…1): sin² av slaget, positiv i nedslaget og svakere motsatt vei i oppslaget (vingen er foldet og fjærene åpne). up: oppslaget alene (0–1). */
   const sgn = u => Math.tanh(6 * sin(TAU * u)) / Math.tanh(6);
   X.fly.ld = u => { const s = sin(TAU * u); return s * s * (0.35 + 0.65 * sgn(u)); };
-  /* ar38: som ld, men c er andelen i oppslaget (0,35 er ld): c = 0,12 bøyer spissene nesten like mye ned i oppslaget som opp i nedslaget, så de henger etter i begge
+  /* ar38: som ld, men c er andelen i oppslaget (0,35 er ld): c = 0,06 (Articuno) bøyer spissene nesten like mye ned i oppslaget som opp i nedslaget, så de henger etter i begge
      (dua i Jazz sine forbilder: «feather tips lag behind main motion»). */
   X.fly.ld2 = (u, c) => { const s = sin(TAU * u), g = Math.tanh(2.5 * s) / Math.tanh(2.5); return s * s * (c + (1 - c) * g); };   /* ar38c: mykere skifte (tanh 2,5, ikke 6): spissene bøyer seg gradvis over */
   X.fly.up = u => { const s = sin(TAU * u); return s * s * 0.5 * (1 - sgn(u)); };

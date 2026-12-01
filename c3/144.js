@@ -14,7 +14,7 @@
      'gving'  vingeslaget fra ar32–ar36 (lite etterslep, symmetriske vinger) i stedet for forbildenes (spissene henger etter, vingene ulike; ar38)
      'gror'   halen uten ror (bare ar33 sin vridning i vingeoveren; ar40) · 'gaare' halen bred forbi linsa i passeringen over kameraet (ar40)
      'gtopp'  bildet ovenfra med linsa 31° fram til aksenten (ar39) · 'gskilt' skiltet og klippet på 29,165 i stedet for slaget 28,819 (ar39)
-     'gbrol'  vingene åpnes på 0,28 s i brølet (ar39)
+     'gbrol'  vingene åpnes på 0,28 s i brølet (ar39) · 'gfrys' aksenten med 3 frosne bilder, ikke filmens største nedslag (7 og skjelvet i bildet; ar44)
      kameraets liv med riggene er steg 0 sin bryter: G3D.alt.kam = 'gammel' gir v98 (ar39)
    · 'fm' = filmen i v98 (slik spillerne har den, sammen med de felles på 'gammel': PRE='sluppet'); ingen av mandagens endringer
    · fra før mandag (gir akkurat det de ga før, uten mandagens endringer): 'stiv'/'gammel' (den godkjente bevegelsen, v91), 'del1', 'ghale', 'gkam', 'geff', 'gblikk',
@@ -218,7 +218,7 @@
   const FSETS3 = X.fly.sets({ w: { lag: 0.09, tw: 12, fold: 0.45, curl: 12, slot: 6 }, c: { lag: 0.16, tw: 22, fold: 1.0, curl: 32, slot: 16, sw: 10 },
     p: { el: 52, em: 7, lag: 0.17, tw: 28, curl: 40, slot: 22 }, h: { el: 40, hv: 0.36, fold: 0.95, pt: 4.5, lag: 0.15, tw: 24, curl: 26, slot: 24 } });   /* ar38b: sterkere */
   const DVING = { ff: [0, -24, 20, -44, -68, -80], fd: [0, 2, 8, -16, -38, -50], fq: [0, 0, -6, -12, -20, -26], cu: [0, 0, 0.15, 0.4, 0.75, 1], lg: [0, 0.05, 0.3, 0.55, 0.8, 1] };
-  const VING = s => ({ D: DVING, lagT: 1, cuu: 0.06,   /* ar38d: etterslepet i tid (hånda der skulderen var), så fasens fartsskifte kommer i håndas vendepunkt */ asf: 0.04 + 0.02 * X.noise(s, 31, 0.23), asa: 0.07 * X.noise(s, 37, 0.17), asb: 0.1 * X.noise(s, 41, 0.19), asd: 2 * X.noise(s, 43, 0.13) });
+  const VING = s => ({ D: DVING, cuu: 0.06, asf: 0.04 + 0.02 * X.noise(s, 31, 0.23), asa: 0.07 * X.noise(s, 37, 0.17), asb: 0.1 * X.noise(s, 41, 0.19), asd: 2 * X.noise(s, 43, 0.13) });
   const setsMix = (A, Bs, x) => { if (x <= 0) return A; const S = {}; for (const k in A) { S[k] = {}; for (const key in A[k]) S[k][key] = mix(A[k][key], Bs[k][key], x); } return S; };
   /* Rettelsene i glid (faste hendelser, [låtas tid, type, styrke]): to små styringer i stupet, et vindkast over innsjøen (sett ovenfra), og vingene felles og ett rykk i
      én vinge i klatringen og vingeoveren. Varigheten 0,8 s (en ørn 0,35 s, ganget med √størrelse). */
@@ -328,7 +328,7 @@
       nw = { st: nst, sR: nsr, b };
       /* del 2, aksenten: tre frosne bilder i bunnen av det tunge slaget: vingene og kroppens løft står (alt vingene får, fra bildet slaget traff), og tar igjen tiden på 0,3 s;
          banen, halen, isen og kameraet går videre */
-      const fz = p2 && !nf ? X.freeze(s, [L.acc], 3, 0.3) : s; if (fz !== s) { const qz = perf(fz, T, 1); nw = { st: qz.nw.st, sR: qz.nw.sR, b: qz.nw.b }; }
+      const fz = p2 && !nf ? X.freeze(s, [L.acc], 3, 0.3, NYK('frys') ? 1 : 0) : s;   /* ar44: aksenten er filmens største nedslag (7 bilder og skjelvet i bildet; 'gfrys' gir 3) */ if (fz !== s) { const qz = perf(fz, T, 1); nw = { st: qz.nw.st, sR: qz.nw.sR, b: qz.nw.b }; }
       const bb = nw.b; P.set(q.p[0], q.p[1], q.p[2]).addScaledVector(V(0, 0, 0).copy(u).lerp(Y, uf).normalize(), bb.hv).addScaledVector(f, bb.sg * (1 - uf));
       /* del 2: rekylen fra Ice Beam (kroppen litt bakover), og i svevingen går kroppen i en ellipse (fram og tilbake i takt med slaget, ikke bare rett opp og ned) */
       if (p2) { const rc = nw.rc = recoil(s - BM.on); P.addScaledVector(f, -0.22 * rc * (1 - uf)).addScaledVector(V(sin(HYAW), 0, cos(HYAW)), 0.1 * uf * (bb.M.hv / 0.22) * sin(TAU * (bb.u - 0.05))); } }
