@@ -926,7 +926,7 @@ function facMon(r, used, w, tys, wide) {
   if (pool.length < 6) return wide > 40 ? facMon(r, used, w, null, wide) : facMon(r, used, w, tys, (wide || 0) + 8);
   let x = Math.random() * tot, id = pool[pool.length - 1][0]; for (const [i, wg] of pool) { x -= wg; if (x <= 0) { id = i; break; } }
   used.add(id); if (tys) tys[D(id)[1]] = (tys[D(id)[1]] || 0) + 1;
-  return facSet({ id, lv: FACLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: !foe && Math.random() < FACNATP[ri] ? facNat(id) : rnd(25) });
+  return facSet({ id, lv: FACLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: !foe && Math.random() < FACNATP[ri] ? facNat(id) : rnd(25) }, foe ? 0 : ri + 1);
 }
 /* SETTENE I BATTLE FRONTIER (steg 1c.2). Leie-Pokémon, trenerne og bossene i Frontier kan det formene før lærte og det de tre vanlige lærerne
    lærer bort (som toppene i ligaen), og settet bygges slik «Suggest four» gjør: det beste angrepet i hver av dens egne typer, ett som dekker det
@@ -1136,16 +1136,23 @@ function rentRoleFit(m) {
     const best = Math.max(0, ...Object.values(out.p)); for (const r in out.p) if (out.p[r] >= best - R_GAP) out.W[r] = W[r]; }
   return (_rfit[k] = out);
 }
+/* TRAPPA (gx3, kontrollen av forslaget, funn 1): den som bare angriper, ryker litt oftere i runde 1 med rollene, fordi egne leie-Pokémon med to
+   statusangrep (Wall, Disruptor, Support) har to angrep igjen. I runde 1–2 kommer de tre derfor halvparten så ofte blant leie-Pokémonene (ROLER1,
+   r = runden den trekkes for; et heldig løp trekker fra runde 3). Trenerne og bossene har alle rollene fra start (r = 0): de gjorde ingen forskjell.
+   Målt i work/frontier_v112.md (frontier/v112_kamp.js). */
+const ROLER1 = { wall: 0.5, status: 0.5, support: 0.5 };
 /* Settet med en rolle: rollen trekkes blant dem som passer arten (vektene), og settet bygges. Går det ikke, er det settet fra rentMoves. */
-function rentMovesRole(m) {
+function rentMovesRole(m, r) {
   if (LEGSET[m.id]) return rentMoves(m);
   const K = rentKit(m); if (!K) return rentMoves(m);
-  const W = rentRoleFit(m).W, role = Object.keys(W).length ? pickW(W) : null;
+  const W = Object.assign({}, rentRoleFit(m).W); if (r && r <= 2) for (const k in ROLER1) if (W[k]) W[k] *= ROLER1[k];
+  const role = Object.keys(W).length ? pickW(W) : null;
   const mv = role ? roleBuild(K, role) : null, out = mv && mv.length === 4 ? mv : rentMoves(m);
   R_LAST.push(out.slice()); if (R_LAST.length > 6) R_LAST.shift();
   return out;
 }
-const facSet = m => { m.mv = rentMovesRole(m); return m; };
+/* r = runden en leie-Pokémon trekkes for (trappa i runde 1–2); trenerne og bossene sender ingen (0). */
+const facSet = (m, r) => { m.mv = rentMovesRole(m, r); return m; };
 /* VURDERINGEN AV EN LEIE-POKÉMON (steg 1c.4, Jazz 14.11: «Stjerner må være basert på stats og moves og hvor god denne faktisk er»).
    Før var stjernene samlet basisverdi alene. Nå spiller den i tankene én mot én mot et fast panel av dem man møter i Frontier (FACREF: hver
    sjuende av de ferdig utviklede, nivå 50, med settet de ville hatt), med spillets egen skaderegning (bestDmg): verdiene med natur og IV,
@@ -1257,7 +1264,7 @@ function facAce(r, used, tys) {
   const l = []; for (let id = 1; id <= 649; id++) if (facFit(id) && !used.has(id) && (facPow(id) >= FACACEP || bstSum(id) >= 590) && bstSum(id) <= 600 && !(tys && (tys[D(id)[1]] || 0) >= 2)) l.push(id);
   if (!l.length) return null;
   const id = l[rnd(l.length)]; used.add(id); if (tys) tys[D(id)[1]] = (tys[D(id)[1]] || 0) + 1;
-  return facSet({ id, lv: FACLV, sh: 0, iv: facIvs(Math.min(25, 4 * r + FACACEIV)), ev: [0, 0, 0, 0, 0, 0], nat: facNat(id), rr: 'ace' });
+  return facSet({ id, lv: FACLV, sh: 0, iv: facIvs(Math.min(25, 4 * r + FACACEIV)), ev: [0, 0, 0, 0, 0, 0], nat: facNat(id), rr: 'ace' }, r);
 }
 function facLegend(used) {
   const l = Object.keys(LEG).map(Number).filter(id => LEG[id].t === 1 && bstSum(id) <= 600 && id <= 649 && !used.has(id)); if (!l.length) return null;
@@ -1272,8 +1279,8 @@ function facOffer(r, o) {
   let kind = o.rare || '';
   if (free) { const x = Math.random(); kind = facLuck() >= FACLUCKN ? pickW(FACLUCKW) : x < rp.leg ? 'leg' : x < rp.leg + rp.sh ? 'sh' : x < rp.leg + rp.sh + rp.ace ? 'ace' : ''; }
   const rare = kind === 'leg' ? facLegend(used) : kind === 'ace' ? facAce(rg, used, tys) : null, l = Array.from({ length: rare ? 6 : 7 }, () => facMon(rg, used, null, tys));
-  if (kind === 'sh') { const m = l.splice(rnd(l.length), 1)[0]; m.sh = 1; m.rr = 'sh'; m.iv = [31, 31, 31, 31, 31, 31]; facSet(m); l.push(m); } else if (rare) l.push(rare); else kind = '';   /* full IV som alle shiny (ff3) */
-  if (o.mg || Math.random() < facMegaP(rg)) { const k = megaPick(used), g = MEGA[k], n = kind ? 6 : 7, i = rnd(n), old = l.splice(i, 1)[0]; l.splice(n - 1, 0, facSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 0, iv: old.iv, ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) })); }
+  if (kind === 'sh') { const m = l.splice(rnd(l.length), 1)[0]; m.sh = 1; m.rr = 'sh'; m.iv = [31, 31, 31, 31, 31, 31]; facSet(m, rg); l.push(m); } else if (rare) l.push(rare); else kind = '';   /* full IV som alle shiny (ff3) */
+  if (o.mg || Math.random() < facMegaP(rg)) { const k = megaPick(used), g = MEGA[k], n = kind ? 6 : 7, i = rnd(n), old = l.splice(i, 1)[0]; l.splice(n - 1, 0, facSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 0, iv: old.iv, ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, rg)); }
   /* lk0 = det måleren sto på før dette tilbudet: skjermen fyller den ball for ball (facLuckShow i bui.js). */
   if (F) F.lk0 = facLuck();
   if (free && F) { F.luck = kind ? 0 : Math.min(FACLUCKN, facLuck() + 7); F.seen = (F.seen || []).concat(l.map(m => m.id)).slice(-FACSEENN); }
@@ -1301,7 +1308,7 @@ function facFoe() {
     /* De sjeldne (u = 1 til 3 for klasse 7 til 9) ligger alltid et hakk eller mer over rundens boss, så de sjeldneste er vanskeligst også her. */
     const st = { iv: Math.min(31, T.iv + (u ? 4 + 4 * u : 0)), ev: T.ev + 8 * u, q: u ? 2 : T.q, slack: u >= 3 ? 99 : Math.max(T.slack, u ? [6, 14, 99][u - 1] : 0), mg: TCL[k].i >= 8 };
     const dd = diff(); st.iv = Math.round(st.iv * dd.iv); st.ev = Math.round(st.ev * dd.ev);
-    f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u), iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : T.mons || 4, FACLV, st, true).map(facSet), hint: POOL[k][i][3] };
+    f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u), iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : T.mons || 4, FACLV, st, true).map(m => facSet(m)), hint: POOL[k][i][3] };
   } else {
     const rr = Math.max(1, Math.min(FACEND, R.round)), team = Array.from({ length: 4 }, () => facMon(rr, used, R.w));
     team.forEach(m => { const t = D(m.id)[1]; cnt[t] = (cnt[t] || 0) + 1; });
