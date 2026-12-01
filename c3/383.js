@@ -844,9 +844,11 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
        oppå og bak, glødende forside, glør og røyk over (egne partikler). */
     const VS_WALL = `attribute vec2 aQ; varying vec3 vW; varying vec2 vQ; void main(){ vQ = aQ; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
     const RAMP = `vec3 ramp(float x){ vec3 c = vec3(.028, .006, .002); c = mix(c, vec3(.4, .028, .0), smoothstep(0., .3, x)); c = mix(c, vec3(.98, .24, .02), smoothstep(.24, .6, x)); c = mix(c, vec3(1., .66, .14), smoothstep(.56, .92, x)); return mix(c, vec3(1., .95, .72), smoothstep(.9, 1.35, x)); }`;
-    const FS_WALL = `varying vec3 vW; varying vec2 vQ; uniform float uHot;
+    const LVN = `float lvN(float x){ return x < .56 ? x : .56 + .34 * (1. - exp(-(x - .56) * 2.4)); }`;   /* gb19 ('glava'): temperaturen over 0,56 presses mot 0,9 (oransje → gul), aldri hvit */
+    const FS_WALL = `varying vec3 vW; varying vec2 vQ; uniform float uHot, uLvN;
 ${K.GLSL.COMMON}
 ${RAMP}
+${LVN}
 void main(){ float s = vQ.x, face = smoothstep(.55, .72, s), crest = smoothstep(.36, .52, s) * (1. - smoothstep(.62, .78, s));
   /* Forsiden: glødende lava som velter nedover, med mørke skorpeflak som rives med og brekker opp, og lysest nederst der den slår i bakken. */
   vec2 pf = vec2(vW.x * .55, vW.y * .8 + uTime * 2.6); float fl = fbm(pf), fl2 = fbm(pf * 2.3 + 7.);
@@ -857,7 +859,7 @@ void main(){ float s = vQ.x, face = smoothstep(.55, .72, s), crest = smoothstep(
   vec2 pq = vec2(vW.x * .34, vW.z * .34 - uTime * 1.5 * (.3 + s)); pq += (vec2(vn(pq * .4), vn(pq * .4 + 7.)) - .5) * 1.3;
   vec3 v = voro(pq); float ce = v.y - v.x, gap = 1. - smoothstep(.04, .16, ce), plate = smoothstep(.2, .55, v.z + .3 * (fl - .5));
   float tc = mix(.5 + .2 * fl2, .08 + .1 * v.z, plate * (1. - gap)); tc = max(tc, gap * (.7 + .25 * crest));
-  float temp = (mix(tc, tf, face) + .1 * crest) * uHot;
+  float temp = (mix(tc, tf, face) + .1 * crest) * uHot; if (uLvN > .5) temp = lvN(temp);
   gl_FragColor = vec4(mix(ramp(temp), uFogC, fogK(vW) * .55), 1.); }`;
     /* Tunga foran i hver lavaelv på fjellet (nærbildet der lavaen renner nedover): en rullende klump med skorpe oppå, så fronten har form og ikke bare er en stripe. */
     const FS_LOBE = `varying vec3 vW, vN;
@@ -870,25 +872,35 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
        tunga i stedet for å gli over den; flakene rir fram med 0,2 per sekund (rundt 0,8 enheter/s langs tunga: lava er 10⁴–10⁷ ganger seigere enn vann) og ruller under
        ved fronten, der de rives opp; skorpa er mørk rød, og gult står bare i de ferske riftene mellom flakene og i noen få kjerner. Før: fbm i verdens rom med uTime × 1,1–2,2,
        så hele tunga blinket mellom skorpe og gult med 2–3 Hz (4 blink per felt i dronebildet 52–53 s). */
+    /* Retting etter kontrollen (gb19): v1 var et mørkt rødt egg med et jevnt gult nett foran en hvit elv. Nå er skorpa eldst ved fronten og tynnere bakover (√t), og
+       baksiden er oransje-rød smelte som går rett over i elva; flak i to størrelser, rifter som er brede der skorpa er tynn, tau langs fronten og tær ved foten av den. */
     const FS_LOBE2 = `varying vec3 vW, vN, vO;
 ${K.GLSL.COMMON}
 ${RAMP}
 void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f = 1. - max(dot(N, V), 0.);
-  float fr = smoothstep(.45, 1., vO.z), bz = vO.z * 1.7 - uTime * .2 + fr * fr * .6;
-  vec2 q = vec2(atan(vO.x, vO.y + 1.2) * 1.5, bz);
-  vec3 cv = voro(q * 2.4); float ce = cv.y - cv.x, rift = 1. - smoothstep(.03, .1 + .1 * fr, ce);
-  float n = fbm(q * 3.1 + 4.), core = smoothstep(.72, .9, n) * rift;
-  float temp = mix(.16 + .16 * cv.z + .08 * n, .76 + .1 * (n - .5), rift) + .16 * core - .2 * f * f;
+  float fz = vO.z, age = smoothstep(-.3, .95, fz), ag = sqrt(age), fr = smoothstep(.45, 1., fz);
+  float bz = fz * 1.6 - uTime * .18 + fr * fr * .6;
+  vec2 q = vec2(atan(vO.x, vO.y + 1.2) * 1.6, bz); q += (vec2(fbm(q * .7 + 3.), fbm(q * .7 + 9.)) - .5) * .9;
+  vec3 c1 = voro(q * 2.), c2 = voro(q * 4.4 + 7.); float e1 = c1.y - c1.x, e2 = c2.y - c2.x;
+  float rw = .03 + .12 * (1. - ag) + .03 * fbm(q * 2.7 + 5.), rift = max(1. - smoothstep(rw * .3, rw, e1), (1. - smoothstep(rw * .2, rw * .55, e2)) * (1. - ag) * .9);
+  float rope = (.5 + .5 * sin(fz * 30. - uTime * .9 + fbm(q * 1.3) * 5.)) * fr;
+  float toe = smoothstep(.82, 1., fz) * smoothstep(.05, -.55, vO.y) * smoothstep(.5, .78, fbm(vec2(vO.x * 3.5 + 2., uTime * .12)));
+  float crustK = smoothstep(.12, .62, ag + .25 * (c1.z - .5)), n = fbm(q * 3.1 + 4.);
+  float temp = mix(.66 + .08 * (n - .5), .08 + .08 * c1.z + .14 * rope, crustK);
+  temp = mix(temp, .8 + .12 * (n - .5), rift * crustK) + .3 * toe + .1 * toe * smoothstep(.75, .95, n) - .18 * f * f;
   gl_FragColor = vec4(mix(ramp(temp), uFogC, fogK(vW) * .5), 1.); }`;
     /* Lavafallet: en stripe som følger veggen nedover terrassene. vQ.x = på tvers (0–1), vQ.y = nedover (0 ved kanten). uFall = hvor langt ned fronten er (0–1). */
-    const FS_FALL = `varying vec3 vW; varying vec2 vQ; uniform float uFall;
+    const FS_FALL = `varying vec3 vW; varying vec2 vQ; uniform float uFall, uLvN;
 ${K.GLSL.COMMON}
 ${RAMP}
+${LVN}
 uniform float uEnd;
 void main(){ float x = vQ.x, y = vQ.y, e = abs(x - .5) * 2.;
   float rag = .78 + .18 * fbm(vec2(y * 9. - uTime * 3., x * 3.)); if (e > rag || y > uFall + .02 * fbm(vec2(x * 9., uTime)) || y < uEnd - .02 * fbm(vec2(x * 7., uTime))) discard;
   float st = fbm(vec2(x * 14., y * 5. - uTime * 6.)), st2 = fbm(vec2(x * 31. + 4., y * 9. - uTime * 9.));
   float temp = .62 + .45 * st + .2 * st2 - .35 * smoothstep(.55, 1., e) + .25 * (1. - smoothstep(0., .06, uFall - y));
+  if (uLvN > .5) { float sy = fbm(vec2(x * 14., y * 5. - uTime * 2.6)), rope = smoothstep(.45, .95, .5 + .5 * sin(y * 44. - uTime * 3.4 + fbm(vec2(x * 3., y * 2.)) * 5.));   /* gb19: seig, med tau på tvers */
+    temp = lvN(.6 + .4 * sy + .12 * st2 - .4 * smoothstep(.5, 1., e) + .22 * (1. - smoothstep(0., .06, uFall - y))) - .13 * rope * (.4 + .6 * e); }
   gl_FragColor = vec4(mix(ramp(temp), uFogC, fogK(vW) * .5), 1.); }`;
 
     /* ======== Skisse 4 (Opus 21.11): vulkanen og lavaen ========
@@ -912,8 +924,9 @@ float flowT(float x, float d, float an, float rr, float sp, float ph, float hot,
   float ct = .07 + .07 * cv.z + (.45 + .4 * hot) * crack;
   return mix(temp, ct, crustK * (1. - .6 * max(surge * .7, surge2)));
 }`;
-    const FS_VOLC_T = `varying vec3 vW, vN, vO; varying vec2 vUv; uniform vec3 uA, uB; uniform float uEr, uFlow, uFlowA, uLvB, uAr, uTop; uniform vec4 uRiv[11];
+    const FS_VOLC_T = `varying vec3 vW, vN, vO; varying vec2 vUv; uniform vec3 uA, uB; uniform float uEr, uFlow, uFlowA, uLvB, uAr, uTop, uLvN; uniform vec4 uRiv[11];
 ${K.GLSL.COMMON}
+${LVN}
 float fbm3(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * vn3(p); p = p * 2.03 + vec3(17.3, 9.1, 4.7); a *= .5; } return s; }
 ${RAMP}
 ${FLOWT}
@@ -958,8 +971,8 @@ void main(){
   float ch = abs(fbm(c * 3.1 + vec2(v * 1.5 + 2., v * 1.1)) - .5), w = .011 + .016 * v + .006 * fbm(c * 7. + v * 3.);
   float river = (1. - smoothstep(w, w * 2.8, ch)) * smoothstep(.1 + .42 * (1. - min(uEr, 1. - .35 * uAr)), 1., v + (fbm(c * 2.3 + 5.) - .5) * .9 + .2) * (1. - ik);
   if (river > .002) { float x = ch / (w * 2.8), hot = clamp(.05 + .8 * v + .18 * er, 0., 1.);
-    float tp = mix(.5 + .3 * hot, flowT(x, d, a, rr, 4.6 + 3.2 * fbm(c * 2.), a * 11., hot, px), lod);
-    col = mix(col, ramp(tp - .34 * fg * uAr * smoothstep(.55, 1., tp)) * (.62 + .5 * min(er, 1.6 - .7 * uAr)) * uLvB * (1. - fg * .45), river); }
+    float tp = mix(.5 + .3 * hot, flowT(x, d, a, rr, 4.6 + 3.2 * fbm(c * 2.), a * 11., hot, px), lod), lm = .62 + .5 * min(er, 1.6 - .7 * uAr); if (uLvN > .5) { tp = lvN(tp); lm = min(lm, 1.05); }   /* gb19 */
+    col = mix(col, ramp(tp - .34 * fg * uAr * smoothstep(.55, 1., tp)) * lm * uLvB * (1. - fg * .45), river); }
   /* Kanten rundt krateret gløder ujevnt (lyset fra sjøen), og blafrer litt. */
   float rimG = smoothstep(.86, 1., v) * (1. - ik) * (.5 + .5 * fbm(c * 16. + vec2(v * 9., uTime * .35))) * (.88 + .12 * sin(uTime * 2.1 + a * 3.));
   col += vec3(1., .42, .08) * rimG * (.3 + .6 * er) * uLvB;
@@ -979,7 +992,7 @@ void main(){
       float on = (1. - smoothstep(wd * .55, wd, du)) * smoothstep(ed - .005, ed + .005, v) * step(.001, pr) * (1. - ik);
       if (on <= 0.) continue;
       float head = 1. - smoothstep(0., .05, v - ed), x = du / wd, hot = clamp(.25 + .6 * v + .3 * head, 0., 1.);
-      float tp = mix(.6, flowT(x, d, a, rr2, 6. + 3. * qq.y, fi * 1.7, hot, px), lod) + .16 * head;
+      float tp = mix(.6, flowT(x, d, a, rr2, 6. + 3. * qq.y, fi * 1.7, hot, px), lod) + .16 * head; if (uLvN > .5) tp = lvN(tp - .08 * head) - .04;   /* gb19: fronten uten hvitt, så tunga tar over uten søm */
       col = mix(col, ramp(min(tp, 1.02) + .04 * uTop - .34 * fg * uAr * smoothstep(.55, 1., tp)) * (.95 + .15 * head + .3 * uTop) * (1. - fg * .3) * uLvB, on * (1. - smoothstep(.55, 1., x) * .5)); } }
   gl_FragColor = vec4(col, 1.);
 }`;
@@ -1106,7 +1119,7 @@ void main(){
       for (let j = 0; j < M + IW; j++) for (let i = 0; i < N; i++) { const p = j * (N + 1) + i, q = p + N + 1; idx.push(p, q, p + 1, q, q + 1, p + 1); }
       const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); gg.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); gg.setIndex(idx); gg.computeVertexNormals(); gg.computeBoundingSphere();
       const u0 = S.vol.material.uniforms; S.vol.geometry.dispose(); S.vol.geometry = gg;
-      S.vol.material = K.shader(K.GLSL.VS, FS_VOLC_T, { uA: K.uv(u0.uA.value), uB: K.uv(u0.uB.value), uEr: K.uv(0.3), uFlow: K.uv(0), uFlowA: K.uv(0.2308), uRiv: K.uv(Array.from({ length: 11 }, () => new T.Vector4())), uLvB: K.uv(1), uAr: K.uv(0), uTop: K.uv(0) }, { side: T.DoubleSide });
+      S.vol.material = K.shader(K.GLSL.VS, FS_VOLC_T, { uA: K.uv(u0.uA.value), uB: K.uv(u0.uB.value), uEr: K.uv(0.3), uFlow: K.uv(0), uFlowA: K.uv(0.2308), uRiv: K.uv(Array.from({ length: 11 }, () => new T.Vector4())), uLvB: K.uv(1), uAr: K.uv(0), uTop: K.uv(0), uLvN: K.uv(0) }, { side: T.DoubleSide });
       S.vgn = N; S.vgm = M; S.vgi = IW;   /* rutenettet, til dem som leser fjellets flate (burn, volP og skredene i «Himmelen brenner») */
       if (full) { RIV.forEach((r, i) => S.vol.material.uniforms.uRiv.value[i].set(r[0], r[1], r[2], r[3])); S.vol.material.uniforms.uFlow.value = 6; S.vol.material.uniforms.uAr.value = 1; } };
     /* ---------- BEVEGELSEN i introen fra knuset (Opus 25.11; se «BEVEGELSEN» øverst i fila). Nøkkelposene (arket: work/raids3d/groudon/bevegelse/poser.jpg):
@@ -1270,7 +1283,7 @@ void main(){
           for (let j = 0; j <= NR; j++) { const y = mix(yTop, -0.6, j / NR), r = min(rAt(y), rAt(y + 1.2), rAt(y - 1.2)) - 1.3; for (let i = 0; i <= NC; i++) { const off = (i / NC - 0.5) * W, a = FAZ + off / r, k = j * (NC + 1) + i; pos.set([cos(a) * r, y, sin(a) * r], k * 3); q.set([i / NC, j / NR], k * 2); } }
           for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) { const p = j * (NC + 1) + i, p2 = p + NC + 1; idx.push(p, p2, p + 1, p2, p2 + 1, p + 1); }
           const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(pos, 3)); gg.setAttribute('aQ', new T.BufferAttribute(q, 2)); gg.setIndex(idx);
-          S.fallM = K.shader(VS_WALL, FS_FALL, { uFall: K.uv(0), uEnd: K.uv(0) }, { side: T.DoubleSide }); S.fall = new T.Mesh(gg, S.fallM); S.fall.frustumCulled = false; S.scene.add(S.fall);
+          S.fallM = K.shader(VS_WALL, FS_FALL, { uFall: K.uv(0), uEnd: K.uv(0), uLvN: K.uv(0) }, { side: T.DoubleSide }); S.fall = new T.Mesh(gg, S.fallM); S.fall.frustumCulled = false; S.scene.add(S.fall);
           S.fspl = K.pts(60, i => { const a = rnd(i, 991) * TAU, v = 2 + rnd(i, 992) * 5; return { p: [cos(a) * 2.5, 0.2, sin(a) * 2.5], v: [cos(a) * v, 5 + rnd(i, 993) * 8, sin(a) * v], b: rnd(i, 994) * 1.1, l: 1.1, z: 0.9 + rnd(i, 995) * 1.3 }; }, { loop: 1, add: 1, g: 22, px: 60, floor: -0.2, c: hot, fade: 0.85 });
           S.fspl.position.set(FOOT.x, 0, FOOT.z); S.scene.add(S.fspl);
           S.fsmk = K.pts(40, i => ({ p: [(rnd(i, 996) - 0.5) * 6, 0.5, (rnd(i, 997) - 0.5) * 6], v: [(rnd(i, 998) - 0.5) * 1.5, 3 + rnd(i, 999) * 3, (rnd(i, 1000) - 0.5) * 1.5], b: rnd(i, 1001) * 3, l: 3, z: 5 + rnd(i, 1002) * 5 }), { loop: 1, shade: 1, drag: 0.8, sz0: 0.5, sz1: 2.2, px: 60, c: ['#b06040', '#4c302c', '#1a1214'], a: 0.6, fade: 0.5 });
@@ -1330,7 +1343,7 @@ void main(){
           const pos = new Float32Array(WX * WM * 3), q = new Float32Array(WX * WM * 2), idx = []; for (let i = 0; i < WX; i++) for (let j = 0; j < WM; j++) q.set([j / (WM - 1), i / (WX - 1)], (i * WM + j) * 2);
           for (let i = 0; i < WX - 1; i++) for (let j = 0; j < WM - 1; j++) { const p = i * WM + j, p2 = p + WM; idx.push(p, p2, p + 1, p2, p2 + 1, p + 1); }
           const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(pos, 3)); gg.setAttribute('aQ', new T.BufferAttribute(q, 2)); gg.setIndex(idx);
-          S.wall = new T.Mesh(gg, K.shader(VS_WALL, FS_WALL, { uHot: K.uv(1) }, { side: T.DoubleSide })); S.wall.frustumCulled = false; S.scene.add(S.wall); S.WX = WX; }
+          S.wall = new T.Mesh(gg, K.shader(VS_WALL, FS_WALL, { uHot: K.uv(1), uLvN: K.uv(0) }, { side: T.DoubleSide })); S.wall.frustumCulled = false; S.scene.add(S.wall); S.WX = WX; }
         S.wsmk = [-44, -28, -12, 4, 20, 36, 52].map((x, k) => { const m = K.pts(34, i => ({ p: [(rnd(i, 1020 + k) - 0.5) * 14, 2.2, (rnd(i, 1021 + k) - 0.5) * 1.6], v: [(rnd(i, 1022) - 0.5) * 1.2, 2.5 + rnd(i, 1023) * 2.5, -1.5 - rnd(i, 1024) * 1.2], b: rnd(i, 1025) * 1.6, l: 1.6, z: 3 + rnd(i, 1026) * 4 }), { loop: 1, shade: 1, drag: 0.9, sz0: 0.5, sz1: 2.0, px: 60, c: ['#c06a40', '#4c302c', '#1a1214'], a: 0.55, fade: 0.5 }); S.scene.add(m);
           const e = K.pts(24, i => ({ p: [(rnd(i, 1030 + k) - 0.5) * 14, 2.3, (rnd(i, 1031 + k) - 0.5) * 1.2], v: [(rnd(i, 1032) - 0.5) * 2, 4 + rnd(i, 1033) * 5, 1 + rnd(i, 1034) * 2], b: rnd(i, 1035) * 1, l: 1, z: 0.4 + rnd(i, 1036) * 0.5 }), { loop: 1, add: 1, g: 10, px: 60, c: hot, fade: 0.8 }); S.scene.add(e); return { m, e, x }; });
         S.cfnt = Array.from({ length: 16 }, (_, k) => { let x, z, n = 0; do { x = (rnd(k + n * 17, 1040) - 0.5) * 70; z = mix(zEdge(x) + 4, 2 - abs(x) * 0.05, rnd(k + n * 17, 1041)); n++; } while (n < 20 && (Math.hypot(x, z - 2.8) < 7 || chAt(x, z)[0] < 4));
@@ -1448,7 +1461,7 @@ void main(){
         /* Fjellet har tømt seg når flommen er ute (fo): fontenene dør hen, og etter knuset ryker det og renner som i kampen. Det store utbruddet er Primal sitt. */
         const fo = 1 - io(seg(t, 61, 71));
         volcAct(S, t, er, -1); S.vspat.material.uniforms.uPx.value = 300 * (0.6 + 0.6 * min(1.4, er));
-        S.vol.material.uniforms.uFlow.value = flowAt(t);
+        S.vol.material.uniforms.uFlow.value = flowAt(t); { const ln = NY('lava') ? 1 : 0; S.vol.material.uniforms.uLvN.value = ln; S.fallM.uniforms.uLvN.value = ln; S.wall.material.uniforms.uLvN.value = ln; }   /* gb19 */
         S.fnt.forEach((m, k) => { const b = last(FB.filter((_, i) => i % 3 === k), t); m.material.uniforms.uT0.value = b; m.visible = b > 0 && t - b < 4.2; });
         { const fb = last(FB, t), kick = t > Q.OV ? hit(t, fb, 1.6) : 0; S.jet.visible = t > Q.OV - 0.1; S.jet.material.uniforms.uA.value = (0.13 + 0.2 * kick) * c01((t - Q.OV) / 0.8) * (t < Q.S5 + 8 ? 1 : 0.6) * fo; S.jet.visible = S.jet.visible && fo > 0.01; }
         S.fntC.visible = t > Q.OV && fo > 0.01; S.fntC.material.uniforms.uA.value = 0.7 * c01((t - Q.OV) / 1.5) * fo;
