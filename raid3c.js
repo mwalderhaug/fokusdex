@@ -422,23 +422,26 @@ const G3C = (() => {
     /* Slagets fase for bildet: st.u (0 = toppen, 0,5 = bunnen) fra st.v (slag talt fra en bunn) og ds; regnes én gang per bilde og deles av vingene og kroppen. */
     B.phase = st => X.fly.phase(st, st.S || SETS);   /* st.S: egne slagsett for dette bildet (Articuno del 2: større slag i bremsen og svevingen), ellers artens */
     /* Én vinge (k: 0 venstre, 1 høyre) som { fw, di, tw } per ledd (radianer), til bd.wings. Stillingene (w) som i X.bird.pose, og slaget, foldingen, lasten og spaltene oppå. */
-    B.beat = (st, k) => { const P = { fw: [], di: [], tw: [] }, w = st.w || { glide: 1 }, ex = st.ex || {}, u = B.phase(st), k0 = st.k || 0, as = st.asym || 0;
+    let DL0 = null, DL = null;   /* mandag 1.12 (ar38): st.D slått sammen med artens fordeling, regnet én gang per nytt objekt */
+    B.beat = (st, k) => { const P = { fw: [], di: [], tw: [] }, w = st.w || { glide: 1 }, ex = st.ex || {}, k0 = st.k || 0, as = st.asym || 0, s1 = k ? 1 : -1;
+      const u = B.phase(st) + (st.asf ? s1 * st.asf / 2 : 0), Dx = st.D ? (st.D === DL0 ? DL : (DL0 = st.D, DL = Object.assign({}, D, st.D))) : D;   /* ar38: vingene ute av fase, og fordelingen for bildet */
       const kw = max(0, k0 + (k ? as : -as) * min(1, k0)), M = X.fly.mix(kw, st.hov || 0, st.S || SETS, st.spd), g = st.gust, jk = g ? (k ? g.jr : g.jl) : 0;
-      const sf = st.spd == null ? 1 : 1.15 - 0.55 * c01((st.spd - 12) / 20), fo = min(FMAX, M.fold * sf * (st.fold == null ? 1 : st.fold)), fb = X.fly.fb(u) * fo, up = X.fly.up(u), ld0 = st.load || 0;
+      const sf = st.spd == null ? 1 : 1.15 - 0.55 * c01((st.spd - 12) / 20), fo = min(FMAX, M.fold * sf * (st.fold == null ? 1 : st.fold)) * (st.asb ? 1 + s1 * st.asb : 1), fb = X.fly.fb(u) * fo, up = X.fly.up(u), ld0 = st.load || 0;
       const tr = st.trn || 0, rl = st.rol || 0, sk = k ? 1 : -1, mk = (st.man || 0) + (MA.t * tr + MA.r * rl) * sk;   /* ar33: manøveren: hvor mye denne vingen bøyes (den indre i en sving, den som skal løfte minst i en rull) */
       for (let i = 0; i < n; i++) { let fw = ex.fw || 0, di = ex.di || 0, tw = ex.tw || 0;
         for (const key in w) { const q = PO[key], x = w[key]; if (!q || !x) continue; fw += q.fw[i] * x; di += q.di[i] * x; tw += q.tw[i] * x; }
-        const ui = u - M.lag * sh(D.lg, i), E = X.fly.E(ui, M.rv), ld = X.fly.ld(ui), cu = sh(D.cu, i);
-        const el = (M.el * E + M.em) * sh(D.el, i) * DG, swp = -M.sw * sh(D.sw, i) * cos(TAU * (ui + M.sp)) * DG;   /* slaget og feiingen fra skulderen; ax = 1: slaget langs kroppen (står oppreist) */
+        const ui = u - M.lag * sh(Dx.lg, i), E = X.fly.E(ui, M.rv), ld = st.cuu == null ? X.fly.ld(ui) : X.fly.ld2(ui, st.cuu), cu = sh(Dx.cu, i);
+        const el = (M.el * (st.asa ? 1 + s1 * st.asa : 1) * E + M.em + (st.asd ? s1 * st.asd : 0)) * sh(Dx.el, i) * DG, swp = -M.sw * sh(Dx.sw, i) * cos(TAU * (ui + M.sp)) * DG;   /* slaget og feiingen fra skulderen; ax = 1: slaget langs kroppen (står oppreist) */
         di += el * (1 - M.ax) + swp * M.ax; fw += swp * (1 - M.ax) + el * M.ax;
-        tw += M.tw * sh(D.tw, i) * sin(TAU * ui) * DG;                                                 /* forkanten ned i nedslaget, opp i oppslaget */
-        fw += fb * sh(D.ff, i) * DG; di += fb * sh(D.fd, i) * DG; tw += fb * sh(D.fq, i) * DG;           /* foldingen i oppslaget */
-        fw += M.spr * ld * sh(D.sx, i) * DG;                                                           /* ar32: hånda strekkes helt ut i nedslaget (spennet størst midt i nedslaget), og litt inn i oppslaget */
-        if (st.cup) { fw += st.cup * sh(D.ff, i) * DG; di += st.cup * sh(D.fd, i) * DG; tw += st.cup * sh(D.fq, i) * DG; }   /* kuppet: en fast fold uten slag (stupet) */
-        if (mk || tr || rl) { fw += (mk * sh(D.mf, i) - sk * tr * MA.f * sh(D.mo, i)) * DG; di += mk * sh(D.md, i) * DG; tw += (mk * sh(D.mq, i) + sk * rl * MA.q * sh(D.rq, i)) * DG; }   /* ar33: manøveren: bøyen, den ytre vingen fram, og vridningen som driver rullen */
+        tw += M.tw * sh(Dx.tw, i) * sin(TAU * ui) * DG;                                                 /* forkanten ned i nedslaget, opp i oppslaget */
+        const uf = st.fbl ? u - st.fbl * M.lag * sh(Dx.lg, i) : u, fbi = st.fbl || st.fbw ? (st.fbw ? X.fly.fbw(uf, st.fbw) : X.fly.fb(uf)) * fo : fb, upi = st.fbl ? X.fly.up(uf) : up;   /* ar48: foldingen og fjærene med leddets egen fase (st.fbl) og foldingens vindu (st.fbw) */
+        fw += fbi * sh(Dx.ff, i) * DG; di += fbi * sh(Dx.fd, i) * DG; tw += fbi * sh(Dx.fq, i) * DG;           /* foldingen i oppslaget */
+        fw += M.spr * ld * sh(Dx.sx, i) * DG;                                                           /* ar32: hånda strekkes helt ut i nedslaget (spennet størst midt i nedslaget), og litt inn i oppslaget */
+        if (st.cup) { fw += st.cup * sh(Dx.ff, i) * DG; di += st.cup * sh(Dx.fd, i) * DG; tw += st.cup * sh(Dx.fq, i) * DG; }   /* kuppet: en fast fold uten slag (stupet) */
+        if (mk || tr || rl) { fw += (mk * sh(Dx.mf, i) - sk * tr * MA.f * sh(Dx.mo, i)) * DG; di += mk * sh(Dx.md, i) * DG; tw += (mk * sh(Dx.mq, i) + sk * rl * MA.q * sh(Dx.rq, i)) * DG; }   /* ar33: manøveren: bøyen, den ytre vingen fram, og vridningen som driver rullen */
         di += (M.curl * ld + 6 * ld0) * cu * DG; fw -= (M.cb * ld + 3 * ld0) * cu * DG;                  /* lasten bøyer spissene opp og litt bakover */
-        tw -= (M.slot * up + 8 * ld0 * (1 - up)) * sh(D.sl, i) * DG;                                    /* fjærene åpnes i oppslaget (og når den bremser) */
-        if (g) { const s0 = sh(D.sw, i); tw += (24 * g.tk - 7 * g.lt - 9 * jk) * s0 * DG; di += (-9 * g.tk + 11 * g.lf + 8 * jk) * s0 * DG; }   /* rettelsene i glid, om skulderen */
+        tw -= (M.slot * upi + 8 * ld0 * (1 - upi)) * sh(Dx.sl, i) * DG;                                    /* fjærene åpnes i oppslaget (og når den bremser) */
+        if (g) { const s0 = sh(Dx.sw, i); tw += (24 * g.tk - 7 * g.lt - 9 * jk) * s0 * DG; di += (-9 * g.tk + 11 * g.lf + 8 * jk) * s0 * DG; }   /* rettelsene i glid, om skulderen */
         P.fw.push(fw); P.di.push(di); P.tw.push(tw); }
       return P; };
     B.fly = st => B.wings(B.beat(st, 0), B.beat(st, 1));
@@ -588,6 +591,8 @@ const G3C = (() => {
      den starter litt før bunnen (u 0,46, håndleddet begynner å bøyes mens nedslaget slutter) og vokser roligere (eksponent 2,6 og toppen på u 0,72), så underarmen og hånda
      ikke får en spiss i farten i starten av hvert oppslag (selvsjekken: rykk i alle flyutsnitt; største akselerasjon i folden 44 % lavere, største fart 23 % lavere). */
   X.fly.fb = u => { const y = ((((u % 1) + 1) % 1) - 0.46) / 0.52; return y <= 0 || y >= 1 ? 0 : Math.pow(y / 0.5, 2.6) * Math.pow((1 - y) / 0.5, 2.6); };
+  /* ar48b: samme form i et eget vindu w = [u0, W] (fra u0, W av slaget, også over toppen): st.fbw i B.beat. Bredere vindu = like stor folding med mindre akselerasjon. */
+  X.fly.fbw = (u, w) => { const y = ((((u - w[0]) % 1) + 1) % 1) / w[1]; return y <= 0 || y >= 1 ? 0 : Math.pow(y / 0.5, 2.6) * Math.pow((1 - y) / 0.5, 2.6); };
   /* Rullens vridning (ar33; som rulleakselerasjonen, men null fart i begge ender): x = rullens fremdrift (0–1) → −1…1, pluss i første halvdel (setter rullen i gang) og minus i andre
      (stopper den). Til st.rol: la den ligge litt foran rullen (vingene vris først, så ruller kroppen), og la kroppen rulle etter X.fly.rull. */
   X.fly.ail = x => x <= 0 || x >= 1 ? 0 : sin(TAU * x) * Math.pow(sin(PI * x), 2) / 0.65;
@@ -597,6 +602,9 @@ const G3C = (() => {
   /* Lasten (−0,3…1): sin² av slaget, positiv i nedslaget og svakere motsatt vei i oppslaget (vingen er foldet og fjærene åpne). up: oppslaget alene (0–1). */
   const sgn = u => Math.tanh(6 * sin(TAU * u)) / Math.tanh(6);
   X.fly.ld = u => { const s = sin(TAU * u); return s * s * (0.35 + 0.65 * sgn(u)); };
+  /* ar38: som ld, men c er andelen i oppslaget (0,35 er ld): c = 0,06 (Articuno) bøyer spissene nesten like mye ned i oppslaget som opp i nedslaget, så de henger etter i begge
+     (dua i Jazz sine forbilder: «feather tips lag behind main motion»). */
+  X.fly.ld2 = (u, c) => { const s = sin(TAU * u); return (1 - c) * s + c * s * s; };   /* ar48b: en sinus med samme utslag (+1 i nedslaget, c − 1 i oppslaget); s² · tanh (ar38c) var 2,3 × så bratt og ga hånda en knekk i hvert slag */
   X.fly.up = u => { const s = sin(TAU * u); return s * s * 0.5 * (1 - sgn(u)); };
   /* Rettelsene i glid (Reynolds m.fl. 2014, Cheney m.fl. 2020): sjeldne hendelser, en ren funksjon av tiden. o = { rate (i minuttet, 2,7), dur (s, 0,35 for en ørn; √størrelse), seed, ev (faste hendelser i stedet) }.
      Gir { tk: vingene felles under kroppen (forkanten ned om skulderen), lf: begge løftes av et vindkast, lt: vridningen etter løftet, jl/jr: ett rykk i én vinge, nose: nesen ned }. */
