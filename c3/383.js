@@ -1,8 +1,21 @@
 'use strict';
 /* Fokusdex – Groudon (383) i 3D: krateret ved Terra Cave. Lavasjø med skorpeflak, fjellvegger med hyller, røde krystaller og vulkanen bak kanten.
    Lastes først når et raid med Groudon viser seg (G3C.load i raid3c.js, der verktøykassa står; motoren og stilen er raid3d.js). Reglene bak hvert valg: work/RAIDS3D.md.
-   GROUDON ER STANDARDEN (Jazz 18.11: «Ferdig med Groudon nå»): cutscenen, Primal-cutscenen, arenaen og 3D-figuren i kampen endres ikke uten at han ber om det.
-   Sjekk bilde mot bilde etter hver endring i motoren eller verktøykassa: work/g3d/scripts/bildemot.js og bildemot.py.
+   ALT KAN ENDRES (Jazz 26.11: «regler etter research veier tyngre enn det jeg selv har sagt tidligere og agent kan fritt endre det den ønsker … ALT sammen»): det nye er
+   standard, og det gamle ligger bak G3D.alt[383]. Før (Jazz 18.11, «Ferdig med Groudon nå»): «GROUDON ER STANDARDEN … endres ikke uten at han ber om det»; det gjelder ikke lenger.
+   Groudon er fortsatt referansen: sjekk bilde mot bilde etter hver endring i motoren eller verktøykassa (work/g3d/scripts/bildemot.js og bildemot.py).
+   Nøklene i G3D.alt[383] (flere ord kan kombineres; work/raids3d/groudon/mandag.md):
+     'gfly'   flyturen slik den var (spiralen rundt ham opp til 56 °/s, stopp tett foran hodet) · ny: helikopter til 15,68, så dronen mot toriien
+     'gkam'   introen uten kameraets liv før knuset · ny: en rigg per klipp (heli, drone, kran, hand)
+     'gknus'  knuset på 3 bilder og brølet 84,57, navnet 85,9 · ny: 8 frosne bilder med skjelv i bildet, kameraet går inn, skriket 84,77, navnet 86,07, blikket mot venstre
+     'gfrys'  (et valg, ikke det gamle) bitene og ringen fryser med ham i stoppet
+     'glyn'   lynet slik det var (hele skyen blinker to–tre ganger per lyn) · ny: bare første returslag lyser, resten i kanalen
+     'glava'  lavatunga og årene slik de var · ny: tunga som sirup med skorpeflak, årene dypere gul-oransje uten hvitt
+     'gsmell' smellet fra fjellet på brølet · ny: trykkbølgen synes og smellet kommer 2 s etter (11,98)
+     'gbomb'  bombene med GB 120 · ny: filmens tyngde (k 1,6)
+     'gblink' lyset som samler seg slik det var (blinket på hvert trommeslag)
+     'grist'  pulstoget på 8 Hz og grunnristingen i Primal slik de var
+     'fm' = filmen i v98 (alle delene gamle) · 'stiv'/'gammel' = den godkjente bevegelsen (v91).
    «Bevegelse etter Fable» (Opus 25.11): den nye bevegelsen fra knuset og i hele Primal-filmen; den godkjente ligger bak bryteren G3D.alt[383] = 'stiv' («BEVEGELSEN» under).
    Fila gir 'c3:383' (introen på introlåta), 'c3:383p' (Primal Reversion på kamplåta: kyStorm i bui.js styrer låta og raseriet), 'c3:383a' og 'c3:383b' (arenaen
    uten og med 3D-figuren; etter Primal brenner himmelen der også). */
@@ -237,7 +250,8 @@ void main(){ float y = vUv.y, x = vUv.x * 6.2832; vec2 c = vec2(cos(x), sin(x));
      regelkart.md): det nye er standard, og hver større del har sin egen nøkkel som gir det gamle for akkurat den delen (flere ord kan kombineres: 'gfly gknus').
      'fm', 'stiv' og 'gammel' gir det gamle for alle delene, så de er like seg selv før og etter. Nøklene står med én linje hver i mandag.md:
      'gfly' flyturen · 'gkam' kameraets liv i introen før knuset · 'gknus' knuset, brølet, navnet og blikket · 'gfrys' (et valg, ikke det gamle) bitene og blinket fryser
-     med ham i stoppet · 'gsmell' smellet fra fjellet i Primal · 'gbomb' bombene i Primal · 'gblink' lyset som samler seg i starten av Primal · 'grist' grunnristingen i Primal. */
+     med ham i stoppet · 'glyn' lynet · 'glava' lavatunga og årene · 'gsmell' smellet fra fjellet i Primal · 'gbomb' bombene i Primal · 'gblink' lyset som samler seg i starten av
+     Primal · 'grist' grunnristingen i Primal. */
   const ord = w => new RegExp('(^|[^a-z])' + w + '([^a-z]|$)').test(altv()), GML = w => STIV() || ord('fm') || ord('g' + w), NY = w => !GML(w);
   /* En pose som vektor for en gruppe av ben (roller som i posene): PV(G, [[pose, vekt], …]); putV legger vektoren på figuren. */
   const PV = (G, L) => { const v = new Array(G.length * 3).fill(0); for (const [po, w] of L) G.forEach((k, i) => { const a = po[k]; if (a) for (let c = 0; c < 3; c++) v[3 * i + c] += (a[c] || 0) * w; }); return v; };
@@ -578,14 +592,14 @@ void main(){ float y = vUv.y, x = vUv.x * 6.2832; vec2 c = vec2(cos(x), sin(x));
   const bolge = (S, t, P) => { const a = t - PT.R; if (a < 0.06 || a > DS + 0.25) return; const V = S.V, vw = G3D.view(), g = C.g, sk = P.shock || (P.shock = []);
     /* i lufta: kula fra toppen (de første 0,9 s, før den er større enn bildet) */
     { const T0 = [V.x, V.h * 0.82, V.z], c = K.proj(T0[0], T0[1], T0[2]), D = Math.hypot(T0[0] - vw.cx, T0[1] - vw.cy, T0[2] - vw.cz), sv = Math.hypot(T0[0] - PHOME[0], T0[1] - PHOME[1], T0[2] - PHOME[2]) / DS, rw = sv * a;
-      if (c.z < 1 && rw < 0.9 * D) { const rp = vw.ppr * Math.tan(Math.asin(rw / D)), f = seg(a, 0.06, 0.3) * (1 - seg(a, 0.5, 0.95));
-        if (f > 0.01) { sk.push({ x: c.x, y: c.y, r: rp, w: 40, a: 15 * f }); g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#ffcf9a'; g.globalAlpha = 0.18 * f; g.lineWidth = 2 + 0.01 * rp; g.beginPath(); g.arc(c.x, c.y, rp, 0, TAU); g.stroke(); g.restore(); } } }
+      if (c.z < 1 && rw < 0.95 * D) { const rp = vw.ppr * Math.tan(Math.asin(rw / D)), f = seg(a, 0.06, 0.3) * (1 - seg(a, 0.75, 1.3));
+        if (f > 0.01) { sk.push({ x: c.x, y: c.y, r: rp, w: 52, a: 20 * f }); g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#ffd8a8'; g.globalAlpha = 0.34 * f; g.lineWidth = 3 + 0.022 * rp; g.beginPath(); g.arc(c.x, c.y, rp, 0, TAU); g.stroke(); g.restore(); } } }
     /* langs bakken: fronten går fra fjellets fot mot ham og når føttene hans på FN (en flat ring om fjellets fot gjennom fronten, sett fra kameraet) */
     { const u = c01(a / DS), F = [mix(V.x, PHOME[0], u), 0.3, mix(V.z, PHOME[2], u)], c = K.proj(V.x, 0.3, V.z), q = K.proj(F[0], F[1], F[2]); if (c.z > 1 || q.z > 1) return;
       const ry = Math.abs(q.y - c.y), rx = max(ry * 2.4, Math.abs(q.x - c.x) * 1.2), f = seg(a, 0.25, 0.7) * (1 - seg(a, DS + 0.02, DS + 0.25));
       if (f < 0.01 || ry < 2) return; sk.push({ x: c.x, y: c.y, r: rx, sy: ry / rx, w: 34, a: 13 * f });
-      g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#ffd6a8'; g.globalAlpha = 0.22 * f; g.lineWidth = 2 + 0.012 * ry; g.beginPath(); g.ellipse(c.x, c.y, rx, ry, 0, 0, TAU); g.stroke();
-      g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#24110d'; g.globalAlpha = 0.55 * f; g.lineWidth = 7 + 0.1 * ry; g.beginPath(); g.ellipse(c.x, c.y, rx * 0.985, ry * 0.985, 0, 0, TAU); g.stroke(); g.restore(); } };
+      g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#ffd6a8'; g.globalAlpha = 0.36 * f; g.lineWidth = 3 + 0.02 * ry; g.beginPath(); g.ellipse(c.x, c.y, rx, ry, 0, 0, TAU); g.stroke();
+      g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#24110d'; g.globalAlpha = 0.7 * f; g.lineWidth = 10 + 0.14 * ry; g.beginPath(); g.ellipse(c.x, c.y, rx * 0.985, ry * 0.985, 0, 0, TAU); g.stroke(); g.restore(); } };
   X.reg('c3:383p', { spid: 383, swirl: 0, skin: 'lava', back: backdrop, look, roar: () => PT.R,
     cues: [[0, 'gather', PT.G1], [PT.G1, 'gem'], [PT.D[0], 'dark', 0.2], [PT.O, 'psign'], [PT.K, 'pcrack', PT.SW - PT.K], [PT.S - 0.1, 'pshatter'], [PT.Q, 'charge', PT.R - PT.Q], [PT.R, 'cry'], cuq('smell', PT.R - 0.08, PT.FN - 0.08, 'pblast'), cuq('smell', PT.B2 - 0.08, PT.B2 + DS - 0.08, 'pblast2'),
       [PT.R + 0.5, 'pflow', 2.9], [sL(57.33) - 0.15, 'pthunder', 0.6], [sL(59.33) - 0.15, 'pthunder', 0.4], [PT.FN - 0.15, 'pgeyser']].concat(PBOMB.map((b, i) => cuq('bomb', PT.R + b[0] + b[1] - 0.12, PT.R + b[0] + b[1] * KBT - 0.12, 'pbomb', i ? 0 : 1))),
@@ -727,6 +741,7 @@ void main(){ float y = vUv.y, x = vUv.x * 6.2832; vec2 c = vec2(cos(x), sin(x));
     /* MANDAG 1.12 ('gknus' = slik det var): knuset er filmens største nedslag og står 7 bilder (KORT «Bevegelse», research/filmatiske_oyeblikk.md strid 1, kjemper.md 22;
        før 3), så brølet kommer 84,73 (før 84,57: kjeven ett bilde før skriket, som før), og navnet står på slaget 86,07 i låta, 1,34 s etter brølet (boss_introer.md 15; før 85,9). */
     const R1 = 84.73, N1 = 86.07, QR = () => NY('knus') ? R1 : Q.ROAR, QN = () => NY('knus') ? N1 : Q.NAME;
+    const RC1 = R1 + 0.04, QC = () => NY('knus') ? RC1 : Q.ROAR;   /* skriket (gb11): kjeven rører seg på 84,77, så skriket kommer der (bildet ett bilde før lyden) */
     /* Lyset i steinen: et trinn på slagene i det stille partiet og løftet (målt), litt mindre trinn mot slutten, og et blaff når øyet åpner seg. */
     /* Skisse 3: lyset får rundt 20 s (Jazz 19.11: «lyse mer før øynene åpner. Mer den oppladningseffekten»): fra hælene på 63,62, trinn på slagene i C, en holdt pust i det
        stille partiet (72,1–77,7: det pulserer), fort fra løftet, og et blaff når øynene åpner seg (83,26). Kameraet viser ryggen, så det gule synes. */
@@ -1477,16 +1492,16 @@ void main(){
            med lyn i askeskyen, navnet på 1:25,9, og scenen lever videre til Continue eller 1:48. */
         [Q.CLX - 0.035, (S, u, a, t) => { const k = io(seg(t, Q.CLX + 0.7, Q.CLX + 5.2)), w = 0.04 * sin(max(0, t - Q.CLX - 5.2) * 0.23);   /* tett og lavt på slaget, så i en bue ut til bildet kampen starter fra */
           if (STIV()) K.cam(mix(3.4, -6.2, k) + sin(w) * 1.6, mix(0.85, 1.65, k), mix(13.6, 19.9, k), mix(-0.6, -3.5, k), mix(5.9, 4.6, k), mix(2.5, 2.8, k), mix(58, 52, k), -0.04 * (1 - k)); else camV((NY('knus') ? CAM9N : CAM9)(t));
-          const R = QR(); if (NY('knus')) X.freeze(t, [Q.CLX], 7, 0.3, 1);   /* mandag 1.12: skjelvet i BILDET i de sju frosne bildene (hendelsen 'z', X.frysStor; G3D.alt.frys = 'gammel' tar det bort) */
+          const R = QC(); if (NY('knus')) X.freeze(t, [Q.CLX], 7, 0.3, 1);   /* mandag 1.12: skjelvet i BILDET i de sju frosne bildene (hendelsen 'z', X.frysStor; G3D.alt.frys = 'gammel' tar det bort) */
           S.post.fl = t < Q.CLX ? 0.7 : hit(t, Q.CLX, 0.09) * 0.9; S.post.flc = '#fff0b8'; S.post.sh = X.hk(S, t, Q.CLX, 1.0, 5) + X.hk(S, t, R, 0.6, 2.5, 'b') + X.rk(S, 0.7 * S.rw, 2.3); X.mouth(S, S.gr, R, t); S.post.heat = 0.6 + 0.6 * S.rw; dbg(); }],
       ],
-    }, (S, t) => { if (t < Q.CLX) return; const ch = S.gr.at('Spine2'); S.aura.position.set(ch.x, ch.y + 0.4, ch.z - 0.6); K.face(S.aura); K.face(S.vflash); }));   /* fra knuset: lyset ved brystet etter dette bildets stilling og kamera */
+    }, (S, t) => { if (t < Q.CLX) { if (NY('kam')) for (const m of [S.vflash, S.fglow, S.aura]) if (m) K.face(m); return; } const ch = S.gr.at('Spine2');   /* mandag 1.12: før knuset også, etter klippets kamera (kameraets liv) */ S.aura.position.set(ch.x, ch.y + 0.4, ch.z - 0.6); K.face(S.aura); K.face(S.vflash); }));   /* fra knuset: lyset ved brystet etter dette bildets stilling og kamera */
     /* Lyn inne i askeskyen (vulkansk, fiolett-rødlig, uten regn): på de sterke slagene i bilde 4 og noen flere, tegnet over 3D-bildet der søylen står. */
     /* Mandag 1.12 ('gknus'): lynet i brølet kommer med det nye brølet, og det andre lynet 0,2 s etter er tatt bort (det første har egne returslag i kanalen; WCAG). */
-    const CRY = ['', 'cry']; Object.defineProperty(CRY, 0, { get: QR, enumerable: true });   /* skriket: tiden leses når filmen starter (bryteren er satt da) */
+    const CRY = ['', 'cry']; Object.defineProperty(CRY, 0, { get: QC, enumerable: true });   /* skriket: tiden leses når filmen starter (bryteren er satt da) */
     const LT = [[8.58, 0.5], [11.4, 0.7], [Q.LY, 1], [40.75, 0.8], [43.88, 0.5], [46.7, 0.7], [48.13, 0.5], [Q.ROAR, 1.4], [Q.ROAR + 0.2, 0.9], [87.64, 0.7], [93.28, 0.5], [98.92, 0.6], [101.76, 0.7], [104.58, 0.6]];
-    const LT1 = LT.map(q => q[0] === Q.ROAR ? [R1, q[1]] : q[0] === Q.ROAR + 0.2 ? [R1 + 0.2, 0] : q);
-    X.reg('c3:383', { spid: 383, skin: 'lava', back: backdrop, look, over: (x, t, o) => X.plate(x, t - QN(), o), cues: [CRY], roar: QR,
+    const LT1 = LT.map(q => q[0] === Q.ROAR ? [RC1, q[1]] : q[0] === Q.ROAR + 0.2 ? [R1 + 0.2, 0] : q);
+    X.reg('c3:383', { spid: 383, skin: 'lava', back: backdrop, look, over: (x, t, o) => X.plate(x, t - QN(), o), cues: [CRY], roar: QC,
       fx(S, t, P) { const ny = NY('lyn'), LL = NY('knus') ? LT1 : LT; for (let j = 0; j < LL.length; j++) { const [t0, s] = LL[j], a = t - t0; if (!s || a < 0 || a > 0.32) continue; const k = ny ? s * max(lyn1(a), lyn2(a)) : s * (a < 0.06 ? 1 : a < 0.12 ? 0.3 : a < 0.2 ? 0.85 : 1 - (a - 0.2) / 0.12), kc = ny ? s * lyn1(a) : k;
         const top = K.proj(VOL.x + 30 + (rnd(j, 801) - 0.5) * 80, VOL.h + 150 + rnd(j, 802) * 60, VOL.z), bot = K.proj(VOL.x + 10 + (rnd(j, 803) - 0.5) * 40, VOL.h + 28, VOL.z); if (top.z > 1 || bot.z > 1) continue;
         if (!ny || kc > 0.01) C.blob((top.x + bot.x) / 2, (top.y + bot.y) / 2, 130 * s * (s > 1.2 ? 1.15 : 1), '#8a4ce8', 0.28 * kc * (s > 1.2 ? 0.8 : 1), 1); if (!ny || k > 0.01) C.bolt(top.x, top.y, bot.x, bot.y, { seed: 31 + j * 7, w: 2.4, col: '#b060ff', core: '#ffeaff', a: k, br: ny && lyn1(a) < 0.3 ? 0 : 3, jag: 0.32, depth: 5 }); P.bloom += 0.15 * kc; }
