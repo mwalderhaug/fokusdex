@@ -752,6 +752,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
   /* SKILTET SOM DEN STØRSTE (mandag; boss_introer.md 16, REGLER del 4 Arceus: «egen plass eller behandling, som sluttbossene i Hollow Knight»): navnet stort midt i bildet
      under ham, «The Original One» over (som i dag, ingen nye tilnavn) og nivået under, gullstreker som vokser ut til sidene med en rombe ytterst, og et mørkt bånd bak.
      Det tones inn fra lys (hvitt de første 0,18 s, så gull), ikke fra en stripe fra kanten. Tegnet i figurens oppløsning (256 × 192), som skiltet. 'gskilt' = det vanlige. */
+  const NAMEB = K0 + 17.58;   /* mandag: skiltet på det tunge slaget 1,6 s etter brølet (onsets.py), etter skriket */
   const plateBig = (x, a, o) => { if (a < 0) return false; const f = C.fontN(), nm = String(o.name || 'Arceus').toUpperCase(), k = eo(c01(a / 0.45)), cx = 128, by = 150;
     const bg = x.createLinearGradient(0, by - 40, 0, by + 30); bg.addColorStop(0, 'rgba(12,8,2,0)'); bg.addColorStop(0.32, `rgba(12,8,2,${0.66 * k})`); bg.addColorStop(0.72, `rgba(12,8,2,${0.66 * k})`); bg.addColorStop(1, 'rgba(12,8,2,0)'); x.fillStyle = bg; x.fillRect(0, by - 40, 256, 70);
     x.textBaseline = 'alphabetic'; x.textAlign = 'center'; let px = 32; x.font = `${f[1]}${px}px ${f[0]}`; while (px > 18 && x.measureText(nm).width > 200) { px -= 2; x.font = `${f[1]}${px}px ${f[0]}`; }
@@ -820,7 +821,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
   X.reg('c3:493', { spid: 493, skin: SKIN, roar: () => DROP,
     cues: [[20.5, 'aegg']].concat(LIFT.map((L, i) => [L, 'aring', i]), [34, 62.5].map(r => [L2 + 0.3 + r / VP, 'apil', 1]), [48, 59, 70, 81, 92, 103, 114].map(z => [L2 + 0.3 + hyp(15, z) / VP, 'apil', 0]), [[BANG, 'abang'], [HIT[1], 'aplate'], [BOOM[1], 'aboom', 0], [SW[2], 'aplate'], [BOOM[2], 'aboom', 1]], Array.from({ length: 18 }, (_, j) => [FU(j), 'afuse', j]), [3, 4, 5, 6].map((k, i) => [HIT[k], 'agold', i]), [[DROP, 'ajdg'], [DROP, 'cry']], NEAR.map((h, i) => [h[2], 'ahit', i])),
     look(S, t, P) { P.bloom = 0.3; P.bloomT = 0.76; P.vig = 0.36; P.vigc = '#04030c'; P.grain = 0.03; },
-    over: (x, t, o) => GM('skilt') ? X.plate(x, t - NAME, Object.assign({ name: 'Arceus', lv: 80, cap: 'The Original One' }, o, { skin: SKIN, cap: 'The Original One' })) : plateBig(x, t - NAME, Object.assign({ name: 'Arceus', lv: 80 }, o)),
+    over: (x, t, o) => GM('skilt') ? X.plate(x, t - NAME, Object.assign({ name: 'Arceus', lv: 80, cap: 'The Original One' }, o, { skin: SKIN, cap: 'The Original One' })) : plateBig(x, t - NAMEB, Object.assign({ name: 'Arceus', lv: 80 }, o)),
     fx(S, t, P) { omenFx(t); holdFx(S, t); glint(S, t); endLook(S, t, P); if (P.shock) for (const q of P.shock) q.a *= 0.3; if (P.bulge) P.bulge.a *= 0.4;   /* lydbølgene bøyde de rette søylene som gummi */ const hd = S.hd || 0; if (hd > 0.01) { P.bloom *= 1 - 0.3 * hd; P.vig += 0.12 * hd; } } });
 
   /* ===================== LØFTET (1:24,77 i kamplåta): 'c3:493p' =====================
