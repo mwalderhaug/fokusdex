@@ -852,7 +852,7 @@ function dupView(head) {
   /* Artene der noe selges, står først; de der alt blir, under «Kept». */
   const any = g => g.list.some(m => !dupWhy(m) && !dupKeep(m, g)), G1 = G.filter(any), G2 = G.filter(g => !any(g));
   return `${head}
-    <p class="sm">${tl('Of each species the best one stays: a shiny first, then the strongest. Shinies, legendaries, Giants and four- or five-star ones are only sold if you tap them.')}</p>
+    <p class="sm">${tl('Of each species the best one stays: a shiny first, then the one born with the most stars (level can be trained), then the strongest. Shinies, legendaries, Giants and four- or five-star ones are only sold if you tap them.')}</p>
     ${du.length ? '' : `<p class="sm tn dup-none">${tl('Nothing is marked to be sold.')}</p>`}
     ${G1.length ? `<div class="stack">${G1.map(grp).join('')}</div>` : ''}
     ${G2.length ? `<div class="lab dup-k">Kept</div><div class="stack">${G2.map(grp).join('')}</div>` : ''}

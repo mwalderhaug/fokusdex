@@ -137,8 +137,8 @@ const shopFull = k => k === 'egg' ? S.eggs.length >= 3 : k === 'incense' ? !!S.i
    så blir det flere og flere pokemons per pakke og den dyreste er mer enn alle andre»): Poké 3 · Great 4 · Ultra 5 · Master 6. De ekstra er vanlige
    FYLLKORT (f = 1: flaks 0, som den første plassen i en Poké Pack), lagt foran plassene fra før, og de kan bli shiny som alle andre kort (Jazz 24.11).
    Prisene og plassene fra før er de samme, så sjansen for de gode er nesten som før (et fyllkort kan en sjelden gang bli rare eller epic selv), og shiny
-   per pakke stiger med antallet kort: Great 1,1 → 1,6 %, Ultra 1,5 → 2,5 %, Master 2,0 → 4,0 % (lag på 60, ingen rekke). Salgsverdien er 7–30 % av
-   prisen (sim/t_pa.js), så en pakke lønner seg aldri å selge.
+   per pakke stiger med antallet kort: Great 1,1 → 1,6 %, Ultra 1,5 → 2,5 %, Master 2,0 → 4,0 % (lag på 60, ingen rekke). Salgsverdien er rundt 11–53 % av
+   prisen (dup8, 1.12: PKSELL 0,5, før 7–33 %; sim/t_pa.js), så en pakke lønner seg aldri å selge.
    god = sjansen for en GULLPAKKE (pa1, «wow»): alle kortene er rare eller bedre (pkGoldSlots: hver plass får minst rare og den gode plassens flaks,
    og den gode beholder sjansene sine for epic og legendarisk). Åpningen ser det på innholdet (pkGold i ui.js), så en pakke som blir slik av seg selv,
    skinner like mye.
@@ -263,7 +263,7 @@ function slotOdds(slots) {
    STARSELL etter fødte stjerner (1–5), SZSELL etter størrelsen. En shiny har alltid fem stjerner, og det ligger alt i de fem gangene. */
 const SELL = [10, 30, 100, 1000, 3000], STARSELL = [1, 1, 1, 1.2, 2, 4], SZSELL = [1, 1, 1.2, 3];
 /* Et salg gir aldri under SELLMIN (dup1, 1.12): et vanlig duplikat fra en pakke ga 3 mynter. Det løfter en pakke med under 10 mynter i snitt (en Poké Pack
-   gir fortsatt bare rundt en tredjedel av prisen tilbake om alt selges), så ingen pakke blir lønnsom å kjøpe for å selge. */
+   gir rundt halve prisen tilbake om alt selges, med PKSELL 0,5 fra dup8), så ingen pakke blir lønnsom å kjøpe for å selge. */
 const SELLMIN = 10;
 const qualM = m => (m.iv && !m.sh ? STARSELL[starsFor(m.iv.reduce((a, b) => a + b, 0))] : 1) * SZSELL[szOf(m)];
 /* Et kort fra en pakke kan slippes for mynter (sammendraget etter åpningen): det gir det den ville vært verdt solgt. Et vanlig kort er alt i samlingen
@@ -894,7 +894,7 @@ const LNO = {
   'No shiny Pokémon yet. They are rare: one may turn up in any session, pack or egg.': 'Ingen shiny Pokémon ennå. De er sjeldne: en kan dukke opp i en hvilken som helst økt, pakke eller i et egg.',
   'a glowing corner: gets today\'s bonus': 'et lysende hjørne: får dagens bonus',
   'No duplicates right now. When you catch a species you already have, it shows up here.': 'Ingen duplikater akkurat nå. Når du fanger en art du alt har, dukker den opp her.',
-  'Of each species the best one stays: a shiny first, then the strongest. Shinies, legendaries, Giants and four- or five-star ones are only sold if you tap them.': 'Av hver art blir den beste: en shiny først, så den sterkeste. Shinies, legendariske, Giant og de med fire eller fem stjerner selges bare hvis du trykker på dem.',
+  'Of each species the best one stays: a shiny first, then the one born with the most stars (level can be trained), then the strongest. Shinies, legendaries, Giants and four- or five-star ones are only sold if you tap them.': 'Av hver art blir den beste: en shiny først, så den som er født med flest stjerner (nivået kan trenes), så den sterkeste. Shinies, legendariske, Giant og de med fire eller fem stjerner selges bare hvis du trykker på dem.',
   'Nothing is marked to be sold.': 'Ingenting er merket for salg.',
   'One of each species always stays.': 'Av hver art blir alltid én.',
   'When packs are opened, the duplicates no better than what you have are sold for you. Epic, shiny, Giant and four- or five-star cards are always kept.': 'Når pakker åpnes, selges duplikatene som ikke er bedre enn det du har, for deg. Epic, shiny, Giant og kort med fire eller fem stjerner blir alltid.',
@@ -1762,10 +1762,11 @@ function evolve(m, to) {
   dupHeal(to); dupUnmark(m); m.id = to; S.seen[to] = 1; S.caught[to] = 1;
   save(); return true;
 }
-/* Pokémon fra kjøpte pakker selges for 30 %, ellers kunne en pakke kjøpes og selges med fortjeneste. */
+/* Pokémon fra kjøpte pakker selges for 50 % (dup8, 1.12; før 30 %, Jazz: «kun får 13 coins»), ellers kunne en pakke kjøpes og selges med fortjeneste.
+   Solgt helt gir en pakke rundt 11–53 % av prisen tilbake (Poké 51–53, Great 36–37, Ultra 26, Master 11–12 %; sim/t_pa.js). */
 /* Svært gode medfødte IV («Outstanding» eller «Flawless», summen fra IVTOP av 186). Hyper Training teller ikke med: det er det den ble født med. */
 const IVTOP = 151, ivTop = m => m.iv.reduce((a, b) => a + b, 0) >= IVTOP;
-const PKSELL = 0.3;
+const PKSELL = 0.5;
 /* Salgsverdien følger sjeldenheten, ikke nivået: før vokste den med nivået (og ville Pokémon følger laget ditt), så salg av duplikater ble den
    største inntektskilden sent i spillet. */
 const sellValue = m => Math.max(SELLMIN, Math.round(SELL[tierOf(m.id)] * (m.sh ? 5 : 1) * (m.pk ? PKSELL : 1) * qualM(m)));
@@ -1780,7 +1781,8 @@ function sell(m) {
 }
 /* DUPLIKATENE (steg 1.7, ønske 6; enklere fra dup1, 1.12). Før ble den største OG den med flest fødte stjerner av hver art, så et par (det vanligste)
    ble aldri solgt uten at hver enkelt ble trykket om, og en shiny kunne bare selges fra sitt eget kort. Nå blir ÉN av hver art: den beste (dupCmp:
-   shiny først, så den sterkeste, det lista viser: styrken følger mest nivået, så IV-ene, naturen og størrelsen; så flest fødte stjerner og den eldste).
+   shiny først, så flest fødte stjerner, så den sterkeste, det lista viser: styrken følger mest nivået, så IV-ene, naturen og størrelsen; så den eldste).
+   Stjernene før styrken fra dup7 (1.12, som før dup1: nivået kan trenes, det den er født med, kan ikke); dup1–dup6 tok den sterkeste først.
    Resten selges med knappen (to trykk, summen står på den),
    unntatt det som er sjeldent eller noe du har lagt arbeid i: det blir til du selv trykker på det.
      dupWhy  = hvorfor en aldri selges herfra: laget (alt som er i bruk: ligaen, Frontier, cupen, ekspedisjonen og raidene bruker laget) og favoritter.
@@ -1795,7 +1797,7 @@ const ivSum = m => (m.iv || []).reduce((a, b) => a + b, 0);
 /* Styrken (pwOf, det lista viser), også for et kort fra en pakke, som ikke har EV ennå (og et møte uten IV, som testene lager). dupCmpOf(pw) lar dupGroups
    regne styrken én gang per Pokémon. */
 const dupPw = m => pwOf(m.ev && m.iv ? m : Object.assign({}, m, { ev: m.ev || [0, 0, 0, 0, 0, 0], iv: m.iv || [0, 0, 0, 0, 0, 0] }));
-const dupCmpOf = pw => (a, b) => (b.sh ? 1 : 0) - (a.sh ? 1 : 0) || pw(b) - pw(a) || starsFor(ivSum(b)) - starsFor(ivSum(a)) || ivSum(b) - ivSum(a) || szOf(b) - szOf(a) || (a.u || 1e12) - (b.u || 1e12);
+const dupCmpOf = pw => (a, b) => (b.sh ? 1 : 0) - (a.sh ? 1 : 0) || starsFor(ivSum(b)) - starsFor(ivSum(a)) || pw(b) - pw(a) || ivSum(b) - ivSum(a) || szOf(b) - szOf(a) || (a.u || 1e12) - (b.u || 1e12);
 const dupCmp = dupCmpOf(dupPw);
 /* Det sjeldne en Pokémon (eller et kort) er født med: blir uten at du velger det, også i pakkene. sh = 2 er den mørke (Shadow Mewtwo). */
 const dupRare = m => m.sh === 2 ? 'Shadow' : m.sh ? 'Shiny' : isLeg(m.id) ? 'Legendary' : szOf(m) === 3 ? 'Giant' : ivSum(m) >= IVTOP ? starsFor(ivSum(m)) + ' stars' : '';
