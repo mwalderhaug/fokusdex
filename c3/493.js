@@ -497,7 +497,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
        den første pusten er større, og halsen og hodet reiser seg med et tydelig oppspill og overskudd (før 15–18 %, nå rundt 30 %). 'ggull' = det gamle. */
     if (!GM('gull') && t > HIT[3] - 0.05 && t < HIT[6] + 1.5) {
       q.b = kf(t, [[HIT[5] - 0.02, 1], [HIT[5] + 0.3, 1.3], [HIT[5] + 1.0, -0.07], [HIT[5] + 1.5, 0]]); q.bh = kf(t, [[HIT[6] - 0.02, 1], [HIT[6] + 0.28, 1.34], [HIT[6] + 0.85, -0.08], [HIT[6] + 1.3, 0]]);
-      q.c += 0.05 * kf(t, [[HIT[3] - 0.02, 0], [HIT[3] + 0.14, 1, eo], [HIT[3] + 0.8, 0]]) - 0.024 * (1 - seg(t, HIT[4] + 2.2, HIT[4] + 3.4)) * brV(t, HIT[4], 3.3, 51); }
+      q.c += 0.09 * kf(t, [[HIT[3] - 0.02, 0], [HIT[3] + 0.14, 1, eo], [HIT[3] + 0.8, 0]]) - 0.024 * (1 - seg(t, HIT[4] + 2.2, HIT[4] + 3.4)) * brV(t, HIT[4], 3.3, 51); }
     if (!nj || t < HIT[6] + 0.25) return q;
     q.n = kf(t, [[RJ[0], 0], [RJ[1], 0.14], [RJ[2], -0.04], [RJ[3], -0.04], [DROP - 0.03, 0.13], [DROP + 0.1, 0.13], [DROP + 0.5, -0.14], [NAME + 0.3, -0.09], [NAME + 0.5, -0.09], [NAME + 1.3, 0.03]]) + 0.5 * r;
     q.h = kf(t, [[HIT[6] + 0.25, 0], [RJ[0], 0.05], [RJ[1], 0.24], [RJ[2], -0.08], [RJ[3], -0.08], [DROP - 0.03, 0.2], [DROP + 0.1, 0.2], [DROP + 0.42, -0.08], [NAME + 0.3, -0.02], [NAME + 0.5, -0.02], [NAME + 1.25, 0.06]]) + 0.22 * r + 1.3 * L[0] * lv;
@@ -782,7 +782,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
     /* GUDESTRÅLENE (mandag; hellig_lys.md 17–19, 37): lyset fra egget gjennom søylerekkene, så søylene står som mørke eker i lyset mot kameraet. Suget samler dem (lad innover),
        smellet slipper dem (smell utover), og de dør ut mens kameraet raser inn. Etterbehandlingens stråler (P.rays) tar det lyse i bildet og drar det ut fra kilden: det som
        står foran lyset, er mørkt og skygger. Kilden står stille i rommet og snurrer aldri. */
-    if (!GM('gull')) for (let k = 0; k < 3; k++) { const a = t - HIT[3 + k]; if (a < -0.02 || a > 1.2) continue; const q = K.proj(0, [1.6, 4.0, 5.6][k], [0, -0.3, 1.6][k]), s = (0.9 + 0.15 * k) * Math.exp(-max(0, a) * 2.2) * seg(a, -0.02, 0.04);
+    if (!GM('gull')) for (let k = 0; k < 3; k++) { const a = t - HIT[3 + k]; if (a < -0.02 || a > 1.2) continue; const q = K.proj(0, [1.6, 4.0, 5.6][k], [0, -0.3, 1.6][k]), s = (1.7 + 0.15 * k) * Math.exp(-max(0, a) * 1.6) * seg(a, -0.02, 0.04);
       if (q.z < 1 && s > 0.01) P.rays = { x: q.x, y: q.y, a: s, len: 0.8 }; }   /* GULLET (mandag; hellig_lys.md 30–35: ett lys med en grunn): lyset inni ham bryter ut der gullet brister */
     { const oa = t - DROP - JB; if (!GM('judg') && oa > -0.05 && oa < 2.8) { const q = K.proj(ORB[0], 250, ORB[2]), a = 0.55 * Math.exp(-max(0, oa) * 0.9) * (1 - seg(oa, 1.8, 2.8)) * seg(oa, -0.05, 0.08);
         if (a > 0.01) P.rays = { x: min(612, max(-100, q.x)), y: q.z < 1 ? max(-160, q.y) : -160, a, len: 0.85 }; } }   /* mandag (hellig_lys.md 17–19): lyset fra kula i senit ned gjennom hallen, med søylenes skygger */
