@@ -177,26 +177,34 @@ void main(){ float th = vUv.x, v = vUv.y, tn = vK; vec2 c = vec2(cos(th), sin(th
      «regner ut» etter kjernen (født i toppen når kjernen snur, synker 0,3-1 enh/s og driver med vinden). Lange plask klippes bort: kjernen lever høyst 4,2 s.
      o.hN: høyden her (standard o.h). Samme .at(t, t0, x, y, z) som før; plume() under velger per bilde (G3D.alt[382] 'gvann' = det gamle). */
   const PGN = 1.45;
+  /* Retteagenten 1.12 (kontrollen «må 1»: plaskene klippet til hvitt): hvitt vann i stormen er grått-hvitt (lyset er scenens), og lynet lyser det opp: kjernens farger går fra
+     PCN mot PCL med lynet i samme bilde (S.fl, satt i act før plaskene). Dottene tegnes etter regnsøylene og stormdottene (renderOrder 6; før la søylene seg over dem der
+     himmelen er bak, og plasket ble en kasse med rett kant i horisonten). */
+  const PCN = ['#d0dbe3', '#9cafbc', '#5e7485'], PCL = ['#eef5fa', '#b9cad6', '#6c8494'], PRO = 6;
   const plumeN = (S, T, o) => { const n = o.n || 240, r = o.r || 2, h = o.hN || o.h || 8, out = (o.out || 3) * 0.65, sd = (o.sd || 1) + 500, dir = o.dir, v0 = Math.sqrt(2 * PGN * h), tUp = v0 / PGN;
-    const tc = min(o.colMax || 0.9, 1.85 * Math.sqrt(r));
-    const core = K.pts(Math.round(n * (o.dens || 2.2)), i => { const a = rnd(i, sd) * TAU, ca = cos(a), sa = sin(a), u = rnd(i, sd + 9), lay = u < 0.45 ? 1 : u < 0.67 ? 2 : u < 0.95 ? 0 : 3;   /* 1 skjørtet, 2 foten, 0 søylen, 3 strålene */
-        const q = lay === 0 ? 0.35 * Math.sqrt(rnd(i, sd + 1)) : lay === 3 ? 0.7 + 0.3 * rnd(i, sd + 1) : 0.5 + 0.5 * rnd(i, sd + 1);
+    const tc = o.col0 ? 0 : min(o.colMax || 0.9, 1.85 * Math.sqrt(r)), lmax = o.lmax || 4.6, kick = o.kick || 1;   /* lmax: kjernens høyeste levetid · kick: utbruddet (skjørtet, foten og strålene) raskere, bremset av o.drag */
+    const core = K.pts(Math.round(n * (o.dens || 1.8)), i => { const a = rnd(i, sd) * TAU, ca = cos(a), sa = sin(a), u = rnd(i, sd + 9), lay = u < 0.45 ? 1 : u < 0.67 ? 2 : u < 0.95 ? 0 : 3;   /* 1 skjørtet, 2 foten, 0 søylen, 3 strålene */
+        const q = lay === 0 ? 0.45 * Math.sqrt(rnd(i, sd + 1)) : lay === 3 ? 0.7 + 0.3 * rnd(i, sd + 1) : 0.5 + 0.5 * rnd(i, sd + 1);   /* søylen litt bredere (0,45; før 0,35): en tett kjerne ble hvit */
         const up = lay === 0 ? 0.72 + 0.33 * rnd(i, sd + 2) : lay === 1 ? 0.45 + 0.4 * rnd(i, sd + 2) : lay === 2 ? 0.08 + 0.22 * rnd(i, sd + 2) : 0.95 + 0.25 * rnd(i, sd + 2);
-        const sp = lay === 0 ? 0.15 : lay === 1 ? 0.55 : lay === 2 ? 0.95 : 0.45;
+        const sp = lay === 0 ? 0.25 : lay === 1 ? 0.55 : lay === 2 ? 0.95 : 0.45, kk = lay === 0 ? 1 : kick;
         let vx = ca * out * (0.4 + 0.6 * rnd(i, sd + 8)) * sp, vz = sa * out * (0.4 + 0.6 * rnd(i, sd + 8)) * sp;
         if (dir) { const k = 0.5 + 0.9 * rnd(i, sd + 3); vx = vx * 0.4 + dir[0] * out * 0.6 * k; vz = vz * 0.4 + dir[1] * out * 0.6 * k; }
-        const vy = v0 * up, b = (lay === 0 ? tc : 0) + rnd(i, sd + 4) * (lay === 0 ? 0.35 : 0.18);
-        return { p: [ca * r * q, 0.1 + rnd(i, sd + 7) * 0.4, sa * r * q], v: [vx, vy, vz], b, l: min(4.6, (2 * vy / PGN) * (0.85 + 0.2 * rnd(i, sd + 5)) + 0.25), z: lay === 2 ? 1.2 + rnd(i, sd + 6) * 1.2 : 0.8 + rnd(i, sd + 6) * 1.1 }; },
-      { t0: -1e5, shade: 0, g: PGN, drag: 0.08, px: o.px || 120, sz0: 0.7, sz1: 1.45, c: o.c || ['#eef5fa', '#b9cad6', '#6c8494'], a: o.a == null ? 0.3 : o.a, fade: 0.45, floor: -0.3 });
+        const vy = v0 * up * kk, b = (lay === 0 ? tc : 0) + rnd(i, sd + 4) * (lay === 0 ? 0.35 : 0.18);
+        return { p: [ca * r * q, 0.1 + rnd(i, sd + 7) * 0.4, sa * r * q], v: [vx * kk, vy, vz * kk], b, l: min(lmax, (2 * vy / PGN) * (0.85 + 0.2 * rnd(i, sd + 5)) + 0.25), z: lay === 2 ? 1.2 + rnd(i, sd + 6) * 1.2 : 0.8 + rnd(i, sd + 6) * 1.1 }; },
+      { t0: -1e5, shade: 0, g: PGN, drag: o.drag || 0.08, px: o.px || 120, near: 3, sz0: 0.7, sz1: 1.2, c: o.c || PCN, a: o.a == null ? 0.3 : o.a, fade: 0.45, floor: -0.3 });   /* near: dotter rett ved linsa tones ut (de ble store, hvite flater) */
     const fine = K.pts(o.nf || Math.round(n * 0.6), i => { const a = rnd(i, sd + 50) * TAU, q = Math.sqrt(rnd(i, sd + 51)), hy = h * (0.35 + 0.6 * rnd(i, sd + 52)), w = 0.5 * rnd(i, sd + 55);
         const b = (rnd(i, sd + 53) < 0.4 ? tc : 0) + tUp * (0.55 + 0.5 * rnd(i, sd + 54));   /* i toppen når kjernen snur */
-        return { p: [cos(a) * r * (0.4 + 0.8 * q), hy, sin(a) * r * (0.4 + 0.8 * q)], v: [cos(a) * w + 0.15, -0.25 - 0.45 * rnd(i, sd + 56), sin(a) * w + 0.45], b, l: 2.4 + 1.2 * rnd(i, sd + 57), z: 0.4 + rnd(i, sd + 58) * 0.6 }; },
-      { t0: -1e5, shade: 1, g: 0.12, drag: 0.4, px: 22, sz0: 0.9, sz1: 1.0, c: ['#f4faff', '#c8d8e4', '#7890a0'], a: 0.14, fade: 0.35, floor: -0.3 });   /* sluttfarten 0,25-1,1 enh/s (vann.md 6) */
-    const gr = new T.Group(); gr.add(core, fine); gr.life = tc + 0.35 + 4.8; gr.A = core; return gr; };
+        return { p: [cos(a) * r * (0.4 + 0.8 * q), hy, sin(a) * r * (0.4 + 0.8 * q)], v: [cos(a) * w + 0.15, -0.25 - 0.45 * rnd(i, sd + 56), sin(a) * w + 0.45], b, l: min(lmax, 2.4 + 1.2 * rnd(i, sd + 57)), z: 0.4 + rnd(i, sd + 58) * 0.6 }; },
+      { t0: -1e5, shade: 1, g: 0.12, drag: 0.4, px: 22, sz0: 0.9, sz1: 1.0, c: ['#f4faff', '#c8d8e4', '#7890a0'], a: o.fa || 0.14, fade: 0.35, floor: -0.3 });   /* sluttfarten 0,25-1,1 enh/s (vann.md 6) */
+    core.renderOrder = fine.renderOrder = PRO; const gr = new T.Group(); gr.add(core, fine); gr.life = min(tc + 0.35 + 4.8, tUp * 1.1 + lmax + 0.5); gr.A = core;
+    const aC = core.material.uniforms.uA.value, aF = fine.material.uniforms.uA.value;
+    gr.lys = (fl, f) => { const u = core.material.uniforms, k = 0.5 * c01(fl || 0); if (!o.c) { lerpC(u.uC0, PCN[0], PCL[0], k); lerpC(u.uC1, PCN[1], PCL[1], k); lerpC(u.uC2, PCN[2], PCL[2], k); }   /* lynet lyser opp det hvite vannet */
+      u.uA.value = aC * f; fine.material.uniforms.uA.value = aF * f; };   /* f: tones ut før o.cut */
+    return gr; };
   const plume = (S, T, o) => { o = o || {}; const A = plumeG(S, T, o), B = plumeN(S, T, o), w = new T.Group(); S.scene.remove(A); w.add(A, B); w.visible = false; S.scene.add(w); w.A = A.A;
     w.at = (t, t0, x, y, z) => { if (x != null) w.position.set(x, y, z);
       if (G('gvann')) { B.visible = false; A.at(t, t0); w.visible = A.visible; A.visible = true; return; }
-      const a = t - t0; A.visible = false; B.visible = true; w.visible = a >= -0.05 && a < B.life; for (const p of B.children) p.material.uniforms.uT0.value = t0; };
+      const a = t - t0, f = o.cut ? 1 - sm5((a - o.cut + 0.5) / 0.5) : 1; A.visible = false; B.visible = true; w.visible = a >= -0.05 && a < B.life && f > 0; for (const p of B.children) p.material.uniforms.uT0.value = t0; if (w.visible) B.lys(S.fl, f); };
     return w; };
   /* Dis rundt et plask: få, store og svake dotter som stiger og driver med vinden. */
   const mistP = (n, r, h, sd, o) => K.pts(n, i => { const a = rnd(i, sd) * TAU, q = Math.sqrt(rnd(i, sd + 1)); return { p: [cos(a) * r * q, 0.4 + rnd(i, sd + 2) * h * 0.25, sin(a) * r * q], v: [cos(a) * (0.4 + q) + 0.5, h * (0.18 + 0.3 * rnd(i, sd + 3)), sin(a) * (0.4 + q) + 0.8], b: rnd(i, sd + 4) * 0.5, l: 2.6 + rnd(i, sd + 5) * 1.6, z: 1.6 + rnd(i, sd + 6) * 2 }; },
@@ -729,7 +737,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       for (const [tb, kk2, a, near] of [[QI.LY0, 0.7, 0.05, 0], [QI.CW, 0.55, 0.4, 0], [QI.CL2, 0.6, 1.4, 0], [QI.PASS, 0.6, -0.9, 0], [QI.LY, 1, 0.6, 0], [QI.W2, 0.75, -0.8, 0], [QI.W3, 0.8, 1.1, 0], [QI.W4, 0.9, -1.2, 0]])
         L.push({ d: t - tb, k: kk2, a, s: floor(tb * 31), near: !!near });
       if (!gs) L.push({ d: t - 21.3, k: 0.75, a: 0.9, s: floor(21.3 * 31) });   /* mandag: lynet til tordenen på 22,5 (410 m) */
-      for (const [tb, kb, sx, big] of [[gs ? QI.CL : 5.95, 1, gs ? -34 : 80, 1], [QI.RO, 1, 62, 1], [QI.RO + 0.38, 0.85, -196, 0], [QI.RO + 0.74, 0.8, 214, 0]]) L.push({ d: t - tb, k: kb, a: 0, sx, big, s: floor(tb * 31) });   /* mandag: det store lynet bak stakken i stillheten 5,95, tordenen 2 s etter (600 m) */   /* 2b.3: brølet. Det store lynet står bak ham (bak ryggen), i bakteppet */
+      for (const [tb, kb, sx, big] of [...(gs ? [[QI.CL, 1, -34, 1]] : [[5.95, 0.6, 80, 1], [QI.CL, 1, -34, 1]]), [QI.RO, 1, 62, 1], [QI.RO + 0.38, 0.85, -196, 0], [QI.RO + 0.74, 0.8, 214, 0]]) L.push({ d: t - tb, k: kb, a: 0, sx, big, s: floor(tb * 31) });   /* mandag: det store lynet bak stakken i stillheten 5,95, tordenen 2 s etter (600 m) */   /* 2b.3: brølet. Det store lynet står bak ham (bak ryggen), i bakteppet */
       if (t < QI.CW - 0.02) for (const [tb, kb, a] of [[QI.LY0, 0.9, PI - 0.1], [2.62, 0.55, PI + 0.16], [3.45, 0.8, PI + 0.05]]) L.push({ d: t - tb, k: kb, a, s: floor(tb * 29), lo: 1 });   /* 2b.3: lyn inne i regnet under stormen langt ute */
       return L; };
     /* Ringbølgene i havet for tiden t (uRH: ringen fra slaget og brølet, og dønningen mot klippen). Den nye bevegelsen setter dem før havet leses i act. */
@@ -807,7 +815,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         /* Rettelse 2: slagene med finnene. En krone der finnen treffer, sprut langs hele finnen (dreid med ham) og dis; vannet som fosser av de løftede finnene
            (tre strømmer per finne, ved leddene); og halefinnene som slår ned etter det siste slaget. */
         S.slc = SL.map(([, , k], i) => crown(S, T, Object.assign({ sd: 61 + i * 3, a: 0.35 }, SLZ[k], { h: SLZ[k].h * 0.45 })));   /* rettelse 3: bare en svak fot; plumen bærer plasket */
-        S.slp = SL.map(([, , k], i) => plume(S, T, { r: 2.6 + 0.4 * k, h: SLZ[k].h * 0.85, hN: 9.5, dens: 3, out: 3.2 + 0.6 * k, n: 220 + 40 * k, sd: 171 + i * 11 }));
+        S.slp = SL.map(([, , k], i) => plume(S, T, { r: 2.6 + 0.4 * k, h: SLZ[k].h * 0.85, hN: 9.5, dens: 2.6, out: 3.2 + 0.6 * k, n: 220 + 40 * k, sd: 171 + i * 11, a: 0.42 }));   /* retteagenten: tettere (a 0,42), så veggen av hvitt vann synes med de gråere fargene */
         S.sls = SL.map(([, s, k], i) => { const p = slowP(300, j => { const q = rnd(j, 131 + i); return { p: [s * (2.5 + 8 * rnd(j, 132 + i)), 0.3 + rnd(j, 133 + i) * 1.5, 1.5 + (rnd(j, 134 + i) - 0.5) * 3.2], v: [s * (0.5 + 2.5 * rnd(j, 135 + i)), (7 + 10 * q) * (1 + 0.2 * k), (rnd(j, 136 + i) - 0.4) * 3], b: rnd(j, 137 + i) * 0.35, l: 0.8 + 0.5 * rnd(j, 138 + i), z: 0.8 + rnd(j, 139 + i) * 2 }; },
           Object.assign({}, SP, { a: 0.42, fade: 0.35 }), SLOW);   /* kort liv: sprut som henger, ser ut som snø */ S.scene.add(p); return p; });
         S.slm = SL.map((q, i) => { const p = mistP(36, 4.5, 11, 401 + i * 9); S.scene.add(p); return p; });
@@ -816,10 +824,11 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         S.tcr = crown(S, T, { r: 2.2, out: 2.4, h: 6.5, up: 1.3, sd: 77, a: 0.85 });
         /* Rettelse 3: plumes for alle plaskene i introen (kronene ble grå rør: Jazz «Det ser ikke naturlig ut det vannet som splasher opp»). Kronene står, men tegnes ikke. */
         S.fcp = [-1, 1].map(sd => plume(S, T, { r: 1.8, h: 5, out: 2.2, n: 150, sd: 201 + sd * 3 }));
-        S.ccp = plume(S, T, { r: 1.6, h: 6.5, out: 2.6, n: 170, sd: 211 }); S.tcp = plume(S, T, { r: 2, h: 5.5, out: 2.4, n: 150, sd: 221 });
+        S.ccp = plume(S, T, { r: 1.6, h: 6.5, hN: 3.5, lmax: 2.2, out: 2.6, n: 170, sd: 211 }); S.tcp = plume(S, T, { r: 2, h: 5.5, out: 2.4, n: 150, sd: 221 });
         S.rcp = RK.map(([x, z, r, h], i) => { const d = Math.hypot(x, z), ox = x / d, oz = z / d, p = plume(S, T, { r, h: 6 + h * 0.7, out: r * 0.9, dir: [ox, oz], n: 200, sd: 231 + i * 7 }); p.position.set(x - ox * r * 0.7, 0, z - oz * r * 0.7); return p; });
         S.scp = STACKS.map(([x, z, r, h], i) => { const p = plume(S, T, { r: r * 0.9, h: 7 + h * 0.55, out: r * 0.7, dir: CWD, n: 140, sd: 251 + i * 7 }); p.position.set(x - 0.33 * r * 0.6, 0, z - 0.94 * r * 0.6); return p; });
-        S.cwp = [[22, 5, 7, 420, 18], [13, 4, 5, 260, 11], [9, 3.2, 4, 220, 7.5], [7, 3, 4, 200, 6]].map(([h, r, out, n, hN], i) => plume(S, T, { r, h, hN, out, n, dir: CWD.map(v => -v), sd: 301 + i * 13, px: i ? 150 : 175, a: i ? 0.38 : 0.44 }));   /* mandag: hN = høyden i ekte skala (vann.md 7: plasket rundt 1,6-2,4 × bølgen; 14 med den nye tyngden står lenger enn 22 gjorde) */   /* vannet kastes opp og tilbake fra steinen */
+        S.cwp = [[22, 5, 7, 420, 22], [13, 4, 5, 260, 11], [9, 3.2, 4, 220, 7.5], [7, 3, 4, 200, 6]].map(([h, r, out, n, hN], i) => plume(S, T, { r, h, hN, out, n, dir: CWD.map(v => -v), sd: 301 + i * 13, px: i ? 150 : 175, a: i ? 0.38 : 0.44,
+          kick: i ? 1 : 2, drag: i ? 0.08 : 0.7, col0: !i, cut: i === 3 ? 2.9 : 0, ...(i ? {} : { a: 0.55, c: PCL, fa: 0.3 }) }));   /* retteagenten (bør 3): braket slår raskt ut (kick, bremset; søylen med en gang: en bølge mot en klippe har ikke noe hulrom som snøres av), lyst, og står 22 høyt som i v98; den første bølgens plask (4,62) er borte før braket */   /* mandag: hN = høyden i ekte skala (vann.md 7: plasket rundt 1,6-2,4 × bølgen; 14 med den nye tyngden står lenger enn 22 gjorde) */   /* vannet kastes opp og tilbake fra steinen */
         mkStorm(S, K, T);   /* 2b.3 (Fable): stormen i det første bildet er den samme i 3D som i Primal, ikke den flate veggen (Jazz 20.11: «Noter at stormen må forbedres både på intro og til primal») */
         return S; },
       act(S, t, o) {
@@ -911,7 +920,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         const on = t < tBH ? 1 : t < tBH + 0.25 ? (sin(t * 90) > 0 ? 0.6 : 0) : 0;   /* lysene slukner når båten treffer vannet */
         S.lamps.forEach((m, i) => { const q = LAMPS[i]; m.visible = alive && on > 0; m.position.copy(S.v3.set(q[0], q[1], q[2]).applyMatrix4(b.matrixWorld)); K.face(m); m.scale.setScalar(q[3] * (S.ovf ? 2.2 : 1) * (0.8 + 0.1 * sin(t * 11 + i)));
           m.material.uniforms.uA.value = on * (i === 3 ? 0.8 + 0.2 * sin(t * 13.3) * sin(t * 7.1) : 0.9); });
-        S.fx(S.bow, QI.W2 - 0.05, bx, by, bz); S.bow.rotation.y = yawB; S.fx(S.cap, tBH, BLq[0], 0, BLq[1]); S.cap.visible = t < tBH + 1.9;
+        S.fx(S.bow, QI.W2 - 0.05, bx, by, bz); S.bow.rotation.y = yawB; S.fx(S.cap, tBH, BLq[0], 0, BLq[1]); S.cap.visible = t < tBH + 1.9 && !(nb && t >= S5N);   /* retteagenten: sprutet klippes med bildet forfra (det hang under haka i slaget) */
 
         /* Ringbølgene (0:28,36 · 0:31,91 · 0:35,51, og brølet): havet løfter seg (uRH, motor.py) med skum på toppen, og de knuser mot stakkene i tungt, langsomt sprut. */
         setRH(su, t);
@@ -925,7 +934,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         S.cwp.forEach((p, i) => p.at(t, CWT[i] - 0.05, CWF[0], 0, CWF[1]));   /* rettelse 3: bølgen knuser mot klippen */
         S.casc.position.set(0, y - KYH, 0); S.casc.visible = t >= QI.LIFT && t < QI.HIT + 3.5; S.casc.material.uniforms.uA.value = 0.85 * seg(t, QI.LIFT, QI.LIFT + 0.6) * (1 - seg(t, QI.HIT + 1.5, QI.HIT + 3.5));
         S.fsp.forEach((p, i) => { S.fx(p, QI.UP + 0.2, (i ? 9.5 : -9.5), 0, 2); S.fcp[i].at(t, QI.UP + 0.1, (i ? 9.5 : -9.5), 0, 2); });
-        S.ccp.at(t, tBH - 0.03, BLq[0], 0, BLq[1]); S.fx(S.cmist, t >= QI.RO - 0.2 ? QI.RO : tBH, t >= QI.RO - 0.2 ? 0 : BLq[0], 0, t >= QI.RO - 0.2 ? 0 : BLq[1]); S.roc.at(t, QI.RO + 0.02, 0, 0, 0);
+        S.ccp.at(t, tBH - 0.03, BLq[0], 0, BLq[1]); if (!G('gvann') && t >= (nb ? S5N : QI.S5)) S.ccp.visible = false;   /* retteagenten (må 2): båtens plask klippes bort med bildet forfra, som slagets i brølets bilde */ S.fx(S.cmist, t >= QI.RO - 0.2 ? QI.RO : tBH, t >= QI.RO - 0.2 ? 0 : BLq[0], 0, t >= QI.RO - 0.2 ? 0 : BLq[1]); S.roc.at(t, QI.RO + 0.02, 0, 0, 0);
         /* Rettelse 2: slagene (kronen der finnen treffer, sprut langs finnen, dis), vannet som fosser av finnene mens de er løftet, og halefinnene etter det siste slaget. */
         SL.forEach(([t0, s], i) => { const [cx, cz] = slXZ(s, t0); S.slp[i].at(t, t0 - 0.02, cx, 0, cz); if (!G('gvann') && t >= 38.43) S.slp[i].visible = false;   /* mandag: det lange plasket klippes bort i brølets bilde (vann.md strid 1) */ S.fx(S.sls[i], t0 - 0.02, 0, 0, 0); S.sls[i].rotation.y = KYM(t0).yaw; S.sls[i].visible = t > t0 - 0.1 && t < t0 + 4;
           S.fx(S.slm[i], t0 + 0.15, cx, 0, cz); S.slm[i].visible = t > t0 && t < t0 + 7; });
@@ -946,7 +955,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         /* 1b (rettelse 3) Bølgen mot klippen: lavt fra siden mot den høyeste stakken; dønningen ruller inn fra venstre i stillheten i låta og knuser mot den på 0:07,66
            med lynet bak, og igjen 0:09,08 og 0:10,73. Kameraet glir sakte nærmere. */
         [QI.CW - 0.04, (S, u, a, t) => { const e = io(u), x = mix(-17, -13, e), z = mix(-88, -91, e), h = K.seaH(S.sea.material.uniforms, x, z, t * TS); if (STIV()) K.cam(x, 11 + 0.2 * h, z, CS[0], mix(8, 9.5, e), CS[1] + 4, 40, 0.015); else camRid(S, CAMI[1](t), t, 0.2, 0);
-          S.post.sh = X.hk(S, t, QI.CL, 1.3, 1.5, 'e') + X.hk(S, t, QI.CL2, 0.8, 0.6, 'e') + X.hk(S, t, QI.CL3, 0.8, 0.5, 'e'); S.post.fl = G('gstorm') ? 0.32 * hit(t, QI.CL, 0.12) : 0; S.post.flc = '#e8f2ff'; }],
+          S.post.sh = X.hk(S, t, QI.CL, 1.3, 1.5, 'e') + X.hk(S, t, QI.CL2, 0.8, 0.6, 'e') + X.hk(S, t, QI.CL3, 0.8, 0.5, 'e'); S.post.fl = (G('gstorm') ? 0.32 : 0.22) * hit(t, QI.CL, 0.12); S.post.flc = '#e8f2ff'; }],   /* retteagenten (bør 3): lyset fra lynet på braket */
         /* 2 Ovenfra: båten alene; skyggen kommer inn nedenfra på 0:04,57, glir under båten i stillheten, lynet viser hele kroppen, og den er ute før klippet. */
         [QI.PASS - 0.04, (S, u, a, t) => { if (STIV()) K.cam(...CAM2, 0); else camV(CAMI[2](t)); S.post.fl = 0.35 * hit(t, QI.LY, 0.12); S.post.flc = '#e8f2ff'; S.post.sh = X.hk(S, t, QI.W1, 0.8, 0.6, 'e'); }],
         /* 3 Noe stort kommer: lavt ved båten mot stakkene; det røde skjæret vokser under den. */
