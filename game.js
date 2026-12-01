@@ -1020,6 +1020,15 @@ const LNO = {
   'is shiny, with +{p} % in every stat, and the numbers include it.': 'er shiny, med +{p} % i alle verdier, og det er tatt med i tallene.',
   // gx (1.12): det heldige løpet i Battle Frontier (facDraw i bui.js; bare eieren, gitt i lagringen)
   'Lucky run: stronger rentals and more rare balls this run.': 'Heldig løp: sterkere leie-Pokémon og flere sjeldne baller i dette løpet.',
+  // gx4 (1.12): planen på kortet i Battle Frontier (facPlan i bui.js); {a} og {b} er angrep, som står på engelsk
+  '{a}, then {b}.': '{a}, så {b}.',
+  '{a}, then attack.': '{a}, så angrep.',
+  '{a}, then {b} to wear them down.': '{a}, så {b} for å slite dem ned.',
+  '{a} to stay in, then attack.': '{a} for å holde ut, så angrep.',
+  '{a} and {b}, then attack.': '{a} og {b}, så angrep.',
+  'Attack, and finish with {a}.': 'Angrep, og avslutt med {a}.',
+  'Attack, and {a} out of bad matchups.': 'Angrep, og {a} ut når motstanderen passer dårlig.',
+  'Attack from the first turn.': 'Angrep fra første tur.',
   'Your game is saved on this device as you go. Sync keeps a copy in a private GitHub repository, so it follows you between devices.': 'Spillet lagres på denne enheten underveis. Synk holder en kopi i et privat GitHub-repo, så det følger deg mellom enheter.',
 };
 const tl = (s, v) => { const x = typeof S !== 'undefined' && S && S.lang === 'no' && LNO[s] != null ? LNO[s] : s; return v ? x.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m) : x; };

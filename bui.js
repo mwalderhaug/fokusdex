@@ -2290,7 +2290,7 @@ function facScreen() {
   if (R.offer) return facDraw(R);
   const f = facFoe(), tr = facInfo(f), tier = TIER(tr.kind);
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Round ${R.round} · battle ${R.w + 1} of ${FACN}</span></div>
-    <div class="card k-${tier}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? (tr.ultra ? `${esc(RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1))} · ${esc(tr.cn)} · extra rewards` : `Boss · ${esc(tr.cn)} · ${f.sym ? FACSYM[f.sym] + ' Symbol at stake' : 'last battle of the round'}`) : 'Battle Frontier'}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV} · favours ${TYN[f.hint]} types</div></div></div></div>
+    <div class="card k-${tier}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? (tr.ultra ? `${esc(RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1))} · ${esc(tr.cn)} · extra rewards` : `Boss · ${esc(tr.cn)} · ${f.sym ? FACSYM[f.sym] + ' Symbol at stake' : 'last battle of the round'}`) : 'Battle Frontier'}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV} · favours ${TYN[f.hint]} types${facStyle(f.team) ? ' · ' + facStyle(f.team) : ''}</div></div></div></div>
     <div><div class="lab">Your rentals · tap the one that leads</div><div class="lineup">${R.team.map((m, i) => `<button type="button" data-a="flead" data-k="${i}" class="${i ? '' : 'lead'}">${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh })}<span class="sp"><b>${esc(mName(m))}</b> ${rateEl(m, { sm: 1 })}<br><span class="sm tn">${m.mv.map(x => esc(MOVES[x][0])).join(', ')}</span></span>${i ? '' : '<span class="pill">Leads</span>'}</button>`).join('')}</div></div>
     <button type="button" class="btn wide nf" data-a="fstats">Stats and moves of your four</button>
     <div class="acts"><button type="button" class="btn gold" data-a="fgo">Start battle</button></div>`, 'tint', 'var(--t8)');
@@ -2380,7 +2380,7 @@ function facTable(rows) {
   return `<div class="fct" role="table" aria-label="${bm ? 'Base stats' : 'Stats'} side by side">
     ${one ? `<div class="fct-best"><span>Fastest <b>${top(v => v[5])}</b></span><span>Hits hardest <b>${top(hit)}</b></span><span>Toughest <b>${top(bulk)}</b></span></div>` : ''}
     <div class="fct-r h" role="row"><span class="nm">${bm ? 'Base stats' : 'Stats'}${rows.some(r => fvals(r.m).ev) ? ' · with today\'s event' : ''}</span>${STN3.map(n => `<i>${n}</i>`).join('')}<i>Sum</i></div>
-    ${rows.map((r, j) => `${r.g ? `<div class="fct-g">${esc(r.g)}</div>` : ''}<button type="button" class="fct-r${r.sel ? ' sel' : ''}" role="row" data-a="${r.a}" data-k="${r.k}"${r.s ? ` data-s="${r.s}"` : ''} style="--tc:var(--t${mTypes(r.m)[0]})"><span class="nm">${spr(r.m.id, { mega: r.m.mega, sh: r.m.sh, s: '28px' })}<b>${esc(mName(r.m))}</b>${fvals(r.m).ev ? '<small class="pe">+</small>' : ''}${fvals(r.m).sh ? '<small class="psh" aria-label="shiny">✦</small>' : ''}</span>${V[j].map((v, i) => `<i class="tn${one && v === best[i] ? ' b' : ''}">${v}</i>`).join('')}<i class="tn s${one && tot[j] === bt ? ' b' : ''}">${tot[j]}</i></button>`).join('')}
+    ${rows.map((r, j) => `${r.g ? `<div class="fct-g">${esc(r.g)}</div>` : ''}<button type="button" class="fct-r${r.sel ? ' sel' : ''}" role="row" data-a="${r.a}" data-k="${r.k}"${r.s ? ` data-s="${r.s}"` : ''} style="--tc:var(--t${mTypes(r.m)[0]})"><span class="nm">${spr(r.m.id, { mega: r.m.mega, sh: r.m.sh, s: '28px' })}<span class="nmt"><b>${esc(mName(r.m))}</b><small class="frl">${esc(facRole(r.m))}</small></span>${fvals(r.m).ev ? '<small class="pe">+</small>' : ''}${fvals(r.m).sh ? '<small class="psh" aria-label="shiny">✦</small>' : ''}</span>${V[j].map((v, i) => `<i class="tn${one && v === best[i] ? ' b' : ''}">${v}</i>`).join('')}<i class="tn s${one && tot[j] === bt ? ' b' : ''}">${tot[j]}</i></button>`).join('')}
     <p class="fct-k sm">Gold is the best in each column.${rows.some(r => fvals(r.m).ev) ? ' <b class="pe">+</b> gets today\'s event bonus, and the numbers include it.' : ''}${shy ? ` <b class="psh">✦</b> ${esc(tl('is shiny, with +{p} % in every stat, and the numbers include it.', { p: Math.round((shy - 1) * 100) }).replace(/ %/g, '\u00a0%'))}` : ''} Tap a row to see the card.</p></div>`;
 }
 /* Bryteren over kortet: verdiene eller base stats, og ett kort om gangen eller alle i en tabell. */
@@ -2392,13 +2392,39 @@ function facMvEl(x, m) {
   const head = `${TYN[mi.ty]}${mi.cls ? ` · ${mi.cls === 1 ? 'Physical' : 'Special'}${mi.pw ? ' ' + mi.pw : ''}` : ' · Status'}${mi.acc && /^\d/.test(mi.acc) && mi.acc !== '100 %' ? ' · hits ' + mi.acc : ''}`;
   return `<div class="fs-m" style="--c:var(--t${mi.ty})"><div class="fs-mh"><b>${esc(mi.n)}</b><span class="tn">${head}</span></div><p>${own ? '<em>Its own type: half again as strong.</em> ' : ''}${esc(mi.txt)}${fit ? ' <em>Fits its attacks.</em>' : ''}</p></div>`;
 }
+/* PLANEN PÅ KORTET (gx4, v112): én kort linje under rollen, laget av angrepene settet har (roleOfSet i league.js), for eksempel «Dragon Dance, then
+   attack.» eller «Stealth Rock, then U-turn.». Forklaringen går gjennom tl (norsk i LNO); rollene og angrepene er navn og står på engelsk. */
+function facPlan(m) {
+  if (typeof roleOfSet !== 'function') return '';   /* en gammel league.js (stille slipp): ingen plan */
+  const mv = m.mv || [], nm = x => MOVES[x][0], st = mv.filter(x => MOVES[x][4] === 0), dm = mv.filter(x => MOVES[x][4] > 0), k = roleOfSet(mv);
+  const one = (l, f) => { const x = l.find(y => f(nm(y), MOVES[y])); return x == null ? '' : nm(x); };
+  const ail = one(st, (x, d) => d[6] === 1 && R_AIL.includes(d[7])), piv = one(dm, x => R_PIV.has(x)), fld = x => R_HAZ.has(x) || R_SCR.has(x) || x === 'Tailwind';
+  const then = (a, b) => b ? tl('{a}, then {b}.', { a, b }) : tl('{a}, then attack.', { a });
+  switch (k) {
+    case 'tr': return then('Trick Room');
+    case 'wx': return then(one(st, x => R_WX[x]), one(dm, x => ['Thunder', 'Hurricane', 'Solar Beam', 'Blizzard'].includes(x)));
+    case 'wall': { const h = one(st, x => R_HEAL.has(x) || x === 'Rest'); return ail ? tl('{a}, then {b} to wear them down.', { a: ail, b: h }) : tl('{a} to stay in, then attack.', { a: h }); }
+    case 'support': { const s = one(st, fld); return then(s, one(st, x => x !== s && (fld(x) || R_UTIL.has(x))) || piv); }
+    case 'setup': return then(one(st, (x, d) => d[12].length && d[17] === 1 && d[12].some(q => q[1] > 0 && (q[0] === 2 || q[0] === 4 || q[0] === 6))));
+    case 'status': { const u = one(st, x => R_PROT.has(x) || x === 'Substitute' || x === 'Taunt' || x === 'Encore'); return ail && u ? tl('{a} and {b}, then attack.', { a: ail, b: u }) : then(ail || one(st, () => true)); }
+    default: { const p = one(dm, (x, d) => d[5] > 0); return p ? tl('Attack, and finish with {a}.', { a: p }) : piv ? tl('Attack, and {a} out of bad matchups.', { a: piv }) : tl('Attack from the first turn.'); }
+  }
+}
+/* STILEN FØR KAMPEN (gx4): har to eller flere av motstanderens Pokémon samme rolle, sier linja det («likes to set up»), som Emerald gjør. Ved likt
+   antall vinner den sjeldneste rollen (rekkefølgen under), så «attacks head-on» bare står når ingen annen er like vanlig. */
+const FACSTY = { tr: 'uses Trick Room', wx: 'uses the weather', support: 'likes hazards and screens', wall: 'likes to stall', status: 'likes to disrupt', setup: 'likes to set up', atk: 'attacks head-on' };
+function facStyle(team) {
+  if (typeof roleOfSet !== 'function') return '';
+  const c = {}; for (const m of team || []) { const k = roleOfSet(m.mv || []); c[k] = (c[k] || 0) + 1; }
+  const k = Object.keys(FACSTY).sort((a, b) => (c[b] || 0) - (c[a] || 0))[0]; return (c[k] || 0) >= 2 ? FACSTY[k] : '';
+}
 function sumCard(m, fresh, o = {}) {
   const g = megaOf(m), F = fvals(m), st = F.v, ty = mTypes(m), top = Math.max(...st.slice(1)), r = facRate(m), up = natUp(m.nat), dn = natDn(m.nat), ab = abShow(m.id, m.mega), cmp = facCmp(m, o.ref), kind = facRare(m);
   const arw = F.ev || (F.bm && !!F.sh);   /* pilene «uten → med»: eventet i verdiene; i base stats eventet og shiny-boosten (ff2) */
   const pk = o.pick ? `<button type="button" class="btn ${o.pick.on ? 'nf' : 'gold'} wide fs-pk" data-a="fsel" data-k="${o.pick.i}"${!o.pick.on && o.pick.full ? ' disabled' : ''}>${o.pick.on ? `Picked · tap to take ${esc(mName(m))} out` : o.pick.full ? 'Four are picked' : `Pick ${esc(mName(m))}`}</button>` : '';
   return `<div class="fsum${g ? ' mega' : ''}${kind ? ' rr-' + kind : ''}${fresh ? ' pop' : ''}" style="--tc:var(--t${ty[0]})">
     <div class="fs-top">${spr(m.id, { it: m.item, ani: 1, mega: m.mega, sh: m.sh })}<div class="sp"><b class="fs-n">${esc(mName(m))}</b>
-      <div class="fs-role">${rateEl(m, { num: 1 })}<b>${r.role}</b></div>
+      <div class="fs-role">${rateEl(m, { num: 1 })}<b>${r.role}</b></div>${(p => p ? `<div class="fs-plan">${esc(p)}</div>` : '')(facPlan(m))}
       ${r.why.length ? `<div class="fs-why">${r.why.map(w => `<span class="${w[1] > 0 ? 'p' : 'n'}">${esc(w[0])}</span>`).join('')}</div>` : ''}
       <div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${tyEl(m)}${g ? '<span class="pill megap">MEGA</span>' : ''}${rarePill(m)}</div></div></div>
     <div class="sm tn fs-sub">Lv ${m.lv} · ${NAT[m.nat]}${up !== dn ? ` (+${STN6[up]}, −${STN6[dn]})` : ''}${ab ? ` · <b>${esc(ab.n)}</b>: ${esc(ab.d)}` : ''}</div>

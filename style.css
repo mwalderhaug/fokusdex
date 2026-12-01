@@ -1648,6 +1648,7 @@ button.fct-r{cursor:pointer;background:color-mix(in srgb,var(--tc) 10%,transpare
 .fct-r .nm{display:flex;align-items:center;gap:4px;min-width:0;text-align:left}
 .fct-r .nm .sprb{--s:28px;flex:none}.fct-r .nm .spr{image-rendering:pixelated}
 .fct-r .nm b{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fct-r .nmt{display:flex;flex-direction:column;min-width:0;line-height:1.15}.fct-r .nmt small{font-size:10px;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fct-r i{font-style:normal;color:var(--ink2)}.fct-r i.s{color:var(--ink3)}.fct-r i.b{color:var(--gold);font-weight:800}
 .fct .pe,.fct .psh{color:var(--gold);font-weight:900;font-size:12px}
 .fct-g{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);margin:6px 6px 1px}
@@ -2767,6 +2768,7 @@ button.pkm{cursor:pointer}
 .frt b{margin-left:5px;font-size:13px;color:var(--gold)}
 .frt.sm{gap:3px}.frt.sm i{width:6px;height:6px;border-radius:1.5px}
 .fs-role{display:flex;align-items:center;gap:9px;margin-top:5px;font-size:12.5px;flex-wrap:wrap}
+.fs-plan{margin-top:4px;font-size:12px;line-height:1.35;color:var(--ink2)}
 .fs-why{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
 .fs-why span{font-size:11px;font-weight:600;border-radius:99px;padding:2px 8px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .fs-why .p{color:color-mix(in srgb,var(--sage) 70%,var(--ink))}.fs-why .n{color:color-mix(in srgb,var(--red,#e0705f) 72%,var(--ink))}
