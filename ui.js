@@ -257,9 +257,8 @@ function cryBuf(id) {
 }
 window.cryCount = 0;
 const CRYDEEP = 0.78;   /* hvor langt ned brølet legges i cutscenene (1 = uendret) */
-/* LYDEN PÅ MOBIL (oppdrag_lyd_mobil.md, 26.11 natt; STANDARD fra steg 0 mandag 30.11): dagens lyd ligger bak G3D.alt.lyd = 'gammel' (live: &lyd=gammel; verktøyene:
-   LYD=gammel). 'mob' = standard. */
-const lydMob = () => typeof G3D !== 'undefined' && !(G3D.alt && G3D.alt.lyd === 'gammel');
+/* LYDEN PÅ MOBIL (oppdrag_lyd_mobil.md, 26.11 natt; standard fra steg 0 mandag 30.11, fast fra v108, lm5): brølet i cutscenene (cryMob), filmens nivå i summen (filmLvl)
+   og natursengene med lavpass (<navn>_m.mp3, PACK.sting). Den gamle lyden og bryteren G3D.alt.lyd er slettet. */
 /* Brølet på telefonen (lyd.md 9, 12–14): høyttaleren spiller nesten ingenting under 300 Hz, så bass-laget (en oktav under med lavpass 300 Hz) og hylla på +8 dB under
    240 Hz fylte begrenseren uten å høres der. Her: hylla +4 dB under 200 Hz, lavpass 7 kHz og +4 dB rundt 2,5 kHz (skriket bærer i 1–5 kHz); bass-laget mettet (myk
    metning av det under 300 Hz, så høypass 150 Hz og lavpass 1,8 kHz: overtonene ligger der telefonen spiller); sub-laget under 60 Hz bare i slaget (inn på 20 ms, ut med
@@ -287,9 +286,8 @@ const FILMDB = { 'c3:383': 2.2, 'c3:383p': 0, 'c3:382': 3.5, 'c3:382p': 0.8, 'c3
    midt i låta. Nå glir nivået ned lineært i dB med høyst FILMFALL dB/s (4,6 dB over 23 s), så langsomt at det ikke høres som et fall; eller over dur sekunder i stillheten
    mellom to låter (Groudon: introlåta tones ut, stillhet, så kamplåta: legendIntro, leave), så kamplåta starter på dagens nivå. */
 function filmLvl(id, on, now, dur) {
-  if (!lydMob() && !(BUS && BUS.fl)) return;   /* med G3D.alt.lyd = 'gammel': ingenting (og ingen lydgraf lages her) */
   const b = bus(), a = ac(); if (!b || !b.post || !a) return;
-  const db = on && lydMob() ? FILMDB[id] || 0 : 0, k = Math.pow(10, db / 20), c = db ? FILMTAK : 1, t = a.currentTime; b.fl = db;
+  const db = on ? FILMDB[id] || 0 : 0, k = Math.pow(10, db / 20), c = db ? FILMTAK : 1, t = a.currentTime; b.fl = db;
   if (now) { b.pre.gain.setValueAtTime(k / c / SUMIN, t); b.post.gain.setValueAtTime(c, t); return; }
   const p0 = b.pre.gain.value, q0 = b.post.gain.value;
   b.pre.gain.cancelScheduledValues(t); b.post.gain.cancelScheduledValues(t); b.pre.gain.setValueAtTime(p0, t); b.post.gain.setValueAtTime(q0, t);
@@ -307,10 +305,7 @@ function cry(id, delay = 0, vol = 0.45, deep = 0) {
     const L = loudOf(buf), norm = L > -90 ? Math.max(0.12, Math.min(2, Math.pow(10, (-18 - L) / 20))) : 0.4;
     src.buffer = buf; g.gain.value = Math.min(1.6, vol * norm * Math.pow((S.cvol == null ? 70 : S.cvol) / 100, 1.6) * 4.27); g.connect(fxBus() || a.destination);
     const at = a.currentTime + Math.max(0, delay - (performance.now() - t0)) / 1000;
-    if (deep && lydMob()) cryMob(a, src, buf, g, at, norm);   /* lyden på mobil (standard; 'gammel' = brølet under) */
-    else if (deep) { const lo = a.createBiquadFilter(), hi = a.createBiquadFilter(), sub = a.createBufferSource(), lp = a.createBiquadFilter(), sg = a.createGain();
-      lo.type = 'lowshelf'; lo.frequency.value = 240; lo.gain.value = 8; hi.type = 'lowpass'; hi.frequency.value = 5200; src.playbackRate.value = CRYDEEP; src.connect(lo); lo.connect(hi); hi.connect(g);
-      sub.buffer = buf; sub.playbackRate.value = CRYDEEP / 2; lp.type = 'lowpass'; lp.frequency.value = 300; sg.gain.value = 1.2; sub.connect(lp); lp.connect(sg); sg.connect(g); sub.start(at); g.gain.value *= 0.85; }
+    if (deep) cryMob(a, src, buf, g, at, norm);   /* lyden på mobil (lm5: det gamle brølet med hylla på +8 dB under 240 Hz er slettet) */
     else src.connect(g);
     src.start(at);
     window.cryCount++;

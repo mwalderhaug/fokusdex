@@ -45,9 +45,9 @@ const G3C = (() => {
      X.freeze(t, list, n, cu) → figurens tid: de n bildene (1/30 s; standard 3) fra hvert nedslag i list står stille, og så tar figuren igjen tiden i løpet av cu
        sekunder (0,3) uten sprang. Bare for figurens skuespill; låta, kameraet og effektene går som før. Store arter: 2–4 bilder ved nedslag.
      X.noise(t, seed, hz) → jevn støy i −1..1 (verdistøy i to lag, femtegradskurve mellom punktene).
-     X.handheld(src, o) → f(t): kameraet som holdes av en hånd: src(t) = [px, py, pz, tx, ty, tz] (banen) følges med en fjær (etterslep), og svak støy legges oppå.
-       o = { f (1,6), z (0,8), amp: [plassen, siktet] i enheter ([0,04, 0,025]; etter målestokken), hz (0,6), seed, t0 }. Ett per klipp med t0 = klippets start,
-       så kameraet ikke fjærer fra forrige klipp. Gir [px, py, pz, tx, ty, tz] til K.cam. */
+     X.handheld(src, o) → f(t): kameraet som holdes av en hånd: src(t) = [px, py, pz, tx, ty, tz] (banen) med kameraets liv i grader (X.camLiv, under; fjæra med målfart).
+       o = { f (1,6), z (0,8), amp: [plassen, siktet] i enheter (forholdet til standarden 0,025 i siktet beholdes), seed, t0, rig, fov }. Ett per klipp med t0 = klippets
+       start, så kameraet ikke fjærer fra forrige klipp. Gir [px, py, pz, tx, ty, tz] til K.cam. */
   const SPR = { dt: 1 / 240, mark: 60 };   /* steget, og hvor mange steg mellom hver lagrede tilstand (60 · 1/240 = et kvart sekund) */
   /* Kjernen: n frihetsgrader (plass og fart i én liste), init(s) gir starttilstanden i t0, step(s, t, dt) ett steg. Gir st(t): tilstanden på steget nærmest t
      (st.tk = stegets tid). Går filmen framover, regnes det videre derfra; spoles den bakover, startes det fra den lagrede tilstanden før t. */
@@ -81,19 +81,15 @@ const G3C = (() => {
         return out; },
       add(f, t, w) { const r = C.at(t); w = w == null ? 1 : w; for (let i = 0; i < n && i < B.length; i++) f.add({ [B[i]]: r[i] }, w); return r; } };
     return C; };
-  X.freeze = (t, list, n, cu, big) => { if (big && X.alt('frys')) return X.frysStor(t, list, cu); const d = (n == null ? 3 : n) / 30; cu = cu || 0.3;
+  X.freeze = (t, list, n, cu, big) => { if (big) return X.frysStor(t, list, cu);   /* filmens største slag (big): 7 bilder og skjelvet i bildet (X.frysStor, under) */ const d = (n == null ? 3 : n) / 30; cu = cu || 0.3;
     for (const h of list || []) { if (t < h) continue; if (t < h + d) return h; if (t < h + d + cu) return t - d * (1 - io((t - h - d) / cu)); }
     return t; };
   const nz1 = (x, s) => { const i = floor(x), f = x - i, u = f * f * f * (f * (f * 6 - 15) + 10); return mix(rnd(i, s), rnd(i + 1, s), u) * 2 - 1; };
   X.noise = (t, seed, hz) => { const x = t * (hz || 0.6), s = seed || 0; return 0.72 * nz1(x, s) + 0.28 * nz1(x * 2.17 + 3.1, s + 11); };
-  X.handheld = (src, o) => { o = o || {}; const lag = X.follow(src, { f: o.f || 1.6, z: o.z == null ? 0.8 : o.z, t0: o.t0, dt: o.dt }), A = o.amp || [0.04, 0.025], hz = o.hz || 0.6, sd = o.seed || 1;
-    const gml = t => { const c = lag(t); for (let i = 0; i < 6; i++) c[i] += X.noise(t, sd + i * 17, hz) * A[i < 3 ? 0 : 1]; return c; };
-    let ny = null; return t => { if (!X.alt('kam')) return gml(t); ny = ny || X.camLiv(src, { t0: o.t0, f: o.f, z: o.z, dt: o.dt, amp: o.amp, seed: o.seed, rig: o.rig, fov: o.fov }); return ny(t).slice(0, 6); }; };
+  X.handheld = (src, o) => { o = o || {}; let ny = null; return t => { ny = ny || X.camLiv(src, { t0: o.t0, f: o.f, z: o.z, dt: o.dt, amp: o.amp, seed: o.seed, rig: o.rig, fov: o.fov }); return ny(t).slice(0, 6); }; };
 
-  /* ---------- De felles bryterne fra REGLER del 4 «Alle filmer» (26.11 morgen; STANDARD fra steg 0 mandag 30.11, med dagens bak 'gammel') ----------
-     Uten bryter gjelder det nye: kameraets liv i grader (kam), det største nedslaget (frys) og disen fra null (dis, i raid3d.js). G3D.alt.kam = 'gammel' osv. gir filmene
-     slik de var før (v98), piksel for piksel. Live og gjennomgangssiden: &kam=gammel &frys=gammel &dis=gammel; verktøyene: PRE='G3D.alt={kam:"gammel"}'. ('ny' = standard.) */
-  X.alt = k => !(G3D.alt && G3D.alt[k] === 'gammel');
+  /* De felles fra REGLER del 4 «Alle filmer» (steg 0 mandag 30.11) er faste fra v108 (af10): kameraets liv i grader (under), det største nedslaget (X.frysStor) og disen
+     fra null (raid3d.js). De gamle utgavene og bryterne G3D.alt.kam, .frys og .dis er slettet (git show 180d240:raid3c.js). */
 
   /* ---------- Kameraets liv i grader (REGLER del 4 «Kameraets liv»; research/risting.md 1–6 og 21, rask_bevegelse.md 1–4, kjemper.md strid 3) ----------
      Livet er dreining, ikke forflytning: tre lag i grader ganget med linsa (fov/45, så utslaget i bildet blir likt i en vid og en lang linse; i dag er skjelvet i enheter
@@ -104,11 +100,10 @@ const G3C = (() => {
      X.liv(c, t, o): dreier siktet i c = [px, py, pz, tx, ty, tz] om kameraets plass; o = { fov, rig (navn eller lagene), seed, w (0–1), amp (ganger) }.
      X.camLiv(src, o): ett klipp med liv, som filmenes camLive: src(t) → [px, py, pz, tx, ty, tz, fov, (rull)] (uten fov: o.fov, tall eller funksjon av t);
        o = { t0, f (1,6), z (0,8), tIn (livet tones inn over 0,6 s), tEnd og ut (etterslepet og livet tones ut, så kameraet står på banen fra tEnd), rig, seed,
-       amp (et tall, eller filmens gamle [plass, sikt] i enheter: forholdet til standarden 0,025 i siktet beholdes, så et rolig klipp er rolig også i grader) }.
-     X.kamVelg(gammel, ny): velger per bilde etter bryteren (kameraene lages når filmen lastes, før bryteren settes). */
+       amp (et tall, eller filmens gamle [plass, sikt] i enheter: forholdet til standarden 0,025 i siktet beholdes, så et rolig klipp er rolig også i grader) }. */
   X.LIV = { hand: [[1.2, 0.09], [0.45, 0.75], [0.15, 1.8]], kran: [[0.9, 0.07], [0.18, 0.45], [0.03, 1.6]], heli: [[0.8, 0.08], [0.2, 0.5], [0.12, 2.2]], drone: [[0.7, 0.07], [0.12, 0.45]], stativ: [[0.06, 0.1], [0.02, 0.8]],
     storm: [[1.2, 0.08], [0.3, 0.5], [0.18, 2.2]] };   /* storm: helikopteret i en storm (heli × 1,5; Kyogre, af8) */   /* af5 (før, af1: hand [[0.3, 0.12], [0.12, 0.7], [0.04, 1.8]], kran [[0.2, 0.1], [0.06, 0.6], [0.02, 1.6]], heli [[0.25, 0.1], [0.08, 0.5], [0.02, 1.4]], drone [[0.22, 0.1], [0.06, 0.45]]) */
-  X.KAMK = 4;   /* Kyogres båt (camLive med bryteren): vinklene ganger 4 (af8; af5 hadde 3, og ny − v98 ble 4,3 px rms i Kyogre, under 6) */
+  X.KAMK = 4;   /* Kyogres båt (camLive): vinklene ganger 4 (af8; af5 hadde 3, og ny − v98 ble 4,3 px rms i Kyogre, under 6) */
   X.noiseL = (t, s, hz) => hz < 0.2 ? nz1(t * hz, s) : X.noise(t, s, hz);   /* som X.noise, men under 0,2 Hz én oktav (ingenting i kvalmebåndet 0,2–0,4 Hz; af8) */
   X.liv = (c, t, o) => { o = o || {}; const L = Array.isArray(o.rig) ? o.rig : X.LIV[o.rig || 'hand'] || X.LIV.hand, sd = o.seed || 1, k = (o.fov || 45) / 45 * PI / 180 * (o.w == null ? 1 : o.w) * (o.amp == null ? 1 : o.amp);
     const nz = (s, hz) => hz < 0.2 ? nz1(t * hz, s) : X.noise(t, s, hz);   /* under 0,2 Hz: én oktav (ingenting i kvalmebåndet 0,2–0,4 Hz) */
@@ -121,12 +116,11 @@ const G3C = (() => {
       for (let i = 0; i < 6; i++) c[i] = v[i] + (c[i] - v[i]) * e;
       X.liv(c, t, { fov: v.length > 6 ? v[6] : typeof o.fov === 'function' ? o.fov(t) : o.fov || 45, rig: o.rig, seed: o.seed, w, amp: am });
       return v.length > 6 ? c.concat([v[6], v[7] || 0]) : c; }; };
-  X.kamVelg = (a, b) => t => X.alt('kam') ? b(t) : a(t);
 
-  /* ---------- Det største nedslaget (REGLER del 4; research/filmatiske_oyeblikk.md 20 og strid 1, kjemper.md strid 1; standard fra steg 0, dagens bak G3D.alt.frys = 'gammel') ----------
+  /* ---------- Det største nedslaget (REGLER del 4; research/filmatiske_oyeblikk.md 20 og strid 1, kjemper.md strid 1; steg 0, fast fra v108) ----------
      Bare filmens største slag (big i X.freeze) står 7 bilder (0,23 s; Smash fryser 0,25–0,5 s på et tungt slag, og 3 bilder er det letteste), med litt restfart (6 %:
      den som slår, rører seg nesten umerkelig) og et skjelv i BILDET (af5, steg 0 mandag 30.11): 7,5 Hz, to bilder hver vei i 30 bilder/s, avtar som (1 − u)² over de
-     7 bildene, mest loddrett, lagt som hendelsen 'z' i ristingen (raid.js), så det følger G3D.alt.rist. Før (af1–af3) lå en vibrasjon på 0–0,02 s i figurens tid, og den
+     7 bildene, mest loddrett, lagt som hendelsen 'z' i ristingen (raid.js). Før (af1–af3) lå en vibrasjon på 0–0,02 s i figurens tid, og den
      synte ikke (figuren står nesten stille i slaget). Så tar figuren igjen tiden på cu sekunder uten sprang. Låta, ristingen, kameraet og effektene går på t som før. */
   const FZA = 5, FZD = 7 / 30;   /* skjelvet: styrken i S.post.sh-tall (2 · 5 · 0,71 ≈ 7 px i første bilde av 384, rundt 5 punkter på en telefon; af6: 3 ga 4 px, som ikke syntes) og lengden */
   X.frysStor = (t, list, cu) => { const d = FZD, r = 0.06; cu = cu || 0.3;
@@ -136,8 +130,8 @@ const G3C = (() => {
     return t; };
 
   /* ---------- Ristingen som hendelser (oppdrag_risting.md, 26.11 natt) ----------
-     Filmene skriver ristingen i S.post.sh som før (dagens tall, som bryteren G3D.alt.rist = 'gammel' bruker), men hvert ledd pakkes inn, så den nye ristingen
-     (raid.js, «Ristingen») vet hva det er. Tallene blir nøyaktig de samme som før, så bryteren gir dagens bilde piksel for piksel.
+     Filmene skriver ristingen i S.post.sh som før (tallet: det som ikke er pakket inn, rister som en jevn rumling), men hvert ledd pakkes inn, så ristingen
+     (raid.js, «Ristingen») vet hva det er.
        X.hk(S, t, t0, d, a, ty, dir) = a · hit(t, t0, d): et slag på t0 med styrken a (t er tiden leddet bruker, også en forskjøvet tid som Articunos s).
        X.hks(S, t, [t0, …], d, a, ty, dir) = a · (hit(t, t0, d) + …) · X.rk(S, v, hz) = v: et nivå som varer (rumling på hz, standard 1,8; 'v' = fart).
        X.ev(S, ty, alder, a, dir, d) og X.rv(S, v, hz): en hendelse og et nivå uten tall i dag · X.tatt(S, v) = v: et tall i dag som hendelsene står for.

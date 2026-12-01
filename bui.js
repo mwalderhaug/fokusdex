@@ -579,7 +579,7 @@ async function bossFilm(B) {
    utseendet (lys eller mørk, fargesettet). Lydbølgene i bildet står stille og svake mens lyden er av. */
 /* Spilles introen som cutscene i 3D? Arten har en fil i c3/ (G3C.ARTS), pakken har 3D-filene og nettleseren WebGL 2 (G3D.can), og det er ikke redusert
    bevegelse. Shadow Mewtwo ('c3:dk150', steg 3.2) bare rett etter Mewtwo-kampen (B.dk3, der B.rise holder hodetelefonkortet borte) og i Sandbox/showcase (B.show). legendIntro venter så på artens fil og modellene; lar de seg ikke hente i tide, går sprite-filmen som før. */
-const CONTL = 1.0;   /* Continue låst så mange sekunder etter at det kommer (cont1, steg 0 mandag 30.11; G3D.alt.cont = 'gammel': ingen lås) */
+const CONTL = 1.0;   /* Continue låst så mange sekunder etter at det kommer (cont1, steg 0 mandag 30.11; fast fra v108) */
 const c3Can = (tr, B) => !calm() && typeof G3C !== 'undefined' && G3D.can() && (tr.dk ? !!B && !!(B.dk3 || B.show) && tr.leg === 150 && G3C.hasDk() : G3C.has(tr.leg));
 const hpOn = B => (B.mode === 'raid' || B.mode === 'myst') && !B.rise && typeof CINE !== 'undefined' && !!CINE.info(B.tr.dk ? 'dk' + B.tr.leg : B.tr.leg) && c3Can(B.tr, B);
 const HPSVG = '<svg viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M27 41v-1a21 21 0 0 1 42 0v1"/><rect x="20" y="41" width="14" height="24" rx="7"/><rect x="62" y="41" width="14" height="24" rx="7"/><path class="w1" d="M13.5 47q-3.2 6 0 12M82.5 47q3.2 6 0 12"/><path class="w2" d="M7.5 43q-5.5 10 0 20M88.5 43q5.5 10 0 20"/></svg>';
@@ -659,9 +659,9 @@ async function legendIntro(B) {
   const cue = (n, v) => { if (gone()) return; if (n === 'cry') { cry(f.id, 0, c3 ? 0.8 : 0.6, c3 ? 1 : 0); buzz([80, 40, 260]); if (!started) battleMusic(B); } else if (c3snd(n)) buzz(c3snd(n)(v) || 30); else if (n === 'slam') { BSFX.slam(); buzz([90, 60, 240]); } else if (n === 'rise') { BSFX.rise(v || 1); buzz([20, 60, 20, 60, 20]); } else if (n === 'boom') buzz([90, 60, 90, 60, 240]); else if (n === 'thud') buzz(45); else buzz(18); };
   const tp0 = performance.now(), now = () => { const c0 = started ? PACK.clock() : -1, c = c0 < 0 ? -1 : c0 + t0f, w = t0f + (performance.now() - tp0) / 1000; return c >= 0 && Math.abs(c - w) < 1.5 ? c : w; };   /* filmens tid nå */
   /* CONTINUE LÅST RUNDT 1 S (steg 0 mandag 30.11; KORT §7, research/boss_introer.md 19): Continue tar ikke imot trykk før det har stått CONTL sekunder (det kommer når filmen
-     står, etter skiltet, så navnet har alltid stått minst så lenge), og toner inn i mellomtiden (.lgi-go.lock). Dagens (trykk med en gang): G3D.alt.cont = 'gammel'. */
-  let goAt = 0; const contOld = () => typeof G3D !== 'undefined' && !!G3D.alt && G3D.alt.cont === 'gammel', goLock = () => !contOld() && goAt > 0 && performance.now() - goAt < CONTL * 1000;
-  const goOn = () => { if (!go) return; go.hidden = false; goAt = performance.now(); if (contOld()) return; go.classList.add('lock'); setTimeout(() => go.classList.remove('lock'), CONTL * 1000); };
+     står, etter skiltet, så navnet har alltid stått minst så lenge), og toner inn i mellomtiden (.lgi-go.lock). Før v108 tok den trykk med en gang. */
+  let goAt = 0; const goLock = () => goAt > 0 && performance.now() - goAt < CONTL * 1000;
+  const goOn = () => { if (!go) return; go.hidden = false; goAt = performance.now(); go.classList.add('lock'); setTimeout(() => go.classList.remove('lock'), CONTL * 1000); };
   const go = $('#lgigo'), pl = CINE.play(cv, id, Object.assign({ clock: () => { const c = started ? PACK.clock() : -1; return c < 0 ? -1 : c + t0f; }, from: t0f, cue, warp: V && started && !c3 ? dkWarp : null, onhold: () => { if (gone() || skipped || leaving) return; if (sk) sk.hidden = true; goOn(); if (ownOn && tk) PACK.cue(tk); } }, o)), sk = $('#lgiskip');
   let skipped = false, leaving = false; const tms = [], later = (fn, ms) => tms.push(setTimeout(() => { if (!gone()) fn(); }, Math.max(0, ms)));
   /* Ut av en film med egen låt, fra tidspunktet tb i filmen: låta og sengen tones ut, stillhet, kamplåta inn, og virvelen (0,85 s) ender i hvitt på kamplåtas første slag. */

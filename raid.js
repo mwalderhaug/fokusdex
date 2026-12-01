@@ -217,8 +217,8 @@ const CINE = (() => {
   const newP = () => ({ sh: 0, z: 1, zx: W / 2, zy: H / 2, rot: 0, fl: 0, fc: '#fff', inv: 0, gl: 0, rgb: 0, wav: 0, bars: 0, fade: 0, fadec: '#000', scan: 0,
     heat: 0, heatY: 150, heatUp: 90, heatDn: 120, heatMask: null, shock: null, bulge: null, warp: null, bloom: 0, bloomT: 0.62, rays: null, grade: null, mono: 0, monoT: 0.42, vig: 0, vigc: '#000', grain: 0, melt: 0, film: 0, mat: null });
   /* ---------- Ristingen (oppdrag_risting.md, 26.11 natt) ----------
-     Dagens ligger bak bryteren G3D.alt.rist = 'gammel': bildet flyttes til en ny tilfeldig plass hvert 1/60 s, høyst P.sh piksler hver vei (flimmer, ulikt i 30 og 60
-     bilder i sekundet, og det står ikke stille i sakte film eller når bildet står). Den nye er en ren funksjon av filmens tid i filmbildets takt (P.tq: 3D-filmenes
+     Før (v97) ble bildet flyttet til en ny tilfeldig plass hvert 1/60 s, høyst P.sh piksler hver vei (flimmer, ulikt i 30 og 60 bilder i sekundet, og det sto ikke
+     stille i sakte film eller når bildet sto); den er slettet i v108 (ri7). Ristingen er en ren funksjon av filmens tid i filmbildets takt (P.tq: 3D-filmenes
      bilde, ellers T), så den spoles, går i sakte film og står når bildet står: glatt støy i egne kanaler (x, y og en liten rull, uCam.w), traume² × støy med krum
      nedtoning (eksponentiell, lengden ∝ √styrken), og slag med retning (et spark i første bilde som svinger tilbake som en dempet fjær). Alt under 10 Hz, og det som
      varer, under 5 Hz. P.sk: det filmen sier hvert ledd er (X.hk, X.hks, X.ev, X.rk og X.rv i raid3c.js): [type, alder, styrke, lengde, retning°] og ['r', nivå, Hz];
@@ -228,7 +228,7 @@ const CINE = (() => {
      og ut, og et lite rykk), p et tog av små støt eller en lang rumling (2,2 Hz, ingen spark). Nivåene: hz = 'v' er fart (et lag på 1 Hz og et lite på 3,6 Hz).
      Retningen er hvor bildet sparkes (0 = høyre, 90 = ned): uten den nesten loddrett ned (kameraet opp), litt ulik for hvert slag, og fotsteg rett opp (kameraet
      dupper ned, 270°, uten rull); med kildens plass i verden (dir = [x, y, z], X.skDir i raid3c.js) mot kilden, for kameraet dyttes bort fra den. Brølet tones inn
-     over 0,25 s. Den nye gjelder overalt fra ri5 (steg 0 mandag 30.11); før bare 3D-filmene ('v98'), og v97 bak 'gammel' (ristOld). Kildene: work/raids3d/research/risting.md. */
+     over 0,25 s. Den gjelder overalt fra ri5 (steg 0 mandag 30.11; før bare 3D-filmene), og er fast fra v108 (ri7). Kildene: work/raids3d/research/risting.md. */
   const nz1 = (x, s) => { const i = floor(x), f = x - i, u = f * f * f * (f * (f * 6 - 15) + 10); return mix(rnd(i, s), rnd(i + 1, s), u) * 2 - 1; };
   const nzs = (t, s, hz) => { const x = t * hz; return 0.72 * nz1(x, s) + 0.28 * nz1(x * 2.17 + 3.1, s + 11); };   /* som X.noise: laget på 2,17 × er under 10 Hz når hz ≤ 4,6 */
   const sst = x => { x = c01(x); return x * x * (3 - 2 * x); };
@@ -240,12 +240,7 @@ const CINE = (() => {
     b: [4.0, 0.5, 0.55, 2.3, 0.9, 1.0, 0.4, 0.15], p: [0, 0, 0, 2.2, 0.8, 0.4, 0, 0] };
   const SKF = { s: [3.5, 7], e: [2.2, 6] };   /* sparkets laveste og høyeste Hz */
   const RR = 0.00074;   /* rull i radianer per piksel: 46° på 384 px, og rullen rundt 0,35 × dreiningen (den er mest kvalmende) */
-  /* Hvilken risting bildet får (ri5, steg 0 mandag 30.11): den nye overalt, også i 2D-filmene, bossfilmene og arenaene (før ri5 bare i 3D-filmene, P.tq).
-     G3D.alt.rist = 'gammel': ristingen fra v97 overalt · 'v98': slik spillerne har den i v98 (den nye i 3D-filmene, lik standard der fra ri6, den gamle i resten) ·
-     'alle' = standard. C.ristAlt() til filmene: den nye ristingen også i 2D (Zekrom og Deoxys i raidf.js). I 2D uten rull (ri6, under). */
-  const ristA = () => typeof G3D !== 'undefined' && G3D.alt ? G3D.alt.rist : null;
-  const ristOld = () => { const a = ristA(); return a === 'gammel' || (a === 'v98' && !(P && P.tq != null)); };
-  C.ristAlt = () => { const a = ristA(); return a !== 'gammel' && a !== 'v98'; };
+  /* Ristingen overalt, også i 2D-filmene, bossfilmene og arenaene (ri5); i 2D uten rull (ri6, under). */
   const shkNew = () => {
     const t = P.tq != null ? P.tq : T; let x = 0, y = 0, r = 0;
     const nz = (A, hz, sd, kx) => { x += A * kx * nzs(t, sd, hz); y += A * nzs(t, sd + 1, hz * 0.93); r += A * RR * 0.45 * nzs(t, sd + 2, hz * 0.7); };
@@ -262,9 +257,8 @@ const CINE = (() => {
     const res = (P.sh || 0) - 2 * (P.skv || 0);
     if (res > 0.02) { const am = res * res / (res + 2), w = c01((am - 1) / 5); if (w < 1) nz(1.4 * am * (1 - w), 1.8, 23, 0.75); if (w > 0) nz(1.4 * am * w, 4.4, 29, 0.75); }
     return [x, y, P.tq != null ? r : 0]; };   /* rullen bare i 3D-filmene (uCam.w): i et 2D-bilde i piksler dreier den pikslene og gir sømmer i varmeflimmerets striper (ri6) */
-  const Z3 = [0, 0, 0];
   /* [x, y, rull] for bildet som tegnes nå (C.shkLast: til verktøyene). */
-  const shk = () => { const s = ristOld() ? (P.sh ? [(rnd(frameNo, 1) - 0.5) * 2 * P.sh, (rnd(frameNo, 2) - 0.5) * 2 * P.sh, 0] : Z3) : shkNew(); C.shkLast = s; return s; };
+  const shk = () => { const s = shkNew(); C.shkLast = s; return s; };
   let tmpA = null, tmpB = null;
   function present(out, B) {
     if (out.width !== W && out.dataset && out.dataset.rs) { out.width = W; out.height = H; delete out.dataset.rs; out.style.imageRendering = ''; }
@@ -356,7 +350,7 @@ const CINE = (() => {
     const f = filmOf(id), t0 = performance.now(), fr = o.from || 0, cues = (f.cues || [[f.R, 'cry']]).map(q => ({ t: q[0], n: q[1], v: q[2], on: q[0] < fr }));   /* o.from: filmen starter så langt inne */
     const end = () => { if (over) return; over = true; cancelAnimationFrame(raf); if (typeof filmLvl === 'function') filmLvl(id, 0); fin(); };
     if (f.c3 && typeof G3D !== 'undefined') G3D.out = 0;
-    if (typeof filmLvl === 'function') filmLvl(id, 1);   /* lyden på mobil (ui.js, standard fra steg 0; G3D.alt.lyd = 'gammel' = dagens): filmens nivå mens den går */
+    if (typeof filmLvl === 'function') filmLvl(id, 1);   /* lyden på mobil (ui.js): filmens nivå mens den går */
     setCur(id, o).then(() => { const mine = cur;   /* lufta i kampen (C.air) og arenaene (C._.set) setter samme cur: filmen tar sin egen tilbake før hvert bilde (Shadow Mewtwo, fase 2) */
       const step = () => {
         if (over) return; if (!out.isConnected) return end(); cur = mine;

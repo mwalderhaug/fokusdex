@@ -556,7 +556,7 @@ void main(){
     cam = new T.PerspectiveCamera(40, G.W / G.H, 0.5, 900);
     /* Felles lys for alle materialene: én verdi, delt av alle. */
     U = { uTime: uv(0), uPs: uv(1), uFs: uv(1), uLavaY: uv(0), uGlow: uv(1), uGlowH: uv(14), uRimK: uv(1), uKey: uv(new T.Vector3(0.4, 0.8, 0.45).normalize()), uKeyC: uv(u3('#fff2e0')), uShC: uv(u3('#3a1a22')),
-      uRim: uv(new T.Vector3(0, 0.3, -1).normalize()), uRimC: uv(u3('#ffb040')), uLavaC: uv(u3('#ff6a14')), uFogC: uv(u3('#6a1c08')), uFog: uv(new T.Vector3(60, 300, 0.8)), uDisB: uv(1) };   /* uDisB: lufta i disen fra null (standard; ikke med G3D.alt.dis = 'gammel'); 0 i rommet */
+      uRim: uv(new T.Vector3(0, 0.3, -1).normalize()), uRimC: uv(u3('#ffb040')), uLavaC: uv(u3('#ff6a14')), uFogC: uv(u3('#6a1c08')), uFog: uv(new T.Vector3(60, 300, 0.8)), uDisB: uv(1) };   /* uDisB: lufta i disen fra null (fast fra v108); 0 i rommet */
     post = new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FS_POST,
       uniforms: { tE: uv(rtE.texture), tED: uv(de), tF: uv(rtF.texture), tFD: uv(dt), uRes: uv(new T.Vector2(512, 384)), uLo: uv(new T.Vector2(G.W, G.H)), uNF: uv(new T.Vector2(0.5, 900)), uInk: uv(u3('#1c0a0c')), uInkK: uv(1), uInkO: uv(0), uSub: uv(new T.Vector4()), uSubC: uv(u3('#3a6a9a')), uSpdC: uv(new T.Vector3(1, 0.5, 0.16)), uInkD: uv(new T.Vector4(0.05, 0.004, 0.5, 0.03)), uSpd: uv(new T.Vector4()), uSwirl: uv(0), uFrame: uv(0), uFig: uv(1), uInkW: uv(new T.Vector2(G.W, G.H)) } });
     postScene = new T.Scene(); const tri = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), post); tri.frustumCulled = false; postScene.add(tri);
@@ -570,17 +570,17 @@ void main(){
   const scale = rs => { rs = rs || 1; if (rs === rsNow) return; rsNow = rs; const w = Math.round(512 * rs), h = Math.round(384 * rs); R.setSize(w, h, false); rtE.setSize(w, h); post.uniforms.uRes.value.set(w, h); };
 
   /* ---------- Byggeklossene (K): materialer og former. Alt lages én gang per cutscene. ---------- */
-  /* Disen fra null (REGLER del 4 «Disen», research/kjemper.md 26 og strid 5; standard fra steg 0 mandag 30.11, dagens bak G3D.alt.dis = 'gammel'): lufta 1 − e^(−b·d) ganget med dagens bånd
+  /* Disen fra null (REGLER del 4 «Disen», research/kjemper.md 26 og strid 5; steg 0 mandag 30.11, fast fra v108, af10): lufta 1 − e^(−b·d) ganget med dagens bånd
      (smoothstep fra uFog.x til uFog.y), altså to lag dis oppå hverandre: nær og fjern får luft mellom seg, og horisonten er som i dag. b = DISB / uFog.x, så lufta
      alene gir 49 % der dagens dis starter (Groudon 60: 20 % ved 20 enheter, 62 % ved 86 enheter ≈ 150 m; af5, steg 0 mandag 30.11: tre ganger så tett som i af1, der
      DISB var 0,223, 20 % der disen starter og 7 % ved 20 enheter, og ingen så forskjell). En kurve per art og
      klipp av seg selv, siden filmene setter uFog per bilde. Lufta er tynnere oppover (af9, kontrollen av steg 0: sjøen ovenfra ble en jevn flate): tettheten faller som
      e^(−y/H), så en stråle som stiger eller synker Δy får snittet (1 − e^(−q)) / q, q = |Δy| / H, H = DISH · uFog.x; vannrett som før. Figuren får samme luft (disL) glatt
-     oppå dagens dis i seks trinn (fogK0), så den ikke ser påklistret ut mot bakken på samme avstand (af9; før bare fogK0). Bryteren leses når materialene lages (når filmen bygges),
-     og uten den er skyggerne tegn for tegn som før (en annen kode i fogK, også en gren som aldri ble tatt, flyttet piksler i fire av filmene).
+     oppå dagens dis i seks trinn (fogK0), så den ikke ser påklistret ut mot bakken på samme avstand (af9; før bare fogK0). Skyggere uten fogK er tegn for tegn som før
+     (en annen kode i fogK, også en gren som aldri ble tatt, flyttet piksler i fire av filmene).
      Ikke i rommet (kontrollen 26.11): lufta ganges med uDisB, som poseAt setter til 1 for hvert bilde, og en film i vakuum setter 0 i act (Shadow Mewtwo i rommet). */
   const DISB = 0.67, DISH = 0.3, FOGK = 'float fogK(vec3 w){ float f = clamp((length(cameraPosition - w) - uFog.x) / (uFog.y - uFog.x), 0., 1.); return f * f * (3. - 2. * f) * uFog.z; }';
-  const disFS = fs => (G3D.alt && G3D.alt.dis === 'gammel') || fs.indexOf(FOGK) < 0 ? fs : fs.replace(FOGK, FOGK.replace('float fogK(', 'float fogK0(') +
+  const disFS = fs => fs.indexOf(FOGK) < 0 ? fs : fs.replace(FOGK, FOGK.replace('float fogK(', 'float fogK0(') +
     ' uniform float uDisB; float disL(vec3 w){ vec3 r = w - cameraPosition; float fx = max(uFog.x, 4.), d = length(r), q = abs(r.y) / (' + DISH.toFixed(3) + ' * fx); return 1. - exp(-' + DISB.toFixed(3) + ' * uDisB * d * (q > 1e-4 ? (1. - exp(-q)) / q : 1.) / fx); }' +
     ' float fogK(vec3 w){ float d = length(cameraPosition - w), f = clamp((d - uFog.x) / (uFog.y - uFog.x), 0., 1.); return (1. - (1. - f * f * (3. - 2. * f)) * (1. - disL(w))) * uFog.z; }')
     .replace('float fg = floor(fogK(vW) * 6. + .5) / 6.;', 'float fg = floor(fogK0(vW) * 6. + .5) / 6.; fg = 1. - (1. - fg) * (1. - disL(vW) * uFog.z);');

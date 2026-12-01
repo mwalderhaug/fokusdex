@@ -429,7 +429,7 @@
         aura(cx, y, s, '#7ae0ff', 4 + bt * 4, 0.45 + bt * 0.3); spr(cx, y, s); dust('spark', { n: 60, seed: 4, cols: ['#4ad0ff', '#fff'], a: 1, spd: 3, size: 2 });
         wave(ZR, cx, cy, { col: '#eaffff', r: 560, d: 0.8, w: 18 }); wave(ZR + 0.3, cx, cy, { col: '#4ad0ff', r: 560, d: 0.9 }); wave(7.84, cx, cy, { col: '#7ae0ff', r: 560, d: 0.9 }); card(7.84, { col: '#4ad0ff' }); }
       vig(0.55, '#01030a');
-      P.sh = (fin ? 0 : (CINE.ristAlt && CINE.ristAlt() ? 0.6 : lit) * (1 + ch * 5)) + hit(t, ZR, 1.1) * 16 + bt * 3;   /* den nye ristingen (standard fra ri5; 'gammel' og 'v98' = som før): ladningen, ikke lyset bilde for bilde */ P.fl = max(hit(t, ZR, 0.45), hit(t, 7.84, 0.2) * 0.5, seg(t, 10.25, 10.5)); P.fc = '#eaf8ff'; P.rgb = hit(t, ZR, 0.7) * 9; P.z = 1 + ch * 0.14 * (fin ? 0 : 1) + hit(t, ZR, 0.4) * 0.14; P.zy = cy;
+      P.sh = (fin ? 0 : 0.6 * (1 + ch * 5)) + hit(t, ZR, 1.1) * 16 + bt * 3;   /* ristingen etter ladningen, ikke lyset bilde for bilde (ri5; fast fra v108) */ P.fl = max(hit(t, ZR, 0.45), hit(t, 7.84, 0.2) * 0.5, seg(t, 10.25, 10.5)); P.fc = '#eaf8ff'; P.rgb = hit(t, ZR, 0.7) * 9; P.z = 1 + ch * 0.14 * (fin ? 0 : 1) + hit(t, ZR, 0.4) * 0.14; P.zy = cy;
     },
     air(t, k) {
       fill('#030a1c', 0.24 * k); const q = floor(t * 2.4), ph = (t * 2.4) % 1;
@@ -603,7 +603,7 @@
         const f = DF.filter(q => t >= q[1]).pop(), id = f[0], y = cy + sin(t * 1.7) * 5, s = 3.0, sw = hit(t, f[1], 0.22);
         rays(cx, cy, { n: 3, rot: -PI / 2 + t * 0.4, col: '#ff7a4a', a: 0.3 + bt * 0.2, r1: 480, wid: 0.22 }); rays(cx, cy, { n: 3, rot: PI / 2 - t * 0.3, col: '#40d0c0', a: 0.25, r1: 480, wid: 0.16 });
         im('polyring', cx, y, { s: 1.5 + sin(t * 2) * 0.05, r: t * 0.6, a: 0.7, add: 1 }); im('polyring', cx, y, { s: 2.3, r: -t * 0.4, a: 0.35, add: 1 }); glow(cx, y, 210, '#b060ff', 0.4 + bt * 0.25, 1);
-        aura(cx, y, s, id === 386 ? '#ffb0a0' : '#9fe0ff', 4 + bt * 4, 0.4 + bt * 0.3, { id: id === 386 ? 0 : id }); spr(cx + sw * 14 * sin(t * (CINE.ristAlt && CINE.ristAlt() ? TAU * 9 : 90)), y, s, id === 386 ? {} : { id });   /* skjelvet i formskiftet: 9 Hz med den nye ristingen (≤ 10 Hz i støt; ri6, blink per felt 4 → 2), 14,3 Hz med 'gammel' og 'v98' */ if (sw > 0) spr(cx, y, s * (1 + sw * 0.3), id === 386 ? { col: '#fff', a: sw * 0.8, add: 1 } : { id, col: '#fff', a: sw * 0.8, add: 1 });
+        aura(cx, y, s, id === 386 ? '#ffb0a0' : '#9fe0ff', 4 + bt * 4, 0.4 + bt * 0.3, { id: id === 386 ? 0 : id }); spr(cx + sw * 14 * sin(t * (TAU * 9)), y, s, id === 386 ? {} : { id });   /* skjelvet i formskiftet: 9 Hz (≤ 10 Hz i støt; ri6, blink per felt 4 → 2; før 14,3 Hz) */ if (sw > 0) spr(cx, y, s * (1 + sw * 0.3), id === 386 ? { col: '#fff', a: sw * 0.8, add: 1 } : { id, col: '#fff', a: sw * 0.8, add: 1 });
         glow(cx, y - 4, 22 + sin(t * 8) * 4, '#c080ff', 0.9, 1);
         dust('spark', { n: 40, seed: 5, cols: ['#fff', '#ff9a7a', '#40d0c0'], a: 0.9, size: 2 });
         if (t < 4.8) { const pts = DTP[3]; for (let i = 0; i < 3; i++) { const an = -PI / 2 + i * TAU / 3 + PI / 3, d = eo(seg(t, 3.91, 4.7)) * 320; tri(pts[0] + cos(an) * d, pts[1] + sin(an) * d, 60 * (1 - seg(t, 3.91, 4.7) * 0.5), 1, 1 - seg(t, 3.91, 4.7), d * 0.01 * (i % 2 ? 1 : -1)); } im('burst', cx, cy, { s: 0.5 + seg(t, 3.91, 4.6) * 1.4, a: 1 - seg(t, 3.91, 4.6), add: 1 }); }
