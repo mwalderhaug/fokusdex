@@ -12,14 +12,23 @@
    typemerkene i ring, søyler av marmor og gull som stiger opp gjennom glasset, og kosmos rundt. Hallen han skaper, er arenaen (X.arena nederst).
    1 enhet = 1 m. Han står i origo og ser mot +z (dit kameraet og din Pokémon står), og er rundt 9 m til toppen.
    STORT SPRANG (Fable 25.11) og «Bevegelse etter Fable» (Opus 25.11), sluppet i v94: den gamle slutten (egget som åpnet seg 49,55), de gamle søylene (som steg mykt)
-   og bevegelsen før lå bak bryteren G3D.alt[493] til Jazz valgte; de er slettet (git show 5d1bb4f:c3/493.js). */
+   og bevegelsen før lå bak bryteren G3D.alt[493] til Jazz valgte; de er slettet (git show 5d1bb4f:c3/493.js).
+   MANDAG 1.12 (work/raids3d/arceus/mandag.md, regelkart.md): Judgment er en handling (han steiler og slår begge forbeina i glasset, glasset sprekker i lys), smellet har
+   gudestråler gjennom søylene og et spark fra kilden, blinket er høyst 3 per felt, gullet sprenges av med lys som bryter ut, skiltet er det største, løftet slår som Judgment,
+   og stjernene er få og står stille. Det gamle (v108) ligger bak nøklene under. */
 (() => {
   const K = G3D.K, C = CINE.kit, X = G3C, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, back, hit, rnd, hex } = K, kf = C.kf, hyp = Math.hypot;
-  /* NØKLENE i G3D.alt[493] (mandag 1.12, ac13–; work/raids3d/arceus/mandag.md): det nye er standard, og det gamle for hver del ligger bak sitt ord (flere kan stå
-     sammen, «gblink gsmell»): 'gblink' blinket (suget og smellet), 'gsmell' smellet (strålene og sparket), 'gjudg' Judgment (steilingen, slaget, sprekkene, lyset),
-     'ggull' gullet som sprenges av, 'gstjerner' stjernene, 'gskilt' skiltet, 'gloft' løftet. 'fm' (og 'gammel') = alle sammen = filmen slik spillerne har den (v108;
-     g3d/www/sluppet.js har 'fm'). Valget 'gfrys': i det største slaget fryser verden og effektene med figuren (standard: bare figuren, halen og manen går på t).
-     Live: &gammel=<ord>; gjennomgangssiden: &alt=<ord>; verktøyene: PRE='G3D.alt={493:"<ord>"}'. */
+  /* NØKLENE i G3D.alt[493] (mandag 1.12, ac13–ac24; work/raids3d/arceus/mandag.md). Det nye er standard; ordet gir det gamle for den delen (flere kan stå sammen):
+       'gblink'    blinket slik det var i v108 (suget, smellet, søylene, platesmellet: opptil 8 blink per felt i sekundet)
+       'gsmell'    smellet uten gudestrålene fra egget og med sparket uten retning
+       'gjudg'     Judgment slik den var (én hov, nærbildet til droppet, ingen sprekker, kula på 10,4 m)
+       'ggull'     gullet som sprenges av uten lyset som bryter ut og med de små handlingene
+       'gskilt'    det vanlige skiltet nede til venstre
+       'gstjerner' de gamle stjernene (6400, som blinker)
+       'gloft'     løftet slik det var (én hov, platene i én ring, opptil 4 blink per felt)
+       'gfrys'     et valg, ikke det gamle: verden og effektene fryser med figuren i det største slaget (standard: bare figuren; halen, manen og kameraet går på t)
+       'fm'        (og 'gammel') alle de gamle sammen = filmen slik spillerne har den (v108; g3d/www/sluppet.js har { 493: 'fm' })
+     Live: &gammel=<ord>; gjennomgangssiden: &alt=<ord>; verktøyene: PRE='G3D.alt={493:"<ord>"}'. G3D.dbgOff = ['pl', …] skjuler ting (verktøyene; aldri satt i appen). */
   const altv = () => String((G3D.alt && G3D.alt[493]) || ''), ord = w => new RegExp('(^|[^a-z])' + w + '([^a-z]|$)').test(altv()), GM = w => ord('fm') || ord('gammel') || ord('g' + w), FRYS = () => ord('gfrys');
   /* ---------- Tidene (filmens tid) ---------- */
   const H0 = 19.0, HBASS = H0 + 4.0, LIFT = [7.08, 12.19, 17.30, 22.41, 27.52].map(x => H0 + x), HFADE = H0 + 29.0, HEND = H0 + 29.8;   /* Hall of Origin: løftene hvert 5,11 s */
@@ -523,10 +532,10 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
     /* SMELLET (49,67): stjernen av stråler, glitteret, tre store ringer ut i kosmos i glorienes plan, fronten over gulvet (150 m/s) og søylene som blinker idet den går forbi. */
     S.star.visible = tb >= 0 && tb < 1.1; if (S.star.visible) { const u = S.star.material.uniforms; u.uLen.value = 0.22 + 1.0 * eo(c01(tb / 0.32)); u.uA.value = 1.15 * Math.pow(1 - c01(tb / 1.1), 2); u.uWd.value = 1 + 0.8 * c01(tb / 1.1); }
     S.shell.visible = tb >= 0 && tb < 9.4;
-    S.shock.visible = tb >= 0 && tb < 0.8; if (S.shock.visible) { const R = (5 + 150 * tb) / ER; S.shock.scale.set(R, R, R); S.shock.material.uniforms.uA.value = 1.5 * seg(tb, -0.02, 0.1) * (1 - seg(tb, 0.3, 0.8)); }   /* trykkbølgen: samme radius som fronten over gulvet */
+    S.shock.visible = tb >= 0 && tb < 0.8; if (S.shock.visible) { const R = (5 + 150 * tb) / ER; S.shock.scale.set(R, R, R); S.shock.material.uniforms.uA.value = (GM('blink') ? 1.5 : 0.8) * seg(tb, -0.02, 0.1) * (1 - seg(tb, 0.3, 0.8)); }   /* trykkbølgen: samme radius som fronten over gulvet */
     if (tb >= 0 && tb < 2.4) { const R = 5 + 150 * tb, f = 1 - seg(tb, 0.8, 1.6);
-      if (GM('blink')) { lu.uFr.value[0].set(R, 1.5 * f, 2.0, 0); us.uBl.value.set(R, 2.6 * (1 - seg(tb, 0.5, 1.3)), 6); } else { lu.uFr.value[0].set(R, 0.75 * f, 2.0, 0); us.uBl.value.set(R, 0.8 * (1 - seg(tb, 0.5, 1.3)), 26); }   /* WCAG: en mykere front, så hver søyle ikke blinker idet den går forbi */ setv(S.wr[4], [0, 0.25, 0], [PI / 2, 0, 0], R); ringA(S.wr[4], 0.3 * f * (26 / max(26, R)));
-      for (let i = 0; i < 3; i++) { const Rg = 5 + 250 * (1 - Math.exp(-tb * 1.5)) * [1, 0.86, 1.12][i]; setv(S.wr[1 + i], EC, [PI / 2 + [0.48, -0.67, 0.19][i], [0.4, -0.9, 2.1][i], [0.16, -0.22, 0.4][i]], Rg); ringA(S.wr[1 + i], 1.25 * (1 - seg(tb, 0.3, 1.5)) * Math.sqrt(14 / max(14, Rg))); } }
+      if (GM('blink')) { lu.uFr.value[0].set(R, 1.5 * f, 2.0, 0); us.uBl.value.set(R, 2.6 * (1 - seg(tb, 0.5, 1.3)), 6); } else { lu.uFr.value[0].set(R, 0.4 * f, 4.0, 0); us.uBl.value.set(R, 0.8 * (1 - seg(tb, 0.5, 1.3)), 26); }   /* WCAG: en mykere front, så hver søyle ikke blinker idet den går forbi */ setv(S.wr[4], [0, 0.25, 0], [PI / 2, 0, 0], R); ringA(S.wr[4], (GM('blink') ? 0.3 : 0.1) * f * (26 / max(26, R)));
+      for (let i = 0; i < 3; i++) { const Rg = 5 + 250 * (1 - Math.exp(-tb * 1.5)) * [1, 0.86, 1.12][i]; setv(S.wr[1 + i], EC, [PI / 2 + [0.48, -0.67, 0.19][i], [0.4, -0.9, 2.1][i], [0.16, -0.22, 0.4][i]], Rg); ringA(S.wr[1 + i], (GM('blink') ? 1.25 : 0) * (1 - seg(tb, 0.3, 1.5)) * Math.sqrt(14 / max(14, Rg))); } }
     /* PLATENE SLÅR INN: gnistene, og et glimt i fargen til den som traff sist. */
     S.spk.visible = t > SW[1] - 0.1 && t < BOOM[2] + 1.2; S.pglow.visible = q.flash >= 0;
     if (q.flash >= 0) { const ga = (q.flash - 1) * 2.4, c = hex(TY[q.flash]), u = S.pglow.material.uniforms; S.pglow.position.set(WHEEL[0] + cos(ga) * 2.2, WHEEL[1] + sin(ga) * 2.2, WHEEL[2] + 0.3); u.uA.value = (GM('blink') ? 1.3 : 0.5) * q.fk; for (const k of ['uC0', 'uC1']) u[k].value.setRGB(c[0], c[1], c[2]); }
@@ -563,7 +572,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
       if (GM('smell')) S.post.sh = X.hk(S, t, BANG, 1.0, 2.6, 'e') + X.hk(S, t, BANG + 0.46, 0.6, 1.7, 'e') + vt + X.hk(S, t, BOOM[1], 0.6, 1.6, 'e');
       else S.post.sh = X.hk(S, t, BANG, 1.5, 3.0, 'e', EC) + X.hk(S, t, BANG + 0.47, 0.9, 2.0, 'e', EC) + vt + X.hk(S, t, BOOM[1], 0.75, 1.5, 'e', WHEEL);   /* risting.md 7–10: et spark bort fra kilden (bildet mot egget), lengden ∝ E^(1/3): smellet lengst, hjulet kortere; fronten når kameraet 0,47 s etter */
       if (GM('blink')) S.post.fl = max(0.95 * hit(t, BANG, 0.1), 0.8 * hit(t, BANG + 0.44, 0.13), 0.32 * hit(t, BOOM[1], 0.08), 0.5 * seg(t, BOOM[2] - 0.07, BOOM[2]));
-      else S.post.fl = max(0.6 * Math.exp(-tb * 2.4), 0.3 * hit(t, BOOM[1], 0.3), 0.5 * seg(t, BOOM[2] - 0.07, BOOM[2]));   /* bare det første blinker, og det dør ut (WCAG; fronten som treffer linsa er et spark, ikke et blink) */
+      else S.post.fl = max(0.32 * Math.exp(-tb * 2.4), 0.3 * hit(t, BOOM[1], 0.3), 0.5 * seg(t, BOOM[2] - 0.07, BOOM[2]));   /* bare det første blinker, og det dør ut (WCAG; fronten som treffer linsa er et spark, ikke et blink) */
       S.post.flc = '#fff4d8';
       const q = K.proj(0, 6, 0); S.post.spx = q.x / 2; S.post.spy = q.y / 2; S.post.spr = 0.1; S.post.spd = max(0.9 * hit(t, BANG, 0.45), 0.55 * seg(tb, 0.6, 1.1) * (1 - seg(tb, 1.9, 2.5))); S.post.spc = '#fff0b0'; return; }
     const a = t - BOOM[2], k = io(c01(a / 2.5)), ph = 0.5 + 0.28 * a, R = mix(8, 5.5, k); cam(sin(ph) * R, mix(52, 42, k), cos(ph) * R, 0, 0.5, 0, 40);
@@ -777,7 +786,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
       if (q.z < 1 && s > 0.01) P.rays = { x: q.x, y: q.y, a: s, len: 0.8 }; }   /* GULLET (mandag; hellig_lys.md 30–35: ett lys med en grunn): lyset inni ham bryter ut der gullet brister */
     { const oa = t - DROP - JB; if (!GM('judg') && oa > -0.05 && oa < 2.8) { const q = K.proj(ORB[0], 250, ORB[2]), a = 0.55 * Math.exp(-max(0, oa) * 0.9) * (1 - seg(oa, 1.8, 2.8)) * seg(oa, -0.05, 0.08);
         if (a > 0.01) P.rays = { x: min(612, max(-100, q.x)), y: q.z < 1 ? max(-160, q.y) : -160, a, len: 0.85 }; } }   /* mandag (hellig_lys.md 17–19): lyset fra kula i senit ned gjennom hallen, med søylenes skygger */
-    if (!GM('smell') && tb > -0.45 && tb < 3.4) { const q = K.proj(EC[0], EC[1], EC[2]), a = tb < 0 ? 0.5 * iq : 1.7 * Math.exp(-tb * 0.7) * (1 - seg(tb, 2.4, 3.4)); if (q.z < 1 && a > 0.01) P.rays = { x: q.x, y: q.y, a, len: tb < 0 ? 0.55 : 0.95 }; } };
+    if (!GM('smell') && tb > -0.45 && tb < 3.4) { const q = K.proj(EC[0], EC[1], EC[2]), a = tb < 0 ? 0.5 * iq : 1.15 * Math.exp(-tb * 0.7) * (1 - seg(tb, 2.4, 3.4)); if (q.z < 1 && a > 0.01) P.rays = { x: q.x, y: q.y, a, len: tb < 0 ? 0.55 : 0.95 }; } };
   /* HOLD: «HOLD» vises idet kula går til himmels (før navnet), og mens fingeren holdes, står en kuppel av lyslinjer rundt oss: lyset som slår ned ved oss, brer seg
      som ringer over den i stedet for å blende. Valgfritt, og bare for følelsen: filmen er den samme uten. */
   const holdFx = (S, t) => { const hd = S.hd || 0, g = C.g, f = C.fontN(), pa = seg(t, DROP + 0.22, DROP + 0.45) * (1 - seg(t, DROP + 1.12, DROP + 1.34)) * (1 - hd);
