@@ -250,9 +250,10 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   const wood = (T, S, o) => { o = o || {}; const g = new T.Group(), WU = S.WU = { uMoonD: K.uv(new T.Vector3(...(o.moon || MOON))), uTint: K.uv(new T.Vector3(1, 1, 1)), uMist: K.uv(1), uRg: K.uv([new T.Vector4(0, -0.8, 1, 0.5), new T.Vector4(2.15, -6.4, 1, 0.4)]) };
     const sky = new T.Mesh(new T.SphereGeometry(180, 32, 16), K.shader(null, SF, Object.assign({}, WU), { side: T.BackSide, depthWrite: false })); sky.frustumCulled = false; g.add(sky);
     const wat = S.water = new T.Mesh(new T.PlaneGeometry(400, 400).rotateX(-PI / 2), K.shader(null, WF, Object.assign({}, WU))); wat.frustumCulled = false; g.add(wat);
-    /* trærne: stammer som smalner, skjeve, med noen få greiner; ingen i gata mellom deg og ham */
+    /* trærne: stammer som smalner, skjeve, med noen få greiner; ingen i gata mellom deg og ham, og ingen rett bak ham (o.fri): en stamme under en som svever, leses som et bein (Jazz 1.12: «Ikke bein!») */
     const L = []; for (let i = 0; L.length < 86 && i < 600; i++) { const a = rnd(i, 201) * TAU, r = 7.5 + 46 * Math.pow(rnd(i, 202), 1.4), x = sin(a) * r, z = -cos(a) * r - 4;
-      if (Math.hypot(x, z + 0.8) < 6.2 || (z < 0 && z > -16 && x > -2.2 - 0.08 * -z && x < 4.6 + 0.12 * -z)) continue; L.push({ x, z, h: 5 + 9 * rnd(i, 203), r: 0.16 + 0.24 * rnd(i, 204), lx: (rnd(i, 205) - 0.5) * 0.3, lz: (rnd(i, 206) - 0.5) * 0.3, s: rnd(i, 207) }); }
+      if (Math.hypot(x, z + 0.8) < 6.2 || (z < 0 && z > -16 && x > -2.2 - 0.08 * -z && x < 4.6 + 0.12 * -z)) continue;
+      if ((o.fri || []).some(w => { let da = Math.atan2(x - w[0], -(z - w[1])) - w[2]; da = Math.atan2(sin(da), cos(da)); return abs(da) < w[3] + (q => Math.atan2(1.2, q))(Math.hypot(x - w[0], z - w[1])); })) continue; L.push({ x, z, h: 5 + 9 * rnd(i, 203), r: 0.16 + 0.24 * rnd(i, 204), lx: (rnd(i, 205) - 0.5) * 0.3, lz: (rnd(i, 206) - 0.5) * 0.3, s: rnd(i, 207) }); }
     const nb = L.length * 4, tm = K.shader(TV, TF, Object.assign({}, WU)), tg = new T.CylinderGeometry(0.22, 1, 1, 6, 1).translate(0, 0.5, 0), bg = new T.CylinderGeometry(0.2, 1, 1, 5, 1).translate(0, 0.5, 0);
     const tr = new T.InstancedMesh(tg, tm, L.length), br = new T.InstancedMesh(bg, tm, nb), d = new T.Object3D(); let bi = 0;
     L.forEach((q, i) => { d.position.set(q.x, -0.3, q.z); d.rotation.set(q.lz, q.s * 6, q.lx); d.scale.set(q.r, q.h, q.r); d.updateMatrix(); tr.setMatrixAt(i, d.matrix);
@@ -345,7 +346,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   G3D.def('c3:491', {
     len: LEN, hold: 1, R: Q.brol, at: 0, mus: { song: 'Born Sinister', auto: Q.pust + 1.5, next: { fade: 0.6, gap: 0.3, at: 2.6, hit: 5.14 } },
     fig: 2, models: ['darkrai'], edge: null, env: { rim: '#dfeaff', glow: '#000000', fog: '#020308', glowH: 1, ink: '#020203' },
-    make(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; room(T, S); wood(T, S); makeFig(T, S); return S; },
+    make(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; room(T, S); wood(T, S, { fri: [[0, 0.07, Math.atan2(2.15, 6.47), 8 * RAD]] }); makeFig(T, S); return S; },
     act(S, t, o) { K.near(0.06); K.far(500); const U = K.U(), R = S.RU, n = stAt(t), natt = t >= Q.bytte && t < Q.aapne, vaak = t >= Q.aapne && t < Q.smell, sm = t >= Q.smell, sk = SKOG(t), dz = sk ? sm5(seg(t, Q.hold + 0.6, Q.hold + 2.5)) : 0;
       U.uFog.value.set(60, 300, 0); U.uDisB.value = 0;
       /* lysene */
@@ -458,7 +459,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   X.arena(491, {
     home: AHOME, foe: [377, 198], me: [190, 372], models: [], edge: null, env: { rim: '#cfe2ff', glow: '#000000', fog: '#020308', glowH: 1, ink: '#020203' },
     cam: () => ({ fv: ACAM.fv, cp: ACAM.cp.slice(), kq: ACAM.kq, tg: ACAM.tg.slice() }),
-    place(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; const RU = ruMake(T, S); wood(T, S, { moon: AMOON }); S.wood.visible = true; S.water.position.y = 0.2; S.bed = bedMake(T, S, RU); S.scene.add(S.bed);
+    place(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; const RU = ruMake(T, S); wood(T, S, { moon: AMOON, fri: [[ACAM.cp[0], ACAM.cp[2], Math.atan2(AHOME[0] - ACAM.cp[0], ACAM.cp[2] - AHOME[2]), 8 * RAD]] }); S.wood.visible = true; S.water.position.y = 0.2; S.bed = bedMake(T, S, RU); S.scene.add(S.bed);
       S.smk = K.pts(90, i => { const a = rnd(i, 409) * TAU, v = 0.15 + 0.4 * rnd(i, 410), r = 0.5 * rnd(i, 411); return { p: [cos(a) * r, 0.5 + 1.3 * rnd(i, 404), sin(a) * r * 0.6], v: [cos(a) * v, -0.12 - 0.16 * rnd(i, 405), sin(a) * v * 0.6], b: rnd(i, 406) * 9, l: 3.4 + 2.6 * rnd(i, 407), z: 0.7 + 1.0 * rnd(i, 408) }; },
         { loop: 1, drag: 0.7, px: 260, sz0: 0.5, sz1: 2.8, c: ['#010103', '#020308', '#04060c'], fade: 0.4, a: 0.75 }); S.smk.position.set(AHOME[0], 0.2, AHOME[2]); S.scene.add(S.smk);
       /* Dark Void: en svart sky som synker ned mellom dere når stedet slår til (blekk i vann: den velter utover idet den når flaten) */
