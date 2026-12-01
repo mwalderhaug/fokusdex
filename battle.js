@@ -917,6 +917,8 @@ function endTurn(B, ev) {
   if (B.terr && --B.terr <= 0 && !B.over) say('The electricity disappeared from the battlefield.');
   if (B.mud) B.mud--; if (B.wsp) B.wsp--;
   if (B.grav && --B.grav <= 0 && !B.over) say('Gravity returned to normal!');
+  /* GRAV følger B.grav også når Gravity går ut her (gx8): ellers regnes en som sendes inn i afterTurn samme runde, som på bakken (piggene i sendOut). */
+  GRAV = B.grav || 0;
   if (B.mroom && --B.mroom <= 0 && !B.over) say('Magic Room wore off, and held item effects returned to normal!');
   if (B.wroom && --B.wroom <= 0 && !B.over) say('Wonder Room wore off, and Defense and Sp. Def stats returned to normal!');
   for (const b of [...B.me, ...B.foe]) { b.v.prot = 0; b.v.endure = 0; b.v.fl = 0; b.v.hit = null; b.v.mcoat = 0; b.v.snatch = 0; b.v.roost = 0; }
