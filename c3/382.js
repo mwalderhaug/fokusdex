@@ -746,8 +746,8 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
     const ringsN = t => { const out = [null, null, null, null], f = ringAt(0, t), h0 = QI.SLAM;
       if (f) { out[0] = [f.R, 0.75 * f.a, 0.3 * c01(f.a / 0.5), 0, 0]; if (f.R > 14) out[2] = [f.R - 6, 0.55 * f.a * sm5((f.R - 14) / 5), 0, 0, 0]; }   /* den andre toppen tones inn (et sprang i havet under ham ellers) */
       const slow = (t0, r0, v, A, fo) => { if (t < t0) return null; const R = r0 + (t - t0) * v, a = A * io(c01((t - t0) / 0.6)) * Math.sqrt(9 / max(9, R)) * (1 - seg(R, 18, 30)); return a > 0.003 ? [R, a, fo * c01(a / 0.3), 0, 0] : null; };
-      out[3] = slow(h0 + 0.25, 7, 1.5, 0.7, 0.65);
-      const rr = RINGS.length > 1 ? ringAt(1, t) : null, sl = rr ? null : slow(h0 + 0.6, 6, 0.8, 0.55, 0.6); if (sl) sl[1] *= 1 - sm5((t - 40.9) / 0.6); out[1] = rr ? [rr.R, rr.a, 0.75 * c01(rr.a / 0.5), 0, 0] : sl;   /* den langsomme ringen tones ut før brølets ring tar plassen */
+      out[3] = slow(h0 + 0.25, 10, 1.5, 0.7, 0.65);
+      const rr = RINGS.length > 1 ? ringAt(1, t) : null, sl = rr ? null : slow(h0 + 0.6, 9, 0.8, 0.55, 0.6); if (sl) sl[1] *= 1 - sm5((t - 40.9) / 0.6); out[1] = rr ? [rr.R, rr.a, 0.75 * c01(rr.a / 0.5), 0, 0] : sl;   /* den langsomme ringen tones ut før brølets ring tar plassen */
       return out; };
     const setRHN = (su, t) => { const L = ringsN(t); for (let i = 0; i < 4; i++) su.uRH.value[i].set(0, 0, L[i] ? L[i][0] : 0, L[i] ? L[i][1] : 0);
       { const cw = cwAtN(t); if (cw) su.uRH.value[3].set(CWC2[0], CWC2[1], cw.R, cw.a); } };
