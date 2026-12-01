@@ -774,6 +774,10 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
        sakte, høyt oppe et helikopter eller en drone. Klippet ovenfra (2) har bare en svak drift: farten i bildet er målt for det faste kameraet (PASSZ). */
     const camRid = (S, c, t, kh, kt) => { const h = K.seaH(S.sea.material.uniforms, c[0], c[2], t * TS); c[1] += kh * h; c[4] += kt * h; camV(c); };
     const uOf = (t, a, b) => c01((t - a) / max(1e-6, b - a));
+    /* Retteagenten 1.12 (bør 4): bildet forfra med den nye båten fra en båt lavt på sjøen ute til venstre for ham, på siden båten sklir av: inn og opp mot ham mens han stiger
+       (22,5 -> 13 enheter unna, linsa 52 -> 48°), så han fyller bildet og tårner over båten, som faller mot kameraet foran ansiktet hans og lander 5,7 enheter fra linsa. */
+    const C7K = [[QI.UP - 0.05, [11.5, 2.1, 22.5, 0.6, 1.4, 2.5, 52]], [31.9, [9.4, 2.3, 16.5, 1.3, 2.7, 3.9, 48]], [33.4, [8.2, 2.2, 13.8, 2.2, 2.5, 4.9, 48]], [34.41, [7.9, 2.1, 13.0, 2.9, 1.9, 6.0, 49]], [S5N, [7.85, 2.1, 12.9, 3.0, 1.85, 6.1, 49]]];
+    const C7 = t => { const o = []; for (let j = 0; j < 7; j++) o.push(hs(t, C7K.map(q => [q[0], q[1][j]]))); return o.concat([0.012]); };
     const CAMI = [
       camLive(t => { const e = io(uOf(t, 0, QI.CW - 0.04)); return [mix(5, 4, e), 2.6, mix(-21, -18, e), mix(1.5, 1, e), 4, 160, 44, 0.02]; }, { t0: 0, rig: 'baat', seed: 31 }),
       camLive(t => { const e = io(uOf(t, QI.CW - 0.04, QI.PASS - 0.04)); return [mix(-17, -13, e), 11, mix(-88, -91, e), CS[0], mix(8, 9.5, e), CS[1] + 4, 40, 0.015]; }, { t0: QI.CW - 0.04, rig: 'heli', seed: 32 }),
@@ -783,9 +787,8 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       camLive(t => { const e = io(uOf(t, QI.S5, 38.45)); return [mix(26, 24, e), mix(12, 11, e), mix(25, 23, e), -2, 1, -4, 46, -0.01]; }, { t0: QI.S5, rig: 'heli', seed: 36 }),
       camLive(t => { const k2 = io(seg(t, 38.45, QI.RO)), w = 0.05 * sin(max(0, t - QI.RO) * 0.25);
         return [mix(8.5, 5.5, k2) + w * 4, mix(5.4, 4.3, k2), mix(31, 24.5, k2), -0.9, mix(2.6, 4.1, k2), 0, 50 - 5 * eo(seg(t, QI.RO, QI.RO + 0.3)) + 2 * io(seg(t, QI.NM, QI.NM + 1.5)), -0.03]; }, { t0: 38.45, rig: 'baat', seed: 37 }),
-      /* 7 (mandag, bildet forfra med den nye båten): en båt 30 enheter unna, 5,5 over sjøen, linsa 42°; inn og opp mens han stiger, og litt til høyre med båten som faller. */
-      camLive(t => { const e = io(seg(t, QI.UP, 32.2)), e2 = io(seg(t, 32.2, S5N)); return [mix(4, 5, e) + 1.2 * e2, mix(5.2, 6.2, e), mix(34, 30, e), mix(0, 1.2, e) + 2.4 * e2, mix(2.0, 3.8, e) - 0.6 * e2, BT[1] + 2 * e2, mix(42, 40, e), 0.01]; },
-        { t0: QI.UP - 0.05, rig: 'baat', seed: 35 })];
+      /* 7 (mandag, rettet 1.12): bildet forfra med den nye båten, C7 over (før: en båt 30 enheter unna rett forfra med linsa 42°, og fallet skjedde bak hodet hans). */
+      camLive(C7, { t0: QI.UP - 0.05, rig: 'baat', seed: 35 })];
     G3D.def('c3:382', {
       len: QI.END, hold: 1, R: QI.RO, at: 0, mus: { get bed() { return G('gbaat') || G('gstorm') ? 'sfx/natur/kyogre_intro.mp3' : 'sfx/natur/kyogre_intro_ny.mp3'; } },   /* mandag: den nye sengen (båten 34,41, tordenen etter lynet; raids3d/kyogre/lyd/bed.py intro_ny) */   /* lydsengen følger kamplåta (raids3d/kyogre/lyd/bed.py) */ models: ['kyogre'], edge: 'sea', env: { rim: '#a8c8ff', glow: '#2a6c9a', fog: '#16222e', glowH: 3 },
       make(K, T) { const S = storm(T), g = S.gr = kyFig(); S.T = T; S.scene.add(g.root); S.figs.push(g); S.v3 = new T.Vector3();
