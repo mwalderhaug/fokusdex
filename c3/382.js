@@ -170,7 +170,7 @@ void main(){ float th = vUv.x, v = vUv.y, tn = vK; vec2 c = vec2(cos(th), sin(th
   const PGN = 1.45;
   const plumeN = (S, T, o) => { const n = o.n || 240, r = o.r || 2, h = o.hN || o.h || 8, out = (o.out || 3) * 0.65, sd = (o.sd || 1) + 500, dir = o.dir, v0 = Math.sqrt(2 * PGN * h), tUp = v0 / PGN;
     const tc = min(o.colMax || 0.9, 1.85 * Math.sqrt(r));
-    const core = K.pts(n * 3, i => { const a = rnd(i, sd) * TAU, ca = cos(a), sa = sin(a), u = rnd(i, sd + 9), lay = u < 0.45 ? 1 : u < 0.67 ? 2 : u < 0.95 ? 0 : 3;   /* 1 skjørtet, 2 foten, 0 søylen, 3 strålene */
+    const core = K.pts(Math.round(n * (o.dens || 2.2)), i => { const a = rnd(i, sd) * TAU, ca = cos(a), sa = sin(a), u = rnd(i, sd + 9), lay = u < 0.45 ? 1 : u < 0.67 ? 2 : u < 0.95 ? 0 : 3;   /* 1 skjørtet, 2 foten, 0 søylen, 3 strålene */
         const q = lay === 0 ? 0.35 * Math.sqrt(rnd(i, sd + 1)) : lay === 3 ? 0.7 + 0.3 * rnd(i, sd + 1) : 0.5 + 0.5 * rnd(i, sd + 1);
         const up = lay === 0 ? 0.72 + 0.33 * rnd(i, sd + 2) : lay === 1 ? 0.45 + 0.4 * rnd(i, sd + 2) : lay === 2 ? 0.08 + 0.22 * rnd(i, sd + 2) : 0.95 + 0.25 * rnd(i, sd + 2);
         const sp = lay === 0 ? 0.15 : lay === 1 ? 0.55 : lay === 2 ? 0.95 : 0.45;
@@ -178,7 +178,7 @@ void main(){ float th = vUv.x, v = vUv.y, tn = vK; vec2 c = vec2(cos(th), sin(th
         if (dir) { const k = 0.5 + 0.9 * rnd(i, sd + 3); vx = vx * 0.4 + dir[0] * out * 0.6 * k; vz = vz * 0.4 + dir[1] * out * 0.6 * k; }
         const vy = v0 * up, b = (lay === 0 ? tc : 0) + rnd(i, sd + 4) * (lay === 0 ? 0.35 : 0.18);
         return { p: [ca * r * q, 0.1 + rnd(i, sd + 7) * 0.4, sa * r * q], v: [vx, vy, vz], b, l: min(4.6, (2 * vy / PGN) * (0.85 + 0.2 * rnd(i, sd + 5)) + 0.25), z: lay === 2 ? 1.2 + rnd(i, sd + 6) * 1.2 : 0.8 + rnd(i, sd + 6) * 1.1 }; },
-      { t0: -1e5, shade: 0, g: PGN, drag: 0.08, px: o.px || 120, sz0: 0.7, sz1: 1.45, c: o.c || ['#eef5fa', '#b9cad6', '#6c8494'], a: 1.15 * (o.a == null ? 0.3 : o.a), fade: 0.45, floor: -0.3 });
+      { t0: -1e5, shade: 0, g: PGN, drag: 0.08, px: o.px || 120, sz0: 0.7, sz1: 1.45, c: o.c || ['#eef5fa', '#b9cad6', '#6c8494'], a: o.a == null ? 0.3 : o.a, fade: 0.45, floor: -0.3 });
     const fine = K.pts(o.nf || Math.round(n * 0.6), i => { const a = rnd(i, sd + 50) * TAU, q = Math.sqrt(rnd(i, sd + 51)), hy = h * (0.35 + 0.6 * rnd(i, sd + 52)), w = 0.5 * rnd(i, sd + 55);
         const b = (rnd(i, sd + 53) < 0.4 ? tc : 0) + tUp * (0.55 + 0.5 * rnd(i, sd + 54));   /* i toppen når kjernen snur */
         return { p: [cos(a) * r * (0.4 + 0.8 * q), hy, sin(a) * r * (0.4 + 0.8 * q)], v: [cos(a) * w + 0.15, -0.25 - 0.45 * rnd(i, sd + 56), sin(a) * w + 0.45], b, l: 2.4 + 1.2 * rnd(i, sd + 57), z: 0.4 + rnd(i, sd + 58) * 0.6 }; },
@@ -720,7 +720,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       for (const [tb, kk2, a, near] of [[QI.LY0, 0.7, 0.05, 0], [QI.CW, 0.55, 0.4, 0], [QI.CL2, 0.6, 1.4, 0], [QI.PASS, 0.6, -0.9, 0], [QI.LY, 1, 0.6, 0], [QI.W2, 0.75, -0.8, 0], [QI.W3, 0.8, 1.1, 0], [QI.W4, 0.9, -1.2, 0]])
         L.push({ d: t - tb, k: kk2, a, s: floor(tb * 31), near: !!near });
       if (!gs) L.push({ d: t - 21.3, k: 0.75, a: 0.9, s: floor(21.3 * 31) });   /* mandag: lynet til tordenen på 22,5 (410 m) */
-      for (const [tb, kb, sx, big] of [[gs ? QI.CL : 5.95, 1, -34, 1], [QI.RO, 1, 62, 1], [QI.RO + 0.38, 0.85, -196, 0], [QI.RO + 0.74, 0.8, 214, 0]]) L.push({ d: t - tb, k: kb, a: 0, sx, big, s: floor(tb * 31) });   /* mandag: det store lynet bak stakken i stillheten 5,95, tordenen 2 s etter (600 m) */   /* 2b.3: brølet. Det store lynet står bak ham (bak ryggen), i bakteppet */
+      for (const [tb, kb, sx, big] of [[gs ? QI.CL : 5.95, 1, gs ? -34 : 80, 1], [QI.RO, 1, 62, 1], [QI.RO + 0.38, 0.85, -196, 0], [QI.RO + 0.74, 0.8, 214, 0]]) L.push({ d: t - tb, k: kb, a: 0, sx, big, s: floor(tb * 31) });   /* mandag: det store lynet bak stakken i stillheten 5,95, tordenen 2 s etter (600 m) */   /* 2b.3: brølet. Det store lynet står bak ham (bak ryggen), i bakteppet */
       if (t < QI.CW - 0.02) for (const [tb, kb, a] of [[QI.LY0, 0.9, PI - 0.1], [2.62, 0.55, PI + 0.16], [3.45, 0.8, PI + 0.05]]) L.push({ d: t - tb, k: kb, a, s: floor(tb * 29), lo: 1 });   /* 2b.3: lyn inne i regnet under stormen langt ute */
       return L; };
     /* Ringbølgene i havet for tiden t (uRH: ringen fra slaget og brølet, og dønningen mot klippen). Den nye bevegelsen setter dem før havet leses i act. */
@@ -798,7 +798,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         /* Rettelse 2: slagene med finnene. En krone der finnen treffer, sprut langs hele finnen (dreid med ham) og dis; vannet som fosser av de løftede finnene
            (tre strømmer per finne, ved leddene); og halefinnene som slår ned etter det siste slaget. */
         S.slc = SL.map(([, , k], i) => crown(S, T, Object.assign({ sd: 61 + i * 3, a: 0.35 }, SLZ[k], { h: SLZ[k].h * 0.45 })));   /* rettelse 3: bare en svak fot; plumen bærer plasket */
-        S.slp = SL.map(([, , k], i) => plume(S, T, { r: 2.6 + 0.4 * k, h: SLZ[k].h * 0.85, hN: 9.5, out: 3.2 + 0.6 * k, n: 220 + 40 * k, sd: 171 + i * 11 }));
+        S.slp = SL.map(([, , k], i) => plume(S, T, { r: 2.6 + 0.4 * k, h: SLZ[k].h * 0.85, hN: 9.5, dens: 3, out: 3.2 + 0.6 * k, n: 220 + 40 * k, sd: 171 + i * 11 }));
         S.sls = SL.map(([, s, k], i) => { const p = slowP(300, j => { const q = rnd(j, 131 + i); return { p: [s * (2.5 + 8 * rnd(j, 132 + i)), 0.3 + rnd(j, 133 + i) * 1.5, 1.5 + (rnd(j, 134 + i) - 0.5) * 3.2], v: [s * (0.5 + 2.5 * rnd(j, 135 + i)), (7 + 10 * q) * (1 + 0.2 * k), (rnd(j, 136 + i) - 0.4) * 3], b: rnd(j, 137 + i) * 0.35, l: 0.8 + 0.5 * rnd(j, 138 + i), z: 0.8 + rnd(j, 139 + i) * 2 }; },
           Object.assign({}, SP, { a: 0.42, fade: 0.35 }), SLOW);   /* kort liv: sprut som henger, ser ut som snø */ S.scene.add(p); return p; });
         S.slm = SL.map((q, i) => { const p = mistP(36, 4.5, 11, 401 + i * 9); S.scene.add(p); return p; });
