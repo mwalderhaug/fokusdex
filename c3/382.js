@@ -194,14 +194,14 @@ void main(){ float th = vUv.x, v = vUv.y, tn = vK; vec2 c = vec2(cos(th), sin(th
         if (dir) { const k = 0.5 + 0.9 * rnd(i, sd + 3); vx = vx * 0.4 + dir[0] * out * 0.6 * k; vz = vz * 0.4 + dir[1] * out * 0.6 * k; }
         const vy = v0 * up * kk, b = (lay === 0 ? tc : 0) + rnd(i, sd + 4) * (lay === 0 ? 0.35 : 0.18);
         return { p: [ca * r * q, 0.1 + rnd(i, sd + 7) * 0.4, sa * r * q], v: [vx * kk, vy, vz * kk], b, l: min(lmax, (2 * vy / PGN) * (0.85 + 0.2 * rnd(i, sd + 5)) + 0.25), z: lay === 2 ? 1.2 + rnd(i, sd + 6) * 1.2 : 0.8 + rnd(i, sd + 6) * 1.1 }; },
-      { t0: -1e5, shade: 0, g: PGN, drag: o.drag || 0.08, px: o.px || 120, near: o.near || 3, sz0: 0.7, sz1: 1.2, c: o.c || PCN, a: o.a == null ? 0.3 : o.a, fade: 0.45, floor: -0.3 });   /* near: dotter rett ved linsa tones ut (de ble store, hvite flater) */
+      { t0: -1e5, shade: 0, g: PGN, drag: o.drag || 0.08, px: o.px || 120, near: o.near || 3, sz0: 0.7, sz1: 1.2, c: o.cN || o.c || PCN, a: o.aN != null ? o.aN : o.a == null ? 0.3 : o.a, fade: 0.45, floor: -0.3 });   /* aN, cN: bare de nye plaskene (a og c leses også av de gamle, plumeG) */   /* near: dotter rett ved linsa tones ut (de ble store, hvite flater) */
     const fine = K.pts(o.nf || Math.round(n * 0.6), i => { const a = rnd(i, sd + 50) * TAU, q = Math.sqrt(rnd(i, sd + 51)), hy = h * (0.35 + 0.6 * rnd(i, sd + 52)), w = 0.5 * rnd(i, sd + 55);
         const b = (rnd(i, sd + 53) < 0.4 ? tc : 0) + tUp * (0.55 + 0.5 * rnd(i, sd + 54));   /* i toppen når kjernen snur */
         return { p: [cos(a) * r * (0.4 + 0.8 * q), hy, sin(a) * r * (0.4 + 0.8 * q)], v: [cos(a) * w + 0.15, -0.25 - 0.45 * rnd(i, sd + 56), sin(a) * w + 0.45], b, l: min(lmax, 2.4 + 1.2 * rnd(i, sd + 57)), z: 0.4 + rnd(i, sd + 58) * 0.6 }; },
       { t0: -1e5, shade: 1, g: 0.12, drag: 0.4, px: 22, sz0: 0.9, sz1: 1.0, c: ['#f4faff', '#c8d8e4', '#7890a0'], a: o.fa || 0.14, fade: 0.35, floor: -0.3 });   /* sluttfarten 0,25-1,1 enh/s (vann.md 6) */
     core.renderOrder = fine.renderOrder = PRO; const gr = new T.Group(); gr.add(core, fine); gr.life = min(tc + 0.35 + 4.8, tUp * 1.1 + lmax + 0.5); gr.A = core;
     const aC = core.material.uniforms.uA.value, aF = fine.material.uniforms.uA.value;
-    gr.lys = (fl, f) => { const u = core.material.uniforms, k = 0.5 * c01(fl || 0); if (!o.c) { lerpC(u.uC0, PCN[0], PCL[0], k); lerpC(u.uC1, PCN[1], PCL[1], k); lerpC(u.uC2, PCN[2], PCL[2], k); }   /* lynet lyser opp det hvite vannet */
+    gr.lys = (fl, f) => { const u = core.material.uniforms, k = 0.5 * c01(fl || 0); if (!o.c && !o.cN) { lerpC(u.uC0, PCN[0], PCL[0], k); lerpC(u.uC1, PCN[1], PCL[1], k); lerpC(u.uC2, PCN[2], PCL[2], k); }   /* lynet lyser opp det hvite vannet */
       u.uA.value = aC * f; fine.material.uniforms.uA.value = aF * f; };   /* f: tones ut før o.cut */
     return gr; };
   const plume = (S, T, o) => { o = o || {}; const A = plumeG(S, T, o), B = plumeN(S, T, o), w = new T.Group(); S.scene.remove(A); w.add(A, B); w.visible = false; S.scene.add(w); w.A = A.A;
@@ -830,7 +830,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         /* Rettelse 2: slagene med finnene. En krone der finnen treffer, sprut langs hele finnen (dreid med ham) og dis; vannet som fosser av de løftede finnene
            (tre strømmer per finne, ved leddene); og halefinnene som slår ned etter det siste slaget. */
         S.slc = SL.map(([, , k], i) => crown(S, T, Object.assign({ sd: 61 + i * 3, a: 0.35 }, SLZ[k], { h: SLZ[k].h * 0.45 })));   /* rettelse 3: bare en svak fot; plumen bærer plasket */
-        S.slp = SL.map(([, , k], i) => plume(S, T, { r: 2.6 + 0.4 * k, h: SLZ[k].h * 0.85, hN: 9.5, dens: 2.6, out: 3.2 + 0.6 * k, n: 220 + 40 * k, sd: 171 + i * 11, a: 0.42 }));   /* retteagenten: tettere (a 0,42), så veggen av hvitt vann synes med de gråere fargene */
+        S.slp = SL.map(([, , k], i) => plume(S, T, { r: 2.6 + 0.4 * k, h: SLZ[k].h * 0.85, hN: 9.5, dens: 2.6, out: 3.2 + 0.6 * k, n: 220 + 40 * k, sd: 171 + i * 11, aN: 0.42 }));   /* retteagenten: tettere (a 0,42), så veggen av hvitt vann synes med de gråere fargene */
         S.sls = SL.map(([, s, k], i) => { const p = slowP(300, j => { const q = rnd(j, 131 + i); return { p: [s * (2.5 + 8 * rnd(j, 132 + i)), 0.3 + rnd(j, 133 + i) * 1.5, 1.5 + (rnd(j, 134 + i) - 0.5) * 3.2], v: [s * (0.5 + 2.5 * rnd(j, 135 + i)), (7 + 10 * q) * (1 + 0.2 * k), (rnd(j, 136 + i) - 0.4) * 3], b: rnd(j, 137 + i) * 0.35, l: 0.8 + 0.5 * rnd(j, 138 + i), z: 0.8 + rnd(j, 139 + i) * 2 }; },
           Object.assign({}, SP, { a: 0.42, fade: 0.35 }), SLOW);   /* kort liv: sprut som henger, ser ut som snø */ S.scene.add(p); return p; });
         S.slm = SL.map((q, i) => { const p = mistP(36, 4.5, 11, 401 + i * 9); S.scene.add(p); return p; });
@@ -839,11 +839,11 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         S.tcr = crown(S, T, { r: 2.2, out: 2.4, h: 6.5, up: 1.3, sd: 77, a: 0.85 });
         /* Rettelse 3: plumes for alle plaskene i introen (kronene ble grå rør: Jazz «Det ser ikke naturlig ut det vannet som splasher opp»). Kronene står, men tegnes ikke. */
         S.fcp = [-1, 1].map(sd => plume(S, T, { r: 1.8, h: 5, out: 2.2, n: 150, sd: 201 + sd * 3 }));
-        S.ccp = plume(S, T, { r: 1.6, h: 6.5, hN: 3.5, lmax: 2.2, out: 2.6, n: 170, sd: 211, c: ['#aab9c4', '#7f93a1', '#536878'], a: 0.28, near: 4 });   /* retteagenten (ky30): lander nær linsa i det nye båtbildet: grått vann i mørket */ S.tcp = plume(S, T, { r: 2, h: 5.5, out: 2.4, n: 150, sd: 221 });
+        S.ccp = plume(S, T, { r: 1.6, h: 6.5, hN: 3.5, lmax: 2.2, out: 2.6, n: 170, sd: 211, cN: ['#aab9c4', '#7f93a1', '#536878'], aN: 0.28, near: 4 });   /* retteagenten (ky30): lander nær linsa i det nye båtbildet: grått vann i mørket */ S.tcp = plume(S, T, { r: 2, h: 5.5, out: 2.4, n: 150, sd: 221 });
         S.rcp = RK.map(([x, z, r, h], i) => { const d = Math.hypot(x, z), ox = x / d, oz = z / d, p = plume(S, T, { r, h: 6 + h * 0.7, out: r * 0.9, dir: [ox, oz], n: 200, sd: 231 + i * 7 }); p.position.set(x - ox * r * 0.7, 0, z - oz * r * 0.7); return p; });
         S.scp = STACKS.map(([x, z, r, h], i) => { const p = plume(S, T, { r: r * 0.9, h: 7 + h * 0.55, out: r * 0.7, dir: CWD, n: 140, sd: 251 + i * 7 }); p.position.set(x - 0.33 * r * 0.6, 0, z - 0.94 * r * 0.6); return p; });
         S.cwp = [[22, 5, 7, 420, 22], [13, 4, 5, 260, 11], [9, 3.2, 4, 220, 7.5], [7, 3, 4, 200, 6]].map(([h, r, out, n, hN], i) => plume(S, T, { r, h, hN, out, n, dir: CWD.map(v => -v), sd: 301 + i * 13, px: i ? 150 : 175, a: i ? 0.38 : 0.44,
-          kick: i ? 1 : 2, drag: i ? 0.08 : 0.7, col0: !i, cut: i === 3 ? 2.9 : 0, ...(i ? {} : { a: 0.55, c: PCL, fa: 0.3 }) }));   /* retteagenten (bør 3): braket slår raskt ut (kick, bremset; søylen med en gang: en bølge mot en klippe har ikke noe hulrom som snøres av), lyst, og står 22 høyt som i v98; den første bølgens plask (4,62) er borte før braket */   /* mandag: hN = høyden i ekte skala (vann.md 7: plasket rundt 1,6-2,4 × bølgen; 14 med den nye tyngden står lenger enn 22 gjorde) */   /* vannet kastes opp og tilbake fra steinen */
+          kick: i ? 1 : 2, drag: i ? 0.08 : 0.7, col0: !i, cut: i === 3 ? 2.9 : 0, ...(i ? {} : { aN: 0.55, cN: PCL, fa: 0.3 }) }));   /* retteagenten (bør 3): braket slår raskt ut (kick, bremset; søylen med en gang: en bølge mot en klippe har ikke noe hulrom som snøres av), lyst, og står 22 høyt som i v98; den første bølgens plask (4,62) er borte før braket */   /* mandag: hN = høyden i ekte skala (vann.md 7: plasket rundt 1,6-2,4 × bølgen; 14 med den nye tyngden står lenger enn 22 gjorde) */   /* vannet kastes opp og tilbake fra steinen */
         mkStorm(S, K, T);   /* 2b.3 (Fable): stormen i det første bildet er den samme i 3D som i Primal, ikke den flate veggen (Jazz 20.11: «Noter at stormen må forbedres både på intro og til primal») */
         return S; },
       act(S, t, o) {

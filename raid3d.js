@@ -340,9 +340,9 @@ void main(){
   col = mix(col, uFoamC * (.72 + .28 * smoothstep(-.2, .8, dot(N, uKey))), foam);
   /* Regnet (2b.3): små ringer som bare synes tett på (fw er bildepunktets størrelse i verden), og lenger unna et svakt slør i himmelens farge. Før: ringer i ruter
      på 1,9 enheter, som ble prikker på 13 meter i filmenes målestokk. */
-  if (uSea.w > 0.) { float rk = min(1., uSea.w + .7 * sz), l2 = 1. - smoothstep(.008 * uRk, .03 * uRk, fw);   /* uRk (Kyogre mandag 1.12): regnringenes størrelse (1 = ruter på 0,24 enh) */
+  if (uSea.w > 0.) { float rk = min(1., uSea.w + .7 * sz), l2 = 1. - (uRk == 1. ? smoothstep(.008, .03, fw) : smoothstep(.008 * uRk, .03 * uRk, fw));   /* uRk (Kyogre mandag 1.12): regnringenes størrelse (1 = ruter på 0,24 enh) */
     if (uSk > .5) { vec2 gp = w / 1.9, ci = floor(gp), o = h22(ci); float ph = fract(t * (.8 + o.x * .6) + o.y), rr = length(fract(gp) - .5 - (o - .5) * .5), ring = exp(-pow((rr - ph * .42) / .05, 2.)) * (1. - ph) * step(o.x, rk); col += uSkyA * ring * .5 * lod; }   /* uSk: regnringene fra før */
-    else { if (l2 > 0.) { vec2 gp = w / (.24 * uRk), ci = floor(gp), o = h22(ci); float ph = fract(t * (2.2 + o.x * 1.6) + o.y), rr = length(fract(gp) - .5 - (o - .5) * .5); col += uSkyA * exp(-pow((rr - ph * .4) / .07, 2.)) * (1. - ph) * step(o.x, rk) * .26 * l2; }
+    else { if (l2 > 0.) { vec2 gp = uRk == 1. ? w / .24 : w / (.24 * uRk), ci = floor(gp), o = h22(ci); float ph = fract(t * (2.2 + o.x * 1.6) + o.y), rr = length(fract(gp) - .5 - (o - .5) * .5); col += uSkyA * exp(-pow((rr - ph * .4) / .07, 2.)) * (1. - ph) * step(o.x, rk) * .26 * l2; }
     col += uSkyA * rk * .05 * (1. - l2) * (.6 + .8 * vn(w * 3. + vec2(t * 2., -t * 1.3)) * lod); } }
   col *= uBri;
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.);
