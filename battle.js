@@ -113,22 +113,29 @@ const BIGNO = new Set(['Super Fang', 'Endeavor']);
    - Tellingen: én ned øverst i useMove for bossen (stTick, rett etter HP-sjekken), så også en runde der den lader, viker eller er forvirret, teller.
      I endTurn, etter skaden fra gift, brann, Leech Seed og Curse, rister den av seg det som har nådd 0, med en linje (stOff). Da virker det i RAIDST av
      bossens runder uansett hvem som er raskest, og gift og Leech Seed tikker to–tre ganger. Det kan legges på igjen med en gang: det koster en runde hver gang.
-   - Første gang noe legges på bossen i en kamp, sier spillet regelen (stSet, B.stHint).
+   - Første gang noe legges på bossen i en kamp, sier spillet regelen (stSet, B.stHint). Tekstene sier «within two» (høyst to): søvnen er oftest borte etter én.
    FOCUS SASH OG STURDY holder mot raidbossens slag RAIDSASH ganger per kamp for hele laget (B.sashN, i useMove). Den neste brukes ikke opp, og spillet sier det.
+   Første gang en holder, sier spillet regelen (sashHint), og teksten på Focus Sash og Sturdy sier den (sashRule): varselet kommer før den neste ikke holder
+   (kontrollen av bossb 1.12, BØR 3; MONDAY.md: «alltid et varsel før noe skjer»).
    raidStTxt er linja i hjelpen og på regelkortet, stMenuTxt i-en i angrepsmenyen (stNote i bui.js). RAIDST = 0 gir reglene fra før raid-par. */
 const RAIDST = 2, RAIDSASH = 1;
 const stOn = b => !!(b && b.big) && RAIDST > 0;
 const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
-const stTurns = (n, who) => `${NUMW[n] || n} of ${who} turn${n === 1 ? '' : 's'}`;
-const stMenuTxt = () => `A raid boss shakes it off after ${stTurns(RAIDST, 'its')}.`;
-const raidStTxt = () => (RAIDST > 0 ? `It shakes off paralysis, sleep, freezing, a burn, poison, confusion, infatuation, Leech Seed and a curse after ${stTurns(RAIDST, 'its')}, but you can use them again.` : 'Paralysis, sleep and the other conditions work as usual.')
-  + (RAIDSASH === 0 ? ' Focus Sash and Sturdy do not hold against it.' : RAIDSASH < 9 ? ` Focus Sash and Sturdy hold against it only ${RAIDSASH === 1 ? 'once' : NUMW[RAIDSASH] + ' times'} a battle.` : '');
+const stTurns = (n, who) => `${NUMW[n] || n} of ${who} turns`;
+const stMenuTxt = () => `A raid boss shakes it off within ${stTurns(RAIDST, 'its')}.`;
+const sashTimes = () => RAIDSASH === 1 ? 'once' : RAIDSASH === 2 ? 'twice' : `${NUMW[RAIDSASH] || RAIDSASH} times`;
+const raidStTxt = () => (RAIDST > 0 ? `It shakes off paralysis, sleep, freezing, a burn, poison, confusion, infatuation, Leech Seed and a curse within ${stTurns(RAIDST, 'its')}, but you can use them again.` : 'Paralysis, sleep and the other conditions work as usual.')
+  + (RAIDSASH === 0 ? ' Focus Sash and Sturdy do not hold against it.' : RAIDSASH < 9 ? ` Focus Sash and Sturdy hold against it only ${sashTimes()} a battle, for the whole team.` : '');
+/* Linja i kampen første gang en Focus Sash eller Sturdy holder mot raidbossen, og tillegget i teksten på Focus Sash og Sturdy (under ABTXT). Tomme når
+   RAIDSASH ikke begrenser (9 eller mer). */
+const sashHint = () => RAIDSASH === 1 ? "Focus Sash and Sturdy won't hold again in this raid battle." : RAIDSASH > 1 && RAIDSASH < 9 ? `Focus Sash and Sturdy hold only ${sashTimes()} in a raid battle.` : '';
+const sashRule = () => RAIDSASH === 0 ? 'not against a raid boss' : RAIDSASH < 9 ? `against a raid boss, ${sashTimes()} a battle for the whole team` : '';
 const sashNo = (B, u) => !!(u && u.big) && (B.sashN || 0) >= RAIDSASH;
 /* Noe er nettopp lagt på raidbossen b (k = 'st' tilstand, 'slp' søvn, 'conf', 'seed', 'curse', 'love'): tellerne, og regelen én gang per kamp. */
 function stSet(B, b, k, ev) {
   if (!stOn(b)) return;
   if (k === 'slp') b.slp = Math.min(RAIDST, rnd(3) ? 1 : 2); else if (k === 'conf') b.v.conf = RAIDST + 1; else if (k === 'st') b.stN = RAIDST; else b.v[k + 'N'] = RAIDST;
-  if (!B.stHint) { B.stHint = 1; ev.push({ t: 'msg', s: `Raid bosses shake off conditions after ${stTurns(RAIDST, 'their')}.` }); }
+  if (!B.stHint) { B.stHint = 1; ev.push({ t: 'msg', s: `Raid bosses shake off conditions within ${stTurns(RAIDST, 'their')}.` }); }
 }
 /* Øverst i bossens useMove: én av dens runder er brukt for det som ligger på den, uansett hva som stopper den. */
 const stTick = b => { if (b.stN > 0 && b.status && b.status !== 'slp') b.stN--; for (const k of ['seed', 'curse', 'love']) if (b.v[k + 'N'] > 0) b.v[k + 'N']--; };
@@ -256,6 +263,8 @@ const ABTXT = { intimidate: "Lowers the foe's Attack when it enters.", pressure:
   regenerator: 'Heals a third of its HP when it switches out.', naturalcure: 'Its status is cured when it switches out.', multiscale: 'Takes half damage at full HP.', innardsout: 'When knocked out, it hurts the attacker by the HP it had left.',
   megasol: 'Its moves act as if the sunlight were harsh.', stalwart: 'Its moves cannot be drawn away (no effect in single battles).', sharpness: 'Its slicing moves hit 50 % harder.', contrary: 'Its stat changes are reversed.',
   piercingdrill: 'Its contact moves pierce Protect at a quarter strength.', infiltrator: "Its moves ignore the foe's screens and Safeguard.", unseenfist: 'Its contact moves hit through Protect.', electricsurge: 'Electric Terrain when it enters: stronger Electric moves, and no sleep on the ground.' };
+/* Focus Sash (HELD i game.js) og Sturdy sier regelen mot raidbossen i teksten sin, med tallet fra RAIDSASH (kontrollen av bossb, BØR 3). */
+{ const x = sashRule(); if (x) { if (typeof HELD !== 'undefined' && HELD.sash) HELD.sash.d += ` (${x})`; ABTXT.sturdy = ABTXT.sturdy.replace(/\.$/, ` (${x}).`); } }
 const ABOF = {}; ABD.split('|').forEach(r => { const q = r.split(':'); q[1].split(',').forEach(id => { ABOF[+id] = q[0]; }); });
 /* Egenskapen til en art (til visning), og til en Pokémon i kamp (den som har forvandlet seg med Transform, har ingen). */
 /* Giratina i Origin Forme har Levitate i stedet for Pressure. */
@@ -745,6 +754,7 @@ function useMove(B, s, k, ev, ord) {
     if (sturdy) abSay(ev, o, t, `${nmOf(o, t)} endured the hit with Sturdy!`);
     if (weak) say(`The ${weak} weakened the damage to ${lc(nmOf(o, t))}!`);
     if (sash) say(`${nmOf(o, t)} hung on using its Focus Sash!`);
+    if ((sash || sturdy) && u.big && B.sashN === 1 && sashHint()) say(sashHint());   /* den første som holder mot raidbossen: regelen før den neste ikke holder */
     if (tore) say(tore === 'sash' ? `${N}'s power tore through the Focus Sash!` : `${N}'s power broke through Sturdy!`);
     if (total > 0 && !sub) abHit(B, s, o, u, t, m, ev);
     if (t.hp <= 0 && total > 0 && tab === 'innardsout' && u.hp > 0) { abSay(ev, o, t); u.hp = Math.max(0, u.hp - Math.min(hp0, Math.floor(mx(u)))); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }, { t: 'msg', s: `${N} was hurt!` }); }

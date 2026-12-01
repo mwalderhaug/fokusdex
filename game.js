@@ -75,7 +75,8 @@ const SHELF = [['Balls', ['poke', 'great', 'ultra', 'dusk', 'master']], ['For th
      heal: f · hp: n   bær: gir tilbake f av full HP (eller n HP) når HP er nede på halvparten
      cure      Lum Berry: fjerner en tilstand eller forvirring, én gang
      pinch: i  bær: +1 i verdien i (som changeStats teller: 2 Attack … 6 Speed) når HP er nede på en firedel
-     sash      Focus Sash: med full HP overlever den et slag som ville slått den ut
+     sash      Focus Sash: med full HP overlever den et slag som ville slått den ut (mot raidbossen RAIDSASH ganger per kamp for hele laget; battle.js
+               legger regelen til teksten under, sashRule)
      left Leftovers · bell Shell Bell · lo Life Orb · belt Expert Belt · band Muscle Band · glass Wise Glasses · scope Scope Lens · helm Rocky Helmet · evio Eviolite
    Gjelder i ligaen, turneringen og raid (ditt eget lag). Leie-Pokémon i Battle Frontier holder ingenting, og motstanderne heller ikke. */
 const PLATEX = 1.2, HELD = {};
@@ -812,7 +813,7 @@ const LNO = {
   'Tap the battle screen to skip ahead in the text.': 'Trykk på kampskjermen for å hoppe videre i teksten.',
   'Tap the battle screen to skip through battle text.': 'Trykk på kampskjermen for å hoppe gjennom teksten i kampene.',
   'Raid bosses now shake off conditions after a while.': 'Raidbossene rister nå av seg tilstander etter en stund.',
-  'A raid boss shakes it off after two of its turns.': 'En raidboss rister det av seg etter to av sine runder.',
+  'A raid boss shakes it off within two of its turns.': 'En raidboss rister det av seg etter høyst to av sine runder.',
   '1 per raid': 'Én per raid',
   'How hard each type of move hits it': 'Hvor hardt hver angrepstype treffer den',
   'How hard each type of move hits your Pokémon': 'Hvor hardt hver angrepstype treffer din Pokémon',
