@@ -16,6 +16,9 @@
      'gtopp'  bildet ovenfra med linsa 31° og siktet 20 m bak fram til aksenten (ar39, ar50) · 'gskilt' skiltet og klippet på 29,165 i stedet for slaget 29,512 etter skriket (ar39, ar45)
      'gbrol'  vingene åpnes på 0,28 s i brølet (ar39) · 'gfrys' aksenten med 3 frosne bilder, ikke filmens største nedslag (7 og skjelvet i bildet; ar44)
      kameraets liv med riggene er steg 0 sin bryter: G3D.alt.kam = 'gammel' gir v98 (ar39)
+   · rettingen etter Jazz 1.12 (ny er standard; nøkkelen gir v2 for akkurat den delen):
+     'gtupp'  vingetuppene med knekken fra v2 (hånda som en krok i oppslaget) i stedet for en myk bue (ar52)
+     'grull'  rullen og vendingene fra v2 (vingene og kroppen dreier som én blokk) i stedet for at vingene leder og kroppen følger etter (ar53)
    · 'fm' = filmen i v98 (slik spillerne har den, sammen med de felles på 'gammel': PRE='sluppet'); ingen av mandagens endringer
    · fra før mandag (gir akkurat det de ga før, uten mandagens endringer): 'stiv'/'gammel' (den godkjente bevegelsen, v91), 'del1', 'ghale', 'gkam', 'geff', 'gblikk',
      '60' (forsøket), 'gman' (v1), 'gmage' (v3), 'gholdning' (ar35) */
@@ -219,7 +222,14 @@
   const FSETS3 = X.fly.sets({ w: { lag: 0.09, tw: 12, fold: 0.45, curl: 12, slot: 6 }, c: { lag: 0.16, tw: 22, fold: 1.0, curl: 32, slot: 16, sw: 10 },
     p: { el: 52, em: 7, lag: 0.17, tw: 28, curl: 40, slot: 22 }, h: { el: 40, hv: 0.36, fold: 0.95, pt: 4.5, lag: 0.15, tw: 24, curl: 26, slot: 24 } });   /* ar38b: sterkere */
   const DVING = { ff: [0, -24, 20, -44, -68, -80], fd: [0, 2, 8, -16, -38, -50], fq: [0, 0, -6, -12, -20, -26], cu: [0, 0, 0.15, 0.4, 0.75, 1], lg: [0, 0.05, 0.3, 0.55, 0.8, 1] };
-  const VING = s => ({ D: DVING, cuu: 0.06, fbl: 0.5, fbw: [0.30, 0.84], asf: 0.04 + 0.02 * X.noise(s, 31, 0.23), asa: 0.07 * X.noise(s, 37, 0.17), asb: 0.1 * X.noise(s, 41, 0.19), asd: 2 * X.noise(s, 43, 0.13) });   /* ar48, ar48b: foldingen over et bredere vindu (fbw) og med halve leddets etterslep (fbl), så hånda ikke knekker i bunnen */
+  /* ar52 (1.12, retting etter Jazz 08.40 om v2: «Knekken i vingene her er for mye … er bare tuppene på vingene»; 'gtupp' gir v2): i oppslaget bøyde hånda seg ned og bak
+     i én knekk ved håndleddet, så den hang som en krok (raids3d/articuno/verktoy/knekk.js i sidebildet: hånda høyst 66° under vingeplanet, 94° i håndleddet og 140° mellom
+     underarmen og spissen i bildet; aksenten 82°, bremsen 79°). Nå er hånda en myk bue: foldingen i hånda er mindre og avtar utover (sveipet 40, 14 og 10° i håndleddet,
+     hånda og spissen mot 64, 24 og 12; ned 2, 4 og 6° mot 24, 22 og 12; vridningen i folden 10–14° i hånda mot 12–26°), og lasten bøyer spissene mindre ned i oppslaget
+     (cuu 0,4: høyst 0,2 av bøyen opp i nedslaget, før 0,88). Målt: hånda høyst 34° under planet, 67° i håndleddet og 100° i bildet (aksenten 48°, bremsen 46°).
+     Etterslepet i spissene (lag, lg), slaget, albuen, foldens vindu og alt annet står. */
+  const DVING3 = { ff: [0, -24, 20, -20, -34, -44], fd: [0, 2, 8, 6, 2, -4], fq: [0, 0, -6, -10, -12, -14], cu: DVING.cu, lg: DVING.lg }, CUU3 = 0.4;
+  const VING = s => { const tp = NYK('tupp'); return { D: tp ? DVING3 : DVING, cuu: tp ? CUU3 : 0.06, fbl: 0.5, fbw: [0.30, 0.84], asf: 0.04 + 0.02 * X.noise(s, 31, 0.23), asa: 0.07 * X.noise(s, 37, 0.17), asb: 0.1 * X.noise(s, 41, 0.19), asd: 2 * X.noise(s, 43, 0.13) }; };   /* ar48, ar48b: foldingen over et bredere vindu (fbw) og med halve leddets etterslep (fbl), så hånda ikke knekker i bunnen; ar52: tuppene som en myk bue ('gtupp' = v2) */
   const setsMix = (A, Bs, x) => { if (x <= 0) return A; const S = {}; for (const k in A) { S[k] = {}; for (const key in A[k]) S[k][key] = mix(A[k][key], Bs[k][key], x); } return S; };
   /* Rettelsene i glid (faste hendelser, [låtas tid, type, styrke]): to små styringer i stupet, et vindkast over innsjøen (sett ovenfra), og vingene felles og ett rykk i
      én vinge i klatringen og vingeoveren. Varigheten 0,8 s (en ørn 0,35 s, ganget med √størrelse). */
@@ -232,7 +242,7 @@
     const mv = MNV(), mw = mv ? MW(s) : 0;
     const vg = NYK('ving');   /* ar38: vingeslaget etter forbildene ('gving' gir det fra ar32–ar36) */
     return Object.assign({ v: VB(s), k: KK2(s), hov: uf, spd: sp, load: LD(s) + brace(s) + 0.35 * kb + 0.5 * OPEN2(s), cup: CUP(s), gust: mv ? gustAt2(s) : gustAt(s), S: vg ? setsMix(FSETS3, FSETSB3, kb) : setsMix(FSETS2, FSETSB, kb), kb, fold: fw,
-      man: mw * MANx(s) * (1 - uf), trn: mw * TRNx(s), rol: mw * ROL(s) }, vg ? VING(s) : null); };   /* ar32: bremsen og brølet spriker med fjærene; ar33: manøveren i vingeoveren og rullen */
+      man: mw * MANx(s) * (1 - uf), trn: mw * TRNx(s), rol: mw * (RUL() ? RQ * X.fly.ail(seg(s, 20.42 - RTAU, 21.19 - RTAU)) : ROL(s)) }, vg ? VING(s) : null); };   /* ar32: bremsen og brølet spriker med fjærene; ar33: manøveren i vingeoveren og rullen */
   /* Glidet etter farten: hånda feies inn jo raskere det går (en glatt funksjon av farten, oppå dagens nøkler). */
   const SWV = sp => 0.25 * sm5(c01((sp - 12) / 25));
   /* Brølet i del 2: kjeven og hodet starter halvannet bilde før skriket med null fart (sm5), halvåpen 0,05 s etter; vingene ut med null fart i starten og et overskudd på 10 %
@@ -300,9 +310,22 @@
   const kick = a => a <= 0 ? 0 : (1 - Math.exp(-16 * a)) * (0.3 + 0.7 * Math.exp(-3 * a) * cos(8 * a));
   /* Kroppen på tiden s: midtpunktet, hodets og ryggens retning, og alt vingene, nakken, beina og halen trenger. V = en ny T.Vector3. */
   /* Krengingen (rad, pluss = mot høyre) på tiden s i flukt, med rullen: til rullefarten, som gir vingene asymmetri (rettelse 5). */
-  const bankAt = (s, T, ld) => { const g = sva(s), ga = ld ? sva(s + ld).a : g.a, sp = hyp(g.v[0], g.v[1], g.v[2]) || 1, f = new T.Vector3(g.v[0] / sp, g.v[1] / sp, g.v[2] / sp), u = new T.Vector3(ga[0], smax(ga[1] + GR + EXA(s), 3), ga[2]);   /* ld: krengingen leder (del 2) */
-    u.addScaledVector(f, -u.dot(f)).normalize(); const ro = ROLLX(s); if (ro > 0 && ro < TAU) u.applyAxisAngle(f, ro);
+  const bankAt = (s, T, ld, nr) => { const g = sva(s), ga = ld ? sva(s + ld).a : g.a, sp = hyp(g.v[0], g.v[1], g.v[2]) || 1, f = new T.Vector3(g.v[0] / sp, g.v[1] / sp, g.v[2] / sp), u = new T.Vector3(ga[0], smax(ga[1] + GR + EXA(s), 3), ga[2]);   /* ld: krengingen leder (del 2) */
+    u.addScaledVector(f, -u.dot(f)).normalize(); const ro = nr ? 0 : ROLLX(s); if (ro > 0 && ro < TAU) u.applyAxisAngle(f, ro);   /* nr: uten tønnerullen (ar53) */
     const up0 = new T.Vector3(0, 1, 0).addScaledVector(f, -f.y).normalize(), l0 = new T.Vector3().crossVectors(up0, f); return Math.atan2(-u.dot(l0), u.dot(up0)); };
+  /* ar53 (1.12, retting etter Jazz 08.48 om v2: «roteringen av selve fuglen er for hakkete. Når den roteres så roteres plutselig hele fuglen, men det er ikke sånn den roteres
+     fordi vingene reagerer før kroppen … den må jo styre hvordan den skal med vingene»; 'grull' gir v2). Fugleflukt (RAIDS3D): vingene styrer, kroppen følger, halen styrer, hodet
+     holder blikket. I v2 rullet vingeplanet og kroppen som én blokk (raids3d/articuno/verktoy/rull.js: kroppen 0,000 s etter vingene og høyst 2–3,5° mellom dem i rullen inn,
+     wingoveren og tønnerullen). Nå leder vingene:
+     · vingeplanet krenger RTAU før kroppen: forskjellen legges i skulderen (vingen på den siden som skal opp, løftes, den andre senkes), så kroppen følger etter vingene
+     · hendene vris og bøyes ulikt foran krengingen (rol: den ytre vingen strekkes og vris forkant opp, den indre bøyes), i alle svinger, ikke bare i rullen
+     · i tønnerullen (950–1100 °/s) ville et helt forsprang blitt over 100°: der leder vingeplanet med RLB av forspranget (høyst rundt 20°) pluss et dytt som følger
+       rulleakselerasjonen (RA: inn i rullen først, så mot den før den stopper), vridningen kommer RTAU før rullen (før 0,06 s) og RQ ganger sterkere, og hodet henger litt
+       etter kroppen (HLAG, HK) og tar den igjen. Kroppens bane, krenging og tider er som før. */
+  const RTAU = 0.2, RLB = 0.15, RA = 0.25, RQ = 1.25, RN = 0.44, HLAG = 0.07, HK = 0.7;
+  const RUL = () => NYK('rull'), LBs = x => LBA(x) * (1 - UF(x));
+  const rullB = (s, T) => { const w = (1 - UF(s)) * (1 - STP(s)); if (!(w > 1e-4)) return 0; const b0 = bankAt(s, T, LBs(s), 1), b1 = bankAt(s + RTAU, T, LBs(s + RTAU), 1); return w * Math.atan2(sin(b1 - b0), cos(b1 - b0)); };   /* krengingen RTAU fram, uten tønnerullen */
+  const rullR = s => MNV() ? RLB * (ROLLX(s + RTAU) - ROLLX(s)) + RA * X.fly.ail(seg(s, 20.42 - RTAU, 21.19 - RTAU)) : 0;   /* tønnerullen: en del av forspranget og dyttet */
   const perf = (s, T, nf) => { const V = (x, y, z) => new T.Vector3(x, y, z), q = pva(s), g = sva(s), sp = hyp(g.v[0], g.v[1], g.v[2]), uf = UF(s), Y = V(0, 1, 0);   /* nf: uten de frosne bildene (del 2) */
     const p2 = P2(), LB = p2 ? LBA(s) * (1 - uf) : 0, gb = LB ? sva(s + LB) : g, mw = p2 && MNV() ? MW(s) : 0, km = 1 - mw;   /* del 2: kroppen ruller 0,22 s før banen bøyer av (krengingen fra akselerasjonen litt fram i tid; 0,3 ga 27 % mer vinkelakselerasjon der den stuper); ar33: manøveren (mw) tar over vingenes form i vinduet */
     /* I flukt: fram langs farten, opp langs løftet (akselerasjonen pluss tyngden), så den krenger i svingene og legger seg rundt i vingeoveren av seg selv. */
@@ -320,11 +343,13 @@
       ex: { di: 0.3 * Math.pow(sin(PI * c01((s - 3.1) / 0.9)), 2) + 0.12 * Math.pow(sin(PI * c01((s - 18.0) / 1.6)), 2) } };   /* sin²: bøyen kommer og går mykt */
     /* Svingen: vingene ruller kroppen. Ruller den mot høyre, strekkes venstre (ytre) vinge fram og litt opp, og høyre (indre) feies bakover og ned. */
     const sL = Object.assign({}, st, { ex: { di: st.ex.di + 0.05 * kr * km, fw: 0.12 * kr * km } }), sR = Object.assign({}, st, { ex: { di: st.ex.di - 0.09 * kr * km, fw: -0.24 * kr * km } });   /* vingene bøyes opp av lasten når den retter seg opp etter stupet */
+    const rB = p2 && RUL() ? rullB(s, T) : 0, rD = rB + (p2 && RUL() ? rullR(s) : 0); if (rD) { sL.ex.di += rD; sR.ex.di -= rD; }   /* ar53: vingeplanet leder krengingen (venstre vinge opp når den skal rulle mot høyre) */
     /* Løftet i vingeslaget, og et lite rykk fram på hvert nedslag der det går fort. */
     const hv = -cos(TAU * (us - 0.12)) * (A * 0.42 + Ah * 0.55), P = V(q.p[0], q.p[1], q.p[2]).addScaledVector(V(0, 0, 0).copy(u).lerp(Y, uf).normalize(), hv).addScaledVector(f, 0.3 * A * sin(TAU * (us - 0.3)) * (1 - uf));
     /* Det nye vingeslaget (ikke 'stiv'): samme stillinger og samme sving (ex), slaget fra flyriggen 2 og kroppen som gynger mot det. Den ytre vingen slår hardest inn i
        svingen og den indre ut av den: ruller den mot høyre (kr > 0), er venstre den ytre, så asym = −0,55 · kr (fortegnet var snudd før kontrollen 25.11). */
     let nw = null; if (!STIV()) { const n0 = p2 ? nbeat2(s, sp, uf) : nbeat(s, sp, uf), a = -0.55 * kr * km, kb = n0.kb || 0, wb = kb ? brakeW(st.w, kb) : st.w, xf = 0.42 * kb;   /* ar32: bremsen (vingene fram og spredt) */
+      if (rB) n0.rol = (n0.rol || 0) + rB / RN;   /* ar53: hendene vris og bøyes ulikt foran krengingen, i alle svinger */
       const nst = Object.assign(n0, { w: wb, ex: xf ? { di: sL.ex.di, fw: (sL.ex.fw || 0) + xf } : sL.ex, asym: a }), nsr = Object.assign({}, n0, { ex: xf ? { di: sR.ex.di, fw: (sR.ex.fw || 0) + xf } : sR.ex }), b = X.fly.body(nst, p2 ? nst.S : FSETS);
       nw = { st: nst, sR: nsr, b };
       /* del 2, aksenten: tre frosne bilder i bunnen av det tunge slaget: vingene og kroppens løft står (alt vingene får, fra bildet slaget traff), og tar igjen tiden på 0,3 s;
@@ -338,7 +363,7 @@
     /* Hodet: ser dit den flyr og holdes vannrett i svingene; under Ice Beam sikter det på punktet strålen treffer; i brølet løftes det. */
     const up0 = Y.clone().addScaledVector(f, -f.y).normalize(), l0 = V(0, 0, 0).crossVectors(up0, f), bank = Math.atan2(-u.dot(l0), u.dot(up0)), inRoll = mw ? sm5(seg(s, 19.95, 20.45)) * (1 - sm5(seg(s, 21.17, 21.72))) : sm5(seg(s, 20.18, 20.47)) * (1 - sm5(seg(s, 21.14, 21.43)));   /* hodets motrulling tones ut før rullen og inn etter (før av og på i ett bilde); ar33: roligere ut og inn */
     const gzN = p2 && P2('blikk'), ga = gzN ? null : sva(s + 0.12).a, lk = gzN ? gazeLk(s) : 0.26 * Math.tanh((ga[0] * l0.x + ga[1] * l0.y + ga[2] * l0.z) / 21) * (1 - uf);   /* hodet ser litt inn i svingen før kroppen (overlapp); del 2: i korte skift */
-    let np = 1.25 * (1 - uf) + 0.12 * uf, nr = -bank * 0.82 * (1 - inRoll) * (1 - uf), ny = lk + (gzN ? GLANCE(s) : 0); if (mw) { const mh = MWH(s); ny = ny * (1 - mh) + GHx(s) * mh; }   /* ar33: blikket holdes gjennom svingen */ const bw = kf(s, [[BM.on - 0.5, 0], [BM.on - 0.05, 1, io], [BM.end, 1], [BM.off + 0.5, 0, io]]);
+    let np = 1.25 * (1 - uf) + 0.12 * uf, nr = -bank * 0.82 * (1 - inRoll) * (1 - uf) - (p2 && RUL() && MNV() ? HK * (ROLLX(s) - ROLLX(s - HLAG)) : 0), ny = lk + (gzN ? GLANCE(s) : 0); if (mw) { const mh = MWH(s); ny = ny * (1 - mh) + GHx(s) * mh; }   /* ar33: blikket holdes gjennom svingen */ const bw = kf(s, [[BM.on - 0.5, 0], [BM.on - 0.05, 1, io], [BM.end, 1], [BM.off + 0.5, 0, io]]);
     const bu = bmU(s), bp = bmP(bu), aim = V(bp[0], 0.2, bp[1]);
     if (bw > 0) { const d = aim.clone().sub(P).normalize(), lft = V(0, 0, 0).crossVectors(u, f), th = Math.atan2(d.dot(f), -d.dot(u)), psi = Math.asin(max(-1, min(1, d.dot(lft)))); np = mix(np, th, bw); ny = ny * (1 - bw) + psi * bw * 0.9; nr *= 1 - bw; }
     np += -0.14 * rr - 0.3 * mt;   /* i brølet skytes hodet fram mot oss (ansiktet skal synes, ikke haka); i forvarselet trekkes det ned */
