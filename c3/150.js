@@ -157,7 +157,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
   const fallClip = (S, t) => { const sp = MSP(), tf = figT(t), dn = FC + (tf - F0) * sp, w = io(seg(tf, 0.3, 0.5)), FE = FEND();
     if (tf < FE) S.mq = [['hit', min(tf, 0.5) * sp, 1 - w], ['down', dn, max(w, 1e-3)]];
     else { const a = min(tf, BR0) - FE, b = max(0, min(tf, BR1) - BR0), lp = (a + b - b * b / (2 * (BR1 - BR0))) * sp; S.mq = [['lie', lp % ((S.mcl[MCL.lie] || {}).duration || 1.68), 1]]; }
-    const r = S.M.root, aw = t >= S5; r.position.set(aw ? -1.7 : 0, S.M.fy, aw ? -0.35 : 0); r.rotation.set(0, aw ? 1.0 : 0, 0); };   /* sm7c: fra knuset ligger liket ved føttene hans, ikke der han reiser seg */
+    const r = S.M.root, aw = t >= S5; r.position.set(aw ? -2.1 : 0, S.M.fy, aw ? -1.0 : 0); r.rotation.set(0, aw ? 1.1 : 0, 0); };   /* sm7c: fra knuset ligger liket ved føttene hans, ikke der han reiser seg */
   /* Støvet der han treffer bakken (knærne og hendene), på t (BREMS) eller fryst med figuren ('gfrys'). Enkelt: Fable gjør det penere. */
   const dustM = (T, S) => { const h = IMP(); S.dust = K.pts(90, i => { const a = rnd(i, 801) * TAU, r = 0.15 + 0.5 * rnd(i, 802), v = 0.5 + 1.6 * rnd(i, 803);
       return { p: [cos(a) * r * 0.9, 0.05, 0.45 + sin(a) * r * 0.6], v: [cos(a) * v, 0.35 + 0.9 * rnd(i, 804), sin(a) * v * 0.7], b: 0.08 * rnd(i, 805), l: 0.9 + 1.1 * rnd(i, 806), z: 0.12 + 0.22 * rnd(i, 807) }; },
