@@ -1,17 +1,22 @@
 /* Fokusdex – lagrer appen på enheten så den åpner uten nett. Bildene fra PokeAPI og Showdown mellomlagres første gang de vises.
    Øk versjonsnummeret når fillista endres. */
 const CACHE = 'fokusdex-v110', IMG = 'fokusdex-img-v1';
-/* QUIET = stille oppdatering (v110, 1.12; Jazz: den skal ikke komme som «new update»). Med true kaller install skipWaiting bare ved den første installasjonen
-   (ingen aktiv versjon fra før). En app som står åpen, beholder da versjonen den har: siden får ingen controllerchange, så appen verken lastes på nytt eller viser
-   stripa med «Reload» (updReady i ui.js). Den nye versjonen venter og tar over neste gang appen åpnes etter at alle vinduene er lukket. clients.claim i activate
-   står: i stille modus blir den nye aktiv først når ingen sider er åpne, og ved den første installasjonen tar den over siden som før.
-   Neste vanlige slipp setter QUIET = false. */
-const QUIET = true;
+/* QUIET = stille oppdatering (v110, 1.12; Jazz: den skal ikke komme som «new update»). Når den er sann, kaller install skipWaiting bare ved den første
+   installasjonen (ingen aktiv versjon fra før). En app som står åpen, beholder da versjonen den har: siden får ingen controllerchange, så appen verken lastes på
+   nytt eller viser stripa med «Reload» (updReady i ui.js). Den nye versjonen venter og tar over neste gang appen åpnes etter at alle vinduene er lukket.
+   clients.claim i activate står: i stille modus blir den nye aktiv først når ingen sider er åpne, og ved den første installasjonen tar den over siden som før.
+   Bryteren slår seg av selv: den gjelder bare CACHE-en den nevner, så neste slipp (ny CACHE) er et vanlig slipp med stripa. Et nytt stille slipp skriver sin
+   egen CACHE her, og bare når gamle og nye filer tåler å blandes (som bare CSS i v110): mens den nye venter, svarer den gamle fra sin cache og fornyer filene
+   én og én i bakgrunnen når de hentes (c3/*.js først når en film trengs), så én åpning kan få nye filer sammen med gamle.
+   iPhone (en antakelse, ikke prøvd): lagrer Safari bare aktive versjoner, kan den nye installeres (hele FILES) og vente på nytt ved hver kaldstart, fram til
+   et vanlig slipp. */
+const QUIET = CACHE === 'fokusdex-v110';
 const FILES = ['./', './index.html', './style.css', './look.js', './data.js', './data2.js', './game.js', './battle.js', './league.js', './week.js', './bfx.js', './ebx.js', './ebxp.js', './raid.js', './raidf.js', './raidx.js', './fxgl.js', './raidk.js', './arena.js', './raid2.js', './raid1.js', './raid3d.js', './raid3c.js', './c3/383.js', './c3/382.js', './c3/144.js', './c3/493.js', './c3/150.js', './bossf.js', './darkf.js', './music.js', './pack.js', './bui.js', './help.js', './show.js', './weekui.js', './ui.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 /* cache: 'reload' = hent filene fra nettet, ikke fra nettleserens egen mellomlagring (GitHub Pages kan ellers gi den gamle versjonen i ti minutter). */
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => { if (!QUIET || !self.registration.active) return self.skipWaiting(); })); });
+/* De gamle versjonene av appen slettes. Bildene (IMG) og ressurspakken (fokusdex-pack i pack.js: lagret under pakkens egen utgave og ryddet der) står. */
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== IMG).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== IMG && k !== 'fokusdex-pack').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
