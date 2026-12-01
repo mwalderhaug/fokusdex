@@ -45,7 +45,7 @@ const ARENA = (() => {
   const litDom = (side, el, D, T, L, cur) => {
     const im = el && el.querySelector('img.spr'); if (!im) return null;
     const off = () => { if (D.cv && D.cv.isConnected) D.cv.remove(); D.cv = null; im.classList.remove('lit0'); return null; };
-    if (!L || !im.complete || !im.naturalWidth || (el.querySelector('.sprb.dark'))) return off();
+    if (!L || !im.complete || !im.naturalWidth || (el.querySelector('.sprb.dark') && !(cur.f && cur.f.litDark && /^data:/.test(im.currentSrc || im.src)))) return off();   /* den mørke (Shadow Mewtwo): bare der arenaen ber om det (litDark), og bare når bildet er farget om (dkPaint) */
     const sp = C.spriteOf(im.currentSrc || im.src); if (!sp) return off();
     if (D.im !== im) { D.im = im; D.t0 = T; }
     let cv = D.cv; if (!cv || !cv.isConnected || cv.previousElementSibling !== im) { if (cv && cv.isConnected) cv.remove(); cv = D.cv = document.createElement('canvas'); cv.className = 'spr ok lit'; im.after(cv); }
