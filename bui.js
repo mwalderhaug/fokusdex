@@ -635,7 +635,7 @@ async function legendIntro(B) {
   const mus = c3 && info.mus ? info.mus : null, own = mus && mus.song ? PACK.special(new RegExp(mus.song)) : '', nx = (mus && mus.next) || {};
   /* SHADOW MEWTWO FRA KAMPEN I 2D (darkRise: B.dk3.j2d): kampen har alt vist fallet og teksten, så filmen starter på mus.j2d (kortet, i nærbildet), og alt på filmens
      klokke (bitene av låta, sengen, klokka og now) flyttes like mye (t0f). o.x: nivået, XP-en og myntene fra kampen (kortet i filmen). */
-  const t0f = c3 && tr.dk && B.dk3 && B.dk3.j2d && mus && mus.j2d ? mus.j2d : 0;
+  const t0f = c3 && tr.dk && B.dk3 && B.dk3.j2d && mus && mus.j2d ? (B.dk3.fall && mus.j2f != null ? mus.j2f : mus.j2d) : 0;   /* sm6e: fra KO-et (j2f, fallet) eller fra kortet (j2d) */
   if (c3 && tr.dk && B.dk3 && typeof B.dk3 === 'object') o.x = Object.assign({}, B.dk3, { j2d: t0f > 0 });
   /* FLERE LÅTER I FILMEN (def.mus.seq, Arceus): låter fra «special» på filmens klokke foran kamplåta (PACK.seq). noskip: ingen Skip før filmens klokke har passert så mange sekunder (hele fløyta), og bare første gang (S.isn). */
   const cold = V && mus && mus.cold ? mus.cold : null;   /* Shadow Mewtwo i 3D: Villain's Ascent på filmens klokke, med biter av seg selv foran (pre: [filmens tid, hvor i låta, slutt]) */
@@ -1682,7 +1682,7 @@ function abBanner(side, name) {
 /* Spiller av én hendelse fra motoren. */
 async function playOne(B, e) {
   const side = e.side, sp = side ? $('#s-' + side) : null, v = side ? BT.v[side] : null;
-  if (e.t === 'msg') return say(e.s, e.hold);
+  if (e.t === 'msg') { if (B.dkf === 1 && / fainted!$/.test(e.s || '')) { B.dkf = 2; return; } return say(e.s, e.hold); }   /* sm6e: filmen viser fallet (dkFallTo) */
   if (e.t === 'god') return godLight(B);
   if (e.t === 'held') { abBanner(e.side, e.n); if (!PACK.sfx('In-Battle Held Item Activate', 0.9)) BSFX.up(); buzz(15); return bwait(380); }
   if (e.t === 'env') return envFx(B, e);
@@ -1717,6 +1717,9 @@ async function playOne(B, e) {
     if (e.fx) { if (!PACK.sfx({ brn: 'Status Burned', psn: 'Status Poisoned', par: 'Status Paralyzed', frz: 'Status Frozen' }[e.fx])) BSFX.ail(); if (!(await common({ slp: 'Sleep', psn: 'Poison', brn: 'Burn', par: 'Paralysis', frz: 'Frozen', conf: 'Confusion', seed: 'LeechSeed' }[e.fx], side))) { FX.status(e.fx, fxPos(side)); await bwait(520); } }
   }
   else if (e.t === 'stat') { if (!PACK.sfx(e.up ? 'Stat Rise Up' : 'Stat Fall')) (e.up ? BSFX.up : BSFX.down)(); sp.classList.add(e.up ? 'sup' : 'sdn'); if (side === 'foe') fig3Mark('stat', e.up ? 1 : -1); if (!(await common(e.up ? 'StatUp' : 'StatDown', side))) { FX.stat(fxPos(side), e.up); await bwait(520); } sp.classList.remove('sup', 'sdn'); }
+  else if (e.t === 'faint' && side === 'foe' && dkFallTo(B)) { if (!PACK.sfx('In-Battle Faint No Health')) BSFX.faint(); cry(teamOf(side)[v.i].id, 0, 0.3);   /* sm6e/f: spriten står; filmen tar over med fallet */
+    if (await Promise.race([dk3Warm(), bwait(1500).then(() => false)])) { B.dkf = 1; await bwait(60); }
+    else { clearMot(sp); sp.classList.remove('ace'); sp.classList.add('faint'); await bwait(850); paintBox(side); $('#b-' + side).hidden = true; } }
   else if (e.t === 'faint') { if (!PACK.sfx('In-Battle Faint No Health')) BSFX.faint(); cry(teamOf(side)[v.i].id, 0, 0.3); clearMot(sp); sp.classList.remove('ace'); sp.classList.add('faint'); if (side === 'foe') fig3Mark('faint'); await bwait(850); paintBox(side); $('#b-' + side).hidden = true; }
   else if (e.t === 'recall') { if (e.txt) await typeOut(e.txt); if (!PACK.sfx('In-Battle Recall Switch Pokeball')) BSFX.recall(); clearMot(sp); sp.classList.remove('ace', 'subd', 'away'); sp.classList.add('recall'); $('#b-' + side).hidden = true; await bwait(420); sp.classList.add('gone'); EBXP.unhide(side); }
   else if (e.t === 'send') {
@@ -1979,6 +1982,11 @@ async function resumeBattle(B) {
 /* Mewtwo er slått, men reiser seg som Dark Mewtwo (finishRaid): en kort overgang på banen, og så runde to. Det er en helt ny kamp, så laget er friskt,
    og filmen til Dark Mewtwo spilles først, som ved et vanlig raid. */
 const dk3Warm = () => G3C.load(150).then(() => G3D.ready('c3:dk150')).then(() => true, () => false);
+/* SHADOW MEWTWO: FILMEN TAR OVER VED KO-ET (sm6e, mandag 1.12; oppdrag §5.2.1, KORT §7 «Fra kamp til film»). Når Mewtwo faller og skyggen reiser seg (som finishRaid og
+   finishLab avgjør: raidet mot Mewtwo uten en Shadow Mewtwo fra før, eller Sandbox), og filmen i 3D er klar, står spriten, og filmen starter i kampkameraet der han segner med
+   spillets eget fall (def.mus.j2f), i stedet for at spriten synker og filmen starter på kortet. G3D.alt[150] med 'gfall', 'fm' eller 'gammel': som før (v108). */
+const dkFallTo = B => !!B && !!B.raid && !!B.tr && B.tr.leg === 150 && !B.tr.dk && (B.mode === 'lab' || (!!S.raid && !hasDark())) && !calm() && typeof G3C !== 'undefined' && G3D.can() && G3C.hasDk()
+  && !/(^|[^a-z])(fm|gammel|gfall)([^a-z]|$)/.test(String((G3D.alt && G3D.alt[150]) || ''));   /* scenen bygges ved KO-et (dk3Warm i playOne), ikke under kampen */
 async function darkRise(B) {
   const ar = $('#arena'), ok = () => BT.B === B && !!$('#arena');
   BT.busy = true;
@@ -1986,7 +1994,8 @@ async function darkRise(B) {
   if (!calm() && typeof G3C !== 'undefined' && G3D.can() && G3C.hasDk()) { await Promise.race([dk3Warm(), new Promise(r => setTimeout(r, G3D.isReady('c3:dk150') ? 50 : 9000))]); if (!ok()) return;
     if (G3D.isReady('c3:dk150')) { BT.busy = false; const nb = raidBattle(BT.lead, B.mode === 'lab' ? 'dk' : undefined), f0 = B.foe[0], r = BT.res || {};
       /* j2d: kampen mot Mewtwo var i 2D (til 4.6), så filmen starter på kortet. Nivået er Mewtwos, XP og mynter det raidet ga (Sandbox gir ingen: filmens egne tall). rise: hodetelefonkortet er alt vist. */
-      nb.dk3 = Object.assign({ j2d: 1, mlv: f0 && f0.lv }, B.mode === 'raid' ? { xp: (r.ups || []).reduce((s, u) => s + (u.xp || 0), 0), coins: r.coins || 0 } : {}); nb.rise = 1; return startBattle(nb); } }
+      nb.dk3 = Object.assign({ j2d: 1, fall: B.dkf ? 1 : 0, mlv: f0 && f0.lv }, B.mode === 'raid' ? { xp: (r.ups || []).reduce((s, u) => s + (u.xp || 0), 0), coins: r.coins || 0 } : {}); nb.rise = 1; return startBattle(nb); } }
+  if (B.dkf) { const sp = $('#s-foe'); if (sp) sp.classList.add('faint'); }   /* sm6e: filmen kom ikke likevel: spriten synker som før */
   await bwait(600); if (!ok()) return;
   await say(BT.res && BT.res.mew ? 'Mewtwo is beaten, and it is yours…' : 'Mewtwo is beaten…'); if (!ok()) return;
   BSFX.dread(); buzz([40, 60, 40, 60, 200]); shake(1100, 3); ar.classList.add('dkrise');

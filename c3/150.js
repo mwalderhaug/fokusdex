@@ -10,11 +10,18 @@
    1 enhet = 1 m. Øya i hula: sentrum (0, 0, 0), toppen y = 0; han står i sentrum, vendt mot +z. Hullet står bak ham, litt til venstre (HAZ, BEL). */
 (() => {
   const K = G3D.K, C = CINE.kit, X = G3C, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, hit, rnd } = K, kf = C.kf;
+  /* NØKLENE i G3D.alt[150] (mandag 1.12; work/raids3d/shadow-mewtwo/mandag.md). Det nye er standard; ordet gir det gamle for den delen (flere kan stå sammen, som hos Arceus):
+       gfall   Mewtwo faller stivt som en planke (v108), ikke med spillets eget fall; i en ekte kamp: 2D-fallet og filmen fra kortet som før
+       gfrys   (et valg, ikke det gamle) i nedslaget står figuren og støvet 3 bilder (kameraet går); standard: figuren bremser mykt (Kyogres funn)
+       f1x     (et valg) spillets klipp i 1× i stedet for filmens målestokk 0,89
+       fm (og gammel) = alle de gamle sammen = filmen slik spillerne har den (v108; g3d/www/sluppet.js)
+     Live: &gammel=<ord>; gjennomgangssiden: &alt=<ord>; verktøyene: PRE='G3D.alt={150:"<ord>"}'. */
+  const altv = () => String((G3D.alt && G3D.alt[150]) || ''), ord = w => new RegExp('(^|[^a-z])' + w + '([^a-z]|$)').test(altv()), GM = w => ord('fm') || ord('gammel') || ord('g' + w);
   const FALL = 0.25, TXT = 0.7, WIN = 2.35, DIE = 3.45, SIL = 4.6, S0 = 15.0, VA = x => S0 + x;
   /* FRA KAMPEN I 2D (darkRise, rettet etter kontrollen 26.11): kampen har vist fallet og «The wild Mewtwo fainted!», så filmen starter på kortet (WIN, def.mus.j2d) i
      nærbildet, uten kampkameraet (Mewtwo-kampen er ikke i 3D før 4.6), HUD-en og teksten. C.cur.x = { j2d, mlv, xp, coins } fra legendIntro; uten (Sandbox → Films, live)
      er filmen som før, fra 0 med kampkameraet og skissens tall. */
-  const XC = () => { const c = C.cur; return (c && c.x) || {}; }, J2D = () => !!XC().j2d, NUM = (v, d) => (v == null ? d : v).toLocaleString('en-US');
+  const XC = () => { const c = C.cur; return (c && c.x) || {}; }, J2D = () => !!XC().j2d, J2DC = () => J2D() && !XC().fall, NUM = (v, d) => (v == null ? d : v).toLocaleString('en-US');
   const P1 = VA(4.81), P2 = VA(6.61), P3 = VA(8.41), DRUM = VA(9.61), NAME = DRUM + 1.3, LEN = NAME + 3.0;
   const HM = 2.5, LD = (() => { const v = [0.4, -1, -0.7], l = Math.hypot(...v); return v.map(x => x / l); })();
   const SKIN = { bg: '#0b0706', top: '#ff9a3c', bot: '#4a200c', cap: '#ffc890', grad: ['#fff0dc', '#ff9a3c', '#a8401a'], lv: '#ffe2c4', ink: [12, 6, 4] };
@@ -115,6 +122,36 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     g.add({ Spine1: [0.04 * sin(P.t * 1.4) * s - 0.22 * P.roar, 0, 0], Head: [0.35 * P.bow - 0.45 * P.roar + 0.12 * P.look, 0.25 * P.turn, 0] }, 1);
     if (P.roar) g.add({ L_Arm: [0, 0.35 * P.roar * s, -0.25 * P.roar], R_Arm: [0, -0.35 * P.roar * s, -0.25 * P.roar] }, 1); };
   const kneelY = g => { g.root.position.set(0, g.fy, 0); g.apply(); return g.fy - min(g.at('R_Leg').y - 0.08, g.at('L_Foot').y - 0.16); };
+  /* SPILLETS KLIPP (sm6, mandag 1.12; KORT «Bevegelse», REGLER del 4 «Spillets klipp i filmens målestokk»): Mewtwo fra arkivet med spillets egne klipp (pakkens
+     mewtwo_anim.glb), spilt med AnimationMixer: S.mq = [[klipp, tid i klippet, vekt], …] for dette bildet, skrevet i S.M.late (etter apply), og øyelokkene (S.eyk) legges oppå,
+     for klippene har sine egne lokk. Uten fila (en eldre pakke) eller med 'gfall': det stive fallet som før. */
+  const MCL = { wait: '00001_battlewait01_loop', hit: '00501_damage02', down: '00520_down01_start', lie: '00521_down01_loop' };
+  const mPose = S => { const L = S.mq; for (const k in S.macts) S.macts[k].enabled = false;
+    for (const [n, tm, w] of L) { const c = S.mcl[MCL[n] || n]; if (!c || !(w > 0)) continue; let a = S.macts[n];
+      if (!a) { a = S.macts[n] = S.mx.clipAction(c); a.setLoop(S.T.LoopOnce, 1); a.clampWhenFinished = true; a.play(); }
+      a.enabled = true; a.paused = false; a.play(); a.setEffectiveWeight(w); a.time = min(max(tm, 0), c.duration - 1e-3); }
+    S.mx.update(0);
+    /* sm6c: skriv alle (PropertyMixer skriver bare det som er endret siden forrige update, og F.apply har satt benene tilbake): verdien ligger i bufferen der apply la den. */
+    const mx = S.mx, Bd = mx._bindings || [], ai = mx._accuIndex; for (let i = 0, n = mx._nActiveBindings || 0; i < n; i++) { const pm = Bd[i], st = pm.valueSize; pm.binding.setValue(pm.buffer, ai * st + st); } };
+  const mClips = (T, S, gm) => { S.mx = new T.AnimationMixer(gm.scene); S.mcl = {}; S.macts = {}; S.mq = [['wait', 0, 1]];
+    for (const c of gm.animations || []) S.mcl[c.name.replace(/^pm0150_00_00_/, '')] = c;
+    S.M.late = F => { if (!S.mq) return; mPose(S); const k = S.eyk || 0; if (k <= 0) return;
+      for (const s of ['left', 'right']) { for (const b of ['a', 'b', 'c', 'd_01', 'd_02', 'e']) { const q = F.bones[s + '_upper_eyelid_' + b]; if (q) q.rotation.y += -2.6 * k; } const q = F.bones[s + '_lower_eyelid']; if (q) q.rotation.y += 0.9 * k; } }; };
+  /* FALLET MED SPILLETS KLIPP (sm6b). Tidene i filmen: treffet 0, overgangen til fallet 0,3–0,5 (klippet fra 0,45), nedslaget 0,98 (knærne og hendene), fallet ferdig 1,97,
+     pusten roer seg 2,6–4,4. Farten er filmens målestokk MSP (KORT §4: aldri saktere), 1× bak 'f1x'. BREMS: figurens tid i nedslaget (standard), 'gfrys': 3 frosne bilder. */
+  const MSP = () => ord('f1x') ? 1 : 1 / Math.sqrt(1.25), F0 = 0.4, FC = 0.45, IMP = () => F0 + (0.97 - FC) / MSP(), FEND = () => F0 + (1.85 - FC) / MSP(), BR0 = 2.6, BR1 = 4.4;
+  const brems = (t, h) => { const a = t - h; if (a <= -0.05) return t; const v = [[-0.05, 1], [0.03, 0.25], [0.15, 0.25], [0.35, 1.28], [0.85, 1.28], [1.05, 1]];
+    let T = -0.05, s = h - 0.05; for (let i = 1; i < v.length; i++) { const [a0, v0] = v[i - 1], [a1, v1] = v[i], b = min(a, a1); if (b <= a0) break; const n = 8, d = (b - a0) / n;
+      for (let k = 0; k < n; k++) { const x = (a0 + (k + 0.5) * d - a0) / (a1 - a0); s += d * mix(v0, v1, x * x * x * (x * (x * 6 - 15) + 10)); } T = b; } return s + max(0, a - T); };
+  const figT = (t) => { const h = IMP(); return ord('gfrys') ? X.freeze(t, [h], 3, 0.25) : brems(t, h); };
+  const fallClip = (S, t) => { const sp = MSP(), tf = figT(t), dn = FC + (tf - F0) * sp, w = io(seg(tf, 0.3, 0.5)), FE = FEND();
+    if (tf < FE) S.mq = [['hit', min(tf, 0.5) * sp, 1 - w], ['down', dn, max(w, 1e-3)]];
+    else { const a = min(tf, BR0) - FE, b = max(0, min(tf, BR1) - BR0), lp = (a + b - b * b / (2 * (BR1 - BR0))) * sp; S.mq = [['lie', lp % ((S.mcl[MCL.lie] || {}).duration || 1.68), 1]]; }
+    const r = S.M.root; r.position.set(0, S.M.fy, 0); r.rotation.set(0, 0, 0); };
+  /* Støvet der han treffer bakken (knærne og hendene), på t (BREMS) eller fryst med figuren ('gfrys'). Enkelt: Fable gjør det penere. */
+  const dustM = (T, S) => { const h = IMP(); S.dust = K.pts(90, i => { const a = rnd(i, 801) * TAU, r = 0.15 + 0.5 * rnd(i, 802), v = 0.5 + 1.6 * rnd(i, 803);
+      return { p: [cos(a) * r * 0.9, 0.05, 0.45 + sin(a) * r * 0.6], v: [cos(a) * v, 0.35 + 0.9 * rnd(i, 804), sin(a) * v * 0.7], b: 0.08 * rnd(i, 805), l: 0.9 + 1.1 * rnd(i, 806), z: 0.12 + 0.22 * rnd(i, 807) }; },
+    { t0: h, g: 1.2, drag: 2.2, px: 120, sz0: 0.6, sz1: 2.4, c: ['#d8e8f6', '#9fb6cc', '#5a6e84'], fade: 0.6, a: 0.55 }); S.scene.add(S.dust); };
   /* Mewtwo faller: stiv, sidelengs mot venstre i bildet (rundt føttene), med et lite sprett. */
   const fallM = (S, t, t0) => { const k = t < t0 ? 0 : kf(t, [[t0, 0], [t0 + 0.75, 1.06, x => x * x], [t0 + 0.95, 0.97, eo], [t0 + 1.12, 1, io]]); const r = S.M.root; S.M.add(MPOSE, 1);
     r.position.set(0, S.M.fy + 0.33 * min(1, k), 0); r.rotation.set(0, 0, PI / 2 * k + 0.08 * hit(t, t0 - 0.2, 0.3)); return k; };
@@ -151,8 +188,13 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     g.strokeStyle = edge || 'rgba(255,255,255,.75)'; g.lineWidth = 1.4; g.stroke(); g.restore(); };
   const lightCave = (U, q) => { U.uKeyC.value.setRGB(...hx(q.key || '#d8ecff')); U.uShC.value.setRGB(...hx(q.sh || '#16243a')); U.uRimK.value = q.rim == null ? 0.7 : q.rim; U.uGlow.value = q.glow == null ? 0.35 : q.glow;
     U.uFog.value.set(40, 110, q.fogK == null ? 0.75 : q.fogK); U.uFogC.value.setRGB(...hx(q.fog || '#030710')); if (q.rimc) U.uRimC.value.setRGB(...hx(q.rimc)); if (q.glowc) U.uLavaC.value.setRGB(...hx(q.glowc)); };
-  const CU5 = (S, u) => { const p = S.M.at('head'); K.cam(p.x - 0.05, p.y + 0.75, p.z + mix(1.6, 1.35, u), p.x - 0.18, p.y + 0.05, p.z + 0.12, 28); };   /* nærbildet av hodet */
-  const BCAM = (S, u, a, t) => { K.cam(-3.4, 3.5, 10.2, -1.9, 0.45, 0, 38); };   /* kampkameraet: Mewtwo oppe til høyre, som fienden i en Gen 5-kamp (bakken og skyggen over kortet) */
+  const CU5 = (S, u) => { const p = S.M.at('head'); if (S.mx) return K.cam(p.x + 0.12, p.y - 0.45, p.z + mix(1.3, 1.1, u), p.x + 0.02, p.y - 0.2, p.z + 0.15, 32);   /* sm6b/d: foran ansiktet (han henger med hodet), hodet i øvre halvdel over kortet */
+    K.cam(p.x - 0.05, p.y + 0.75, p.z + mix(1.6, 1.35, u), p.x - 0.18, p.y + 0.05, p.z + 0.12, 28); };   /* nærbildet av hodet */
+  const BCAM = (S, u, a, t) => { if (!S.mx) return K.cam(-3.4, 3.5, 10.2, -1.9, 0.45, 0, 38);   /* kampkameraet: Mewtwo oppe til høyre, som fienden i en Gen 5-kamp (bakken og skyggen over kortet) */
+    /* sm6b: nedslaget dytter kameraet inn og ned (på t, også i 'gfrys': kameraet går gjennom stoppet), og et fotsteg i ristingen fra knærne (bildet sparkes opp) */
+    const h = IMP(), d = t < h ? 0 : (1 - Math.exp(-(t - h) * 5)) * (0.55 + 0.45 * Math.exp(-(t - h) * 2.2)), dip = 0.12 * hit(t, h, 0.55);
+    K.cam(-3.4 + 0.5 * d, 3.5 - 0.25 * d - dip, 10.2 - 1.2 * d, -1.9 + 0.25 * d, 0.45 - 0.08 * d - 0.5 * dip, 0, 38);
+    S.post.sh = X.hk(S, t, h, 0.45, 1.6, 'f', [0, 0.2, 0.5]) + X.hk(S, t, h + 0.18, 0.3, 0.7, 'f', [0, 0.2, 0.8]); };
   const T3 = { CU: DIE - 0.05, EYC: [DIE, DIE + 1.1], C2: 5.2, MOVE: 6.0, PEEL: [7.0, 8.4], C3: 8.4, ARM: [8.5, 9.2], DR: [8.6, 10.6], DIM: [10.3, 10.9],
     C4: 10.95, SP: [11.05, 12.3], C5: 12.4, RISE: [12.5, 13.4], SN: [13.55, 13.9, 14.25], EY: 14.5, WAVE: [14.6, 15.0] };
   const TX1 = VA(0.5), TX2 = VA(2.0), TXO = VA(6.3), TX3 = [VA(9.9), VA(12.6)], LOOK = [VA(17.9), VA(18.75)], PUSH = VA(16.81), EXP = VA(19.21), NAME3 = EXP + 1.4, LEN3 = NAME3 + 3.0;
@@ -160,7 +202,8 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
   /* Øynene lukkes (målt i skissen: de øvre lokkene y −2,6, det nedre y +0,9; begge sider like). */
   const EYELID = k => { const P = {}; for (const s of ['left', 'right']) { for (const b of ['a', 'b', 'c', 'd_01', 'd_02', 'e']) P[s + '_upper_eyelid_' + b] = [0, -2.6 * k, 0]; P[s + '_lower_eyelid'] = [0, 0.9 * k, 0]; } return P; };
   const makeFigs = (T, S) => {
-    const gm = K.model('mewtwo'); const M = S.M = K.figure(gm, { hide: /_lod[12]/, map: { Head: 'head', Neck: 'neck', Spine1: 'spine_01' } }); fit(T, M, MPOSE); S.scene.add(M.root); S.figs.push(M);
+    const an = !GM('fall') && K.model('mewtwo_anim'), gm = an || K.model('mewtwo'); const M = S.M = K.figure(gm, { hide: /_lod[12]/, map: { Head: 'head', Neck: 'neck', Spine1: 'spine_01' } });
+    if (an && (gm.animations || []).length) mClips(T, S, gm); fit(T, M, S.mx ? null : MPOSE); S.scene.add(M.root); S.figs.push(M);
     const D = S.D = K.figure(K.model('mewtwo_dark'), { rules: [[/expressions/, { cut: 0.5 }], [/smewtwo_eye/, { eye: 1, mul: '#ffb36a' }]] }); fit(T, D); S.scene.add(D.root); S.figs.push(D); setMouth(D, 'normal_');
     /* Øynene ligger som utklipp i teksturen: alfatest i skyggeleggeren til akkurat disse materialene (motoren er urørt). */
     for (const n in D.mats) { const m = D.mats[n], k = 'vec4 tx = texture2D(map, vUv);'; if (/expressions/.test(n) && m.fragmentShader && m.fragmentShader.indexOf(k) >= 0) { m.fragmentShader = m.fragmentShader.replace(k, k + ' if (tx.a < .5) discard;'); m.needsUpdate = true; } }
@@ -234,7 +277,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
       const ka = min(1.25, kk * sm); gr.addColorStop(0, `rgba(255,196,120,${0.5 * ka})`); gr.addColorStop(0.42, `rgba(255,132,52,${0.3 * ka})`); gr.addColorStop(0.75, `rgba(255,92,28,${0.1 * ka})`); gr.addColorStop(1, 'rgba(255,80,20,0)');
       g.fillStyle = gr; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore(); } };
   const lerpHex = (a, b, k) => { const A = hx(a), B = hx(b); return [0, 1, 2].map(i => floor(255 * mix(A[i], B[i], k))); };
-  const aura = (g, S, t) => { const a = 1 - seg(t, DIE, DIE + 1.1); if (a <= 0 || t >= SIL) return; const fr = t < T3.CU && !J2D(), p = S.M.at(fr ? 'spine_02' : 'head'), c = K.proj(p.x, p.y, p.z); if (c.z > 1) return;
+  const aura = (g, S, t) => { const a = 1 - seg(t, DIE, DIE + 1.1); if (a <= 0 || t >= SIL) return; const fr = t < T3.CU && !J2DC(), p = S.M.at(fr ? 'spine_02' : 'head'), c = K.proj(p.x, p.y, p.z); if (c.z > 1) return;
     const r = fr ? 46 : 150; g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
     gr.addColorStop(0, `rgba(190,120,255,${(fr ? 0.2 : 0.3) * a})`); gr.addColorStop(1, 'rgba(120,60,220,0)'); g.fillStyle = gr; g.fillRect(c.x - r, c.y - r, 2 * r, 2 * r); g.restore(); };
   /* Sprekkene er lynet (valgt i melding 6): oransje kjerne, lilla kant. */
@@ -454,8 +497,8 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
        og låta selv kaldt inn 22,02 s ut, 9,62 s inn i seg selv (cold). Lydsengen (bed) følger samme klokke. */
     /* Rettet etter kontrollen 26.11: den andre gjentakelsen av takten ER låta selv (kaldt inn 19,62 s ut, 7,22 s inn: samme lyd som før, én skjøt mindre og uten hullet
        ved 22,02), og skjøtene krysstones med lik styrke over 20 ms (xf). j2d: der filmen starter når kampen foran var i 2D (darkRise). */
-    mus: { cold: [S5 + 12.02, 7.22], pre: [[S5, 0, S5 + 9.62], [S5 + 9.62, 7.22, S5 + 12.02]], xf: 0.02, j2d: WIN, bed: 'sfx/natur/smewtwo_intro.mp3' }, fig: 2, models: ['mewtwo', 'mewtwo_dark'], edge: null, env: { rim: '#9ad8ff', glow: '#3a8fd8', fog: '#030710', glowH: 6 },
-    make(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; cave(T, S); makeFigs(T, S); cosmosMake(T, S, 0); burst(S, EXP5, 1.5);
+    mus: { cold: [S5 + 12.02, 7.22], pre: [[S5, 0, S5 + 9.62], [S5 + 9.62, 7.22, S5 + 12.02]], xf: 0.02, j2d: WIN, j2f: 0.2, bed: 'sfx/natur/smewtwo_intro.mp3' }, fig: 2, models: ['mewtwo', 'mewtwo_dark', 'mewtwo_anim'], edge: null, env: { rim: '#9ad8ff', glow: '#3a8fd8', fog: '#030710', glowH: 6 },
+    make(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; cave(T, S); makeFigs(T, S); cosmosMake(T, S, 0); burst(S, EXP5, 1.5); if (S.mx) dustM(T, S);
       const tw = new T.Mesh(new T.CylinderGeometry(42, 46, 40, 48, 4, true, PI + PI / 3, PI * 4 / 3), S.cv.wall.material); tw.position.y = 14; tw.visible = false; S.scene.add(tw); S.tw = tw;
       const aI = S.cv.cr.geometry.attributes.aI; CRY.forEach((q, i) => { aI.array[i * 4 + 1] = S5 + 1.1; aI.array[i * 4 + 2] = EXP5 + 0.07 * q.ring + q.s * 0.06; }); aI.needsUpdate = true;
       return S; },
@@ -468,7 +511,8 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
       caveSet(S, t, !cosm ? { mode: 1, dark: 0, up: 1, upc: '#3a9ad8', gl: 1, col: cu ? 0.02 : 0.12, emb: 0 }
         : !ex ? { mode: 1, dark: 1, up: 0, gl: 0, col: 0 } : { mode: 1, dark: 0, up: 1.3, upc: '#ff7a2a', gl: 0, col: 0, emb: 1, or: 1 });
       const c = S.cv; c.wall.visible = c.roof.visible = c.st.visible = !cosm; S.tw.visible = cosm;
-      fallM(S, t, FALL); S.M.add(EYELID(io(seg(t, T5.EYC[0], T5.EYC[1]))), 1); S.M.root.visible = !(cosm && !ex);
+      if (S.mx) { fallClip(S, t); S.eyk = io(seg(t, T5.EYC[0], T5.EYC[1])); if (S.dust) { S.dust.visible = t < S5; S.dust.material.uniforms.uT0.value = IMP() + (t - figT(t)) * (ord('gfrys') ? 1 : 0); } }
+      else { fallM(S, t, FALL); S.M.add(EYELID(io(seg(t, T5.EYC[0], T5.EYC[1]))), 1); } S.M.root.visible = !(cosm && !ex);
       /* Shadow Mewtwo: kneler (k) til han reiser seg i eksplosjonen; hodet ned, så opp mot deg; krummer seg sammen før smellet. */
       const D = S.D, P = P0(t); D.root.visible = ex || (cosm && G > 0.04);
       const k = 1 - eo(seg(t, UP6[0], UP6[1])), lu = io(seg(t, LOOK5[0], LOOK5[1])), coil = io(seg(t, COIL6[0], COIL6[1])) * (1 - seg(t, UP6[0], UP6[0] + 0.12));
@@ -485,8 +529,8 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
     },
     shots: late(late5)([
       /* 1 Kampkameraet; fra kampen i 2D er det nærbildet fra kortet (WIN), og skyvet inn går over hele 2,35–5,6. 2 Nærbildet: øynene lukkes. */
-      [0, (S, u, a, t) => J2D() ? CU5(S, c01((t - WIN) / (T5.WIDE - WIN))) : BCAM(S, u, a, t)],
-      [T5.CU, (S, u, a, t) => CU5(S, J2D() ? c01((t - WIN) / (T5.WIDE - WIN)) : u)],
+      [0, (S, u, a, t) => J2DC() ? CU5(S, c01((t - WIN) / (T5.WIDE - WIN))) : BCAM(S, u, a, t)],
+      [T5.CU, (S, u, a, t) => CU5(S, J2DC() ? c01((t - WIN) / (T5.WIDE - WIN)) : u)],
       [T5.WIDE, (S, u, a, t) => { const k = io(c01((t - T5.WIDE) / (S5 - T5.WIDE))); K.cam(mix(-8.5, -7.2, k), mix(5.8, 4.9, k), mix(13.5, 11.2, k), -0.9, 0.3, 0, 40);
         S.post.sh = X.hk(S, t, S5, 0.9, 2.2); S.post.fl = 0.5 * hit(t, S5, 0.1); S.post.flc = '#ffb070'; }],
       /* 4 Rommet bak ham: svart, teksten, stjernene, hullet; han kneler og synes bare i ladningene (målet litt lavere enn i skisse 5: han er lavere). */
@@ -561,7 +605,7 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
     g.restore(); };
 
   G3D.def('c3:dk150p', {
-    len: LEN6, hold: 0, R: HIT6 + 0.1, at: 0, mus: { bed: 'sfx/natur/smewtwo_fase2.mp3' }, fig: 2, models: ['mewtwo', 'mewtwo_dark'], edge: null, env: { rim: '#ffd0a0', glow: '#ff7a2a', fog: '#0a0402', glowH: 6 },
+    len: LEN6, hold: 0, R: HIT6 + 0.1, at: 0, mus: { bed: 'sfx/natur/smewtwo_fase2.mp3' }, fig: 2, models: ['mewtwo', 'mewtwo_dark', 'mewtwo_anim'], edge: null, env: { rim: '#ffd0a0', glow: '#ff7a2a', fog: '#0a0402', glowH: 6 },
     make(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; cave(T, S); makeFigs(T, S); cosmosMake(T, S, 1); burst(S, HIT6, 3.0);
       const tw = new T.Mesh(new T.CylinderGeometry(42, 46, 40, 48, 4, true, PI + PI / 3, PI * 4 / 3), S.cv.wall.material); tw.position.y = 14; S.scene.add(tw); S.tw = tw;
       const aI = S.cv.cr.geometry.attributes.aI; CRY.forEach((q, i) => { aI.array[i * 4 + 1] = -10; aI.array[i * 4 + 2] = -10 + q.s; }); aI.needsUpdate = true;
@@ -573,7 +617,7 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
         lightCave(U, { key: h2(lc), sh: h2(ls), fog: '#0a0402', fogK: 0.6, rim: 1.0 + 1.5 * qk + 1.6 * seg(t, EYE6 - 1.5, HIT6), rimc: '#ffd0a0', glowc: '#ff7a2a', glow: 0.45 * (1 - 0.6 * qk) }); if (U.uDisB) U.uDisB.value = 0; }   /* fase 2 er i rommet: ingen luftdis fra null */
       caveSet(S, t, { mode: 1, dark: 0.55 * qk, up: 1.3 * (1 - 0.5 * qk) + 1.5 * hit(t, HIT6, 1.2), upc: '#ff7a2a', gl: 0, col: 0, emb: 1, or: 1 });
       const c = S.cv; c.wall.visible = c.roof.visible = c.st.visible = false; S.tw.visible = true; S.fk.material.uniforms.uUp.value = 0.45;   /* flakene holder seg mørke (de ble gule flater i lyset fra treffet) */
-      fallM(S, 99, FALL); S.M.add(EYELID(1), 1); S.M.root.visible = true;
+      if (S.mx) { fallClip(S, 99); S.eyk = 1; } else { fallM(S, 99, FALL); S.M.add(EYELID(1), 1); } S.M.root.visible = true;
       /* Han står (som i kampen) og stiger sakte fra 0:28,4 med armene ut; strålen treffer ham i ryggen og kaster ham litt fram og opp; brølet. */
       const D = S.D, P = P0(t); D.root.visible = true; const r = io(seg(t, RUN6, RUN6 + 2.6));
       P.bow = 0.2 * seg(t, SX6, SX6 + 0.8) * (1 - r); P.roar = t < HIT6 + 0.1 ? 0 : kf(t, [[HIT6 + 0.1, 0], [HIT6 + 0.4, 1, eo], [HIT6 + 2.4, 1], [HIT6 + 3.1, 0.3, io]]);
