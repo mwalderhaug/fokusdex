@@ -4,15 +4,19 @@
    ALT KAN ENDRES (Jazz 26.11: «regler etter research veier tyngre enn det jeg selv har sagt tidligere og agent kan fritt endre det den ønsker … ALT sammen»): det nye er
    standard, og det gamle ligger bak G3D.alt[383]. Før (Jazz 18.11, «Ferdig med Groudon nå»): «GROUDON ER STANDARDEN … endres ikke uten at han ber om det»; det gjelder ikke lenger.
    Groudon er fortsatt referansen: sjekk bilde mot bilde etter hver endring i motoren eller verktøykassa (work/g3d/scripts/bildemot.js og bildemot.py).
+   MÅLESTOKKEN: Groudon er rundt 15 m og 8,5 enheter høy, så 1 enhet ≈ 1,76 m; ekte tyngde ≈ 5,6 enheter/s², filmens tyngde GBN 14,3 (k 1,6); lyden 343 m/s ≈ 195 enheter/s.
    Nøklene i G3D.alt[383] (flere ord kan kombineres; work/raids3d/groudon/mandag.md):
      'gfly'   flyturen slik den var (spiralen rundt ham opp til 56 °/s, stopp tett foran hodet) · ny: helikopter til 15,68, så dronen mot toriien
-     'gkam'   introen uten kameraets liv før knuset · ny: en rigg per klipp (heli, drone, kran, hand)
-     'gknus'  knuset på 3 bilder og brølet 84,57, navnet 85,9 · ny: 8 frosne bilder med skjelv i bildet, kameraet går inn, skriket 84,77, navnet 86,07, blikket mot venstre
+     'gkam'   introen uten kameraets liv før knuset · ny: en rigg per klipp (heli, drone, kran, hand), Groudons rigger (LIVG) 5-8 px/s
+     'gknus'  knuset på 3 bilder og brølet 84,57, navnet 85,9 · ny: 7 bilder (kroppen står 84,47-84,67, kjeven 84,67) med skjelv i bildet, kameraet går inn, skriket
+              84,70 på slaget, navnet 86,07, len og R følger, og én vending av hodet mot din Pokémon på N + 1,0
      'gfrys'  (et valg, ikke det gamle) bitene og ringen fryser med ham i stoppet
-     'glyn'   lynet slik det var (hele skyen blinker to–tre ganger per lyn) · ny: bare første returslag lyser, resten i kanalen
+     'glyn'   lynet slik det var (hele skyen blinker to–tre ganger per lyn) · ny: bare første returslag lyser, resten i kanalen; i Primal tordenen 2 s etter lynet sitt
      'glava'  lavatunga og årene slik de var · ny: tunga som sirup med skorpeflak, årene dypere gul-oransje uten hvitt
-     'gsmell' smellet fra fjellet på brølet · ny: trykkbølgen synes og smellet kommer 2 s etter (11,98)
-     'gbomb'  bombene med GB 120 · ny: filmens tyngde (k 1,6)
+     'gsmell' smellet fra fjellet på brølet · ny: trykkbølgen synes (støv ned fjellet, kraterkantene, sprut i sjøen) og smellet kommer 2 s etter (11,98)
+     'gbomb'  bombene med GB 120 · ny: filmens tyngde (k 1,6), ti bomber med glød
+     'gbrol'  brølet uten det lyse laget (skriket i vanlig tonehøyde) og lyset i Primal like sterkt som før · ny: brølet bærer på telefonen
+     'garena' arenaen slik den var · ny: skorpa følger lavaen, taket lenger unna, bombene med filmens tyngde, filmens fjell også uten 3D-figuren
      'gblink' lyset som samler seg slik det var (blinket på hvert trommeslag)
      'grist'  pulstoget på 8 Hz og grunnristingen i Primal slik de var
      'fm' = filmen i v98 (alle delene gamle) · 'stiv'/'gammel' = den godkjente bevegelsen (v91).
@@ -666,7 +670,7 @@ void main(){ float y = vUv.y, x = vUv.x * 6.2832; vec2 c = vec2(cos(x), sin(x));
       /* gb21: skorpa i sjøen følger lavaen (lava_stein.md strid 4): flakene driver like fort som lavaen under dem (forholdet mellom fartene i K.lava: 2,94 uten uLive, 2,43 med),
          og ytterst mot veggen (r over rundt 62) nesten stille, med en glødende skjærsone mellom. Bare denne arenaens materiale (motorens lava er urørt for de andre). */
       { const m = S.lava.material, f = m.fragmentShader, A0 = 'vec2 rb = q * 2.6 - crDrift(uLive) * t, rc', A1 = 'void main(){', A2 = 'vec3 c = ramp(temp) * uBri;';
-        if (f.split(A0).length === 2 && f.split(A1).length === 2 && f.split(A2).length === 2) {
+        if (na && f.split(A0).length === 2 && f.split(A1).length === 2 && f.split(A2).length === 2) {   /* gb24: bare med det nye ('garena' og 'fm': motorens skygger urørt) */
           m.fragmentShader = f.replace(A1, 'uniform float uCrN;\nfloat crRs(vec2 p){ return length(p) + 2.5 * sin(atan(p.y, p.x) * 5.); }\nfloat crK(vec2 p, float live){ return uCrN < .5 ? 1. : crRs(p) < 62. ? mix(2.94, 2.43, live) : .25; }\n' + A1)
             .replace(A0, 'vec2 rb = q * 2.6 - crDrift(uLive) * t * crK(vW.xz, uLive), rc')
             .replace(A2, 'if (uCrN > .5) temp = mix(temp, .96, (1. - smoothstep(0., .9, abs(crRs(vW.xz) - 62.))) * .75 * (1. - cf));\n  ' + A2);
