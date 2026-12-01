@@ -817,6 +817,8 @@ const LNO = {
   // v111 (frontier-fight, ff5): What's new
   'In battle, your moves stay open after an attack.': 'I kampene står angrepslista åpen etter et angrep.',
   'The Battle Frontier now shows the shiny boost in stats and base stats.': 'Battle Frontier viser nå shiny-boosten i verdiene og base stats.',
+  // v112 (gx6): What's new
+  'Rentals and trainers in the Battle Frontier now have roles, and each card shows the plan.': 'Leie-Pokémon og trenere i Battle Frontier har nå roller, og kortet viser planen.',
   'Raid bosses now shake off conditions after a while.': 'Raidbossene rister nå av seg tilstander etter en stund.',
   'A raid boss shakes it off within two of its turns.': 'En raidboss rister det av seg etter høyst to av sine runder.',
   '1 per raid': 'Én per raid',
@@ -1071,7 +1073,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 99, WN = ['In battle, your moves stay open after an attack.', 'The Battle Frontier now shows the shiny boost in stats and base stats.', 'Bug fixes.'];
+const WNV = 100, WN = ['Rentals and trainers in the Battle Frontier now have roles, and each card shows the plan.', 'In battle, your moves stay open after an attack.', 'The Battle Frontier now shows the shiny boost in stats and base stats.', 'Bug fixes.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
