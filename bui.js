@@ -1349,14 +1349,16 @@ async function say(s, hold) {
    - Hamring: et trykk under TAPGAP ms etter forrige hopp eller holdte trykk holdes tilbake i kampen og i det som kommer etter den (#ov), høyst TAPMAX ms
      etter det siste hoppet.
    - Det som kommer fram rett etter et hopp (tapLock), tar ikke trykk på en liten stund: menyen TAPLOCK ms (drawMenu), resultatskjermen TAPRES ms (overview).
+   - Angrepslista som åpner av seg selv etter et angrep (ff1), tar ikke trykk de første TAPMV ms, heller ikke etter en pause: et trykk som var ment for den
+     siste teksten og lander i det lista kommer fram, skal aldri velge et angrep. Ingen rekker å se lista og sikte på et angrep så fort.
    Første trykk etter en pause virker, og Exit, «Auto · take over» og «Skip to Dark Mewtwo» virker alltid. Uten hopp er alt som før (BT.lastTap er 0). */
-const TAPLOCK = 450, TAPRES = 700, TAPGAP = 350, TAPMAX = 2000;
+const TAPLOCK = 450, TAPRES = 700, TAPGAP = 350, TAPMAX = 2000, TAPMV = 250;
 const skipText = () => { if (!BT.tap || !BT.busy || !BT.B) return false; BT.lastTap = BT.skipAt = performance.now(); BT.tap(); return true; };
 const tapNo = el => !!el.closest('#exx, #exb, #dkskip');
 const tapZone = el => !!(el && el.closest && el.closest('.bscreen, #bmenu') && !tapNo(el));
 const tapHeld = (el, now) => !!(el && el.closest && el.closest('#ov') && !tapNo(el))
   && ((BT.lastTap > 0 && now - BT.lastTap < TAPGAP && now - BT.skipAt < TAPMAX) || (BT.lockAt > 0 && now - BT.lockAt < BT.lockMs));
-const tapLock = ms => { const now = performance.now(); BT.lockAt = BT.lastTap > 0 && now - BT.lastTap < 1500 ? now : 0; BT.lockMs = ms; };
+const tapLock = (ms, min) => { const now = performance.now(), hot = BT.lastTap > 0 && now - BT.lastTap < 1500; BT.lockAt = hot || min ? now : 0; BT.lockMs = hot ? Math.max(ms, min || 0) : min || 0; };
 document.addEventListener('pointerdown', ev => {
   const now = performance.now(), el = ev.target; BT.eat = 0;
   if (ev.button > 0) return;
@@ -1422,7 +1424,7 @@ function drawMenu() {
   const myTy = `<button type="button" class="tyb bw-ty" id="bty-me" data-a="btypes" data-s="me" data-h="" aria-label="What hits your Pokémon hard">${BT.tyme || ''}</button>`;
   if (!B || BT.busy || B.over) { BT.mIdle = 1; el.innerHTML = `<div class="bw bw-main bw-idle${pk}" style="${mim('ball')}">${B && !B.over ? myTy : ''}</div>`; return; }
   /* Menyen kommer fram: rett etter et hopp forbi tekst tar den ikke trykk på en liten stund (tskip1, tskip2). */
-  if (BT.mIdle) { BT.mIdle = 0; tapLock(TAPLOCK); }
+  if (BT.mIdle) { BT.mIdle = 0; tapLock(TAPLOCK, BT.menu === 'moves' && !B.need ? TAPMV : 0); }
   const me = B.me[B.a];
   if (BT.menu === 'types') { el.innerHTML = typesPanel(B, cancel); return; }
   if (BT.menu !== 'moves') BT.info = 0;
@@ -1793,7 +1795,9 @@ async function playEv(ev) {
 async function turnIdle(B) {
   if (!B.need) { const a = autoAct(B); if (a) { BT.busy = true; await bwait(260); if (BT.B !== B) return; return playEv(runTurn(B, a)); } }
   setText(B.need ? 'Choose your next Pokémon.' : `What will ${B.me[B.a].name} do?`);
-  BT.menu = 'main'; drawMenu();
+  /* FIGHT HUSKES (ff1, Jazz 1.12): var det siste spilleren valgte et angrep (BT.mvNext), åpner turen rett på angrepslista. Etter et bytte, en gjenstand
+     eller et valg av ny Pokémon kommer hovedmenyen som før, og B.need viser valget uansett. */
+  BT.menu = !B.need && BT.mvNext ? 'moves' : 'main'; drawMenu();
 }
 /* Boss-introen, som i Black og White: fargebånd som feier inn fra hver side med treneren og din første Pokémon, lyn, og «VS» som smeller inn.
    De sjeldne bossene i ligaen har hvert sitt klipp først, i hver sin stil:
@@ -1869,7 +1873,7 @@ async function startBattle(B) {
     if (B.pkr) praidUse(B);   /* pakke-raidet (pa1): ett forsøk, brukt her */
     liveBegin(B);
   }
-  BT.B = B; BT.menu = 'main'; BT.res = null; BT.ty = 0; BT.busy = true;
+  BT.B = B; BT.menu = 'main'; BT.res = null; BT.ty = 0; BT.busy = true; BT.mvNext = 0;
   BT.v = { me: { i: 0, hp: B.me[0].hp, st: '' }, foe: { i: 0, hp: B.foe[0].hp, st: '' } };
   const prep = PACK.prep(B).catch(() => {});
   /* Bildene til begge lagene hentes mens introen går. De to første ventes det på (litt), resten kommer i bakgrunnen. */
@@ -1957,7 +1961,7 @@ function liveOther() {
 }
 /* Tegner kampen slik den sto: de to som er inne, HP, vær og raseri. Ingen intro, og ingen ny utsendelse. */
 async function resumeBattle(B) {
-  BT.B = B; BT.menu = 'main'; BT.res = null; BT.ty = 0; BT.busy = true; BT.live = null;
+  BT.B = B; BT.menu = 'main'; BT.res = null; BT.ty = 0; BT.busy = true; BT.live = null; BT.mvNext = 0;
   const vis = s => { const i = s === 'me' ? B.a : B.b, b = (s === 'me' ? B.me : B.foe)[i]; return { i, hp: b.hp, st: b.status }; };
   BT.v = { me: vis('me'), foe: vis('foe') };
   ov('<div class="mid"><p class="mut">Back to the battle…</p></div>', 'battle');
@@ -2439,8 +2443,8 @@ const BA = {
   raidgo: () => { if (!raidOpen() || !S.party.map(monBy).filter(Boolean).length) return; PACK.unlock(); sfx.start(); BT.busy = false; startBattle(raidBattle(BT.lead)); },
   labraid: el => { if (!isAdmin()) return; if (!S.party.map(monBy).filter(Boolean).length) { snd('warn'); return toast('You need a Pokémon in your team.'); } const q = el.dataset.k === 'dkq', id = q || el.dataset.k === 'dk' ? 'dk' : +el.dataset.k; if (id !== 'dk' && !LEG[id]) return; PACK.unlock(); sfx.start(); BT.busy = false; const B = raidBattle(BT.lead, id); if (q) B.dkq = 1; startBattle(B); },
   bbag: () => { if (BT.busy || !BT.B || BT.B.over) return; BT.menu = 'bag'; drawMenu(); },
-  bitem: el => { const k = el.dataset.k; if (BAG[k] && BAG[k].all) { const B = BT.B; if (BT.busy || !(B.bag > 0) || !itemOk(B, k, B.a)) return; if (B.mode !== 'lab') { if (!(S.items[k] > 0)) return; S.items[k]--; save(true); } BT.menu = 'main'; return playEv(runTurn(B, { t: 'item', k, i: B.a })); } BT.item = k; BT.menu = 'bagt'; drawMenu(); },
-  btarget: el => { if (BT.busy) return; const B = BT.B, k = BT.item, i = +el.dataset.k; if (!(B.bag > 0) || !itemOk(B, k, i)) return; if (B.mode !== 'lab') { if (!(S.items[k] > 0)) return; S.items[k]--; save(true); } BT.menu = 'main'; playEv(runTurn(B, { t: 'item', k, i })); },
+  bitem: el => { const k = el.dataset.k; if (BAG[k] && BAG[k].all) { const B = BT.B; if (BT.busy || !(B.bag > 0) || !itemOk(B, k, B.a)) return; if (B.mode !== 'lab') { if (!(S.items[k] > 0)) return; S.items[k]--; save(true); } BT.menu = 'main'; BT.mvNext = 0; return playEv(runTurn(B, { t: 'item', k, i: B.a })); } BT.item = k; BT.menu = 'bagt'; drawMenu(); },
+  btarget: el => { if (BT.busy) return; const B = BT.B, k = BT.item, i = +el.dataset.k; if (!(B.bag > 0) || !itemOk(B, k, i)) return; if (B.mode !== 'lab') { if (!(S.items[k] > 0)) return; S.items[k]--; save(true); } BT.menu = 'main'; BT.mvNext = 0; playEv(runTurn(B, { t: 'item', k, i })); },
   labmode: el => { if (!isAdmin()) return; BT.labRent = el.dataset.k === '1'; labScreen(); },
   labgo: el => { if (!isAdmin()) return; if (!BT.labRent && !S.party.map(monBy).filter(Boolean).length) { snd('warn'); return toast('You need a Pokémon in your team, or pick Rentals.'); } closeSheet(); PACK.unlock(); sfx.start(); BT.busy = false; startBattle(labBattle(el.dataset.k, !!BT.labRent, el.dataset.i === '' || el.dataset.i == null ? null : +el.dataset.i)); },
   bdone: () => { if (typeof fairGate === 'function' && fairGate()) return; if (openNeed() > 0) { snd('warn'); return toast(`Study ${openNeed()} more ${openNeed() === 1 ? 'minute' : 'minutes'} today to open the battles.`); } S.lad.day = dayKey(); purseOpen(); stamp(); if (MODESN >= MODES.length) evRoll(); save(); render(); if (modePicks() > 0) { BT.msel = ''; sfx.open(); modeSheet(); } else { sfx.ok(); toast('Battles are open. Fight now or later tonight.'); } },
@@ -2490,14 +2494,14 @@ const BA = {
   /* Angrepsanimasjonene: de store fra Elite Battle DX, eller de enklere arkene og kodetegnede effektene (for den som vil ha det raskere, eller hvis noe ser rart ut). */
   bdx: () => { S.dx = S.dx === 0 ? 1 : 0; save(true); drawMenu(); },
   bmusic: () => { S.music = S.music === 0 ? 1 : 0; save(true); if (S.music === 0) stopMusic(); else battleMusic(BT.B); drawMenu(); },
-  bmove: (el, use) => { if (BT.busy || BT.B.over) return; if (BT.info && use !== true) { BT.ik = +el.dataset.k; sfx.tap(); return drawMenu(); } if (performance.now() - (BT.lp || 0) < 500) return; BT.info = 0; const mega = BT.mega ? 1 : 0; BT.mega = 0; BT.menu = 'main'; playEv(runTurn(BT.B, { t: 'move', k: +el.dataset.k, mega })); },
+  bmove: (el, use) => { if (BT.busy || BT.B.over) return; if (BT.info && use !== true) { BT.ik = +el.dataset.k; sfx.tap(); return drawMenu(); } if (performance.now() - (BT.lp || 0) < 500) return; BT.info = 0; const mega = BT.mega ? 1 : 0; BT.mega = 0; BT.menu = 'main'; BT.mvNext = 1; playEv(runTurn(BT.B, { t: 'move', k: +el.dataset.k, mega })); },
   /* Typehjelpen (steg 1.8): «i» slår forklaringen av og på, USE bruker angrepet derfra, og en HP-boks viser hva som treffer hardt. */
   binfo: () => { if (BT.busy || !BT.B || BT.B.over) return; BT.info = BT.info ? 0 : 1; BT.ik = -1; snd(BT.info ? 'open' : 'close'); drawMenu(); },
   buse: el => { if (BT.busy || !BT.B || BT.B.over || !moveOk(BT.B, +el.dataset.k)) return; BA.bmove(el, true); },
   btypes: el => { const B = BT.B; if (!B || B.over) return; if (BT.busy) { skipText(); return; } if (BT.menu === 'types' && BT.tside === el.dataset.s) return BA.btyback(); if (BT.menu !== 'types') BT.tprev = BT.menu; BT.tside = el.dataset.s === 'me' ? 'me' : 'foe'; BT.menu = 'types'; { const t = S.tip || (S.tip = {}); if ((t.bty || 0) < 2) { t.bty = (t.bty || 0) + 1; save(); } } sfx.open(); drawMenu(); },
   btyback: () => { BT.menu = BT.tprev && BT.tprev !== 'types' ? BT.tprev : 'main'; BT.tprev = ''; drawMenu(); },
   bmega: () => { if (BT.busy || !BT.B || !canMega(BT.B, 'me')) return; BT.mega = BT.mega ? 0 : 1; if (BT.mega) BSFX.megaArm(); else sfx.chip(); drawMenu(); },
-  bsw: el => { if (BT.busy) return; const B = BT.B, i = +el.dataset.k; BT.menu = 'main'; playEv(B.need ? sendIn(B, i) : runTurn(B, { t: 'switch', i })); },
+  bsw: el => { if (BT.busy) return; const B = BT.B, i = +el.dataset.k; BT.menu = 'main'; BT.mvNext = 0; playEv(B.need ? sendIn(B, i) : runTurn(B, { t: 'switch', i })); },
   bforfeit: el => { if (BT.busy) return; if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.innerHTML = MFR + '<span>TAP AGAIN</span><b>to give up</b>'; return; } BT.B.over = 'loss'; endBattle(); },
   packre: async () => { toast('Looking for your pack…'); const ok = await PACK.init(true); toast(ok ? `Pack found: ${Object.keys(PACK.man.scenes || {}).length} arenas, ${(PACK.man.music || []).length} tracks.` : 'No pack found in your sync repo.'); if (BT.B == null && $('.lablist')) labScreen(); },
   blearn: el => { const m = monBy(+el.dataset.u); if (m) learnSheet(m, 'ov'); },
