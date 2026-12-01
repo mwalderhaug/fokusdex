@@ -468,6 +468,8 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
     /* Rettelse 3 (Jazz 24.11 kl. 17:12): ny rekkefølge. CW: klippet til bølgen mot klippen, CL–CL3: den knuser; PASS: skyggen kommer inn under båten, MID: midten under
        båten (farten i bildet som før), LY: lynet viser ham; B6: noe stort kommer; UP: finnene; HIT: båten i vannet; SLAM: slaget med finnene. */
     const SKUM = new WeakSet();   /* punktsprutet med SLOW (vannVer) */
+    /* Lydsengen (retteagenten 1.12, bør 7): har pakkens manifest ikke den nye sengen (en venns pakke fra før), spilles den gamle; uten manifest (verktøyene) den nye. */
+    const BEDNY = 'sfx/natur/kyogre_intro_ny.mp3', iPakken = f => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !(m && m.sfx) || Object.values(m.sfx).indexOf(f) >= 0; } catch (_) { return true; } };
     const QI = { LY0: 1.51, CW: 4.57, CL: 7.66, CL2: 9.08, CL3: 10.73, PASS: 13.2, MID: 16.29, LY: 16.9, W1: 17.9, W2: 19.11, OUT: 19.6, B6: 20.06, W3: 23.03, W4: 25.12,
       UP: 28.36, LIFT: 29.03, HIT: 31.91, BH: 33.59, S5: 34.6, SLAM: 35.51, DK: 39.24, RO: 41.52, NM: 42.92, END: 46 };
     const TS = 0.48, SLOW = 0.35;   /* havets tid og tiden i sprutet (se over) */
@@ -800,7 +802,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       /* 7 (mandag, rettet 1.12): bildet forfra med den nye båten, C7 over (før: en båt 30 enheter unna rett forfra med linsa 42°, og fallet skjedde bak hodet hans). */
       camLive(C7, { t0: QI.UP - 0.05, rig: 'baat', seed: 35 })];
     G3D.def('c3:382', {
-      len: QI.END, hold: 1, R: QI.RO, at: 0, mus: { get bed() { return G('gbaat') || G('gstorm') ? 'sfx/natur/kyogre_intro.mp3' : 'sfx/natur/kyogre_intro_ny.mp3'; } },   /* mandag: den nye sengen (båten 34,41, tordenen etter lynet; raids3d/kyogre/lyd/bed.py intro_ny) */   /* lydsengen følger kamplåta (raids3d/kyogre/lyd/bed.py) */ models: ['kyogre'], edge: 'sea', env: { rim: '#a8c8ff', glow: '#2a6c9a', fog: '#16222e', glowH: 3 },
+      len: QI.END, hold: 1, R: QI.RO, at: 0, mus: { get bed() { return G('gbaat') || G('gstorm') || !iPakken(BEDNY) ? 'sfx/natur/kyogre_intro.mp3' : BEDNY; } },   /* retteagenten (bør 7): den gamle sengen når pakken ikke har den nye */   /* mandag: den nye sengen (båten 34,41, tordenen etter lynet; raids3d/kyogre/lyd/bed.py intro_ny) */   /* lydsengen følger kamplåta (raids3d/kyogre/lyd/bed.py) */ models: ['kyogre'], edge: 'sea', env: { rim: '#a8c8ff', glow: '#2a6c9a', fog: '#16222e', glowH: 3 },
       make(K, T) { const S = storm(T), g = S.gr = kyFig(); S.T = T; S.scene.add(g.root); S.figs.push(g); S.v3 = new T.Vector3();
         const su = S.sea.material.uniforms; su.uTime = { value: 0 };            /* havets egen tid (TS), se over */
         S.sprays.forEach(p => { slowIn(p, SLOW); p.material.uniforms.uA.value = 0.3; });   /* langsomt sprut som henger, ser ut som snø: dråpene er svake, kronen bærer plasket */
