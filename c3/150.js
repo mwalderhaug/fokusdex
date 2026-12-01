@@ -680,7 +680,7 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
        og låta selv kaldt inn 22,02 s ut, 9,62 s inn i seg selv (cold). Lydsengen (bed) følger samme klokke. */
     /* Rettet etter kontrollen 26.11: den andre gjentakelsen av takten ER låta selv (kaldt inn 19,62 s ut, 7,22 s inn: samme lyd som før, én skjøt mindre og uten hullet
        ved 22,02), og skjøtene krysstones med lik styrke over 20 ms (xf). j2d: der filmen starter når kampen foran var i 2D (darkRise). */
-    mus: { cold: [S5 + 12.02, 7.22], pre: [[S5, 0, S5 + 9.62], [S5 + 9.62, 7.22, S5 + 12.02]], xf: 0.02, j2d: WIN, j2f: 0.2, get bed() { return BED('intro'); },
+    mus: { cold: [S5 + 12.02, 7.22], pre: [[S5, 0, S5 + 9.62], [S5 + 9.62, 7.22, S5 + 12.02]], xf: 0.02, j2d: WIN, j2f: 0.2, get j2r() { return GM('arena') ? null : S5 + 12.02 - 0.05; }, get bed() { return BED('intro'); },
       get bar() { return GM('cont') ? null : [EXP5, 2.4]; }, get auto() { return GM('cont') ? null : EXP5 + 4 * 2.4; } },   /* sm9: Continue på taktstreken (100 bpm, takten 2,40 s fra smellet), og av seg selv på den fjerde */ fig: 2, models: ['mewtwo', 'mewtwo_dark', 'mewtwo_anim'], edge: null, env: { rim: '#9ad8ff', glow: '#3a8fd8', fog: '#030710', glowH: 6 },
     make(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; cave(T, S); makeFigs(T, S); cosmosMake(T, S, 0); (SFX() ? burstN : burst)(S, EXP5, 1.5); if (S.mx) dustM(T, S); bevMake(S, riseY5, t => seg(t, EXP5 + 0.2, EXP5 + 1.4));
       S.ladT = NOVA5.map(q => q.a).sort((a, b) => a - b); svevMake(S, riseY5N, EXP5 - 1);   /* sm16 */   /* sm13: ladningene (ankomstene i brystet, filmens tid): kroken til effektene (mandag.md «Til Fable-agenten») */
@@ -811,6 +811,60 @@ vec3 holeRefl(vec3 w, vec3 Nw, float rough){ vec3 V = normalize(cameraPosition -
     for (const cr of CRK6B) { const P = cr.map(([x, z]) => K.proj(x, 0.02, z + 0.2)); if (P.some(q => q.z > 1)) continue;
       for (const [w, col] of [[4, `rgba(255,100,30,${0.3 * k})`], [1.3, `rgba(255,210,150,${0.85 * k})`]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); P.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.stroke(); } }
     g.restore(); };
+
+  /* =====================================================================================================================================================
+     KAMPARENAEN I 3D (sm20, Fable-delen mandag 1.12): 'c3:dk150a' (X.arena), samme sted som filmen sluttet. Han er Gen 5-bildet (det mørke, malt i kampskjermen),
+     din Pokémon lyses av stedet. Uten 3D (eller mens scenen bygges): reserven under. 'garena' (bui.js): 2D-lufta 'dk150' som før.
+     ===================================================================================================================================================== */
+  const AR0 = 0.13, ACAM = { fv: 46, cp: [1.4, 0.42, 6.4], kq: 0.012, tg: [-1.6, 1.3, 0] };   /* lavt, så hele hullet står bak og over ham */
+  const ASPK = SPK.filter(q => q.z < 1.6 && Math.hypot(q.x, q.z) > 2.6 && Math.hypot(q.x, q.z) < 7).slice(0, 9);
+  const AFV = `varying vec3 vW, vN; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+  if (typeof ARENA !== 'undefined') ARENA.def('dk150', { yh: 196, use: [], pose: { cz: 1, k: 1, km: 1.9 },
+    scene: S => { const g = C.g; g.fillStyle = '#040203'; g.fillRect(0, 0, 512, 384); C.blob(377, 70, 150, '#ff8a2a', 0.22, 1); C.blob(377, 70, 70, '#000000', 0.9, 0); C.blob(300, 330, 300, '#ff7a2a', 0.07, 1, 0.3); },
+    ev: { enter: { len: 0.6, cues: [[0, 'tick']] }, field: { len: 1.2, cues: [[0, 'rumble'], [0.45, 'hit'], [0.45, 'sfx', 'Psystrike']] }, rage: { len: 1.5, cues: [[0, 'rumble'], [0.5, 'cry']] } } });
+  X.arena('dk150', {
+    home: [0, 0, 0], foe: [377, 198], me: [190, 372], models: [], edge: null, env: { rim: '#ffd0a0', glow: '#ff7a2a', fog: '#0a0402', glowH: 6 },
+    cam: () => ({ fv: ACAM.fv, cp: ACAM.cp.slice(), kq: ACAM.kq, tg: ACAM.tg.slice() }),
+    place(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; cave(T, S); cosmosMake(T, S, 0);
+      const tw = new T.Mesh(new T.CylinderGeometry(42, 46, 40, 48, 4, true, PI + PI / 3, PI * 4 / 3), S.cv.wall.material); tw.position.y = 14; S.scene.add(tw); S.tw = tw;
+      const aI = S.cv.cr.geometry.attributes.aI; CRY.forEach((q, i) => { aI.array[i * 4 + 1] = -10; aI.array[i * 4 + 2] = -10 + q.s; }); aI.needsUpdate = true;
+      /* Glør som stiger over øya hele kampen (en løkke), og etter fase 2: glasspissene rundt ham og skårene som svever (svart glass med oransje kant, GLF). */
+      S.emb = K.pts(110, i => { const a = rnd(i, 961) * TAU, r = 1.5 + 7 * Math.sqrt(rnd(i, 962)); return { p: [cos(a) * r, 0.05, sin(a) * r], v: [0.25 * (rnd(i, 963) - 0.5), 0.35 + 0.7 * rnd(i, 964), 0.25 * (rnd(i, 965) - 0.5)], b: 9 * rnd(i, 966), l: 5 + 4 * rnd(i, 967), z: 0.04 + 0.07 * rnd(i, 968) }; },
+        { t0: 0, loop: 1, add: 1, g: -0.05, drag: 0.1, px: 70, sway: 0.5, c: ['#ffe2b0', '#ff8a2a', '#8a1c06'], fade: 0.6 }); S.scene.add(S.emb);
+      const gm = () => K.shader(AFV, GLF, { uO: K.uv(K.u3('#6e2c0c')) }), o = new T.Object3D(), flat = g => { const q = g.toNonIndexed(); q.computeVertexNormals(); return q; };   /* flate sider: svart glass med lys bare i kantene */
+      S.spk = new T.InstancedMesh(flat(new T.ConeGeometry(1, 1, 4)), gm(), ASPK.length); S.spk.frustumCulled = false; S.spk.visible = false; S.scene.add(S.spk);
+      S.hov = new T.InstancedMesh(flat(new T.TetrahedronGeometry(1, 0)), gm(), 22); S.hov.frustumCulled = false; S.hov.visible = false; S.scene.add(S.hov); S.o3 = o; return S; },
+    dress(S, K, T, fig, m) { const g0 = K.ray(190, 372, 0); S.meG = [g0.x, 0, g0.z]; },   /* bakken under din Pokémon (kameraet står lavere enn verktøykassas 0,5) */
+    state(S, t, o, st) { const U = K.U(), u = S.su, c = S.cv, { p2, fT, pk, pr } = st, hb = 0.5 + 0.5 * sin(TAU * t / 0.98), cam = { x: S.cp[0], y: S.cp[1], z: S.cp[2] };
+      const fa = fT < 98 ? fT : -1, chg = fa >= 0 && fa < 0.45 ? fa / 0.45 : 0, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 4.5) : 0, h = o.hit, hk = h && h[2] >= 0 && h[2] < 2 ? Math.exp(-h[2] * 3.5) : 0, fh = o.fh == null ? 99 : o.fh, fk = fh < 3 ? Math.exp(-fh * 2.6) : 0;
+      lightCave(U, { key: '#ffb070', sh: '#2a1208', fog: '#0a0402', fogK: 0.6, rim: 1.0, rimc: '#ffd0a0', glowc: '#ff7a2a', glow: 0.45 }); if (U.uDisB) U.uDisB.value = 0;
+      caveSet(S, t, { mode: 1, dark: 0.45 + 0.15 * pk - 0.3 * zap, up: 0.9 + 0.5 * p2 + 1.2 * zap, upc: '#ff7a2a', gl: 0, col: 0, emb: 1 + 2 * zap, or: 1 });
+      c.wall.visible = c.roof.visible = c.st.visible = false; S.tw.visible = true;
+      /* Rommet: hullet bak ham, matet i hjertets takt; etter fase 2 er stjernene borte og hullet er skya (den mørke auraen). */
+      const R = AR0 * (1 + 0.04 * hb * p2), feed = 0.7 + 0.18 * hb + 0.5 * chg + 0.5 * fk, ring = 0.45 + 1.0 * chg + 0.8 * zap + 0.5 * fk;
+      u.uOn.value.set(-100, -100, -100); u.uR.value = R; u.uHa.value = 1 - pk; u.uFeed.value = feed; u.uRing.value = ring; u.uNeb.value = 0.7; u.uStar.value = 1; u.uLit.value = 1;
+      u.uAllX.value.set(pr ? t - st.pT - 4 : 1e9, 0.22); u.uCl.value.set(0.72 * pk + 0.1 * pk * hb, R * (7.5 + 0.3 * sin(t * 0.21)), pr ? 0.6 * Math.exp(-st.pT * 1.5) : 0); u.uBh.value.w = 0;
+      S.sky.visible = true; S.pS.end(); S.pW.end(); S.pK.end();
+      /* Bakken: sprekkene slår i hjertets takt og blusser når han treffes; lyspølen der et treff eller stedets slag lander. */
+      const mg = S.meG || [1, 0, 5], zt = [mg[0] * 0.7 - 0.45, 0.05, mg[2] * 0.7],   /* mellom dere, like foran din Pokémon (aldri på den) */ lp = zap > 0.02 ? [zt[0], zt[2], 2.6, 1.6 * zap] : h && hk > 0.02 ? [h[0], h[1], 2.6, 1.1 * hk] : [0, 0, 2, 0];
+      if (c.isl.material.uniforms.uHq) gndSet(S, { ck: [0, 0.2, 12, 0.42 + 0.14 * hb + 0.35 * p2 + 0.4 * pk + 0.8 * fk + 0.6 * zap], pl: lp, hq: [R, feed * (1 - pk) + 0.5 * pk, ring * (1 - pk), 1 - 0.75 * pk] });
+      /* Stedet slår til: ringen lades (0,45 s), og en stråle fra hullet slår ned ved din Pokémon. */
+      S.rb.m.visible = false; if (zap > 0.03) { const far = [cam.x + HD[0] * 420, cam.y + HD[1] * 420, cam.z + HD[2] * 420], tg = zt;
+        S.rb.set(cam, i => { const k = i / 16, e = 1 - (1 - k) ** 3; return [mix(far[0], tg[0], e), mix(far[1], tg[1], e), mix(far[2], tg[2], e)]; }, (i, p) => 0.04 + Math.hypot(cam.x - p[0], cam.y - p[1], cam.z - p[2]) * 0.03, i => min(1.3, 1.6 * zap) * (0.35 + 0.65 * (i / 16))); }
+      /* Etter fase 2: glasspissene rundt ham (de skjøt opp i treffet) og skårene som svever (langsomt, under 0,2 Hz). */
+      const ob = S.o3; S.spk.visible = S.hov.visible = pk > 0.02;
+      if (pk > 0.02) { ASPK.forEach((q, i) => { const hh = q.h * pk * 0.9; ob.position.set(q.x + q.lean * hh * 0.5, hh / 2, q.z - 0.6); ob.rotation.set(0, i * 1.3, -q.lean * 0.5); ob.scale.set(q.w * 1.1, hh, q.w * 1.1); ob.updateMatrix(); S.spk.setMatrixAt(i, ob.matrix); }); S.spk.instanceMatrix.needsUpdate = true;
+        for (let i = 0; i < 22; i++) { let x = -10 + 15 * rnd(i, 971), z = -11 + 11 * rnd(i, 972); const y = 1.0 + 5.0 * rnd(i, 973), s = (0.3 + 0.7 * rnd(i, 974)) * pk; if (abs(x) < 1.8 && z > -3) x += x < 0 ? -2.2 : 2.2;
+          ob.position.set(x, y + 0.25 * sin(t * (0.5 + 0.5 * rnd(i, 975)) + i), z); ob.rotation.set(t * 0.11 * (rnd(i, 976) - 0.5) + i, t * 0.09 + i * 2.1, i * 0.7 + 0.2 * sin(t * 0.4 + i)); ob.scale.set(s, s * 1.7, s * 0.22); ob.updateMatrix(); S.hov.setMatrixAt(i, ob.matrix); }
+        S.hov.instanceMatrix.needsUpdate = true; }
+      S.zap = zap; S.fk = fk; },
+    scene(As, S3, sn, q) { const P = q.P, p2 = As.p2, zap = S3.zap || 0, fk = S3.fk || 0;
+      /* Lyset på din Pokémon: mørkt, varmt nedenfra fra sprekkene og en oransje kant fra skiva bak; stedets slag lyser den opp. Han selv er det mørke bildet. */
+      C.lightSet({ amb: C.blend('#a39088', '#ffe0c0', 0.5 * zap), sat: 0.92, lift: '#1c0d08', lights: [{ col: '#ff8a3a', a: 0.22 + 0.1 * p2, h: 0.45 }], rim: [{ col: '#ffc890', dx: 1, dy: 1, a: 0.5 }],
+        me: { amb: C.blend('#9a8880', '#ffe0c0', 0.6 * zap), lights: [{ col: '#ff8a3a', a: 0.2, h: 0.4 }, { col: '#ffe6c8', a: 0.5 * zap, h: 0.7, top: 1 }], rim: [{ col: '#ffb878', dx: 1, dy: -1, a: 0.5 + 0.4 * zap }] } });
+      C.contact(As.foe[0], As.foe[1] + 2, 62 * As.fk, { a: 0.5, col: '#000000', sy: 0.13 }); C.contact(As.me[0], As.me[1] - 3, 64 * As.mk, { a: 0.6, col: '#000000', sy: 0.2 });
+      P.bloom = 0.36 + 0.2 * zap + 0.12 * fk; P.bloomT = 0.64; P.vig = 0.42; P.vigc = '#050203'; P.grain = 0.03; if (zap > 0.5) { P.sh = (P.sh || 0) + 2 * zap; P.fl = max(P.fl || 0, 0.2 * (zap - 0.5) * 2); P.fc = '#ffd8b0'; } },
+  });
 
   G3D.def('c3:dk150p', {
     len: LEN6, hold: 0, R: HIT6 + 0.1, at: 0, mus: { get bed() { return BED('fase2'); } }, fig: 2, models: ['mewtwo', 'mewtwo_dark', 'mewtwo_anim'], edge: null, env: { rim: '#ffd0a0', glow: '#ff7a2a', fog: '#0a0402', glowH: 6 },

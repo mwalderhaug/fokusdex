@@ -411,6 +411,7 @@ const dkEyes = sp => {
 function dkLook(B) {
   const ar = $('#arena'), sp = $('#s-foe'); if (!ar || !sp || BT.B !== B) return;
   ar.classList.add('sinful'); ar.style.setProperty('--cc', '#ff2a2a'); sp.classList.add('sin'); dkEyes(sp);
+  if (BT.arena && BT.arena.on && BT.arena.mark && B.tr.dk && !BT.arena.dk2) { BT.arena.dk2 = 1; BT.arena.mark('rage'); BT.arena.mark('primal'); }   /* sm20: arenaen i 3D står slik fase 2 sluttet */
   if (BT.airO) { const at = fxAt(B), cz = parseFloat(ar.style.getPropertyValue('--cz')) || 1.1, wx = 230.4 + (at.x - 230.4) / cz, wy = 307.2 + (at.y - 307.2) / cz, s = at.s / cz; BT.airO.sin = { x: wx, y: wy - 46 * s, r: 58 * s, fy: wy }; BT.airO.k = Math.max(BT.airO.k || 1, 1.5); }
 }
 /* Arceus svarer (darkShift, B.god): et gyllent lys stiger fra din side av banen, med skriket til Arceus. */
@@ -580,7 +581,11 @@ async function bossFilm(B) {
 /* Spilles introen som cutscene i 3D? Arten har en fil i c3/ (G3C.ARTS), pakken har 3D-filene og nettleseren WebGL 2 (G3D.can), og det er ikke redusert
    bevegelse. Shadow Mewtwo ('c3:dk150', steg 3.2) bare rett etter Mewtwo-kampen (B.dk3, der B.rise holder hodetelefonkortet borte) og i Sandbox/showcase (B.show). legendIntro venter så på artens fil og modellene; lar de seg ikke hente i tide, går sprite-filmen som før. */
 const CONTL = 1.0;   /* Continue låst så mange sekunder etter at det kommer (cont1, steg 0 mandag 30.11; fast fra v108) */
-const c3Can = (tr, B) => !calm() && typeof G3C !== 'undefined' && G3D.can() && (tr.dk ? !!B && !!(B.dk3 || B.show) && tr.leg === 150 && G3C.hasDk() : G3C.has(tr.leg));
+/* sm20: Shadow Mewtwos arena i 3D (c3/150.js er hentet og WebGL går; 'garena' i G3D.alt[150] = 2D-lufta som før), og et nytt forsøk uten Mewtwo-kampen foran (dkRetry): filmen i 3D fra rommet (def.mus.j2r). */
+const dkOld = () => /(^|[^a-z])(fm|gammel|garena)([^a-z]|$)/.test(String((typeof G3D !== 'undefined' && G3D.alt && G3D.alt[150]) || ''));
+const dkArn = tr => !calm() && typeof G3D !== 'undefined' && G3D.can() && typeof ARENA !== 'undefined' && ARENA.has('dk' + tr.leg) && G3D.has('c3:dk' + tr.leg + 'a') && !dkOld();
+const dkRetry = B => !!B && B.mode === 'raid' && !B.dk3 && !B.show && !dkOld();
+const c3Can = (tr, B) => !calm() && typeof G3C !== 'undefined' && G3D.can() && (tr.dk ? !!B && !!(B.dk3 || B.show || dkRetry(B)) && tr.leg === 150 && G3C.hasDk() : G3C.has(tr.leg));
 const hpOn = B => (B.mode === 'raid' || B.mode === 'myst') && !B.rise && typeof CINE !== 'undefined' && !!CINE.info(B.tr.dk ? 'dk' + B.tr.leg : B.tr.leg) && (c3Can(B.tr, B) || dkAhead(B));
 /* sm11 (mandag 1.12): raidet mot Mewtwo der Shadow Mewtwo reiser seg med filmen i 3D (finishRaid: ingen Shadow Mewtwo fra før), så kortet kommer før hele raidet. */
 const dkAhead = B => B.mode === 'raid' && !!B.raid && B.tr.leg === 150 && !B.tr.dk && !hasDark() && !calm() && typeof G3C !== 'undefined' && G3D.can() && G3C.hasDk();
@@ -637,11 +642,11 @@ async function legendIntro(B) {
   const mus = c3 && info.mus ? info.mus : null, own = mus && mus.song ? PACK.special(new RegExp(mus.song)) : '', nx = (mus && mus.next) || {};
   /* SHADOW MEWTWO FRA KAMPEN I 2D (darkRise: B.dk3.j2d): kampen har alt vist fallet og teksten, så filmen starter på mus.j2d (kortet, i nærbildet), og alt på filmens
      klokke (bitene av låta, sengen, klokka og now) flyttes like mye (t0f). o.x: nivået, XP-en og myntene fra kampen (kortet i filmen). */
-  const t0f = c3 && tr.dk && B.dk3 && B.dk3.j2d && mus && mus.j2d ? (B.dk3.fall && mus.j2f != null ? mus.j2f : mus.j2d) : 0;   /* sm6e: fra KO-et (j2f, fallet) eller fra kortet (j2d) */
+  const t0f = c3 && tr.dk && B.dk3 && B.dk3.j2d && mus && mus.j2d ? (B.dk3.fall && mus.j2f != null ? mus.j2f : mus.j2d) : c3 && tr.dk && dkRetry(B) && mus && mus.j2r ? mus.j2r : 0;   /* sm6e: fra KO-et (j2f, fallet) eller fra kortet (j2d); sm20: et nytt forsøk fra rommet (j2r) */
   if (c3 && tr.dk && B.dk3 && typeof B.dk3 === 'object') o.x = Object.assign({}, B.dk3, { j2d: t0f > 0 });
   /* FLERE LÅTER I FILMEN (def.mus.seq, Arceus): låter fra «special» på filmens klokke foran kamplåta (PACK.seq). noskip: ingen Skip før filmens klokke har passert så mange sekunder (hele fløyta), og bare første gang (S.isn). */
   const cold = V && mus && mus.cold ? mus.cold : null;   /* Shadow Mewtwo i 3D: Villain's Ascent på filmens klokke, med biter av seg selv foran (pre: [filmens tid, hvor i låta, slutt]) */
-  const seq = cold ? (mus.pre || []).map((q, i) => ({ f: V, at: q[0] - t0f, o: q[1], end: q[2] - t0f, xin: i ? mus.xf || 0 : 0, xout: mus.xf || 0 })) : mus && mus.seq && tk && !V ? mus.seq.map(q => ({ f: PACK.special(new RegExp(q[0])), at: q[1], out: q[2] || null })) : null;
+  const seq = cold ? (mus.pre || []).filter(q => q[2] - t0f > 0.02).map((q, i) => ({ f: V, at: q[0] - t0f, o: q[1], end: q[2] - t0f, xin: i ? mus.xf || 0 : 0, xout: mus.xf || 0 })) : mus && mus.seq && tk && !V ? mus.seq.map(q => ({ f: PACK.special(new RegExp(q[0])), at: q[1], out: q[2] || null })) : null;
   if (calm()) { await ready; if (gone()) return; root.classList.add('on'); await CINE.still(cv, id, Math.min(info.len - 0.6, info.R + 2), o); if (V) PACK.music(V, { loop: false, at: 0, fade: 1.2, from: 0.1 }).then(k => { if (k) music(''); }); else battleMusic(B, { fade: 1.2, from: 0.1 }); cry(f.id, 300, 0.5); await T(2600); if (gone()) return; root.classList.add('d'); await T(260); return; }
   /* Låta og filmen starter samtidig. Uten låt i pakken spilles den innebygde oppbyggingen, med drønnet i det den viser seg. */
   await ready; if (gone()) return;
@@ -1290,7 +1295,7 @@ const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)')
 function drawBattle() {
   const B = BT.B, tr = B.tr, tier = TIER(tr.kind);
   /* De legendariske og klasse 9 har sin egen luft over banen (raidf.js): tåke, lyn, glør, snøstorm … De legendariske har også sitt eget sted bak plattformene (raidx.js). */
-  const airId = tr.wild ? (tr.dk ? 'dk' + tr.leg : tr.leg) : tr.kind === 'supreme' && B.mode !== 'fac' ? 's:' + tr.n : 0, ainf = airId && typeof CINE !== 'undefined' ? CINE.info(airId) : null, arn = tr.wild && !tr.dk && typeof ARENA !== 'undefined' && ARENA.has(tr.leg) ? tr.leg : 0, own = !!arn || !!(ainf && ainf.bg);
+  const airId = tr.wild ? (tr.dk ? 'dk' + tr.leg : tr.leg) : tr.kind === 'supreme' && B.mode !== 'fac' ? 's:' + tr.n : 0, ainf = airId && typeof CINE !== 'undefined' ? CINE.info(airId) : null, arn = tr.wild && typeof ARENA !== 'undefined' ? (tr.dk ? (dkArn(tr) ? 'dk' + tr.leg : 0) : ARENA.has(tr.leg) ? tr.leg : 0) : 0, own = !!arn || !!(ainf && ainf.bg);   /* sm20: Shadow Mewtwos arena i 3D ('c3:dk150a') */
   /* Med eget sted står de to som i trenerkampene (oppstillingen til banebildene), og plattformene tegnes sammen med stedet. */
   const scene = own ? '' : PACK.now(PACK.sceneFor(B));
   ov(`<div class="btop k-${tier}"${kst(tr)}><span class="pill tn">${esc(B.raid && raidDom(tr) ? raidDom(tr).n : battleTag(B))}</span><span class="btn-n"><b class="${tr.boss ? 'bossn' : ''}">${esc(who(tr))}</b></span>${B.ev && evNow() ? `<span class="pill evp" style="--ec:${evInfo(evNow()).c}">${esc(evInfo(evNow()).n)}</span>` : ''}${SBX && B.mode !== 'lab' ? '<span class="pill sbxp">Sandbox</span>' : ''}${B.exh ? '<button type="button" class="pill exx" id="exx" data-a="exexit">Exit</button>' : ''}</div>
