@@ -54,7 +54,16 @@
   const G = k => STIV() || /\bfm\b/.test(altv()) || new RegExp('\\b' + k + '\\b').test(altv()), GK = G;   /* GK: samme hjelper der G er et annet navn (gruppene i MVI) */
   /* Nøklene i G3D.alt[382]: 'stiv' eller 'gammel' = den godkjente bevegelsen (v91).
      'fm' (steg 0 mandag 30.11) = arten slik den er i v98, sluppet 26.11: i dag lik standard. Endrer du filmen, legg det gamle bak 'fm' også (og bak din egen nøkkel), så
-     PRE='sluppet' i verktøyene (g3d/www/sluppet.js) er lik referansen i out/ref_mandag/sluppet.json, og 'fm' lik seg selv før og etter (hasj.js). */
+     PRE='sluppet' i verktøyene (g3d/www/sluppet.js) er lik referansen i out/ref_mandag/sluppet.json, og 'fm' lik seg selv før og etter (hasj.js).
+   MÅLESTOKKEN: 1 enhet ≈ 8,1 m (tråleren på 21 m er 2,6 enheter, Kyogre rundt 150 m); ekte tyngde 1,21 enh/s², plaskene PGN 1,45 (k 1,1), båten 1,75; lyden 343 m/s ≈ 42 enh/s.
+   Mandagens nøkler (1.12, work/raids3d/kyogre/mandag.md; 'g<navn>' = det gamle for den delen, flere ord kan kombineres, alle sammen = 'fm'):
+     'gplask' slaget med 7 frosne bilder, spark og lyn · ny: bremsen (BREMS), kameraet dytter inn og dukker når trykkbølgen kommer, ingen lyn, finnene ned fra 34,93
+     'gvann'  plaskene med PG 3,4 · ny: plumeN i ekte skala (krone, søyle etter, dråper som regner ut), slagets plask klippet bort i brølet, plasket mot klippen 18
+     'gring'  ringen fra slaget og bølgen mot klippen · ny: fronten en bred dønning, smale ringer etter i egen fart; bølgen fra 100 ute, 2,6 enh/s
+     'gbaat'  båten med BG 3,0 og bildet forfra langt unna · ny: BG 1,75, lander 34,41, bildet forfra nær og lavt til 34,75, ruller tungt og kantrer langsomt
+     'gstorm' lynene og sengen som før · ny: fast liste, lynet i stillheten 5,95 med tordenen 2 s etter, lydsengen kyogre_intro_ny, Primal uten pumpet eksponering
+     'gskilt' skiltet på 42,92 og 31,15 · ny: på slaget 43,04 og 31,36, brølets lydbølger tones ut når skiltet kommer (Primal 0,35 ×, bare rundt hodet)
+     'grist'  Primal med grunnristing 0,25 og bruddet 5 · ny: ingen grunn, bruddet 3,5 */
   const sm5 = x => { x = c01(x); return x * x * x * (x * (6 * x - 15) + 10); };
   /* Nøklene [[tid, vektor eller tall, (kurve)], …]: målet glir mellom dem (io, eller nøkkelens egen kurve inn til den), og står før den første og etter den siste. */
   const keyAt = (L, t) => { if (t <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (t < L[i][0]) { const a = L[i - 1], b = L[i], u = (b[2] || io)((t - a[0]) / (b[0] - a[0]));
