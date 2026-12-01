@@ -1997,8 +1997,9 @@ async function resumeBattle(B) {
 const dk3Warm = () => G3C.load(150).then(() => G3D.ready('c3:dk150')).then(() => true, () => false);
 /* SHADOW MEWTWO: FILMEN TAR OVER VED KO-ET (sm6e, mandag 1.12; oppdrag §5.2.1, KORT §7 «Fra kamp til film»). Når Mewtwo faller og skyggen reiser seg (som finishRaid og
    finishLab avgjør: raidet mot Mewtwo uten en Shadow Mewtwo fra før, eller Sandbox), og filmen i 3D er klar, står spriten, og filmen starter i kampkameraet der han segner med
-   spillets eget fall (def.mus.j2f), i stedet for at spriten synker og filmen starter på kortet. G3D.alt[150] med 'gfall', 'fm' eller 'gammel': som før (v108). */
-const dkFallTo = B => !!B && !!B.raid && !!B.tr && B.tr.leg === 150 && !B.tr.dk && (B.mode === 'lab' || (!!S.raid && !hasDark())) && !calm() && typeof G3C !== 'undefined' && G3D.can() && G3C.hasDk()
+   spillets eget fall (def.mus.j2f), i stedet for at spriten synker og filmen starter på kortet. G3D.alt[150] med 'gfall', 'fm' eller 'gammel': som før (v108).
+   sm25 (kontrollen bør 1): bare når kampen er vunnet (B.over er satt før hendelsene spilles) og skyggen reiser seg: Sandbox, eller raidet mot Mewtwo i S.raid uten pakke-raid (B.pkr). */
+const dkFallTo = B => !!B && !!B.raid && !!B.tr && B.tr.leg === 150 && !B.tr.dk && B.over === 'win' && (B.mode === 'lab' || (B.mode === 'raid' && !B.pkr && !!S.raid && S.raid.id === 150 && !S.raid.dk && !hasDark())) && !calm() && typeof G3C !== 'undefined' && G3D.can() && G3C.hasDk()
   && !/(^|[^a-z])(fm|gammel|gfall)([^a-z]|$)/.test(String((G3D.alt && G3D.alt[150]) || ''));   /* scenen bygges ved KO-et (dk3Warm i playOne), ikke under kampen */
 async function darkRise(B) {
   const ar = $('#arena'), ok = () => BT.B === B && !!$('#arena');
