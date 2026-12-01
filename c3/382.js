@@ -57,11 +57,15 @@
      PRE='sluppet' i verktøyene (g3d/www/sluppet.js) er lik referansen i out/ref_mandag/sluppet.json, og 'fm' lik seg selv før og etter (hasj.js).
    MÅLESTOKKEN: 1 enhet ≈ 8,1 m (tråleren på 21 m er 2,6 enheter, Kyogre rundt 150 m); ekte tyngde 1,21 enh/s², plaskene PGN 1,45 (k 1,1), båten 1,75; lyden 343 m/s ≈ 42 enh/s.
    Mandagens nøkler (1.12, work/raids3d/kyogre/mandag.md; 'g<navn>' = det gamle for den delen, flere ord kan kombineres, alle sammen = 'fm'):
-     'gplask' slaget med 7 frosne bilder, spark og lyn · ny: bremsen (BREMS), kameraet dytter inn og dukker når trykkbølgen kommer, ingen lyn, finnene ned fra 34,93
-     'gvann'  plaskene med PG 3,4 · ny: plumeN i ekte skala (krone, søyle etter, dråper som regner ut), slagets plask klippet bort i brølet, plasket mot klippen 18
+     'gplask' slaget med 7 frosne bilder, spark og lyn · ny: bremsen (BREMS) i vannet og tiden tatt igjen 36,0-36,5, kameraet dytter inn og dukker når trykkbølgen kommer, ingen lyn,
+              finnene fra toppen 34,55 og langsommere, så tuppen treffer vannet på slaget (rettet 1.12, ky28)
+     'gvann'  plaskene med PG 3,4 · ny: plumeN i ekte skala (krone, søyle etter, dråper som regner ut), grått-hvitt vann som lynet lyser opp og tegnet etter regnsøylene (ingen
+              hvite kasser og kuler, ky24), slagets plask klippet bort i brølet og båtens med bildet forfra (ky25), braket mot klippen raskt og 22 høyt (ky26)
      'gring'  ringen fra slaget og bølgen mot klippen · ny: fronten en bred dønning, smale ringer etter i egen fart; bølgen fra 100 ute, 2,6 enh/s
-     'gbaat'  båten med BG 3,0 og bildet forfra langt unna · ny: BG 1,75, lander 34,41, bildet forfra nær og lavt til 34,75, ruller tungt og kantrer langsomt
-     'gstorm' lynene og sengen som før · ny: fast liste, lynet i stillheten 5,95 med tordenen 2 s etter, lydsengen kyogre_intro_ny, Primal uten pumpet eksponering
+     'gbaat'  båten med BG 3,0 og bildet forfra langt unna · ny: BG 1,75, lander 34,41, bildet fra en båt lavt ute til venstre som glir inn mot ham (han fyller bildet, tråleren
+              faller mot linsa foran ansiktet hans, ky27), til 34,75, ruller tungt og kantrer langsomt
+     'gstorm' lynene og sengen som før · ny: fast liste, et svakt lyn i stillheten 5,95 (tordenen med braket 7,72) og det store lynet på braket 7,66 (tordenen 10,8, ky26),
+              lydsengen kyogre_intro_ny (den gamle når pakken ikke har den, ky31), Primal uten pumpet eksponering
      'gskilt' skiltet på 42,92 og 31,15 · ny: på slaget 43,04 og 31,36, brølets lydbølger tones ut når skiltet kommer (Primal 0,35 ×, bare rundt hodet)
      'grist'  Primal med grunnristing 0,25 og bruddet 5 · ny: ingen grunn, bruddet 3,5
    Retteagentens nøkler (1.12, etter kontrollen):
@@ -833,7 +837,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         /* Rettelse 2: slagene med finnene. En krone der finnen treffer, sprut langs hele finnen (dreid med ham) og dis; vannet som fosser av de løftede finnene
            (tre strømmer per finne, ved leddene); og halefinnene som slår ned etter det siste slaget. */
         S.slc = SL.map(([, , k], i) => crown(S, T, Object.assign({ sd: 61 + i * 3, a: 0.35 }, SLZ[k], { h: SLZ[k].h * 0.45 })));   /* rettelse 3: bare en svak fot; plumen bærer plasket */
-        S.slp = SL.map(([, , k], i) => plume(S, T, { r: 2.6 + 0.4 * k, h: SLZ[k].h * 0.85, hN: 9.5, dens: 2.6, out: 3.2 + 0.6 * k, n: 220 + 40 * k, sd: 171 + i * 11, aN: 0.42 }));   /* retteagenten: tettere (a 0,42), så veggen av hvitt vann synes med de gråere fargene */
+        S.slp = SL.map(([, , k], i) => plume(S, T, { r: 2.6 + 0.4 * k, h: SLZ[k].h * 0.85, hN: 9.5, dens: 2.6, out: 3.2 + 0.6 * k, n: 220 + 40 * k, sd: 171 + i * 11, aN: 0.42, cN: ['#e2eaf0', '#a9bbc8', '#62798a'], kick: 1.5, drag: 0.5 }));   /* retteagenten: tettere (a 0,42), så veggen av hvitt vann synes med de gråere fargene */
         S.sls = SL.map(([, s, k], i) => { const p = slowP(300, j => { const q = rnd(j, 131 + i); return { p: [s * (2.5 + 8 * rnd(j, 132 + i)), 0.3 + rnd(j, 133 + i) * 1.5, 1.5 + (rnd(j, 134 + i) - 0.5) * 3.2], v: [s * (0.5 + 2.5 * rnd(j, 135 + i)), (7 + 10 * q) * (1 + 0.2 * k), (rnd(j, 136 + i) - 0.4) * 3], b: rnd(j, 137 + i) * 0.35, l: 0.8 + 0.5 * rnd(j, 138 + i), z: 0.8 + rnd(j, 139 + i) * 2 }; },
           Object.assign({}, SP, { a: 0.42, fade: 0.35 }), SLOW);   /* kort liv: sprut som henger, ser ut som snø */ S.scene.add(p); return p; });
         S.slm = SL.map((q, i) => { const p = mistP(36, 4.5, 11, 401 + i * 9); S.scene.add(p); return p; });
