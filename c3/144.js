@@ -13,8 +13,8 @@
   const CO = 2.774, F = s => s + CO;                               /* kald start: to takter (2 × 1,387 s) */
   /* Bryterne for mandagens endringer (1.12): NYK(k) er sann når den nye utgaven av delen k gjelder: ikke 'fm' (filmen i v98), ikke 'stiv', 'gammel' eller 'del1', og ikke
      'g' + k (det gamle for akkurat den delen). VEND: vendingen før rullen (ar37; 'gman' gir også den gamle, siden den er v1 der). */
-  const A144 = () => String((G3D.alt && G3D.alt[144]) || ''), NYK = k => { const a = A144(); return !/stiv|gammel|del1/.test(a) && !/(^|\s)fm(\s|$)/.test(a) && !(k && a.indexOf('g' + k) >= 0); };
-  const VEND = () => NYK('vend') && A144().indexOf('gman') < 0;
+  const A144 = () => String((G3D.alt && G3D.alt[144]) || ''), NYK = k => { const a = A144(); return !/stiv|gammel|del1|ghale|gkam|geff|gblikk|gman|gmage|gholdning/.test(a) && !/(^|\s)(fm|60)(\s|$)/.test(a) && !(k && a.indexOf('g' + k) >= 0); };   /* ar41: de gamle nøklene som før */
+  const VEND = () => NYK('vend');
   const B0 = 0.036, BT = 0.3468, HP = 2 * BT;                      /* første slag, slaget, og vingeslaget (annethvert slag, 1,44 Hz) */
   const L = { riff: 5.584, top: 9.745, acc: 13.906, up: 16.68, back: 22.23, sw: 23.617, cam: 25.004, hov: 26.391, roar: 27.778, name: 29.165 };
   const RL = 140, SC = 1.3, GR = 9.81, W = 512, Hh = 384;
@@ -256,7 +256,7 @@
   /* Den nye vendingen (ar37, bak 'gvend'): VW er vinduet der krengingen regnes rent fra løftet (ingen ekstra 3,5 m/s²: tan φ = v · ω / g) og ledes 0,3 s (rull inn 0,2–0,4 s
      før banen bøyer av; research/svevende.md 21), og vingene, blikket og halen følger wingoveren: den indre vingen bøyes mest der kursen dreier fortest (18,55), M-bøyen
      vokser i pivoten og stupet, og hodet ser inn i svingen før kroppen og holder blikket. */
-  const VW = s => sm5(seg(s, 17.0, 17.35)) * (1 - sm5(seg(s, 19.6, 20.1)));
+  const VW = s => sm5(seg(s, 16.7, 17.5)) * (1 - sm5(seg(s, 19.5, 20.2)));   /* ar37d: mykere inn og ut */
   const LBA = s => VEND() ? 0.22 + 0.08 * VW(s) : 0.22, EXA = s => VEND() ? 3.5 * (1 - VW(s)) : 3.5;   /* ledet tid og ekstra løft i krengingen */
   const MAN2 = X.fly.trk([[17.45, 0.12], [17.8, 0.15], [18.15, 0.45], [18.7, 0.55], [19.2, 0.62], [19.8, 0.8], [20.32, 1], [21.15, 1], [21.9, 0.24], [21.95, 0.24]]);
   const TRN2 = s => -1.0 * Math.pow(sin(PI * c01((s - 17.45) / 2.2)), 2), GH2 = X.fly.trk([[17.45, 0.07], [17.6, 0.08], [18.0, 0.3], [18.85, 0.32], [19.5, 0.14], [21.7, 0.12]]);
@@ -380,6 +380,10 @@
        Endelig også når den står i lufta, og den endrer seg rolig når farten faller (fasen 2π · f · x0 / (0,72 · U) fór av gårde i bremsen). */
     const phx = x0 => (2 / 9.81) * (rL - Math.sqrt(a2 + 9.81 * max(0, LT - x0)));
     const mt = q.p2 && MNV() ? MW(s) : 0;   /* ar33: manøveren i vingeoveren */
+    /* ar40: halen som ror (EPFL-robotfuglen; 'gror'): svingen fra banen (sideakselerasjonen vannrett, 0,1 s fram), myk metning; ikke når den står eller stuper.
+       ar40: båndet forbi linsa ('gaare'): vridd mer på kant og med en bølge, i passeringen over kameraet (låta 4,85–6,0). */
+    const ror = NYK('ror'), aw = NYK('aare') ? sm5(seg(s, 4.85, 5.1)) * (1 - sm5(seg(s, 5.7, 6.0))) : 0;
+    let rw = 0; if (ror) { const ga = sva(s + 0.1).a, fl0 = hyp(q.f.x, q.f.z) || 1, lw = (ga[0] * q.f.z - ga[2] * q.f.x) / fl0 / 9.81 * (1 - q.uf) * (1 - st); rw = lw / Math.sqrt(1 + lw * lw); }
     const kb = KB(s), a8 = s - 26.8, swing = (0.9 + 0.35 * kb) * Math.pow(sin(PI * c01((s - 25.3) / 1.5)), 2) + (a8 > 0 ? 0.2 * sm5(c01(a8 / 0.3)) * Math.exp(-a8) * sin(TAU * 0.42 * a8) : 0), kk = kick2(s - L.roar - 0.07);   /* ar32: i bremsen svinger halen lenger fram og ned */
     const b = new T.Vector3(), b0 = new T.Vector3(), n = new T.Vector3(), sd = new T.Vector3(), h = new T.Vector3(), dn = new T.Vector3();
     const R = x => { const p = path(x), hv = hvAt(x, q.sp, q.uf); return [p[0] + q.u.x * hv, p[1] + q.u.y * hv, p[2] + q.u.z * hv]; };
@@ -393,9 +397,10 @@
       const env = Math.pow(w, 0.75) * calm, pf = TAU * phx(x0), ph = 0.73 * pf, tz = c01((w - 0.68) / 0.32);   /* pf = 2π · (tiden bølgen bruker fra roten hit) */
       const th = env * slow * 0.36 * sin(4.6 * t - ph + 1) + fl * tz * 0.12 * calm * sin(TAU * 2.4 * t - 2.4 * pf + 0.7);
       const tr = mt ? TRNx(s - 0.08 - 0.45 * w) : 0;   /* ar33: svingen går ned båndet (roten først, tuppen 0,45 s etter) */
-      const ps = env * slow * (0.24 * sin(2.9 * t - 0.63 * ph) + 0.08 * sin(6.1 * t - 1.33 * ph + 2)) + fl * tz * 0.06 * calm * sin(TAU * 1.9 * t - 1.9 * pf + 2.2) + mt * 0.38 * tr * Math.pow(w, 1.2);   /* ar33: slynges ut i svingen */
+      const ps = env * slow * (0.24 * sin(2.9 * t - 0.63 * ph) + 0.08 * sin(6.1 * t - 1.33 * ph + 2)) + fl * tz * 0.06 * calm * sin(TAU * 1.9 * t - 1.9 * pf + 2.2) + (ror ? 0.32 * rw * (1 - 0.5 * w) : mt * 0.38 * tr * Math.pow(w, 1.2))   /* ar33: slynges ut i svingen; ar40: roret */
+        + aw * 0.3 * sin(TAU * 2.6 * t - 2.2 * pf) * Math.pow(w, 1.2);   /* ar40: bølgen forbi linsa */
       const d = b.clone().multiplyScalar(cos(th) * cos(ps)).addScaledVector(n, sin(th)).addScaledVector(sd, sin(ps) * cos(th));
-      let tw = w * (0.5 + 0.95 * sin(1.25 * t - 2.4 * w)) * (1 - hang) * (0.55 + 0.45 * slow) * (1 - 0.7 * st) - mt * 1.25 * tr * sm5(c01(w * 1.4));   /* ar33: og vris inn i svingen */
+      let tw = w * (0.5 + 0.95 * sin(1.25 * t - 2.4 * w)) * (1 - hang) * (0.55 + 0.45 * slow) * (1 - 0.7 * st) + (ror ? 0.9 * rw * sm5(c01(w * 1.4)) : -mt * 1.25 * tr * sm5(c01(w * 1.4))) + 1.6 * aw * sin(TAU * 1.3 * w - TAU * 1.8 * t) * sm5(c01(w * 3));   /* ar33: og vris inn i svingen; ar40: roret, og båndet som en korketrekker forbi linsa (ar40b) */
       if (hang > 0) { const a = 0.44 + 2.25 * Math.pow(w, 1.15) + 0.22 * sin(1.5 * t - 3 * w) + 0.3 * ah * sin(TAU * (hu - 0.25) - 2.2 * w) * w, sg = (1.0 + 0.5 * kb) * cos(PI * w * 1.15) + 0.18 * sin(1.15 * t - 2.6 * w);   /* ar32: bremsen sprer båndet ut til siden */
         h.copy(Y).multiplyScalar(-cos(a)).addScaledVector(fh, -0.75 * sin(a)).addScaledVector(lf, sg * sin(a)).addScaledVector(fh, swing * (1 - w * 0.5) * sin(PI * min(1, w * 1.6)) - 1.1 * kk * w);
         d.lerp(h.normalize(), hang); tw += hang * w * (0.4 * sin(0.9 * t - 2 * w) + 1.1 * kb * sm5(c01(w * 1.4))); }   /* ar32: og vrir det flatt mot lufta */
