@@ -356,7 +356,7 @@
         wave(1.07, cx, cy, { col: '#e0c0ff', r: 560, d: 0.8, w: 14 }); [3.74, 5.07, 6.4, 7.74].forEach(q => wave(q, cx, cy, { col: '#ff8a2a', r: 560, d: 0.6, w: 12 }));
         /* Navnet: først som i en vanlig raid, så går det i stykker. */
         if (t > 1.35 && t < 8.6) {
-          const real = c.name, br = t >= 3.74, mix2 = br && t >= 6.4 && rnd(floor(t * 9), 7) < 0.45, nm = !br ? 'Mewtwo' : mix2 ? 'Dark Mewtwo' : [...'MEWTWO'].map((ch, i) => rnd(floor(t * 12), i) < cor * 0.9 ? GL[floor(rnd(floor(t * 12), i + 9) * GL.length)] : ch).join('');
+          const real = c.name, br = t >= 3.74, mix2 = br && t >= 6.4 && rnd(floor(t * 9), 7) < 0.45, nm = !br ? 'Mewtwo' : mix2 ? 'Shadow Mewtwo' : [...'MEWTWO'].map((ch, i) => rnd(floor(t * 12), i) < cor * 0.9 ? GL[floor(rnd(floor(t * 12), i + 9) * GL.length)] : ch).join('');
           const cv = onAux(1, () => { c.name = nm; card(1.35, { col: blend('#c79bff', '#ff8a2a', br ? 0.3 + cor * 0.7 : 0), cap: !br ? 'Legendary Pokémon' : t >= 6.4 ? '? ? ? ? ?' : 'Legendary Pokémon' }); c.name = real; });
           X.save(); X.globalAlpha = 1 - seg(t, 7.74, 8.6); const dx = br ? (rnd(floor(t * 30), 1) - 0.5) * (4 + cor * 16) * (bh > 0.1 ? 2 : 1) : 0; X.drawImage(cv, dx, 0); if (br && rnd(floor(t * 16), 2) < cor) { X.globalCompositeOperation = 'lighter'; X.globalAlpha *= 0.5; X.drawImage(cv, -dx * 2 + 6, 3); } X.restore();
         }
