@@ -66,7 +66,7 @@
      'grist'  Primal med grunnristing 0,25 og bruddet 5 · ny: ingen grunn, bruddet 3,5
    Retteagentens nøkler (1.12, etter kontrollen):
      'gskum'  punktsprutet uten forfall (SLOW ganger også levetiden) · ny: hver dott blekner som e^(-alder/3 s) i ekte tid (vann.md 14, strid 5; motorens uTau)
-     'gregn'  regnringene på 0,24 enh (rundt 2 m) · ny: ruter på 0,06 enh (ringer på 10-20 cm), bare rett ved linsa (vann.md 15, strid 4; motorens uRk) */
+     'gregn'  regnringene på 0,24 enh (rundt 2 m) · ny: ruter på 0,06 enh (ringer på 10-20 cm), bare rett ved linsa (vann.md 15, strid 4; Kyogres egen variant av havet) */
   const sm5 = x => { x = c01(x); return x * x * x * (x * (6 * x - 15) + 10); };
   /* Nøklene [[tid, vektor eller tall, (kurve)], …]: målet glir mellom dem (io, eller nøkkelens egen kurve inn til den), og står før den første og etter den siste. */
   const keyAt = (L, t) => { if (t <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (t < L[i][0]) { const a = L[i - 1], b = L[i], u = (b[2] || io)((t - a[0]) / (b[0] - a[0]));
@@ -672,8 +672,11 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
     const slowIn = (p, s) => { const g = p.geometry, V = g.attributes.aV, A = g.attributes.aS; for (let i = 0; i < V.count; i++) { V.setXYZ(i, V.getX(i) * s, V.getY(i) * s, V.getZ(i) * s); A.setY(i, A.getY(i) / s); A.setZ(i, A.getZ(i) / s); }
       V.needsUpdate = A.needsUpdate = true; p.material.uniforms.uG.value *= s * s; SKUM.add(p); };
     /* Retteagenten 1.12 (bør 5): alt punktsprut med SLOW (slowP, slowIn) blekner i ekte tid (motorens uTau, e^(-alder/3 s); vann.md 14: skummet dør på 1,4-4,8 s uansett størrelse),
-       og regnringene er centimeter og synes bare rett ved linsa (uRk 0,25). 'gskum' og 'gregn' = som før. vannVer(S) settes i hvert bilde i act. */
-    const vannVer = S => { const tau = G('gskum') ? 0 : 3; S.scene.traverse(o => { if (SKUM.has(o)) o.material.uniforms.uTau.value = tau; }); const u = S.sea.material.uniforms; if (u.uRk) u.uRk.value = G('gregn') ? 1 : 0.25; };
+       og regnringene er centimeter og synes bare rett ved linsa (Kyogres egen variant av havet: ruter på 0,06 enh, ky33). 'gskum' og 'gregn' = som før. vannVer(S) settes i hvert bilde i act. */
+    const vannVer = S => { const tau = G('gskum') ? 0 : 3; S.scene.traverse(o => { if (SKUM.has(o)) o.material.uniforms.uTau.value = tau; });
+      if (!S.seaM) { const m = S.sea.material, fs = m.fragmentShader, a = 'l2 = 1. - smoothstep(.008, .03, fw);', b = 'vec2 gp = w / .24,';   /* havet med regnringer i centimeter: samme uniformer, egen skyggelegger */
+        S.seaM = [m, fs.split(a).length === 2 && fs.split(b).length === 2 ? new S.T.ShaderMaterial({ vertexShader: m.vertexShader, fragmentShader: fs.replace(a, 'l2 = 1. - smoothstep(.002, .0075, fw);').replace(b, 'vec2 gp = w / .06,'), uniforms: m.uniforms }) : m]; }
+      S.sea.material = S.seaM[G('gregn') ? 0 : 1]; };
     /* Ryggen hans, målt på figuren med stråler ovenfra (q.js, 20.11): høyden over roten langs kroppen (lz: fram mot hodet) og hvor bred den er (rundt 3,6 til hver side).
        Han kommer opp med hodet mot +Z (yaw 0), så lz = z og lx = x. Båten ligger på ryggen når han kommer opp. */
     const PROF = [[-9, -0.6], [-6, 0.36], [-3, 1.31], [0, 2.19], [3, 2.4], [6, 1.6], [9, -0.5]];
