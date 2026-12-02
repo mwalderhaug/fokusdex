@@ -88,13 +88,13 @@
   const UF = t => sm5(seg(t, Q.brake - 0.95, Q.brake + 0.4));                         /* 0 i flukt, 1 når han står oppreist i lufta */
   /* Kroppen på tiden t: midtpunktet, hodets og ryggens retning, farten. I flukt fram langs farten og opp langs løftet (akselerasjonen litt fram i tid pluss tyngden),
      så han krenger inn i svingene av seg selv, og kroppen ruller 0,25 s før banen bøyer av. Oppreist: brystet opp og mot din Pokémon, med et overskudd idet han reiser seg. */
-  const perf = (t, T) => { const V = (x, y, z) => new T.Vector3(x, y, z), far = t < Q.draw, p = path(t), g = sva(t, far), sp = hyp(g.v[0], g.v[1], g.v[2]), uf = UF(t), Y = V(0, 1, 0);
-    if (far) { const th = farPitch(t), rl = -0.14 * sm5((t - APT - 0.6) / 2), f = V(TC[0] * cos(th), sin(th), TC[2] * cos(th)), u = V(-TC[0] * sin(th), cos(th), -TC[2] * sin(th)).applyAxisAngle(f, rl); return { P: V(p[0], p[1], p[2]), f, u, sp, uf: 0, v: g.v, a: g.a }; }
+  const perf = (t, T, o) => { const V = (x, y, z) => new T.Vector3(x, y, z), far = t < Q.draw, p = path(t), g = sva(t, far), sp = hyp(g.v[0], g.v[1], g.v[2]), uf = o ? o.uf : UF(t), Y = V(0, 1, 0);   /* o = { th, uf, E }: den nye bevegelsen (perf2) */
+    if (far) { const th = o ? o.th : farPitch(t), rl = -0.14 * sm5((t - APT - 0.6) / 2), f = V(TC[0] * cos(th), sin(th), TC[2] * cos(th)), u = V(-TC[0] * sin(th), cos(th), -TC[2] * sin(th)).applyAxisAngle(f, rl); return { P: V(p[0], p[1], p[2]), f, u, sp, uf: 0, v: g.v, a: g.a }; }
     const gb = sva(t + 0.25 * (1 - uf), far), fh = V(sin(HYAW), 0, cos(HYAW)), wv = io(c01((sp - 0.5) / 2.5)), f = V(g.v[0], g.v[1], g.v[2]).multiplyScalar(wv / max(sp, 1e-3)).addScaledVector(fh, 1 - wv).normalize();
     const lf = V(gb.a[0], smax(gb.a[1] + GR, 3), gb.a[2]); 
     lf.addScaledVector(f, -lf.dot(f)); if (lf.length() < 0.5) lf.copy(Y).addScaledVector(f, -f.y); const u = lf.normalize();
     const left = V(0, 0, 0).crossVectors(u, f), aoa = 0.03 + 5 / (sp * sp + 30); f.applyAxisAngle(left, -aoa); u.applyAxisAngle(left, -aoa);
-    const E = 1.02 + 0.3 * Math.pow(sin(PI * c01((t - (Q.brake - 0.25)) / 1.25)), 2) - 0.1 * sm5(seg(t, Q.roar + 0.1, Q.roar + 0.7)) * (1 - sm5(seg(t, Q.name + 1.2, Q.name + 2.4)));
+    const E = o ? o.E : 1.02 + 0.3 * Math.pow(sin(PI * c01((t - (Q.brake - 0.25)) / 1.25)), 2) - 0.1 * sm5(seg(t, Q.roar + 0.1, Q.roar + 0.7)) * (1 - sm5(seg(t, Q.name + 1.2, Q.name + 2.4)));
     const hf = V(sin(HYAW) * cos(E), sin(E), cos(HYAW) * cos(E)), hu = V(-sin(HYAW) * sin(E), cos(E), -cos(HYAW) * sin(E));
     if (uf > 0) { const m = new T.Matrix4(), qa = new T.Quaternion().setFromRotationMatrix(m.makeBasis(V(0, 0, 0).crossVectors(u, f), u, f)), qb = new T.Quaternion().setFromRotationMatrix(m.makeBasis(V(0, 0, 0).crossVectors(hu, hf), hu, hf));
       qa.slerp(qb, uf); f.set(0, 0, 1).applyQuaternion(qa); u.set(0, 1, 0).applyQuaternion(qa); }
@@ -115,7 +115,7 @@
         ff: [0, -22, 16, -34, -46], fd: [0, 2, 6, -6, -14], fq: [0, 0, -5, -10, -14],
         mf: [-6, -30, 20, -40, -52], md: [0, 3, 8, 0, -8], mq: [0, 0, 0, 2, 4], mo: [0.4, 0.8, 1, 1, 1], rq: [0, 0.3, 0.55, 0.8, 1] },
       man: { t: 0.36, r: 0.2, f: 10, q: 12 } } };
-  X.birds = X.birds || {}; X.birds[250] = BIRD; BIRD.path = t => ({ p: path(t) }); BIRD.perf = (t, T) => perf(t, T);
+  X.birds = X.birds || {}; X.birds[250] = BIRD; BIRD.path = t => ({ p: path(t) }); BIRD.perf = (t, T) => STIV() ? perf(t, T) : perf2(t, T);
   /* Slagsettene: en fugl på 14,5 m slår sakte (f ∝ 1/√størrelse) og stort bare i kraft; bremsen og svevingen har de største slagene (Jazz om Articuno: «bremser med store slag»). */
   const FSETS = X.fly.sets({ c: { el: 24, lag: 0.14, tw: 16, fold: 0.9, curl: 24, slot: 12, sw: 9 }, p: { el: 50, em: 8, lag: 0.16, tw: 24, curl: 38, slot: 20, hv: 0.5, pt: 3 },
     h: { el: 46, em: 8, hv: 0.55, fold: 0.9, pt: 5, lag: 0.15, tw: 22, curl: 30, slot: 26, sw: 22, sp: 0.25, ax: 0.62, spr: 20 } });
@@ -169,6 +169,131 @@
     /* Kammen henger etter hodet, og nebbet åpnes i brølet (kjeven først). */
     R.rot('Hair1', L0, 0.2 * (1 - uf) - 0.35 * rr + 0.05 * sin(TAU * t / 1.3)); R.rot('Hair2', L0, 0.12 * (1 - uf) - 0.3 * rr + 0.06 * sin(TAU * t / 1.3 - 0.8));
     g.add({ Jaw1: [0, -0.62 * rr - 0.05 * br, 0] }, 1);
+    g.eye(0, 0, 0.12);
+    S.q = q; S.bq = b; return rr; };
+
+  /* ---------- BEVEGELSEN (Opus 2.12, «Bevegelse» etter Fable; reglene: work/RAIDS3D.md «Bevegelse» og «Fugleflukt», KORT «Bevegelse»; posene: work/raids3d/ho-oh/bevegelse/) ----------
+     De tre bevegelsene som betyr mest, er bygget på nytt som poser og fjærer: avsløringen ut av sola (17,5–21,25), bremsen (30,6–33,5) og brølet (35,7–39,9). Posene er
+     nøkler (spillets modell har ingen klipp, så de bygger på referansene i fanart/ho-oh), og motoren lager bevegelsen mellom dem: målet for hver gruppe glir mellom nøklene
+     (sm5), gruppenes nøkler er forskjøvet (lederen kommer av nøklene: roten eller hodet først, så skuldrene, armene og hendene ett bilde hver utover, beina og halen sist),
+     og en fjær per gruppe gir tyngden, etterslepet og overskuddet (stiv i kastet, myk ellers: followV). Halen og kammen henger etter kroppen og hodet. I bremseslaget går
+     vingenes og løftets tid sakte i bunnen av slaget og tar seg igjen etterpå (TWB; KORT: Kyogres valg, et stopp i lufta før kontakten hakket), mens banen, halen og
+     kameraet går på t. Utenfor de tre er bevegelsen Fables. Fables (v2) ligger bak bryteren 'stiv'. G3D.dbgKey = 1: posene uten fjærene (posearket). */
+  const STIV = () => ord('stiv') || ord('gammel');
+  /* Nøklene [[tid, tall eller vektor, (kurve inn til nøkkelen)], …]: målet glir mellom dem (sm5) og står før den første og etter den siste. */
+  const keyAt = (L, t) => { if (t <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (t < L[i][0]) { const a = L[i - 1], b = L[i], u = (b[2] || sm5)((t - a[0]) / (b[0] - a[0]));
+      return typeof a[1] === 'number' ? a[1] + (b[1] - a[1]) * u : a[1].map((x, j) => x + (b[1][j] - x) * u); } return L[L.length - 1][1]; };
+  /* En fjær der stivheten glir med tiden (fz(t) → [f, z]), som Groudons: ren funksjon av tiden (faste steg på 1/240 s fra t0, tilstanden lagret hvert kvarte sekund). */
+  const followV = (src, fz, t0) => { const dt = 1 / 240, M = 60, n = src(t0).length, marks = [], s = new Float64Array(2 * n); let at = -1;
+    const st = k => { if (at < 0 || at > k) { if (!marks.length) { const v = src(t0), s0 = new Float64Array(2 * n); for (let j = 0; j < n; j++) s0[j] = v[j]; marks.push(s0); } const m = min(floor(k / M), marks.length - 1); s.set(marks[m]); at = m * M; }
+      while (at < k) { const tt = t0 + at * dt, v = src(tt), q = fz(tt), w = TAU * q[0], z = q[1]; for (let j = 0; j < n; j++) { s[n + j] += (w * w * (v[j] - s[j]) - 2 * z * w * s[n + j]) * dt; s[j] += s[n + j] * dt; }
+        at++; if (at % M === 0 && at / M === marks.length) marks.push(Float64Array.from(s)); } return s; };
+    return t => t <= t0 ? Array.from(src(t)) : Array.from(st(max(0, Math.round((t - t0) / dt))).subarray(0, n)); };
+  /* Én kanal: nøklene følges av en fjær (f i Hz: lavere = tyngre; z: 0,45 = tydelig overskudd, 0,75 = lite). o.dk: nøklene så mange sekunder senere (gruppens plass i rekka),
+     o.kast(t) (0–1): stivheten glir fra f mot o.f2 der kastet er (skiftes der målet står stille). Med G3D.dbgKey: målet selv. Fjærene starter i det svarte før han synes. */
+  const T0B = 16.4;
+  const fj = (L, f, z, o) => { o = o || {}; const dk = o.dk || 0, one = typeof L[0][1] === 'number', src = t => { const v = keyAt(L, t - dk); return one ? [v] : v; };
+    const sp = followV(src, o.kast ? (t => [mix(f, o.f2, o.kast(t)), z]) : (() => [f, z]), o.t0 == null ? T0B : o.t0);
+    return t => { const v = G3D.dbgKey ? src(t) : sp(t); return one ? v[0] : v; }; };
+  /* Brølets kast: stive fjærer fra rett før skriket til etter toppen (glir inn i krøket og ut i holdet, der målene står stille). */
+  const KAST = t => sm5(seg(t, 36.7, 36.84)) * (1 - sm5(seg(t, 37.3, 37.75)));
+  /* Stavelsene i skriket (kjeven lukkes litt i takt, pust-formen, 0,72 s) og kroppens rull i krøket og kastet (buer, ikke streker). */
+  const SYL = t => { if (t < 37.25 || t > 38.75) return 0; const u = ((t - 37.25) / 0.72) % 1, a = 0.35, e = sm5(seg(t, 37.25, 37.5)) * (1 - sm5(seg(t, 38.4, 38.75))); return e * (u < a ? sm5(u / a) : 1 - sm5((u - a) / (1 - a))); };
+  /* Vifta: myk metning i begge ender (et klipp i 0 eller 1 sto stille og startet med et rykk). */
+  const sp8 = x => x > 6 ? x : Math.log(1 + Math.exp(8 * x)) / 8, soft01 = x => { const y = sp8(x); return y - sp8(y - 1); };   /* glatt i alle ledd (softplus) */
+
+  /* AVSLØRINGEN (17,5–21,25; P1–P6 på arket): ett stort, langsomt vingeslag ut av sola, med toppen på klippet (17,5) og bunnen på slaget i låta 18,46, så henger han med hele
+     spennet og vifta åpen (18,95), hodet leder ned mot byen (19,05, 0,3 s før kroppen), kroppen tipper etter og akselererer som noe tungt (19,1–20,75), et nedslag i dykket
+     (bunnen på slaget i låta 20,22) og glidet inn i neste klipp. Kroppen står nesten loddrett, så slaget er svevesettets (vingene går opp og ned i bildet), som i bremsen.
+     v og k går over i Fables slag fra Q.draw (v + 2: samme fase). */
+  /* Fasen er integralet av en jevn takt (slag per sekund), så farten i vingen ikke knekker der dykkets oppslag starter; bunnen av dykkets nedslag ligger på 20,22 (v = 1). */
+  const RVV = (() => { const rt = X.fly.trk([[16.9, 0.25], [19.35, 0.25], [19.72, 1.1], [20.3, 1.05], [20.8, 0.7], [Q.draw, 0.6]]), dt = 1 / 240, t0 = 16.9, n = Math.ceil((Q.draw - t0) / dt) + 2, A = new Float64Array(n);
+    for (let i = 1; i < n; i++) A[i] = A[i - 1] + 0.5 * (rt(t0 + (i - 1) * dt) + rt(t0 + i * dt)) * dt;
+    const at = t => { const x = max(0, min(n - 1.001, (t - t0) / dt)), i = floor(x); return mix(A[i], A[i + 1], x - i); }, off = 1 - at(20.22); return t => at(t) + off; })();
+  const RV = { v: RVV,
+    k: fj([[16.4, 0], [19.45, 0], [19.8, 2.2], [20.15, 2.8], [20.6, 1.5], [Q.draw, KK(Q.draw)]], 2.0, 0.8),   /* det første slaget og hengingen er stillinger (hiU → loW → hang), ikke riggens slag */
+    hov: fj([[16.4, 0.5], [19.55, 0.5], [19.95, 0.1], [20.4, 0], [Q.draw, 0]], 2.0, 0.8),
+    lift: fj([[16.4, 0], [17.6, 0], [18.5, 0.75], [19.0, 0.8], [19.5, 0.55], [20.3, 0]], 1.4, 0.6),   /* slaget løfter kroppen (m) */
+    fwd: fj([[16.4, 0], [17.6, 0], [17.85, -0.15], [18.35, 0.3], [18.8, 0]], 1.4, 0.6),   /* og fram mot oss midt i slaget, så kroppen går i en bue (svevingens ellipse) */
+    th: fj([[16.4, 82], [17.6, 82], [18.35, 86], [18.85, 80], [19.12, 78], [20.75, 7, x => sm5(Math.pow(c01(x), 1.3))], [21.4, 6]].map(k => [k[0], k[1] * RAD, k[2]]), 1.0, 0.75),
+    np: fj([[16.4, 0.22], [17.6, 0.24], [18.1, 0.34], [18.55, 0.1], [18.85, 0.14], [19.15, -0.85], [19.65, -0.75], [20.5, -0.15], [21.2, 0.04]], 1.7, 0.6),
+    fan: fj([[16.4, -0.1], [17.6, -0.1], [18.3, 0.18], [18.95, 0.12], [19.5, 0.05], [20.3, -0.2], [21.0, -0.3]], 1.6, 0.5),   /* vifta åpnes med slaget og lukkes i dykket */
+    tail: fj([[16.4, 0], [17.6, 0], [18.1, -0.08], [18.6, 0.05], [19.1, -0.02], [19.6, 0]], 1.3, 0.5) };   /* halen svinger med løftet i slaget */
+
+  /* BREMSEN (30,6–33,5; B1–B6): roten leder (kroppen reises fra 30,6, bratt mot loddrett innen 31,25), vingene føres opp og bakover med fingrene åpne (oppspillet, toppen 31,0),
+     bremseslaget fram og ned med hele spennet (bunnen 31,44, låtas sterkeste slag), brystet kastes bakover av slaget og kommer tilbake (E2), spissene krølles fram etter (kuppet),
+     beina kommer fram etter kroppen, og halen svinger fram og ned som en pendel og tilbake; så svevingen (bunnen 33,44). */
+  const UF2 = fj([[29.9, 0], [30.6, 0], [31.25, 0.86, x => sm5(Math.pow(c01(x), 0.85))], [31.6, 1], [42, 1]], 1.3, 0.85), ufc = t => c01(UF2(t));
+  /* Kroppens helning når han står (rad over vannrett, som E i perf): bremseslaget kaster brystet bakover, pusten løfter det, krøket legger ham fram, brølet kaster det bakover. */
+  const E2 = fj([[29.9, 1.02], [31.1, 1.08], [31.5, 1.34], [32.15, 1.1], [33.1, 1.04], [35.9, 1.02], [36.5, 1.07], [36.8, 0.88], [37.02, 1.16], [37.6, 1.1], [38.9, 1.07], [39.9, 1.02]], 1.3, 0.5, { kast: KAST, f2: 2.8 });
+  /* Vingenes og løftets tid: sakte i bunnen av bremseslaget (farten ned mot 0,2 rundt 31,46) og tatt igjen til 32,3 (høyst 1,2). */
+  const KBs = fj([[29.9, 2.45], [30.55, 2.5], [31.05, 1.1], [31.9, 1.1], [32.5, 2.3], [33.4, 2.4]], 1.6, 0.8), KBw = t => sm5(seg(t, 30.25, 30.5)) * (1 - sm5(seg(t, 32.9, 33.3)));
+  const KB = t => mix(KK(t), KBs(t), KBw(t));   /* riggens slag i bremsen: svakt mens stillingene bærer slaget, glir inn og ut */
+  const TWB = t => X.freeze(t, [Q.brake], 3, 0.3);   /* tre frosne bilder i vingene og løftet i bremseslaget (KORT: et tungt slag i lufta) */
+  const perf2 = (t, T) => perf(t, T, { th: t < Q.draw ? RV.th(t) : 0, uf: ufc(t), E: E2(t) });
+
+  /* BRØLET (35,7–39,9; R1–R6): pusten løfter brystet og hodet og samler vingene fram rundt kroppen (36,0–36,5), krøket trekker hodet inn og ned og legger kroppen fram (36,8),
+     så kastet på skriket (36,9): kjeven og hodet først (1,5 bilde før), skuldrene, armene, underarmene, hendene og fingrene ett bilde hver ut i den høye U-en, brystet bakover,
+     beina og halen sist (vifta slås opp bak ryggen), et overskudd og et hold som dirrer svakt (under 3 Hz), og ned i svevingen etter navnet. */
+  const NPR = fj([[29.9, 0], [31.45, 0], [31.62, -0.08], [32.1, 0], [36.0, 0], [36.5, 0.12], [36.8, -0.26], [37.0, 0.22], [37.5, 0.14], [37.95, 0.19], [38.4, 0.11], [38.8, 0.12], [39.9, 0]], 1.5, 0.55, { kast: KAST, f2: 3.4 });
+  const GAZE = fj([[29.9, 0], [33.4, 0], [34.0, 0.07], [34.9, 0.09], [35.5, 0.02], [36.3, 0.05], [36.6, 0.04], [36.72, -0.14], [36.85, 0.0], [37.05, 0.02], [37.7, 0.05], [38.3, -0.02], [38.9, 0], [39.6, 0.04]], 1.4, 0.75);   /* små blikk mens han svever */
+  const JAW = fj([[29.9, 0], [36.82, 0], [36.99, 1], [38.8, 1], [39.9, 0]], 3.2, 0.6), kj = x => x >= 0.04 ? x : 0.04 * Math.exp((x - 0.04) / 0.04);   /* kjeven aldri forbi lukket (mykt stopp) */
+  /* Vingene: vekten til hver stilling per ledd (skulderen, armen, underarmen, hånda, fingeren). Nøklene er skulderens; hvert ledd utover kommer ett bilde senere (pisken
+     utover), og fjærene blir lettere utover. Stillingene er definert i make (bd.poses). */
+  const WK = { hiU: [[16.4, 1], [17.6, 1], [18.38, 0]], loW: [[16.4, 0], [17.6, 0], [18.4, 1], [18.62, 1], [19.0, 0]], hang: [[16.4, 0], [18.6, 0], [19.0, 1], [19.45, 1], [19.85, 0]],
+    brkUp: [[16.4, 0], [30.62, 0], [30.98, 1], [31.2, 0.2], [31.32, 0]],
+    brake2: [[16.4, 0], [30.98, 0], [31.3, 1], [31.5, 1], [32.25, 0.35], [33.3, 0]],
+    cup: [[16.4, 0], [31.4, 0], [31.62, 0.85], [31.95, 0.25], [32.45, 0]],
+    breath2: [[16.4, 0], [35.75, 0], [36.45, 0.75], [36.8, 1], [36.86, 1], [37.04, 0]],
+    open2: [[16.4, 0], [36.86, 0], [37.04, 1], [38.7, 1], [39.9, 0]] };
+  const WF = [2.6, 2.4, 2.2, 2.0, 1.8], WSP = Object.keys(WK).map(nm => [nm, WF.map((f, i) => fj(WK[nm], f, i < 3 ? 0.5 : 0.56, { dk: i * 0.025, kast: KAST, f2: f * (i < 3 ? 1.3 : 1.12) }))]);
+  const WJ = t => [0, 1, 2, 3, 4].map(i => { const w = {}; let s = 0; for (const [nm, F] of WSP) { const x = F[i](t); w[nm] = x; s += x; } w.rest = 1 - s; return w; });
+  /* Beina: inne langs halen i flukt, fram mot bakken i bremsen (etter kroppen), hengende når han står, og litt ut i brølet. */
+  const LEG = fj([[16.4, 1], [30.85, 1], [31.42, 0.08], [31.9, 0.22], [33.0, 0.25], [36.6, 0.3], [36.86, 0.2], [37.12, 0.48], [38.8, 0.42], [39.9, 0.25]], 1.3, 0.42);
+  /* Halen: roten fram og ned i bremsen, ned i krøket og opp bak ryggen i brølet (sist), vifta åpen i bremsen og lukket i krøket, og slått ut sist i brølet. I tillegg svinger roten
+     som en pendel etter kroppens helning (Ho-Ohs halefjær er tunge og stive: REGLER, pendel i bremsen). Kammen henger etter hodet. */
+  const TROOT = fj([[16.4, 0], [30.8, 0], [31.15, -0.12], [31.5, -0.4], [32.1, -0.12], [33.0, -0.08], [36.55, -0.08], [36.85, -0.2], [37.15, 0.32], [38.7, 0.28], [39.9, 0]], 1.5, 0.45, { dk: 0.11, kast: KAST, f2: 2.4 });
+  const TFAN2 = fj([[16.4, 0], [36.95, 0], [37.12, 1], [38.7, 1], [39.9, 0]], 2.2, 0.42, { dk: 0.07 });
+  const TSPB = fj([[16.4, 0], [30.75, 0], [31.3, 0.25], [31.8, 0.35], [32.6, 0.1], [33.5, 0], [36.4, -0.05], [36.8, -0.45], [36.95, -0.45], [37.3, -0.1], [42, -0.1]], 1.6, 0.5);
+  const ROL = fj([[29.9, 0], [36.6, 0], [36.72, 0.06], [36.85, 0.01], [37.0, -0.05], [37.5, -0.01], [38.6, 0]], 1.6, 0.6);   /* kroppens rull (rad) i krøket og kastet */
+  const PB2 = t => { const g = sva(t, false); return mix(Math.atan2(g.v[1], hyp(g.v[0], g.v[2]) + 1e-3), E2(t), ufc(t)); };   /* kroppens helning (rad) fra bremsen, til pendelen */
+  const PBF1 = X.follow(t => RV.th(t), { f: 1.1, z: 0.4, t0: T0B }), PBF2 = X.follow(PB2, { f: 1.1, z: 0.4, t0: 29.4 });
+  const CRV = X.follow(t => RV.np(t), { f: 1.5, z: 0.35, t0: T0B }), CRR = X.follow(t => NPR(t), { f: 1.5, z: 0.35, t0: 29.4 });
+
+  /* Ho-Oh på tiden t med den nye bevegelsen (samme rigg og rekkefølge som poseHo; det nye er kanalene over). */
+  const poseHo2 = (S, t) => { const T = S.T, g = S.gr, bd = S.bd, far = t < Q.draw, DG = RAD, tw = TWB(t), dbg = G3D.dbgKey ? 0 : 1;
+    const q = perf2(t, T), uf = q.uf, qw = tw === t ? q : perf2(tw, T), ufw = qw.uf, k = far ? RV.k(tw) : tw > 30.25 && tw < 33.3 ? KB(tw) : KK(tw), WJt = WJ(tw), rr = kj(JAW(t)) * (1 - 0.22 * SYL(t)), brw = WJt[0].breath2;
+    const st = Object.assign({ v: far ? RV.v(tw) : VB(tw) + 2, k, hov: far ? RV.hov(tw) : ufw, spd: qw.sp, load: LD(tw), gust: X.fly.gust(t, { ev: GUST, dur: 0.9 }), S: FSETS,
+      man: MAN(tw) * (1 - ufw) + 0.6 * max(0, brw), trn: TRN(tw) * (1 - ufw) }, VING(t));
+    const sw = 0.2 * sm5(c01((qw.sp - 16) / 22)) * (1 - ufw);
+    st.ex = { fw: -sw * 0.6, di: 0, tw: 0 };
+    bd.begin(); const b = bd.body(st), lf = new T.Vector3().crossVectors(q.u, q.f);
+    const P = q.P.clone().addScaledVector(q.u, b.hv * (1 - 0.5 * uf)).addScaledVector(q.f, b.sg + uf * b.hv * 0.9).add(new T.Vector3(0, uf * 0.55 * b.hv + (far ? RV.lift(tw) : 0) + 0.1 * sm5(seg(t, 37.3, 37.8)) * (1 - sm5(seg(t, 38.6, 39.4))) * sin(TAU * 0.33 * (t - 37.3)), 0)).addScaledVector(q.u, far ? -RV.fwd(tw) : 0);
+    const fq = q.f.clone().applyAxisAngle(lf, -b.pt), uq = q.u.clone().applyAxisAngle(lf, -b.pt).applyAxisAngle(q.f, ROL(t));
+    bd.place(P, fq, uq, SC);
+    /* vingene ledd for ledd (hvert ledd med sine egne vekter: pisken utover), og dirren i brølets hold (under 3 Hz, mest ytterst) */
+    const trm = sm5(seg(t, 37.25, 37.6)) * (1 - sm5(seg(t, 38.5, 39.2))), Pw = [{ fw: [], di: [], tw: [] }, { fw: [], di: [], tw: [] }];
+    bd.phase(st);
+    for (let i = 0; i < 5; i++) { const ex = { fw: st.ex.fw + trm * 1.4 * DG * sin(TAU * 0.42 * t + i * 0.3), di: trm * [0, 0.6, 1.3, 2.6, 3.6][i] * DG * (0.7 * sin(TAU * 2.3 * t + i * 0.5) + 0.3 * sin(TAU * 1.7 * t + 1.3 + i * 0.4)), tw: 0 };
+      const s = Object.assign({}, st, { w: WJt[i], ex }); for (let kk = 0; kk < 2; kk++) { const r = bd.beat(s, kk); Pw[kk].fw.push(r.fw[i]); Pw[kk].di.push(r.di[i]); Pw[kk].tw.push(r.tw[i]); } }
+    bd.wings(Pw[0], Pw[1]);
+    /* Nakken og hodet: i avsløringen leder hodet tippingen; når han står, holder hodet blikket på din Pokémon mens kroppen reises (nakken tar det), og brølets hode (NPR). */
+    const look = far ? 0 : 0.3 * Math.tanh((sva(t + 0.45, far).a[0] * lf.x + sva(t + 0.45, far).a[2] * lf.z) / 18) * (1 - uf);
+    const np = far ? RV.np(t) : -0.9 * ufc(t - 0.03) + 0.05 * (1 - uf) + NPR(t), ny = look + uf * (-0.12 + GAZE(t));
+    bd.neck2(np, 0, 0, uf, 1 - c01(rr)); for (const [bn, , wy] of BIRD.neck) bd.rig.rot(bn, bd.U0, ny * wy); bd.hold(b, null, SC, uf * 0.7); bd.nlim();
+    bd.legs(LEG(t));
+    const R = bd.rig, L0 = bd.L0, U0 = bd.U0, fan2 = TFAN2(t), op2 = soft01(WJt[0].open2), beat = uf * 0.1 * cos(TAU * b.u);
+    const pend = dbg * (far ? -0.6 * (PBF1(t) - RV.th(t)) : -0.6 * (PBF2(t) - PB2(t)) * sm5(seg(t, 29.9, 30.3)));
+    const spread = 1.5 - sp8(1.5 - soft01(0.18 + 0.5 * c01((30 - q.sp) / 22) + 0.5 * abs(TRN(t)) * (1 - uf) + 0.65 * uf + (far ? RV.fan(t) : TSPB(t)) - 0.18 * uf * (1 - op2) * cos(TAU * b.u)) - 0.75 * fan2);   /* når han står: spredt i hvert nedslag, samlet i oppslaget */
+    const sway = 0.05 * sin(TAU * t / 3.7) + 0.03 * sin(TAU * t / 2.3 + 1), bank = far ? 0 : Math.atan2(-q.u.dot(new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), q.f).normalize()), q.u.y) * (1 - uf);
+    R.rot('Tail', L0, TROOT(t) - 0.12 * uf + beat + pend + (far ? RV.tail(t) : 0)); R.rot('Tail', U0, 0.35 * bank + sway);
+    R.rot('TailA1', L0, 0.28 * spread + 0.025 * sin(TAU * t / 2.7)); R.rot('TailA1', U0, 0.14 * sm5(seg(t, 36.98, 37.13)) * (1 - sm5(seg(t, 37.13, 37.42)))); R.rot('TailC1', L0, -0.5 * spread + 0.02 * sin(TAU * t / 3.1 + 2)); R.rot('TailB1', U0, -0.62 * spread); R.rot('TailD1', U0, 0.62 * spread);
+    for (const [n, a] of [['TailA2', 0.12], ['TailC2', -0.14]]) R.rot(n, L0, a * spread + 0.04 * sin(TAU * t / 1.9 + a * 30));
+    for (const [n, a] of [['TailB2', -0.16], ['TailD2', 0.16]]) R.rot(n, U0, a * spread + 0.04 * sin(TAU * t / 2.1 + a * 20));
+    /* Kammen henger etter hodet (en fjær på hodets helning), og nebbet åpnes i brølet (kjeven først). */
+    const cl = dbg * (far ? CRV(t) - RV.np(t) : CRR(t) - NPR(t));
+    R.rot('Hair1', L0, 0.2 * (1 - uf) - 0.35 * rr - 0.5 * cl + 0.03 * sin(TAU * t / 2.1)); R.rot('Hair2', L0, 0.12 * (1 - uf) - 0.3 * rr - 0.8 * cl + 0.04 * sin(TAU * t / 2.1 - 0.9));
+    g.add({ Jaw1: [0, -0.62 * rr - 0.05 * max(0, brw), 0] }, 1);
     g.eye(0, 0, 0.12);
     S.q = q; S.bq = b; return rr; };
 
@@ -408,7 +533,17 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
         bd.poses.brake = mk([16, 20, 14, 8, 4], [10, 8, 2, -4, -6], [0, 3, 6, 9, 12]);          /* bremsen: vingene ført fram og spredt helt ut, litt kuppet */
         bd.poses.mant = mk([-8, -12, -6, -10, -14], [26, 34, 40, 40, 36], [0, -4, -8, -10, -12]);   /* forvarselet: vingene opp og litt bak */
         bd.poses.breath = mk([4, 10, 10, 4, 0], [-8, -16, -22, -24, -22], [0, 3, 6, 9, 10]);   /* pusten: vingene samles ned og fram rundt kroppen (forvarselet) */
-        bd.poses.open = mk([0, 4, 6, 4, 0], [-8, 14, 34, 62, 76], [0, -2, -4, -6, -8]); }           /* visningen: vingene i en høy, vid V */
+        bd.poses.open = mk([0, 4, 6, 4, 0], [-8, 14, 34, 62, 76], [0, -2, -4, -6, -8]);             /* visningen: vingene i en høy, vid V */
+        /* Bevegelsen (Opus 2.12): de nye stillingene fra referansene i fanart/ho-oh (posearket: work/raids3d/ho-oh/bevegelse/) */
+        bd.poses.hiU = mk([8, 18, 36, 46, 40], [6, 8, 10, 6, 2], [0, -6, -10, -14, -18]);            /* toppen av det første slaget: vingene høyt i en U, fingrene ut (fanart/ho-oh) */
+        bd.poses.loW = mk([-12, -38, -44, -52, -46], [-8, -15, -20, -22, -20], [0, 8, 12, 16, 18]);  /* bunnen av slaget: vingene under vannrett og litt fram, forkanten ned */
+        bd.poses.hang = mk([0, -10, -8, -8, 0], [-2, -4, -5, -6, -4], [0, 0, -2, -4, -6]);          /* han henger: hele spennet, spissene litt opp */
+        bd.poses.brkUp = mk([0, 6, 10, 8, 4], [12, 26, 32, 34, 30], [0, -6, -10, -14, -18]);       /* oppspillet til bremsen: vingene opp og bak, spredt, fjærene åpne */
+        bd.poses.brake2 = mk([-4, -16, -18, -22, -20], [-10, -18, -22, -24, -20], [0, 6, 10, 14, 16]);  /* bremseslaget: hele spennet fram mot farten, forkanten ned */
+        bd.poses.cup = mk([-8, -22, -26, -30, -26], [-14, -26, -32, -38, -42], [0, 6, 12, 16, 20]);  /* etter slaget: spissene krøllet fram */
+        bd.poses.breath2 = mk([-6, -30, -40, -46, -44], [-16, -32, -40, -44, -40], [0, 4, 8, 12, 14]);  /* pusten og krøket: vingene samlet fram rundt kroppen */
+        bd.poses.open2 = mk([10, 30, 45, 55, 40], [10, 18, 22, 18, 12], [0, -4, -8, -12, -14]); }   /* brølet: vingene høyt i en U over hodet, fingrene ut (fanart/ho-oh) */
+      try { poseHo2(S, Q.face + 0.6); g.apply(); const v = g.at('Head'); S.hfix = [v.x, v.y, v.z]; } catch (e) { S.hfix = [H[0], H[1] + 3, H[2]]; }   /* hodet i nærbildet (Opus 2.12) */
       /* tåka som damper av takene, dryppene fra takskjeggene etter regnet, og bladene */
       S.drip = K.pts(260, i => { const ti = floor(rnd(i, 11) * NT), hw = roofHW(ti), sd = floor(rnd(i, 12) * 4), u = rnd(i, 13) * 2 - 1, x = sd < 2 ? (sd ? 1 : -1) * hw : u * hw, z = sd < 2 ? u * hw : (sd === 2 ? 1 : -1) * hw;
         return { p: [TW[0] + x, tierY(ti) + BODY, TW[2] + z], v: [0, -0.5, 0], b: rnd(i, 14) * 3, l: 1.7, z: 0.2 + rnd(i, 15) * 0.14 }; },
@@ -430,7 +565,7 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
       /* klokkene svinger av seg selv */
       S.bells.forEach(b => { const a = ringK(t, b.j % 7) * (b.top ? 1.1 : 0.7); b.g.rotation.set(a * 0.45 * sin(t * 13 + b.j), 0, a * 0.45 * cos(t * 11 + b.j * 1.7)); });
       S.cluster.forEach((b, j) => { const a = ringK(t, j); b.g.rotation.set(a * 0.3 * sin(t * 11.5 + j * 1.9), 0, a * 0.26 * cos(t * 9.5 + j)); b.cl.rotation.set(a * 0.55 * sin(t * 14 + j * 2.3 + 1), 0, a * 0.5 * cos(t * 12.5 + j * 1.3)); });
-      S.rw = t > Q.see - 0.6 ? poseHo(S, t) : 0; S.spc = '#ffe9a0';
+      S.rw = t > Q.see - 0.6 ? (STIV() ? poseHo : poseHo2)(S, t) : 0; S.spc = '#ffe9a0';
       /* glansen: svak i flukt i sola, og et blink gjennom vingene og vifta idet de slås ut i brølet */
       S.iri.value.set(t < Q.draw ? 0 : 0.22 + 0.5 * hit(t, Q.roar + 0.1, 1.6) + 0.25 * hit(t, Q.brake, 1.2), 0.9 * hit(t, Q.roar + 0.12, 0.9) + 0.3 * hit(t, Q.brake + 0.05, 0.6), 0);
       S.gr.root.visible = t > Q.see - 0.05;
@@ -454,7 +589,7 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
       /* 4 Bak tårnet mot øst: tårnet som silhuett med lys i vinduene, himmelen lysner, solkanten på klangen, og strålene forbi tårnet og trærne i svellet. */
       [Q.quiet, (S, u, a, t) => { const yw = SUNAZ - 7 * RAD, p = [TW[0] - 46 - 2 * u, 27 + 1.5 * u, TW[2] - 78], c = X.liv([p[0], p[1], p[2], p[0] + sin(yw) * 100, p[1] + 5, p[2] - cos(yw) * 100], t, { fov: 40, rig: 'kran', seed: 9 }); K.cam(c[0], c[1], c[2], c[3], c[4], c[5], 40); S.bow.position.set(c[0], c[1], c[2]); S.post.vig = 0.45; }],
       /* 5 Første bilde: hele silhuetten hans foran sola i en lang linse fra toppen av tårnet. Vingene står stille. Sola glir fram bak ham idet han krenger. */
-      [Q.see, (S, u, a, t) => { const p = farP(t), sd = sunDir(t), k = 0.72 * sm5(seg(t, APT + 0.3, Q.draw)), tg = [0, 1, 2].map(j => mix(C5[j] + sd[j] * 1000, p[j], k)), fv = mix(1.95, 1.62, sm5(u)), c = X.liv([C5[0], C5[1], C5[2], tg[0], tg[1], tg[2]], t, { fov: fv, rig: 'stativ', seed: 11, amp: 3 });
+      [Q.see, (S, u, a, t) => { const tg = STIV() ? TG5(t) : TG5F(t), fv = mix(1.95, 1.62, sm5(u)), c = X.liv([C5[0], C5[1], C5[2], tg[0], tg[1], tg[2]], t, { fov: fv, rig: 'stativ', seed: 11, amp: 3 });
         K.cam(c[0], c[1], c[2], c[3], c[4], c[5], fv); S.bow.position.set(c[0], c[1], c[2]); S.post.vig = 0.3; S.post.ink = GM('kontur') ? 1 : 0.22; S.post.fl = 0.5 * hit(t, Q.see, 0.14); S.post.flc = '#fff0cc'; }],
       /* 6 Motsatt vinkel, med sola i ryggen: kameraet står nesten stille på plassen, og han tegner regnbuen selv langs 42°-kjeglen. Buen kommer fram rett bak ham. */
       [Q.draw, (S, u, a, t) => { const yw = AZA + mix(-9, 3, sm5(u)) * RAD, pt = mix(15, 18, sm5(u)) * RAD, fv = mix(60, 56, u), c = X.liv([CD[0], CD[1], CD[2], CD[0] + sin(yw) * cos(pt) * 100, CD[1] + sin(pt) * 100, CD[2] - cos(yw) * cos(pt) * 100], t, { fov: fv, rig: 'stativ', seed: 13, amp: 4 });
@@ -465,12 +600,12 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
       /* 8 Ned over takene: en krenget sving lavt over trærne, sett fra et tak ved plassen. Trærne blir gylne der skyggen har gått og der han flyr. */
       [Q.low, (S, u, a, t) => { const cc = CAM8(t), fv = mix(21, 25, u), c = X.liv(cc, t, { fov: fv, rig: 'kran', seed: 17 }); K.cam(c[0], c[1], c[2], c[3], c[4], c[5], fv); S.bow.position.set(c[0], c[1], c[2]); S.post.vig = 0.3; }],
       /* 9 Lavt på plassen: han kommer mot oss med vingene opp, bremsen sender bladene forbi kameraet, og vi glir inn i kampens vinkel. */
-      [Q.plaza, (S, u, a, t) => { const p = path(t), k = sm5(seg(t, Q.brake + 0.7, Q.face - 0.5)), tg = [mix(p[0], CBT[0], k), mix(p[1] - 1.5, CBT[1], k), mix(p[2], CBT[2], k)], fv = mix(50, 42, k);
-        const c = X.liv([mix(-1.5, CB[0], k), mix(1.4, CB[1], k), mix(9, CB[2], k), tg[0], tg[1], tg[2]], t, { fov: fv, rig: 'hand', seed: 19, amp: 1 - 0.5 * k });
+      [Q.plaza, (S, u, a, t) => { const p = path(t), k = sm5(seg(t, Q.brake + 0.7, Q.face - 0.5)), tg = [mix(p[0], CBT[0], k), mix(p[1] - 1.5, CBT[1], k), mix(p[2], CBT[2], k)];
+        const c = STIV() ? X.liv([mix(-1.5, CB[0], k), mix(1.4, CB[1], k), mix(9, CB[2], k), tg[0], tg[1], tg[2]], t, { fov: mix(50, 42, k), rig: 'hand', seed: 19, amp: 1 - 0.5 * k }).concat([mix(50, 42, k)]) : C9L(t), fv = c[6];
         K.cam(c[0], c[1], c[2], c[3], c[4], c[5], fv); S.bow.position.set(c[0], c[1], c[2]); S.post.vig = 0.3;
         S.post.sh = X.hk(S, t, Q.brake, 0.8, 2.2, 's', [H[0], H[1], H[2]]); S.post.fl = 0.22 * hit(t, Q.brake, 0.12); S.post.flc = '#fff2d0'; }],
       /* 10 Ansiktet: han ser ned på din Pokémon, og puster inn. */
-      [Q.face, (S, u, a, t) => { const h = S.gr.at('Head'), cp = [h.x + 5.2 - 0.5 * u, h.y + 1.3, h.z + 6.6 - 0.5 * u], c = X.liv([cp[0], cp[1], cp[2], h.x - 0.5, h.y + 0.25, h.z + 0.3], t, { fov: 17, rig: 'drone', seed: 21 }); K.cam(c[0], c[1], c[2], c[3], c[4], c[5], 17); S.bow.position.set(c[0], c[1], c[2]); S.post.vig = 0.38; }],
+      [Q.face, (S, u, a, t) => { const h0 = S.gr.at('Head'), h = STIV() || !S.hfix ? h0 : { x: mix(S.hfix[0], h0.x, 0.35), y: mix(S.hfix[1], h0.y, 0.35), z: mix(S.hfix[2], h0.z, 0.35) }, cp = [h.x + 5.2 - 0.5 * u, h.y + 1.3, h.z + 6.6 - 0.5 * u], c = X.liv([cp[0], cp[1], cp[2], h.x - 0.5, h.y + 0.25, h.z + 0.3], t, { fov: 17, rig: 'drone', seed: 21 }); K.cam(c[0], c[1], c[2], c[3], c[4], c[5], 17); S.bow.position.set(c[0], c[1], c[2]); S.post.vig = 0.38; }],
       /* 11 Brølet i kampens vinkel: påfuglvisningen, navnet, og han blir stående. */
       [Q.roar - 0.07, (S, u, a, t) => { const z = 1 - 0.06 * ZOOM(t) * (1 - sm5(seg(t, Q.name + 0.6, Q.name + 2.4)));
         const c = X.liv([CB[0], CB[1], CB[2], CBT[0], CBT[1], CBT[2]], t, { fov: 42, rig: 'stativ', seed: 23, amp: 2 }); K.cam(c[0], c[1], c[2], c[3], c[4], c[5], 42 * z); S.bow.position.set(c[0], c[1], c[2]);
@@ -478,6 +613,13 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
     ]) });
   /* Kampens kamera: det står fast og ser 8° opp (kq 0: siktet stilles ikke inn), så toppen av buen er inne i bildet over tårnet. */
   const CBT = [CB[0], CB[1] + 100 * Math.tan(8 * RAD), CB[2] - 100];
+  /* Kameraene med liv i den nye bevegelsen (Opus 2.12): i første bilde følger siktet ham med en fjær (operatøren henger litt etter når han tipper og dykker), og på plassen
+     følger kameraet banen med en fjær med målfart (X.camLiv) og får et dytt bakover og opp av vinden fra bremseslaget. Bak 'stiv': som før. */
+  const TG5 = t => { const p = farP(t), sd = sunDir(t), k = 0.72 * sm5(seg(t, APT + 0.3, Q.draw)); return [0, 1, 2].map(j => mix(C5[j] + sd[j] * 1000, p[j], k)); };
+  const TG5F = X.follow(TG5, { f: 0.9, z: 0.85, t0: Q.see, mf: 1 });
+  const C9 = t => { const p = path(t), k = sm5(seg(t, Q.brake + 0.7, Q.face - 0.5)), gb = sm5(seg(t, 31.45, 31.62)) * (1 - sm5(seg(t, 31.62, 32.7)));
+    return [mix(-1.5, CB[0], k), mix(1.4, CB[1], k) + 0.18 * gb, mix(9, CB[2], k) + 0.55 * gb, mix(p[0], CBT[0], k), mix(p[1] - 1.5, CBT[1], k), mix(p[2], CBT[2], k), mix(50, 42, k)]; };
+  const C9L = X.camLiv(C9, { t0: Q.plaza, f: 1.5, z: 0.8, tEnd: Q.face, ut: 1.4, rig: 'hand', seed: 19, amp: 0.8 });
 
   /* ---------- Himmelen (2D bak 3D-bildet) ----------
      Mot øst lysner det og sola står opp over fjellene; mot vest står jordskyggen mørk under Venusbeltet før soloppgang (hellig_lys.md 5), og regnet som nettopp har
