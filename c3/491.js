@@ -638,17 +638,28 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
     g.save(); g.globalCompositeOperation = 'lighter'; const q = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); q.addColorStop(0, `rgba(170,245,255,${0.5 * k * pu})`); q.addColorStop(0.35, `rgba(40,190,255,${0.3 * k * pu})`); q.addColorStop(1, 'rgba(0,60,120,0)'); g.fillStyle = q; g.fillRect(p.x - r, p.y - r, r * 2, r * 2);
     const w = r * 2.6, q2 = g.createLinearGradient(p.x - w, 0, p.x + w, 0); q2.addColorStop(0, 'rgba(0,120,255,0)'); q2.addColorStop(0.5, `rgba(120,220,255,${0.3 * k * pu})`); q2.addColorStop(1, 'rgba(0,120,255,0)'); g.fillStyle = q2; g.fillRect(p.x - w, p.y - 1, w * 2, 2); g.restore(); };
   const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
-  X.snd.dkdoor = v => { if (hasT()) { noise(0, 0.5 + 0.5 * (v || 0), 0.012 + 0.01 * (v || 0), 900, 180); tone(196 - 30 * (v || 0), 0, 0.5, 0.008, 'sine', 150); } return [12]; };   /* døra som går opp: et lavt knirk */
+  /* Døra som går opp: et knirk per trinn fra pakken (ulike biter av det samme knirket, det siste og lengste på den store åpningen), ellers plassholderen */
+  X.snd.dkdoor = v => { v = v || 0; if (pks('Darkrai Door', v >= 1 ? 0.72 : 0.85, { off: v >= 1 ? 2.6 : [2.5, 3.6, 4.1][min(2, Math.round(v / 0.3))], len: v >= 1 ? 2.8 : 1.4, fade: 0.6 })) return [12]; if (hasT()) { noise(0, 0.5 + 0.5 * (v || 0), 0.012 + 0.01 * (v || 0), 900, 180); tone(196 - 30 * (v || 0), 0, 0.5, 0.008, 'sine', 150); } return [12]; };   /* døra som går opp: et lavt knirk */
   X.snd.dkshade = () => { pks('Shadow Sneak', 0.16, { rate: 0.55, len: 2.2, fade: 1.2 }); return [20, 60, 20]; };   /* skyggen over dyna */
   X.snd.dkstand = k => { if (hasT()) tone(k ? 46 : 58, 0, 1.4, 0.05 + 0.02 * (k || 0), 'sine', k ? 40 : 52); return [30]; };   /* han står der: en dyp tone, sterkere jo nærmere */
   X.snd.dkshut = () => { pks('Nightmare', 0.3, { rate: 0.7, len: 3.2, fade: 1.6 }); if (hasT()) tone(52, 0, 1.6, 0.09, 'sine', 34); return [60, 40, 140]; };   /* øynene åpnes ikke */
   X.snd.dkink = () => { pks('Hypnosis', 0.14, { rate: 0.5, len: 1.9, fade: 0.9 }); return [10, 40, 10, 40, 10]; };   /* blekket ovenfra */
-  X.snd.dkslam = () => { pks('Dark Void', 0.6, { len: 2.6, fade: 1.3 }); if (hasT()) { noise(0, 0.22, 0.2, 2600, 240); tone(74, 0, 0.7, 0.2, 'sine', 30); } return [120, 30, 90, 30, 260]; };   /* døra slår opp, og han er der */
+  X.snd.dkslam = () => { pks('Dark Void', 0.6, { len: 2.6, fade: 1.3 }); pks('Darkrai Slam', 0.62, { len: 3.2, fade: 1.4 }); if (hasT()) { noise(0, 0.22, 0.2, 2600, 240); tone(74, 0, 0.7, 0.2, 'sine', 30); } return [120, 30, 90, 30, 260]; };   /* døra slår opp, og han er der */
   X.snd.dksug = () => { if (GM('sug')) return [0]; if (hasT() && typeof swellN === 'function') { swellN(0, 0.3, 0.09, 260, 3200, 1); swell(62, 0, 0.3, 0.07, 'sine', 120, 1); } return [10, 20, 40]; };   /* suget inn: svulmer og stopper rett før smellet */
   X.snd.dklamp = k => { if (GM('lette')) return [0]; if (hasT()) { noise(0, 0.05, 0.05 * (k || 1), 3800, 1800); tone(100, 0, 0.18, 0.018 * (k || 1), 'sawtooth', 96); } return [8]; };   /* lampa: et klikk og surring */
   X.snd.dkwood = () => { pks('Ominous Wind', 0.2, { rate: 0.7, len: 4.5, fade: 2.2 }); return [20]; };   /* rommet blir skog */
   X.sfx.push('Shadow Sneak', 'Nightmare', 'Hypnosis', 'Dark Void', 'Ominous Wind');
-  const CUES = [[Q.glott, 'dkdoor', 0], [PAR[0][1], 'dkdoor', 0.3], [PAR[1][1], 'dkdoor', 0.6], [PAR[2][1] + 0.2, 'dkshade'], [PAR[3][1], 'dkstand', 0], [PAR[4][1], 'dkstand', 0.4], [PAR[5][1], 'dkstand', 0.7], [PAR[7][1], 'dkstand', 1], [PAR[8][1], 'dkstand', 1.3],
+  /* Lydene fra Epidemic (2.12): skrittene i gangen (svakt før du ser opp, nærmere før skyggen), hviskingen baklengs i blunkene, ruheten som vokser inn mot «øynene åpnes
+     ikke» (slutten av tremoloen lander på 45,17), dyna som dras, og pusten over deg og gjennom lokkene. */
+  X.snd.dkskritt = v => { pks('Darkrai Steps', v ? 0.25 : 0.16, { off: v ? 1.0 : 3.2, len: v ? 3.4 : 1.7, fade: 0.8 }); return [8]; };
+  X.snd.dkhvisk = v => { pks('Darkrai Whisper', 0.3, { off: [0, 2.3, 4.6][v || 0], len: 1.3, fade: 0.5 }); return [6]; };
+  X.snd.dktrem = () => { pks('Darkrai Tremolo', 0.24, { off: 2.63, len: 13.9, fade: 0.4 }); return [4]; };
+  X.snd.dkdyne = v => { pks('Darkrai Sheet', v ? 0.22 : 0.4, { off: v ? 2.2 : 0, len: v ? 2.0 : 1.4, fade: 0.6 }); return [10]; };
+  X.snd.dkpust = v => { pks('Darkrai Breath', v ? 0.5 : 0.36, { off: v ? 4.0 : 0.6, len: v ? 4.2 : 1.9, fade: 0.9 }); return [6, 30, 6]; };
+  X.sfx.push('Darkrai Door', 'Darkrai Steps', 'Darkrai Whisper', 'Darkrai Tremolo', 'Darkrai Sheet', 'Darkrai Breath', 'Darkrai Slam');
+  const CUES = [[4.62, 'dkskritt', 0], [24.4, 'dkskritt', 1], [PAR[4][0], 'dkhvisk', 0], [PAR[5][0], 'dkhvisk', 1], [PAR[7][0], 'dkhvisk', 2], [31.3, 'dktrem'], [PAR[6][0], 'dkdyne', 0], [stT0(7) + 0.35, 'dkdyne', 1],
+    [stT0(9) + 0.35, 'dkpust', 0], [Q.slag + 0.8, 'dkpust', 1], [(PAR[2][0] + PAR[2][1]) / 2 - 0.1, 'dkdoor', 1],
+    [Q.glott, 'dkdoor', 0], [(PAR[0][0] + PAR[0][1]) / 2 - 0.1, 'dkdoor', 0.3], [(PAR[1][0] + PAR[1][1]) / 2 - 0.1, 'dkdoor', 0.6], [PAR[2][1] + 0.2, 'dkshade'], [PAR[3][1], 'dkstand', 0], [PAR[4][1], 'dkstand', 0.4], [PAR[5][1], 'dkstand', 0.7], [PAR[7][1], 'dkstand', 1], [PAR[8][1], 'dkstand', 1.3],
     [Q.slag, 'dkshut'], [Q.tone, 'dkink'], [Q.blunk + 0.32, 'dklamp', 1], [Q.blunk + 0.52, 'dklamp', 0.6], [Q.smellA - 0.36, 'dksug'], [Q.smellA, 'dkslam'], [Q.brol, 'cry'], [Q.hold + 0.7, 'dkwood']];   /* dklamp og dksug: stille under glette og gsug (lydene sjekker bryteren) */
   X.reg('c3:491', { spid: 491, skin: SKIN, cues: CUES, roar: () => 1e9,
     look(S, t, P) { P.bloom = t >= Q.smell ? 0.7 : 0.55; P.bloomT = 0.58; P.vig = 0.35; P.grain = 0.05; P.ink = 0; },
