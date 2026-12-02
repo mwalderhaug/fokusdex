@@ -324,7 +324,7 @@ function wkEnd(how) {
   if (R.got.snag) out.snag = R.got.snag.slice();
   if (T.fac && R.ms >= 3) { const s = R.ms >= 4 ? 2 : 1; out.got = s; if ((W.sym[R.ty] || 0) < s) { W.sym[R.ty] = s; out.sym = s; } }
   /* Wormhole: premien ved utgangen er trinnet du nådde. Et tap koster ett trinn. */
-  if (T.deep) { const st = Math.max(0, Math.min(5, R.ms) - (how === 'lost' ? 1 : 0)); out.exit = st; if (st) { const e = wkExitEnc(st); S.pend.push(e); trimPend(30); out.xe = { id: e.id, sh: e.sh || 0 }; } }
+  if (T.deep) { const st = Math.max(0, Math.min(5, R.ms) - (how === 'lost' ? 1 : 0)); out.exit = st; if (st) { const e = wkExitEnc(st); S.pend.push(e); out.xe = { id: e.id, sh: e.sh || 0 }; } }
   /* Hvelvet: én kiste per billett, metallet etter hvor langt du kom. Står et gammelt hvelv igjen, åpnes det først. */
   while (W.vault && W.vault.open.length < W.vault.n) if (!wkChest()) break;
   W.vault = { w: R.w, ty: R.ty, n: R.t, m: R.ms >= 4 ? 2 : R.ms >= 3 ? 1 : 0, cm: wkCoins(R, 1000) / 1000, open: [] };
@@ -415,7 +415,7 @@ function wkDo(id, i) {
   const R = wkSt().run, out = { nd, t: '', l: [], coins: 0, items: [], encs: [] };
   const give = (it, n) => { if (it === 'candy') n = Math.max(1, candyRoll(n)); if (n > 0 && SHOP[it]) { S.items[it] = (S.items[it] || 0) + n; out.items.push(`${n} × ${SHOP[it].n}`); R.got.items.push(`${n} × ${SHOP[it].n}`); } };
   const coins = base => { const c = wkCoins(R, base); S.coins += c; out.coins += c; R.got.coins += c; };
-  const T = WKT[R.ty], enc = o => { const e = genEnc(T.deep ? Object.assign({ shm: 1 + nd.z }, o) : o); S.pend.push(e); trimPend(30); out.encs.push(e); R.got.encs++; };
+  const T = WKT[R.ty], enc = o => { const e = genEnc(T.deep ? Object.assign({ shm: 1 + nd.z }, o) : o); S.pend.push(e); out.encs.push(e); R.got.encs++; };
   const alive = wkParty().filter(m => wkHp(R, m.u).h > 0);
   if (nd.k === 'sp') { wkHeal(R, WKSPRING); out.t = 'The spring'; out.l.push(tl('Your whole team is healed, and those that had fainted are back on their feet.')); }
   else if (nd.k === 'tz') { const z = WKTZ[nd.z] || WKTZ[1]; coins(z[0]); z.slice(1).forEach(x => give(x[0], x[1])); out.t = 'Treasure'; }
@@ -550,7 +550,7 @@ function wkChest() {
   const o = { k, coins: Math.round((C.coin[0] + Math.random() * (C.coin[1] - C.coin[0])) * (v.cm || 1) / 10) * 10, items: [] };
   if (!v.open.length) { o.coins += Math.round(WKPURSE * (v.cm || 1) / 10) * 10; o.purse = 1; }
   const give = (it, n) => { if (n > 0 && SHOP[it]) { S.items[it] = (S.items[it] || 0) + n; o.items.push(`${n} × ${SHOP[it].n}`); } };
-  const enc = q => { const e = genEnc(q); S.pend.push(e); trimPend(30); o.enc = { id: e.id, sh: e.sh || 0 }; };
+  const enc = q => { const e = genEnc(q); S.pend.push(e); o.enc = { id: e.id, sh: e.sh || 0 }; };
   if (k === 'tutor') { const l = Object.keys(TUTNEED).map(mvIx).filter(x => x >= 0 && !tutOpen(x)); if (l.length) { const x = l[rnd(l.length)]; tutUnlock(x); o.mv = MOVES[x][0]; } else k = o.k = 'candy'; }
   if (k === 'candy') give('candy', Math.max(1, candyRoll(WKVCANDY[v.m])));
   else if (k === 'balls') give('ultra', 3); else if (k === 'stone') give('stone', 1); else if (k === 'mstone') give('mstone', 1);

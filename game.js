@@ -1572,6 +1572,7 @@ function throwBall(e, ball, zone) {
 function feedBerry(e) { if (!e || e.fed || !(S.items.gberry > 0) || e.tr <= 0) return false; S.items.gberry--; e.fed = 1; e.tr++; save(); return true; }
 function dropPend(e) { const i = S.pend.indexOf(e); if (i >= 0) S.pend.splice(i, 1); }
 /* Køen av encounters har et tak. De eldste vanlige ryker først; kjøpte (pakker) og legendariske blir aldri kastet. */
+/* Brukes ikke fra v118: gresset har ingen grense (Jazz 16.11). Står igjen for eldre tester. */
 function trimPend(max) { for (let i = 0; S.pend.length > max && i < S.pend.length;) { const e = S.pend[i]; if (e.pk || e.t >= 4) i++; else S.pend.splice(i, 1); } }
 
 /* ---------- Fokusøkt ---------- */

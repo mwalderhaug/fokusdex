@@ -765,7 +765,7 @@ function grantXp(B, res) {
     res.ups.push(Object.assign({ u: m.u, xp: x, l0, l1: m.lv, x0 }, m.lv > l0 ? learnUp(m, l0) : {}));
   });
 }
-const pushEnc = (res, e) => { S.pend.push(e); trimPend(30); res.encs.push(e); };
+const pushEnc = (res, e) => { S.pend.push(e); res.encs.push(e); };
 /* De pseudo-legendariske (første form): Dratini, Larvitar, Bagon, Beldum, Gible og Deino. */
 const PSEUDO = [147, 246, 371, 374, 443, 633];
 const giveCharm = res => { S.charm = (S.charm || 0) + CHARM.n; res.perks.push(`Shiny Charm: ${CHARM.m}× shiny odds in your next ${S.charm} focus sessions.`); };
