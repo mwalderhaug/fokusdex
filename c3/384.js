@@ -181,8 +181,9 @@ void main(){ vec3 V = normalize(cameraPosition - vW); vec2 p = vW.xz * .006; flo
   if (uLimb > .02 && V.y < uLimb + .03) discard;
   gl_FragColor = vec4(mix(c, uFogC, (1. - exp(-d / 3000.)) * .85), 1.); }`;
   /* ---------- Slangen: leddene legges på banen bak hodet, og hvert ben dreies dit neste ledd ligger ---------- */
-  const CHAIN = ['Head', 'Neck2', 'Neck1', 'Spine2', 'Spine1', 'Waist', 'Hips'].concat(Array.from({ length: 15 }, (_, i) => 'Tail' + (i + 1)));
-  const mkSnake = (T, f) => { const rg = X.rig(f), B = rg.B, P0 = CHAIN.map(n => B[n].p.clone()), NJ = CHAIN.length;
+  const CHAIN0 = ['Head', 'Neck2', 'Neck1', 'Spine2', 'Spine1', 'Waist', 'Hips'].concat(Array.from({ length: 15 }, (_, i) => 'Tail' + (i + 1)));
+  const bkey = (B, n) => B[n] ? n : Object.keys(B).find(k => k.replace(/_\d+$/, '') === n);   /* Switch-modellene har løpenummer bak navnet (Head_053) */
+  const mkSnake = (T, f, CH, scl) => { const rg = X.rig(f), B = rg.B, SC = scl || 1, CHAIN = (CH || CHAIN0).map(n => bkey(B, n)), P0 = CHAIN.map(n => B[n].p.clone()), NJ = CHAIN.length;
     P0.push(P0[NJ - 1].clone().add(P0[NJ - 1].clone().sub(P0[NJ - 2])));   /* en tenkt halespiss */
     const sig = [0]; for (let k = 0; k < NJ; k++) sig.push(sig[k] + P0[k].distanceTo(P0[k + 1]) * SC);
     const J = Array.from({ length: NJ + 1 }, () => [0, 0, 0]), UP = Array.from({ length: NJ + 1 }, () => [0, 1, 0]), D = Array.from({ length: NJ }, () => new T.Quaternion());
@@ -438,6 +439,54 @@ void main(){ float x = 1. - vQ.y * vQ.y, st = .6 + .4 * vn(vec2(vQ.x * 26. - uTi
   { const F = grab('c3:384', REG), draw0 = F.draw, pre0 = F.pre;
     F.pre = () => { const v = altV(); return v ? altLoad(v).then(() => G3D.ready('c3:' + v + '_384')) : pre0(); };
     F.draw = (t, P, cur) => { const v = altV(), A = v && X.f384[v]; return A && G3D.isReady('c3:' + v + '_384') ? A.draw(t + 6 - PRE, P, cur) : draw0(t, P, cur); }; }
+
+  /* ---------- Mega ved raseriet ('c3:384p', spilles av primalCut i bui.js når pakken har rayquaza_mega.glb; ellers går lysringen som før). Kort, på egen klokke:
+     ringene på kroppen tennes i tre trinn, han skyter rett opp og himmelen mørkner til stratosfæren (raseriets arena), et gyllent glimt der han ble borte, og
+     Mega Rayquaza kommer ned i en skrue rundt toppen med gullbåndene etter seg og brøler mot din Pokémon. ---------- */
+  { const PL = 7.6, PRO = 5.2, PUP = 1.25, PST = 2.7, PIN = 3.0, KF = nrm([-0.2, 0.86, 0.46]);
+    const CHM = ['Head', 'Neck2', 'Neck1', 'Spine2', 'Spine1', 'Waist', 'Hips'].concat(Array.from({ length: 11 }, (_, i) => 'Tail' + String(i + 1).padStart(2, '0')));
+    const WB = [[8.6, 3.2, -3.2], [7.2, 3.1, 1.6], [3.6, 3.0, 5.2], [-1.8, 3.1, 6.0], [-5.8, 3.5, 3.2], [-6.6, 4.4, -1.4], [-4.2, 5.8, -4.6], [-0.4, 7.4, -4.4], [1.8, 8.7, -2.0], [1.6, 9.3, 0.4], [0.6, 9.4, 2.0],
+      [-0.5, 10.1, 3.5], [-1.5, 12.4, 4.3], [-1.4, 17, 3.6], [-0.7, 27, 2.2], [0, 60, 0.6], [0, 200, -8], [0, 560, -20]], PB = mkPath(WB), s0 = PB.sk[10], sE = PB.sk[WB.length - 1] - 2;
+    const SHB = mono([[0, s0], [0.95, s0 + 0.5, 1.2], [PUP, s0 + 3.2, 30], [PUP + 0.45, s0 + 62], [PST, sE]]);
+    const WM = [[60, 520, -110], [44, 300, -84], [30, 160, -54], [20, 80, -26], [14, 40, -8], [11, 23, 1], [4, 15, 6], [-5, 11.4, 4.5], [-8, 10.2, -0.5], [-5.6, 10.4, -5.2], [0, 11.2, -6.4], [3.8, 12.2, -3.4], [3.4, 12.9, 0.2], [1.2, 12.8, 2.4]],
+      PM = mkPath(WM), mE = PM.sk[13], SHM = mono([[PIN - 0.4, PM.sk[1]], [PIN + 0.5, PM.sk[4]], [PIN + 1.45, mE - 5, 9], [PIN + 2.0, mE, 0]]);
+    const roarK = t => sm5((t - PRO + 0.05) / 0.12) * (1 - 0.75 * sm5((t - PRO - 1.3) / 0.6)), stK = t => sm5((t - PUP - 0.05) / 1.5);
+    const camA = t => { const k = sm5((t - PUP + 0.05) / 1.0); return [mix(-3.4, -3.0, k), mix(2.5, 2.2, k), mix(13.6, 12.6, k), mix(0.9, 0.2, k), mix(8.9, 46, k), mix(0, 1.5, k), mix(46, 56, k)]; };
+    const camB = t => { const k = sm5((t - PIN - 0.9) / 1.6); return [mix(-6.5, -4.0, k), mix(4.6, 2.9, k), mix(27, 15.6, k), mix(1.5, 1.0, k), mix(13.5, 11.9, k), mix(0, 0.6, k), mix(50, 46, k)]; };
+    const setC = (S, c, t) => { K.cam(c[0], c[1], c[2], c[3], c[4], c[5], c[6]); S.fov = c[6]; const cp = K.camPos(); S.sky.position.copy(cp); S.sea.position.set(cp.x, SEAY, cp.z); S.c1.u.uCen.value.set(cp.x, cp.z); air(S, stK(t));
+      S.post.vig = 0.4; S.post.fl = max(t >= PST ? 0.2 * (1 - sm5((t - PST) / 0.32)) : 0, sm5((t - PL + 0.42) / 0.36)); S.post.flc = t > PL - 1 ? '#ffffff' : '#fff0b8'; };
+    G3D.def('c3:384p', { len: PL, R: PRO, fig: 2, models: ['rayquaza', 'rayquaza_mega'], edge: null, env: { rim: '#e6f6ff', glow: '#000000', fog: '#cfe3f7', glowH: 1, ink: '#07140f' },
+      make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); for (const m of [S.trail, S.spray, S.crown, S.jet, S.xl].concat(S.pl, S.cone)) m.visible = false;
+        const g0 = K.model('rayquaza'), g1 = K.model('rayquaza_mega'); if (!g0 || !g1) throw new Error('rayquaza_mega.glb mangler i pakken');
+        const f = K.figure(g0, { glow: [[/BodyA1|BodyB1/, YEL]] }), fm = K.figure(g1, { glow: [[/Body/, YEL]] }); S.scene.add(f.root); S.scene.add(fm.root); S.figs.push(f, fm); S.f = f; S.fm = fm; f.set('uKf', KF); fm.set('uKf', KF);
+        S.sn = mkSnake(T, f); const k = 31 / mkSnake(T, fm, CHM, 1).L; fm.root.scale.setScalar(k); S.sm = mkSnake(T, fm, CHM, k);
+        S.fe = Object.keys(S.sm.rg.B).map(n => { const m = /^([LR])Feeler([A-D])(\d*)/.exec(n); return m ? { n, sd: m[1] === 'L' ? 1 : -1, g: 'ABCD'.indexOf(m[2]), i: +m[3] || 1 } : null; }).filter(Boolean); S.jw = bkey(S.sm.rg.B, 'Jaw'); return S; },
+      act(S, t, o) { const T = S.T, f = S.f, fm = S.fm, U = K.U(), st = stK(t), rr = roarK(t), ch = max(0.5 * hit(t, 0.15, 0.3), 0.75 * hit(t, 0.45, 0.3), hit(t, 0.75, 0.6));
+        S.gly = 0.3 + 0.9 * ch + 0.9 * hit(t, PUP, 1.2) + 0.9 * hit(t, PRO, 1.6); stage(S, t, 1); const c = S.c1.u; c.uL.value.set(mix(CY, CY - 60, st), 10.5, 560, 14); c.uWkOn.value = 0; c.uShOn.value = 0;
+        U.uGlow.value = t < PST ? 0.9 * ch + 0.8 * sm5((t - 0.9) / 0.4) : 0.06 + 0.1 * rr;
+        U.uShC.value.setRGB(mix(0.46, 0.72, st), mix(0.58, 0.84, st), mix(0.7, 0.92, st)); U.uRimK.value = 0.9 + 0.8 * st; U.uKeyC.value.setRGB(1.14 + 0.25 * st, 1.1 + 0.25 * st, 0.98 + 0.25 * st);   /* mot svart himmel må figuren lyses opp, ellers er den mørk mot mørk */
+        S.dust.visible = t >= PUP && t < PUP + 2.6; if (S.dust.visible) { S.dust.position.set(0.6, 0, 1); S.dust.material.uniforms.uT0.value = PUP; }
+        f.root.visible = t < PST; fm.root.visible = t >= PIN - 0.35;
+        if (f.root.visible) { const sh = SHB(t), ant = sm5(t / 0.9) * (1 - sm5((t - PUP + 0.12) / 0.14)), fw = PB.dir(sh, 0.5), v = abs((SHB(t + 0.02) - SHB(t - 0.02)) / 0.04);
+          S.sn.pose(s => { const q = PB.at(sh - s), nk = Math.exp(-s * s / 46); return [q[0] - fw[0] * 1.3 * ant * nk, q[1] - 0.7 * ant * nk, q[2] - fw[2] * 1.3 * ant * nk]; }, { v });
+          if (f.mats.mask) { f.mats.mask.uniforms.uCrack.value = 1.15 + 1.5 * ch + 1.2 * sm5((t - 0.9) / 0.4); f.mats.mask.uniforms.uCrackC.value.setRGB(0.97, 0.86, 0.36 + 0.4 * ch); } f.eye(0, 0, 0.55); f.set('uFlK', 0); }
+        if (fm.root.visible) { const sh = SHM(t), v = abs((SHM(t + 0.02) - SHM(t - 0.02)) / 0.04), hp = PM.at(sh), lw = 0.62 * sm5((t - PIN - 1.5) / 0.7);
+          S.sm.pose(s => { const q = PM.at(sh - s), nk = Math.exp(-s * s / 34); return [q[0], q[1] + 0.9 * rr * nk, q[2]]; }, { v, look: [-9, 8.5 + 3 * rr, 9], lookW: lw });
+          const rg = S.sm.rg, ax = new T.Vector3(0, 1, 0), az = new T.Vector3(1, 0, 0), wv = 0.05 + 0.05 * sm5(v / 60) + 0.05 * rr;
+          for (const e of S.fe) { const ph = TAU * 0.8 * t - e.i * 0.44 + e.g * 1.7; rg.rot(e.n, ax, e.sd * wv * sin(ph)).rot(e.n, az, 0.7 * wv * sin(ph * 0.83 + 1.3)); }
+          if (S.jw) rg.rot(S.jw, az, JAW * (0.6 * rr + 0.03));
+          if (fm.mats.mask) { fm.mats.mask.uniforms.uCrack.value = 1.1 + 0.35 * rr + 0.3 * hit(t, PIN + 0.3, 1.2); fm.mats.mask.uniforms.uCrackC.value.setRGB(1, 0.8, 0.22 + 0.2 * rr); } fm.eye(0, 0, 0.55); fm.set('uFlK', 0); } },
+      shots: [[0, (S, u, a, t) => { setC(S, camA(t), t); S.post.sh = X.hk(S, t, PUP, 1.1, 1.6, 's'); }],
+        [PIN - 0.1, (S, u, a, t) => { setC(S, camB(t), t); const h = S.sm.J[0], hp = K.proj(h[0], h[1], h[2]); S.post.sh = X.hk(S, t, PRO, 1.5, 2.2, 'b', h); S.post.spx = hp.x / 2; S.post.spy = hp.y / 2; S.post.spr = 0.26; S.post.spd = 0.5 * roarK(t); S.post.spc = '#ffe9a0'; }]] });
+    X.snd.rqgull = () => { pks('Dragon Dance', 0.4, { rate: 0.7, len: 1.6, fade: 1 }); if (hasT()) tone(880, 0, 0.9, 0.05, 'sine', 1320); return [30, 30, 80]; };
+    X.reg('c3:384p', { spid: 384, swirl: 0, skin: SKIN, roar: () => PRO, look: REG.look, cues: [[0.15, 'rqtrinn', 0], [0.45, 'rqtrinn', 1], [0.75, 'rqtrinn', 2], [PUP, 'rqopp'], [PST, 'rqgull'], [PIN + 0.2, 'rqstig'], [PRO, 'cry']],
+      fx(S, t, P, q) { const g = C.g, sk = P.shock || (P.shock = []);
+        for (const e of [[PUP, [0.6, 3, 1], 600, 22, 0.7], [PRO, S.sm.J[0], 620, 22, 0.8]]) { const a = t - e[0]; if (a < 0 || a > e[4] || sk.length >= 4) continue; const p = K.proj(e[1][0], e[1][1], e[1][2]); if (p.z < 1) sk.push({ x: p.x, y: p.y, r: 12 + a * e[2], w: 30 + 40 * a, a: e[3] * (1 - a / e[4]) }); }
+        /* streken opp, og det gylne glimtet der han ble borte */
+        if (t > PUP && t < PST) { const h = S.sn.J[0], a = K.proj(h[0], h[1], h[2]), b = K.proj(0.3, 10, 2.6); if (a.z < 1 && b.z < 1) { const k = 1 - sm5((t - PST + 0.5) / 0.5); g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(a.x, a.y, b.x, b.y); gr.addColorStop(0, `rgba(225,255,236,${(0.9 * k).toFixed(3)})`); gr.addColorStop(1, 'rgba(60,255,150,0)'); g.strokeStyle = gr; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.restore(); } }
+        { const a = t - PST; if (a > -0.25 && a < 1.3) { const sp = t < PIN - 0.1 ? K.proj(0, 560, -20) : K.proj(WM[1][0], WM[1][1], WM[1][2]), k = a < 0 ? sm5(1 + a / 0.25) : 1 - sm5(a / 1.3); if (sp.z < 1) { C.blob(sp.x, sp.y, 26 + 60 * k, '#fff6d8', 0.9 * k, 1); C.blob(sp.x, sp.y, 110 + 90 * k, '#ffc94a', 0.4 * k, 1); C.rays(sp.x, sp.y, { n: 6, rot: 0.3 + 0.4 * a, r0: 4, r1: 200 * k, col: '#ffe9a0', a: 0.5 * k, wid: 0.12 }); } } }
+        /* brølet: gull bak hodet */
+        { const rr = roarK(t); if (rr > 0.02) { const h = S.sm.J[0], p = K.proj(h[0], h[1], h[2]); if (p.z < 1) C.blob(p.x, p.y, 120, '#ffd66a', 0.22 * rr, 1); } } } }); }
 
   /* ---------- Arenaen i kampen ('c3:384a'): toppen av tårnet slik filmen sluttet. Stupet har blåst skyhavet bort i en stor ring rundt tårnet: klar luft, havet langt
      under, skyveggen i det fjerne, og tegnet i gulvet som puster. Han er Gen 5-bildet lyst av stedet, svevende over hellene med åpen himmel bak og under seg («Ikke bein!»).
