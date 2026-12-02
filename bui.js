@@ -411,6 +411,7 @@ const dkEyes = sp => {
 function dkLook(B) {
   const ar = $('#arena'), sp = $('#s-foe'); if (!ar || !sp || BT.B !== B) return;
   ar.classList.add('sinful'); ar.style.setProperty('--cc', '#ff2a2a'); sp.classList.add('sin'); dkEyes(sp);
+  if (BT.arena && BT.arena.on && BT.arena.mark && B.tr.dk && !BT.arena.dk2) { BT.arena.dk2 = 1; BT.arena.mark('rage'); BT.arena.mark('primal'); }   /* sm20: arenaen i 3D står slik fase 2 sluttet */
   if (BT.airO) { const at = fxAt(B), cz = parseFloat(ar.style.getPropertyValue('--cz')) || 1.1, wx = 230.4 + (at.x - 230.4) / cz, wy = 307.2 + (at.y - 307.2) / cz, s = at.s / cz; BT.airO.sin = { x: wx, y: wy - 46 * s, r: 58 * s, fy: wy }; BT.airO.k = Math.max(BT.airO.k || 1, 1.5); }
 }
 /* Arceus svarer (darkShift, B.god): et gyllent lys stiger fra din side av banen, med skriket til Arceus. */
@@ -580,8 +581,14 @@ async function bossFilm(B) {
 /* Spilles introen som cutscene i 3D? Arten har en fil i c3/ (G3C.ARTS), pakken har 3D-filene og nettleseren WebGL 2 (G3D.can), og det er ikke redusert
    bevegelse. Shadow Mewtwo ('c3:dk150', steg 3.2) bare rett etter Mewtwo-kampen (B.dk3, der B.rise holder hodetelefonkortet borte) og i Sandbox/showcase (B.show). legendIntro venter så på artens fil og modellene; lar de seg ikke hente i tide, går sprite-filmen som før. */
 const CONTL = 1.0;   /* Continue låst så mange sekunder etter at det kommer (cont1, steg 0 mandag 30.11; fast fra v108) */
-const c3Can = (tr, B) => !calm() && typeof G3C !== 'undefined' && G3D.can() && (tr.dk ? !!B && !!(B.dk3 || B.show) && tr.leg === 150 && G3C.hasDk() : G3C.has(tr.leg));
-const hpOn = B => (B.mode === 'raid' || B.mode === 'myst') && !B.rise && typeof CINE !== 'undefined' && !!CINE.info(B.tr.dk ? 'dk' + B.tr.leg : B.tr.leg) && c3Can(B.tr, B);
+/* sm20: Shadow Mewtwos arena i 3D (c3/150.js er hentet og WebGL går; 'garena' i G3D.alt[150] = 2D-lufta som før), og et nytt forsøk uten Mewtwo-kampen foran (dkRetry): filmen i 3D fra rommet (def.mus.j2r). */
+const dkOld = () => /(^|[^a-z])(fm|gammel|garena)([^a-z]|$)/.test(String((typeof G3D !== 'undefined' && G3D.alt && G3D.alt[150]) || ''));
+const dkArn = tr => !calm() && typeof G3D !== 'undefined' && G3D.can() && typeof ARENA !== 'undefined' && ARENA.has('dk' + tr.leg) && G3D.has('c3:dk' + tr.leg + 'a') && !dkOld();
+const dkRetry = B => !!B && B.mode === 'raid' && !B.dk3 && !B.show && !dkOld();
+const c3Can = (tr, B) => !calm() && typeof G3C !== 'undefined' && G3D.can() && (tr.dk ? !!B && !!(B.dk3 || B.show || dkRetry(B)) && tr.leg === 150 && G3C.hasDk() : G3C.has(tr.leg));
+const hpOn = B => (B.mode === 'raid' || B.mode === 'myst') && !B.rise && typeof CINE !== 'undefined' && !!CINE.info(B.tr.dk ? 'dk' + B.tr.leg : B.tr.leg) && (c3Can(B.tr, B) || dkAhead(B));
+/* sm11 (mandag 1.12): raidet mot Mewtwo der Shadow Mewtwo reiser seg med filmen i 3D (finishRaid: ingen Shadow Mewtwo fra før), så kortet kommer før hele raidet. */
+const dkAhead = B => B.mode === 'raid' && !!B.raid && B.tr.leg === 150 && !B.tr.dk && !hasDark() && !calm() && typeof G3C !== 'undefined' && G3D.can() && G3C.hasDk();
 const HPSVG = '<svg viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M27 41v-1a21 21 0 0 1 42 0v1"/><rect x="20" y="41" width="14" height="24" rx="7"/><rect x="62" y="41" width="14" height="24" rx="7"/><path class="w1" d="M13.5 47q-3.2 6 0 12M82.5 47q3.2 6 0 12"/><path class="w2" d="M7.5 43q-5.5 10 0 20M88.5 43q5.5 10 0 20"/></svg>';
 function hpCard(B) {
   const off = !S.sound;
@@ -635,11 +642,12 @@ async function legendIntro(B) {
   const mus = c3 && info.mus ? info.mus : null, own = mus && mus.song ? PACK.special(new RegExp(mus.song)) : '', nx = (mus && mus.next) || {};
   /* SHADOW MEWTWO FRA KAMPEN I 2D (darkRise: B.dk3.j2d): kampen har alt vist fallet og teksten, så filmen starter på mus.j2d (kortet, i nærbildet), og alt på filmens
      klokke (bitene av låta, sengen, klokka og now) flyttes like mye (t0f). o.x: nivået, XP-en og myntene fra kampen (kortet i filmen). */
-  const t0f = c3 && tr.dk && B.dk3 && B.dk3.j2d && mus && mus.j2d ? mus.j2d : 0;
+  const t0f = c3 && tr.dk && B.dk3 && B.dk3.j2d && mus && mus.j2d ? (B.dk3.fall && mus.j2f != null ? mus.j2f : mus.j2d) : c3 && tr.dk && dkRetry(B) && mus && mus.j2r ? mus.j2r : 0;   /* sm6e: fra KO-et (j2f, fallet) eller fra kortet (j2d); sm20: et nytt forsøk fra rommet (j2r) */
   if (c3 && tr.dk && B.dk3 && typeof B.dk3 === 'object') o.x = Object.assign({}, B.dk3, { j2d: t0f > 0 });
+  else if (c3 && tr.dk && t0f > 0) o.x = { j2r: t0f };   /* sm31: et nytt forsøk (fra rommet): filmen vet hvor den startet, så teksten toner inn */
   /* FLERE LÅTER I FILMEN (def.mus.seq, Arceus): låter fra «special» på filmens klokke foran kamplåta (PACK.seq). noskip: ingen Skip før filmens klokke har passert så mange sekunder (hele fløyta), og bare første gang (S.isn). */
   const cold = V && mus && mus.cold ? mus.cold : null;   /* Shadow Mewtwo i 3D: Villain's Ascent på filmens klokke, med biter av seg selv foran (pre: [filmens tid, hvor i låta, slutt]) */
-  const seq = cold ? (mus.pre || []).map((q, i) => ({ f: V, at: q[0] - t0f, o: q[1], end: q[2] - t0f, xin: i ? mus.xf || 0 : 0, xout: mus.xf || 0 })) : mus && mus.seq && tk && !V ? mus.seq.map(q => ({ f: PACK.special(new RegExp(q[0])), at: q[1], out: q[2] || null })) : null;
+  const seq = cold ? (mus.pre || []).filter(q => q[2] - t0f > 0.02).map((q, i) => ({ f: V, at: q[0] - t0f, o: q[1], end: q[2] - t0f, xin: i ? mus.xf || 0 : 0, xout: mus.xf || 0 })) : mus && mus.seq && tk && !V ? mus.seq.map(q => ({ f: PACK.special(new RegExp(q[0])), at: q[1], out: q[2] || null })) : null;
   if (calm()) { await ready; if (gone()) return; root.classList.add('on'); await CINE.still(cv, id, Math.min(info.len - 0.6, info.R + 2), o); if (V) PACK.music(V, { loop: false, at: 0, fade: 1.2, from: 0.1 }).then(k => { if (k) music(''); }); else battleMusic(B, { fade: 1.2, from: 0.1 }); cry(f.id, 300, 0.5); await T(2600); if (gone()) return; root.classList.add('d'); await T(260); return; }
   /* Låta og filmen starter samtidig. Uten låt i pakken spilles den innebygde oppbyggingen, med drønnet i det den viser seg. */
   await ready; if (gone()) return;
@@ -669,7 +677,12 @@ async function legendIntro(B) {
     const d = (tb - now()) * 1000, fd = nx.fade == null ? 0.6 : nx.fade, gp = nx.gap == null ? 0.5 : nx.gap, lead = Math.max(0, (nx.hit || 0) - (nx.at || 0));
     later(() => { PACK.music('', { out: fd }); PACK.stingOut(fd); if (typeof filmLvl === 'function') filmLvl(id, 0, 0, fd + gp); }, d); later(() => battleMusic(B, { at: nx.at || 0 }), d + (fd + gp) * 1000);   /* lyden på mobil (standard fra steg 0): nivået ned i uttoningen og stillheten, så kamplåta starter på dagens nivå */
     later(() => { skipped = true; stop(); pl.skip(); }, d + (fd + gp + lead) * 1000 - 850); };
+  /* SHADOW MEWTWO (sm9, mandag 1.12): filmen går på kamplåta (cold), og fase 2 kommer når låta er slutt, så fase 1 krympet så lenge spilleren ventet ved navnet. Continue lander
+     på neste taktstrek (mus.bar: virvelen, 0,85 s, ender på den), og venter spilleren, går det videre av seg selv på mus.auto. Låta går videre inn i kampen som før. */
+  const coldGo = tb => { if (leaving || skipped) return; leaving = true; if (sk) sk.hidden = true; if (go) go.hidden = true;
+    later(() => { skipped = true; stop(); pl.skip(); if (seqOn) PACK.seqStop(0.3); }, (tb - now()) * 1000 - 850); };
   const skip = () => { if (skipped || leaving) return; const held = go && !go.hidden; if (held && goLock()) return; if (noskip && !held && now() < noskip) return;   /* hele fløyta spilles før en kan gå videre; Continue låst den første CONTL s */
+    if (cold && held && c3 && mus && mus.bar) { sfx.tap(); const t = now() + 0.9, b = mus.bar; return coldGo(b[0] + Math.ceil((t - b[0]) / b[1]) * b[1]); }   /* sm9: på neste taktstrek */
     if (ownOn && held) { sfx.tap(); const t = now() + 0.1, b = mus.bar; return leave(b ? b[0] + Math.ceil((t - b[0]) / b[1]) * b[1] : t); }   /* Continue: på neste taktstrek */
     skipped = true; sfx.tap(); stop(); if (c3) { if (sk) sk.hidden = true; if (go) go.hidden = true; if (!held) { cry(f.id, 0, 0.7, 1); buzz([80, 40, 260]); } } pl.skip();   /* Continue: brølet er over, ikke et nytt inn i kampen. Skip midt i filmen: brølet han ellers ville gitt */
     if (ownOn) { PACK.music('', { out: 0.3 }); PACK.stingOut(0.3); later(() => battleMusic(B, { at: nx.at || 0 }), 350); } else if (bedOn) PACK.stingOut(0.5);
@@ -681,7 +694,8 @@ async function legendIntro(B) {
   /* HOLD (Arceus): fingeren mot skjermen mens lyset regner. Filmen leser G3D.hold og gjør resten selv (valgfritt, bare for følelsen: filmen er den samme uten). */
   let hh = null; const holdT = hs ? setInterval(() => { const on = !gone() && !skipped && !leaving && !!G3D.hold && now() >= hs[2]; if (on && !hh) hh = PACK.loop(hs[0], hs[1]); else if (!on && hh) { hh.stop(0.5); hh = null; } }, 50) : 0;   /* sløyfa spilles mens fingeren holdes fra droppet, og tones ut når den slipper */
   const hold = v => { if (c3) { if (v && !G3D.hold) buzz(14); G3D.hold = v; } }; root.addEventListener('pointerdown', e => { if (!(e.target && e.target.closest && e.target.closest('button'))) hold(1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(n, () => hold(0));
-  const watch = setInterval(() => { if (gone()) return pl.stop(); if (noskip) skOn(); if (ownOn && mus.auto && !leaving && !skipped && now() >= mus.auto - 0.5) leave(mus.auto); }, 200);
+  const watch = setInterval(() => { if (gone()) return pl.stop(); if (noskip) skOn(); if (ownOn && mus.auto && !leaving && !skipped && now() >= mus.auto - 0.5) leave(mus.auto);
+    if (cold && c3 && mus && mus.auto && go && !go.hidden && !leaving && !skipped && now() >= mus.auto - 1.1) coldGo(mus.auto);   /* sm9: av seg selv på taktstreken */ }, 200);
   await pl.done; clearInterval(watch); document.removeEventListener('keydown', key); hold(0); if (holdT) clearInterval(holdT); if (hh) { hh.stop(0.3); hh = null; }
   if (gone()) { tms.forEach(clearTimeout); if (ownOn || bedOn) PACK.stingOut(0.2); PACK.seqStop(0.2); return stop(); }
   if (noskip && now() >= noskip) introSaw(tr.leg);   /* spilt helt ut, eller hoppet over etter fløyta: neste gang virker Skip hele veien */
@@ -1282,7 +1296,7 @@ const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)')
 function drawBattle() {
   const B = BT.B, tr = B.tr, tier = TIER(tr.kind);
   /* De legendariske og klasse 9 har sin egen luft over banen (raidf.js): tåke, lyn, glør, snøstorm … De legendariske har også sitt eget sted bak plattformene (raidx.js). */
-  const airId = tr.wild ? (tr.dk ? 'dk' + tr.leg : tr.leg) : tr.kind === 'supreme' && B.mode !== 'fac' ? 's:' + tr.n : 0, ainf = airId && typeof CINE !== 'undefined' ? CINE.info(airId) : null, arn = tr.wild && !tr.dk && typeof ARENA !== 'undefined' && ARENA.has(tr.leg) ? tr.leg : 0, own = !!arn || !!(ainf && ainf.bg);
+  const airId = tr.wild ? (tr.dk ? 'dk' + tr.leg : tr.leg) : tr.kind === 'supreme' && B.mode !== 'fac' ? 's:' + tr.n : 0, ainf = airId && typeof CINE !== 'undefined' ? CINE.info(airId) : null, arn = tr.wild && typeof ARENA !== 'undefined' ? (tr.dk ? (dkArn(tr) ? 'dk' + tr.leg : 0) : ARENA.has(tr.leg) ? tr.leg : 0) : 0, own = !!arn || !!(ainf && ainf.bg);   /* sm20: Shadow Mewtwos arena i 3D ('c3:dk150a') */
   /* Med eget sted står de to som i trenerkampene (oppstillingen til banebildene), og plattformene tegnes sammen med stedet. */
   const scene = own ? '' : PACK.now(PACK.sceneFor(B));
   ov(`<div class="btop k-${tier}"${kst(tr)}><span class="pill tn">${esc(B.raid && raidDom(tr) ? raidDom(tr).n : battleTag(B))}</span><span class="btn-n"><b class="${tr.boss ? 'bossn' : ''}">${esc(who(tr))}</b></span>${B.ev && evNow() ? `<span class="pill evp" style="--ec:${evInfo(evNow()).c}">${esc(evInfo(evNow()).n)}</span>` : ''}${SBX && B.mode !== 'lab' ? '<span class="pill sbxp">Sandbox</span>' : ''}${B.exh ? '<button type="button" class="pill exx" id="exx" data-a="exexit">Exit</button>' : ''}</div>
@@ -1687,7 +1701,7 @@ function abBanner(side, name) {
 /* Spiller av én hendelse fra motoren. */
 async function playOne(B, e) {
   const side = e.side, sp = side ? $('#s-' + side) : null, v = side ? BT.v[side] : null;
-  if (e.t === 'msg') return say(e.s, e.hold);
+  if (e.t === 'msg') { if (B.dkf === 1 && / fainted!$/.test(e.s || '')) { B.dkf = 2; return; } return say(e.s, e.hold); }   /* sm6e: filmen viser fallet (dkFallTo) */
   if (e.t === 'god') return godLight(B);
   if (e.t === 'held') { abBanner(e.side, e.n); if (!PACK.sfx('In-Battle Held Item Activate', 0.9)) BSFX.up(); buzz(15); return bwait(380); }
   if (e.t === 'env') return envFx(B, e);
@@ -1722,6 +1736,9 @@ async function playOne(B, e) {
     if (e.fx) { if (!PACK.sfx({ brn: 'Status Burned', psn: 'Status Poisoned', par: 'Status Paralyzed', frz: 'Status Frozen' }[e.fx])) BSFX.ail(); if (!(await common({ slp: 'Sleep', psn: 'Poison', brn: 'Burn', par: 'Paralysis', frz: 'Frozen', conf: 'Confusion', seed: 'LeechSeed' }[e.fx], side))) { FX.status(e.fx, fxPos(side)); await bwait(520); } }
   }
   else if (e.t === 'stat') { if (!PACK.sfx(e.up ? 'Stat Rise Up' : 'Stat Fall')) (e.up ? BSFX.up : BSFX.down)(); sp.classList.add(e.up ? 'sup' : 'sdn'); if (side === 'foe') fig3Mark('stat', e.up ? 1 : -1); if (!(await common(e.up ? 'StatUp' : 'StatDown', side))) { FX.stat(fxPos(side), e.up); await bwait(520); } sp.classList.remove('sup', 'sdn'); }
+  else if (e.t === 'faint' && side === 'foe' && dkFallTo(B)) { if (!PACK.sfx('In-Battle Faint No Health')) BSFX.faint(); cry(teamOf(side)[v.i].id, 0, 0.3);   /* sm6e/f: spriten står; filmen tar over med fallet */
+    if (await Promise.race([dk3Warm(), bwait(1500).then(() => false)])) { B.dkf = 1; await bwait(60); }
+    else { clearMot(sp); sp.classList.remove('ace'); sp.classList.add('faint'); await bwait(850); paintBox(side); $('#b-' + side).hidden = true; } }
   else if (e.t === 'faint') { if (!PACK.sfx('In-Battle Faint No Health')) BSFX.faint(); cry(teamOf(side)[v.i].id, 0, 0.3); clearMot(sp); sp.classList.remove('ace'); sp.classList.add('faint'); if (side === 'foe') fig3Mark('faint'); await bwait(850); paintBox(side); $('#b-' + side).hidden = true; }
   else if (e.t === 'recall') { if (e.txt) await typeOut(e.txt); if (!PACK.sfx('In-Battle Recall Switch Pokeball')) BSFX.recall(); clearMot(sp); sp.classList.remove('ace', 'subd', 'away'); sp.classList.add('recall'); $('#b-' + side).hidden = true; await bwait(420); sp.classList.add('gone'); EBXP.unhide(side); }
   else if (e.t === 'send') {
@@ -1986,6 +2003,12 @@ async function resumeBattle(B) {
 /* Mewtwo er slått, men reiser seg som Dark Mewtwo (finishRaid): en kort overgang på banen, og så runde to. Det er en helt ny kamp, så laget er friskt,
    og filmen til Dark Mewtwo spilles først, som ved et vanlig raid. */
 const dk3Warm = () => G3C.load(150).then(() => G3D.ready('c3:dk150')).then(() => true, () => false);
+/* SHADOW MEWTWO: FILMEN TAR OVER VED KO-ET (sm6e, mandag 1.12; oppdrag §5.2.1, KORT §7 «Fra kamp til film»). Når Mewtwo faller og skyggen reiser seg (som finishRaid og
+   finishLab avgjør: raidet mot Mewtwo uten en Shadow Mewtwo fra før, eller Sandbox), og filmen i 3D er klar, står spriten, og filmen starter i kampkameraet der han segner med
+   spillets eget fall (def.mus.j2f), i stedet for at spriten synker og filmen starter på kortet. G3D.alt[150] med 'gfall', 'fm' eller 'gammel': som før (v108).
+   sm25 (kontrollen bør 1): bare når kampen er vunnet (B.over er satt før hendelsene spilles) og skyggen reiser seg: Sandbox, eller raidet mot Mewtwo i S.raid uten pakke-raid (B.pkr). */
+const dkFallTo = B => !!B && !!B.raid && !!B.tr && B.tr.leg === 150 && !B.tr.dk && B.over === 'win' && (B.mode === 'lab' || (B.mode === 'raid' && !B.pkr && !!S.raid && S.raid.id === 150 && !S.raid.dk && !hasDark())) && !calm() && typeof G3C !== 'undefined' && G3D.can() && G3C.hasDk()
+  && !/(^|[^a-z])(fm|gammel|gfall)([^a-z]|$)/.test(String((G3D.alt && G3D.alt[150]) || ''));   /* scenen bygges ved KO-et (dk3Warm i playOne), ikke under kampen */
 async function darkRise(B) {
   const ar = $('#arena'), ok = () => BT.B === B && !!$('#arena');
   BT.busy = true;
@@ -1993,7 +2016,8 @@ async function darkRise(B) {
   if (!calm() && typeof G3C !== 'undefined' && G3D.can() && G3C.hasDk()) { await Promise.race([dk3Warm(), new Promise(r => setTimeout(r, G3D.isReady('c3:dk150') ? 50 : 9000))]); if (!ok()) return;
     if (G3D.isReady('c3:dk150')) { BT.busy = false; const nb = raidBattle(BT.lead, B.mode === 'lab' ? 'dk' : undefined), f0 = B.foe[0], r = BT.res || {};
       /* j2d: kampen mot Mewtwo var i 2D (til 4.6), så filmen starter på kortet. Nivået er Mewtwos, XP og mynter det raidet ga (Sandbox gir ingen: filmens egne tall). rise: hodetelefonkortet er alt vist. */
-      nb.dk3 = Object.assign({ j2d: 1, mlv: f0 && f0.lv }, B.mode === 'raid' ? { xp: (r.ups || []).reduce((s, u) => s + (u.xp || 0), 0), coins: r.coins || 0 } : {}); nb.rise = 1; return startBattle(nb); } }
+      nb.dk3 = Object.assign({ j2d: 1, fall: B.dkf ? 1 : 0, mlv: f0 && f0.lv }, B.mode === 'raid' ? { xp: (r.ups || []).reduce((s, u) => s + (u.xp || 0), 0), coins: r.coins || 0 } : {}); nb.rise = 1; return startBattle(nb); } }
+  if (B.dkf) { const sp = $('#s-foe'); if (sp) sp.classList.add('faint'); }   /* sm6e: filmen kom ikke likevel: spriten synker som før */
   await bwait(600); if (!ok()) return;
   await say(BT.res && BT.res.mew ? 'Mewtwo is beaten, and it is yours…' : 'Mewtwo is beaten…'); if (!ok()) return;
   BSFX.dread(); buzz([40, 60, 40, 60, 200]); shake(1100, 3); ar.classList.add('dkrise');
@@ -2290,7 +2314,7 @@ function facScreen() {
   if (R.offer) return facDraw(R);
   const f = facFoe(), tr = facInfo(f), tier = TIER(tr.kind);
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Round ${R.round} · battle ${R.w + 1} of ${FACN}</span></div>
-    <div class="card k-${tier}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? (tr.ultra ? `${esc(RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1))} · ${esc(tr.cn)} · extra rewards` : `Boss · ${esc(tr.cn)} · ${f.sym ? FACSYM[f.sym] + ' Symbol at stake' : 'last battle of the round'}`) : 'Battle Frontier'}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV} · favours ${TYN[f.hint]} types</div></div></div></div>
+    <div class="card k-${tier}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? (tr.ultra ? `${esc(RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1))} · ${esc(tr.cn)} · extra rewards` : `Boss · ${esc(tr.cn)} · ${f.sym ? FACSYM[f.sym] + ' Symbol at stake' : 'last battle of the round'}`) : 'Battle Frontier'}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV} · favours ${TYN[f.hint]} types${facStyle(f.team) ? ' · ' + facStyle(f.team) : ''}</div></div></div></div>
     <div><div class="lab">Your rentals · tap the one that leads</div><div class="lineup">${R.team.map((m, i) => `<button type="button" data-a="flead" data-k="${i}" class="${i ? '' : 'lead'}">${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh })}<span class="sp"><b>${esc(mName(m))}</b> ${rateEl(m, { sm: 1 })}<br><span class="sm tn">${m.mv.map(x => esc(MOVES[x][0])).join(', ')}</span></span>${i ? '' : '<span class="pill">Leads</span>'}</button>`).join('')}</div></div>
     <button type="button" class="btn wide nf" data-a="fstats">Stats and moves of your four</button>
     <div class="acts"><button type="button" class="btn gold" data-a="fgo">Start battle</button></div>`, 'tint', 'var(--t8)');
@@ -2380,7 +2404,7 @@ function facTable(rows) {
   return `<div class="fct" role="table" aria-label="${bm ? 'Base stats' : 'Stats'} side by side">
     ${one ? `<div class="fct-best"><span>Fastest <b>${top(v => v[5])}</b></span><span>Hits hardest <b>${top(hit)}</b></span><span>Toughest <b>${top(bulk)}</b></span></div>` : ''}
     <div class="fct-r h" role="row"><span class="nm">${bm ? 'Base stats' : 'Stats'}${rows.some(r => fvals(r.m).ev) ? ' · with today\'s event' : ''}</span>${STN3.map(n => `<i>${n}</i>`).join('')}<i>Sum</i></div>
-    ${rows.map((r, j) => `${r.g ? `<div class="fct-g">${esc(r.g)}</div>` : ''}<button type="button" class="fct-r${r.sel ? ' sel' : ''}" role="row" data-a="${r.a}" data-k="${r.k}"${r.s ? ` data-s="${r.s}"` : ''} style="--tc:var(--t${mTypes(r.m)[0]})"><span class="nm">${spr(r.m.id, { mega: r.m.mega, sh: r.m.sh, s: '28px' })}<b>${esc(mName(r.m))}</b>${fvals(r.m).ev ? '<small class="pe">+</small>' : ''}${fvals(r.m).sh ? '<small class="psh" aria-label="shiny">✦</small>' : ''}</span>${V[j].map((v, i) => `<i class="tn${one && v === best[i] ? ' b' : ''}">${v}</i>`).join('')}<i class="tn s${one && tot[j] === bt ? ' b' : ''}">${tot[j]}</i></button>`).join('')}
+    ${rows.map((r, j) => `${r.g ? `<div class="fct-g">${esc(r.g)}</div>` : ''}<button type="button" class="fct-r${r.sel ? ' sel' : ''}" role="row" data-a="${r.a}" data-k="${r.k}"${r.s ? ` data-s="${r.s}"` : ''} style="--tc:var(--t${mTypes(r.m)[0]})"><span class="nm">${spr(r.m.id, { mega: r.m.mega, sh: r.m.sh, s: '28px' })}<span class="nmt"><b>${esc(mName(r.m))}</b><small class="frl">${esc(facRole(r.m))}</small></span>${fvals(r.m).ev ? '<small class="pe">+</small>' : ''}${fvals(r.m).sh ? '<small class="psh" aria-label="shiny">✦</small>' : ''}</span>${V[j].map((v, i) => `<i class="tn${one && v === best[i] ? ' b' : ''}">${v}</i>`).join('')}<i class="tn s${one && tot[j] === bt ? ' b' : ''}">${tot[j]}</i></button>`).join('')}
     <p class="fct-k sm">Gold is the best in each column.${rows.some(r => fvals(r.m).ev) ? ' <b class="pe">+</b> gets today\'s event bonus, and the numbers include it.' : ''}${shy ? ` <b class="psh">✦</b> ${esc(tl('is shiny, with +{p} % in every stat, and the numbers include it.', { p: Math.round((shy - 1) * 100) }).replace(/ %/g, '\u00a0%'))}` : ''} Tap a row to see the card.</p></div>`;
 }
 /* Bryteren over kortet: verdiene eller base stats, og ett kort om gangen eller alle i en tabell. */
@@ -2392,13 +2416,39 @@ function facMvEl(x, m) {
   const head = `${TYN[mi.ty]}${mi.cls ? ` · ${mi.cls === 1 ? 'Physical' : 'Special'}${mi.pw ? ' ' + mi.pw : ''}` : ' · Status'}${mi.acc && /^\d/.test(mi.acc) && mi.acc !== '100 %' ? ' · hits ' + mi.acc : ''}`;
   return `<div class="fs-m" style="--c:var(--t${mi.ty})"><div class="fs-mh"><b>${esc(mi.n)}</b><span class="tn">${head}</span></div><p>${own ? '<em>Its own type: half again as strong.</em> ' : ''}${esc(mi.txt)}${fit ? ' <em>Fits its attacks.</em>' : ''}</p></div>`;
 }
+/* PLANEN PÅ KORTET (gx4, v112): én kort linje under rollen, laget av angrepene settet har (roleOfSet i league.js), for eksempel «Dragon Dance, then
+   attack.» eller «Stealth Rock, then U-turn.». Forklaringen går gjennom tl (norsk i LNO); rollene og angrepene er navn og står på engelsk. */
+function facPlan(m) {
+  if (typeof roleOfSet !== 'function') return '';   /* en gammel league.js (stille slipp): ingen plan */
+  const mv = m.mv || [], nm = x => MOVES[x][0], st = mv.filter(x => MOVES[x][4] === 0), dm = mv.filter(x => MOVES[x][4] > 0), k = roleOfSet(mv);
+  const one = (l, f) => { const x = l.find(y => f(nm(y), MOVES[y])); return x == null ? '' : nm(x); };
+  const ail = one(st, (x, d) => d[6] === 1 && R_AIL.includes(d[7])), piv = one(dm, x => R_PIV.has(x)), fld = x => R_HAZ.has(x) || R_SCR.has(x) || x === 'Tailwind';
+  const then = (a, b) => b ? tl('{a}, then {b}.', { a, b }) : tl('{a}, then attack.', { a });
+  switch (k) {
+    case 'tr': return then('Trick Room');
+    case 'wx': return then(one(st, x => R_WX[x]), one(dm, x => ['Thunder', 'Hurricane', 'Solar Beam', 'Blizzard'].includes(x)));
+    case 'wall': { const h = one(st, x => R_HEAL.has(x) || x === 'Rest'); return ail ? tl('{a}, then {b} to wear them down.', { a: ail, b: h }) : tl('{a} to stay in, then attack.', { a: h }); }
+    case 'support': { const s = one(st, fld); return then(s, one(st, x => x !== s && (fld(x) || R_UTIL.has(x))) || piv); }
+    case 'setup': return then(one(st, (x, d) => d[12].length && d[17] === 1 && d[12].some(q => q[1] > 0 && (q[0] === 2 || q[0] === 4 || q[0] === 6))));
+    case 'status': { const u = one(st, x => R_PROT.has(x) || x === 'Substitute' || x === 'Taunt' || x === 'Encore'); return ail && u ? tl('{a} and {b}, then attack.', { a: ail, b: u }) : then(ail || one(st, () => true)); }
+    default: { const p = one(dm, (x, d) => d[5] > 0); return p ? tl('Attack, and finish with {a}.', { a: p }) : piv ? tl('Attack, and {a} out of bad matchups.', { a: piv }) : tl('Attack from the first turn.'); }
+  }
+}
+/* STILEN FØR KAMPEN (gx4): har to eller flere av motstanderens Pokémon samme rolle, sier linja det («likes to set up»), som Emerald gjør. Ved likt
+   antall vinner den sjeldneste rollen (rekkefølgen under), så «attacks head-on» bare står når ingen annen er like vanlig. */
+const FACSTY = { tr: 'uses Trick Room', wx: 'uses the weather', support: 'likes hazards and screens', wall: 'likes to stall', status: 'likes to disrupt', setup: 'likes to set up', atk: 'attacks head-on' };
+function facStyle(team) {
+  if (typeof roleOfSet !== 'function') return '';
+  const c = {}; for (const m of team || []) { const k = roleOfSet(m.mv || []); c[k] = (c[k] || 0) + 1; }
+  const k = Object.keys(FACSTY).sort((a, b) => (c[b] || 0) - (c[a] || 0))[0]; return (c[k] || 0) >= 2 ? FACSTY[k] : '';
+}
 function sumCard(m, fresh, o = {}) {
   const g = megaOf(m), F = fvals(m), st = F.v, ty = mTypes(m), top = Math.max(...st.slice(1)), r = facRate(m), up = natUp(m.nat), dn = natDn(m.nat), ab = abShow(m.id, m.mega), cmp = facCmp(m, o.ref), kind = facRare(m);
   const arw = F.ev || (F.bm && !!F.sh);   /* pilene «uten → med»: eventet i verdiene; i base stats eventet og shiny-boosten (ff2) */
   const pk = o.pick ? `<button type="button" class="btn ${o.pick.on ? 'nf' : 'gold'} wide fs-pk" data-a="fsel" data-k="${o.pick.i}"${!o.pick.on && o.pick.full ? ' disabled' : ''}>${o.pick.on ? `Picked · tap to take ${esc(mName(m))} out` : o.pick.full ? 'Four are picked' : `Pick ${esc(mName(m))}`}</button>` : '';
   return `<div class="fsum${g ? ' mega' : ''}${kind ? ' rr-' + kind : ''}${fresh ? ' pop' : ''}" style="--tc:var(--t${ty[0]})">
     <div class="fs-top">${spr(m.id, { it: m.item, ani: 1, mega: m.mega, sh: m.sh })}<div class="sp"><b class="fs-n">${esc(mName(m))}</b>
-      <div class="fs-role">${rateEl(m, { num: 1 })}<b>${r.role}</b></div>
+      <div class="fs-role">${rateEl(m, { num: 1 })}<b>${r.role}</b></div>${(p => p ? `<div class="fs-plan">${esc(p)}</div>` : '')(facPlan(m))}
       ${r.why.length ? `<div class="fs-why">${r.why.map(w => `<span class="${w[1] > 0 ? 'p' : 'n'}">${esc(w[0])}</span>`).join('')}</div>` : ''}
       <div class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap">${tyEl(m)}${g ? '<span class="pill megap">MEGA</span>' : ''}${rarePill(m)}</div></div></div>
     <div class="sm tn fs-sub">Lv ${m.lv} · ${NAT[m.nat]}${up !== dn ? ` (+${STN6[up]}, −${STN6[dn]})` : ''}${ab ? ` · <b>${esc(ab.n)}</b>: ${esc(ab.d)}` : ''}</div>
@@ -2425,8 +2475,10 @@ function facDraw(R) {
   const head = n === 0 ? ['Seven Poké Balls.', 'Open them one at a time. The ball tells you a little: a Great Ball holds a better Pokémon than a Poké Ball, and an Ultra Ball the best. A ball that looks different holds something rare.']
     : !all ? [`Pokémon ${rev ? rev.i + 1 : Math.min(n, vi + 1)} of 7`, n >= 7 ? 'The last one.' : 'Look it over, then open the next ball.'] : ['Pick 4 of 7.', 'Tap one to look at it, and tap it again to pick it. The first one you pick leads.'];
   const cmp = !rev && n >= 2 && BT.fcmp, card = rev ? facStage(R.offer[rev.i]) : cmp ? facTable(opened.map((m, i) => ({ m, a: 'fcrow', k: i, sel: sel.includes(i) }))) : cur ? sumCard(cur, fresh, { ref: opened, cap: opened.length > 2 ? 'against the other rentals here' : '', pick: all ? { i: vi, on: sel.includes(vi), full: sel.length >= 4 } : null }) : '<div class="fsum empty"><p class="mut">Nothing opened yet.</p></div>';
+  /* Et heldig løp (R.gx, gitt i lagringen: facGx i league.js) får en liten, rolig linje under overskriften. */
+  const gx = R.gx ? `<p class="sm" style="margin-top:4px">${esc(tl('Lucky run: stronger rentals and more rare balls this run.'))}</p>` : '';
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Battle Frontier · Round ${R.round}</span></div>
-    <div><h1 class="big">${head[0]}</h1><p class="mut" style="margin-top:6px">${head[1]}</p></div>
+    <div><h1 class="big">${head[0]}</h1><p class="mut" style="margin-top:6px">${head[1]}</p>${gx}</div>
     <div class="fts">${R.offer.map(tile).join('')}<button type="button" class="ft luck${lk >= FACLUCKN ? ' full' : ''}" data-a="fluck"><b>Luck</b>${luckBar(lk)}<small class="tn">${lk >= FACLUCKN ? 'full' : `${lk} / ${FACLUCKN}`}</small></button></div>
     ${all && sel.length >= 2 ? `<p class="sm" style="text-align:center">${teamWeak(sel.map(i => R.offer[i]))}</p>` : ''}
     <div class="acts fact">${!all ? `<button type="button" class="btn gold" data-a="fopen">${rev ? 'Skip' : nx && (facRare(nx) || nx.mega) ? `Open the ${nx.mega ? 'Mega' : 'rare'} ball` : n === 0 ? 'Open the first ball' : n === 6 ? 'Open the last ball' : 'Open the next ball'} · ${n}/7</button>` : `<button type="button" class="btn gold" data-a="fpick"${sel.length === 4 ? '' : ' disabled'}>${sel.length === 4 ? 'Take these four' : `Pick ${4 - sel.length} more`}</button>`}</div>

@@ -15,7 +15,8 @@
      ft og ftm (hvor i animasjonen de er, til skygger og speilbilder), er og andre tall filmen setter selv }.
    I kampen tegnes scenen på et lerret bak figurene (gjennom WebGL, fxgl.js), mid på et lerret mellom dem og front på et lerret foran dem.
    FIGURENE I KAMPEN eies av kampskjermen (plass, størrelse, treff, besvimelse, EBDX), men arenaen tegner dem selv, så de får scenens lys (K.lightSet):
-   et lerret legges ved siden av bildet i samme element og får samme stil, bildet skjules, og lerretet tegnes for hvert bilde med K.mon. scene(S) kan
+   et lerret legges ved siden av bildet i samme element og får samme stil, bildet skjules, og lerretet tegnes for hvert bilde med K.mon. Lyset kan også ha
+   fx(X, m, sp): artens eget lag oppå den legendariske (Shadow Mewtwos årer, sms1), tegnet i bildets egne piksler etter lyset og bare der bildet er. scene(S) kan
    derfor også tegne skyggen og speilbildet til de to (K.cur.sp = den legendariske, K.cur.sps.me = din egen) i takt med figurene.
    Lar bildet seg ikke hente, står kampskjermens eget bilde som før. */
 const ARENA = (() => {
@@ -45,15 +46,17 @@ const ARENA = (() => {
   const litDom = (side, el, D, T, L, cur) => {
     const im = el && el.querySelector('img.spr'); if (!im) return null;
     const off = () => { if (D.cv && D.cv.isConnected) D.cv.remove(); D.cv = null; im.classList.remove('lit0'); return null; };
-    if (!L || !im.complete || !im.naturalWidth || (el.querySelector('.sprb.dark'))) return off();
+    if (!L || !im.complete || !im.naturalWidth || (el.querySelector('.sprb.dark') && !(cur.f && cur.f.litDark && /^data:/.test(im.currentSrc || im.src)))) return off();   /* den mørke (Shadow Mewtwo): bare der arenaen ber om det (litDark), og bare når bildet er farget om (dkPaint) */
     const sp = C.spriteOf(im.currentSrc || im.src); if (!sp) return off();
     if (D.im !== im) { D.im = im; D.t0 = T; }
     let cv = D.cv; if (!cv || !cv.isConnected || cv.previousElementSibling !== im) { if (cv && cv.isConnected) cv.remove(); cv = D.cv = document.createElement('canvas'); cv.className = 'spr ok lit'; im.after(cv); }
     if (cv.width !== sp.w || cv.height !== sp.h) { cv.width = sp.w; cv.height = sp.h; }
     const x = cv.getContext('2d'), P = I.newP(); P.light = side === 'me' && L.me ? Object.assign({}, L, L.me) : L;
+    /* sms1: artens eget lag (L.fx) bare på den legendariske; lerretet sier hvilket (data-fx), så testene ser det */
+    const fx = side === 'foe' && typeof L.fx === 'function' ? L.fx : null, fid = fx ? String(fx.id || 'fx') : ''; if (cv.dataset.fx !== fid) cv.dataset.fx = fid;
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, sp.w, sp.h);
     I.set(x, T, P, { id: 'dom:' + side, f: cur.f, sp, sps: {}, cc: cur.cc });
-    try { K.mon(sp.w / 2, sp.h, 1, { box: 1, ft: T - D.t0, hq: 1 }); A.glow(sp.w / 2, sp.h, 1, side === 'foe' ? L.glow : null, { box: 1, ft: T - D.t0, hq: 1 }); } catch (e) { C.err = String(e && e.stack || e); return off(); }
+    try { K.mon(sp.w / 2, sp.h, 1, { box: 1, ft: T - D.t0, hq: 1, fx: fx ? (X, w, h, ax, ay, m) => fx(X, m, sp) : null }); A.glow(sp.w / 2, sp.h, 1, side === 'foe' ? L.glow : null, { box: 1, ft: T - D.t0, hq: 1 }); } catch (e) { C.err = String(e && e.stack || e); return off(); }
     const fl = im.style.filter || ''; if (cv.style.filter !== fl) cv.style.filter = fl;
     im.classList.add('lit0'); D.ft = T - D.t0; return sp;
   };
@@ -138,7 +141,7 @@ const ARENA = (() => {
     x.save(); x.translate(230.4, 307.2); x.scale(cz, cz); x.translate(-230.4, -307.2); x.imageSmoothingEnabled = true; x.drawImage(tmp, 0, 0, W, H); x.imageSmoothingEnabled = false;
     if (cur.fig3) A.fig3(x, cur.fig3);
     const L = P.light, Pf = I.newP(); Pf.light = o.nolight ? null : L; I.set(x, T, Pf, cur);
-    if (sp) { K.mon(A.FOE[0], A.FOE[1], 1.6 * pose.k, { box: 1, ft: o.ft == null ? 0 : o.ft, hq: 1 }); if (L && !o.nolight) A.glow(A.FOE[0], A.FOE[1], 1.6 * pose.k, L.glow, { box: 1, ft: o.ft == null ? 0 : o.ft, hq: 1 }); }
+    if (sp) { const fx = L && !o.nolight && typeof L.fx === 'function' ? L.fx : null; K.mon(A.FOE[0], A.FOE[1], 1.6 * pose.k, { box: 1, ft: o.ft == null ? 0 : o.ft, hq: 1, fx: fx ? (X, w, h, ax, ay, m) => fx(X, m, sp) : null }); if (L && !o.nolight) A.glow(A.FOE[0], A.FOE[1], 1.6 * pose.k, L.glow, { box: 1, ft: o.ft == null ? 0 : o.ft, hq: 1 }); }
     if (d.mid && !o.plain) { S.back = tmp; S.cz = cz; try { A.mid(id, S); } catch (e) { C.err = String(e && e.stack || e); } }
     if (me) { const Pm = I.newP(); Pm.light = o.nolight || !L ? null : L.me ? Object.assign({}, L, L.me) : L; I.set(x, T, Pm, cur); K.mon(A.ME[0], A.ME[1], 1.6 * (pose.km || 1.9), { id: 'me', hq: 1 }); I.set(x, T, Pf, cur); }
     x.restore();
