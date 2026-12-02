@@ -783,6 +783,8 @@ void main(){ float x = 1. - abs(vQ.x * 2. - 1.), a = x * x * (1. - vQ.y) * (1. -
      (Darkrais skygge i dørlyset, c3/491.js). Kalles fra kameraet i bildet (shots), etter at benene er satt; tegneren settes tilbake som den sto. */
   K.rt = (w, h, o) => new T.WebGLRenderTarget(w, h, Object.assign({ minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false, depthBuffer: true }, o || {}));
   K.snap = (rt, scene, c, layer) => { c.layers.set(layer == null ? 1 : layer); c.updateMatrixWorld(true); const old = R.getRenderTarget(); R.setRenderTarget(rt); R.clear(); R.render(scene, c); R.setRenderTarget(old); };
+  /* K.draw (4.5 Giratina): som K.snap, men med flere lag i samme bilde (speilbildet i vannet: omgivelsene, lag 0, og figurene, lag 1, sett fra et speilet kamera). */
+  K.draw = (rt, scene, c, layers) => { c.layers.mask = 0; for (const l of layers || [0]) c.layers.enable(l); c.updateMatrixWorld(true); const old = R.getRenderTarget(); R.setRenderTarget(rt); R.clear(); R.render(scene, c); R.setRenderTarget(old); };
   K.far = f => { f = f || 900; if (cam.far !== f) { cam.far = f; cam.updateProjectionMatrix(); } };
   /* Den nære grensen (standarden er den kameraet ble laget med; et kamera som er øynene til en som ligger i en seng, trenger rundt 0,06). Settes tilbake for hvert bilde (poseAt). */
   let near0 = 0; K.near = n => { if (!near0) near0 = cam.near; n = n || near0; if (cam.near !== n) { cam.near = n; cam.updateProjectionMatrix(); } };
