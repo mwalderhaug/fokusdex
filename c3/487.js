@@ -106,7 +106,7 @@ void main(){ vUv = uv; vO = position; mat4 m = modelMatrix * instanceMatrix; vN 
      kamera). Skyggene er striper som kan røre seg selv (uSt/uSt2: fot, retning, lengde, bredde, styrke), og skyggen av ham (tSh), som også ligger på speilet (uShM).
      På den andre siden er bunnen svart glass. uRing: ringer uten vind. uBlot: Shadow Force (skyggen som en svart pøl med smal, lys rand). */
   const WAF = `varying vec3 vW, vN, vO; varying vec2 vUv;
-uniform sampler2D tR, tSh; uniform mat4 uSM; uniform float uPs, uShK, uBot, uShM, uFp, uBlot, uRefK, uGl, uRg, uGate;
+uniform sampler2D tR, tSh, tRF, tRD, tRFD; uniform float uRF; uniform vec3 uInkC; uniform mat4 uSM; uniform float uPs, uShK, uBot, uShM, uFp, uBlot, uRefK, uGl, uRg, uGate;
 uniform vec3 uBa, uBb, uLc, uAm, uDeep, uBlotC, uMd, uRgC;
 uniform vec4 uRing[4]; uniform vec4 uSt[${NST}]; uniform vec4 uSt2[${NST}];
 ${CO}
@@ -120,7 +120,12 @@ void main(){
   vec2 dn = vec2(0.); float rg = 0.;
   for (int i = 0; i < 4; i++) { vec4 q = uRing[i]; if (q.w > 0.) { vec2 dv = vW.xz - q.xy; float L = length(dv) + .001, wd = .5 + q.z * .07, k = (L - q.z) / wd, e = exp(-k * k); dn += dv / L * q.w * e * sin(k * 2.4); rg += q.w * e; } }
   vec2 suv = gl_FragCoord.xy / (vec2(512., 384.) * uPs);
-  vec3 refl = texture2D(tR, vec2(suv.x, 1. - suv.y) + dn * vec2(.02, .05) / (1. + dist * .03)).rgb;
+  vec2 ruv = vec2(suv.x, 1. - suv.y) + dn * vec2(.02, .05) / (1. + dist * .03); vec3 refl = texture2D(tR, ruv).rgb;
+  /* Figuren i speilet er figur, ikke omgivelser (stilen er låst, Jazz 2.12): piksler uten kantutjevning og mørk kontur på to bildepiksler, bak det som står foran den. */
+  if (uRF > .5) { vec2 lo = vec2(512., 384.), tuv = (floor(ruv * lo) + .5) / lo; vec4 f = texture2D(tRF, tuv);
+    if (f.a > .5 && texture2D(tRFD, tuv).x < texture2D(tRD, ruv).x + .00003) { float e = 0.;
+      for (int i = 0; i < 4; i++) { vec2 o = i == 0 ? vec2(2., 0.) : i == 1 ? vec2(-2., 0.) : i == 2 ? vec2(0., 2.) : vec2(0., -2.); if (texture2D(tRF, tuv + o / lo).a < .5) e = 1.; }
+      refl = mix(f.rgb, uInkC, e); } }
   float F = clamp(mix(.03, 1., pow(1. - cs, uFp)) * uRefK, 0., 1.);
   float a5 = (uShK > 0. || uBlot > 0.) ? prj(vW) * smoothstep(uGate - 7., uGate + 7., vW.z) : 0., sp = smoothstep(.2, .8, a5), st = stripes(vW.xz), sh = max(st, sp * uShK);
   vec3 bot = mix(uBa, uBb, fbm(vW.xz * .06)) * (.9 + .2 * vn(vW.xz * .8)) * mix(.55, 1.15, smoothstep(.3, .68, fbm(vW.xz * .017 + 3.)));
@@ -234,7 +239,7 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
       p.setXYZ(i, x * rim, ny, z * rim); }
     g.computeVertexNormals(); return g; };
   const build = (K, T, nofig) => { const S = { scene: new T.Scene(), figs: [], T }, V3 = (a, b, c) => new T.Vector3(a, b, c), V4 = (a, b, c, d) => new T.Vector4(a, b, c, d);
-    S.sh = K.rt(1024, 1024); S.lcam = new T.OrthographicCamera(-46, 46, 46, -46, 1, 900); S.rt = K.rt(640, 480); S.mcam = new T.PerspectiveCamera(40, 4 / 3, 0.3, 2600);
+    S.sh = K.rt(1024, 1024); S.lcam = new T.OrthographicCamera(-46, 46, 46, -46, 1, 900); S.rt = K.rt(640, 480); S.rt.depthTexture = new T.DepthTexture(640, 480); S.rtF = K.rt(512, 384, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }); S.rtF.depthTexture = new T.DepthTexture(512, 384); S.rtF.depthTexture.minFilter = S.rtF.depthTexture.magFilter = T.NearestFilter; S.mcam = new T.PerspectiveCamera(40, 4 / 3, 0.3, 2600);
     /* felles lys for steinene (LU) og klippingen i speilbildet */
     S.LU = { uLd: K.uv(V3(...MD)), uLc: K.uv(V3(0.8, 0.88, 1.1)), uAm: K.uv(V3(0.07, 0.09, 0.15)), uRd: K.uv(V3(...MD)), uRc: K.uv(V3(0.2, 0.24, 0.34)), uClip: K.uv(0), tSh: K.uv(S.sh.texture), uSM: K.uv(new T.Matrix4()), uShK: K.uv(0) };
     const sky = o => { const u = { uTop: K.uv(K.u3('#02030a')), uMid: K.uv(K.u3('#0a1024')), uHor: K.uv(K.u3('#1a2540')), uMoonD: K.uv(V3(...MD)), uMoonC: K.uv(K.u3('#f2f6ff')), uGlowC: K.uv(K.u3('#9db4e8')), uCorC: K.uv(K.u3('#ffe9b0')), uCorC2: K.uv(K.u3('#ff5a8a')),
@@ -243,7 +248,7 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
       const m = new T.Mesh(new T.SphereGeometry(1, 64, 40), K.shader(VSD, SKYF, u, { side: T.BackSide, depthWrite: false, transparent: !!o.b })); m.scale.setScalar(o.r); m.frustumCulled = false; m.renderOrder = o.ro; m.U = u; S.scene.add(m); return m; };
     S.skyA = sky({ r: 2000, ro: -20 }); S.skyB = sky({ r: 1900, ro: -19, b: 1 });
     /* vannet */
-    S.WU = { tR: K.uv(S.rt.texture), tSh: K.uv(S.sh.texture), uSM: S.LU.uSM, uShK: K.uv(0), uBot: K.uv(1), uShM: K.uv(0.5), uFp: K.uv(3.4), uBlot: K.uv(0), uRefK: K.uv(1), uGl: K.uv(1), uRg: K.uv(0), uGate: K.uv(-4000), uBa: K.uv(K.u3('#33405f')), uBb: K.uv(K.u3('#566488')), uLc: K.uv(V3(0.95, 1.0, 1.15)), uAm: K.uv(V3(0.06, 0.08, 0.15)),
+    S.WU = { tR: K.uv(S.rt.texture), tRF: K.uv(S.rtF.texture), tRD: K.uv(S.rt.depthTexture), tRFD: K.uv(S.rtF.depthTexture), uRF: K.uv(0), uInkC: K.uv(K.u3('#07060d')), tSh: K.uv(S.sh.texture), uSM: S.LU.uSM, uShK: K.uv(0), uBot: K.uv(1), uShM: K.uv(0.5), uFp: K.uv(3.4), uBlot: K.uv(0), uRefK: K.uv(1), uGl: K.uv(1), uRg: K.uv(0), uGate: K.uv(-4000), uBa: K.uv(K.u3('#33405f')), uBb: K.uv(K.u3('#566488')), uLc: K.uv(V3(0.95, 1.0, 1.15)), uAm: K.uv(V3(0.06, 0.08, 0.15)),
       uDeep: K.uv(V3(0, 0, 0)), uMd: K.uv(V3(...MD)), uRgC: K.uv(V3(0.6, 0.7, 1)), uBlotC: K.uv(K.u3('#ff62c8')), uRing: K.uv([0, 1, 2, 3].map(() => V4(0, 0, 0, 0))), uSt: K.uv(Array.from({ length: NST }, () => V4(0, 0, 0, 0))), uSt2: K.uv(Array.from({ length: NST }, () => V4(0, 0, 0, 0))) };
     S.water = new T.Mesh(new T.PlaneGeometry(5200, 5200).rotateX(-PI / 2), K.shader(VSD, WAF, S.WU)); S.water.frustumCulled = false; S.scene.add(S.water);
     /* gravplassen: søylene og gravsteinene (på den andre siden svever de) */
@@ -328,7 +333,7 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
   /* ---------- Speilbildet: verden tegnet fra et speilet kamera (K.draw), og skyggen av ham sett fra et lys (K.snap) ---------- */
   const skyTo = (S, p) => { S.skyA.position.copy(p); S.skyB.position.copy(p); S.skyA.updateMatrixWorld(true); S.skyB.updateMatrixWorld(true); };
   const mirror = (S, c, vis) => { const m = S.mcam; m.fov = c[6]; m.updateProjectionMatrix(); m.position.set(c[0], -c[1], c[2]); m.up.set(0, 1, 0); m.lookAt(c[3], -c[4], c[5]); m.updateMatrixWorld(true);
-    S.water.visible = false; S.drops.visible = false; S.LU.uClip.value = 1; skyTo(S, m.position); vis(1); K.draw(S.rt, S.scene, m, [0, 1]); S.LU.uClip.value = 0; S.water.visible = true; vis(0); skyTo(S, K.camPos()); };
+    S.water.visible = false; S.drops.visible = false; S.LU.uClip.value = 1; skyTo(S, m.position); vis(1); K.draw(S.rt, S.scene, m, [0]); const fo = !!(S.figs.length && S.gr.root.visible); if (fo) K.draw(S.rtF, S.scene, m, [1]); S.WU.uRF.value = fo ? 1 : 0; S.LU.uClip.value = 0; S.water.visible = true; vis(0); skyTo(S, K.camPos()); };
   const cast = (S, fo, ld, sz, up) => { const L = S.lcam; L.left = -sz; L.right = sz; L.top = sz; L.bottom = -sz; L.updateProjectionMatrix(); L.position.set(fo[0] + ld[0] * 300, fo[1] + ld[1] * 300, fo[2] + ld[2] * 300); L.up.set(...(up || [0, 1, 0])); L.lookAt(fo[0], fo[1], fo[2]); L.updateMatrixWorld(true);
     const v = S.gr.root.visible; S.gr.root.visible = true; K.snap(S.sh, S.scene, L, 1); S.gr.root.visible = v; S.LU.uSM.value.multiplyMatrices(L.projectionMatrix, L.matrixWorldInverse); };
 
@@ -479,13 +484,24 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
     for (let i = 0; i < N; i++) { const u = P[i][3], pu = u + 0.03 * sin(u * 30 - t * 2.4), e = c01((pu - 0.5) / 0.46), st = floor(e * 3 + 0.5), band = st > 0 && floor(pu * 13) % 2 === 0;
       const c1 = band ? ['#7a0a1a', '#c0202a', '#ff4a34'][st - 1] : '#1c1034', c2 = band ? ['#5a0614', '#96141e', '#d83222'][st - 1] : '#0b0616', m0 = [P[i][0], P[i][1]], m1 = [P[i + 1][0], P[i + 1][1]];
       quad(L[i], L[i + 1], m1, m0, c1); quad(m0, m1, R[i + 1], R[i], c2); }
-    g.lineJoin = 'round'; g.lineWidth = 2.2; g.strokeStyle = '#e0b860'; g.beginPath(); g.moveTo(L[0][0], L[0][1]); for (const p of L) g.lineTo(p[0], p[1]); g.stroke();
-    g.lineWidth = 1.6; g.strokeStyle = '#07060d'; g.beginPath(); g.moveTo(R[0][0], R[0][1]); for (const p of R) g.lineTo(p[0], p[1]); g.stroke(); };
+    g.lineJoin = 'round'; g.lineWidth = 2.6; g.strokeStyle = '#e0b860'; g.beginPath(); L.forEach((p, i) => { const k = min(0.45, 4.5 / max(1, P[i][2] * 0.5)), x = p[0] + (P[i][0] - p[0]) * k, y = p[1] + (P[i][1] - p[1]) * k; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); };
+  /* Figurens stil for bladene (låst): alfa gjøres hard, hver piksel får nærmeste av bladets faste toner, og kanten blir blekk to bildepiksler inn (som figurens kontur). */
+  const APAL = ['#1c1034', '#0b0616', '#7a0a1a', '#c0202a', '#ff4a34', '#5a0614', '#96141e', '#d83222', '#e0b860'].map(h => K.hex(h).map(v => Math.round(v * 255)));
+  let ac = null, ax = null; const armCv = () => { if (!ac) { ac = document.createElement('canvas'); ac.width = 512; ac.height = 384; ax = ac.getContext('2d', { willReadFrequently: true }); } return ax; };
+  const armPix = () => { const im = ax.getImageData(0, 0, 512, 384), d = im.data, W = 512, H = 384, on = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) on[i] = d[i * 4 + 3] > 110 ? 1 : 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, q = i * 4; if (!on[i]) { d[q + 3] = 0; continue; }
+      const edge = x < 2 || y < 2 || x >= W - 2 || y >= H - 2 ? 0 : !(on[i - 1] && on[i + 1] && on[i - 2] && on[i + 2] && on[i - W] && on[i + W] && on[i - 2 * W] && on[i + 2 * W]);
+      if (edge) { d[q] = 7; d[q + 1] = 6; d[q + 2] = 13; d[q + 3] = 255; continue; }
+      let b = 0, bd = 1e9; for (let k = 0; k < APAL.length; k++) { const c = APAL[k], e = (d[q] - c[0]) ** 2 + (d[q + 1] - c[1]) ** 2 + (d[q + 2] - c[2]) ** 2; if (e < bd) { bd = e; b = k; } }
+      d[q] = APAL[b][0]; d[q + 1] = APAL[b][1]; d[q + 2] = APAL[b][2]; d[q + 3] = 255; }
+    ax.putImageData(im, 0, 0); };
+
   const turnDraw = (S, t) => { const tu = turnAt(t); if (!tu || GM('klipp')) return; const g = C.g, src = grab(g), a = t - Q.CRASH;
     g.save(); g.fillStyle = '#05030a'; g.fillRect(0, 0, 512, 384); const gk = sm5(seg(t, Q.CLAW - 1, Q.PULL)); C.blob(256, 192, 420, '#b8306e', 0.75 * gk * (1 - tu.out), 1); C.blob(256, 192, 300, '#ffb070', 0.3 * gk * (1 - tu.out), 1);
-    g.translate(256, 192); g.rotate(tu.ang); g.save(); g.scale(tu.sc, tu.sc); g.imageSmoothingEnabled = true; g.drawImage(src, -256, -192, 512, 384); g.lineWidth = 2; g.strokeStyle = '#1a0a22'; g.strokeRect(-256, -192, 512, 384); g.restore();
-    for (const G of GRIP) { const kin = t - G.t, k = tu.B ? 1 - sm5(seg(a, 0.0, 0.3)) : Math.pow(c01(kin / 0.4), 2.0); arm(g, G, k, tu.sc, t); }
-    g.restore(); };
+    g.translate(256, 192); g.rotate(tu.ang); g.save(); g.scale(tu.sc, tu.sc); g.imageSmoothingEnabled = false; g.drawImage(src, -256, -192, 512, 384);   /* uten utjevning: figurens piksler står harde også mens bildet dreier */ g.lineWidth = 2; g.strokeStyle = '#1a0a22'; g.strokeRect(-256, -192, 512, 384); g.restore();
+    for (const G of GRIP) { const kin = t - G.t, k = tu.B ? 1 - sm5(seg(a, 0.0, 0.3)) : Math.pow(c01(kin / 0.4), 2.0); G.k = k; }
+    g.restore(); const x = armCv(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 512, 384); x.translate(256, 192); x.rotate(tu.ang); let any = 0; for (const G of GRIP) if (G.k > 0) { arm(x, G, G.k, tu.sc, t); any = 1; }
+    if (any) { armPix(); g.save(); g.imageSmoothingEnabled = false; g.drawImage(ac, 0, 0, 512, 384); g.restore(); } };
   /* Skip-knappen (appens egen del) følger med rundt mens vi er på den andre siden, og smekker tilbake på siste slag. Bare mens filmen spilles i appen; alltid satt tilbake. */
   let flT = 0; const appFlip = t => { if (typeof document === 'undefined' || GM('klipp')) return; const el = document.getElementById('lgiskip'); if (!el) return; const on = t >= Q.CRASH - 0.1 && t < Q.S8;
     if (on) { el.style.transition = 'transform .45s cubic-bezier(.3,1.5,.5,1)'; el.style.transform = 'rotate(180deg)'; clearTimeout(flT); flT = setTimeout(() => { el.style.transform = ''; }, 600); } else if (el.style.transform) el.style.transform = ''; };
