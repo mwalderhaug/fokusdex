@@ -1,16 +1,21 @@
 'use strict';
 /* Fokusdex – Giratina i 3D (steg 4.5, bygget av Fable 2.12: «Speilvendt»). Hentes av G3C.load(487).
    'c3:487'  introen på «Interference» (filmens t = låtas t), og kamplåta fra smellet sitt på 34,36 (def.at = −SONG).
-             En gravplass som står under en håndsbredd stille vann, så himmelen og jorda er ett. Månen kommer fram (2,11) og skyggene blir lange · skyggene rykker, én per slag
-             (5,90 · 6,22 · 6,56 · 6,77) · de dreier feil vei, slipper steinene sine og glir ut over speilet · der de samles, stiger en form med seks vinger opp i SPEILBILDET
-             og formørker månen der nede (bare der) · på bassen (13,17 · 14,36 · 14,77) tre ringer uten vind · på virvelen raser skyggen av de seks armene inn over oss ·
-             armene griper selve bilderammen (18,5), rykker (21,16) og SNUR BILDET, og det lander på krasjet 25,76: det som var speilbildet, er nå verden ·
-             den andre siden: Giratina foran en svart måne med seks stråler, lyst nedenfra av vår egen måne i speilgulvet · øynene 30,77 · Shadow Force ned i sin egen
-             skygge 32,7 · opp av skyggen og brølet på siste slag 33,96 · navnet 35,4.
+             En gravplass som står under en håndsbredd stille vann, så himmelen og jorda er ett. Vi starter lavt mellom gravlysene; kranen løfter seg, månen kommer fram
+             (2,11) og skyggene blir lange · skyggene rykker, én per slag (5,90 · 6,22 · 6,56 · 6,77) · de dreier feil vei, slipper steinene sine og glir ut over speilet,
+             og gravlysene krymper til blå glør · der skyggene samles, stiger noe opp i SPEILBILDET og åpner seks vinger foran månen der nede (11,5) · på bassen
+             (13,17 · 14,36 · 14,77) tre ringer uten vind, og lysene tennes fiolette · på virvelen gjør skyggen av vingene fem utfall mot oss · vingebladene griper
+             selve bilderammen (18,5), rykker (21,16; dråper og lys faller oppover) og SNUR BILDET, og det lander på krasjet 25,76: det som var speilbildet, er nå verden ·
+             den andre siden: Giratina foran en svart måne med seks stråler, lyst nedenfra av vår egen måne i speilgulvet (som viser gravplassen vi kom fra); han har
+             ikke noe speilbilde og ingen skygge · det som svever, løfter seg og fossen snur 28,0 · ett vingeslag 29,16 · øynene 30,77 · skyggen hans kommer, og han
+             stuper i den (Shadow Force, 32,3) · skyggen raser over speilet sett ovenfra, med vingetuppene som finner · opp av skyggen og brølet på siste slag 33,96,
+             vingene slås ut på kamplåtas smell 34,36 · navnet (speilvendt skrift som snus) 35,4.
    'c3:487a' arenaen i kampen: den andre siden fra et fast kamera. Arten er Gen 5-bildet lyst av stedet.
    1 enhet = 1 m. Vannflaten er y = 0. Kameraet ser mot −z, og månen står rett fram (−z). Giratina er 2,2 ganger studienes mål (rundt 38 m lang): han er en gud her.
-   NØKLENE i G3D.alt[487] (det nye er standard): se work/raids3d/giratina/fable.md.
-   Bevegelsen bygger på riggmålene fra bevegelsesstudiene (work/raids3d/giratina/bevegelse/), men posene og fjærene er skrevet på nytt her. */
+   TEKNIKKEN: speilet er verden tegnet en gang til fra et speilet kamera (K.draw, mirror()), med sitt eget innhold: før snuingen viser det den andre siden mens verden over
+   er vår; etterpå omvendt. Skyggen av ham er omrisset hans tegnet fra et lys (K.snap, cast()). Snuingen er 2D: bildet tegnes dreid inne i lerretet (turnDraw).
+   NØKLENE i G3D.alt[487]: gklipp (bildet snus ikke: bare et klipp på krasjet, og Skip-knappen står i ro). Prøvekroken G3D.dbg487 gjør ingenting i appen.
+   Riggmålene (aksene, leddene) er fra bevegelsesstudiene (work/raids3d/giratina/bevegelse/); posene, vingene og fjærene er skrevet på nytt her. */
 (() => {
   const K = G3D.K, C = CINE.kit, X = G3C, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, hit, rnd } = K;
   const altv = () => String((G3D.alt && G3D.alt[487]) || ''), ord = w => new RegExp('(^|[^a-z])' + w + '([^a-z]|$)').test(altv()), GM = w => ord('gammel') || ord('g' + w);
@@ -41,7 +46,7 @@
     return L; })();
   const HERO = GRV.filter(g => g.z > -16).sort((a, b) => b.z - a.z).slice(0, 17), NST = 20;
   /* Øyene på den andre siden: [x, y, z, radius, rx, ry, rz]. Hver har sin egen «ned» (noen henger opp ned, noen står på høykant). Ingen rett bak eller under ham. */
-  const ISL = [[-48, 15, -74, 15, 0.1, 0.3, -0.25], [96, 30, -104, 20, -0.08, 1.2, 0.3], [-98, 52, -215, 34, 0.2, 2.0, 0.95], [124, 72, -265, 40, PI * 0.92, 0.5, 0.2], [-34, 118, -330, 30, PI, 1.0, -0.3],
+  const ISL = [[-41, 14.5, -86, 15, 0.06, 0.3, -0.16], [96, 30, -104, 20, -0.08, 1.2, 0.3], [-98, 52, -215, 34, 0.2, 2.0, 0.95], [124, 72, -265, 40, PI * 0.92, 0.5, 0.2], [-34, 118, -330, 30, PI, 1.0, -0.3],
     [52, 6, -196, 12, 0.05, 0.4, 0.1], [-152, 24, -152, 26, -0.1, 2.6, 0.12], [182, 32, -152, 22, 0.1, 0, 1.25], [-72, 148, -128, 24, PI * 1.05, 0.2, 0.1], [84, 122, -64, 18, 2.6, 0, 0.4], [10, 230, -420, 62, PI, 0.7, 0.05], [-200, 90, -330, 44, 0.3, 1.1, -1.2]];
 
   /* ---------- GLSL ---------- */
@@ -233,12 +238,12 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
     /* felles lys for steinene (LU) og klippingen i speilbildet */
     S.LU = { uLd: K.uv(V3(...MD)), uLc: K.uv(V3(0.8, 0.88, 1.1)), uAm: K.uv(V3(0.07, 0.09, 0.15)), uRd: K.uv(V3(...MD)), uRc: K.uv(V3(0.2, 0.24, 0.34)), uClip: K.uv(0), tSh: K.uv(S.sh.texture), uSM: K.uv(new T.Matrix4()), uShK: K.uv(0) };
     const sky = o => { const u = { uTop: K.uv(K.u3('#02030a')), uMid: K.uv(K.u3('#0a1024')), uHor: K.uv(K.u3('#1a2540')), uMoonD: K.uv(V3(...MD)), uMoonC: K.uv(K.u3('#f2f6ff')), uGlowC: K.uv(K.u3('#9db4e8')), uCorC: K.uv(K.u3('#ffe9b0')), uCorC2: K.uv(K.u3('#ff5a8a')),
-        uRidC: K.uv(K.u3('#0a1020')), uMistC: K.uv(K.u3('#2a3654')), uMoonR: K.uv(0.062), uEcl: K.uv(0), uCor: K.uv(0), uStar: K.uv(1), uCloud: K.uv(1), uA: K.uv(1), uLit: K.uv(1), uRid: K.uv(1), uSway: K.uv(0.12), uBeam: K.uv(0) };
+        uRidC: K.uv(K.u3('#070b18')), uMistC: K.uv(K.u3('#1c2742')), uMoonR: K.uv(0.062), uEcl: K.uv(0), uCor: K.uv(0), uStar: K.uv(1), uCloud: K.uv(1), uA: K.uv(1), uLit: K.uv(1), uRid: K.uv(1), uSway: K.uv(0.12), uBeam: K.uv(0) };
       if (o.b) { u.uTop.value.set(...K.hex('#0c0418')); u.uMid.value.set(...K.hex('#3c1250')); u.uHor.value.set(...K.hex('#b8405e')); u.uGlowC.value.set(...K.hex('#ffb070')); u.uRidC.value.set(...K.hex('#1c0a26')); u.uMistC.value.set(...K.hex('#d0607a')); u.uEcl.value = 1; u.uCor.value = 1; u.uStar.value = 0.5; u.uCloud.value = 0.7; u.uBeam.value = 0.22; }
       const m = new T.Mesh(new T.SphereGeometry(1, 64, 40), K.shader(VSD, SKYF, u, { side: T.BackSide, depthWrite: false, transparent: !!o.b })); m.scale.setScalar(o.r); m.frustumCulled = false; m.renderOrder = o.ro; m.U = u; S.scene.add(m); return m; };
     S.skyA = sky({ r: 2000, ro: -20 }); S.skyB = sky({ r: 1900, ro: -19, b: 1 });
     /* vannet */
-    S.WU = { tR: K.uv(S.rt.texture), tSh: K.uv(S.sh.texture), uSM: S.LU.uSM, uShK: K.uv(0), uBot: K.uv(1), uShM: K.uv(0.5), uFp: K.uv(3.4), uBlot: K.uv(0), uRefK: K.uv(1), uGl: K.uv(1), uRg: K.uv(0), uBa: K.uv(K.u3('#3d4a6b')), uBb: K.uv(K.u3('#5d6a8c')), uLc: K.uv(V3(0.95, 1.0, 1.15)), uAm: K.uv(V3(0.1, 0.12, 0.2)),
+    S.WU = { tR: K.uv(S.rt.texture), tSh: K.uv(S.sh.texture), uSM: S.LU.uSM, uShK: K.uv(0), uBot: K.uv(1), uShM: K.uv(0.5), uFp: K.uv(3.4), uBlot: K.uv(0), uRefK: K.uv(1), uGl: K.uv(1), uRg: K.uv(0), uBa: K.uv(K.u3('#33405f')), uBb: K.uv(K.u3('#566488')), uLc: K.uv(V3(0.95, 1.0, 1.15)), uAm: K.uv(V3(0.06, 0.08, 0.15)),
       uDeep: K.uv(V3(0, 0, 0)), uMd: K.uv(V3(...MD)), uRgC: K.uv(V3(0.6, 0.7, 1)), uBlotC: K.uv(K.u3('#ff62c8')), uRing: K.uv([0, 1, 2, 3].map(() => V4(0, 0, 0, 0))), uSt: K.uv(Array.from({ length: NST }, () => V4(0, 0, 0, 0))), uSt2: K.uv(Array.from({ length: NST }, () => V4(0, 0, 0, 0))) };
     S.water = new T.Mesh(new T.PlaneGeometry(5200, 5200).rotateX(-PI / 2), K.shader(VSD, WAF, S.WU)); S.water.frustumCulled = false; S.scene.add(S.water);
     /* gravplassen: søylene og gravsteinene (på den andre siden svever de) */
@@ -258,8 +263,8 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
     const im = S.islM = stone(T, S, { a: '#9a4226', b: '#c9683a', u: '#3a2f8c', sc: 0.11, flat: 1, isl: 1 }), geos = [islGeo(T, 1.3), islGeo(T, 4.1), islGeo(T, 7.7)];
     S.isl = ISL.map((q, i) => { const m = new T.Mesh(geos[i % 3], im); m.position.set(q[0], q[1], q[2]); m.scale.set(q[3], q[3] * 0.95, q[3]); m.rotation.set(q[4], q[5], q[6]); m.frustumCulled = false; S.GB.add(m); return m; });
     S.FU = { uDir: K.uv(1), uA2: K.uv(1), uC1: K.uv(K.u3('#bfe6ff')) };
-    S.fall = new T.Mesh(new T.PlaneGeometry(0.22, 1.25, 1, 1).translate(0, -0.6, 0), K.shader(VSD, FAF, S.FU, { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }));
-    S.fall.position.set(0.72, 0.03, 0.45); S.fall.rotation.set(0.25, 0.55, 0.1); S.fall.frustumCulled = false; S.isl[0].add(S.fall);
+    S.fall = new T.Mesh(new T.PlaneGeometry(3.4, 15.2, 1, 1).translate(0, -7.6, 0), K.shader(VSD, FAF, S.FU, { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }));
+    S.fall.position.set(-29.5, 14.9, -78.5); S.fall.rotation.y = 0.45; S.fall.frustumCulled = false; S.fall.renderOrder = 4; S.GB.add(S.fall);
     /* dråpene som faller oppover når tyngden svikter (fra ro, og så fortere og fortere) */
     S.drops = K.pts(620, i => { const a = rnd(i, 1) * TAU, r = 3 + 60 * Math.sqrt(rnd(i, 2)); return { p: [cos(a) * r, 0.03, -18 + sin(a) * r * 1.2], v: [(rnd(i, 3) - 0.5) * 0.2, 0.06, (rnd(i, 4) - 0.5) * 0.2], b: 4.4 * rnd(i, 5), l: 6, z: 0.5 + rnd(i, 6) }; },
       { t0: Q.PULL - 0.2, g: -1.5, px: 30, c: ['#eef3ff', '#c4d2f6', '#93a8dc'], fade: 0.85, a: 0.9, add: 1 }); S.scene.add(S.drops);
@@ -390,13 +395,13 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
     S.drops.visible = t > Q.PULL - 0.3; };
   /* Den andre siden: verden er hans, og speilgulvet viser stedet vi kom fra (gravplassen står, månen er hvit). Han har ikke noe speilbilde. */
   const camB = (S, c, t, o) => { o = o || {}; K.cam(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]); S.fov = c[6]; const W = S.WU, ar = !!o.ar, fl = ar ? 1 : sm5(seg(t, Q.CRASH, Q.CRASH + 1.6)), g = S.figs.length ? S.gr : null;
-    W.uBot.value = 0; W.uDeep.value.set(0.012, 0.005, 0.02); W.uFp.value = o.fp || 0.9; W.uRefK.value = 0.94; W.uGl.value = 0.25; W.uRg.value = 0.3; W.uRgC.value.set(1, 0.38, 0.78); W.uShK.value = 0; W.uShM.value = 0; S.LU.uShK.value = 0; setStripes(S, t, 0);
+    W.uBot.value = 0; W.uDeep.value.set(0.012, 0.005, 0.02); W.uFp.value = o.fp || 0.9; W.uRefK.value = 0.94; W.uGl.value = 0.12; W.uRg.value = 0.3; W.uRgC.value.set(1, 0.38, 0.78); W.uShK.value = 0; W.uShM.value = 0; S.LU.uShK.value = 0; setStripes(S, t, 0);
     /* Shadow Force: skyggen hans er omrisset sett rett ovenfra. Han har ingen før øynene åpnes. */
     const bl = ar || !g ? 0 : sm5(seg(t, Q.EYES + 0.05, Q.EYES + 0.35)) * (1 - 0.6 * sm5(seg(t, Q.S8 + 0.5, Q.S8 + 1.6))); W.uBlot.value = bl;
     if (bl > 0) { const w = g.at('Spine2'); cast(S, [w.x, 0, w.z], [0, 1, 0], 50, [0, 0, -1]); }
     S.FU.uDir.value = o.up != null ? (o.up ? -1 : 1) : t < Q.FALL ? 1 : -1; S.FU.uA2.value = ar ? 1 : 1 - 0.7 * (1 - abs(1 - 2 * seg(t, Q.FALL - 0.45, Q.FALL + 0.45)));
-    mirror(S, c, on => { if (on) { if (g) g.root.visible = false; S.GB.visible = false; S.skyB.visible = false; S.skyA.visible = true; S.skyA.U.uEcl.value = o.ecl || 0; S.skyA.U.uCor.value = (o.ecl || 0) * 0.8; setGraves(S, 0, t); lightA(S, 1); }
-      else { if (g) g.root.visible = true; S.GB.visible = true; S.skyB.visible = true; S.skyB.U.uA.value = 1; S.skyA.visible = false; S.islM.uniforms.uHz.value = 0; setGraves(S, fl * (o.lift || 1), t, ar ? 1 : sm5(seg(t, Q.CRASH + 0.5, Q.CRASH + 5.5))); lightB(S, 1); } });
+    mirror(S, c, on => { if (on) { if (g) g.root.visible = false; S.GB.visible = false; S.skyB.visible = false; S.skyA.visible = true; S.skyA.U.uEcl.value = o.ecl || 0; S.skyA.U.uCor.value = (o.ecl || 0) * 0.8; S.skyA.U.uLit.value = 0.74; setGraves(S, 0, t); lightA(S, 1); }
+      else { if (g) g.root.visible = true; S.GB.visible = true; S.skyB.visible = true; S.skyB.U.uA.value = 1; S.skyA.visible = false; S.islM.uniforms.uHz.value = 0; setGraves(S, fl * (o.lift || 1 + 0.8 * sm5(seg(t, Q.FALL, Q.FALL + 2.4))), t, ar ? 1 : sm5(seg(t, Q.CRASH + 0.5, Q.CRASH + 5.5))); lightB(S, 1); } });
     S.drops.visible = false; };
   const dcam = (c, t, sd, rig, amp) => { const D = dbg(); if (D && D.cam) return D.cam; return t == null ? c : X.liv(c, t, { fov: c[6], rig: rig || 'kran', seed: sd || 1, amp: amp == null ? 1 : amp }); };
   const post = (S, t) => { const D = dbg(); if (D && D.post) D.post(S, t); };
@@ -461,21 +466,24 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
     if (a >= 0) { ang = 0.075 * Math.exp(-a * 6.5) * cos(a * 15); sc = 1 - 0.15 * (1 - spr(a, 2.3, 0.5)); }
     return { ang, sc, B: a >= 0, out: a >= 0 ? sm5(seg(a, 0.02, 0.4)) : 0 }; };
   let oc = null; const grab = g => { const cv = g.canvas; if (!oc) oc = document.createElement('canvas'); if (oc.width !== cv.width || oc.height !== cv.height) { oc.width = cv.width; oc.height = cv.height; } const x = oc.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(cv, 0, 0); return oc; };
-  /* Én arm: en svart ranke fra utsiden inn til grepet på rammen, smalere mot kloa, med tre røde klør som krummer seg over kanten. k = hvor langt den er kommet (0–1). */
+  /* Én arm = ett av vingebladene hans, sett utenfra: et svart blad med fiolett skjær, gullkant og glo i bånd mot tuppen (som i 3D), fra utsiden inn til rammen, der
+     tuppen krummer seg over kanten og holder. k = hvor langt det er kommet (0–1). */
   const arm = (g, G, k, sc, t) => { if (k <= 0) return; const gx = G.x * sc, gy = G.y * sc, top = abs(G.y) > 190, nx = top ? 0 : Math.sign(G.x), ny = top ? Math.sign(G.y) : 0, tx = -ny, ty = nx;
-    const ox = gx + nx * 250 + tx * 120 * G.bend, oy = gy + ny * 250 + ty * 120 * G.bend, mx = gx + nx * 95 - tx * 70 * G.bend, my = gy + ny * 95 - ty * 70 * G.bend, N = 22, P = [];
-    const wig = 5 * sin(t * 1.7 + G.i * 2.1);
-    for (let i = 0; i <= N; i++) { const u = i / N * k, v = 1 - u, x = v * v * ox + 2 * v * u * (mx + tx * wig) + u * u * gx, y = v * v * oy + 2 * v * u * (my + ty * wig) + u * u * gy; P.push([x, y, mix(46, 15, u)]); }
+    const ox = gx + nx * 270 + tx * 130 * G.bend, oy = gy + ny * 270 + ty * 130 * G.bend, mx = gx + nx * 100 - tx * 80 * G.bend, my = gy + ny * 100 - ty * 80 * G.bend, N = 30, P = [], wig = 6 * sin(t * 1.7 + G.i * 2.1), hk = sm5(seg(k, 0.86, 1));
+    for (let i = 0; i <= N; i++) { const u0 = i / N, u = u0 * k, v = 1 - u; let x = v * v * ox + 2 * v * u * (mx + tx * wig) + u * u * gx, y = v * v * oy + 2 * v * u * (my + ty * wig) + u * u * gy;
+      const cu = max(0, u0 - 0.8) / 0.2; x -= nx * 34 * cu * cu * hk; y -= ny * 34 * cu * cu * hk; x += tx * 10 * cu * hk * G.bend; y += ty * 10 * cu * hk * G.bend;   /* tuppen over kanten */
+      P.push([x, y, (62 - 30 * u0) * Math.pow(max(0, 1 - Math.pow(u0, 5)), 0.6) + 1.5, u0]); }
     const side = s => P.map((p, i) => { const q = P[min(i + 1, N)], r = P[max(i - 1, 0)], dx = q[0] - r[0], dy = q[1] - r[1], l = Math.hypot(dx, dy) || 1; return [p[0] - dy / l * p[2] * 0.5 * s, p[1] + dx / l * p[2] * 0.5 * s]; });
-    const L = side(1), R = side(-1); g.beginPath(); g.moveTo(L[0][0], L[0][1]); for (const p of L) g.lineTo(p[0], p[1]); for (let i = N; i >= 0; i--) g.lineTo(R[i][0], R[i][1]); g.closePath();
-    g.fillStyle = '#0a0510'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,150,190,0.9)'; g.beginPath(); g.moveTo(L[0][0], L[0][1]); for (const p of L) g.lineTo(p[0], p[1]); g.stroke(); g.lineWidth = 1.2; g.strokeStyle = 'rgba(120,40,110,0.9)'; g.beginPath(); g.moveTo(R[0][0], R[0][1]); for (const p of R) g.lineTo(p[0], p[1]); g.stroke();
-    if (k > 0.94) { const cl = sm5(seg(k, 0.94, 1)), tip = P[N], ax = -nx, ay = -ny;   /* klørne griper over kanten */
-      for (let j = -1; j <= 1; j++) { const bx = tip[0] + tx * j * 9, by = tip[1] + ty * j * 9, ex = bx + ax * 34 * cl + tx * j * 7, ey = by + ay * 34 * cl + ty * j * 7;
-        g.beginPath(); g.moveTo(bx - tx * 5, by - ty * 5); g.quadraticCurveTo(bx + ax * 20 * cl - tx * 3, by + ay * 20 * cl - ty * 3, ex, ey); g.quadraticCurveTo(bx + ax * 15 * cl + tx * 4, by + ay * 15 * cl + ty * 4, bx + tx * 5, by + ty * 5); g.closePath(); g.fillStyle = '#d0202c'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#3a060c'; g.stroke(); } } };
+    const L = side(1), R = side(-1), quad = (a, b, c, d, col) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = 0.8; g.strokeStyle = col; g.stroke(); };
+    for (let i = 0; i < N; i++) { const u = P[i][3], pu = u + 0.03 * sin(u * 30 - t * 2.4), e = c01((pu - 0.5) / 0.46), st = floor(e * 3 + 0.5), band = st > 0 && floor(pu * 13) % 2 === 0;
+      const c1 = band ? ['#7a0a1a', '#c0202a', '#ff4a34'][st - 1] : '#1c1034', c2 = band ? ['#5a0614', '#96141e', '#d83222'][st - 1] : '#0b0616', m0 = [P[i][0], P[i][1]], m1 = [P[i + 1][0], P[i + 1][1]];
+      quad(L[i], L[i + 1], m1, m0, c1); quad(m0, m1, R[i + 1], R[i], c2); }
+    g.lineJoin = 'round'; g.lineWidth = 2.2; g.strokeStyle = '#e0b860'; g.beginPath(); g.moveTo(L[0][0], L[0][1]); for (const p of L) g.lineTo(p[0], p[1]); g.stroke();
+    g.lineWidth = 1.6; g.strokeStyle = '#07060d'; g.beginPath(); g.moveTo(R[0][0], R[0][1]); for (const p of R) g.lineTo(p[0], p[1]); g.stroke(); };
   const turnDraw = (S, t) => { const tu = turnAt(t); if (!tu || GM('klipp')) return; const g = C.g, src = grab(g), a = t - Q.CRASH;
     g.save(); g.fillStyle = '#05030a'; g.fillRect(0, 0, 512, 384); const gk = sm5(seg(t, Q.CLAW - 1, Q.PULL)); C.blob(256, 192, 420, '#b8306e', 0.75 * gk * (1 - tu.out), 1); C.blob(256, 192, 300, '#ffb070', 0.3 * gk * (1 - tu.out), 1);
     g.translate(256, 192); g.rotate(tu.ang); g.save(); g.scale(tu.sc, tu.sc); g.imageSmoothingEnabled = true; g.drawImage(src, -256, -192, 512, 384); g.lineWidth = 2; g.strokeStyle = '#1a0a22'; g.strokeRect(-256, -192, 512, 384); g.restore();
-    for (const G of GRIP) { const kin = t - G.t, k = tu.B ? 1 - sm5(seg(a, 0.0, 0.3)) : Math.pow(c01(kin / 0.34), 2.2); arm(g, G, k, tu.sc, t); }
+    for (const G of GRIP) { const kin = t - G.t, k = tu.B ? 1 - sm5(seg(a, 0.0, 0.3)) : Math.pow(c01(kin / 0.4), 2.0); arm(g, G, k, tu.sc, t); }
     g.restore(); };
   /* Skip-knappen (appens egen del) følger med rundt mens vi er på den andre siden, og smekker tilbake på siste slag. Bare mens filmen spilles i appen; alltid satt tilbake. */
   let flT = 0; const appFlip = t => { if (typeof document === 'undefined' || GM('klipp')) return; const el = document.getElementById('lgiskip'); if (!el) return; const on = t >= Q.CRASH - 0.1 && t < Q.S8;
@@ -502,9 +510,9 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
     [[Q.PULL, 'gipull'], [Q.TURN, 'giturn'], [Q.CRASH, 'gislam'], [Q.FALL, 'gifall'], [Q.EYES, 'gieye'], [Q.DIVE, 'gidive'], [Q.HITM - 0.45, 'gienter'], [Q.S8, 'giburst'], [Q.ROAR, 'cry']]);
   const SKIN = { bg: '#0a0612', top: '#ffd070', bot: '#5a1438', cap: '#ff7a9a', grad: ['#fff4d8', '#ffc85a', '#d0303c'], lv: '#ffe6c0', ink: [12, 6, 18] };
   X.reg('c3:487', { spid: 10007, skin: SKIN, cues: CUES, roar: () => Q.ROAR, back: () => { const g = C.g; g.fillStyle = '#02030a'; g.fillRect(0, 0, 512, 384); return null; },
-    look(S, t, P, q) { const B = t >= Q.CRASH; P.bloom = B ? 0.4 : 0.3; P.bloomT = B ? 0.62 : 0.66; P.vig = q.vig == null ? 0.4 : q.vig; P.vigc = B ? '#0a0312' : '#01020a'; P.grain = 0.012; },
+    look(S, t, P, q) { const B = t >= Q.CRASH; P.bloom = B ? 0.4 : 0.24; P.bloomT = B ? 0.62 : 0.68; P.grade = B ? { con: 1.06, sat: 1.08 } : { con: 1.14, sat: 1.12 }; P.vig = q.vig == null ? 0.4 : q.vig; P.vigc = B ? '#0a0312' : '#01020a'; P.grain = 0.012; },
     /* navnet: speilvendt skrift som snus */
-    over: (x, t, o) => { const a = t - Q.NAME; if (a < 0) return; const sx = -cos(PI * sm5(seg(a, 0.42, 0.72))); x.translate(128, 0); x.scale(abs(sx) < 0.04 ? 0.04 : sx, 1); x.translate(-128, 0); X.plate(x, a, Object.assign({}, o, { name: 'Giratina', skin: SKIN, cap: 'Renegade Pokémon' })); },
+    over: (x, t, o) => { const a = t - Q.NAME; if (a < 0) return; const sx = -cos(PI * sm5(seg(a, 0.42, 0.72))); x.translate(128, 0); x.scale(abs(sx) < 0.04 ? 0.04 : sx, 1); x.translate(-128, 0); X.plate(x, a, Object.assign({}, o, { name: 'Giratina', skin: SKIN })); },
     fx(S, t, P, q) { if (!(t >= Q.S6 && t < Q.S7)) candles(S, t); if (t >= Q.CRASH) eyeGlow(S, t); turnDraw(S, t); appFlip(t); } });
   /* ---------- Arenaen i kampen ('c3:487a'): den andre siden, der filmen sluttet. Samme kamera som filmens siste bilde: han oppe til høyre foran den svarte månen,
      speilgulvet under (det viser fortsatt gravplassen vi kom fra, med vår hvite måne nede til venstre, bak din Pokémon), øyene med hver sin «ned», gravsteinene som
