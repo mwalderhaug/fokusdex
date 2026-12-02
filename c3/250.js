@@ -327,7 +327,7 @@ vec2 lifeK(vec2 w){ float b = 0., e = 0.;
   if (uLR.w > 0.) { float a = uTime - uLR.z; if (a > 0.) { float r = a * uLR.w - length(w - uLR.xy); b = max(b, clamp(r / 9., 0., 1.)); e = max(e, (1. - smoothstep(0., 6., abs(r - 2.))) * exp(-a * .5)); } }
   return vec2(max(b, uAll), e * (1. - uAll)); }
 `;
-  const GRF = `varying vec3 vW, vN, vO; varying vec2 vUv; uniform vec2 uTw; uniform vec4 uPa; uniform float uWet, uPl;
+  const GRF = `varying vec3 vW, vN, vO; varying vec2 vUv; uniform vec2 uTw; uniform vec4 uPa; uniform float uWet, uPl, uLan;
 ${CO}
 ${LIFE}
 void main(){ vec2 w = vW.xz; float n = fbm(w * .05), n2 = vn(w * .8), n3 = vn(w * 3.1);
@@ -343,6 +343,9 @@ void main(){ vec2 w = vW.xz; float n = fbm(w * .05), n2 = vn(w * .8), n3 = vn(w 
   float st = max(max(pth, court), plaza); c = mix(c, stone, st);
   float lt = .5 + .5 * clamp(uKey.y * 2.2, 0., 1.); vec3 li = mix(uShC * 1.3 + .06, uKeyC, lt); c *= li;
   c += uFogC * uWet * st * .22 * (.5 + .5 * n2);   /* våt stein speiler himmelen svakt */
+  /* lyspølene under steinlyktene (hver 9,5 m langs veien, 6,8 m ut): varmt lys som den våte steinen tar imot */
+  float lu = (al - 30.) / 9.5, du = (fract(lu + .5) - .5) * 9.5, dv = abs(dot(qp, vec2(-uPa.w, uPa.z))) - 6.8;
+  c += vec3(1., .6, .24) * exp(-(du * du + dv * dv) / 7.) * step(25.2, al) * step(al, 110.8) * uLan * (.3 + .55 * st * (.6 + .4 * n3));
   gl_FragColor = vec4(mix(c, uFogC, fogK(vW)), 1.); }`;
   /* Trærne (ginkgo og lønn, kroner i flere lag) svaier litt hele tiden (Jazz 23.11), toppen mer enn bunnen; uSway er styrken (kast i bremsen). */
   const TREEV = `attribute vec2 aK; uniform float uSway; varying vec3 vW, vC; varying vec2 vK;
@@ -451,9 +454,10 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
     wall.count = roof.count = base.count = k; wall.frustumCulled = roof.frustumCulled = base.frustumCulled = false; S.scene.add(wall); S.scene.add(roof); S.scene.add(base);
     /* steinlyktene langs veien (i menneskestørrelse, 2 m) */
     const st = lit('#6a6870', { flat: 1 }), px = TW[0] - CB[0], pz = TW[2] - CB[2], l = hyp(px, pz), ux = px / l, uz = pz / l;
+    S.lanM = K.shader(VSD, GLOWF, { uC: K.uv(K.u3('#ffb45a')), uA: K.uv(0) }, K.blend.add());   /* lyset i lyktene (små flammer står nesten rolig) */
     for (let i = 0; i < 9; i++) for (const sd of [-1, 1]) { const u = 30 + i * 9.5, x = CB[0] + ux * u - uz * sd * 6.8, z = CB[2] + uz * u + ux * sd * 6.8, G = new T.Group(); G.position.set(x, 0, z); G.rotation.y = Math.atan2(ux, uz);
       const a = new T.Mesh(new T.BoxGeometry(0.34, 1.3, 0.34), st); a.position.y = 0.65; G.add(a); const c = new T.Mesh(new T.BoxGeometry(0.72, 0.5, 0.72), st); c.position.y = 1.5; G.add(c);
-      const r = new T.Mesh(new T.ConeGeometry(0.72, 0.42, 4), st); r.rotation.y = PI / 4; r.position.y = 1.96; G.add(r); const f = new T.Mesh(new T.BoxGeometry(0.6, 0.16, 0.6), st); f.position.y = 0.08; G.add(f); S.scene.add(G); }
+      const r = new T.Mesh(new T.ConeGeometry(0.72, 0.42, 4), st); r.rotation.y = PI / 4; r.position.y = 1.96; G.add(r); const lg = new T.Mesh(new T.BoxGeometry(0.8, 0.34, 0.8), S.lanM); lg.position.y = 1.5; G.add(lg); const f = new T.Mesh(new T.BoxGeometry(0.6, 0.16, 0.6), st); f.position.y = 0.08; G.add(f); S.scene.add(G); }
     /* åsene rundt: store former i dis */
     const mm = K.rockMat({ a: '#272b42', b: '#585a78', lv: 0, hot: 0, far: 1, top: 0.6, tint: [0.2, 0.2, 0.3], sm: 0.8 });
     for (let i = 0; i < 22; i++) { const a = i / 22 * TAU + (rnd(i, 81) - 0.5) * 0.2, r = 720 + rnd(i, 82) * 260, R = 80 + rnd(i, 83) * 80, mt = K.boulder(R, 100 + i, { sy: 0.42 + rnd(i, 84) * 0.34, j: 0.35, mat: mm }); mt.position.set(sin(a) * r, -R * 0.4, cos(a) * r); S.scene.add(mt); } };
@@ -489,7 +493,7 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
   /* ---------- Stedet (filmen og arenaen bygger det samme): bakken, tårnet, byen, trærne, tåka i dalen og kula regnbuen tegnes på ---------- */
   const stage = (K, T, all) => { const S = { scene: new T.Scene(), figs: [] }; S.T = T;
     S.lifeU = { uLp: K.uv(lifePts(T)), uLR: K.uv(new T.Vector4(H[0], H[2] + 4, Q.brake, 0)), uSway: K.uv(0.3), uAll: K.uv(all ? 1 : 0) };
-    { const px = TW[0] - CB[0], pz = TW[2] - CB[2], l = hyp(px, pz); S.grU = Object.assign({ uTw: K.uv(new T.Vector2(TW[0], TW[2])), uPa: K.uv(new T.Vector4(CB[0], CB[2], px / l, pz / l)), uPl: K.uv(l), uWet: K.uv(1) }, S.lifeU); }
+    { const px = TW[0] - CB[0], pz = TW[2] - CB[2], l = hyp(px, pz); S.grU = Object.assign({ uTw: K.uv(new T.Vector2(TW[0], TW[2])), uPa: K.uv(new T.Vector4(CB[0], CB[2], px / l, pz / l)), uPl: K.uv(l), uWet: K.uv(1), uLan: K.uv(0) }, S.lifeU); }
     const gr = new T.Mesh(new T.PlaneGeometry(3000, 3000, 1, 1).rotateX(-PI / 2), K.shader(VSD, GRF, S.grU)); S.scene.add(gr);
     tower(T, S); town(T, S); S.treeL = trees(T, S, S.lifeU);
     S.mistM = K.shader(VSD, MISTF, { uMA: K.uv(0.8) }, Object.assign(K.blend.soft(), { side: T.DoubleSide })); const mp = new T.Mesh(new T.PlaneGeometry(1600, 1600, 1, 1).rotateX(-PI / 2), S.mistM); mp.position.set(TW[0], 6, TW[2] - 60); mp.renderOrder = 3; S.scene.add(mp);
@@ -564,6 +568,7 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
       K.far(t >= Q.see && t < Q.draw ? 2400 : 1500);
       light(S, k, sd, day);
       S.grU.uWet.value = 1 - 0.6 * seg(t, Q.draw, Q.brake);
+      { const ln = GM('start') ? 0 : mix(1, 0.1, sm5(seg(t, Q.klang, Q.draw))) * (0.92 + 0.08 * X.noise(t, 71, 1.3)); S.lanM.uniforms.uA.value = 1.5 * ln; S.grU.uLan.value = ln; }   /* lyktene brenner til dagen kommer */
       /* etasjene tennes nedenfra (ett slag hver), og lyset blekner i dagslyset */
       S.lamp.forEach((m, i) => { const ft = floorT(i); m.uniforms.uA.value = t < ft ? 0 : 0.9 * eo(c01((t - ft) / 0.25)) * (1 - 0.45 * k) + 0.45 * hit(t, ft, 0.35); });
       /* klokkene svinger av seg selv */
@@ -643,7 +648,7 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
     if (k < 0.5) for (let i = 0; i < 46; i++) { const sx = v.x + wrap(rnd(i, 1) * TAU - v.yaw) * ppr, sy = y - (0.12 + rnd(i, 2) * 0.9) * ppr; if (sx > 0 && sx < W && sy > 0 && sy < Hh) { g.globalAlpha = (0.3 + 0.6 * rnd(i, 3)) * (1 - k * 2); g.fillStyle = '#fff'; g.fillRect(sx, sy, 1.4, 1.4); } }
     g.globalAlpha = 1;
     /* Venusbeltet og jordskyggen mot vest før sola er oppe */
-    if (!day && ew < 0.6) { const a = (1 - ew / 0.6) * c01(k * 3) * (1 - seg(t, Q.klang, Q.see)); const b = g.createLinearGradient(0, y - 0.36 * ppr, 0, y); b.addColorStop(0, 'rgba(214,128,150,0)'); b.addColorStop(0.42, `rgba(214,128,150,${(0.5 * a).toFixed(3)})`); b.addColorStop(0.7, `rgba(60,70,112,${(0.65 * a).toFixed(3)})`); b.addColorStop(1, `rgba(40,48,84,${(0.8 * a).toFixed(3)})`); g.fillStyle = b; g.fillRect(0, y - 0.36 * ppr, W, 0.36 * ppr + 2); }
+    if (!day && ew < 0.6) { const a = (1 - ew / 0.6) * c01((GM('start') ? 0 : 0.6) + k * 3) * (1 - seg(t, Q.klang, Q.see)); const b = g.createLinearGradient(0, y - 0.36 * ppr, 0, y); b.addColorStop(0, 'rgba(214,128,150,0)'); b.addColorStop(0.42, `rgba(214,128,150,${(0.5 * a).toFixed(3)})`); b.addColorStop(0.7, `rgba(60,70,112,${(0.65 * a).toFixed(3)})`); b.addColorStop(1, `rgba(40,48,84,${(0.8 * a).toFixed(3)})`); g.fillStyle = b; g.fillRect(0, y - 0.36 * ppr, W, 0.36 * ppr + 2); }
     /* skyene: lange bånd. Mot øst lyses de nedenfra når sola kommer; mot vest er de regnskyene som trekker bort. */
     const sx = v.x + wrap(SUNAZ - v.yaw) * ppr, sy = y - el * ppr, R = 0.00463 * ppr, vis = sx > -R * 8 && sx < W + R * 8 && sy < Hh + R * 4 && abs(wrap(SUNAZ - v.yaw)) < 1.3;
     for (let i = 0; i < 16; i++) { const az = rnd(i, 41) * TAU, dx = wrap(az - v.yaw); if (abs(dx) > 1.5) continue; const e = 0.035 + rnd(i, 42) * 0.26, cx = v.x + dx * ppr, cy = y - e * ppr, w = (0.2 + rnd(i, 43) * 0.36) * ppr, we = 0.5 + 0.5 * cos(wrap(az - SUNAZ));
@@ -655,9 +660,19 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
       C.glow(sx, sy, tele ? R * 3.2 : max(R * 9, 26), mixc('#ffd9a0', '#ff9a58', lo), (tele ? 0.24 : 0.3 + 0.25 * sk) * a, 1); if (!tele) C.glow(sx, sy, max(R * 3.2, 9), '#fff1cf', 0.55 * a, 1);
       g.save(); g.translate(sx, sy); g.scale(1, fl); const dg = g.createRadialGradient(0, 0, 0, 0, 0, R); dg.addColorStop(0, mixc(dc, '#fff6d0', tele ? 0.8 : 0.55)); dg.addColorStop(0.72, tele ? '#ffd27a' : dc); dg.addColorStop(1, mixc(dc, '#f4762a', (tele ? 0.9 : 0.5) * lo)); g.fillStyle = dg; g.globalAlpha = a;
       if (R > 20) { for (let yy = -R; yy < R; yy += 2) { const hw2 = Math.sqrt(max(0, R * R - yy * yy)), wob = yy > -R * 0.2 ? 1.6 * sin(yy * 0.55 + t * 5.3) * c01((yy + R * 0.2) / R) : 0; g.fillRect(-hw2 + wob, yy, hw2 * 2, 2.2); } }   /* luftspeiling i den nedre kanten (lang linse) */
-      else { g.beginPath(); g.arc(0, 0, max(R, 1.6), 0, TAU); g.fill(); } g.restore(); g.globalAlpha = 1; }
+      else { g.beginPath(); g.arc(0, 0, max(R, 1.6), 0, TAU); g.fill(); } g.restore(); g.globalAlpha = 1;
+      if (!tele && !GM('straler') && t >= Q.klang - 0.1 && t < Q.see) C.rays(sx, sy, { n: 13, rot: 0.41, col: '#ffe4b0', a: 0.1 * seg(t, Q.klang, Q.swell + 0.9), r1: min(ppr * 1.3, 640), wid: 0.13 });
+      /* første bilde: tynne skystriper foran solskiva */
+      if (tele && !GM('fjell')) for (const [da, de, w, h, al] of [[-0.004, 0.0036, 0.021, 0.0009, 0.5], [0.0065, -0.0021, 0.027, 0.0011, 0.55], [0.0012, 0.0009, 0.013, 0.0006, 0.4], [-0.013, 0.0088, 0.032, 0.0012, 0.3], [0.016, 0.0125, 0.03, 0.001, 0.26]]) cloud(sx + da * ppr, sy - de * ppr, w * ppr, h / w, '#b24e36', al); }
     /* fjellene i det fjerne, hele veien rundt (to rygger i dis) */
-    for (let L = 0; L < 2; L++) { const far = L === 0, e0 = far ? 1 : 0.62; g.beginPath(); g.moveTo(-2, Hh + 2);
+    /* første bilde (lang linse): fjellene i tre lag i dis, det nærmeste med furuer og en pagode i silhuett (noe med kjent størrelse) */
+    const tm = tele && !GM('fjell');
+    if (tm) { const pine = az => { const pz = az * 1500, ce = floor(pz), f = pz - ce; return rnd(ce, 6) < 0.78 ? (0.00055 + 0.0008 * rnd(ce, 5)) * max(0, 1 - abs(f - 0.5) * 2.4) : 0; };
+      for (const [e0, sd, c0, c1, pn] of [[1.6, 4.0, '#bd6468', '#d98866', 0], [1.1, 5.6, '#8f4a5c', '#b06a62', 0], [0.6, 5.1, '#452843', '#6e3f54', 1]]) { let top = Hh; g.beginPath(); g.moveTo(-2, Hh + 2);
+        for (let x = -2; x <= W + 2; x += pn ? 1 : 2) { const az = v.yaw + (x - v.x) / ppr, yy = y - (ridge(az, sd) * e0 + (pn ? pine(az) : 0)) * ppr; top = min(top, yy); g.lineTo(x, yy); } g.lineTo(W + 2, Hh + 2); g.closePath();
+        const gg = g.createLinearGradient(0, top, 0, Hh); gg.addColorStop(0, c0); gg.addColorStop(1, c1); g.fillStyle = gg; g.fill();
+        if (pn) { const az0 = SUNAZ + 0.0092, px0 = v.x + wrap(az0 - v.yaw) * ppr, yb = y - ridge(az0, sd) * e0 * ppr + 2; g.fillStyle = c0; for (let i = 0; i < 5; i++) { const w2 = 9 - i * 1.1, yy = yb - i * 7; g.fillRect(px0 - w2 * 0.62, yy - 6, w2 * 1.24, 6); g.beginPath(); g.moveTo(px0 - w2 - 4, yy - 5); g.lineTo(px0 + w2 + 4, yy - 5); g.lineTo(px0 + w2 * 0.6, yy - 8.5); g.lineTo(px0 - w2 * 0.6, yy - 8.5); g.closePath(); g.fill(); } g.fillRect(px0 - 0.8, yb - 47, 1.6, 12); } } }
+    for (let L = 0; L < 2 && !tm; L++) { const far = L === 0, e0 = far ? 1 : 0.62; g.beginPath(); g.moveTo(-2, Hh + 2);
       for (let x = -2; x <= W + 2; x += 2) { const az = v.yaw + (x - v.x) / ppr; g.lineTo(x, y - ridge(az, far ? 0 : 2.7) * e0 * ppr); } g.lineTo(W + 2, Hh + 2); g.closePath();
       const c0 = far ? mixc(mixc('#1b2140', '#6e74a0', k), mixc('#2a2c4c', day ? '#9aa0c4' : '#b0788c', k), ew) : mixc(mixc('#141a34', '#4c547e', k), mixc('#1e2140', day ? '#7c84ac' : '#7e5c78', k), ew); g.fillStyle = c0; g.fill(); }
     return { x: sx, y: sy, vis, hz: y, r: R, el }; };
@@ -682,7 +697,7 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
   const SKIN = { bg: '#1a1006', top: '#ffd870', bot: '#7a4a0c', cap: '#ffe2a0', grad: ['#fffbe0', '#ffd24a', '#e08a1a'], lv: '#fff0c8', ink: [24, 14, 4] };
   X.reg('c3:250', { spid: 250, skin: SKIN, back, cues: [[Q.roar, 'cry']], roar: () => Q.roar,
     look(S, t, P, q, sn) { const k = dawnK(t); P.bloom = t >= Q.see && t < Q.draw ? 0.26 : 0.3; P.bloomT = t >= Q.see && t < Q.draw ? 0.9 : t >= Q.klang - 0.3 && t < Q.see ? mix(0.78, 0.7, seg(t, Q.klang - 0.3, Q.swell + 0.6)) : 0.78; P.grain = 0.025;
-      if (sn && sn.vis && t >= Q.klang - 0.2 && t < Q.see) P.rays = { x: sn.x, y: sn.y, a: 0.45 * seg(t, Q.klang, Q.swell + 1.0), len: 0.95 };
+      if (sn && sn.vis && t >= Q.klang - 0.2 && t < Q.see) P.rays = { x: sn.x, y: sn.y, a: (GM('straler') ? 0.45 : 0.24) * seg(t, Q.klang, Q.swell + 1.0), len: 0.95 };
       if (sn && sn.vis && t >= Q.see && t < Q.draw) P.rays = { x: sn.x, y: sn.y, a: 0.5 * (1 - 0.6 * hit(t, Q.see, 0.3)), len: 0.7 }; },   /* strålene er skyggene av vingene (hellig_lys.md 19) */
     over: (x, t, o) => X.plate(x, t - Q.name, Object.assign({ name: 'Ho-Oh', lv: 70, skin: SKIN }, o, { skin: SKIN })),
     fx });
