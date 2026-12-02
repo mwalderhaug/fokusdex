@@ -106,7 +106,7 @@ void main(){ vUv = uv; vO = position; mat4 m = modelMatrix * instanceMatrix; vN 
      kamera). Skyggene er striper som kan røre seg selv (uSt/uSt2: fot, retning, lengde, bredde, styrke), og skyggen av ham (tSh), som også ligger på speilet (uShM).
      På den andre siden er bunnen svart glass. uRing: ringer uten vind. uBlot: Shadow Force (skyggen som en svart pøl med smal, lys rand). */
   const WAF = `varying vec3 vW, vN, vO; varying vec2 vUv;
-uniform sampler2D tR, tSh; uniform mat4 uSM; uniform float uPs, uShK, uBot, uShM, uFp, uBlot, uRefK, uGl, uRg;
+uniform sampler2D tR, tSh; uniform mat4 uSM; uniform float uPs, uShK, uBot, uShM, uFp, uBlot, uRefK, uGl, uRg, uGate;
 uniform vec3 uBa, uBb, uLc, uAm, uDeep, uBlotC, uMd, uRgC;
 uniform vec4 uRing[4]; uniform vec4 uSt[${NST}]; uniform vec4 uSt2[${NST}];
 ${CO}
@@ -122,7 +122,7 @@ void main(){
   vec2 suv = gl_FragCoord.xy / (vec2(512., 384.) * uPs);
   vec3 refl = texture2D(tR, vec2(suv.x, 1. - suv.y) + dn * vec2(.02, .05) / (1. + dist * .03)).rgb;
   float F = clamp(mix(.03, 1., pow(1. - cs, uFp)) * uRefK, 0., 1.);
-  float a5 = (uShK > 0. || uBlot > 0.) ? prj(vW) : 0., sp = smoothstep(.2, .8, a5), st = stripes(vW.xz), sh = max(st, sp * uShK);
+  float a5 = (uShK > 0. || uBlot > 0.) ? prj(vW) * smoothstep(uGate - 7., uGate + 7., vW.z) : 0., sp = smoothstep(.2, .8, a5), st = stripes(vW.xz), sh = max(st, sp * uShK);
   vec3 bot = mix(uBa, uBb, fbm(vW.xz * .06)) * (.9 + .2 * vn(vW.xz * .8)) * mix(.55, 1.15, smoothstep(.3, .68, fbm(vW.xz * .017 + 3.)));
   refl += uLc * (pow(max(dot(reflect(-V, vec3(0., 1., 0.)), uMd), 0.), 30.) * .16 + pow(max(dot(reflect(-V, vec3(0., 1., 0.)), uMd), 0.), 400.) * .2) * uGl;
   vec3 col = mix(bot * (uAm + uLc * (1. - sh)) * uBot + uDeep, refl, F);
@@ -219,7 +219,7 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
   const UPCH = chain2D(HP).slice(BACK.length).map(q => [q[0], q[1] + HY]), UN = UPCH[UPCH.length - 1], UN1 = UPCH[UPCH.length - 2];
   const RISE = mkPath([[-16, -220], [-13, -70], [-8.5, -16], [-4.5, 0], [-1, HY * 0.55]].concat(UPCH, [[UN[0] + (UN[0] - UN1[0]) * 0.7, UN[1] + (UN[1] - UN1[1]) * 0.7]])), RX = RISE.sOf([-4.5, 0]), RS1 = RISE.sOf(UN);
   const T8 = Q.S8 - 0.07, riseS = t => t < T8 ? mix(RX - 60, RX - 5, sm5(seg(t, Q.S8 - 0.3, T8))) : RX - 5 + (RS1 - RX + 5) * spr(t - T8, 1.25, 0.66);
-  const settle = t => sm5(seg(t, Q.S8 + 0.4, Q.S8 + 1.45));
+  const settle = t => sm5(seg(t, Q.S8 + 0.3, Q.S8 + 1.15));
   /* snuten i dykket (en ren funksjon av tiden), fulgt av kameraets sikte med en fjær */
   const nosAt = t => { const q = DIVE.at(diveS(max(t, Q.S7 - 0.2))); return [0, max(q[1], 0), FZ + q[0]]; }, NOSF = X.follow(nosAt, { f: 1.5, z: 1, t0: Q.S7 - 0.2 });
 
@@ -243,7 +243,7 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
       const m = new T.Mesh(new T.SphereGeometry(1, 64, 40), K.shader(VSD, SKYF, u, { side: T.BackSide, depthWrite: false, transparent: !!o.b })); m.scale.setScalar(o.r); m.frustumCulled = false; m.renderOrder = o.ro; m.U = u; S.scene.add(m); return m; };
     S.skyA = sky({ r: 2000, ro: -20 }); S.skyB = sky({ r: 1900, ro: -19, b: 1 });
     /* vannet */
-    S.WU = { tR: K.uv(S.rt.texture), tSh: K.uv(S.sh.texture), uSM: S.LU.uSM, uShK: K.uv(0), uBot: K.uv(1), uShM: K.uv(0.5), uFp: K.uv(3.4), uBlot: K.uv(0), uRefK: K.uv(1), uGl: K.uv(1), uRg: K.uv(0), uBa: K.uv(K.u3('#33405f')), uBb: K.uv(K.u3('#566488')), uLc: K.uv(V3(0.95, 1.0, 1.15)), uAm: K.uv(V3(0.06, 0.08, 0.15)),
+    S.WU = { tR: K.uv(S.rt.texture), tSh: K.uv(S.sh.texture), uSM: S.LU.uSM, uShK: K.uv(0), uBot: K.uv(1), uShM: K.uv(0.5), uFp: K.uv(3.4), uBlot: K.uv(0), uRefK: K.uv(1), uGl: K.uv(1), uRg: K.uv(0), uGate: K.uv(-4000), uBa: K.uv(K.u3('#33405f')), uBb: K.uv(K.u3('#566488')), uLc: K.uv(V3(0.95, 1.0, 1.15)), uAm: K.uv(V3(0.06, 0.08, 0.15)),
       uDeep: K.uv(V3(0, 0, 0)), uMd: K.uv(V3(...MD)), uRgC: K.uv(V3(0.6, 0.7, 1)), uBlotC: K.uv(K.u3('#ff62c8')), uRing: K.uv([0, 1, 2, 3].map(() => V4(0, 0, 0, 0))), uSt: K.uv(Array.from({ length: NST }, () => V4(0, 0, 0, 0))), uSt2: K.uv(Array.from({ length: NST }, () => V4(0, 0, 0, 0))) };
     S.water = new T.Mesh(new T.PlaneGeometry(5200, 5200).rotateX(-PI / 2), K.shader(VSD, WAF, S.WU)); S.water.frustumCulled = false; S.scene.add(S.water);
     /* gravplassen: søylene og gravsteinene (på den andre siden svever de) */
@@ -366,6 +366,7 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
       const oP = {}, oH = {}, r = onPath(oP, RISE, riseS(t)), ks = settle(t); putHold(oH, 1);
       for (const n of new Set(Object.keys(oP).concat(Object.keys(oH)))) { const j = BACK.findIndex(b => b[0] === n), k = settle(t - (j > 0 ? 0.09 * j : 0)), a = oP[n] || [0, 0, 0], b = oH[n] || [0, 0, 0]; o[n] = [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]; }
       live = sm5(seg(t, Q.S8 + 1.0, Q.S8 + 2.2)); bodyIdle(o, t, live); tents(o, t, 1);
+      { const aw = t - Q.S8 - 0.3; if (aw > 0) { const e = 0.085 * Math.exp(-1.9 * aw) * sm5(aw / 0.15); for (let j = 0; j < FRONT.length - 2; j++) add3(o, FRONT[j][0], [0, 0, e * sin(TAU * 1.15 * aw - 0.7 * j)]); for (let j = 0; j < BACK.length; j++) add3(o, BACK[j][0], [0, 0, -e * 1.5 * sin(TAU * 1.15 * aw - 0.8 * (j + 1) - 0.6)]); } }
       /* brølet: kjeven først, hodet og nakken kastes fram og opp så ansiktet synes, brystet tar bøyen; holdet dirrer svakt */
       const off = 1 - sm5(seg(t, Q.NAME - 0.5, Q.NAME + 0.5)), up = sm5(seg(t, T8, T8 + 0.12)) * (1 - sm5(seg(t, Q.BANG - 0.1, Q.BANG + 0.06))), rk = spr(t - Q.BANG + 0.07, 2.2, 0.5) * off;
       const jw = sm5(seg(t, Q.ROAR - 0.06, Q.ROAR + 0.05)) * (1 - sm5(seg(t, Q.NAME - 0.45, Q.NAME + 0.1))), tr = rk * 0.012 * sin(TAU * 2.6 * t);
@@ -387,7 +388,7 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
   const camA = (S, c, t, o) => { o = o || {}; K.cam(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]); S.fov = c[6]; const A = S.skyA.U, W = S.WU, dw = S.dw || 0;
     setGraves(S, 0, t); S.skyA.visible = true; S.GA.visible = true; W.uBot.value = 1; W.uDeep.value.set(0, 0, 0); W.uFp.value = o.fp || 3.4; W.uRefK.value = 1; W.uBlot.value = 0; W.uShM.value = 0.55; W.uGl.value = 1; W.uRg.value = 0.3; W.uRgC.value.set(0.55, 0.66, 1);
     /* skyggen av armene (lyset bak formen synker) */
-    const sk = sm5(seg(t, Q.ROLL[0] - 0.08, Q.ROLL[0] + 0.12)) * (1 - sm5(seg(t, Q.CLAW - 0.9, Q.PULL - 0.9))); W.uShK.value = sk; S.LU.uShK.value = sk;
+    const sk = sm5(seg(t, Q.ROLL[0] - 0.08, Q.ROLL[0] + 0.12)) * (1 - sm5(seg(t, Q.CLAW - 0.3, Q.CLAW + 0.3))); W.uShK.value = sk; S.LU.uShK.value = sk * (1 - sm5(seg(t, Q.S4 + 0.8, Q.CLAW - 0.5))); W.uGate.value = t < Q.S4 ? -4000 : mix(-140, 30, sm5(seg(t, Q.S4 + 0.25, Q.CLAW - 0.25)));
     if (sk > 0) { const el = elAt(t); cast(S, [0, 19, FZ], [0, sin(el), -cos(el)], 46); }
     mirror(S, c, on => { if (on) { S.gr.root.visible = !!S.figOn; S.GB.visible = dw > 0.64; S.skyB.visible = dw > 0.002; S.skyB.U.uA.value = dw; A.uEcl.value = eclK(t); A.uCor.value = sm5(seg(t, Q.BASS[2], Q.BASS[2] + 0.8)) * (1 - dw);
         S.islM.uniforms.uHz.value = 1 - sm5(seg(dw, 0.64, 0.97)); S.islM.uniforms.uHzC.value.setRGB(0.5, 0.2, 0.34); lightB(S, dw * 0.999); }
@@ -395,7 +396,7 @@ void main(){ float x = abs(vUv.x - .5) * 2., y = vUv.y, f = vn(vec2(vUv.x * 9., 
     S.drops.visible = t > Q.PULL - 0.3; };
   /* Den andre siden: verden er hans, og speilgulvet viser stedet vi kom fra (gravplassen står, månen er hvit). Han har ikke noe speilbilde. */
   const camB = (S, c, t, o) => { o = o || {}; K.cam(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]); S.fov = c[6]; const W = S.WU, ar = !!o.ar, fl = ar ? 1 : sm5(seg(t, Q.CRASH, Q.CRASH + 1.6)), g = S.figs.length ? S.gr : null;
-    W.uBot.value = 0; W.uDeep.value.set(0.012, 0.005, 0.02); W.uFp.value = o.fp || 0.9; W.uRefK.value = 0.94; W.uGl.value = 0.12; W.uRg.value = 0.3; W.uRgC.value.set(1, 0.38, 0.78); W.uShK.value = 0; W.uShM.value = 0; S.LU.uShK.value = 0; setStripes(S, t, 0);
+    W.uBot.value = 0; W.uDeep.value.set(0.012, 0.005, 0.02); W.uFp.value = o.fp || 0.9; W.uRefK.value = 0.94; W.uGate.value = -4000; W.uGl.value = 0.12; W.uRg.value = 0.3; W.uRgC.value.set(1, 0.38, 0.78); W.uShK.value = 0; W.uShM.value = 0; S.LU.uShK.value = 0; setStripes(S, t, 0);
     /* Shadow Force: skyggen hans er omrisset sett rett ovenfra. Han har ingen før øynene åpnes. */
     const bl = ar || !g ? 0 : sm5(seg(t, Q.EYES + 0.05, Q.EYES + 0.35)) * (1 - 0.6 * sm5(seg(t, Q.S8 + 0.5, Q.S8 + 1.6))); W.uBlot.value = bl;
     if (bl > 0) { const w = g.at('Spine2'); cast(S, [w.x, 0, w.z], [0, 1, 0], 50, [0, 0, -1]); }
