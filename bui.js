@@ -1250,7 +1250,7 @@ async function megaShow(B, side, e) {
   await bwait(1150); if (BT.B !== B || !sp.isConnected) return;
   const keepCls = [...sp.classList].filter(c => !['bs', side, 'megaev', 'in', 'gone'].includes(c)).join(' ');
   if (!calm()) { const fxl = $('#fx'); if (fxl) { const d = document.createElement('i'); d.className = 'flashov'; d.style.background = '#fff'; d.style.animationDuration = '520ms'; fxl.append(d); setTimeout(() => d.remove(), 580); } }
-  shake(520, 4); paintSprite(side, keepCls + ' megain'); paintBox(side); if (e.primal && side === 'foe' && BT.arena && BT.arena.on) BT.arena.ev('primal');
+  shake(520, 4); paintSprite(side, keepCls + ' megain'); paintBox(side); if (side === 'foe' && BT.arena && BT.arena.on && (e.primal || BT.arena.fig3)) BT.arena.ev('primal');   /* drm3: også Mega når arenaen har 3D-figuren (Darkrai), ellers sto den hvit i den gamle formen */
   sp = $('#s-' + side); if (sp) { const fx = ring('burst'); setTimeout(() => fx.remove(), 800); }
   const b = teamOf(side)[BT.v[side].i]; if (b) cry(b.id, 0.12, 0.5);
   await bwait(850);
@@ -2302,7 +2302,7 @@ function rulesSheet() {
       ${row('Badge rewards', `in an exam period: ${MSGATE / 60}, ${MSGATE / 30} and ${MSGATE / 20} h logged in the subject, ${BADGEGATE / 60} h for the legendary`)}
       ${row('Honest check', 'at night, after a very long day, or after four hours without a break')}
       <p class="sm">Nothing stops you from leaving the timer on without studying. Cheating is optional, but your integrity pays for it.</p></div>
-    <div class="card stack"><b>Encounter packs</b><p class="sm">Three encounters a pack, bought in the Shop. The dearer the pack, the better the last card. Pokémon from packs sell for ${Math.round(PKSELL * 100)} % of the usual price.</p>
+    <div class="card stack"><b>Encounter packs</b><p class="sm">Three encounters a pack, bought in the Shop. The dearer the pack, the better the last card. Pokémon from packs sell for ${Math.round(PKSELL * 100)} % of the usual price, and at least ${SELLMIN} coins.</p>
       ${row('Prices', ['poke', 'great', 'ultra', 'master'].map(pk).join('<br>'))}
       ${row('Legendary in the last card', ['poke', 'great', 'ultra', 'master'].map(k => `${PACKS[k].n.replace(' Pack', '')} ${+(PACKS[k].slots[2].leg * 100).toFixed(1)} %`).join(' · '))}
       <p class="sm">A legendary card does not say who it is: you find out when you meet it in the grass. It can be any legendary from your areas, also one you already have: the odds stay the same however many you own. Mythical Pokémon come a little more often, and the greatest ones are rare in packs. They are more often met in raids.</p></div>
