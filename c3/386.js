@@ -84,10 +84,10 @@ void main(){ vec2 w = vW.xz; float r = length(w), e = .4; float n0 = fbm(w * .21
 ${CO}
 ${F3}
 void main(){ vec3 n = normalize(vO), N = normalize(vN), V = normalize(cameraPosition - vW);
-  float d = dot(N, uSunE), day = smoothstep(-.1, .22, d), nv = max(dot(N, V), 0.), cont = f3(n * 1.9 + 4.), land = smoothstep(.545, .58, cont);
+  float d = dot(N, uSunE), day = smoothstep(-.1, .22, d), nv = max(dot(N, V), 0.), cont = f3(n * 1.9 + 4.) + .03 * (vn3(n * 37.) - .5) + .016 * (vn3(n * 90.) - .5), land = smoothstep(.55, .572, cont);
   vec3 sea = mix(vec3(.02, .10, .34), vec3(.04, .24, .52), smoothstep(.3, .5, cont)), ld = mix(vec3(.10, .27, .10), vec3(.42, .34, .18), smoothstep(.4, .7, f3(n * 3.7 + 9.)));
   vec3 col = mix(sea, ld, land); col = mix(col, vec3(.86, .9, .95), smoothstep(.78, .9, abs(n.y) + .08 * cont));
-  float cl = smoothstep(.5, .7, f3(n * 2.6 + vec3(1.7, 3.1, .4)) + .1 * sin(n.y * 9. + cont * 6.) + .07 * (vn3(n * 23.) - .5) + .05 * (vn3(n * 61.) - .5)); col = mix(col, vec3(.96), cl * .9);
+  float cl = smoothstep(.5, .7, f3(n * 2.6 + vec3(1.7, 3.1, .4)) + .1 * sin(n.y * 9. + cont * 6.) + .08 * (vn3(n * 23.) - .5) + .06 * (vn3(n * 61.) - .5) + .045 * (vn3(n * 150.) - .5)); col = mix(col, vec3(.96), cl * .9);
   vec3 lit = col * (.015 + 1.25 * max(d, 0.) * (.72 + .28 * nv));
   lit += vec3(1., .42, .18) * .2 * smoothstep(-.02, .1, d) * (1. - smoothstep(.1, .32, d)) * (.4 + .6 * cl) + vec3(.9, .55, .4) * cl * .1 * smoothstep(-.16, -.02, d) * (1. - day);
   float rg = 1. - abs(vn3(n * 41.) * 2. - 1.), net = smoothstep(.93, .985, rg) * smoothstep(.5, .66, vn3(n * 6. + 3.));
@@ -174,7 +174,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
   const memo = fn => { let mt = NaN, mv = null; return t => { if (t !== mt) { mt = t; mv = fn(t); } return mv; }; };
   /* Kroppen: [ryggen fram, ryggen dreid, ryggen krenget, hodet ned, hodet dreid, venstre lår (minus = fram), høyre lår, venstre kne, høyre kne, beina ut] */
   const BN = [[Q.TEN[0] - 1, [0.1, 0, 0, 0.2, 0, 0.05, 0.05, 0, 0, 0.22]], [Q.BURST + 0.5, [0.5, 0, 0, 0.5, 0, -1.05, -0.95, 1.5, 1.35, -0.05], 1.7],
-    [Q.BUILT - 0.13, [-0.16, 0, 0, -0.12, 0.1, -0.1, 0.05, 0.2, 0.1, -0.2], 0.3], [Q.BUILT + 0.7, [0.06, 0.05, 0, 0.02, 0.24, -0.12, 0.0, 0.26, 0.08, -0.3], 1.5],
+    [Q.BUILT - 0.13, [-0.16, 0, 0, -0.12, 0.1, -0.1, 0.05, 0.2, 0.1, -0.2], 0.3], [Q.BUILT + 0.7, [0.06, 0.05, 0, 0.02, 0.24, -0.34, -0.08, 0.62, 0.22, -0.3], 1.5],
     [Q.FORM[0] - 0.3, [0.24, 0, 0, 0.16, 0.1, -0.7, -0.5, 1.1, 0.9, -0.2], 0.26], [Q.FORM[1] - 0.05, [-0.1, 0, 0, -0.06, 0.1, -0.1, 0.02, 0.2, 0.1, -0.05], 0.24], [Q.FORM[1] + 0.5, [0.05, -0.08, 0, 0.04, 0.2, -0.22, -0.06, 0.4, 0.16, -0.22], 0.9]];
   const BD = [[Q.FORM[0] - 0.5, [0.1, 0, 0, 0.04, 0.1, -0.3, -0.2, 0.5, 0.4, 0.05]], [Q.FORM[0], [0.2, 0, 0, 0.14, 0.12, -0.62, -0.5, 1.0, 0.86, -0.12], 0.22], [Q.FORM[1] - 0.26, [0.02, 0, 0, 0, 0.1, -0.3, -0.2, 0.5, 0.4, 0.05], 0.24]];
   const BA = [[Q.FORM[2] - 0.5, [-0.05, 0, 0, 0, 0.12, -0.1, -0.05, 0.16, 0.1, 0.05]], [Q.FORM[2] + 0.22, [0.3, 0.1, 0, 0.06, 0.1, -0.74, -0.46, 1.14, 0.82, 0.12], 0.4],
@@ -379,7 +379,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
       /* stoffet: trådene er svarte til fargen kommer (rød og blå) før bristen; kroppen bygges i månestein, og på BUILT flommer fargen ut fra krystallen */
       const n = F.n, ink = t < Q.BURST ? mix(0.04, 1, sm5(seg(t, Q.BURST - 1.25, Q.BURST - 0.25))) : 1; n.set('uMul', [ink, ink, ink]);
       const stone = t < Q.BUILT + 0.6 ? 1 - sm5(seg(t, Q.BUILT - 0.02, Q.BUILT + 0.5)) : 0; n.mats.BodyA1.uniforms.uStone.value = t < Q.BURST ? 0 : stone;
-      const fl = max(0.9 * hit(t, Q.BUILT, 0.14), fm.p >= 0 ? (fm.i === 2 ? 0.8 : 0.6) * (1 - abs(fm.p - 0.5) * 2) : 0, 0.55 * hit(t, Q.ROAR, 0.1)); for (const k in F) { F[k].set('uFlK', fl); F[k].set('uFlC', fm.p >= 0 ? '#eadcff' : '#ffffff'); }
+      const fl = max(0.9 * hit(t, Q.BUILT, 0.14), fm.p >= 0 ? (fm.i === 2 ? 0.8 : 0.6) * (1 - abs(fm.p - 0.5) * 2) : 0, 0.4 * hit(t, Q.ROAR, 0.16)); for (const k in F) { F[k].set('uFlK', fl); F[k].set('uFlC', fm.p >= 0 ? '#eadcff' : '#ffffff'); }
       const cg = S.cryK = t < Q.TEN[0] ? 0 : t < Q.BURST ? 0.3 + 0.6 * seg(t, Q.TEN[0], Q.BURST) : t < Q.BUILT ? 1 : 0.55 + 0.1 * sin(TAU * t / 4.2) + 0.45 * hit(t, Q.BUILT, 0.8) + 0.5 * hit(t, Q.ROAR, 1.6) - 0.3 * seg(t, Q.ROAR - 0.34, Q.ROAR - 0.05) * (t < Q.ROAR ? 1 : 0);
       for (const k in F) { const m = F[k].mats; if (m.BodyC1) m.BodyC1.uniforms.uEmis.value = min(1, cg); if (m.BodyAEnv) m.BodyAEnv.uniforms.uEmis.value = min(1, cg * 0.8); }
       const eyeOpen = t >= Q.BUILT + 0.12, bl = t > Q.BUILT + 1 && (t % 3.7) < 0.11; for (const k in F) F[k].eye(0, !eyeOpen || bl ? 0.5 : (k === 'a' && t >= Q.ROAR - 0.3 && t < Q.ROAR + 1.4) || k === 'd' ? 0.75 : 0, 0.3);
@@ -420,7 +420,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
       /* 9 Formene: Defense og Normal på aksentene; han synker mot bakken */
       [Q.FORM[0] - 0.4, (S, u, a, t) => { camS(S, C9(t), S.focus); S.starK = 0.5; S.post.vig = 0.45; S.post.sh = X.hk(S, t, Q.FORM[0], 0.3, 0.6, 's') + X.hk(S, t, Q.FORM[1], 0.3, 0.75, 's'); S.post.fl = 0.3 * seg(t, Q.FORM[2] - 0.06, Q.FORM[2]); S.post.flc = '#f0e4ff'; }],
       /* 10 Kampens vinkel: Attack lander og brøler, vendt mot din Pokémon; navnet */
-      [Q.FORM[2], (S, u, a, t) => { camS(S, C10(t), S.focus); S.starK = 0.5; S.post.vig = 0.45; S.post.fl = max(0.3 * hit(t, Q.FORM[2], 0.1), 0.3 * hit(t, Q.ROAR, 0.1)); S.post.flc = '#f0e4ff';
+      [Q.FORM[2], (S, u, a, t) => { camS(S, C10(t), S.focus); S.starK = 0.5; S.post.vig = 0.45; S.post.fl = 0.3 * hit(t, Q.FORM[2], 0.1); S.post.flc = '#f0e4ff';   /* brølet har ikke eget blink i bildet: lyset er krystallens, ringen i støvet og figurens (høyst tre blink i sekundet per felt) */
         S.post.sh = X.hk(S, t, Q.FORM[2], 0.3, 0.9, 's') + X.hk(S, t, Q.ROAR, 1.3, 2.0, 'b', HOME);
         const c = S.F.a.cry(), m = K.proj(c.x, c.y, c.z); S.mouth = m; S.post.spx = m.x / 2; S.post.spy = m.y / 2; S.post.spr = 0.1; S.post.spd = 0.85 * S.rw * hit(t, Q.ROAR, 2.2); S.post.spc = '#cfa8ff'; }]
     ] });
