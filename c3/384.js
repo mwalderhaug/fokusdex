@@ -1,10 +1,14 @@
 'use strict';
-/* Fokusdex – Rayquaza i 3D (steg 4.4, bygget av Fable 2.12 uten skisse: planen i RAIDS.md nr. 44, researchen i work/raids3d/rayquaza/). Hentes av G3C.load(384).
-   'c3:384'  introen «Himmelen har en eier». Filmens t = 0 er PRE sekunder før kamplåta (def.at = −PRE): et forspill med bare uværet, og så låta fra 0.
-   'c3:384a' arenaen i kampen: toppen av Sky Pillar over et stille skyhav, der filmen sluttet.
-   1 enhet = 2,5 m. Toppen av tårnet er y = 0 i origo (radius 15), kameraet i kampen ser mot −z. Han er 52 m lang her (7 m i Pokédex).
-   KROPPEN: modellen (3DS) er en rett stang uten animasjoner. Hodet følger én bane gjennom hele filmen (PATH, en glatt kurve gjennom veipunkter), og kroppen følger
-   hodets bane ledd for ledd som et tog (research/firbeinte_drager.md 22–24); i lav fart får den sin egen langsomme bølge bakover (mest loddrett, som et bånd).
+/* Fokusdex – Rayquaza i 3D (steg 4.4, Fable 2.12; tredje utgave, etter Jazz: «Ja, start på nytt», og work/FABLE.md). Hentes av G3C.load(384).
+   'c3:384'  introen «Kjølvannet»: en flyfilm. Filmens t = 0 er PRE sekunder før kamplåta (def.at = −PRE). Noe spretter mot oss over skyhavet som en stein på vann (låtas fire
+             slag), og går over toppen av tårnet i smellet. Så flyr vi med ham: han pløyer skyhavet, legger seg i en bue med hele kroppen i bredden, går gjennom en skykløft
+             med en rull, opp langs et skytårn og helt opp der himmelen er svart. Der henger han vektløs, og stuper: nedslaget blåser skyhavet bort i en stor ring rundt tårnet,
+             så havet langt under synes. Han kommer opp langs tårnet fra dypet og brøler på toppen.
+   'c3:384a' arenaen i kampen: toppen av tårnet i klar luft, med skyveggen i det fjerne og havet langt under.
+   De gamle utgavene (uværet, Air Lock, strålen opp, stupet mot linsa) ligger bak nøklene 'v1' og 'v2' i G3D.alt[384] (c3/384v1.js og c3/384v2.js, hentes bare da).
+   1 enhet = 2,5 m. Toppen av tårnet er y = 0 i origo (radius 15), skyhavet ligger rundt y = −18, havet på −520. Kameraet i kampen ser mot −z. Han er 61 m lang her.
+   KROPPEN: modellen (3DS) er en rett stang uten animasjoner. Hodet følger én bane gjennom hele filmen (PATH), og kroppen legges ledd for ledd på banen bak hodet. Den
+   slynger seg langs banen (bølgen står i rommet), halen slenger ut i svingene, ryggen krenger, og skuespillet (blikket, nakken, armene, kjeven) er fjærer.
    Det som er bygget og det som er åpent: work/raids3d/rayquaza/fable.md. */
 (() => {
   const K = G3D.K, C = CINE.kit, X = G3C, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, hit, rnd } = K;
@@ -13,15 +17,18 @@
   const len = a => Math.hypot(a[0], a[1], a[2]), nrm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const mix3 = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)], perp = (u, t) => { const d = dot(u, t); return [u[0] - t[0] * d, u[1] - t[1] * d, u[2] - t[2] * d]; };
 
-  /* ---------- Tidene (filmens klokke; låta starter på PRE) ---------- */
-  const PRE = 6.0, s2t = s => PRE + s;
-  const Q = { H: [0.27, 1.53, 2.76, 3.99].map(s2t), SMELL: s2t(5.20), B: [6.46, 7.67, 8.90].map(s2t), HERO: s2t(10.12), WIDE: s2t(15.0), RED: s2t(18.7), BLUE: s2t(20.0), TURN: s2t(21.23), UP: s2t(25.0), COIL: s2t(31.0),
-    STAIR: [26.10, 26.71, 27.33, 27.95].map(s2t), DIVE: s2t(28.55), STOP: s2t(29.78), SETTLE: s2t(34.70), ROAR: s2t(37.16), NAME: s2t(38.39) };
-  Q.LEN = Q.NAME + 1.4; Q.AIR = Q.HERO + 0.55;   /* Air Lock: regnet stopper når han henger der */
+  /* ---------- Tidene (filmens klokke; kamplåta starter på PRE) ---------- */
+  const PRE = 3.0, s2t = s => PRE + s;
+  const Q = { H: [0.27, 1.53, 2.76, 3.99].map(s2t), SMELL: s2t(5.20), B: [6.46, 7.67, 8.90].map(s2t), HERO: s2t(10.12), CAN: s2t(15.0), ROLL: s2t(18.7), CLIMB: s2t(20.0), TOP: s2t(25.0),
+    STAIR: [26.10, 26.71, 27.33, 27.95].map(s2t), DIVE: s2t(28.55), HIT: s2t(29.78), RISE: s2t(31.0), SETTLE: s2t(34.70), ROAR: s2t(37.16), NAME: s2t(38.39) };
+  Q.LEN = Q.NAME + 1.4;
 
   /* ---------- Målene ---------- */
-  const SC = 0.75, RP = 15, HOME = [5.5, 0, -4.5], PR = 1.0;   /* figurens skala; plattformens radius; søylen han kveiler seg rundt, og radien dens */
-  const SUN = nrm([-0.12, 0.62, -0.78]), JAW = 0.95, GRAV = 9.81 / 2.5;   /* tyngden i enheter (k = 1) */
+  const SC = 1.0, RP = 15, CY = -18, SEAY = -520, GRAV = 9.81 / 2.5, JAW = 0.95;   /* figurens skala; plattformens radius; skyhavets midthøyde; havet langt under; tyngden i enheter */
+  const SUN = nrm([0.42, 0.52, -0.74]), D0 = [0.64, 0.77], I0 = [58, -175], APX = [34, 1500, -150];   /* sola; retningen han kommer i (x, z); der stupet slår ned i skyhavet; toppen av stigningen */
+  const shaftR = y => 13.4 + 16.6 * c01((-2.7 - y) / 517);   /* tårnets radius i høyden y */
+  /* skytårnene han flyr mellom og opp langs: [x, z, radius, høyde over skyhavet] */
+  const TWR = [[-391, 324, 150, 250], [-686, 649, 170, 300], [-838, 523, 180, 330], [-640, -70, 230, 560], [120, 1150, 240, 380]];
 
   /* ---------- Banen: en glatt kurve (sentripetal Catmull–Rom) gjennom veipunkter, med oppslag etter buelengden ---------- */
   const mkPath = W => { const n = W.length, P = [sub(mul(W[0], 2), W[1])].concat(W, [sub(mul(W[n - 1], 2), W[n - 2])]), SUB = 14, tab = [0], sk = [0];
@@ -41,26 +48,101 @@
       let i = 0; while (t > keys[i + 1][0]) i++; const h = keys[i + 1][0] - keys[i][0], u = (t - keys[i][0]) / h, u2 = u * u, u3 = u2 * u;
       return (2 * u3 - 3 * u2 + 1) * keys[i][1] + (u3 - 2 * u2 + u) * h * m[i] + (-2 * u3 + 3 * u2) * keys[i + 1][1] + (u3 - u2) * h * m[i + 1]; }; };
 
-  /* ---------- Hodets bane gjennom hele filmen (merkene M: buelengden ved navngitte veipunkter) ---------- */
+  /* ---------- Hodets bane gjennom hele filmen (M: buelengden ved navngitte veipunkter) ---------- */
   const WP = [], M = {}; const wp = (p, name) => { WP.push(p); if (name) M[name] = WP.length - 1; };
-  /* A: stjerneskuddet rett ned gjennom skydekket over tårnet, og tre runder utover og oppover langs veggen i øyet han åpner (radien følger øyets) */
-  wp([14, 560, -50], 'sky'); wp([5, 270, -18]); wp([0.6, 96, -4]); wp([0, 44, 0]); wp([3, 24, 3], 'inn');
-  { const N = 30, th0 = 121 * RAD; for (let i = 1; i <= N; i++) { const u = i / N, th = th0 + u * TAU * 3.15, r = u < 0.8 ? mix(12, 84, Math.pow(u / 0.8, 1.2)) : mix(84, 22, sm5((u - 0.8) / 0.2)), y = u < 0.8 ? mix(26, 98, sm5(u / 0.3)) : mix(98, 34, sm5((u - 0.8) / 0.2)); wp([cos(th) * r, y, sin(th) * r], i === N ? 'ring' : i === 10 ? 'r1' : i === 19 ? 'r2' : i === 27 ? 'r3' : null); } }
-  /* B: ned i den åpne himmelen i en bue på tvers av bildet (første bilde av ham: hele kroppen i bredden), og så i en krok ned mot oss */
-  wp([-20, 27, -4]); wp([-14.5, 20.5, -7]); wp([-6.5, 19.5, -8.5]); wp([1.5, 17, -7]); wp([7.5, 11.8, -3], 'hero'); wp([9.3, 10.6, 0.6], 'rund');
-  { const N = 12; for (let i = 1; i <= N; i++) { const u = i / N, th = (17 + u * 388) * RAD, r = 9.4 + 1.2 * sin(u * PI); wp([cos(th) * r, 10.2 + 4.6 * sin(u * PI) ** 1.5 + 2.2 * u, -2 + sin(th) * r], i === N ? 'ser' : i === 3 ? 'foran' : i === 9 ? 'bak' : null); } } wp([2.5, 11.4, 6.6]); wp([0, 10.6, 8.6], 'naer');
-  /* C: Dragon Ascent: over hodene våre og rett opp til han er en prikk, snur, stuper, og flater ut med hodet rett foran oss */
-  wp([1.0, 9.7, 11.0]); wp([0.9, 11.8, 12.8]); wp([0, 24, 11], 'opp'); wp([0, 80, 6]); wp([0, 300, 0]); wp([0, 640, 0], 'prikk'); wp([12, 700, -4]); wp([28, 690, -8]); wp([27, 520, -5]); wp([13, 210, 3]); wp([3.2, 44, 7.0]); wp([1.2, 14, 5.4]); wp([0.7, 6, 6.0]); wp([0.6, 3.5, 7.9]); wp([0.5, 3.05, 9.6], 'stopp');
-  /* D: forbi oss og rundt plattformen, rundt den knekte søylen, og opp i brølets stilling (en tett S over søylen) */
-  wp([-0.5, 3.2, 10.7]); wp([-2.3, 3.4, 10.4]); wp([-3.7, 3.3, 8.4]); wp([-5.4, 3.0, 4.2]); wp([-5.9, 2.6, -1.2]); wp([-3.4, 2.0, -7.2]); wp([1.6, 1.7, -8.6]);
-  { const r = PR + 0.62, N = 13, th0 = -2.3; for (let i = 0; i <= N; i++) { const u = i / N, th = th0 + u * TAU * 1.45; wp([HOME[0] + cos(th) * r, 1.5 + 3.3 * u, HOME[2] + sin(th) * r], i === 0 ? 'kveil' : null); } }
-  wp([HOME[0] - 0.75, 5.9, HOME[2] + 1.05]); wp([HOME[0] - 0.35, 7.0, HOME[2] + 0.45]); wp([HOME[0] - 1.25, 7.75, HOME[2] + 1.0]); wp([HOME[0] - 2.7, 7.25, HOME[2] + 2.5], 'slutt');
+  const on0 = (d, y) => [-0.6 - D0[0] * d, y, 0.5 - D0[1] * d];   /* et punkt på linja han kommer langs, d enheter før tårnet */
+  /* A: steinspretten. Fire nedslag i skyhavet, nærmere og nærmere, og så rett over toppen av tårnet */
+  wp(on0(2500, 520)); wp(on0(1950, 230)); wp(on0(1650, 60)); wp(on0(1500, -13), 'i1'); wp(on0(1380, 62)); wp(on0(1200, 98)); wp(on0(1020, 60)); wp(on0(900, -13), 'i2'); wp(on0(800, 42)); wp(on0(660, 64)); wp(on0(520, 40));
+  wp(on0(420, -13), 'i3'); wp(on0(350, 22)); wp(on0(285, 31)); wp(on0(215, 20)); wp(on0(150, -13), 'i4'); wp(on0(105, 6)); wp(on0(60, 9)); wp(on0(22, 5.4)); wp(on0(0, 4.3), 'pass'); wp(on0(-24, 4.8)); wp(on0(-60, 1)); wp(on0(-100, -7));
+  /* B: han pløyer skyhavet: tre stup gjennom skyryggene på taktslagene */
+  wp(on0(-128, -12)); wp(on0(-160, -17), 'p1'); wp(on0(-198, -9)); wp(on0(-238, -5)); wp(on0(-280, -11)); wp(on0(-315, -17), 'p2'); wp(on0(-352, -9)); wp(on0(-392, -5)); wp(on0(-435, -11)); wp(on0(-470, -17), 'p3'); wp(on0(-510, -9)); wp(on0(-560, -6));
+  /* C: i en bue rundt tårnet (venstresving): opp av skyene med hele kroppen i bredden, og inn mellom skytårnene */
+  { const ring = (deg, r, y, name) => wp([cos(deg * RAD) * r, y, sin(deg * RAD) * r], name);
+    ring(60, 660, 2); ring(70, 715, 16); ring(80, 730, 27, 'her'); ring(90, 730, 30); ring(100, 728, 26); ring(110, 722, 16); ring(120, 716, 6, 'can'); ring(129, 712, 2); ring(138, 716, 5); ring(146, 730, 10, 'rol'); ring(153, 760, 8); ring(160, 790, 4); ring(167, 800, 6, 'cli'); }
+  /* D: opp langs det største skytårnet, ut gjennom toppen, og i en bue helt opp der himmelen er svart */
+  wp([-744, 40, 118]); wp([-730, 150, 92]); wp([-711, 330, 58]); wp([-676, 590, -4]); wp([-628, 800, -62], 'ut'); wp([-500, 1060, -112]); wp([-330, 1290, -138], 'hi'); wp([-170, 1430, -147]); wp([-60, 1488, -150]); wp(APX, 'apx'); wp([52, 1489, -160]); wp([60, 1440, -168]);
+  /* E: stupet. Rett ned i skyhavet bak tårnet, dypt under, og så i en spiral opp rundt tårnet og over kanten */
+  wp([60, 1150, -172]); wp([59, 600, -174]); wp([58, 120, -175]); wp([I0[0], -14, I0[1]], 'imp'); wp([59, -110, -172]); wp([66, -190, -150]); wp([70, -235, -105], 'dyp');
+  { const N = 21, a0 = Math.atan2(-105, 70); for (let i = 1; i <= N; i++) { const u = i / N, a = a0 + u * TAU * 2.017, y = mix(-235, -3, Math.pow(u, 0.85)), r = mix(120, shaftR(y) + 3.4, sm5(u / 0.42)); wp([cos(a) * r, y, sin(a) * r], i === 9 ? 'spi' : i === N ? 'rim' : null); } }
+  { const q = WP[WP.length - 1], a = Math.atan2(q[2], q[0]); wp([cos(a + 0.35) * 15.5, 3.2, sin(a + 0.35) * 15.5]); wp([cos(a + 0.7) * 11.5, 6.6, sin(a + 0.7) * 11.5]); wp([cos(a + 1.02) * 7.5, 8.4, sin(a + 1.02) * 7.5]); wp([2.6, 8.0, -2.4]); wp([0.6, 6.9, 0.4], 'slutt'); }
   const PATH = mkPath(WP); for (const k in M) M[k] = PATH.sk[M[k]];
-  /* Hodets vei langs banen: [tid, buelengde] */
-  const SH = mono([[Q.SMELL - 0.45, M.sky], [Q.SMELL, M.inn], [Q.B[0], M.r1], [Q.B[1], M.r2], [Q.B[2], M.r3], [Q.HERO - 0.35, M.hero - 14], [Q.HERO + 0.5, M.hero - 2.5], [Q.HERO + 1.6, M.hero, 1.2], [Q.WIDE, M.rund, 2.4], [Q.TURN, M.ser, 6.5], [Q.TURN + 3.0, M.naer - 1.5, 1.2], [Q.UP - 0.55, M.naer + 0.3, 0.4], [Q.UP, M.naer + 2.2],
-    [Q.UP + 0.75, M.opp + 30], [Q.STAIR[3], M.prikk], [Q.DIVE, M.prikk + 150], [Q.STOP - 0.42, M.stopp - 60], [Q.STOP - 0.14, M.stopp - 9], [Q.STOP, M.stopp, 0], [Q.STOP + 1.3, M.stopp + 0.3, 1.2], [Q.SETTLE - 1.8, M.kveil - 3], [Q.SETTLE + 0.4, M.slutt - 0.5, 0.6], [Q.SETTLE + 1.4, M.slutt, 0]]);
-  const speed = t => (SH(t + 0.02) - SH(t - 0.02)) / 0.04;
+  const SH = mono([[0, M.i1 - 1250], [Q.H[0], M.i1], [Q.H[1], M.i2], [Q.H[2], M.i3], [Q.H[3], M.i4], [Q.SMELL, M.pass], [Q.B[0], M.p1], [Q.B[1], M.p2], [Q.B[2], M.p3], [Q.HERO, M.her], [Q.CAN, M.can], [Q.ROLL, M.rol], [Q.CLIMB, M.cli], [Q.TOP, M.hi],
+    [Q.STAIR[0], M.apx - 46], [Q.STAIR[2], M.apx, 9], [Q.DIVE - 0.1, M.apx + 16, 22], [Q.HIT, M.imp], [Q.HIT + 0.5, M.dyp - 30], [Q.RISE + 0.5, M.spi], [Q.SETTLE - 0.9, M.rim], [Q.SETTLE + 0.9, M.slutt - 0.6, 1.0], [Q.SETTLE + 2.0, M.slutt, 0]]);
+  const speed = t => (SH(t + 0.02) - SH(t - 0.02)) / 0.04, headAt = t => PATH.at(SH(t));
 
+  /* ---------- Midtlinja på tiden t: banen bak hodet, slyngingen (står i rommet, så kroppen flyter gjennom den), halen som slenger ut i svingene, og hans egen bølge når han nesten står stille ---------- */
+  const WAVE = { A: 1.9, lam: 15, f: 0.15 }, SLI = { A: 1.5, lam: 17.5 }, LB = 24.4;
+  const sliK = u => (1 - 0.7 * sm5((u - M.i1 + 500) / 300) * (1 - sm5((u - M.pass - 40) / 60))) * (1 - 0.8 * sm5((u - M.apx - 20) / 60) * (1 - sm5((u - M.dyp) / 60))) * (1 - sm5((u - M.rim + 4) / 14));   /* lite i steinspretten og i stupet (en pil), ingenting der han legger seg til rette */
+  const center = (t, o) => { o = o || {}; const sh = SH(t), v = abs(speed(t)), wk = 0.08 + 0.7 * (1 - sm5(v / 9)), sk = 1 - 0.6 * sm5((v - 150) / 400), hint = o.hint || [0, 1, 0], sl = min(1, v * v * 0.00012);
+    return s => { const u = sh - s, p = PATH.at(u), tg = PATH.dir(u, 0.5); let w1 = perp(hint, tg); const l1 = len(w1); w1 = l1 > 0.05 ? mul(w1, 1 / l1) : nrm(perp([0, 0, 1], tg)); const w2 = cross(tg, w1), kk = sliK(u);
+      const es = (0.4 + 0.6 * sm5(s / (0.35 * LB))) * sk * kk * SLI.A, a1 = es * sin(TAU * u / SLI.lam), a2 = es * 0.55 * sin(TAU * u / (SLI.lam * 1.37) + 1.3);
+      const env = sm5(s / (0.3 * LB)) * (0.6 + 0.4 * s / LB) * wk * kk, ph = TAU * (s / WAVE.lam + WAVE.f * t), b1 = a1 + WAVE.A * env * sin(ph), b2 = a2 + WAVE.A * env * 0.45 * cos(ph * 0.83 + 1.1);
+      let q = [p[0] + w1[0] * b1 + w2[0] * b2, p[1] + w1[1] * b1 + w2[1] * b2, p[2] + w1[2] * b1 + w2[2] * b2];
+      /* halen slenger ut i svingene (overskuddet): bort fra svingens sentrum, mest ytterst */
+      if (s > 2 && sl > 0.02) { const ta = PATH.dir(u + 3, 0.5), tb = PATH.dir(u - 3, 0.5), cv = mul(sub(ta, tb), 1 / 6), cl = len(cv), k = min(3.2, cl * 240) * sl * (s / LB) * (s / LB); if (cl > 1e-5) q = add(q, mul(cv, -k / cl)); }
+      if (o.bend) q = add(q, o.bend(s, t)); return q; }; };
+
+  /* ---------- Skuespillet som fjærer: målene er rene trinn i tiden med en grunn hver, og fjærene (X.follow) lager bevegelsen. Blikket leder, nakken følger, armene sist. ---------- */
+  const stp = (t, a, b) => t >= a && (b == null || t < b) ? 1 : 0;
+  const TGT = { cam: t => stp(t, Q.HERO + 1.5, Q.HERO + 3.3) + stp(t, Q.SETTLE + 0.2, Q.ROAR - 0.9),   /* et blikk bort på oss som flyr ved siden av; og når han har lagt seg til rette */
+    ned: t => stp(t, Q.STAIR[0] + 0.2, Q.DIVE - 0.2),                                              /* helt oppe: han ser ned på tårnet */
+    home: t => stp(t, Q.ROAR - 0.9),                                                               /* mot din Pokémon */
+    rpre: t => stp(t, Q.ROAR - 0.85, Q.ROAR - 0.03), roar: t => t >= Q.ROAR ? (t < Q.NAME + 0.5 ? 1 : 0.65) : 0,
+    jaw: t => t >= Q.ROAR - 0.045 ? (t < Q.NAME - 0.3 ? 1 : 0.14) : 0.55 * stp(t, Q.SMELL - 0.5, Q.SMELL + 0.25) + 0.2 * stp(t, Q.DIVE + 0.3, Q.HIT) };
+  const SPG = { cam: X.follow(TGT.cam, { f: 1.5, z: 0.8, t0: Q.HERO }), cam2: X.follow(TGT.cam, { f: 0.8, z: 0.8, t0: Q.HERO }), ned: X.follow(TGT.ned, { f: 0.8, z: 0.9, t0: Q.TOP }), ned2: X.follow(TGT.ned, { f: 0.5, z: 0.9, t0: Q.TOP }),
+    home: X.follow(TGT.home, { f: 1.2, z: 0.75, t0: Q.SETTLE }), home2: X.follow(TGT.home, { f: 0.7, z: 0.8, t0: Q.SETTLE }), rpre: X.follow(TGT.rpre, { f: 2.0, z: 0.8, t0: Q.ROAR - 1.6 }),
+    roar: X.follow(TGT.roar, { f: 3.6, z: 0.42, t0: Q.ROAR - 0.5 }), neck: X.follow(TGT.roar, { f: 2.1, z: 0.5, t0: Q.ROAR - 0.5 }), jaw: X.follow(TGT.jaw, { f: 7, z: 0.7, t0: Q.SMELL - 1 }) };
+  /* armene: lagt bakover i fart, åpne og vektløse helt oppe, tett inntil i stupet, ut i brølet; hver arm sin egen fjær */
+  const armT = t => { const v = abs(speed(t)), fast = sm5((v - 12) / 50), top = stp(t, Q.STAIR[0] - 0.3, Q.DIVE - 0.1), ro = t >= Q.ROAR ? 1 : 0, pre = TGT.rpre(t), dr = 0.07 * X.noise(t, 31, 0.3);
+    return [1.3 * fast * (1 - top) + 0.25 * (1 - fast) - 0.35 * top - 0.25 * ro + dr, 0.1 * (1 - fast) + 0.4 * top + 0.55 * ro + 0.3 * pre, -0.5 * (1 - fast) - 0.3 * top - 0.35 * ro - dr]; };
+  const ARM = [X.follow(armT, { f: 2.2, z: 0.5, t0: 0 }), X.follow(armT, { f: 1.8, z: 0.56, t0: 0 })];
+  /* rullen i skykløfta (én hel omdreining om sin egen bane, som en korketrekker: hodet først, halen sist) */
+  const rollAt = (t, s) => TAU * sm5((t - s * 0.012 - Q.ROLL + 0.25) / 1.15);
+
+  /* ---------- Skyhavet (3D, mykt): én flate løftet av støy i store kupler, med skytårn (uTw), ringer fra nedslag (uRg), kjølvannet hans (uWk: en renne med valker),
+     skyggen hans (uSh) og hullet stupet slår (uEc, uL.z = radien, uL.w = hvor høyt veggen rundt reiser seg). Flaten følger kameraet (uCen), så den er fin der vi er. ---------- */
+  const CLH = `uniform vec4 uL, uM; uniform vec3 uEc; uniform vec4 uTw[5]; uniform vec4 uRg[5]; uniform vec4 uWk[12]; uniform float uWkOn, uTwOn;
+float bil2(vec2 p, float k){ float x = abs(vn(p) * 2. - 1.); return 1. - mix(pow(x, 1.4), x * x, k); }
+float cln(vec2 p){ float dc = length(cameraPosition.xz - p), fp = dc * dc * .0016 / max(abs(cameraPosition.y - uL.x), 3.), l1 = 1. - smoothstep(9., 30., fp), l2 = 1. - smoothstep(3., 10., fp), fk = smoothstep(4., 16., fp); vec2 q = p * uM.x + vec2(uTime * uM.y, uTime * uM.y * .4) + 7.;
+  q += (vec2(vn(q * .7 + 3.), vn(q * .7 + 11.)) - .5) * .9; return .54 * bil2(q, fk) + .3 * mix(.62, bil2(q * 2.13 + 5., fk), l1) + .16 * mix(.5, vn(q * 4.7 + 9.), l2); }
+float twr(vec2 p){ if (uTwOn < .5) return 0.; float h = 0.; for (int i = 0; i < 5; i++) { vec4 t = uTw[i]; float d = length(p - t.xy); if (d > t.z * 1.6) continue; float e = d + (vn(p * .011 + float(i) * 7.3) - .5) * t.z * .55 + (vn(p * .037 + 3.) - .5) * t.z * .2; h = max(h, t.w * (1. - smoothstep(t.z * .28, t.z, e))); } return h; }
+float rgs(vec2 p){ float h = 0.; for (int i = 0; i < 5; i++) { vec4 g = uRg[i]; if (g.w <= 0.) continue; float d = length(p - g.xy), w = 9. + g.z * .07, q = (d - g.z) / w; h += g.w * exp(-q * q); } return h; }
+vec2 wkk(vec2 p){ if (uWkOn < .5) return vec2(0.); float tr = 0., rm = 0.; for (int i = 0; i < 11; i++) { vec4 a = uWk[i], b = uWk[i + 1]; vec2 ab = b.xy - a.xy, ap = p - a.xy; float u = clamp(dot(ap, ab) / max(dot(ab, ab), .01), 0., 1.), d = length(ap - ab * u), dp = mix(a.z, b.z, u), q = d / max(mix(a.w, b.w, u), .2); tr = max(tr, dp * exp(-q * q)); rm = max(rm, dp * .42 * exp(-(q - 1.7) * (q - 1.7))); } return vec2(tr, rm); }
+float eyK(vec2 p){ return 1. - smoothstep(uL.z, uL.z + uM.w, length(p - uEc.xy)); }
+float clh(vec2 p){ vec2 w = wkk(p); float tw = twr(p); return uL.x + uL.y * (cln(p) - .5) * 2. * (1. + tw * .006) + tw + rgs(p) + uL.w * eyK(p) * step(.5, uL.z) - w.x + w.y; }`;
+  const CLV = `varying vec3 vW; uniform vec2 uCen;
+${CO}
+${CLH}
+void main(){ vec2 p = position.xz + uCen; vW = vec3(p.x, clh(p), p.y); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`;
+  const CLF = `varying vec3 vW; uniform vec3 uSun, uLit, uShd; uniform vec4 uSh[6]; uniform float uShOn;
+${CO}
+${CLH}
+void main(){ vec2 p = vW.xz; float dc = length(cameraPosition - vW), e = max(1.4, dc * .014);
+  float h0 = clh(p), hx = clh(p + vec2(e, 0.)), hz = clh(p + vec2(0., e)), n = cln(p), al = 1.;
+  if (uL.z > .5) { al = smoothstep(uL.z - 3., uL.z + 9., length(p - uEc.xy) + (n - .5) * 22.); if (al < .02) discard; }
+  vec3 N = normalize(vec3(h0 - hx, e, h0 - hz)), NS = normalize(vec3((h0 - hx) * 3.2, e, (h0 - hz) * 3.2)), V = normalize(cameraPosition - vW);
+  float steep = 1. - smoothstep(.45, .88, N.y), sv = smoothstep(.05, 1., dot(mix(NS, N, steep), uSun)), ao = smoothstep(.2, .78, n);
+  float lit = mix(.2 + .8 * ao * (.5 + .5 * sv), .12 + .88 * sv, steep);
+  if (steep > .01) lit *= mix(1., .8 + .36 * vn(vec2(p.x * .045 + p.y * .03, vW.y * .05)), steep);   /* blomkålen i veggene på skytårnene */
+  vec3 col = mix(uShd, uLit, clamp(lit, 0., 1.));
+  vec2 wk = wkk(p); col = mix(col, uShd * .92, clamp(wk.x * .16, 0., .6)); col += uLit * .1 * clamp(wk.y, 0., 2.);
+  if (uShOn > .5) { float s = 0.; for (int i = 0; i < 6; i++) { vec2 d = p - uSh[i].xy; s = max(s, uSh[i].w * exp(-dot(d, d) / (uSh[i].z * uSh[i].z))); } col *= 1. - .5 * s; }
+  col += uLit * .1 * pow(max(dot(-V, uSun), 0.), 6.) * (1. - .6 * n);
+  if (cameraPosition.y < vW.y - 2.) col = mix(uShd * .75, uLit * .9, .25 + .5 * n);
+  gl_FragColor = vec4(mix(col, uFogC, fogK(vW)) * al, al); }`;
+  const cloudGeo = T => { const NR = 112, NS = 140, g = 1.05, a = 5200 / (Math.pow(g, NR) - 1), pos = [], idx = [];
+    for (let i = 0; i <= NR; i++) { const r = a * (Math.pow(g, i) - 1) + 0.5; for (let j = 0; j < NS; j++) { const th = j / NS * TAU; pos.push(cos(th) * r, 0, sin(th) * r); } }
+    for (let i = 0; i < NR; i++) for (let j = 0; j < NS; j++) { const p = i * NS + j, q = i * NS + (j + 1) % NS; idx.push(p, q, p + NS, q, q + NS, p + NS); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); return geo; };
+  const mkCloud = (T, S) => { const V4 = n => Array.from({ length: n }, () => new T.Vector4()), u = { uL: K.uv(new T.Vector4(CY, 10.5, 0, 0)), uM: K.uv(new T.Vector4(0.021, 0.035, 0, 60)), uEc: K.uv(new T.Vector3(I0[0], I0[1], 0)), uCen: K.uv(new T.Vector2()),
+      uTw: K.uv(TWR.map(q => new T.Vector4(q[0], q[1], q[2], q[3]))), uTwOn: K.uv(1), uRg: K.uv(V4(5)), uWk: K.uv(V4(12)), uWkOn: K.uv(0), uSh: K.uv(V4(6)), uShOn: K.uv(0), uSun: K.uv(new T.Vector3(...SUN)), uLit: K.uv(K.u3('#f2f5fb')), uShd: K.uv(K.u3('#7f9cd8')) };
+    const m = new T.Mesh(cloudGeo(T), K.shader(CLV, CLF, u, Object.assign(K.blend.soft(), { side: T.DoubleSide, depthWrite: true }))); m.frustumCulled = false; m.renderOrder = 1; S.scene.add(m); m.u = u; return m; };
+  /* Havet langt under (synes i hullet stupet slår): dypblått med solglitter, og disen tar det */
+  const SEAF = `varying vec3 vW; uniform vec3 uSun;
+${CO}
+void main(){ vec3 V = normalize(cameraPosition - vW); vec2 p = vW.xz * .006; float n = fbm(p + uTime * .01); vec3 N = normalize(vec3((fbm(p * 5. + 1. + uTime * .03) - .5) * .5, 1., (fbm(p * 5. + 7. - uTime * .02) - .5) * .5));
+  float sp = pow(max(dot(reflect(-V, N), uSun), 0.), 40.), d = length(cameraPosition - vW); vec3 c = mix(vec3(.02, .13, .34), vec3(.05, .3, .52), n) + vec3(1., .95, .8) * sp * .9;
+  gl_FragColor = vec4(mix(c, uFogC, (1. - exp(-d / 3000.)) * .85), 1.); }`;
   /* ---------- Slangen: leddene legges på banen bak hodet, og hvert ben dreies dit neste ledd ligger ---------- */
   const CHAIN = ['Head', 'Neck2', 'Neck1', 'Spine2', 'Spine1', 'Waist', 'Hips'].concat(Array.from({ length: 15 }, (_, i) => 'Tail' + (i + 1)));
   const mkSnake = (T, f) => { const rg = X.rig(f), B = rg.B, P0 = CHAIN.map(n => B[n].p.clone()), NJ = CHAIN.length;
@@ -83,44 +165,12 @@
         for (let k = 0; k <= NJ; k++) { const t = TG[k], a = TG[max(0, k - 2)], b = TG[min(NJ, k + 2)], ds = max(0.6, sig[min(NJ, k + 2)] - sig[max(0, k - 2)]), cv = mul(sub(a, b), 1 / ds), cl = len(cv), ln = cl > 1e-5 ? mul(cv, min(0.4 * bk, 0.7 / cl)) : [0, 0, 0];   /* cv peker mot svingens sentrum; krengingen følger v² · krumningen / g, men dempet og høyst rundt 35° (en slange legger seg ikke over som et fly) */
           const r = perp(add(hint, ln), t), v = len(r), tr = pu ? nrm(perp(pu, t)) : v > 1e-3 ? mul(r, 1 / v) : nrm(perp([0, 0, 1], t));
           const w = pu ? 0.45 * sm5((v - 0.2) / 0.4) : 1; UP[k] = pu ? nrm(mix3(tr, v > 1e-3 ? mul(r, 1 / v) : tr, w)) : tr; pu = UP[k]; }
+        if (o.roll) for (let k = 0; k <= NJ; k++) { const an = o.roll(sig[min(k, NJ)]); if (!an) continue; const t = TG[k], u = UP[k], c = cross(t, u), ca = cos(an), sa = sin(an); UP[k] = nrm([u[0] * ca + c[0] * sa, u[1] * ca + c[1] * sa, u[2] * ca + c[2] * sa]); }   /* rullen: ryggen dreies om banen, ledd for ledd */
         const fw = nrm(sub(J[0], J[1])); let hd = fw; if (o.look) hd = nrm(mix3(fw, nrm(sub(o.look, J[0])), o.lookW == null ? 1 : o.lookW)); S.head = hd; S.hup = nrm(perp(UP[0], hd));
         for (let k = 0; k < NJ; k++) { const a = k === 0 ? hd : k === 5 ? nrm(sub(J[3], J[7])) : nrm(sub(J[tgt(k)], J[k])); basis(a, k === 0 ? S.hup : UP[k], D[k]).multiply(R0[k]); }
         rg.reset(); for (let k = 0; k < NJ; k++) { const p = par(k), b = B[CHAIN[k]]; b.d = p < 0 ? D[k].clone() : q0.copy(D[p]).invert().multiply(D[k]).clone(); }
         f.root.position.set(J[5][0] - SC * P0[5].x, J[5][1] - SC * P0[5].y, J[5][2] - SC * P0[5].z); f.root.rotation.set(0, 0, 0); return S; } };
     return S; };
-
-  /* Midtlinja på tiden t: banen bak hodet, pluss kroppens egen bølge (bare i lav fart) og nakkens spill (bend) */
-  const WAVE = { A: 1.5, lam: 11.5, f: 0.16 }, SLI = { A: 1.25, lam: 13.5 };
-  /* Hvor mye han slynger seg på hvert sted langs banen: lite i stupet ned og i Dragon Ascent (en pil), ingenting der han ligger rundt søylen */
-  const sliK = u => mix(0.25, 1, sm5((u - M.inn + 10) / 40)) * (1 - 0.8 * sm5((u - M.opp + 6) / 20) * (1 - sm5((u - M.stopp + 45) / 40))) * (1 - sm5((u - M.kveil + 9) / 7)) * (1 - 0.85 * Math.exp(-(((u - M.stopp) / 6) ** 2)));
-  const center = (t, o) => { o = o || {}; const sh = SH(t), v = abs(speed(t)), wk = (o.wave == null ? 1 : o.wave) * (0.1 + 0.6 * (1 - sm5(v / 7))), sk = 1 - 0.75 * sm5((v - 40) / 160), hint = o.hint || [0, 1, 0], L = 18.3;
-    return s => { const u = sh - s, p = PATH.at(u), tg = PATH.dir(u, 0.4); let w1 = perp(hint, tg); const l1 = len(w1); w1 = l1 > 0.05 ? mul(w1, 1 / l1) : nrm(perp([0, 0, 1], tg)); const w2 = cross(tg, w1);
-      /* slyngingen (i rommet): mest opp og ned, litt til siden med en annen lengde, og større bakover mot halen */
-      const es = (0.45 + 0.55 * sm5(s / (0.35 * L))) * sk * sliK(u) * SLI.A, a1 = es * sin(TAU * u / SLI.lam), a2 = es * 0.5 * sin(TAU * u / (SLI.lam * 1.37) + 1.3);
-      /* og hans egen langsomme bølge når han nesten står stille (ellers ville han henge død i lufta) */
-      const env = sm5(s / (0.3 * L)) * (0.65 + 0.35 * s / L) * wk * sliK(u), ph = TAU * (s / WAVE.lam + WAVE.f * t), b1 = a1 + WAVE.A * env * sin(ph), b2 = a2 + WAVE.A * env * 0.45 * cos(ph * 0.83 + 1.1);
-      let q = [p[0] + w1[0] * b1 + w2[0] * b2, p[1] + w1[1] * b1 + w2[1] * b2, p[2] + w1[2] * b1 + w2[2] * b2];
-      if (o.bend) q = add(q, o.bend(s, t)); return q; }; };
-
-  /* ---------- Skuespillet som fjærer (KORT «Bevegelse»; Jazz 1.12: «mye mer smooth», «får mer mening») ----------
-     Målene (TGT) er rene trinn i tiden med en grunn hver, og fjærene (X.follow) lager bevegelsen: myk start, overskudd, ingen nøkler fra stopp til stopp.
-     Rekkefølgen er lederen: blikket først (stivest), nakken etter, armene sist; i brølet kjeven først (halvåpen innen 0,08 s), så hodet, nakken og armene. */
-  const stp = (t, a, b) => t >= a && (b == null || t < b) ? 1 : 0;
-  const TGT = { look: t => stp(t, Q.TURN, Q.UP - 0.3) + stp(t, Q.STOP - 0.3, Q.STOP + 1.4),   /* han ser oss; og øye mot øye i stoppet */
-    see: t => stp(t, Q.HERO + 0.4, Q.TURN),                                                    /* ser ned på uværet han har stanset */
-    home: t => stp(t, Q.SETTLE - 0.3),                                                         /* mot din Pokémon */
-    rec: t => stp(t, Q.UP - 0.66, Q.UP - 0.12),                                                /* trekker seg sammen før han skyter opp */
-    rpre: t => stp(t, Q.ROAR - 0.85, Q.ROAR - 0.03),                                           /* forvarselet til brølet */
-    roar: t => t >= Q.ROAR ? (t < Q.NAME + 0.5 ? 1 : 0.65) : 0,
-    jaw: t => t >= Q.ROAR - 0.045 ? (t < Q.NAME - 0.3 ? 1 : 0.14) : 0.3 * stp(t, Q.STOP - 0.04, Q.STOP + 1.25),
-    thr: t => stp(t, Q.STOP - 0.1, Q.STOP + 1.3) };
-  const SPG = { look: X.follow(TGT.look, { f: 1.7, z: 0.8, t0: Q.HERO }), look2: X.follow(TGT.look, { f: 0.9, z: 0.8, t0: Q.HERO }), see: X.follow(TGT.see, { f: 0.8, z: 0.9, t0: Q.HERO }), see2: X.follow(TGT.see, { f: 0.5, z: 0.9, t0: Q.HERO }),
-    home: X.follow(TGT.home, { f: 1.2, z: 0.75, t0: Q.SETTLE - 1 }), home2: X.follow(TGT.home, { f: 0.7, z: 0.8, t0: Q.SETTLE - 1 }), rec: X.follow(TGT.rec, { f: 2.4, z: 0.7, t0: Q.UP - 1.2 }), rpre: X.follow(TGT.rpre, { f: 2.0, z: 0.8, t0: Q.ROAR - 1.6 }),
-    roar: X.follow(TGT.roar, { f: 3.6, z: 0.42, t0: Q.ROAR - 0.5 }), neck: X.follow(TGT.roar, { f: 2.1, z: 0.5, t0: Q.ROAR - 0.5 }), jaw: X.follow(TGT.jaw, { f: 7, z: 0.7, t0: Q.STOP - 1 }), thr: X.follow(TGT.thr, { f: 2.6, z: 0.5, t0: Q.STOP - 1 }) };
-  /* armene: lagt bakover i fart, hengende i ro, fram i stoppet og ut i brølet; hver arm sin egen fjær (aldri like) */
-  const armT = t => { const fast = sm5((abs(speed(t)) - 10) / 45), thr = TGT.thr(t), ro = t >= Q.ROAR ? 1 : 0, pre = TGT.rpre(t), dr = 0.07 * X.noise(t, 31, 0.3);
-    return [1.25 * fast + 0.3 * (1 - fast) - 0.75 * thr - 0.25 * ro + dr, 0.12 * (1 - fast) + 0.3 * thr + 0.55 * ro + 0.3 * pre, -0.55 * (1 - fast) - 0.35 * ro - dr]; };
-  const ARM = [X.follow(armT, { f: 2.2, z: 0.5, t0: Q.SMELL - 0.5 }), X.follow(armT, { f: 1.8, z: 0.56, t0: Q.SMELL - 0.5 })];
 
   /* ---------- Himmelen (3D, mykt): dyp blå som mørkner mot senit (ozonlaget), en hard sol, og stjerner høyt oppe ---------- */
   const SKYF = `varying vec3 vW; uniform vec3 uSun, uZen, uMid, uHor; uniform float uStar, uExp, uVeil, uStrat;
@@ -132,54 +182,6 @@ void main(){ vec3 d = normalize(vW - cameraPosition); float h = d.y;
   float sd = max(dot(d, uSun), 0.); c += vec3(1., .96, .84) * (smoothstep(.99955, .9998, sd) * 1.6 + pow(sd, 900.) * .5 + pow(sd, 40.) * .12 + pow(sd, 4.) * .06);
   if (uStar > 0.) { vec3 q = d * 70., i = floor(q), f = fract(q) - .5; float r = hs(dot(i, vec3(1., 57., 113.))); c += vec3(.86, .92, 1.) * step(.972, r) * smoothstep(.2, .04, length(f)) * uStar * smoothstep(.15, .6, h) * (.5 + .5 * hs(r * 91.)); }
   c = mix(c * uExp, uFogC, uVeil * smoothstep(.3, .02, abs(h))); gl_FragColor = vec4(c, 1.); }`;
-
-  /* ---------- Skydekkene (3D, mykt): én flate per dekke, løftet av støy i store former (toppen: hvite kupler med blå skygger; undersiden: mørk, lyst av lyn og av
-     det røde og blå langt nede). uL = (høyde, utslag, øyets radius, hvor høyt kanten rundt øyet reiser seg) · uM = (målestokk, drift, vridning rundt tårnet, veggens bredde) ·
-     uCf = Air Lock-fronten (innenfor den legger skyene seg og blir hvite) · uGA/uGB = det røde og det blå under skyene (x, z, radius, styrke) · uFl = lynets lys. ---------- */
-  const CLH = `uniform vec4 uL, uM; uniform float uCf, uFlat; uniform vec2 uRw;
-float bil2(vec2 p, float k){ float x = abs(vn(p) * 2. - 1.); return 1. - mix(pow(x, 1.4), x * x, k); }
-float cln(vec2 p){ float r = length(p), a = uM.z * exp(-r / 240.), c = cos(a), s = sin(a), dc = length(cameraPosition.xz - p), fp = dc * dc * .0016 / max(abs(cameraPosition.y - uL.x), 3.), l1 = 1. - smoothstep(9., 30., fp), l2 = 1. - smoothstep(3., 10., fp); vec2 q = mat2(c, -s, s, c) * p * uM.x + vec2(uTime * uM.y, uTime * uM.y * .4) + 7.; float fk = smoothstep(4., 16., fp);
-  q += (vec2(vn(q * .7 + 3.), vn(q * .7 + 11.)) - .5) * .9; return .54 * bil2(q, fk) + .3 * mix(.62, bil2(q * 2.13 + 5., fk), l1) + .16 * mix(.5, vn(q * 4.7 + 9.), l2); }
-float calmK(float r){ return 1. - smoothstep(uCf - 90., uCf, r); }
-float rimK(float r){ return 1. - smoothstep(uL.z, uL.z + uM.w, r); }
-float rwK(float r){ float q = (r - uRw.x) / (20. + uRw.x * .05); return uRw.y * exp(-q * q); }
-float clh(vec2 p){ float r = length(p), ck = calmK(r); return uL.x + uL.y * (cln(p) - .5) * 2. * mix(1., uFlat, ck) - 7. * ck + uL.w * rimK(r) + 8. * rwK(r); }`;
-  const CLV = `varying vec3 vW;
-${CO}
-${CLH}
-void main(){ vec2 p = position.xz; vW = vec3(p.x, clh(p), p.y); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`;
-  const CLF = `varying vec3 vW; uniform vec3 uSun, uLit, uShd, uUnd, uCalmL, uCalmS, uGAc, uGBc, uFlC; uniform vec4 uGA, uGB, uFl; uniform float uSunK, uGrn, uRimL;
-${CO}
-${CLH}
-void main(){ vec2 p = vW.xz; float r = length(p), dc = length(cameraPosition - vW), e = max(1.4, dc * .014);
-  float h0 = clh(p), hx = clh(p + vec2(e, 0.)), hz = clh(p + vec2(0., e)), ck = calmK(r), n = clamp((h0 - uL.x + 7. * ck - uL.w * rimK(r) - 8. * rwK(r)) / (2. * uL.y * mix(1., uFlat, ck)) + .5, 0., 1.);
-  float al = smoothstep(uL.z - 3., uL.z + 9., r + (n - .5) * 22.); if (al < .02) discard;
-  vec3 N = normalize(vec3(h0 - hx, e, h0 - hz)), NS = normalize(vec3((h0 - hx) * 3.2, e, (h0 - hz) * 3.2)), V = normalize(cameraPosition - vW); bool top = cameraPosition.y > vW.y;
-  float ao = smoothstep(.2, .78, n), dl = clamp(dot(NS, uSun) * .9 + .25, 0., 1.);
-  vec3 lit = mix(uLit, uCalmL, ck), shd = mix(uShd, uCalmS, ck), col;
-  float sv = smoothstep(.05, 1., dot(NS, uSun)), wkk = 0.;
-  float bu = smoothstep(.3, .82, n);
-  if (top) { col = mix(shd, lit, clamp(mix(0., .2, ck) + mix(1., .8, ck) * ao * (.5 + .5 * sv), 0., 1.) * uSunK); col += lit * .06 * pow(max(dot(-V, uSun), 0.), 6.) * uSunK * (1. - .6 * n);
-    col = mix(col, mix(shd * .45, shd * 2.3 + vec3(.05, .05, .09), bu * (.6 + .4 * NS.y)), 1. - uSunK); }
-  else { col = mix(uUnd * .45, uUnd * 2.6 + vec3(.03, .03, .06), bu); col += vec3(.7, .76, .9) * uRimL * .5 * exp(-max(r - uL.z, 0.) / 26.) * (.3 + .7 * bu); }
-  /* øyets vegg (der dekket reiser seg): en skyvegg i sola, lysest øverst og på siden sola står mot, mørk og blågrå nederst */
-  { float wk = rimK(r) * (1. - rimK(r + uM.w)) * 4.; wk = clamp(wk, 0., 1.) * uRimL; float hg = clamp((vW.y - uL.x) / max(uL.w, 1.), 0., 1.), sd = dot(-normalize(p + 1e-3), normalize(uSun.xz)) * .5 + .5;
-    vec3 wc = mix(vec3(.2, .23, .36), vec3(1., .97, .9), clamp((.2 + .8 * ao) * (.1 + .9 * hg * hg) * (.5 + .5 * sd) * 1.7, 0., 1.)); col = mix(col, wc, wk); wkk = wk; col += vec3(1., .96, .86) * (1. - al) * (.7 + 1.5 * bu) * uRimL; }
-  float thin = (1.25 - n) * (1. - .8 * wkk); vec2 da = p - uGA.xy, db = p - uGB.xy;
-  col += uGAc * uGA.w * exp(-dot(da, da) / (uGA.z * uGA.z)) * thin * (top ? .55 : 1.) + uGBc * uGB.w * exp(-dot(db, db) / (uGB.z * uGB.z)) * thin * (top ? .55 : 1.);
-  vec2 df = p - uFl.xy; col += uFlC * uFl.w * exp(-dot(df, df) / (uFl.z * uFl.z)) * (.35 + .65 * n);
-  col += vec3(.1, .9, .45) * uGrn * exp(-r * r / 9000.) * thin * .5;
-  if (top) col += vec3(.8, 1., .9) * .6 * rwK(r) * (.4 + .6 * n);
-  if (top && uCf > 1. && uCf < 3000.) { float fr = (r - uCf + 20.) / 26.; col += vec3(.9, 1., .95) * .5 * exp(-fr * fr) * (.5 + .5 * n); }
-  gl_FragColor = vec4(mix(col, uFogC, fogK(vW)) * al, al); }`;
-  const cloudGeo = T => { const NR = 104, NS = 132, g = 1.052, a = 4200 / (Math.pow(g, NR) - 1), pos = [], idx = [];
-    for (let i = 0; i <= NR; i++) { const r = a * (Math.pow(g, i) - 1) + 0.6; for (let j = 0; j < NS; j++) { const th = j / NS * TAU; pos.push(cos(th) * r, 0, sin(th) * r); } }
-    for (let i = 0; i < NR; i++) for (let j = 0; j < NS; j++) { const p = i * NS + j, q = i * NS + (j + 1) % NS; idx.push(p, q, p + NS, q, q + NS, p + NS); }
-    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); return geo; };
-  const mkCloud = (T, S, geo, o) => { const u = { uL: K.uv(new T.Vector4(o.y, o.amp, 0, 0)), uM: K.uv(new T.Vector4(o.sc, o.drift, 0, o.wall || 60)), uCf: K.uv(0), uFlat: K.uv(0.4), uSun: K.uv(new T.Vector3(...SUN)), uSunK: K.uv(1), uGrn: K.uv(0), uRimL: K.uv(0), uRw: K.uv(new T.Vector2(0, 0)),
-      uLit: K.uv(K.u3(o.lit)), uShd: K.uv(K.u3(o.shd)), uUnd: K.uv(K.u3(o.und)), uCalmL: K.uv(K.u3('#eef2fa')), uCalmS: K.uv(K.u3('#7f9cd8')),
-      uGA: K.uv(new T.Vector4(-150, -260, 230, 0)), uGAc: K.uv(K.u3('#ff3a12')), uGB: K.uv(new T.Vector4(150, -300, 230, 0)), uGBc: K.uv(K.u3('#2a6cff')), uFl: K.uv(new T.Vector4(0, 0, 120, 0)), uFlC: K.uv(K.u3('#cfd8ff')) };
-    const m = new T.Mesh(geo, K.shader(CLV, CLF, u, Object.assign(K.blend.soft(), { side: T.DoubleSide, depthWrite: true }))); m.frustumCulled = false; m.renderOrder = o.ro || 1; S.scene.add(m); m.u = u; return m; };
 
   /* ---------- Steinen i tårnet (3D, mykt): skift av blokker i veggen, heller i ringer på gulvet, tromler i søylene; våt i uværet, og tegnet i gulvet som lyser når han er her ---------- */
   const STF = `varying vec3 vW, vN, vO; uniform vec3 uA, uB, uFlP, uFlC, uSunC, uLaC, uLbC; uniform vec4 uLa, uLb; uniform float uKind, uWet, uGly, uFlK;
@@ -202,44 +204,6 @@ void main(){ vec3 N = normalize(vN); float ang = atan(vW.z, vW.x), rr = length(v
     float gl = max(max(g1, g2), ov); col = mix(col, vec3(.6, .45, .2) * (uShC * 1.2 + uSunC * dl), gl * .6); col += vec3(1., .78, .28) * gl * uGly * (.9 + .4 * vn(vW.xz * 3. + uTime * .6)); }
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
 
-  /* ---------- Regnet (3D, mykt): dråper i en boks rundt kameraet, festet i verden. Air Lock (uRn.y: når fronten starter fra tårnet, uRn.z: farten utover) bremser
-     hver dråpe til den henger stille som en perle som glitrer mot sola; uRn.w = når de slippes igjen. ---------- */
-  const RNV = `attribute vec3 aP; attribute vec4 aR; varying float vA; varying vec2 vQ; varying float vHg; uniform vec3 uBox, uWindR, uSun; uniform vec4 uRn; uniform float uRa, uSz;
-${CO}
-void main(){ vec3 c = cameraPosition, b = aP * uBox; vec2 xz = c.xz + mod(b.xz - c.xz, uBox.xz) - .5 * uBox.xz; float r = length(xz), tS = uRn.y + r / uRn.z, V = uRn.x * (.75 + .5 * aR.x), e = uTime - tS, tau = .2;
-  float fall = e < 0. ? V * uTime : V * tS + V * tau * (1. - exp(-e / tau)), sp = e < 0. ? V : V * exp(-e / tau), g = max(uTime - uRn.w - aR.w * .5, 0.); fall += 5. * g * g; sp += 10. * g;
-  float y = c.y + mod(b.y - fall - c.y, uBox.y) - .5 * uBox.y; vec3 p = vec3(xz.x, y, xz.y), wd = uWindR * (e < 0. ? 1. : exp(-e / tau));
-  vec3 dv = normalize(vec3(wd.x, -max(sp, .02), wd.z)); float hg0 = clamp(e / .5, 0., 1.), L = sp * .022 + uSz * (1. + 1.6 * hg0), w = uSz * (.6 + .8 * aR.y) * (1. + 1.6 * hg0);
-  vec3 sd = normalize(cross(dv, c - p)), wp = p + sd * position.x * w - dv * (position.y - .5) * L; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.);
-  float dc = length(c - p), hg = clamp(e / .5, 0., 1.), gl = pow(max(dot(normalize(p - c), uSun), 0.), 5.); vHg = hg;
-  vA = uRa * (.3 + .7 * aR.z) * smoothstep(uBox.x * .5, uBox.x * .32, dc) * smoothstep(2.5, 7., dc) * smoothstep(uBox.y * .5, uBox.y * .38, abs(y - c.y)) * mix(1., .7 + 4. * gl + .8 * step(.9, aR.z), hg) * (1. - smoothstep(0., 1.3, g));
-  vQ = position.xy; }`;
-  const RNF = `varying float vA, vHg; varying vec2 vQ; uniform vec3 uRc;
-void main(){ float x = 1. - abs(vQ.x) * 2., y = 1. - abs(vQ.y - .5) * 2., a = x * mix(1., y, vHg) * vA; gl_FragColor = vec4(mix(uRc, vec3(1., 1., .96), vHg * .8) * a, 0.); }`;
-  const mkRain = (T, S, n) => { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    const P = new Float32Array(n * 3), R = new Float32Array(n * 4); for (let i = 0; i < n; i++) { P.set([rnd(i, 1), rnd(i, 2), rnd(i, 3)], i * 3); R.set([rnd(i, 4), rnd(i, 5), rnd(i, 6), rnd(i, 7)], i * 4); }
-    g.setAttribute('aP', new T.InstancedBufferAttribute(P, 3)); g.setAttribute('aR', new T.InstancedBufferAttribute(R, 4)); g.instanceCount = n;
-    const u = { uBox: K.uv(new T.Vector3(46, 40, 46)), uWindR: K.uv(new T.Vector3(7, 0, 3)), uSun: K.uv(new T.Vector3(...SUN)), uRn: K.uv(new T.Vector4(34, 1e5, 60, 1e5)), uRa: K.uv(0.5), uSz: K.uv(0.028), uRc: K.uv(K.u3('#a8b8d8')) };
-    const m = new T.Mesh(g, K.shader(RNV, RNF, u, Object.assign(K.blend.add(), { side: T.DoubleSide }))); m.frustumCulled = false; m.renderOrder = 6; S.scene.add(m); m.u = u; return m; };
-
-  /* ---------- Dråpene nær oss (3D, mykt): når Air Lock når dem, blir regnet hengende som blanke perler (himmelen opp ned i hver, et glimt av sola). De blåses unna
-     når han bremser foran linsa (uBl: hodets plass og tiden), og faller når regnet slippes (uGo). uPxD = piksler per enhet på én enhets avstand (settes med kameraet). ---------- */
-  const DRV = `attribute vec4 aD; varying float vA; uniform vec4 uBl; uniform float uGo, uPxD, uPs, uT0d;
-${CO}
-void main(){ vec3 p = position; float r = length(p.xz), tS = uT0d + r / 50., e = uTime - tS, ab = uTime - uBl.w; p.y += .03 * sin(uTime * .9 + aD.y * 40.) + 1.2 * exp(-max(e, 0.) * 7.);
-  vec3 dv = p - uBl.xyz; float d = length(dv); if (ab > 0.) p += normalize(dv + vec3(0., .25, 0.)) * (1. - exp(-ab * 2.6)) * 16. / (1.5 + d * d * .22);
-  float g = max(uTime - uGo - aD.y * .35, 0.); p.y -= 6. * g * g;
-  vec4 mv = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; float dc = max(-mv.z, .05); gl_PointSize = clamp(aD.x * 2. * uPxD / dc, 1.5, 46.) * uPs;
-  vA = smoothstep(0., .25, e) * smoothstep(.55, 1.1, dc) * (1. - smoothstep(.2, 1., g)) * (ab > 0. ? 1. - smoothstep(.5, 1.6, ab) * step(d, 11.) : 1.); if (p.y < .02) vA = 0.; }`;
-  const DRF = `varying float vA; uniform vec3 uDa, uDb;
-void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r2 = dot(q, q); if (r2 > 1. || vA < .01) discard; float z = sqrt(1. - r2), ny = -q.y;
-  vec3 c = mix(uDb, uDa, smoothstep(-.5, .55, ny)) * mix(.3, 1., z); c += vec3(1., 1., .95) * (smoothstep(.2, .0, length(q - vec2(-.34, -.4))) * .95 + smoothstep(.12, 0., length(q - vec2(.3, .45))) * .35);
-  float a = vA * smoothstep(1., .8, r2) * .9; gl_FragColor = vec4(c * a, a); }`;
-  const mkDrops = (T, S, n) => { const P = new Float32Array(n * 3), D = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const nr = i < n * 0.45; P.set([(rnd(i, 41) - 0.5) * (nr ? 9 : 22), 0.5 + (nr ? 4.2 : 9) * rnd(i, 42), nr ? 9.4 + 4.6 * rnd(i, 43) : -6 + 21 * rnd(i, 43)], i * 3); D.set([0.028 + 0.05 * rnd(i, 44) * rnd(i, 45), rnd(i, 46), 0, 0], i * 4); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('aD', new T.BufferAttribute(D, 4));
-    const u = { uBl: K.uv(new T.Vector4(0, 0, 0, 1e5)), uGo: K.uv(1e5), uPxD: K.uv(400), uT0d: K.uv(1e5), uDa: K.uv(K.u3('#0c2a70')), uDb: K.uv(K.u3('#dff0ff')) };
-    const m = new T.Points(g, K.shader(DRV, DRF, u, K.blend.soft())); m.frustumCulled = false; m.renderOrder = 8; S.scene.add(m); m.u = u; return m; };
-
   /* ---------- Halen av lys bak ham i fart (3D, mykt, lagt oppå): et bånd langs banen som alltid vender bredsiden mot kameraet ---------- */
   const TRV = `attribute vec3 aT; attribute vec2 aQ; varying vec2 vQ; uniform float uTw;
 void main(){ vQ = aQ; vec3 sd = normalize(cross(aT, cameraPosition - position)); float w = uTw * (.35 + 1.5 * aQ.x) * (1. - aQ.x * .35); gl_Position = projectionMatrix * viewMatrix * vec4(position + sd * aQ.y * w, 1.); }`;
@@ -250,262 +214,213 @@ void main(){ float x = 1. - vQ.y * vQ.y, st = .6 + .4 * vn(vec2(vQ.x * 26. - uTi
   const mkTrail = (T, S) => { const g = new T.BufferGeometry(), n = (TRN + 1) * 2, q = new Float32Array(n * 2), idx = []; for (let i = 0; i <= TRN; i++) { q.set([i / TRN, -1, i / TRN, 1], i * 4); if (i < TRN) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aT', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aQ', new T.BufferAttribute(q, 2)); g.setIndex(idx);
     const u = { uTa: K.uv(0), uTw: K.uv(1), uTm: K.uv(0), uTc: K.uv(K.u3('#3cff8a')) }, m = new T.Mesh(g, K.shader(TRV, TRF, u, Object.assign(K.blend.add(), { side: T.DoubleSide }))); m.frustumCulled = false; m.renderOrder = 7; S.scene.add(m); m.u = u; return m; };
-  const setTrail = (S, t) => { const asc = t > Q.UP && t < Q.DIVE, m = S.trail, v = abs(speed(t)), sh = SH(t), TL = asc ? min(640, sh - M.naer) * (1 - 0.8 * sm5((t - Q.STAIR[1]) / 1.6)) : min(170, v * 0.42), P = m.geometry.attributes.position, A = m.geometry.attributes.aT; m.visible = v > 22 || asc; if (!m.visible) return;
-    for (let i = 0; i <= TRN; i++) { const s = sh + 1.5 - i / TRN * TL, p = PATH.at(s), d = PATH.dir(s, 0.6); for (let k = 0; k < 2; k++) { P.setXYZ(i * 2 + k, p[0], p[1], p[2]); A.setXYZ(i * 2 + k, d[0], d[1], d[2]); } }
-    P.needsUpdate = true; A.needsUpdate = true; m.u.uTa.value = asc ? max(0.95 * sm5((v - 22) / 60), 0.7 * (1 - sm5((t - Q.STAIR[3]) / 0.5))) : 0.95 * sm5((v - 22) / 60); if (asc) m.visible = true; m.u.uTm.value = asc ? 1 : 0; m.u.uTw.value = (1.1 + min(2.6, v * 0.008)) * (t < Q.HERO ? 1 + 1.6 * sm5((t - Q.SMELL - 0.3) / 0.8) : 1) * (asc ? 1.9 + 0.5 * (hit(t, Q.STAIR[0], 0.4) + hit(t, Q.STAIR[1], 0.4) + hit(t, Q.STAIR[2], 0.4) + hit(t, Q.STAIR[3], 0.4)) : 1); };
-
-  /* ---------- Lynene: faste tider, faste steder (det første bildet lyser skyen, stedet og ham; så bare kanalen) ---------- */
-  const LYN = [{ t: 1.15, a: [62, 46, -130], b: [48, -8, -110], c: '#9fc0ff', k: 0.7, sd: 3 }, { t: 3.5, a: [-60, 46, -120], b: [-48, -8, -100], c: '#ffb090', k: 0.7, sd: 5 },
-    { t: Q.H[0], a: [-60, 44, -70], b: [-46, -6, -60], c: '#ffc0a8', k: 0.8, sd: 7 }, { t: Q.H[1], a: [52, 44, -58], b: [40, -6, -48], c: '#a8c8ff', k: 0.9, sd: 9 }, { t: Q.H[2], a: [-12, 44, -40], b: [-20, -5, -26], c: '#d8d0ff', k: 1, sd: 11 },
-    { t: Q.H[3], a: [HOME[0] + 5, 44, HOME[2] - 9], b: [HOME[0], 8.6, HOME[2]], c: '#f0ecff', k: 1.5, sd: 13, near: 1 }];
-  const RINGY = [150, 290, 430, 560], BLAST = [0.5, 3.1, 9.0];   /* høydene til ringene i Dragon Ascent, og der lufta slår ut når han bremser */
-  const lynAt = t => { let L = null, a = 9; for (const q of LYN) { const d = t - q.t; if (d >= -1e-4 && d < 0.2) { L = q; a = d; } } return L ? { L, a, k: L.k * (a < 0.034 ? 1 : a < 0.1 ? 0.4 : 0.12) } : null; };
-  /* lyn inne i skyene (bare skyene lyser, ingen kanal): faste tider og steder */
-  const SHEET = [[0.45, 40, -210, 1], [2.05, -120, -170, 0.9], [2.9, 150, -120, 0.8], [4.55, -30, -260, 1], [5.35, 90, -190, 0.8], [6.9, -70, -120, 0.7], [8.15, 110, -90, 0.8], [9.35, -20, -150, 0.7], [10.75, 60, -110, 0.6]];
-  const sheetAt = t => { for (const q of SHEET) { const d = t - q[0]; if (d >= 0 && d < 0.32) return [q[1], q[2], q[3] * (d < 0.05 ? 1 : 0.55 * (1 - d / 0.32))]; } return null; };
-
+  const IMP = [on0(1500, -13), on0(900, -13), on0(420, -13), on0(150, -13)], PLK = [2.4, 1.7, 1.05, 0.7];   /* nedslagene i steinspretten, og hvor store sprutene må være for å synes derfra */
   const place = (T, S) => {
-    S.SKY = { uSun: K.uv(new T.Vector3(...SUN)), uZen: K.uv(K.u3('#0a2a86')), uMid: K.uv(K.u3('#2670e4')), uHor: K.uv(K.u3('#b4def8')), uStar: K.uv(0.5), uExp: K.uv(1), uVeil: K.uv(0), uStrat: K.uv(0) };
+    S.SKY = { uSun: K.uv(new T.Vector3(...SUN)), uZen: K.uv(K.u3('#0a2a86')), uMid: K.uv(K.u3('#2670e4')), uHor: K.uv(K.u3('#b4def8')), uStar: K.uv(0.08), uExp: K.uv(1), uVeil: K.uv(0), uStrat: K.uv(0) };
     S.sky = new T.Mesh(new T.SphereGeometry(40, 32, 20), K.shader(VSD, SKYF, S.SKY, { side: T.BackSide, depthTest: false, depthWrite: false })); S.sky.frustumCulled = false; S.sky.renderOrder = -10; S.scene.add(S.sky);
-    const cg = cloudGeo(T);
-    S.c1 = mkCloud(T, S, cg, { y: -9, amp: 9, sc: 0.016, drift: 0.05, lit: '#8088a4', shd: '#23222f', und: '#15141d', ro: 1 });
-    S.c2 = mkCloud(T, S, cg, { y: 40, amp: 8, sc: 0.009, drift: 0.03, lit: '#c8d2ea', shd: '#3c3d52', und: '#16151f', wall: 46, ro: 2 });
-    /* tårnet */
-    const SU = k => ({ uA: K.uv(K.u3('#8c7a60')), uB: K.uv(K.u3('#c9b48a')), uKind: K.uv(k), uWet: K.uv(1), uGly: K.uv(0), uFlP: K.uv(new T.Vector3()), uFlC: K.uv(K.u3('#dfe6ff')), uFlK: K.uv(0), uSunC: K.uv(K.u3('#000000')), uLa: K.uv(new T.Vector4(...nrm([-0.5, -0.25, -0.83]), 0)), uLaC: K.uv(K.u3('#ff4a1c')), uLb: K.uv(new T.Vector4(...nrm([0.45, -0.2, -0.87]), 0)), uLbC: K.uv(K.u3('#3a78ff')) });
+    S.c1 = mkCloud(T, S);
+    S.sea = new T.Mesh(new T.PlaneGeometry(30000, 30000).rotateX(-PI / 2), K.shader(VSD, SEAF, { uSun: K.uv(new T.Vector3(...SUN)) })); S.sea.position.y = SEAY; S.sea.frustumCulled = false; S.scene.add(S.sea);
+    /* tårnet: toppen med hellene og tegnet, og skaftet helt ned til havet */
+    const SU = k => ({ uA: K.uv(K.u3('#8c7a60')), uB: K.uv(K.u3('#c9b48a')), uKind: K.uv(k), uWet: K.uv(0.12), uGly: K.uv(0), uFlP: K.uv(new T.Vector3()), uFlC: K.uv(K.u3('#dfe6ff')), uFlK: K.uv(0), uSunC: K.uv(K.u3('#fff6e6')),
+      uLa: K.uv(new T.Vector4(0, -1, 0, 0)), uLaC: K.uv(K.u3('#000000')), uLb: K.uv(new T.Vector4(0, -1, 0, 0)), uLbC: K.uv(K.u3('#000000')) });
     S.st = [K.shader(VSD, STF, SU(0)), K.shader(VSD, STF, SU(2))]; const st0 = S.st[0], st2 = S.st[1], addM = (g, m, x, y, z) => { const q = new T.Mesh(g, m); q.position.set(x || 0, y || 0, z || 0); S.scene.add(q); return q; };
     addM(new T.CylinderGeometry(RP, RP, 1.2, 64), st0, 0, -0.6, 0); addM(new T.CylinderGeometry(RP + 0.9, RP - 0.6, 1.5, 64), st0, 0, -1.95, 0);
-    addM(new T.CylinderGeometry(RP - 1.6, RP + 9, 300, 64, 1, true), st0, 0, -152.7, 0); for (let i = 0; i < 9; i++) { const y = -18 - i * 30, r = RP - 1.6 + 10.6 * (-(y + 2.7) / 300) + 0.5; addM(new T.CylinderGeometry(r, r + 0.3, 1.6, 64), st0, 0, y, 0); }
-    /* søylene rundt kanten: fem hele, tre knekte; og den store han kveiler seg rundt (hel til lynet tar den) */
-    S.cols = []; for (let i = 0; i < 8; i++) { if (i === 1 || i === 2) continue;   /* åpent mot oss: der står kameraene og din Pokémon */ const a = (i + 0.5) / 8 * TAU, x = cos(a) * 12.6, z = sin(a) * 12.6, brk = i === 0 || i === 1 || i === 2 || i === 4 || i === 6, h = brk ? 2.2 + 2.6 * rnd(i, 3) : 8.4;
-      addM(new T.CylinderGeometry(0.62, 0.7, h, 12), st2, x, h / 2, z); addM(new T.CylinderGeometry(0.95, 0.95, 0.4, 12), st0, x, 0.2, z); if (!brk) { addM(new T.CylinderGeometry(0.9, 0.66, 0.5, 12), st0, x, h + 0.25, z); addM(new T.BoxGeometry(2.0, 0.34, 2.0), st0, x, h + 0.67, z); } S.cols.push([x, h, z]); }
-    addM(new T.CylinderGeometry(PR, PR * 1.08, 4.4, 14), st2, HOME[0], 2.2, HOME[2]); addM(new T.CylinderGeometry(PR * 1.4, PR * 1.4, 0.5, 14), st0, HOME[0], 0.25, HOME[2]);
-    S.capTop = addM(new T.CylinderGeometry(PR * 0.94, PR, 4.4, 14), st2, HOME[0], 6.6, HOME[2]);
-    /* fyrfatene (menneskestørrelse: 2 m høye) */
+    addM(new T.CylinderGeometry(13.4, 30, 517, 64, 1, true), st0, 0, -261.2, 0); for (let i = 0; i < 12; i++) { const y = -20 - i * 42, r = shaftR(y) + 0.5; addM(new T.CylinderGeometry(r, r + 0.3, 1.8, 64), st0, 0, y, 0); }
+    addM(new T.CylinderGeometry(60, 150, 40, 24), st0, 0, SEAY + 14, 0);
+    for (let i = 0; i < 8; i++) { if (i === 1 || i === 2) continue;   /* åpent mot oss: der står kameraene og din Pokémon */ const a = (i + 0.5) / 8 * TAU, x = cos(a) * 12.6, z = sin(a) * 12.6, brk = i === 0 || i === 4 || i === 6, h = brk ? 2.2 + 2.6 * rnd(i, 3) : 8.4;
+      addM(new T.CylinderGeometry(0.62, 0.7, h, 12), st2, x, h / 2, z); addM(new T.CylinderGeometry(0.95, 0.95, 0.4, 12), st0, x, 0.2, z); if (!brk) { addM(new T.CylinderGeometry(0.9, 0.66, 0.5, 12), st0, x, h + 0.25, z); addM(new T.BoxGeometry(2.0, 0.34, 2.0), st0, x, h + 0.67, z); } }
     S.braz = [[-6.2, 9.4], [6.2, 9.4], [-10.4, 2.2], [10.4, 2.2]].map(p => { addM(new T.CylinderGeometry(0.1, 0.2, 0.62, 8), st0, p[0], 0.31, p[1]); addM(new T.CylinderGeometry(0.34, 0.14, 0.2, 10), st0, p[0], 0.72, p[1]); return [p[0], 0.86, p[1]]; });
-    /* biter av søylen: slynges ut når lynet tar den */
-    S.deb = K.shards(46, i => { const a = rnd(i, 21) * TAU, v = 2 + 7 * rnd(i, 22); return { p: [HOME[0] + cos(a) * 0.6, 5 + 3.4 * rnd(i, 23), HOME[2] + sin(a) * 0.6], v: [cos(a) * v, 1 + 5 * rnd(i, 24), sin(a) * v], r: [3 * rnd(i, 25), 4 * rnd(i, 26), 2 * rnd(i, 27)], s: rnd(i, 28), l: 4, z: 0.07 + 0.2 * rnd(i, 29) * rnd(i, 30) }; }, { c: '#b8a888', grey: 0.5, sy: 0.7, id: 204, seed: 4 }); S.scene.add(S.deb);
-    S.rain = mkRain(T, S, 3600); S.trail = mkTrail(T, S); S.drops = mkDrops(T, S, 150);
-    S.scud = K.pts(70, i => { const nr = i % 2; return { p: nr ? [70 + 40 * rnd(i, 111), 1 + 5 * rnd(i, 112), -14 + 30 * rnd(i, 113)] : [110 + 60 * rnd(i, 111), -2 + 22 * rnd(i, 112), 20 + 100 * rnd(i, 113)], v: [-(26 + 20 * rnd(i, 114)), 0.6 * (rnd(i, 115) - 0.5), -5 + 3 * rnd(i, 116)], b: 6 * rnd(i, 117), l: 6, z: (nr ? 5 : 16) * (0.7 + 0.8 * rnd(i, 118)) }; },
-      { loop: 1, px: 150, c: ['#5a5874', '#4a4862', '#3c3a52'], fade: 0.6, a: 0.2, sz0: 1, sz1: 1.6, near: 4 }); S.scene.add(S.scud);
-    /* ringene han sprenger seg gjennom på vei opp (og ned igjen), og ringen langs gulvet når lufta slår ut */
-    S.rings = RINGY.map(() => { const m = K.light(0, '#9dffc8'); m.visible = false; S.scene.add(m); return m; }); S.gring = K.light(0, '#c8ffe0'); S.gring.visible = false; S.scene.add(S.gring);
-    /* støvet som slås ut langs gulvet (avsparket, stoppet, brølet) */
+    S.trail = mkTrail(T, S);
+    /* det som spruter: skyene der han slår ned i steinspretten, kjølvannet han pløyer, og den store kronen der stupet treffer */
+    const puff = (n, sd, o, f) => { const m = K.pts(n, f, Object.assign({ t0: -1e5, px: 320, c: ['#ffffff', '#e8eefa', '#b9c8ea'], fade: 0.55, a: 0.8, sz0: 0.7, sz1: 1.9, shade: 1 }, o)); S.scene.add(m); return m; };
+    S.pl = IMP.map((p, k) => { const m = puff(110, 0, { t0: Q.H[k], g: 16 * PLK[k], drag: 0.6 }, i => { const a = rnd(i, 200 + k) * TAU, e = (40 + 45 * rnd(i, 210 + k)) * RAD, v = (26 + 60 * rnd(i, 220 + k)) * PLK[k]; return { p: [cos(a) * 6 * PLK[k], 0, sin(a) * 6 * PLK[k]], v: [cos(a) * cos(e) * v * 0.5 + D0[0] * 30 * PLK[k], sin(e) * v, sin(a) * cos(e) * v * 0.5 + D0[1] * 30 * PLK[k]], b: 0.12 * rnd(i, 230), l: 2.2 + 1.6 * rnd(i, 240), z: (9 + 18 * rnd(i, 250)) * PLK[k] }; }); m.position.set(p[0], -10, p[2]); return m; });
+    S.spray = puff(540, 1, { t0: 0, g: 13, drag: 0.5, a: 0.7 }, i => { const b = Q.SMELL + 0.1 + (i / 540) * (Q.B[2] + 1.1 - Q.SMELL), u = SH(b), q = PATH.at(u), tg = PATH.dir(u, 1), sd = nrm([-tg[2], 0, tg[0]]), w = (rnd(i, 301) < 0.5 ? -1 : 1) * (5 + 20 * rnd(i, 302)), dp = c01((-5 - q[1]) / 8);
+      return { p: [q[0] + sd[0] * 2 * Math.sign(w), max(q[1], -15) + 1, q[2] + sd[2] * 2 * Math.sign(w)], v: [sd[0] * w + tg[0] * 46, (5 + 16 * rnd(i, 303)) * (0.4 + dp), sd[2] * w + tg[2] * 46], b, l: 1.3 + 1.2 * rnd(i, 304), z: (2.6 + 5 * rnd(i, 305)) * (0.5 + dp) }; });
+    S.crown = puff(460, 2, { t0: Q.HIT, g: 26, drag: 0.5, a: 0.9, px: 360 }, i => { const a = rnd(i, 401) * TAU, e = (30 + 55 * rnd(i, 402)) * RAD, v = 60 + 190 * rnd(i, 403) * rnd(i, 404), r0 = 6 + 50 * rnd(i, 405); return { p: [cos(a) * r0, 0, sin(a) * r0], v: [cos(a) * cos(e) * v, sin(e) * v * 1.1, sin(a) * cos(e) * v], b: 0.5 * rnd(i, 406) * rnd(i, 407), l: 3.2 + 2.6 * rnd(i, 408), z: 16 + 40 * rnd(i, 409) }; });
+    S.crown.position.set(I0[0], -12, I0[1]);
     S.dust = K.pts(240, i => { const a = rnd(i, 51) * TAU, v = 5 + 11 * rnd(i, 52), r0 = 0.4 + 0.9 * rnd(i, 53); return { p: [cos(a) * r0, 0.12, sin(a) * r0], v: [cos(a) * v, 0.4 + 2.4 * rnd(i, 54), sin(a) * v], b: 0.12 * rnd(i, 55), l: 1.3 + 1.2 * rnd(i, 56), z: 1.4 + 2.4 * rnd(i, 57) }; },
       { t0: -1e5, g: 1.6, drag: 1.1, px: 70, c: ['#ffffff', '#dcd6c4', '#a8a290'], fade: 0.45, a: 0.5, sz0: 0.6, sz1: 2.4, floor: 0 }); S.scene.add(S.dust);
-    /* gnistene i eksplosjonen, og de som dras med opp i lyssøylen */
-    S.blast = K.pts(300, i => { const a = rnd(i, 61) * TAU, e = (rnd(i, 62) - 0.25) * 1.5, v = 9 + 34 * rnd(i, 63) * rnd(i, 64); return { p: [0, 0, 0], v: [cos(a) * cos(e) * v, sin(e) * v, sin(a) * cos(e) * v], b: 0.05 * rnd(i, 65), l: 0.6 + 1.0 * rnd(i, 66), z: 0.3 + 0.8 * rnd(i, 67) }; },
-      { t0: -1e5, g: 5, drag: 0.8, px: 70, near: 3.2, add: 1, c: ['#ffffff', '#a8ffd0', '#22c070'], fade: 0.35, a: 0.95 }); S.scene.add(S.blast);
-    S.rise = K.pts(260, i => ({ p: [0.8 + 2.4 * (rnd(i, 71) - 0.5), 9 + 14 * rnd(i, 72), 11.4 + 2.4 * (rnd(i, 73) - 0.5)], v: [1.6 * (rnd(i, 74) - 0.5), 50 + 170 * rnd(i, 75), 1.6 * (rnd(i, 76) - 0.5) - 2], b: 0.7 * rnd(i, 77), l: 0.9 + 1.4 * rnd(i, 78), z: 0.35 + 0.9 * rnd(i, 79) }),
-      { t0: Q.UP - 0.02, g: 0, px: 210, add: 1, c: ['#ffffff', '#b8ffd8', '#3be08a'], fade: 0.5, a: 0.9 }); S.scene.add(S.rise);
-    /* lyset som faller fra kanten av hullet han river opp: født langs banen hans */
-    S.rim = K.pts(560, i => { const b = Q.SMELL + 0.15 + (i / 560) * (Q.B[2] + 0.5 - Q.SMELL), q = PATH.at(SH(b)); return { p: [q[0] + 5 * (rnd(i, 81) - 0.5), q[1] + 4 * (rnd(i, 82) - 0.5), q[2] + 5 * (rnd(i, 83) - 0.5)], v: [7 * (rnd(i, 84) - 0.5), -4 - 12 * rnd(i, 85), 7 * (rnd(i, 86) - 0.5)], b, l: 1.2 + 1.4 * rnd(i, 87), z: 0.9 + 2.2 * rnd(i, 88) * rnd(i, 89) }; },
-      { t0: 0, g: 7, drag: 0.4, px: 560, add: 1, c: ['#ffffff', '#b8ffd8', '#48e090'], fade: 0.45, a: 0.85 }); S.scene.add(S.rim);
-    /* steinflisene som spretter opp fra gulvet i eksplosjonen */
-    S.chip = K.shards(40, i => { const a = rnd(i, 91) * TAU, v = 3 + 9 * rnd(i, 92), r0 = 1 + 2.5 * rnd(i, 93); return { p: [BLAST[0] + cos(a) * r0, 0.1, BLAST[2] + sin(a) * r0], v: [cos(a) * v, 3 + 8 * rnd(i, 94), sin(a) * v], r: [4 * rnd(i, 95), 5 * rnd(i, 96), 3 * rnd(i, 97)], s: rnd(i, 98), l: 3, z: 0.05 + 0.13 * rnd(i, 99) }; }, { c: '#c9b890', grey: 0.5, sy: 0.7, id: 204, seed: 8 }); S.scene.add(S.chip);
-    /* eksplosjonens lys ligger BAK ham (i omgivelsene), så han kommer til syne ut av det: en skive av lys og stråler ut fra den */
-    S.xl = K.light(1, '#b8ffd8', { depth: false }); S.xl.visible = false; S.xl.renderOrder = -5; S.scene.add(S.xl); S.xl2 = K.light(1, '#ffffff', { depth: false }); S.xl2.visible = false; S.xl2.renderOrder = -4; S.scene.add(S.xl2);
-    S.xr = K.beams(22, i => { const a = rnd(i, 101) * TAU, e = (rnd(i, 102) - 0.5) * 1.8; return { p: [0, 0, 0], d: [cos(a) * cos(e), sin(e), sin(a) * cos(e) * 0.6 - 0.5], l: 16 + 26 * rnd(i, 103), w: 0.3 + 0.7 * rnd(i, 104), w1: 2 + 4 * rnd(i, 105), b: 0.06 * rnd(i, 106), s: rnd(i, 107) }; }, { c: '#7dffb8', core: 0.7, rise: 0.07 }); S.xr.visible = false; S.scene.add(S.xr);
+    /* lydmuren: to ringer av damp rundt nakken i stor fart; og lyset i nedslaget (bak ham og bak skyene som kastes opp) */
+    S.cone = [0, 1].map(() => { const m = K.light(0, '#eaf6ff'); m.visible = false; S.scene.add(m); return m; });
+    S.xl = K.light(1, '#b8ffd8', { depth: false }); S.xl.visible = false; S.xl.renderOrder = -5; S.scene.add(S.xl);
   };
 
-  /* Stedet på tiden t (felles for filmen og arenaen): w = { storm 0–1, eye: øyets radius, cf: Air Lock-fronten, red, blue, wet, sunK } */
-  const world = (S, t, w) => { const U = K.U(), a = S.c1.u, b = S.c2.u, k = w.storm, T = S.T;
-    a.uL.value.set(mix(-19, -8, k), mix(10.5, 9.5, k), 0, 0); a.uM.value.set(mix(0.021, 0.016, k), 0.05, w.tw || 0, 60); a.uCf.value = w.cf; a.uFlat.value = 1; a.uSunK.value = w.sunK; a.uGA.value.w = w.red; a.uGB.value.w = w.blue; a.uGrn.value = w.grn || 0;
-    b.uL.value.set(46, 17, w.eye, 60); b.uM.value.set(0.009, 0.03, (w.tw || 0) * 1.4, 46); b.uRimL.value = min(1, w.eye / 8) * (0.55 + 0.45 * w.sunK); b.uCf.value = 0; b.uSunK.value = w.sunK; b.uGA.value.w = w.red * 0.5; b.uGB.value.w = w.blue * 0.5; b.uGrn.value = (w.grn || 0) * 1.6; S.c2.visible = w.eye < 3600;
-    const ly = lynAt(t), sh = k > 0.5 ? sheetAt(t) : null; for (const c of [a, b]) { if (ly) { c.uFl.value.set(ly.L.a[0], ly.L.a[2], 90, min(1, ly.k) * 0.8); c.uFlC.value.set(ly.L.c); } else if (sh) { c.uFl.value.set(sh[0], sh[1], 130, sh[2] * 0.75); c.uFlC.value.set(sh[0] < 0 ? '#ffc8b8' : '#b8ccff'); } else c.uFl.value.w = 0; }
-    for (const m of S.st) { const u = m.uniforms; u.uWet.value = w.wet; u.uSunC.value.setRGB(1.12 * w.sunK, 1.05 * w.sunK, 0.92 * w.sunK); u.uGly.value = w.gly || 0; u.uLa.value.w = 0.85 * w.red * k; u.uLb.value.w = 0.8 * w.blue * k; if (ly) { u.uFlP.value.set(ly.L.b[0], ly.L.b[1] + 6, ly.L.b[2]); u.uFlC.value.set(ly.L.c); u.uFlK.value = ly.k * (ly.L.near ? 1.3 : 1); } else u.uFlK.value = 0; }
-    S.ly = ly; a.uRw.value.set(w.rw ? w.rw[0] : 0, w.rw ? w.rw[1] : 0);
-    /* lufta: tett og mørk i uværet, klar og blå etterpå */
-    const kf2 = w.fogK == null ? k : w.fogK, lf = w.lift ? 0.06 : 0, fc = [mix(0.8, 0.25 + lf, kf2), mix(0.89, 0.25 + lf, kf2), mix(0.97, 0.35 + lf * 1.4, kf2)]; { const lk2 = ly ? min(1, ly.k) : 0; U.uFogC.value.setRGB(fc[0] + lk2 * 0.05, fc[1] + lk2 * 0.05, fc[2] + lk2 * 0.07); } const fg = w.fog || [34, 300, 0.9, 0.6], fk = w.fogK == null ? k : w.fogK; U.uFog.value.set(mix(160, fg[0], fk), mix(2200, fg[1], fk), mix(0.93, fg[2], fk)); U.uDisB.value = mix(0.12, fg[3], fk);
-    U.uKey.value.set(SUN[0], SUN[1], SUN[2]); const kk = w.sunK + (ly ? ly.k * 0.8 : 0); U.uKeyC.value.setRGB(mix(0.42, 1.14, w.sunK) + (ly ? ly.k : 0), mix(0.45, 1.1, w.sunK) + (ly ? ly.k : 0), mix(0.56, 0.98, w.sunK) + (ly ? ly.k * 1.1 : 0));
-    U.uShC.value.setRGB(mix(0.2, 0.46, w.sunK), mix(0.21, 0.58, w.sunK), mix(0.3, 0.7, w.sunK)); U.uRim.value.set(SUN[0], SUN[1], SUN[2]); U.uRimK.value = 0.2 + 0.7 * w.sunK; U.uGlow.value = 0;
-    S.SKY.uExp.value = w.eye > 0 ? 1 : 0.25; S.SKY.uStar.value = w.star == null ? 0.12 : w.star; S.SKY.uStrat.value = w.strat || 0; if (w.y1 != null) a.uL.value.x = w.y1; S.SKY.uVeil.value = k; S.wk = w;
-    const tw2 = w.calm == null ? 0 : w.calm; a.uM.value.z = (w.tw || 0) * (1 - tw2); };
+  /* Halen av damp og lys bak ham */
+  const setTrail = (S, t) => { const m = S.trail, v = abs(speed(t)), sh = SH(t), dv = t > Q.DIVE - 0.1 && t < Q.HIT + 0.1, TL = min(dv ? 420 : 240, v * 0.5), P = m.geometry.attributes.position, A = m.geometry.attributes.aT; m.visible = v > 45; if (!m.visible) return;
+    for (let i = 0; i <= TRN; i++) { const s = sh + 1 - i / TRN * TL, p = PATH.at(s), d = PATH.dir(s, 1); for (let k = 0; k < 2; k++) { P.setXYZ(i * 2 + k, p[0], p[1], p[2]); A.setXYZ(i * 2 + k, d[0], d[1], d[2]); } }
+    P.needsUpdate = true; A.needsUpdate = true; m.u.uTa.value = (dv ? 1 : 0.42) * sm5((v - 45) / 80); m.u.uTw.value = dv ? 5 : 1.5 + min(2.5, v * 0.006); m.u.uTm.value = 0; m.u.uTc.value.setRGB(dv ? 0.3 : 0.75, 1, dv ? 0.55 : 0.9); };
 
-  const YEL = (r, g, b) => r > 0.62 && g > 0.52 && b < 0.5 && r > b * 1.5 && g > b * 1.3;
-  /* Stedet i filmen på tiden t */
-  const EYE = mono([[Q.SMELL, 0, 60], [Q.SMELL + 0.25, 9], [Q.B[0], 33], [Q.B[1], 62], [Q.B[2], 88], [Q.HERO, 130, 26]]), CFR = mono([[Q.HERO, 160, 26], [Q.WIDE, 235], [Q.RED, 335], [Q.BLUE, 425], [Q.UP, 1500], [Q.STOP, 4300]]);
-  const filmW = t => { const op = t - Q.SMELL, cfr = CFR(max(t, Q.HERO));
-    const eye = t < Q.SMELL ? 0 : t < Q.HERO ? EYE(t) : cfr - 30, cf = t < Q.B[1] ? 0 : t < Q.HERO ? (eye + 30) * sm5((t - Q.B[1]) / (Q.HERO - Q.B[1])) : cfr;
-    const sunK = t < Q.SMELL ? 0 : 0.45 * sm5(op / 0.7) + 0.55 * sm5((t - Q.B[0]) / 3.4), storm = t < Q.B[0] ? 1 : 1 - sm5((t - Q.B[0]) / (Q.HERO + 1.5 - Q.B[0])), fogK = t < Q.SMELL ? 1 : 1 - 0.5 * sm5(op / 0.9) - 0.5 * sm5((t - Q.B[1]) / 3);
-    return { storm, eye, sunK, cf, fogK, red: (0.7 + 0.3 * sin(t * 2.1) * sin(t * 0.83) + 0.7 * (hit(t, 0.7, 0.5) + hit(t, 2.5, 0.6) + hit(t, 4.4, 0.5) + hit(t, 8.2, 0.6))) * (1 - sm5((t - Q.RED + 0.3) / 0.6)), blue: (0.68 + 0.3 * sin(t * 2.7 + 1) * sin(t * 1.13) + 0.7 * (hit(t, 1.6, 0.5) + hit(t, 3.3, 0.6) + hit(t, 5.2, 0.5) + hit(t, 7.0, 0.6))) * (1 - sm5((t - Q.BLUE + 0.3) / 0.6)),
-      wet: 1 - 0.75 * sm5((t - Q.HERO) / 14), tw: t < Q.SMELL ? 0.5 * sm5((t - Q.H[2]) / 3) : 0.5 + 2.6 * sm5(op / 6) - 1.6 * sm5((t - Q.WIDE) / 8), calm: sm5((t - Q.STOP) / 4), grn: t < Q.SMELL ? 0.5 * ei(seg(t, Q.H[3] + 0.3, Q.SMELL)) : 0.5 * (1 - seg(t, Q.SMELL, Q.SMELL + 1)), gly: 0.9 * sm5((t - Q.SETTLE + 1.2) / 2.2) + 0.5 * hit(t, Q.ROAR, 1.6) }; };
+  /* Stedet og effektene på tiden t (rene funksjoner av tiden). Det som følger kameraet (lufta, himmelen, hvor skyflaten er fin), settes i setCam. */
+  const GEV = [[Q.SMELL, [0, 0, 1], 16], [Q.HIT + 0.55, [0, 0, 0], 17], [Q.ROAR, [0.6, 0, 0.4], 14]];
+  const stage = (S, t, ar) => { const U = K.U(), c = S.c1.u, u = v => v.material.uniforms; K.far(40000);
+    U.uGlow.value = 0; U.uKey.value.set(SUN[0], SUN[1], SUN[2]); U.uKeyC.value.setRGB(1.14, 1.1, 0.98); U.uShC.value.setRGB(0.46, 0.58, 0.7); U.uRim.value.set(SUN[0], SUN[1], SUN[2]); U.uRimK.value = 0.9;
+    const a = ar ? 99 : t - Q.HIT, eye = a < 0 ? 0 : 30 + 530 * (1 - Math.exp(-a / 0.75)); c.uL.value.set(CY, 10.5, eye, a < 0 ? 0 : 14 + 40 * Math.exp(-a / 2.6)); c.uM.value.set(0.021, 0.035, 0, 70); c.uEc.value.set(I0[0], I0[1], 0);
+    for (let i = 0; i < 4; i++) { const b = ar ? -1 : t - Q.H[i], g = c.uRg.value[i]; if (b >= 0 && b < 4.5) g.set(IMP[i][0], IMP[i][2], 18 + 150 * b * (1 + 0.3 * (3 - i)), [17, 14, 10, 8][i] * Math.exp(-b / 1.3) * min(1, b / 0.12)); else g.set(0, 0, 0, 0); }
+    if (a >= 0 && a < 8) c.uRg.value[4].set(I0[0], I0[1], 40 + 300 * a, 30 * Math.exp(-a / 1.6)); else c.uRg.value[4].set(0, 0, 0, 0);
+    for (const m of S.st) { const q = m.uniforms; q.uWet.value = 0.12; q.uGly.value = S.gly || 0; q.uFlK.value = 0; }
+    if (ar) return;
+    /* kjølvannet: en renne i skyhavet der han har gått, grunnere og bredere bakover */
+    const sk = t > Q.SMELL - 0.3 && t < Q.HERO + 2.6, sh = SH(t); c.uWkOn.value = sk ? 1 : 0;
+    if (sk) for (let i = 0; i < 12; i++) { const d = i * 12, p = PATH.at(sh - d - 2); c.uWk.value[i].set(p[0], p[2], 7 * c01((-4 - p[1]) / 8) * (1 - 0.055 * i), 3.4 + 0.06 * d); }
+    /* skyggen hans på skyene (nær dem) */
+    const J = S.sn.J, hy = J[0][1], so = hy < 320 && t > Q.H[3]; c.uShOn.value = so ? 1 : 0;
+    if (so) [0, 4, 9, 13, 17, 21].forEach((k, i) => { const p = J[k], h = max(0, p[1] + 12), k2 = h / SUN[1]; c.uSh.value[i].set(p[0] - SUN[0] * k2, p[2] - SUN[2] * k2, 2.4 + 0.035 * h, 1 - sm5(h / 260)); });
+    /* sprut, støv og lys */
+    S.pl.forEach((m, k) => { m.visible = t >= Q.H[k] && t < Q.H[k] + 4.2; }); S.spray.visible = t >= Q.SMELL && t < Q.HERO + 1.5; S.crown.visible = a >= 0 && a < 6.2;
+    let ev = null; for (const e of GEV) if (t >= e[0]) ev = e; const ga = ev ? t - ev[0] : 9; S.dust.visible = ga < 2.8; if (S.dust.visible) { S.dust.position.set(ev[1][0], 0, ev[1][2]); u(S.dust).uT0.value = ev[0]; }
+    S.xl.visible = a >= 0 && a < 2; if (S.xl.visible) { S.xl.position.set(I0[0], 60, I0[1] - 30); S.xl.scale.setScalar(520); u(S.xl).uA.value = 1.0 * Math.exp(-a * 2.2); }
+    /* lydmuren rundt nakken */
+    const v = abs(speed(t)), ck = sm5((v - 170) / 160) * (1 - sm5((v - 900) / 300)); S.cone.forEach((m, i) => { m.visible = ck > 0.02; if (!m.visible) return; const us = sh - 2.5 - 5 * i, p = PATH.at(us), tg = PATH.dir(us, 0.6), r = (3.2 + 2.6 * i) * (1 + 0.08 * X.noise(t, 9 + i, 2.2));
+      m.position.set(p[0], p[1], p[2]); m.quaternion.setFromUnitVectors(new S.T.Vector3(0, 1, 0), new S.T.Vector3(tg[0], tg[1], tg[2])); m.scale.set(r, 1, r); u(m).uA.value = (0.5 - 0.2 * i) * ck; });
+    setTrail(S, t); };
+  /* Lufta etter hvor høyt kameraet er: dyp blå himmel nede, svart med stjerner og en tynn blå rand helt oppe */
+  const air = (S, st) => { const U = K.U(); S.SKY.uStrat.value = st; S.SKY.uStar.value = 0.06 + 0.9 * st; U.uFog.value.set(mix(170, 1200, st), mix(2600, 14000, st), mix(0.93, 0.62, st)); U.uFogC.value.setRGB(mix(0.8, 0.2, st), mix(0.89, 0.36, st), mix(0.97, 0.72, st)); U.uDisB.value = mix(0.12, 0.02, st); };
 
-  /* ---------- Kameraene: hver kjøring har en tenkt rigg (helikopter i uværet, en som står på toppen, helikopter høyt over) ---------- */
-  const lerpA = (a, b, k) => a.map((v, i) => mix(v, b[i], k)), headAt = t => PATH.at(SH(t)), CB = [-3.6, 4.3, 15.2, 2.0, 4.5, -4, 36];
-  const CUT = [0, PRE, Q.SMELL - 0.034, Q.HERO - 0.034, Q.TURN, Q.UP + 0.14, Q.DIVE - 0.034, Q.COIL + 0.12, Q.SETTLE - 0.034];
+  /* ---------- Kameraene: vi flyr med ham (jagerfly ved siden av en drage), og står på toppen av tårnet når han kommer og når han lander ---------- */
+  const lerpA = (a, b, k) => a.map((v, i) => mix(v, b[i], k)), CB = [-3.6, 4.3, 15.2, 2.0, 4.5, -4, 36];
+  const fr = (u, h) => { const p = PATH.at(u), tg = PATH.dir(u, h || 3), l = nrm([tg[2], 0, -tg[0]]); return { p, tg, l }; };   /* banens ramme: plass, retning, og venstre for retningen */
+  const CUT = [0, Q.SMELL + 0.07, Q.HERO - 0.034, Q.CAN - 0.034, Q.CLIMB, Q.STAIR[0] - 0.034, Q.DIVE - 0.034, Q.HIT - 0.6, Q.RISE + 0.7, Q.SETTLE - 0.034];
   const SRC = [
-    t => lerpA([12, 13, 112, 0, 3, 0, 34], [6, 7, 52, 0, 4.5, 0, 38], t / PRE),
-    t => lerpA([-6.4, 1.5, 11.4, 3.4, 2.9, -5, 34], [-5.3, 1.6, 10.0, 3.9, 4.6, -4.5, 33], sm5((t - PRE) / 6.4)),
-    t => lerpA([0.5, 1.2, 11.5, 0, 26, 2, 62], [-2.5, 1.2, 12.4, 3, 24, -12, 52], sm5((t - Q.SMELL - 1.2) / (Q.HERO - Q.SMELL - 1.2))),
-    /* heltebildet: lavt og nær til han henger der; så løfter kranen seg og viser stedet mens Air Lock går utover */
-    t => { const k = sm5((t - Q.WIDE + 0.6) / 5.6), u = (t - Q.HERO) / 5; const c = lerpA(lerpA([-1.6, 1.15, 14.2, 0.6, 14.6, -9, 46], [-1.3, 1.2, 13.3, 2.0, 14, -8, 44], u), [-3.4, 8.2, 22.5, 2.0, 8.4, -6, 42], k), h = headAt(t); c[3] += 0.6 * (h[0] - 7.5) * (1 - k); return c; },
-    t => { const h = headAt(t), k = (t - Q.TURN) / 4; return [mix(3.2, 2.6, k), 1.45, mix(13.2, 12.6, k), h[0] * 0.9, h[1] - 1, h[2] * 0.9 - 0.5, 36]; },
-    /* stigningen: fra foten av en søyle bakerst på toppen, rett opp langs den */
-    t => { const k = sm5((t - Q.UP - 0.14) / 2.9); return lerpA([-3.2, 0.8, -14.3, 0.4, 24, 9, 64], [-3.0, 0.8, -14.1, 0.9, 40, 6.5, 60], k); },
-    /* stupet: forfra, til han stanser foran linsa */
-    t => { const h = headAt(min(t, Q.STOP + 1.2)), c = [0.4, 1.15, 13.6], he = Math.atan2(h[1] - c[1], Math.hypot(h[0] - c[0], h[2] - c[2])), el = min(76 * RAD, he - 5 * RAD), k = sm5((t - Q.STOP + 0.3) / 0.4), D = 10;
-      return [c[0], c[1], c[2], mix(0.2, h[0], k), mix(c[1] + Math.tan(el) * D, h[1] + 0.5, k), mix(c[2] - D, h[2], k), 50]; },
-    t => lerpA([9.8, 2.0, 11.8, -1.5, 2.8, -1.5, 50], [8.6, 2.4, 10.2, 2.4, 3.8, -3.6, 44], sm5((t - Q.COIL - 0.12) / 3.4)),
-    t => { const k = sm5((t - Q.SETTLE - 0.5) / 1.9), b = sm5((t - Q.NAME + 0.1) / 1.2); return lerpA(lerpA(CB, [-1.0, 2.9, 6.6, 3.0, 6.6, -2.4, 42], k), [-1.6, 3.2, 8.2, 3.1, 6.2, -2.6, 42], b); }];
-  const RIG = ['storm', 'hand', 'hand', 'kran', 'hand', 'stativ', 'hand', 'hand', 'kran'];
-  const LIVE = SRC.map((f, i) => X.camLiv(f, { t0: CUT[i], rig: RIG[i], seed: 3 + 7 * i, f: i === 6 ? 2.6 : 1.6 }));
+    /* 1 på toppen av tårnet: noe spretter mot oss over skyhavet */
+    t => { const far = on0(560, 34), h = headAt(t), k = sm5((t - Q.H[3] - 0.1) / 0.95), g = mix3(far, h, k); return [-2.6, 1.6, 10.2, g[0], g[1], g[2], 42]; },
+    /* 2 rett bak ham, lavt over skyene: han pløyer skyhavet */
+    t => { const sh = SH(t), a = fr(sh - 26, 6), b = fr(sh + 18, 6); return [a.p[0] + a.l[0] * 4, -2.5 + 0.2 * (a.p[1] + 10), a.p[2] + a.l[2] * 4, b.p[0], mix(-9, b.p[1], 0.45), b.p[2], 60]; },
+    /* 3 ved siden av ham: første bilde, hele kroppen i bredden mot et skyfjell */
+    t => { const sh = SH(t), k = c01((t - Q.HERO) / (Q.CAN - Q.HERO)), a = fr(sh - 9, 8), sd = mix(36, 25, k), fw = mix(-3, 15, k); return [a.p[0] + a.l[0] * sd + a.tg[0] * fw, a.p[1] + mix(1, 5, k), a.p[2] + a.l[2] * sd + a.tg[2] * fw, a.p[0], a.p[1] + 0.6, a.p[2], mix(37, 31, k)]; },
+    /* 4 foran ham, baklengs gjennom skykløfta */
+    t => { const sh = SH(t), k = c01((t - Q.CAN) / (Q.CLIMB - Q.CAN)), a = fr(sh + mix(48, 22, k), 8), b = fr(sh - 5, 4); return [a.p[0] + a.l[0] * mix(6, -4, k), a.p[1] + 1.6, a.p[2] + a.l[2] * mix(6, -4, k), b.p[0], b.p[1] + 0.4, b.p[2], 44]; },
+    /* 5 etter ham opp langs skytårnet og ut gjennom toppen */
+    t => { const sh = SH(t), a = fr(sh - 38, 10), b = fr(sh + 8, 6); return [a.p[0] - 13, a.p[1] - 5, a.p[2] + 12, b.p[0], b.p[1], b.p[2], 56]; },
+    /* 6 helt oppe: han henger vektløs mot det svarte, sola bak */
+    t => { const k = sm5((t - Q.STAIR[0]) / 2.6); return [APX[0] - 14 + 5 * k, APX[1] - 7, APX[2] + 62 - 8 * k, APX[0] - 6 + 4 * k, APX[1] - 1.5, APX[2], 40]; },
+    /* 7 etter ham ned i stupet */
+    t => { const sh = SH(t), a = fr(sh - 34, 10), b = fr(sh + 90, 10); return [a.p[0] + 9, a.p[1], a.p[2] + 14, b.p[0], b.p[1], b.p[2], 62]; },
+    /* 8 fra toppen av tårnet: nedslaget i skyhavet, og bølgen som kommer */
+    t => { const k = sm5((t - Q.HIT - 0.2) / 2.2); return [-5.5, 1.7, 8.5, mix(34, 30, k), mix(27, 9, k), -110, mix(48, 44, k)]; },
+    /* 9 over kanten: han kommer opp langs tårnet fra dypet */
+    t => { const h = headAt(t), k = sm5((t - Q.RISE - 0.7) / 2.6); return [mix(-3.2, -1.6, k), 2.0, mix(-17.6, -16.4, k), mix(8, h[0], 0.72), mix(-70, h[1], 0.72) - 2, mix(-24, h[2], 0.72), 60]; },
+    /* 10 kampens vinkel, og inn mot hodet i brølet */
+    t => { const k = sm5((t - Q.SETTLE - 1.1) / 1.8), b = sm5((t - Q.NAME + 0.1) / 1.2); return lerpA(lerpA(CB, [-2.9, 2.6, 9.4, 0.9, 6.5, -0.4, 42], k), [-3.2, 3.0, 10.8, 1.0, 6.1, -0.6, 42], b); }];
+  const RIG = ['hand', 'heli', 'heli', 'heli', 'heli', 'stativ', 'heli', 'hand', 'hand', 'kran'];
+  const LIVE = SRC.map((f, i) => X.camLiv(f, { t0: CUT[i], rig: RIG[i], seed: 3 + 7 * i, f: i === 0 ? 2.2 : i === 9 ? 1.6 : 1.3, z: 0.85 }));
   const shotOf = t => { let i = 0; for (let k = 0; k < CUT.length; k++) if (t >= CUT[k] - 1e-6) i = k; return i; };
   const camPos = t => SRC[shotOf(t)](t).slice(0, 3);
-  const setCam = (S, i, t) => { const c = LIVE[i](t); K.cam(c[0], c[1], c[2], c[3], c[4], c[5], c[6]); S.fov = c[6]; S.sky.position.copy(K.camPos()); if (S.drops) S.drops.u.uPxD.value = 384 / (2 * Math.tan(c[6] * RAD / 2)); };
+  const setCam = (S, i, t) => { const c = LIVE[i](t); K.cam(c[0], c[1], c[2], c[3], c[4], c[5], c[6]); S.fov = c[6]; const cp = K.camPos(); S.sky.position.copy(cp); S.c1.u.uCen.value.set(cp.x, cp.z); S.sea.position.set(cp.x, SEAY, cp.z); air(S, sm5((cp.y - 260) / 1000)); };
   const SHOTS = [
-    /* 1 Forspillet: uværet har slukt toppen av tårnet. Rødt under skyene på den ene siden og blått på den andre. Helikopteret går inn mot toppen. */
-    [CUT[0], (S, u, a, t) => { setCam(S, 0, t); S.post.fade = 1 - seg(t, 0.05, 1.2); S.post.vig = 0.5; S.post.sh = X.rk(S, 0.25, 1.4); }],
-    /* 2 Låtas fire slag: fire lyn, nærmere og nærmere; det fjerde tar den store søylen. Så holder uværet pusten. */
-    [CUT[1], (S, u, a, t) => { setCam(S, 1, t); S.post.vig = 0.5; S.post.sh = X.hks(S, t, Q.H.slice(0, 3), 0.35, 0.5, 's') + X.hk(S, t, Q.H[3], 0.7, 1.9, 'e', [HOME[0], 6, HOME[2]]) + X.rk(S, 0.18 * (1 - sm5((t - Q.H[3] - 0.4) / 0.8)), 1.4);
-      const ly = S.ly; if (ly) { S.post.fl = 0.22 * min(1.2, ly.k) * (ly.a < 0.034 ? 1 : 0); S.post.flc = '#e8ecff'; } }],
-    /* 3 Smellet: en grønn strek ned fra himmelen, tre runder rundt tårnet, og skyene slynges ut. Himmelen åpner seg. */
-    [CUT[2], (S, u, a, t) => { setCam(S, 2, t); S.post.vig = 0.4; S.post.fl = 0.75 * hit(t, Q.SMELL, 0.13); S.post.flc = '#e6fff0'; S.post.sh = X.hk(S, t, Q.SMELL, 0.9, 2.2, 'e') + X.hks(S, t, Q.B.map(b => b - 0.1), 0.4, 0.8, 's') + X.rk(S, 0.3 * (1 - sm5((t - Q.B[2]) / 1.2)), 1.6); }],
-    /* 4 Første bilde av ham: hel, stor og i ro i den åpne himmelen, med regnet hengende stille rundt seg. Så løfter kranen seg: Air Lock går utover skyhavet, det røde slukner, så det blå */
-    [CUT[3], (S, u, a, t) => { setCam(S, 3, t); S.post.vig = 0.35; S.post.fl = 0.3 * hit(t, Q.HERO, 0.1); S.post.flc = '#f2fff6'; }],
-    /* 5 Han ser oss. Kommer ned, trekker seg sammen, og skyter opp */
-    [CUT[4], (S, u, a, t) => { setCam(S, 4, t); S.post.vig = 0.35; S.post.sh = X.hk(S, t, Q.UP, 0.8, 2.0, 'e', [1, 2, 11.6]); S.post.fl = 0.4 * hit(t, Q.UP, 0.1); S.post.flc = '#e6fff0'; }],
-    /* 6 Dragon Ascent: en stråle av lys rett opp til han er en prikk, og glimtene på trappa */
-    [CUT[5], (S, u, a, t) => { setCam(S, 5, t); S.post.vig = 0.4; S.post.sh = X.rk(S, 0.5 * (1 - sm5((t - Q.UP - 0.5) / 1.2)), 1.8) + X.hks(S, t, Q.STAIR, 0.3, 0.55, 's'); }],
-    /* 7 Stupet mot oss på løftet, til han stanser en armlengde unna */
-    [CUT[6], (S, u, a, t) => { setCam(S, 6, t); S.post.vig = 0.35; const dv = sm5((t - Q.DIVE) / 0.5) * (1 - seg(t, Q.STOP - 0.03, Q.STOP + 0.12)), h = S.sn.J[0], hp = K.proj(h[0], h[1], h[2]);
-      S.post.spx = hp.x / 2; S.post.spy = hp.y / 2; S.post.spr = 0.16; S.post.spd = 0.85 * dv; S.post.spc = '#9dffc8';
-      S.post.sh = X.rk(S, 1.1 * dv, 'v') + X.hk(S, t, Q.STOP, 1.1, 3.6, 'e', BLAST); X.freeze(t, [Q.STOP], 3, 0.3, 1);   /* filmens største slag: skjelvet i bildet */
-      S.post.fl = t < Q.STOP ? 0.9 * seg(t, Q.STOP - 0.1, Q.STOP) ** 2 : 0.95 * (1 - sm5((t - Q.STOP) / 0.55)); S.post.flc = '#f0fff6'; K.face(S.xl); K.face(S.xl2); }],   /* lyset dør jevnt fra slaget (ett blink) */
-    /* 8 Rundt den knekte søylen: tung, og tegnet i gulvet tennes */
-    [CUT[7], (S, u, a, t) => { setCam(S, 7, t); S.post.vig = 0.35; S.post.sh = X.rk(S, 0.2 * sm5((t - Q.COIL - 1) / 1) * (1 - sm5((t - Q.SETTLE + 0.6) / 0.6)), 1.2); }],
-    /* 9 Kampens vinkel: skyene legger seg, regnet slippes, og han brøler mot din Pokémon */
-    [CUT[8], (S, u, a, t) => { setCam(S, 8, t); S.post.vig = 0.38; S.post.sh = X.hk(S, t, Q.ROAR, 1.5, 2.2, 'b', S.sn.J[0]); X.mouth(S, S.f, Q.ROAR, t); S.post.spd *= 0.45; S.post.spc = '#d8ffc8'; }]];
+    [CUT[0], (S, u, a, t) => { setCam(S, 0, t); S.post.fade = 1 - seg(t, 0.05, 1.3); S.post.vig = 0.4; S.post.sh = X.hks(S, t, Q.H.slice(2), 0.5, 0.3, 's') + X.rk(S, 0.6 * sm5((t - Q.H[3] - 0.5) / 0.7), 2.2); S.post.fl = 0.9 * seg(t, Q.SMELL - 0.06, Q.SMELL + 0.07) ** 2; S.post.flc = '#eafff2'; }],
+    [CUT[1], (S, u, a, t) => { setCam(S, 1, t); S.post.vig = 0.35; S.post.fl = 0.9 * (1 - sm5((t - Q.SMELL) / 0.4)); S.post.flc = '#eafff2'; const h = S.sn.J[0], hp = K.proj(h[0], h[1], h[2]); S.post.spx = hp.x / 2; S.post.spy = hp.y / 2; S.post.spr = 0.3; S.post.spd = 0.3; S.post.spc = '#f2fbff';
+      S.post.sh = X.rk(S, 0.35, 'v') + X.hks(S, t, Q.B, 0.45, 1.0, 's'); }],
+    [CUT[2], (S, u, a, t) => { setCam(S, 2, t); S.post.vig = 0.3; S.post.sh = X.rk(S, 0.15, 'v'); }],
+    [CUT[3], (S, u, a, t) => { setCam(S, 3, t); S.post.vig = 0.35; S.post.sh = X.rk(S, 0.25, 'v') + X.hk(S, t, Q.ROLL, 0.5, 0.7, 's'); }],
+    [CUT[4], (S, u, a, t) => { setCam(S, 4, t); S.post.vig = 0.38; S.post.sh = X.rk(S, 0.4 * (1 - sm5((t - Q.TOP) / 1.2)), 'v') + X.hk(S, t, Q.CLIMB, 0.6, 1.2, 's'); const h = S.sn.J[0], hp = K.proj(h[0], h[1], h[2]); S.post.spx = hp.x / 2; S.post.spy = hp.y / 2; S.post.spr = 0.3; S.post.spd = 0.3 * (1 - sm5((t - Q.TOP + 1) / 1.5)); S.post.spc = '#f2fbff'; }],
+    [CUT[5], (S, u, a, t) => { setCam(S, 5, t); S.post.vig = 0.45; }],
+    [CUT[6], (S, u, a, t) => { setCam(S, 6, t); S.post.vig = 0.35; const dv = sm5((t - Q.DIVE) / 0.35), h = S.sn.J[0], hp = K.proj(h[0], h[1], h[2]); S.post.spx = hp.x / 2; S.post.spy = hp.y / 2; S.post.spr = 0.2; S.post.spd = 0.8 * dv; S.post.spc = '#b8ffd8'; S.post.sh = X.rk(S, 1.0 * dv, 'v'); }],
+    [CUT[7], (S, u, a, t) => { setCam(S, 7, t); S.post.vig = 0.35; const b = t - Q.HIT; S.post.fl = b < 0 ? 0.7 * seg(t, Q.HIT - 0.08, Q.HIT) ** 2 : 0.85 * (1 - sm5(b / 0.6)); S.post.flc = '#f0fff6';
+      S.post.sh = X.hk(S, t, Q.HIT + 0.55, 1.4, 3.4, 'e', [I0[0], 0, I0[1]]) + X.rk(S, 0.5 * seg(t, Q.HIT, Q.HIT + 0.55) * (1 - sm5((t - Q.HIT - 0.6) / 1.5)), 2.0); X.freeze(t, [Q.HIT + 0.55], 3, 0.3, 1); K.face(S.xl); }],
+    [CUT[8], (S, u, a, t) => { setCam(S, 8, t); S.post.vig = 0.4; S.post.sh = X.rk(S, 0.2, 1.4); }],
+    [CUT[9], (S, u, a, t) => { setCam(S, 9, t); S.post.vig = 0.38; S.post.sh = X.hk(S, t, Q.ROAR, 1.5, 2.2, 'b', S.sn.J[0]); X.mouth(S, S.f, Q.ROAR, t); S.post.spd *= 0.45; S.post.spc = '#d8ffc8'; }]];
 
-  /* ---------- Effektene i filmen på tiden t: ringene i Dragon Ascent, det som slås ut langs gulvet, og eksplosjonen når han bremser ---------- */
-  const GEV = [[Q.UP, [1, 0, 11.6], 13], [Q.STOP, [BLAST[0], 0, BLAST[2]], 27], [Q.ROAR, [HOME[0], 0, HOME[2]], 20]];   /* [når, hvor på gulvet, hvor langt ringen går] */
-  const rwAt = t => { let r = null; for (const e of [[Q.SMELL, 240, 0.8, 1.0], [Q.UP, 200, 0.5, 0.9], [Q.STOP, 330, 1.15, 1.3], [Q.ROAR, 260, 0.75, 1.2]]) { const a = t - e[0]; if (a >= 0 && a < 6) r = [12 + e[1] * a, e[2] * Math.exp(-a / e[3])]; } return r; };
-  const fxAt = (S, t) => { const U = v => v.material.uniforms;
-    S.rings.forEach((m, i) => { const a = t - Q.STAIR[i], b = t - (Q.DIVE + 0.28 + (1 - RINGY[i] / 640) * 0.62); let r = 0, al = 0;
-      if (a >= 0 && a < 1.3) { r = 8 + (46 + 10 * i) * eo(c01(a / 1.1)); al = 0.95 * (1 - a / 1.3); }   /* på vei ned blusser ingen av dem igjen: det ga over tre blink i sekundet i samme felt (hasj.js --blink) */
-      m.visible = al > 0.01; if (m.visible) { m.position.set(0, RINGY[i], max(0, 6 - (RINGY[i] - 80) / 37)); m.scale.set(r, 1, r); U(m).uA.value = al; } });
-    let ev = null; for (const e of GEV) if (t >= e[0]) ev = e; const ga = ev ? t - ev[0] : 9;
-    S.gring.visible = ga < 0.8; if (S.gring.visible) { const r = ev[2] * eo(c01(ga / 0.7)) + 0.5; S.gring.position.set(ev[1][0], 0.07, ev[1][2]); S.gring.scale.set(r, 1, r); U(S.gring).uA.value = 1.2 * (1 - ga / 0.8); }
-    S.dust.visible = ga < 2.8; if (S.dust.visible) { S.dust.position.set(ev[1][0], 0, ev[1][2]); U(S.dust).uT0.value = ev[0]; }
-    const xa = t - Q.STOP, on = xa >= 0 && xa < 1.8; S.blast.visible = on; if (on) { S.blast.position.set(BLAST[0], BLAST[1], BLAST[2]); U(S.blast).uT0.value = Q.STOP; }
-    S.scud.visible = t < Q.SMELL + 1.5; U(S.scud).uA.value = 0.2 * (1 - sm5((t - Q.SMELL) / 1.4)); S.rise.visible = t >= Q.UP - 0.02 && t < Q.UP + 3.2; S.rim.visible = t >= Q.SMELL && t < Q.HERO + 3; S.chip.at(t, Q.STOP, { g: GRAV * 1.7, floor: 0.04 });
-    const xo = xa >= 0 && xa < 1.6; S.xl.visible = S.xl2.visible = S.xr.visible = xo; if (xo) { const q = [BLAST[0], BLAST[1] + 1.4, BLAST[2] - 3.6], k = 1 - Math.exp(-xa * 40);   /* fullt fra slaget og jevnt ned (lys som vokser etter blinket, teller som et blink til) */
-      S.xl.position.set(q[0], q[1], q[2]); S.xl.scale.setScalar(34 * (0.25 + 0.75 * k)); U(S.xl).uA.value = 0.7 * Math.exp(-xa * 2.4); S.xl2.position.set(q[0], q[1], q[2] + 0.5); S.xl2.scale.setScalar(13 * (0.3 + 0.7 * k)); U(S.xl2).uA.value = 1.0 * Math.exp(-xa * 6);
-      S.xr.position.set(q[0], q[1], q[2]); U(S.xr).uT0.value = Q.STOP; U(S.xr).uA.value = 1.25 * Math.exp(-xa * 2.6); U(S.xr).uLen.value = 0.25 + 0.9 * k; } };
-
+  const YEL = (r, g, b) => r > 0.62 && g > 0.52 && b < 0.5 && r > b * 1.5 && g > b * 1.3;
   G3D.def('c3:384', {
-    len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, fig: 2, models: ['rayquaza'], edge: null, env: { rim: '#d8f0ff', glow: '#000000', fog: '#9cc4ea', glowH: 1, ink: '#07140f' },
+    len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, fig: 2, models: ['rayquaza'], edge: null, env: { rim: '#e6f6ff', glow: '#000000', fog: '#cfe3f7', glowH: 1, ink: '#07140f' },
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S);
       const gl = K.model('rayquaza'); if (!gl) throw new Error('rayquaza.glb mangler i pakken');
-      const f = K.figure(gl, { glow: [[/BodyA1|BodyB1/, YEL]] }); f.root.scale.setScalar(SC); S.scene.add(f.root); S.figs.push(f); S.f = f; S.sn = mkSnake(T, f); f.set('uKf', nrm([-0.25, 0.82, 0.5]));   /* figurens eget nøkkellys: ovenfra og litt forfra, så ryggen tar lyset og buken skyggen (sola står bak ham og gir randen) */
+      const f = K.figure(gl, { glow: [[/BodyA1|BodyB1/, YEL]] }); f.root.scale.setScalar(SC); S.scene.add(f.root); S.figs.push(f); S.f = f; S.sn = mkSnake(T, f); f.set('uKf', nrm([-0.2, 0.86, 0.46]));   /* figurens eget nøkkellys: ovenfra og litt forfra (sola gir randen) */
       return S; },
-    act(S, t, o) { const U = K.U(), f = S.f, T = S.T; K.far(9000); const w = filmW(t), si = shotOf(t); w.rw = rwAt(t); if (si === 0) { w.fog = [80, 520, 0.9, 0.12]; w.lift = 1; } w.star = si === 5 || si === 6 ? 0.12 + 0.55 * sm5((t - Q.UP - 0.6) / 1.5) * (1 - sm5((t - Q.STOP + 0.4) / 0.5)) : 0.12; world(S, t, w);
-      /* regnet: faller til Air Lock når dråpen, henger, og slippes når skyene har lagt seg */
-      const R = S.rain.u; R.uRn.value.set(34, Q.AIR, 50, Q.SETTLE); R.uRa.value = 0.55 * (1 - 0.35 * sm5((t - Q.HERO) / 6)) * (1 + 1.4 * hit(t, Q.AIR, 0.8) + 1.0 * hit(t, Q.WIDE, 0.7)); R.uWindR.value.set(8, 0, 3); S.rain.visible = t < Q.SETTLE + 2;
-      { const D = S.drops.u, st = PATH.at(M.stopp); D.uT0d.value = Q.AIR; D.uGo.value = Q.SETTLE; D.uBl.value.set(st[0], st[1], st[2] + 0.8, Q.STOP - 0.05); S.drops.visible = t > Q.AIR - 0.1 && t < Q.SETTLE + 1.6; }
-      fxAt(S, t);
-      /* søylen: toppen står til lynet tar den */
-      S.capTop.visible = t < Q.H[3]; S.deb.at(t, Q.H[3], { g: 9.81 * 1.3 * 1.3 / 2.5, floor: 0.05 });
-      /* ham */
-      const on = t >= Q.SMELL - 0.5; f.root.visible = on; setTrail(S, t); if (!on) { S.sn.rg.reset(); return; }
-      const hp0 = PATH.at(SH(t)), fwd = PATH.dir(SH(t), 0.4), cam = add(camPos(t), t > Q.DIVE ? [-1.9, 0.4, 0] : [0, 0, 0]), vv = abs(speed(t));
-      const lk = SPG.look(t), se = 0.45 * SPG.see(t), ho = 0.85 * SPG.home(t), rec = SPG.rec(t), rpre = SPG.rpre(t), rr = SPG.roar(t), nkR = SPG.neck(t);
-      const sa = t - Q.STOP, sto = sa < 0 ? 0 : Math.exp(-4.5 * sa) * sin(9 * sa);   /* overskuddet i stoppet: svaret fra en dempet fjær på bremsen */
-      /* blikket: retningene veies sammen (linsa, uværet under, din Pokémon); hodet leder, og nakken bøyer seg etter med de tregere fjærene */
-      const dTo = p => nrm(sub(p, hp0)), aim = [-9, 5.2 + 3.6 * rr - 1.2 * rpre, 6], gz = add(add(mul(dTo(cam), lk), mul(dTo([2, -4, 16]), se)), mul(dTo(aim), ho)), gw = min(0.92, lk + se + ho);
-      const g2 = add(add(mul(dTo(cam), SPG.look2(t)), mul(dTo([2, -4, 16]), 0.45 * SPG.see2(t))), mul(dTo(aim), 0.85 * SPG.home2(t))), w2 = min(1, len(g2)), nb = w2 > 1e-3 ? perp(mul(g2, 1 / max(w2, 1e-3)), fwd) : [0, 0, 0];
-      const bend = (s, tt) => { const nk = Math.exp(-s / 3.2); let q = mul(fwd, (0.25 * sto - 1.5 * rec - 1.6 * rpre) * nk + 1.3 * (rr * Math.exp(-s / 1.6) + nkR * (nk - Math.exp(-s / 1.6)))); q[1] += (0.5 * rpre - 0.2 * nkR + 0.4 * rec) * nk;
-        q = add(q, mul(nb, 1.1 * w2 * s * Math.exp(-s / 2.4) * 0.6));   /* nakken legger seg etter blikket */
-        if (t > Q.SETTLE) { const sk = sm5((t - Q.SETTLE) / 1.5) * sin(PI * c01(s / 7.5)) * Math.exp(-s / 9), sx = cross(fwd, [0, 1, 0]), a = (0.75 + 0.5 * nkR) * sin(s * 0.75 + 0.6) + 0.06 * nkR * X.noise(tt - s * 0.05, 7, 2.4); q = add(q, mul(sx, a * sk)); }
+    act(S, t, o) { const f = S.f, T = S.T, sh = SH(t), hp0 = PATH.at(sh), fwd = PATH.dir(sh, 0.5), vv = abs(speed(t));
+      /* blikket: retningene veies sammen; hodet leder, og nakken bøyer seg etter med de tregere fjærene */
+      const cam = camPos(t), dTo = p => nrm(sub(p, hp0)), rpre = SPG.rpre(t), rr = SPG.roar(t), nkR = SPG.neck(t), aim = [-9, 5.2 + 3.6 * rr - 1.2 * rpre, 6];
+      const wc = 0.7 * SPG.cam(t), wn = 0.6 * SPG.ned(t), wh = 0.85 * SPG.home(t), gz = add(add(mul(dTo(cam), wc), mul(dTo([0, 0, 0]), wn)), mul(dTo(aim), wh)), gw = min(0.92, wc + wn + wh);
+      const g2 = add(add(mul(dTo(cam), 0.7 * SPG.cam2(t)), mul(dTo([0, 0, 0]), 0.6 * SPG.ned2(t))), mul(dTo(aim), 0.85 * SPG.home2(t))), w2 = min(1, len(g2)), nb = w2 > 1e-3 ? perp(mul(g2, 1 / max(w2, 1e-3)), fwd) : [0, 0, 0];
+      const bend = (s, tt) => { const nk = Math.exp(-s / 4.2); let q = mul(fwd, -1.6 * rpre * nk + 1.3 * (rr * Math.exp(-s / 2.1) + nkR * (nk - Math.exp(-s / 2.1)))); q[1] += (0.5 * rpre - 0.2 * nkR) * nk; q = add(q, mul(nb, 0.7 * w2 * s * Math.exp(-s / 3.2)));
+        if (t > Q.SETTLE) { const sk = sm5((t - Q.SETTLE - 0.6) / 1.5) * sin(PI * c01(s / 10)) * Math.exp(-s / 12), sx = cross(fwd, [0, 1, 0]), a = (0.9 + 0.5 * nkR) * sin(s * 0.6 + 0.6) + 0.07 * nkR * X.noise(tt - s * 0.05, 7, 2.4); q = add(q, mul(sx, a * sk)); }
         return q; };
-      S.sn.pose(center(t, { bend }), { look: gw > 0.01 ? add(hp0, mul(gz, 10 / max(len(gz), 1e-3))) : null, lookW: gw, v: vv });
+      S.sn.pose(center(t, { bend }), { look: gw > 0.01 ? add(hp0, mul(gz, 10 / max(len(gz), 1e-3))) : add(hp0, mul(PATH.dir(sh + 5, 2), 10)), lookW: gw > 0.01 ? gw : 0.5, v: vv, roll: t > Q.ROLL - 0.3 && t < Q.ROLL + 1.6 ? s => rollAt(t, s) : null });
       S.rw = t >= Q.ROAR - 0.045 ? c01(SPG.jaw(t)) * (1 - 0.9 * seg(t, Q.NAME - 0.4, Q.NAME)) : 0;
       { const rg = S.sn.rg; [1, -1].forEach((sd, i) => { const n = sd > 0 ? 'L' : 'R', a = ARM[i](t); rg.rot(n + 'Arm', new T.Vector3(0, sd, 0), a[0]).rot(n + 'Arm', new T.Vector3(0, 0, sd), a[1]); rg.rot(n + 'ForeArm', new T.Vector3(0, sd, 0), a[2]); }); }
       S.sn.rg.rot('Jaw', new T.Vector3(1, 0, 0), JAW * (0.62 * max(0, SPG.jaw(t)) + 0.03));
-      /* ringene på kroppen: gull som lyser i mørket, og blusser når han bremser, stuper og brøler */
-      if (f.mats.mask) { const g = 0.75 + 0.5 * w.sunK + 0.9 * hit(t, Q.STOP, 1.5) + 0.8 * S.rw + 0.6 * sm5((vv - 40) / 80); f.mats.mask.uniforms.uCrack.value = g; f.mats.mask.uniforms.uCrackC.value.setRGB(0.95, 0.8 + 0.1 * S.rw, 0.26 + 0.3 * S.rw); }
-      f.eye(0, t > Q.STOP + 0.5 && t < Q.STOP + 1.7 ? 0.75 : 0, 0.3 + 0.3 * w.sunK); const ly = S.ly; f.set('uFlK', ly ? 0.35 * ly.k : 0); f.set('uFlC', '#e8ecff'); },
+      S.gly = 0.12 + 0.8 * sm5((t - Q.SETTLE) / 1.6) + 0.5 * hit(t, Q.ROAR, 1.6) + 0.5 * hit(t, Q.SMELL, 0.8); stage(S, t, 0);
+      /* ringene på kroppen: gull som blusser på trappa helt oppe, i stupet og i brølet */
+      if (f.mats.mask) { const st = Q.STAIR.reduce((m, b) => max(m, hit(t, b, 0.5)), 0), g = 1.15 + 1.1 * st + 0.9 * sm5((t - Q.DIVE) / 0.4) * (t < Q.HIT ? 1 : 0) + 0.8 * S.rw + 0.4 * sm5((vv - 150) / 200); f.mats.mask.uniforms.uCrack.value = g; f.mats.mask.uniforms.uCrackC.value.setRGB(0.97, 0.82 + 0.12 * st, 0.28 + 0.4 * st + 0.3 * S.rw); }
+      f.eye(0, 0, 0.55); f.set('uFlK', 0); },
     shots: SHOTS });
 
-  /* ---------- Lydene: plassholdere av pakkens egne lyder (de riktige står som søkeord i work/raids3d/rayquaza/fable.md) ---------- */
+  /* ---------- Lydene: plassholdere av pakkens egne (søkeordene til de riktige står i work/raids3d/rayquaza/fable.md) ---------- */
   const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
-  X.snd.rqregn = () => { pks('Rain Dance', 0.2, { rate: 0.8, len: 9, fade: 4 }); return [10]; };
-  X.snd.rqvind = v => { pks('Hurricane', 0.12 + 0.06 * (v || 0), { rate: 0.6, len: 5, fade: 3 }); return [12]; };
-  X.snd.rqlyn = k => { pks('Thunder', 0.2 + 0.1 * (k || 0), { rate: 0.8 - 0.05 * (k || 0), len: 2.2, fade: 1.4 }); if (hasT()) tone(48, 0, 0.9, 0.05 + 0.03 * (k || 0), 'sine', 30); return [40 + 30 * (k || 0), 30, 60]; };
-  X.snd.rqsmell = () => { pks('Thunder', 0.5, { rate: 0.62, len: 3, fade: 1.8 }); pks('Extreme Speed', 0.4, { rate: 0.6, len: 2, fade: 1 }); if (hasT()) { tone(44, 0, 1.6, 0.16, 'sine', 28); noise(0, 0.5, 0.1, 1800, 200); } return [160, 40, 240]; };
-  X.snd.rqforbi = k => { pks('Extreme Speed', 0.26, { rate: 0.7 + 0.08 * (k || 0), len: 1.2, fade: 0.8 }); return [30, 20, 50]; };
-  X.snd.rqstille = () => { pks('Calm Mind', 0.14, { rate: 0.7, len: 3, fade: 2 }); return [20]; };
-  X.snd.rqfront = () => { pks('Defog', 0.2, { rate: 0.55, len: 4, fade: 2.6 }); return [14]; };
-  X.snd.rqopp = () => { pks('Fly', 0.34, { rate: 0.7, len: 1.8, fade: 1.2 }); return [80, 30, 40]; };
+  X.snd.rqvind = v => { pks('Tailwind', 0.12 + 0.06 * (v || 0), { rate: 0.6, len: 6, fade: 3 }); return [10]; };
+  X.snd.rqsprett = k => { pks('Bounce', 0.14 + 0.07 * (k || 0), { rate: 0.55 + 0.05 * (k || 0), len: 1.6, fade: 1.2 }); if (hasT()) tone(54 + 6 * (k || 0), 0, 0.6, 0.03 + 0.02 * (k || 0), 'sine', 34); return [10 + 12 * (k || 0)]; };
+  X.snd.rqboom = () => { pks('Extreme Speed', 0.5, { rate: 0.6, len: 2.2, fade: 1.2 }); pks('Thunder', 0.4, { rate: 0.6, len: 2.6, fade: 1.8 }); if (hasT()) { tone(44, 0, 1.4, 0.18, 'sine', 28); noise(0, 0.5, 0.12, 1800, 200); } return [200, 40, 200]; };
+  X.snd.rqsus = () => { pks('Hurricane', 0.2, { rate: 0.7, len: 9, fade: 4 }); return [12]; };
+  X.snd.rqdyk = k => { pks('Gust', 0.22, { rate: 0.7 + 0.06 * (k || 0), len: 1.2, fade: 0.8 }); return [30, 20, 30]; };
+  X.snd.rqrull = () => { pks('Air Slash', 0.24, { rate: 0.7, len: 1.4, fade: 0.9 }); return [20, 20, 20, 20, 20]; };
+  X.snd.rqopp = () => { pks('Fly', 0.34, { rate: 0.7, len: 2.4, fade: 1.6 }); return [80, 30, 40]; };
+  X.snd.rqstille = () => { pks('Calm Mind', 0.16, { rate: 0.6, len: 3.4, fade: 2.2 }); return [16]; };
   X.snd.rqtrinn = k => { if (hasT()) tone(520 + 130 * (k || 0), 0, 0.5, 0.035, 'sine', 900 + 200 * (k || 0)); return [8]; };
   X.snd.rqstup = () => { pks('Dragon Rush', 0.5, { rate: 0.7, len: 1.6, fade: 0.5 }); return [20, 20, 40, 20, 80]; };
-  X.snd.rqstopp = () => { pks('Outrage', 0.55, { rate: 0.6, len: 1.8, fade: 1 }); pks('Thunder', 0.5, { rate: 0.55, len: 2.6, fade: 1.6 }); if (hasT()) { tone(38, 0, 1.6, 0.24, 'sine', 24); noise(0, 0.5, 0.16, 1200, 100); } return [240, 40, 160, 30, 80]; };
-  X.snd.rqkveil = () => { pks('Dragon Tail', 0.22, { rate: 0.55, len: 1.8, fade: 1.2 }); if (hasT()) noise(0.1, 1.4, 0.04, 500, 90); return [30, 60, 30]; };
-  X.snd.rqdropp = () => { pks('Rain Dance', 0.18, { rate: 1.1, len: 1.6, fade: 1.2 }); return [10, 30, 10]; };
-  X.sfx.push('Rain Dance', 'Hurricane', 'Thunder', 'Extreme Speed', 'Calm Mind', 'Defog', 'Fly', 'Dragon Rush', 'Outrage', 'Dragon Tail');
-  const CUES = [[0.05, 'rqregn'], [0.3, 'rqvind', 0], [1.15 + 0.4, 'rqlyn', 0], [3.5 + 0.4, 'rqlyn', 0], [Q.H[0], 'rqlyn', 1], [Q.H[1], 'rqlyn', 1], [Q.H[2], 'rqlyn', 2], [Q.H[3], 'rqlyn', 3], [Q.H[3] + 0.5, 'rqvind', 1], [Q.SMELL, 'rqsmell'],
-    [Q.B[0] - 0.15, 'rqforbi', 0], [Q.B[1] - 0.15, 'rqforbi', 1], [Q.B[2] - 0.15, 'rqforbi', 2], [Q.HERO, 'rqstille'], [Q.WIDE, 'rqfront'], [Q.UP, 'rqopp']].concat(Q.STAIR.map((b, i) => [b, 'rqtrinn', i]), [[Q.DIVE, 'rqstup'], [Q.STOP, 'rqstopp'], [Q.COIL + 1.2, 'rqkveil'], [Q.SETTLE, 'rqdropp'], [Q.ROAR, 'cry']]);
+  X.snd.rqsmell = () => { pks('Outrage', 0.55, { rate: 0.6, len: 2, fade: 1.2 }); pks('Thunder', 0.5, { rate: 0.5, len: 3.2, fade: 2 }); if (hasT()) { tone(36, 0, 2.2, 0.24, 'sine', 22); noise(0, 0.7, 0.16, 1200, 90); } return [260, 40, 200, 30, 100]; };
+  X.snd.rqbolge = () => { pks('Hurricane', 0.3, { rate: 0.5, len: 3, fade: 2 }); if (hasT()) noise(0, 0.9, 0.1, 600, 80); return [120, 40, 80]; };
+  X.snd.rqstig = () => { pks('Whirlwind', 0.22, { rate: 0.6, len: 3.2, fade: 2 }); return [20, 40, 20, 40]; };
+  X.sfx.push('Tailwind', 'Bounce', 'Extreme Speed', 'Thunder', 'Hurricane', 'Gust', 'Air Slash', 'Fly', 'Calm Mind', 'Dragon Rush', 'Outrage', 'Whirlwind');
+  const CUES = [[0.05, 'rqvind', 0]].concat(Q.H.map((b, i) => [b, 'rqsprett', i]), [[Q.SMELL, 'rqboom'], [Q.SMELL + 0.3, 'rqsus']], Q.B.map((b, i) => [b, 'rqdyk', i]), [[Q.ROLL, 'rqrull'], [Q.CLIMB, 'rqopp'], [Q.STAIR[0] - 0.3, 'rqstille']], Q.STAIR.map((b, i) => [b, 'rqtrinn', i]),
+    [[Q.DIVE, 'rqstup'], [Q.HIT, 'rqsmell'], [Q.HIT + 0.55, 'rqbolge'], [Q.RISE + 0.6, 'rqstig'], [Q.ROAR, 'cry']]);
 
   const SKIN = { bg: '#04121a', top: '#7dffb4', bot: '#0d5a3c', cap: '#a8ffd0', grad: ['#f2fff6', '#6dffa6', '#1fbf74'], lv: '#dcffe8', ink: [4, 18, 14] };
-  /* Vindskriften på skiltet: tynne streker som blåser gjennom båndet */
   const deco = (x, a, w) => { for (let i = 0; i < 9; i++) { const y = 143 + (i * 37 % 38), sp = 60 + 50 * rnd(i, 3), xx = ((a * sp + rnd(i, 5) * 300) % 300) - 30, l = 14 + 22 * rnd(i, 7); if (xx > w) continue; x.fillStyle = `rgba(160,255,208,${(0.1 + 0.16 * rnd(i, 9)).toFixed(3)})`; x.fillRect(Math.round(xx), y, Math.round(min(l, w - xx)), 1); } };
-  /* Evnen hans står på skjermen når været stopper (som i kampen: «Rayquaza's Air Lock»), så ingen leser det hengende regnet som saktefilm */
-  const capt = (x, a) => { if (a < 0 || a > 3.4) return; const k = eo(c01(a / 0.18)) * (1 - seg(a, 3.0, 3.4)), f = C.fontN(), w = Math.round(112 * k); if (w < 2) return; x.fillStyle = SKIN.bg; x.fillRect(256 - w, 22, w, 24); x.fillStyle = SKIN.top; x.fillRect(256 - w, 21, w, 1); x.fillStyle = SKIN.bot; x.fillRect(256 - w, 46, w, 1);
-    if (a < 0.14 || a > 3.05) return; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.font = `${f[1]}8px ${f[0]}`; x.fillStyle = SKIN.cap; x.fillText("RAYQUAZA'S", 152, 31); x.font = `${f[1]}16px ${f[0]}`; x.fillStyle = a < 0.22 ? '#ffffff' : SKIN.grad[1]; x.fillText('AIR LOCK', 152, 45); };
-  X.reg('c3:384', { spid: 384, skin: SKIN, cues: CUES, roar: () => Q.ROAR,
-    look(S, t, P, q) { const w = S.wk || { storm: 0, sunK: 1 }; P.bloom = mix(0.34, 0.18, w.sunK); P.bloomT = mix(0.6, 0.93, w.sunK); P.vig = q.vig == null ? 0.4 : q.vig; P.vigc = '#02060c'; P.grain = 0;
-      P.grade = { tint: C.blend('#b8b4d8', '#ffffff', w.sunK), sat: mix(0.8, 1.08, w.sunK), con: mix(1.06, 1.04, w.sunK) };
-      /* sola gjennom det som står (søylene, ham): stråler fra solas plass i bildet, bare når den er i bildet og himmelen er åpen */
-      const sp = K.proj(K.camPos().x + SUN[0] * 1e4, K.camPos().y + SUN[1] * 1e4, K.camPos().z + SUN[2] * 1e4); const hk = t >= Q.SMELL && t < Q.HERO ? 1 - sm5((t - Q.B[2]) / 1.2) : 0, hp = K.proj(0, 52, 0);
-      if (hk > 0.02 && hp.z < 1) P.rays = { x: hp.x, y: hp.y, a: 0.55 * hk * min(1, (t - Q.SMELL) / 0.3), len: 0.7 };
-      else if (sp.z < 1 && w.sunK > 0.2 && sp.x > -80 && sp.x < 592 && sp.y > -120 && sp.y < 400) P.rays = { x: sp.x, y: sp.y, a: 0.4 * w.sunK * (S.rayK == null ? 1 : S.rayK), len: 0.5 }; },
-    over: (x, t, o) => { capt(x, t - Q.AIR - 0.15); return X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Rayquaza', skin: SKIN, deco })); },
-    fx(S, t, P, q) { const g = C.g, ly = S.ly, w = S.wk || {};
-      if ((w.red || 0) + (w.blue || 0) > 0.02 && t < PRE) { const a = K.proj(-150, -14, -260), b = K.proj(150, -14, -300), k = 0.35 + 0.65 * w.storm; if (a.z < 1) { C.blob(a.x, a.y, 240, '#ff3410', 0.36 * k * (w.red || 0), 1); C.blob(a.x, a.y + 10, 90, '#ffb060', 0.2 * k * (w.red || 0), 1); } if (b.z < 1) { C.blob(b.x, b.y, 240, '#2460ff', 0.4 * k * (w.blue || 0), 1); C.blob(b.x, b.y + 10, 90, '#9fd0ff', 0.2 * k * (w.blue || 0), 1); } }
-      /* fyrfatene: små flammer som blafrer i vinden, og blåses ut i smellet */
-      if (t < Q.SMELL + 0.2) for (let i = 0; i < 4; i++) { const b = S.braz[i], q = K.proj(b[0], b[1] + 0.12, b[2]); if (q.z >= 1) continue; const d = max(2, len(sub([K.camPos().x, K.camPos().y, K.camPos().z], b))), px = 384 / (2 * d * Math.tan((S.fov || 40) * RAD / 2)), fl = 0.7 + 0.3 * sin(t * 13 + i * 2) * sin(t * 7.3 + i), ou = 1 - seg(t, Q.SMELL, Q.SMELL + 0.2);
-        C.blob(q.x - 0.3 * px * fl, q.y - 0.12 * px, max(1.5, 0.3 * px), '#ffd27a', 0.9 * fl * ou, 1); C.blob(q.x, q.y, max(4, 1.5 * px), '#ff8a2a', 0.34 * fl * ou, 1); }
-      /* lynet: første bilde med greiner, så bare kanalen */
-      if (ly) { const a = K.proj(ly.L.a[0], ly.L.a[1], ly.L.a[2]), b = K.proj(ly.L.b[0], ly.L.b[1], ly.L.b[2]); if (a.z < 1 && b.z < 1) C.bolt(a.x, a.y, b.x, b.y, { seed: ly.L.sd, col: ly.L.c, core: '#ffffff', a: ly.a < 0.034 ? 1 : ly.a < 0.1 ? 0.55 : 0.25, w: ly.L.near ? 3 : 1.6, br: ly.a < 0.034 ? 3 : 0, jag: 0.2 }); }
-      /* smellet: et grønt lyn rett ned gjennom skydekket (ett bilde med greiner, så kanalen) */
-      { const a = t - Q.SMELL + 0.034; if (a >= 0 && a < 0.2) { const p0 = K.proj(1, 118, 0), p1 = K.proj(3, 22, 3); if (p0.z < 1 && p1.z < 1) { C.bolt(p0.x, p0.y, p1.x, p1.y, { seed: 21, col: '#39ff8a', core: '#f4fff8', a: a < 0.07 ? 1 : 0.5, w: a < 0.07 ? 5 : 2.4, br: a < 0.07 ? 4 : 0, jag: 0.16 }); C.blob(p1.x, p1.y, 90, '#7dffb4', a < 0.07 ? 0.8 : 0.3, 1); } } }
-      /* lufta som slår ut: ringer som bøyer bildet (smellet, Air Lock, avsparket, eksplosjonen) */
-      { const sk = P.shock || (P.shock = []), hd = S.sn.J[0]; for (const e of [[Q.SMELL, [0, 46, 0], 560, 24, 0.9], [Q.AIR, hd, 470, 15, 0.9], [Q.UP, [1, 4, 11.6], 520, 18, 0.7], [Q.STOP, BLAST, 760, 36, 0.8], [Q.STOP + 0.13, BLAST, 560, 20, 0.9]]) { const a = t - e[0]; if (a < 0 || a > e[4] || sk.length >= 4) continue; const q = K.proj(e[1][0], e[1][1], e[1][2]); if (q.z < 1) sk.push({ x: q.x, y: q.y, r: 12 + a * e[2], w: 30 + 40 * a, a: e[3] * (1 - a / e[4]) }); } }
-      /* lyset rundt hodet i fart, og glimtene på trappa */
-      const h = S.sn.J[0], hp = K.proj(h[0], h[1], h[2]), v = abs(speed(t)); if (hp.z < 1 && S.f.root.visible) { const d = max(3, len(sub([K.camPos().x, K.camPos().y, K.camPos().z], h))), px = 384 / (2 * d * Math.tan((S.fov || 40) * RAD / 2));
-        const k = sm5((v - 30) / 90); if (k > 0.01) { C.blob(hp.x, hp.y, max(5, px * 2.4) * (1 + k), '#2cff80', 0.5 * k, 1); C.blob(hp.x, hp.y, max(2.5, px * 0.9), '#eaffd8', 0.75 * k, 1); }
-        for (let i = 0; i < 4; i++) { const a = t - Q.STAIR[i]; if (a >= 0 && a < 0.5) { C.blob(hp.x, hp.y, 10 + 16 * i + 60 * a, '#7dffb4', 0.5 * (1 - a / 0.5), 1); g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(190,255,220,${(0.6 * (1 - a / 0.5)).toFixed(3)})`; g.lineWidth = 1.5; g.beginPath(); g.arc(hp.x, hp.y, 4 + 90 * a * (1 + 0.3 * i), 0, TAU); g.stroke(); const L = (26 + 14 * i) * (1 - a / 0.5); g.lineWidth = 1.2; g.beginPath(); g.moveTo(hp.x - L, hp.y); g.lineTo(hp.x + L, hp.y); g.moveTo(hp.x, hp.y - L * 1.4); g.lineTo(hp.x, hp.y + L * 1.4); g.stroke(); g.restore(); } }
-        if (t > Q.STAIR[3] && t < Q.DIVE + 0.3) C.blob(hp.x, hp.y, 4 + 3 * sin(t * 9), '#eaffd8', 0.9, 1);
-        if (t > Q.DIVE && t < Q.STOP + 0.25) { const u = c01((t - Q.DIVE) / (Q.STOP - Q.DIVE)), o = t < Q.STOP + 0.02 ? 1 : 0, r = 8 + 110 * u * u * u; C.blob(hp.x, hp.y, r * 2.2, '#22e87a', 0.5 * o, 1); C.blob(hp.x, hp.y, r, '#bfffd8', 0.75 * o, 1); C.blob(hp.x, hp.y, r * 0.4, '#ffffff', 0.9 * o, 1);
-          g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(200,255,225,${(0.5 * o).toFixed(3)})`; g.lineWidth = 1.2; for (let i = 0; i < 4; i++) { const a = i * PI / 2 + 0.4, L = r * 2.6; g.beginPath(); g.moveTo(hp.x - cos(a) * L, hp.y - sin(a) * L); g.lineTo(hp.x + cos(a) * L, hp.y + sin(a) * L); g.stroke(); } g.restore(); } } } });
+  const REG = { spid: 384, skin: SKIN, cues: CUES, roar: () => Q.ROAR,
+    look(S, t, P, q) { const st = S.SKY.uStrat.value; P.bloom = 0.2; P.bloomT = 0.92; P.vig = q.vig == null ? 0.4 : q.vig; P.vigc = '#02060c'; P.grain = 0; P.grade = { tint: '#ffffff', sat: 1.08, con: 1.05 };
+      const cp = K.camPos(), sp = K.proj(cp.x + SUN[0] * 1e4, cp.y + SUN[1] * 1e4, cp.z + SUN[2] * 1e4); if (sp.z < 1 && sp.x > -80 && sp.x < 592 && sp.y > -120 && sp.y < 400) P.rays = { x: sp.x, y: sp.y, a: 0.3 + 0.25 * st, len: 0.5 }; },
+    over: (x, t, o) => X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Rayquaza', skin: SKIN, deco })),
+    fx(S, t, P, q) { const g = C.g, h = S.sn.J[0], hp = K.proj(h[0], h[1], h[2]), cp = K.camPos(), d = max(3, len(sub([cp.x, cp.y, cp.z], h))), si = shotOf(t);
+      /* steinspretten: et grønt glimt langt ute (han er for liten til å synes), og et blink i hvert nedslag */
+      if (si === 0 && hp.z < 1) { const k = c01((d - 60) / 200); C.blob(hp.x, hp.y, 3 + 5 * k, '#b8ffd8', 0.9 * k, 1); C.blob(hp.x, hp.y, 9 + 9 * k, '#2cff80', 0.4 * k, 1);
+        for (let i = 0; i < 4; i++) { const a = t - Q.H[i]; if (a >= 0 && a < 0.3) { const p = K.proj(IMP[i][0], -8, IMP[i][2]); if (p.z < 1) C.blob(p.x, p.y, (12 + 10 * i) * (1 + 2 * a), '#eafff2', 0.8 * (1 - a / 0.3), 1); } } }
+      /* lufta som slår ut: ringer som bøyer bildet (lydmuren over tårnet, nedslaget, og når bølgen når oss) */
+      { const sk = P.shock || (P.shock = []); for (const e of [[Q.SMELL, [0, 3, 0], 700, 30, 0.7], [Q.HIT, [I0[0], 0, I0[1]], 420, 26, 1.1], [Q.HIT + 0.55, [0, 2, -6], 800, 30, 0.6]]) { const a = t - e[0]; if (a < 0 || a > e[4] || sk.length >= 4) continue; const p = K.proj(e[1][0], e[1][1], e[1][2]); if (p.z < 1) sk.push({ x: p.x, y: p.y, r: 12 + a * e[2], w: 30 + 40 * a, a: e[3] * (1 - a / e[4]) }); } }
+      /* stupet: lyset rundt hodet vokser, sett bakfra */
+      if (si === 6 && hp.z < 1) { const u = c01((t - Q.DIVE) / (Q.HIT - Q.DIVE)), r = 10 + 46 * u; C.blob(hp.x, hp.y, r * 2.2, '#22e87a', 0.45, 1); C.blob(hp.x, hp.y, r * 0.8, '#eaffd8', 0.7, 1); }
+      /* og sett fra tårnet: en strek av lys ned gjennom himmelen */
+      if (si === 7 && t < Q.HIT && hp.z < 1) { const t2 = PATH.at(SH(t) - 160), q2 = K.proj(t2[0], t2[1], t2[2]); if (q2.z < 1) { g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(hp.x, hp.y, q2.x, q2.y); gr.addColorStop(0, 'rgba(220,255,235,.95)'); gr.addColorStop(1, 'rgba(60,255,150,0)'); g.strokeStyle = gr; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(hp.x, hp.y); g.lineTo(q2.x, q2.y); g.stroke(); g.restore(); } C.blob(hp.x, hp.y, 16, '#eaffd8', 0.9, 1); C.blob(hp.x, hp.y, 44, '#22e87a', 0.5, 1); }
+      /* helt oppe: sola som en stjerne med stråler, og et gyllent skjær på trappa */
+      if (si === 5) { const sp = K.proj(cp.x + SUN[0] * 1e4, cp.y + SUN[1] * 1e4, cp.z + SUN[2] * 1e4); if (sp.z < 1) { C.blob(sp.x, sp.y, 60, '#ffffff', 0.35, 1); C.rays(sp.x, sp.y, { n: 6, rot: 0.3, r0: 4, r1: 230, col: '#dfeaff', a: 0.16, wid: 0.12 }); }
+        const st = Q.STAIR.reduce((m, b) => max(m, hit(t, b, 0.5)), 0), c = S.sn.J[9], p = K.proj(c[0], c[1], c[2]); if (st > 0.02 && p.z < 1) C.blob(p.x, p.y, 120, '#ffd66a', 0.16 * st, 1); }
+      /* fyrfatene på toppen */
+      if (si === 0 || si >= 7) for (let i = 0; i < 4; i++) { const b = S.braz[i], p = K.proj(b[0], b[1] + 0.12, b[2]); if (p.z >= 1) continue; const dd = max(2, len(sub([cp.x, cp.y, cp.z], b))), px = 384 / (2 * dd * Math.tan((S.fov || 40) * RAD / 2)), fl = (0.7 + 0.3 * sin(t * 13 + i * 2) * sin(t * 7.3 + i)) * (t < Q.SMELL ? 1 : 0.55 + 0.45 * sm5((t - Q.SETTLE) / 2));
+        if (t >= Q.SMELL && t < Q.HIT) continue; C.blob(p.x, p.y - 0.12 * px, max(1.5, 0.3 * px), '#ffd27a', 0.9 * fl, 1); C.blob(p.x, p.y, max(4, 1.5 * px), '#ff8a2a', 0.3 * fl, 1); } } };
 
-  /* ---------- Arenaen i kampen ('c3:384a'): toppen av Sky Pillar slik filmen sluttet. Stille luft, skyhavet under, sola bak ham, og tegnet i gulvet som lyser i pulsen hans.
-     Han er Gen 5-bildet lyst av stedet (motlys fra sola, fyll nedenfra fra skyene), svevende foran den knekte søylen. Stedet lever: skyhavet driver, tegnet puster, og
-     når stedet slår til (Jet Stream), feier et vindkast over toppen og skyhavet reiser seg. I raseriet (Delta Stream) løftes toppen til stratosfæren: himmelen mørkner,
-     stjernene kommer fram, ozonlaget skimrer grønt langs horisonten, og skyhavet ligger langt under. Uten 3D: en enkel himmel i 2D. ---------- */
-  const AHOME = [0.25, 0, -2.9];   /* sett fra kampens kamera: 12° til høyre, midt i den åpne kilen mellom søylen bak (−3°) og den knekte (25°) */
+  /* ---------- De gamle utgavene bak nøkler: G3D.alt[384] = 'v1' eller 'v2' (live: &gammel=v2) spiller den gamle filmen i stedet, i takt med låta.
+     Filene (c3/384v1.js, c3/384v2.js) hentes bare da. De gamle filmene finnes også alene som 'c3:v1_384' og 'c3:v2_384' (til verktøyene). ---------- */
+  const grab = (id, d) => { const f0 = C.film; let cap = null; C.film = (i, o) => { cap = o; return f0(i, o); }; try { X.reg(id, d); } finally { C.film = f0; } return cap; };
+  X.f384 = X.f384 || {}; X.r384 = (ver, d) => { X.f384[ver] = grab('c3:' + ver + '_384', d); };
+  const altV = () => { const a = String((G3D.alt && G3D.alt[384]) || ''), m = /(^|[^a-z0-9])(v[12])([^a-z0-9]|$)/.exec(a); return m ? m[2] : ''; }, altJ = {};
+  const altLoad = v => altJ[v] || (altJ[v] = new Promise((res, rej) => { if (X.f384[v]) return res(true); const s = document.createElement('script'); s.src = X.base + '384' + v + '.js'; s.onload = () => res(true); s.onerror = () => { altJ[v] = null; rej(new Error('c3 384' + v)); }; document.head.appendChild(s); }));
+  { const F = grab('c3:384', REG), draw0 = F.draw, pre0 = F.pre;
+    F.pre = () => { const v = altV(); return v ? altLoad(v).then(() => G3D.ready('c3:' + v + '_384')) : pre0(); };
+    F.draw = (t, P, cur) => { const v = altV(), A = v && X.f384[v]; return A && G3D.isReady('c3:' + v + '_384') ? A.draw(t + 6 - PRE, P, cur) : draw0(t, P, cur); }; }
+
+  /* ---------- Arenaen i kampen ('c3:384a'): toppen av tårnet slik filmen sluttet. Stupet har blåst skyhavet bort i en stor ring rundt tårnet: klar luft, havet langt
+     under, skyveggen i det fjerne, og tegnet i gulvet som puster. Han er Gen 5-bildet lyst av stedet, svevende over hellene med åpen himmel bak og under seg («Ikke bein!»).
+     Når stedet slår til (Jet Stream), feier et vindkast over toppen. I raseriet (Delta Stream) løftes toppen til stratosfæren: svart himmel, stjerner, ozonlaget grønt. ---------- */
+  const AHOME = [0.25, 0, -2.9];   /* sett fra kampens kamera: 12° til høyre, midt i den åpne kilen mellom søylene bak */
   if (typeof ARENA !== 'undefined') ARENA.def(384, { yh: 196, use: [], pose: { cz: 1, k: 1, km: 1.9 },
     scene: S => { const g = C.g, gr = g.createLinearGradient(0, 0, 0, 230); gr.addColorStop(0, '#0d2f8a'); gr.addColorStop(0.7, '#2b78e6'); gr.addColorStop(1, '#bfe4fa'); g.fillStyle = gr; g.fillRect(0, 0, 512, 232);
-      const gc = g.createLinearGradient(0, 228, 0, 300); gc.addColorStop(0, '#f2f6fd'); gc.addColorStop(1, '#8fa8dc'); g.fillStyle = gc; g.fillRect(0, 228, 512, 80); C.blob(196, 96, 60, '#fff6e0', 0.9, 1);
+      const gc = g.createLinearGradient(0, 228, 0, 300); gc.addColorStop(0, '#f2f6fd'); gc.addColorStop(1, '#8fa8dc'); g.fillStyle = gc; g.fillRect(0, 228, 512, 80); C.blob(330, 96, 60, '#fff6e0', 0.9, 1);
       const gf = g.createLinearGradient(0, 290, 0, 384); gf.addColorStop(0, '#b8a684'); gf.addColorStop(1, '#8a7a60'); g.fillStyle = gf; g.beginPath(); g.ellipse(256, 420, 420, 140, 0, 0, TAU); g.fill();
       g.strokeStyle = 'rgba(214,170,74,.55)'; g.lineWidth = 2; g.beginPath(); g.ellipse(256, 372, 230, 46, 0, 0, TAU); g.stroke(); g.beginPath(); g.ellipse(256, 372, 112, 22, 0, 0, TAU); g.stroke();
-      for (const q of [[70, 300, 22, 150], [452, 296, 20, 140], [404, 262, 26, 62]]) { const gp = g.createLinearGradient(q[0] - q[2] / 2, 0, q[0] + q[2] / 2, 0); gp.addColorStop(0, '#8a7c64'); gp.addColorStop(1, '#c9b890'); g.fillStyle = gp; g.fillRect(q[0] - q[2] / 2, q[1] - q[3], q[2], q[3]); if (q[3] > 100) g.fillRect(q[0] - q[2] / 2 - 5, q[1] - q[3] - 7, q[2] + 10, 8); } },
+      for (const q of [[70, 300, 22, 150], [452, 296, 20, 140]]) { const gp = g.createLinearGradient(q[0] - q[2] / 2, 0, q[0] + q[2] / 2, 0); gp.addColorStop(0, '#8a7c64'); gp.addColorStop(1, '#c9b890'); g.fillStyle = gp; g.fillRect(q[0] - q[2] / 2, q[1] - q[3], q[2], q[3]); g.fillRect(q[0] - q[2] / 2 - 5, q[1] - q[3] - 7, q[2] + 10, 8); } },
     ev: { enter: { len: 0.6, cues: [[0, 'tick']] }, field: { len: 1.6, cues: [[0, 'rumble'], [0.45, 'hit'], [0.45, 'sfx', 'Hurricane']] }, rage: { len: 1.5, cues: [[0, 'rumble'], [0.5, 'cry']] } } });
-  X.arena(384, { home: AHOME, foe: [377, 198], me: [190, 372], models: [], edge: null, env: { rim: '#d8f0ff', glow: '#000000', fog: '#9cc4ea', glowH: 1, ink: '#07140f' },
+  X.arena(384, { home: AHOME, foe: [377, 198], me: [190, 372], models: [], edge: null, env: { rim: '#e6f6ff', glow: '#000000', fog: '#cfe3f7', glowH: 1, ink: '#07140f' },
     cam: () => ({ fv: CB[6], cp: CB.slice(0, 3), kq: 0.02, tg: CB.slice(3, 6) }),
-    place(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); S.capTop.visible = false; S.deb.visible = false; S.trail.visible = false; S.drops.visible = false; for (const m of [S.dust, S.blast, S.rise, S.rim, S.chip, S.xl, S.xl2, S.xr, S.gring, S.scud].concat(S.rings)) m.visible = false; return S; },
+    place(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); for (const m of [S.trail, S.spray, S.crown, S.dust, S.xl].concat(S.pl, S.cone)) m.visible = false; return S; },
     dress(S, K, T, fig, m) { S.meG = [m.x, 0, m.z]; },
-    state(S, t, o, st) { const { p2, fT, rT } = st, fa = fT < 98 ? fT : -1, chg = fa >= 0 && fa < 0.45 ? fa / 0.45 : 0, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 2.2) : 0, fh = o.fh == null ? 99 : o.fh, fk = fh < 3 ? Math.exp(-fh * 2.6) : 0, pu = 0.5 + 0.5 * sin(TAU * t / 6.2), rg = sm5(p2);
-      K.far(9000); world(S, t, { storm: 0, eye: 1e4, cf: 1e4, sunK: 1, red: 0, blue: 0, wet: 0.2, calm: 1, tw: 0, fogK: 0, star: 0.1 + 0.85 * rg, strat: rg, y1: mix(-18, -64, rg) + 2.5 * zap, gly: 0.1 + 0.1 * pu + 0.7 * fk + 1.1 * zap + 0.25 * rg });
-      S.c1.u.uL.value.y = 7.5 + 5 * zap; S.rain.visible = false; S.sky.position.set(S.cp[0], S.cp[1], S.cp[2]);
-      const U = K.U(); if (rg > 0) { U.uFogC.value.setRGB(mix(0.8, 0.3, rg), mix(0.89, 0.46, rg), mix(0.97, 0.78, rg)); U.uKeyC.value.setRGB(1.14 + 0.1 * rg, 1.1 + 0.08 * rg, 0.98 + 0.14 * rg); }
+    state(S, t, o, st) { const { p2, fT } = st, fa = fT < 98 ? fT : -1, chg = fa >= 0 && fa < 0.45 ? fa / 0.45 : 0, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 2.2) : 0, fh = o.fh == null ? 99 : o.fh, fk = fh < 3 ? Math.exp(-fh * 2.6) : 0, pu = 0.5 + 0.5 * sin(TAU * t / 6.2), rg = sm5(p2);
+      S.gly = 0.1 + 0.1 * pu + 0.7 * fk + 1.1 * zap + 0.25 * rg; stage(S, t, 1); const c = S.c1.u; c.uL.value.set(mix(CY, CY - 60, rg), 10.5 + 5 * zap, 560, 14); c.uWkOn.value = 0; c.uShOn.value = 0; c.uCen.value.set(S.cp[0], S.cp[2]);
+      S.sky.position.set(S.cp[0], S.cp[1], S.cp[2]); S.sea.position.set(S.cp[0], SEAY, S.cp[2]); air(S, rg);
       S.zap = zap; S.fk = fk; S.chg = chg; S.rg = rg; S.pu = pu; S.fa = fa; },
     scene(As, S3, sn, q) { const P = q.P, g = C.g, zap = S3.zap || 0, fk = S3.fk || 0, chg = S3.chg || 0, rg = S3.rg || 0, pu = S3.pu || 0, fa = S3.fa == null ? -1 : S3.fa;
-      /* vindkastet når stedet slår til: tynne streker som feier fra ham mot din Pokémon (bak figurene) */
       if (fa >= 0.3 && fa < 1.5) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 16; i++) { const k = (fa - 0.3) * (1.6 + rnd(i, 3)) - rnd(i, 5) * 0.5; if (k < 0 || k > 1) continue; const y = 120 + 230 * rnd(i, 7), x = 560 - 660 * k, l = 50 + 90 * rnd(i, 9);
           g.strokeStyle = `rgba(210,255,232,${(0.5 * sin(k * PI)).toFixed(3)})`; g.lineWidth = 1 + rnd(i, 11); g.beginPath(); g.moveTo(x, y + k * 26); g.lineTo(x + l, y + k * 26 - 7); g.stroke(); } g.restore(); }
-      /* Lyset på figurene: sola bak (en varm rand ovenfra og bakfra), himmelen i skyggene og hvitt fyll nedenfra fra skyene; gullet fra tegnet når det blusser */
-      C.lightSet({ amb: C.blend('#e6f0fb', '#aebfe8', rg), sat: 1.04, lift: C.blend('#0c1c34', '#04081a', rg), lights: [{ col: '#fff4dc', a: 0.16, h: 0.5 }, { col: '#ffe08a', a: 0.1 * pu + 0.4 * fk + 0.4 * zap, h: 0.3 }], rim: [{ col: '#fff4d8', dx: -0.45, dy: -1, a: 0.6 + 0.2 * rg }, { col: '#bfe0ff', dx: 0.6, dy: 0.6, a: 0.22 }],
-        me: { amb: C.blend('#e6f0fb', '#aebfe8', rg), sat: 1.02, lights: [{ col: '#fff4dc', a: 0.18, h: 0.6, top: 1 }, { col: '#d8ffe8', a: 0.45 * zap + 0.2 * chg, h: 0.5 }], rim: [{ col: '#fff4d8', dx: -0.4, dy: -1, a: 0.55 }] } });
+      C.lightSet({ amb: C.blend('#e6f0fb', '#aebfe8', rg), sat: 1.04, lift: C.blend('#0c1c34', '#04081a', rg), lights: [{ col: '#fff4dc', a: 0.16, h: 0.5 }, { col: '#ffe08a', a: 0.1 * pu + 0.4 * fk + 0.4 * zap, h: 0.3 }], rim: [{ col: '#fff4d8', dx: 0.5, dy: -1, a: 0.6 + 0.2 * rg }, { col: '#bfe0ff', dx: -0.6, dy: 0.6, a: 0.22 }],
+        me: { amb: C.blend('#e6f0fb', '#aebfe8', rg), sat: 1.02, lights: [{ col: '#fff4dc', a: 0.18, h: 0.6, top: 1 }, { col: '#d8ffe8', a: 0.45 * zap + 0.2 * chg, h: 0.5 }], rim: [{ col: '#fff4d8', dx: 0.45, dy: -1, a: 0.55 }] } });
       C.contact(As.foe[0] + 4, As.foe[1] + 30, 46 * As.fk, { a: 0.3, col: '#1a2030', sy: 0.16 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.42, col: '#1a2030', sy: 0.2 });
       P.bloom = 0.18 + 0.2 * zap + 0.1 * fk; P.bloomT = 0.93; P.vig = 0.32 + 0.14 * rg; P.vigc = '#02060c'; P.grain = 0; P.grade = { tint: '#ffffff', sat: 1.06, con: 1.04 }; if (zap > 0.5) P.sh = (P.sh || 0) + 1.3 * zap; } });
 })();
