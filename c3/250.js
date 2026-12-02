@@ -92,6 +92,7 @@
     if (far) { const th = o ? o.th : farPitch(t), rl = -0.14 * sm5((t - APT - 0.6) / 2), f = V(TC[0] * cos(th), sin(th), TC[2] * cos(th)), u = V(-TC[0] * sin(th), cos(th), -TC[2] * sin(th)).applyAxisAngle(f, rl); return { P: V(p[0], p[1], p[2]), f, u, sp, uf: 0, v: g.v, a: g.a }; }
     const gb = sva(t + 0.25 * (1 - uf), far), fh = V(sin(HYAW), 0, cos(HYAW)), wv = io(c01((sp - 0.5) / 2.5)), f = V(g.v[0], g.v[1], g.v[2]).multiplyScalar(wv / max(sp, 1e-3)).addScaledVector(fh, 1 - wv).normalize();
     const lf = V(gb.a[0], smax(gb.a[1] + GR, 3), gb.a[2]); 
+    if (o && o.lw != null && o.lw < 1) { const sd = V(0, 0, 0).crossVectors(Y, f); if (sd.length() > 1e-3) { sd.normalize(); lf.addScaledVector(sd, -(1 - o.lw) * (gb.a[0] * sd.x + gb.a[2] * sd.z)); } }   /* den nye: utrullingen før bremsen uten krenging motsatt vei (LWB) */
     lf.addScaledVector(f, -lf.dot(f)); if (lf.length() < 0.5) lf.copy(Y).addScaledVector(f, -f.y); const u = lf.normalize();
     const left = V(0, 0, 0).crossVectors(u, f), aoa = 0.03 + 5 / (sp * sp + 30); f.applyAxisAngle(left, -aoa); u.applyAxisAngle(left, -aoa);
     const E = o ? o.E : 1.02 + 0.3 * Math.pow(sin(PI * c01((t - (Q.brake - 0.25)) / 1.25)), 2) - 0.1 * sm5(seg(t, Q.roar + 0.1, Q.roar + 0.7)) * (1 - sm5(seg(t, Q.name + 1.2, Q.name + 2.4)));
@@ -230,7 +231,10 @@
   const KBs = fj([[29.9, 2.45], [30.55, 2.5], [31.05, 1.1], [31.9, 1.1], [32.5, 2.3], [33.4, 2.4]], 1.6, 0.8), KBw = t => sm5(seg(t, 30.25, 30.5)) * (1 - sm5(seg(t, 32.9, 33.3)));
   const KB = t => mix(KK(t), KBs(t), KBw(t));   /* riggens slag i bremsen: svakt mens stillingene bærer slaget, glir inn og ut */
   const TWB = t => X.freeze(t, [Q.brake], 3, 0.3);   /* tre frosne bilder i vingene og løftet i bremseslaget (KORT: et tungt slag i lufta) */
-  const perf2 = (t, T) => perf(t, T, { th: t < Q.draw ? RV.th(t) : 0, uf: ufc(t), E: E2(t) });
+  /* Utrullingen før bremsen (Jazz 2.12: «Rar kroppsjustering her»): banens sideakselerasjon tones ut 29,05–30,15, så kroppen ruller mykt fra svingens 57° til vannrett og blir der
+     (før: −22° motsatt vei 30,2 uten at han svingte), og tones inn igjen når han står (31,2–31,6, uf er da nesten 1). */
+  const LWB = t => 1 - sm5(seg(t, 29.05, 30.15)) * (1 - sm5(seg(t, 31.2, 31.6)));
+  const perf2 = (t, T) => perf(t, T, { th: t < Q.draw ? RV.th(t) : 0, uf: ufc(t), E: E2(t), lw: LWB(t) });
 
   /* BRØLET (35,7–39,9; R1–R6): pusten løfter brystet og hodet og samler vingene fram rundt kroppen (36,0–36,5), krøket trekker hodet inn og ned og legger kroppen fram (36,8),
      så kastet på skriket (36,9): kjeven og hodet først (1,5 bilde før), skuldrene, armene, underarmene, hendene og fingrene ett bilde hver ut i den høye U-en, brystet bakover,
@@ -278,7 +282,7 @@
       const s = Object.assign({}, st, { w: WJt[i], ex }); for (let kk = 0; kk < 2; kk++) { const r = bd.beat(s, kk); Pw[kk].fw.push(r.fw[i]); Pw[kk].di.push(r.di[i]); Pw[kk].tw.push(r.tw[i]); } }
     bd.wings(Pw[0], Pw[1]);
     /* Nakken og hodet: i avsløringen leder hodet tippingen; når han står, holder hodet blikket på din Pokémon mens kroppen reises (nakken tar det), og brølets hode (NPR). */
-    const look = far ? 0 : 0.3 * Math.tanh((sva(t + 0.45, far).a[0] * lf.x + sva(t + 0.45, far).a[2] * lf.z) / 18) * (1 - uf);
+    const look = far ? 0 : 0.3 * Math.tanh((sva(t + 0.45, far).a[0] * lf.x + sva(t + 0.45, far).a[2] * lf.z) / 18) * (1 - uf) * LWB(t + 0.2);
     const np = far ? RV.np(t) : -0.9 * ufc(t - 0.03) + 0.05 * (1 - uf) + NPR(t), ny = look + uf * (-0.12 + GAZE(t));
     bd.neck2(np, 0, 0, uf, 1 - c01(rr)); for (const [bn, , wy] of BIRD.neck) bd.rig.rot(bn, bd.U0, ny * wy); bd.hold(b, null, SC, uf * 0.7); bd.nlim();
     bd.legs(LEG(t));
