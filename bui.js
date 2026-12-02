@@ -2302,7 +2302,7 @@ function rulesSheet() {
       ${row('Badge rewards', `in an exam period: ${MSGATE / 60}, ${MSGATE / 30} and ${MSGATE / 20} h logged in the subject, ${BADGEGATE / 60} h for the legendary`)}
       ${row('Honest check', 'at night, after a very long day, or after four hours without a break')}
       <p class="sm">Nothing stops you from leaving the timer on without studying. Cheating is optional, but your integrity pays for it.</p></div>
-    <div class="card stack"><b>Encounter packs</b><p class="sm">Three encounters a pack, bought in the Shop. The dearer the pack, the better the last card. Pokémon from packs sell for ${Math.round(PKSELL * 100)} % of the usual price.</p>
+    <div class="card stack"><b>Encounter packs</b><p class="sm">Three encounters a pack, bought in the Shop. The dearer the pack, the better the last card. Pokémon from packs sell for ${Math.round(PKSELL * 100)} % of the usual price, and at least ${SELLMIN} coins.</p>
       ${row('Prices', ['poke', 'great', 'ultra', 'master'].map(pk).join('<br>'))}
       ${row('Legendary in the last card', ['poke', 'great', 'ultra', 'master'].map(k => `${PACKS[k].n.replace(' Pack', '')} ${+(PACKS[k].slots[2].leg * 100).toFixed(1)} %`).join(' · '))}
       <p class="sm">A legendary card does not say who it is: you find out when you meet it in the grass. It can be any legendary from your areas, also one you already have: the odds stay the same however many you own. Mythical Pokémon come a little more often, and the greatest ones are rare in packs. They are more often met in raids.</p></div>

@@ -2101,7 +2101,7 @@ function tutWhy(m, x) {
 function tutTeach(m, x) {
   if (tutWhy(m, x)) return false;
   S.coins -= tutPrice(x); (m.tm = m.tm || []).push(x); if (m.mv.length < 4) m.mv.push(x);
-  save(); return true;
+  dupUnmark(m); save(); return true;
 }
 /* Det en topptrener kan ha lært artene sine (foeMoves med q = 3): alt de tre vanlige lærerne kan lære arten. */
 function tutFoe(id, lv) {
