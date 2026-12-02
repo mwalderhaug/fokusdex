@@ -285,15 +285,20 @@ const FILMDB = { 'c3:383': 2.2, 'c3:383p': 0, 'c3:382': 3.5, 'c3:382p': 0.8, 'c3
 /* Ned igjen etter filmen (kontrollen av «Lyden på mobil», lm3): kampen fortsetter ofte på filmens låt (Kyogre, Articuno, Arceus), og et fall på 3–5 dB over 2 s hørtes
    midt i låta. Nå glir nivået ned lineært i dB med høyst FILMFALL dB/s (4,6 dB over 23 s), så langsomt at det ikke høres som et fall; eller over dur sekunder i stillheten
    mellom to låter (Groudon: introlåta tones ut, stillhet, så kamplåta: legendIntro, leave), så kamplåta starter på dagens nivå. */
+/* KNITRINGEN (knitr1, Jazz 2.12: «Groudon musikken … knitrere en del»): FILMDB er målt med musikkvolumet på 70 (standard). Står det høyere (Jazz: 100), kom låta og sengen
+   opptil 4 dB sterkere inn i den myke klipperen i tillegg til løftet, og sengens drønn (mye under 80 Hz) ble klippet til forvrengning i 1–5 kHz, der telefonen spiller
+   (Groudon på 100: klipperen drevet til 1,85 mot kneet 0,86, forvrengningen over 3 kHz opp i −7 dB mot diskanten). I en film med løft holdes musikkbussen derfor på
+   nivået fra målingen (filmMus); effektene følger sin egen knapp som før. På 70 og lavere er alt som før. */
+const filmMus = () => { const m = v => Math.min(1, Math.pow(v / 100, 1.3)), n = m(S.mvol == null ? 70 : S.mvol); return n > 0 ? Math.min(1, m(70) / n) : 1; };
 function filmLvl(id, on, now, dur) {
   const b = bus(), a = ac(); if (!b || !b.post || !a) return;
-  const db = on ? FILMDB[id] || 0 : 0, k = Math.pow(10, db / 20), c = db ? FILMTAK : 1, t = a.currentTime; b.fl = db;
-  if (now) { b.pre.gain.setValueAtTime(k / c / SUMIN, t); b.post.gain.setValueAtTime(c, t); return; }
-  const p0 = b.pre.gain.value, q0 = b.post.gain.value;
-  b.pre.gain.cancelScheduledValues(t); b.post.gain.cancelScheduledValues(t); b.pre.gain.setValueAtTime(p0, t); b.post.gain.setValueAtTime(q0, t);
-  if (on) { b.pre.gain.setTargetAtTime(k / c / SUMIN, t, 0.1); b.post.gain.setTargetAtTime(c, t, 0.1); return; }   /* opp på rundt 0,3 s når filmen starter */
-  const cur = Math.abs(20 * Math.log10(Math.max(1e-4, p0 * q0 * SUMIN))), T = dur != null ? Math.max(0.05, dur) : Math.max(1, cur / FILMFALL);   /* dB over dagens nivå nå, og tiden ned */
-  b.pre.gain.exponentialRampToValueAtTime(1 / SUMIN, t + T); b.post.gain.exponentialRampToValueAtTime(1, t + T);   /* begge lineært i dB, så summen også er det */
+  const db = on ? FILMDB[id] || 0 : 0, k = Math.pow(10, db / 20), c = db ? FILMTAK : 1, m = MUSTRIM * (db ? filmMus() : 1), t = a.currentTime; b.fl = db;
+  if (now) { b.pre.gain.setValueAtTime(k / c / SUMIN, t); b.post.gain.setValueAtTime(c, t); b.mus.gain.setValueAtTime(m, t); return; }
+  const p0 = b.pre.gain.value, q0 = b.post.gain.value, m0 = b.mus.gain.value;
+  b.pre.gain.cancelScheduledValues(t); b.post.gain.cancelScheduledValues(t); b.mus.gain.cancelScheduledValues(t); b.pre.gain.setValueAtTime(p0, t); b.post.gain.setValueAtTime(q0, t); b.mus.gain.setValueAtTime(m0, t);
+  if (on) { b.pre.gain.setTargetAtTime(k / c / SUMIN, t, 0.1); b.post.gain.setTargetAtTime(c, t, 0.1); b.mus.gain.setTargetAtTime(m, t, 0.1); return; }   /* opp på rundt 0,3 s når filmen starter */
+  const g0 = p0 * q0 * SUMIN, cur = Math.max(Math.abs(20 * Math.log10(Math.max(1e-4, g0))), Math.abs(20 * Math.log10(Math.max(1e-4, g0 * m0 / MUSTRIM)))), T = dur != null ? Math.max(0.05, dur) : Math.max(1, cur / FILMFALL);   /* dB over dagens nivå nå (effektene eller musikken, det som er lengst unna), og tiden ned */
+  b.pre.gain.exponentialRampToValueAtTime(1 / SUMIN, t + T); b.post.gain.exponentialRampToValueAtTime(1, t + T); b.mus.gain.exponentialRampToValueAtTime(MUSTRIM, t + T);   /* alle lineært i dB, så summen også er det */
 }
 /* deep: brølet i cutscenene (Jazz 18.11): lagt ned i tonehøyde, med mer bass og et lag en oktav under. I kampen brukes det vanlige. */
 function cry(id, delay = 0, vol = 0.45, deep = 0) {
