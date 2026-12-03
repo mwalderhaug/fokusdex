@@ -675,6 +675,13 @@ function migrate11() {
 /* SPRÅK: forklaringer og introduksjoner kan leses på norsk (S.lang = 'no'). Navn, typer, angrep, knapper og faner står alltid på engelsk.
    tl(tekst, verdier): den engelske teksten er nøkkelen, LNO[tekst] den norske; {navn} byttes med verdier.navn. Mangler en oversettelse, står den engelske. */
 const LNO = {
+  'I work shifts too': 'Jeg jobber turnus også',
+  'Then the Focus page gets a button for your shift. The app locks while you work.': 'Da får Focus-siden en knapp for vakta di. Appen låses mens du jobber.',
+  'The app locks during your shift, so you can close it. Each hour of work adds {m} minutes to the battle bonus, and study after work counts ×{x} for it.': 'Appen låses i vakta, så du kan lukke den. Hver arbeidstime gir {m} minutter til kampbonusen, og studier etter jobb teller ×{x} for den.',
+  'The app locks while you work, so you can close it. Each hour of work adds {m} minutes to the battle bonus that day, and study after work counts ×{x} for it. Transport and breaks do not count.': 'Appen låses mens du jobber, så du kan lukke den. Hver arbeidstime gir {m} minutter til kampbonusen den dagen, og studier etter jobb teller ×{x} for den. Reisevei og pauser teller ikke.',
+  'On a work day, tap I\'m working today on the Focus page and set your shift on the clock. You can add tomorrow\'s shift the evening before.': 'På en arbeidsdag trykker du «I\'m working today» på Focus-siden og stiller vakta på klokka. Morgendagens vakt kan du legge inn kvelden før.',
+  'Turn off work: nothing locks, and the Focus page has no work row.': 'Slå av jobb: ingenting låses, og Focus-siden får ingen jobbrad.',
+  'Work is off. Nothing locks, and the Focus page has no work row.': 'Jobb er av. Ingenting låses, og Focus-siden har ingen jobbrad.',
   // Hodetelefonkortet før introen i et raid (hpCard i bui.js)
   'Headphones recommended': 'Hodetelefoner anbefales',
   'A lot of time and planning has gone into developing and designing the intros. Headphones give the best experience.': 'Det er brukt mye tid og planlegging på å utvikle og designe introene. Hodetelefoner gir den beste opplevelsen.',
@@ -849,6 +856,9 @@ const LNO = {
   'Battles point out where to tap to see what the foe is weak to.': 'Kampene viser hvor du trykker for å se hva motstanderen er svak mot.',
   'Size and training are easier to read on a Pokémon\'s card.': 'Størrelse og trening er lettere å lese på kortet til en Pokémon.',
   'Bug fixes.': 'Feilrettinger.',
+  'A calmer Focus page: pick the length with − and + beside Start.': 'En roligere Focus-side: velg lengden med − og + ved siden av Start.',
+  'Work shifts: turn them on in Profile › School and work › Work, then tap I\'m working today and set your shift on the clock.': 'Vakter: slå dem på under Profile › School and work › Work, trykk så «I\'m working today» og still vakta på klokka.',
+  'The app stays locked until your shift is over, even if you close it. Night shifts work too.': 'Appen er låst til vakta er over, også om du lukker den. Nattevakter virker også.',
   'Christmas comes to the app in December, with snow and a few decorations.': 'Julen kommer til appen i desember, med snø og litt pynt.',
   'You can turn it off under Profile → Appearance.': 'Du kan slå den av under Profile → Appearance.',
   'In the Battle Frontier you can now compare all rentals side by side, and switch between stats and base stats.': 'I Battle Frontier kan du nå sammenligne alle leie-Pokémon side om side, og bytte mellom verdier og base stats.',
@@ -1086,7 +1096,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 104, WN = ['More legendary raids have new intros and battle arenas.', 'Selling duplicates is simpler, and Pokémon from packs sell for more.', 'New option in Team › Duplicates: sell duplicates from packs at once.', 'Bug fixes.'];
+const WNV = 105, WN = ['A calmer Focus page: pick the length with − and + beside Start.', 'Work shifts: turn them on in Profile › School and work › Work, then tap I\'m working today and set your shift on the clock.', 'The app stays locked until your shift is over, even if you close it. Night shifts work too.', 'Bug fixes.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
@@ -1409,12 +1419,27 @@ function workPromote() {
 function workMins(w, to) { if (!w) return 0; const e = Math.min(w.e, to == null ? w.e : to); let m = Math.max(0, e - w.s); for (const [a, b] of w.br || []) m -= Math.max(0, Math.min(b, e) - Math.max(a, w.s)); return Math.max(0, m); }
 /* Når arbeidet den dagen var over (minutt), eller null: ikke over ennå, eller ikke arbeid. Dager før i dag er over. */
 function workEnd(k) {
-  const w = workOf(k); if (!w) return null; const ea = ((S.work || {}).early || {})[k];
-  if (ea != null) return Math.max(w.s, Math.min(ea, w.e)); if (k < dayKey()) return w.e; if (k > dayKey()) return null; return nowMin() >= w.e ? w.e : null;
+  const w = workOf(k); if (!w || w.e <= w.s) return null; const ea = ((S.work || {}).early || {})[k], t = dayKey();
+  if (ea != null) return Math.max(w.s, Math.min(ea, w.e)); if (k > t) return null;
+  /* hjem1: en nattevakt (e over 1440) fra i går er over først når klokka i dag har passert e − 1440. En fridag ({ s: 0, e: 0 }) er ikke arbeid. */
+  const n = k < t ? (k < dayKey(addDays(new Date(), -1)) ? 2880 : nowMin() + 1440) : nowMin();
+  return n >= w.e ? w.e : null;
+}
+/* hjem1: nattevakta fra i går som ikke er over ennå: minuttet i dag den slutter, ellers null. */
+function workNight() {
+  const W = S.work; if (!W) return null; const y = dayKey(addDays(new Date(), -1)), w = workOf(y);
+  return w && w.e > 1440 && ((W.early || {})[y]) == null && nowMin() + 1440 < w.e ? w.e - 1440 : null;
+}
+/* Minuttet arbeidet som rører dagen k, var over: dagens eget, ellers en nattevakt fra dagen før som sluttet i dag (for «study after work»). */
+function workDoneAt(k) {
+  const a = workEnd(k); if (a != null) return a;
+  const y = dayKey(addDays(new Date(k + 'T12:00'), -1)), yw = workOf(y), b = yw && yw.e > 1440 ? workEnd(y) : null;
+  return b != null && b > 1440 ? b - 1440 : null;
 }
 /* Låst nå? { e: minuttet låsen slutter (neste pause eller arbeidsslutt), brk: låsen slutter med en pause, end: arbeidsslutt }, ellers null. */
 function workLock() {
-  if (!S.work) return null; const k = dayKey(), w = workOf(k); if (!w || ((S.work.early || {})[k]) != null) return null;
+  if (!S.work) return null; const nn = workNight(); if (nn != null) return { e: nn, brk: false, end: nn };
+  const k = dayKey(), w = workOf(k); if (!w || ((S.work.early || {})[k]) != null) return null;
   const n = nowMin(); if (n < w.s || n >= w.e) return null;
   for (const [a, b] of w.br || []) if (n >= a && n < b) return null;
   const nb = (w.br || []).map(x => x[0]).filter(a => a > n && a < w.e).sort((a, b) => a - b)[0];
@@ -1422,7 +1447,8 @@ function workLock() {
 }
 /* Minuttet låsen begynner neste gang i dag (nå, hvis den er på), eller null. En økt kan ikke gå inn i den. */
 function workNext() {
-  if (!S.work) return null; const k = dayKey(), w = workOf(k); if (!w || ((S.work.early || {})[k]) != null) return null;
+  if (!S.work) return null; if (workNight() != null) return nowMin();
+  const k = dayKey(), w = workOf(k); if (!w || ((S.work.early || {})[k]) != null) return null;
   const n = nowMin(); if (n >= w.e) return null; if (n < w.s) return w.s;
   for (const [a, b] of w.br || []) if (n >= a && n < b) return b < w.e ? b : null;
   return n;
@@ -1432,8 +1458,9 @@ function workCredit() {
   const W = S.work; if (!W) return 0; W.cr = W.cr || {}; let got = 0;
   for (const k of [dayKey(addDays(new Date(), -1)), dayKey()]) {
     if (W.cr[k] != null) continue; const end = workEnd(k); if (end == null) continue;
-    const b = Math.round(workMins(workOf(k), end) * WORKB / 60); W.cr[k] = b;
-    if (b) { const d = S.log[k] || (S.log[k] = { m: 0, s: 0, f: {} }); d.b = (d.b || 0) + b; got += b; }
+    /* hjem1: en nattevakt som sluttet etter midnatt, gir kreditten til dagen den sluttet. */
+    const b = Math.round(workMins(workOf(k), end) * WORKB / 60), tk = end > 1440 ? dayKey(addDays(new Date(k + 'T12:00'), 1)) : k; W.cr[k] = b;
+    if (b) { const d = S.log[tk] || (S.log[tk] = { m: 0, s: 0, f: {} }); d.b = (d.b || 0) + b; got += b; }
   }
   return got;
 }
@@ -1621,7 +1648,7 @@ function grant(fag, real, full, plan, re) {
   const mulOf = m => typeof goalMin === 'function' ? Math.round((0.5 + Math.min(1, m / goalMin()) * (goalTop() - 0.5)) * 10) / 10 : null;
   const b0 = day.b || 0;
   /* Arbeidsdager: en økt som startet etter dagens arbeid, teller ×(1 + AFTERB) for kampbonusen den dagen (day.b). */
-  if (S.work && !(re && re.again) && re && re.t) { const we = workEnd(k), st = new Date(re.t); if (we != null && dayKey(st) === k && st.getHours() * 60 + st.getMinutes() >= we) { day.b = b0 + Math.round(min * AFTERB); R.wb = day.b - b0; } }
+  if (S.work && !(re && re.again) && re && re.t) { const we = workDoneAt(k), st = new Date(re.t); if (we != null && dayKey(st) === k && st.getHours() * 60 + st.getMinutes() >= we) { day.b = b0 + Math.round(min * AFTERB); R.wb = day.b - b0; } }
   R.sm0 = mulOf(day.m + b0); R.sm1 = mulOf(day.m + min + (day.b || 0));
   day.m += min; day.s++; day.f[fag] = (day.f[fag] || 0) + real; if (w < 1) day.x = (day.x || 0) + real;
   S.fm[fag] = (S.fm[fag] || 0) + real;

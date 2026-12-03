@@ -3198,3 +3198,25 @@ button.wkch .wkcb{animation:wkbob 2.4s ease-in-out infinite}
 .gxb{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
 .gxb h2{margin:2px 0 0}
 .gxs{position:relative;display:inline-flex}
+
+/* hjem1 (3.12): Start med − og + på hver side, jobbraden og klokkeskiva for vakta. */
+.gorow{display:flex;align-items:center;gap:8px;margin-top:3px}
+.gorow .go{flex:1;min-width:0;margin-top:0}
+.gostep{flex:0 0 46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;transition:transform .12s ease}
+.gostep:active{transform:scale(.9)}.gostep:disabled{opacity:.3}
+.wrow>.icn:first-child{color:var(--gold)}
+.shdial{display:flex;justify-content:center;margin:2px 0 -2px}
+#shsvg{width:min(74vw,260px);height:auto;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible}
+.sh-tr{fill:none;stroke:var(--track);stroke-width:24}
+.sh-arc{fill:none;stroke:var(--acc);stroke-width:24;stroke-linecap:round}
+.sh-tk{stroke:var(--ink3);stroke-width:1.5}
+.sh-lb{fill:var(--ink3);font-size:11px;text-anchor:middle;dominant-baseline:central}
+.sh-h{stroke:var(--card);stroke-width:3;cursor:grab}.sh-h.s{fill:var(--ink)}.sh-h.e{fill:var(--gold)}
+.sh-h:focus-visible{outline:none;stroke:var(--ink)}
+.sh-t1{fill:var(--ink);font-size:19px;font-weight:600;text-anchor:middle;font-variant-numeric:tabular-nums}
+.sh-t2{fill:var(--ink2);font-size:12.5px;text-anchor:middle}
+.shnudge{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shnudge>div{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-items:center;gap:2px 6px;border:1px solid var(--line);border-radius:14px;padding:6px 8px}
+.shnudge .lab{grid-column:1/-1;margin:0}
+.shnudge b{text-align:center;font-size:17px;font-weight:600}
+.shnudge button{width:36px;height:36px;border-radius:50%;background:var(--card2);border:1px solid var(--line);color:var(--ink);font-size:19px;line-height:1}
