@@ -195,7 +195,7 @@ const HELP = [
 
   { k: 'sync', n: 'Saving, sync and updates', s: 'Where your game lives', ic: () => hSym('⇅', 'var(--blue)'), body: () => `
     ${hRow(hSym('✓', 'var(--sage)'), 'Saved on the device', 'Everything is saved as you go, in the browser on this device.')}
-    ${hRow(hSym('⇅', 'var(--blue)'), 'Sync between devices', 'Under Profile → Sync you can connect a private GitHub repository. The game is then saved there too, and follows you to your other devices.')}
+    ${hRow(hSym('⇅', 'var(--blue)'), 'Sync between devices', 'Connect a private GitHub repository with the button above, or later under Profile → Save and sync. The game is then saved there too, and follows you to your other devices.')}
     ${hRow(hSym('⎘', 'var(--ink2)'), 'Backup', 'Profile → Backup copies the whole game as text. Paste it on a new device to move there.')}
     ${hRow(hSym('↻', 'var(--gold)'), 'New versions', 'The app updates itself. After an update, open it, close it fully, and open it again to get the new version.')}
     ${hRow(hSym('♪', 'var(--violet)'), 'Your own graphics and music', 'Optional: a folder called pack in your sync repository can hold your own battle graphics, sounds and music. Without it the app uses what is built in.')}` }
@@ -250,6 +250,7 @@ function helpOpen(k, more) {
   const html = T
     ? `<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="help" data-k="${par && helpOk(par) ? par : ''}">‹ ${par && helpOk(par) ? HSHORT[par] : 'All topics'}</button></div>
        <div class="hlead"><div class="hl-pic">${L ? L.pic() : T.ic()}</div><h2 class="h">${T.n}</h2><p class="hl-t">${L ? tl(L.t, L.v ? L.v() : null) : T.s}</p></div>
+       ${k === 'sync' ? `<button type="button" class="btn pri wide" data-a="sync">${GH && GH.ok ? 'Open Sync' : 'Set up Sync'}</button>` : ''}
        ${subs.length ? `<div class="hmore" style="justify-content:center">${subs.map(s => hLink(s, HSHORT[s])).join('')}</div>` : ''}
        ${U.hmore === k ? `<div class="hbody">${T.body()}</div>` : `<button type="button" class="rs-more" data-a="helpmore" data-k="${k}" aria-expanded="false"><span>More</span>${icn('down')}</button>`}`
     : `<div class="row" style="justify-content:space-between"><h2 class="h" style="font-size:22px;margin:0">Questions</h2></div>
