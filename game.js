@@ -170,7 +170,7 @@ const PACKS = {
   master: { n: 'Master Pack', p: 6000, c: '#b295e6', d: 'Six Pokémon. Three are rare or better, the last one is often epic, and now and then legendary. Shiny odds ×2.', slots: [{ luck: 0, f: 1 }, { luck: 0, f: 1 }, { luck: 0, f: 1 }, { min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, ep: 0.47, leg: 0.03 }], shm: 2, lv: 8, evo: 0.55, god: 0.02 }
 };
 /* Pakker åpnes ikke når så mange møter venter (et vern mot en uendelig kø; gresset selv har ingen grense fra 16.11). */
-const PACKMAX = 99;
+const PACKMAX = 200;
 /* Innholdet i en pakke (tre til seks kort), uten å røre lagringen: brukes av butikken og av demoen. lg = plassen ga en legendarisk, ps = en av de
    pseudo-legendariske linjene. demo = den legendariske vises med en gang (det finnes ikke noe gress å møte den i).
    packCard gir kortet det Pokémonen er født med: IV-ene (stjernene), naturen og størrelsen. Det følger med når den fanges (throwBall). */
