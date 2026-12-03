@@ -1285,12 +1285,14 @@ function facOffer(r, o) {
   /* rg = runden leie-Pokémonene trekkes for, rp = sjansene for de sjeldne ballene: begge som før, utenom i et heldig løp (o.gx). Rollene (trappa) trekkes
      alltid for den virkelige runden r (gx7). */
   const F = S.fac, used = new Set(), tys = {}, free = o.rare == null, rg = o.gx >= 2 ? r + FACGX2R : o.gx ? Math.min(FACEND, r + FACGXR) : r,
-    rp = o.gx >= 2 ? { leg: FACRARE.leg * facGxM(o.gx, r), sh: FACRARE.sh * facGxM(o.gx, r), ace: FACRARE.ace * facGxM(o.gx, r) } : o.gx ? FACRAREGX : FACRARE;
+    rp = o.gx >= 3 ? { leg: 0.2 + 0.05 * (r - 1), sh: 0.25, ace: 1 } : o.gx >= 2 ? { leg: FACRARE.leg * facGxM(o.gx, r), sh: FACRARE.sh * facGxM(o.gx, r), ace: FACRARE.ace * facGxM(o.gx, r) } : o.gx ? FACRAREGX : FACRARE;
   let kind = o.rare || '';
   if (free) { const x = Math.random(); kind = facLuck() >= FACLUCKN ? pickW(FACLUCKW) : x < rp.leg ? 'leg' : x < rp.leg + rp.sh ? 'sh' : x < rp.leg + rp.sh + rp.ace ? 'ace' : ''; }
   const rare = kind === 'leg' ? facLegend(used) : kind === 'ace' ? facAce(rg, used, tys, r) : null, l = Array.from({ length: rare ? 6 : 7 }, () => facMon(rg, used, null, tys, 0, r));
   if (kind === 'sh') { const m = l.splice(rnd(l.length), 1)[0]; m.sh = 1; m.rr = 'sh'; m.iv = [31, 31, 31, 31, 31, 31]; facSet(m, r); l.push(m); } else if (rare) l.push(rare); else kind = '';   /* full IV som alle shiny (ff3) */
   if (o.mg || Math.random() < facMegaP(rg)) { const k = megaPick(used), g = MEGA[k], n = kind ? 6 : 7, i = rnd(n), old = l.splice(i, 1)[0]; l.splice(n - 1, 0, facSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 0, iv: old.iv, ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, r)); }
+  /* Nivå 3 (gx10, bare eieren): 1 + r av de vanlige byttes med en ace, høyst 5. */
+  if (o.gx >= 3) { const sw = l.map((m, i) => i).filter(i => !l[i].mega && !facRare(l[i])); for (let j = 0, n = Math.min(sw.length, 5, 1 + r); j < n; j++) { const a = facAce(rg, used, tys, r); if (a) l[sw[j]] = a; } }
   /* lk0 = det måleren sto på før dette tilbudet: skjermen fyller den ball for ball (facLuckShow i bui.js). */
   if (F) F.lk0 = facLuck();
   if (free && F) { F.luck = kind ? 0 : Math.min(FACLUCKN, facLuck() + 7); F.seen = (F.seen || []).concat(l.map(m => m.id)).slice(-FACSEENN); }
