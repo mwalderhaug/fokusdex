@@ -796,7 +796,7 @@ VIEW.fokus = () => {
   /* En vanlig dag ligger kampene nederst. På en eventdag står eventet og kampene øverst, og det som har med studeringen å gjøre, under. */
   const CL = clockLock(); if (CL) top += clockCard(CL);
   const fpk = S.fpk && Object.keys(S.fpk).length ? `<button type="button" class="btn wide gold" data-a="fpk">${icn('gift')}Open your free packs</button>` : '';
-  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + fpk + ses + workRow() + xmasRow() + today + wkStrip() + studyFoot() + admRow();
+  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + fpk + ses + workRow() + xmasRow() + today + studyFoot() + admRow();
   /* Etter «Done for today»: økta er foldet sammen til én rad («Study more») til den åpnes. */
   const sesRow = U.sopen ? ses : `<button type="button" class="card sesrow" data-a="sopen" aria-expanded="false">${icn('clock')}<span class="sp"><b>Study more</b><span class="sm tn">${esc(F(fag).n)}<i class="sep"></i>${min} min</span></span>${icn('chev')}</button>`;
   const battles = S.party.length ? (has('battles') ? raidCard() + ladderCard() : lockCard('battles')) : '';
@@ -1493,12 +1493,12 @@ function shiftSheet(d) {
   const r0 = rec.find(r => d || r[0] + shLen(r[0], r[1]) > n), q = Math.floor(n / 15) * 15, b = cur ? [cur.s, cur.e % 1440] : r0 || (d ? [480, 960] : [q, (q + 480) % 1440]);
   U.sh = { d, s: b[0], e: b[1] };
   const tk = Array.from({ length: 24 }, (_, h) => { const a = h / 12 * Math.PI - Math.PI / 2, i = h % 6 ? 73 : 68, c = Math.cos(a), z = Math.sin(a); return `<line class="sh-tk" x1="${(120 + i * c).toFixed(1)}" y1="${(120 + i * z).toFixed(1)}" x2="${(120 + 79 * c).toFixed(1)}" y2="${(120 + 79 * z).toFixed(1)}"/>`; }).join('');
-  const lb = [0, 6, 12, 18].map(h => { const a = h / 12 * Math.PI - Math.PI / 2; return `<text class="sh-lb" x="${(120 + 63 * Math.cos(a)).toFixed(1)}" y="${(120 + 63 * Math.sin(a)).toFixed(1)}">${pad2(h)}</text>`; }).join('');
+  const lb = [0, 12].map(h => { const a = h / 12 * Math.PI - Math.PI / 2; return `<text class="sh-lb" x="${(120 + 63 * Math.cos(a)).toFixed(1)}" y="${(120 + 63 * Math.sin(a)).toFixed(1)}">${pad2(h)}</text>`; }).join('');
   const nud = (t, x) => `<div><span class="lab">${x}</span><button type="button" data-a="shn" data-k="${t}" data-v="-15" aria-label="${x} 15 minutes earlier">−</button><b class="tn" id="sh-${t}"></b><button type="button" data-a="shn" data-k="${t}" data-v="15" aria-label="${x} 15 minutes later">+</button></div>`;
   openSheet(`<div class="row" style="justify-content:space-between;align-items:center"><h2 class="h" style="margin:0">Your shift</h2><div class="seg">${['Today', 'Tomorrow'].map((x, i) => `<button type="button" data-a="shday" data-k="${i}" aria-pressed="${d === i}">${x}</button>`).join('')}</div></div>
     <div class="shdial"><svg id="shsvg" viewBox="0 0 240 240"><circle class="sh-tr" cx="120" cy="120" r="96"/>${tk}${lb}<path id="sh-arc" class="sh-arc" d=""/>
       <circle id="sh-hs" class="sh-h s" r="15" tabindex="0" role="slider" aria-label="Start"/><circle id="sh-he" class="sh-h e" r="15" tabindex="0" role="slider" aria-label="End"/>
-      <text id="sh-t1" class="sh-t1" x="120" y="118"></text><text id="sh-t2" class="sh-t2" x="120" y="142"></text></svg></div>
+      <text id="sh-t1" class="sh-t1" x="120" y="107"></text><text id="sh-t2" class="sh-t2" x="120" y="131"></text></svg></div>
     <div class="shnudge">${nud('s', 'Start')}${nud('e', 'End')}</div>
     ${rec.length ? `<div><div class="lab">Recent shifts</div><div class="chips">${rec.map((r, i) => `<button type="button" class="chip tn" data-a="shrec" data-i="${i}">${tstr(r[0])}–${tstr(r[1])}</button>`).join('')}</div></div>` : ''}
     <p class="err" id="sh-err" role="alert"></p>
@@ -1883,7 +1883,7 @@ function intro() {
     ov(`${stTop(4)}<div><h1 class="big">${tl('What are you studying?')}</h1><p class="mut" style="margin-top:6px">${tl('Add up to four subjects. You can change them later in Profile.')}</p></div>
       <div id="se" class="stack">${seCards()}</div><p class="err" id="se-err" role="alert"></p>
       <label class="field">${tl('How long do you usually study a day?')}<select data-c="cap">${[120, 180, 240, 300, 360, 420, 480].map(c => `<option value="${c}"${(S.cap || 360) === c ? ' selected' : ''}>${hm(c)}</option>`).join('')}</select></label>
-      <div class="tgls">${tog('stw', U.stw, tl('I work shifts too'))}</div><p class="sm" style="margin-top:-8px">${tl('Then the Focus page gets a button for your shift. The app locks while you work.')}</p>
+      <div class="tgls">${tog('stw', U.stw, tl('I work shifts too'))}</div>
       <div class="acts"><button type="button" class="btn pri" data-a="sestart">Start with ${esc(D(pick)[0])}</button></div>`);
     return;
   }

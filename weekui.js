@@ -29,7 +29,7 @@ const wkPort = (imgs, again) => { if (typeof PACK !== 'undefined' && PACK.ok) PA
 const wkDayName = k => new Date(k + 'T12:00').toLocaleDateString('en-US', { weekday: 'long' });
 
 /* ---------- Forsiden ----------
-   wkStrip: én rolig rad med ukas type og billettene, hele uka (også før «Done for today»: det er den som sier at studiedagen teller).
+   wkStrip: én rolig rad med ukas type og billettene, hele uka (bare etter «Done for today» fra hjem3, 3.12: Jazz ville ha forsiden roligere i studiefasen).
    wkCard: kortet når ekspedisjonen er dagens modus. */
 function wkStrip() {
   const N = typeof wkNow === 'function' ? wkNow() : null; if (!N) return '';
