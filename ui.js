@@ -656,6 +656,7 @@ const ICN = {
   scale: ['', 'M12 4v16M5 20h14M5 7h14M5 7l-2.500 6a2.900 2.900 0 0 0 5 0zM19 7l-2.500 6a2.900 2.900 0 0 0 5 0z'],
   sun: ['', 'M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400'],
   moon: ['', 'M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z'],
+  brief: ['', 'M4 8h16v11H4zM9 8V6.500A1.500 1.500 0 0 1 10.500 5h3A1.500 1.500 0 0 1 15 6.500V8M4 13h16'],
   bag: ['', 'M5 8h14l-1.200 11.200H6.200zM9 8V6.500a3 3 0 0 1 6 0V8'],
   clock: ['', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V12l3 2'],
   up: ['f', 'M12 5l7 9H5z'], dn: ['f', 'M12 19l7-9H5z'], gym: ['', 'M7 7.500v9M4 10v4M17 7.500v9M20 10v4M7 12h10'],
@@ -763,6 +764,10 @@ const XTREE = '<path fill="#16301e" d="M12 7h1v1h-1zM18 7h1v1h-1zM12 8h1v1h-1zM1
 const xmasRow = () => LOOK.xmas() ? `<div class="xrow" aria-hidden="true"><svg class="xtree" viewBox="-1 0 52 43">${XTREE}${XGIFT}</svg><i class="xgar"></i><span class="xpk${XPK ? ' on' : ''}"><img src="${SPR}pokemon/25.png" alt="" width="96" height="96" onload="this.parentNode.classList.add('on');XPK=1" onerror="this.parentNode.remove()"><svg class="xhat" viewBox="0 0 96 96">${XHAT}</svg></span></div>` : '';
 /* FORSIDEN. Før «Done for today»: toppstripa, partneren i XP-ringen med laget under, økta (fag, lengde, Start og det som kan kjøpes til den),
    Today (buen) og «Done for today». Etterpå kommer reisen, raidet og kampene i tillegg (se nederst). Alt annet ligger bak et trykk. */
+/* hjem1: lengden velges med − og + på hver side av Start (25, 45, 60, 75, 90 min), i stedet for en egen rad med fem knapper. */
+const LENS = [25, 45, 60, 75, 90];
+const lenBtn = (min, d) => { const i = LENS.indexOf(min), j = i < 0 ? (d < 0 ? LENS.filter(m => m < min).length - 1 : LENS.findIndex(m => m > min)) : i + d, m = LENS[j];
+  return `<button type="button" class="gostep" data-a="min" data-k="${m || ''}" aria-label="${d < 0 ? 'Shorter' : 'Longer'}${m ? ': ' + m + ' minutes' : ''}"${m ? '' : ' disabled'}>${d < 0 ? '−' : '+'}</button>`; };
 VIEW.fokus = () => {
   const p = partner(), fag = FAGS[U.fag] ? U.fag : curFag(), min = U.min || S.last.min, td = todayMin(), tdb = (S.log[dayKey()] || {}).b || 0, left = Math.max(0, S.cap - td), open = dayOpenQ();
   /* Andre aktiviteter enn fagene teller halvt (rateOf): em = det økta er verdt. */
@@ -780,24 +785,22 @@ VIEW.fokus = () => {
       <div class="pn">${esc(mName(p))}${gs(p)}</div><div class="pl tn">Level ${p.lv}${rdy ? ' · <b class="au">ready to evolve</b>' : nx ? ` · evolves ${nx.why}` : ''}</div>
       ${S.party.length > 1 || S.mons.length > 1 ? `<div class="bub">${S.party.slice(1).map(u => { const m = monBy(u); return m ? `<button type="button" data-a="mon" data-u="${m.u}" aria-label="${esc(mName(m))}, level ${m.lv}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '34px' })}</button>` : ''; }).join('')}${Array.from({ length: 6 - S.party.length }, () => '<i></i>').join('')}<${open ? 'button type="button" data-a="tab" data-k="lag"' : 'span'} class="n tn" aria-label="${S.mons.length} Pokémon in all${open ? '. Open Team' : ''}">${icn('box')}${S.mons.length}</${open ? 'button' : 'span'}></div>` : ''}</div>`;
   }
-  const tys = F(fag).ty.map(t => `<span class="ty" style="background:var(--t${t})">${TYN[t]}</span>`).join('');
   const ses = `<div class="card ses"><div class="chips">${(subj.length ? subj : oth).map(chip).join('')}${hasMore ? `<button type="button" class="chip morec" data-a="smore" aria-expanded="${more}" aria-label="${more ? 'Fewer options' : 'More options'}">${icn(more ? 'x' : 'plus')}</button>` : ''}</div>
     ${more && subj.length ? `<div class="lab">Other things · half value for the battle bonus</div><div class="chips">${oth.map(chip).join('')}</div>` : ''}
     ${more && S.regions.length > 1 ? `<div class="lab">Routes · tap to turn on or off</div><div class="chips">${S.regions.map(r => `<button type="button" class="chip" data-a="reg" data-k="${r}" aria-pressed="${S.routes.includes(r)}">${REG[r].n}</button>`).join('')}</div>` : ''}
-    <div class="chips len">${[25, 45, 60, 75, 90].map(m => `<button type="button" class="chip tn" data-a="min" data-k="${m}" aria-pressed="${min === m}" aria-label="${m} minutes">${m}</button>`).join('')}</div>
-    <button type="button" class="go" data-a="start">Start ${min} min</button>
-    <div class="meta tn">${left <= 0 ? `<span>${tl('Your team is tired today: half XP and no encounters.')}</span>` : `<span><b>${n}</b> ${n === 1 ? 'encounter' : 'encounters'}</span><span><b>${nb(xp)}</b> XP${rested ? ' <i class="au">rested</i>' : ''}</span>${tys}${w < 1 ? `<span class="half">${tl('counts half for the bonus')}</span>` : ''}`}</div>
+    <div class="gorow">${lenBtn(min, -1)}<button type="button" class="go" data-a="start">Start ${min} min</button>${lenBtn(min, 1)}</div>
+    <div class="meta tn">${left <= 0 ? `<span>${tl('Your team is tired today: half XP and no encounters.')}</span>` : `<span><b>${n}</b> ${n === 1 ? 'encounter' : 'encounters'}</span><span><b>${nb(xp)}</b> XP${rested ? ' <i class="au">rested</i>' : ''}</span>${w < 1 ? `<span class="half">${tl('counts half for the bonus')}</span>` : ''}`}</div>
     ${left > 0 ? boostRow() : ''}</div>`;
   const mnx = mulNext(td + tdb), sesOn = left > 0 && (!open || !!U.sopen);
-  const today = `<div class="card today"><button type="button" class="tdb" data-a="today" aria-label="Today: ${hm(td)} of ${hm(S.cap)}. Battle bonus ×${mulAt(td + tdb).toFixed(1)}${mnx ? `, ×${mnx.x.toFixed(1)} in ${mnx.min} minutes` : ''}. Open the details">${bonusArc(td + tdb, td, sesOn ? em : 0)}<span class="tr"><span class="t tn"><b>${hm(td)}</b> of ${hm(S.cap)}</span>${mnx ? `<span class="nx tn">${icn('up')}<b>${mnx.min} min</b> to ×${mnx.x.toFixed(1)}</span>` : ''}<span class="tgs"><span class="tg">${icn('gift')}<span class="tn">${QUESTS.filter(q => td >= q.m).length}/${QUESTS.length}</span></span>${fxTags()}</span></span></button>${examTag()}</div>`;
+  const today = `<div class="card today"><button type="button" class="tdb" data-a="today" aria-label="Today: ${hm(td)} of ${hm(S.cap)}. Battle bonus ×${mulAt(td + tdb).toFixed(1)}${mnx ? `, ×${mnx.x.toFixed(1)} in ${mnx.min} minutes` : ''}. Open the details">${bonusArc(td + tdb, td, sesOn ? em : 0)}<span class="tr"><span class="t tn"><b>${hm(td)}</b> of ${hm(S.cap)}</span>${mnx ? `<span class="nx tn">${icn('up')}<b>${mnx.min} min</b> to ×${mnx.x.toFixed(1)}</span>` : ''}</span></button>${examTag()}</div>`;
   /* En vanlig dag ligger kampene nederst. På en eventdag står eventet og kampene øverst, og det som har med studeringen å gjøre, under. */
   const CL = clockLock(); if (CL) top += clockCard(CL);
   const fpk = S.fpk && Object.keys(S.fpk).length ? `<button type="button" class="btn wide gold" data-a="fpk">${icn('gift')}Open your free packs</button>` : '';
-  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + fpk + ses + xmasRow() + today + wkStrip() + studyFoot() + admRow();
+  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + fpk + ses + workRow() + xmasRow() + today + wkStrip() + studyFoot() + admRow();
   /* Etter «Done for today»: økta er foldet sammen til én rad («Study more») til den åpnes. */
   const sesRow = U.sopen ? ses : `<button type="button" class="card sesrow" data-a="sopen" aria-expanded="false">${icn('clock')}<span class="sp"><b>Study more</b><span class="sm tn">${esc(F(fag).n)}<i class="sep"></i>${min} min</span></span>${icn('chev')}</button>`;
   const battles = S.party.length ? (has('battles') ? raidCard() + ladderCard() : lockCard('battles')) : '';
-  return top + hero + newsEl() + journeyCard() + praidCards() + fpk + battles + wkStrip() + xmasRow() + today + sesRow + admRow();
+  return top + hero + newsEl() + journeyCard() + praidCards() + fpk + battles + wkStrip() + xmasRow() + today + sesRow + workRow() + admRow();
 };
 
 /* ---------- Laget, Box og Duplicates ---------- */
@@ -1303,11 +1306,11 @@ function tutMonSheet(m, re) {
    Siden er kort: trenerkortet, eksamensperioden som merker, fire tall med de ti siste ukene, og en liste med rader. Hver rad åpner et ark
    (setSheet) med det som hører til: Appearance, Study, Battles, Sound, Language, Save and sync, Guide and rules, Fair play og Admin.
    Raden viser det som gjelder nå, så en ser det uten å åpne. Ingen innstilling er borte, de er bare samlet. */
-const PSET = [['look', 'Appearance', 'sun'], ['study', 'Study', 'clock'], ['battle', 'Battles', 'sword'], ['sound', 'Sound', 'bell'], ['lang', 'Explanations', 'globe'], ['data', 'Save and sync', 'cloud'], ['about', 'Guide and rules', 'info'], ['fair', 'Fair play', 'shield'], ['admin', 'Admin', 'wrench']];
+const PSET = [['look', 'Appearance', 'sun'], ['study', 'School and work', 'clock'], ['battle', 'Battles', 'sword'], ['sound', 'Sound', 'bell'], ['lang', 'Explanations', 'globe'], ['data', 'Save and sync', 'cloud'], ['about', 'Guide and rules', 'info'], ['fair', 'Fair play', 'shield'], ['admin', 'Admin', 'wrench']];
 /* Det raden sier om hva som gjelder nå. */
 function psetNow(k) {
   if (k === 'look') { const o = LOOK.get(); return `${o.t === 'auto' ? 'Auto' : o.t === 'light' ? 'Light' : 'Dark'} · ${LOOK.COLORS[o.c].n}${LOOK.xmas() ? ' · Christmas' : ''}`; }
-  if (k === 'study') { const n = Object.keys(S.fag).length; return `${hm(S.cap)} goal · ${n} subject${n === 1 ? '' : 's'}${workIsOn() ? ' · work days' : ''}`; }
+  if (k === 'study') { const n = Object.keys(S.fag).length; return `${hm(S.cap)} goal · ${n} subject${n === 1 ? '' : 's'}${workMode() !== 'off' ? ' · work' : ''}`; }
   if (k === 'battle') return diff().n;
   if (k === 'sound') return S.sound ? (S.music === 0 ? 'On · no music' : 'On') : 'Off';
   if (k === 'lang') return (S.lang === 'no' ? 'Norsk' : 'English') + ' · ' + ['everything', 'some', 'few'][know()];
@@ -1332,7 +1335,7 @@ function setSheet(k, re) {
       <p class="sm" style="margin-top:-6px">${tl('Battle rewards grow with today\'s focus and peak when you reach your goal: a higher goal has a higher peak. Past the goal your team is tired (half XP, no encounters).')}</p>
       <div class="stack"><button type="button" class="btn wide rowb" data-a="plan"><span>Subjects</span><span class="sm tn">${Object.keys(S.fag).map(f => esc(F(f).n)).join(' · ') || 'none yet'}</span></button>
       <button type="button" class="btn wide rowb" data-a="exam"><span>Exam period</span><span class="sm tn">${examOn() ? 'until ' + dShort(examEnd()) : 'off'}</span></button>
-      <button type="button" class="btn wide rowb" data-a="work"><span>Work days</span><span class="sm tn">${workIsOn() ? 'on' : 'off'}</span></button></div>`;
+      <button type="button" class="btn wide rowb" data-a="work"><span>Work</span><span class="sm tn">${WMODE[workMode()]}</span></button></div>`;
   else if (k === 'battle') { const d = S.diff == null ? 2 : S.diff;
     h = `<div><div class="lab">Difficulty</div><div class="seg">${DIFF.map((x, i) => `<button type="button" data-a="diff" data-k="${i}" aria-pressed="${d === i}">${x.n}</button>`).join('')}</div>
       <p class="sm" style="margin-top:6px">${DIFFTXT[d]} Coins ×${diff().coin} and XP ×${diff().xp} from battles.</p>${lockEl()}</div>
@@ -1448,22 +1451,105 @@ function wRead(p) {
   br.sort((x, y) => x[0] - y[0]); if (br.length === 2 && br[1][0] < br[0][1]) return 'Two breaks cannot overlap.';
   return { s, e, br };
 }
+/* hjem1: hvordan du jobber (S.work.on): 'shift' (vakter fra forsiden), 'week' (de samme dagene hver uke) eller 0 (av). Eldre lagringer uten valget:
+   'week' når uka er satt, 'shift' når enkeltdager finnes, ellers av. */
+const WMODE = { shift: 'Shifts', week: 'Every week', off: 'Off' };
+const workMode = () => { const W = S.work || {}; return W.on === 0 ? 'off' : W.on || ((W.fx2 || W.fx || {}).days || []).length && 'week' || (Object.keys(W.one || {}).length ? 'shift' : 'off'); };
 function workSheet() {
-  const W = S.work || {}, cur = W.fx2 || W.fx || { days: [1, 2, 3, 4, 5], s: 480, e: 960, br: [[690, 720]] }, k = dayKey();
+  const W = S.work || {}, cur = W.fx2 || W.fx || { days: [1, 2, 3, 4, 5], s: 480, e: 960, br: [[690, 720]] }, k = dayKey(), md = U.wm || workMode(), wk = ((W.fx2 || W.fx || {}).days || []).length;
   if (!U.wd) U.wd = (cur.days && cur.days.length ? cur.days : [1, 2, 3, 4, 5]).slice();
   const t = (p, id, m) => `<input type="time" id="${p}-${id}" value="${m == null ? '' : tstr(m)}">`, br = (p, w, i) => (w.br || [])[i - 1] || [];
   const times = (p, w) => `<div class="segrid"><label class="field">Start${t(p, 's', w.s)}</label><label class="field">End${t(p, 'e', w.e)}</label>
     ${[1, 2].map(i => `<label class="field">Break ${i} from${t(p, 'b' + i, br(p, w, i)[0])}</label><label class="field">to${t(p, 'c' + i, br(p, w, i)[1])}</label>`).join('')}</div>`;
-  const ones = Object.keys(W.one || {}).filter(d => d >= k).sort();
-  openSheet(`<h2 class="h">Work days</h2><p class="sm">${tl('The app is locked while you work, except in your breaks. Each hour of work adds {m} minutes to the battle bonus that day, and study after work counts ×{x} for it. Transport and breaks do not count.', { m: WORKB, x: 1 + AFTERB })}</p>
-    <div class="lab">Every week</div><div class="chips">${WDAYS.map(([d, n]) => `<button type="button" class="chip" data-a="wday" data-k="${d}" aria-pressed="${U.wd.includes(d)}">${n}</button>`).join('')}</div>
-    ${times('w', cur)}<p class="sm">${W.fx2 ? 'Changes count from ' + dShort(W.fx2.from) + '.' : 'Changes count from tomorrow.'}</p>
-    <button type="button" class="btn pri wide" data-a="wsave">Save the week</button>
-    <div class="lab" style="margin-top:8px">One day</div><label class="field">Date<input type="date" id="o-d" min="${k}" value="${k}"></label>
-    ${times('o', { s: null, e: null, br: [] })}<p class="sm">Add it before it starts.</p><button type="button" class="btn wide" data-a="wone">Add the day</button>
-    ${ones.length ? `<div class="stack">${ones.map(d => `<div class="row" style="justify-content:space-between;align-items:center"><span class="sm tn">${dShort(d)} · ${tstr(W.one[d].s)}–${tstr(W.one[d].e)}</span><button type="button" class="btn sm2" data-a="wdel" data-k="${d}">Remove</button></div>`).join('')}</div>` : ''}
-    <p class="err" id="w-err" role="alert"></p>
-    ${W.fx || W.fx2 ? '<button type="button" class="btn wide" data-a="woff">Turn off work days</button>' : ''}`);
+  const ones = Object.keys(W.one || {}).filter(d => d >= k && W.one[d].e > W.one[d].s).sort();
+  const list = ones.length ? `<div class="stack">${ones.map(d => `<div class="row" style="justify-content:space-between;align-items:center"><span class="sm tn">${dShort(d)} · ${tstr(W.one[d].s)}–${tstr(W.one[d].e)}</span><button type="button" class="btn sm2" data-a="wdel" data-k="${d}">Remove</button></div>`).join('')}</div>` : '';
+  openSheet(`<h2 class="h">Work</h2><p class="sm">${tl('The app locks while you work, so you can close it. Each hour of work adds {m} minutes to the battle bonus that day, and study after work counts ×{x} for it. Transport and breaks do not count.', { m: WORKB, x: 1 + AFTERB })}</p>
+    <div class="lab">How do you work?</div><div class="seg">${[['shift', 'Shifts'], ['week', 'Every week'], ['off', 'Off']].map(([v, n]) => `<button type="button" data-a="wmode" data-k="${v}" aria-pressed="${md === v}">${n}</button>`).join('')}</div>
+    ${md === 'shift' ? `<p class="sm">${tl('On a work day, tap I\'m working today on the Focus page and set your shift on the clock. You can add tomorrow\'s shift the evening before.')}</p>
+      <button type="button" class="btn pri wide" data-a="shift" data-k="0">Set today's shift</button>${list}${wk ? '<p class="sm">Your weekly work days are on too.</p>' : ''}` : ''}
+    ${md === 'week' ? `<div class="chips">${WDAYS.map(([d, n]) => `<button type="button" class="chip" data-a="wday" data-k="${d}" aria-pressed="${U.wd.includes(d)}">${n}</button>`).join('')}</div>
+      ${times('w', cur)}<p class="sm">${W.fx2 ? 'Changes count from ' + dShort(W.fx2.from) + '.' : 'Changes count from tomorrow.'}</p>
+      <button type="button" class="btn pri wide" data-a="wsave">Save the week</button>${list}` : ''}
+    ${md === 'off' ? `<p class="sm">${workMode() === 'off' ? tl('Work is off. Nothing locks, and the Focus page has no work row.') : tl('Turn off work: nothing locks, and the Focus page has no work row.')}</p>` : ''}
+    ${wk || (md === 'off' && workMode() !== 'off') ? `<button type="button" class="btn wide" data-a="woff">${md === 'off' ? 'Turn off work' : 'Turn off the weekly days'}</button>` : ''}
+    <p class="err" id="w-err" role="alert"></p>`);
+}
+/* JOBBRADEN (hjem1): på forsiden når jobb er slått på. Ett trykk åpner klokkeskiva for i dag (etter dagens arbeid: for i morgen). */
+const shK = d => dayKey(addDays(new Date(), d));
+function workRow() {
+  if (workMode() === 'off') return '';
+  const k = dayKey(), n = nowMin(), w = workOf(k), on = !!w && w.e > w.s, w1 = workOf(shK(1)), tom = w1 && w1.e > w1.s ? `Tomorrow ${tstr(w1.s)}–${tstr(w1.e)}` : '';
+  let b = 'I\'m working today', s = tom || 'Set your shift on the clock', d = 0;
+  if (on && workEnd(k) != null) { b = 'Work done today'; s = tom || 'Tap to add tomorrow\'s shift'; d = 1; }
+  else if (on) { b = `Work today ${tstr(w.s)}–${tstr(w.e)}`; s = n < w.s ? `Locks at ${tstr(w.s)} · tap to change` : 'On a break'; }
+  return `<button type="button" class="card sesrow wrow" data-a="shift" data-k="${d}">${icn('brief')}<span class="sp"><b>${b}</b><span class="sm tn">${s}</span></span>${icn('chev')}</button>`;
+}
+/* KLOKKESKIVA (hjem1): vakta for i dag (d = 0) eller i morgen (1). 24 timer rundt (00 øverst), to håndtak på kvarteret, − og + under, og de tre
+   siste vaktene som knapper (S.work.rec). En vakt over midnatt lagres på startdagen med e over 1440. Er starten passert i dag, låses appen fra nå. */
+const shLen = (s, e) => ((e - s) % 1440 + 1440) % 1440;
+const shP = m => { const a = m / 720 * Math.PI - Math.PI / 2; return [120 + 96 * Math.cos(a), 120 + 96 * Math.sin(a)]; };
+function shiftSheet(d) {
+  const W = S.work || {}, k = shK(d), w = workOf(k), rec = W.rec || [], cur = w && w.e > w.s ? w : null, n = nowMin();
+  const r0 = rec.find(r => d || r[0] + shLen(r[0], r[1]) > n), q = Math.floor(n / 15) * 15, b = cur ? [cur.s, cur.e % 1440] : r0 || (d ? [480, 960] : [q, (q + 480) % 1440]);
+  U.sh = { d, s: b[0], e: b[1] };
+  const tk = Array.from({ length: 24 }, (_, h) => { const a = h / 12 * Math.PI - Math.PI / 2, i = h % 6 ? 73 : 68, c = Math.cos(a), z = Math.sin(a); return `<line class="sh-tk" x1="${(120 + i * c).toFixed(1)}" y1="${(120 + i * z).toFixed(1)}" x2="${(120 + 79 * c).toFixed(1)}" y2="${(120 + 79 * z).toFixed(1)}"/>`; }).join('');
+  const lb = [0, 6, 12, 18].map(h => { const a = h / 12 * Math.PI - Math.PI / 2; return `<text class="sh-lb" x="${(120 + 63 * Math.cos(a)).toFixed(1)}" y="${(120 + 63 * Math.sin(a)).toFixed(1)}">${pad2(h)}</text>`; }).join('');
+  const nud = (t, x) => `<div><span class="lab">${x}</span><button type="button" data-a="shn" data-k="${t}" data-v="-15" aria-label="${x} 15 minutes earlier">−</button><b class="tn" id="sh-${t}"></b><button type="button" data-a="shn" data-k="${t}" data-v="15" aria-label="${x} 15 minutes later">+</button></div>`;
+  openSheet(`<div class="row" style="justify-content:space-between;align-items:center"><h2 class="h" style="margin:0">Your shift</h2><div class="seg">${['Today', 'Tomorrow'].map((x, i) => `<button type="button" data-a="shday" data-k="${i}" aria-pressed="${d === i}">${x}</button>`).join('')}</div></div>
+    <div class="shdial"><svg id="shsvg" viewBox="0 0 240 240"><circle class="sh-tr" cx="120" cy="120" r="96"/>${tk}${lb}<path id="sh-arc" class="sh-arc" d=""/>
+      <circle id="sh-hs" class="sh-h s" r="15" tabindex="0" role="slider" aria-label="Start"/><circle id="sh-he" class="sh-h e" r="15" tabindex="0" role="slider" aria-label="End"/>
+      <text id="sh-t1" class="sh-t1" x="120" y="118"></text><text id="sh-t2" class="sh-t2" x="120" y="142"></text></svg></div>
+    <div class="shnudge">${nud('s', 'Start')}${nud('e', 'End')}</div>
+    ${rec.length ? `<div><div class="lab">Recent shifts</div><div class="chips">${rec.map((r, i) => `<button type="button" class="chip tn" data-a="shrec" data-i="${i}">${tstr(r[0])}–${tstr(r[1])}</button>`).join('')}</div></div>` : ''}
+    <p class="err" id="sh-err" role="alert"></p>
+    <button type="button" class="btn pri wide" data-a="shsave" id="sh-go"></button>
+    ${cur ? `<button type="button" class="btn wide" data-a="shoff">Not working ${d ? 'tomorrow' : 'today'}</button>` : ''}
+    <p class="sm">${tl('The app locks during your shift, so you can close it. Each hour of work adds {m} minutes to the battle bonus, and study after work counts ×{x} for it.', { m: WORKB, x: 1 + AFTERB })}</p>`);
+  shDraw(); shBind();
+}
+function shDraw() {
+  const h = U.sh; if (!h || !$('#shsvg')) return;
+  const L = shLen(h.s, h.e), n = nowMin(), now = !h.d && h.s < n && h.s + L > n, f = p => p.map(x => x.toFixed(1)).join(' '), a = shP(now ? n : h.s), b = shP(h.e), L0 = now ? h.s + L - n : L;
+  $('#sh-arc').setAttribute('d', L0 ? `M${f(a)}A96 96 0 ${L0 > 720 ? 1 : 0} 1 ${f(b)}` : '');
+  for (const [id, p, m] of [['#sh-hs', a, now ? n : h.s], ['#sh-he', b, h.e]]) { const c = $(id); c.setAttribute('cx', p[0].toFixed(1)); c.setAttribute('cy', p[1].toFixed(1)); c.setAttribute('aria-valuetext', tstr(m)); }
+  $('#sh-t1').textContent = `${now ? 'Now' : tstr(h.s)}–${tstr(h.e)}`;
+  $('#sh-t2').textContent = L ? hm(L0) + (h.s + L > 1440 ? ' · night shift' : '') : '';
+  $('#sh-s').textContent = now ? 'now' : tstr(h.s); $('#sh-e').textContent = tstr(h.e);
+  $('#sh-go').textContent = now ? `Lock now until ${tstr(h.e)}` : `Save · locks ${h.d ? 'tomorrow ' : ''}at ${tstr(h.s)}`;
+}
+/* Dra et håndtak (eller trykk på ringen: nærmeste håndtak flytter seg dit). Piltastene flytter et håndtak et kvarter. */
+function shBind() {
+  const sv = $('#shsvg'); if (!sv) return; let which = '';
+  const at = ev => { const r = sv.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 240 - 120, y = (ev.clientY - r.top) / r.height * 240 - 120;
+    return { r: Math.hypot(x, y), m: ((Math.round((Math.atan2(y, x) + Math.PI / 2) / Math.PI * 48) * 15) % 1440 + 1440) % 1440 }; };
+  const dist = (a, b) => { const d = Math.abs(a - b) % 1440; return Math.min(d, 1440 - d); };
+  const set = m => { if (U.sh && U.sh[which] !== m) { U.sh[which] = m; shDraw(); } };
+  sv.addEventListener('touchstart', ev => ev.stopPropagation(), { passive: true });
+  sv.addEventListener('pointerdown', ev => { const p = at(ev), id = ev.target.id; if (!U.sh || (id !== 'sh-hs' && id !== 'sh-he' && p.r < 66)) return;
+    which = id === 'sh-hs' ? 's' : id === 'sh-he' ? 'e' : dist(p.m, U.sh.s) <= dist(p.m, U.sh.e) ? 's' : 'e';
+    try { sv.setPointerCapture(ev.pointerId); } catch (_) {} ev.preventDefault(); ev.stopPropagation(); set(p.m); });
+  sv.addEventListener('pointermove', ev => { if (which) set(at(ev).m); });
+  for (const t of ['pointerup', 'pointercancel']) sv.addEventListener(t, () => { which = ''; });
+  sv.addEventListener('keydown', ev => { const t = ev.target.id === 'sh-hs' ? 's' : ev.target.id === 'sh-he' ? 'e' : '', v = { ArrowRight: 15, ArrowUp: 15, ArrowLeft: -15, ArrowDown: -15 }[ev.key];
+    if (!t || !v || !U.sh) return; ev.preventDefault(); U.sh[t] = ((Math.round((U.sh[t] + v) / 15) * 15) % 1440 + 1440) % 1440; shDraw(); });
+}
+function shSave() {
+  const h = U.sh; if (!h) return; const k = shK(h.d), n = nowMin(), L = shLen(h.s, h.e), err = t => { $('#sh-err').textContent = t; snd('warn'); };
+  if (L < 30) return err('A shift is at least 30 minutes.'); if (L > 960) return err('A shift is at most 16 hours.');
+  let s = h.s; const e = h.s + L, w = workOf(k), W = S.work = S.work || {};
+  if (!h.d) { if (w && w.e > w.s && n >= w.s && workEnd(k) == null) return err('Today\'s work has already started.'); if (e <= n) return err('That shift is already over.'); if (s < n) s = n; }
+  const y = workOf(shK(h.d - 1)), t = workOf(shK(h.d + 1));
+  if (y && y.e > 1440 && s < y.e - 1440) return err(`That starts before your last shift ends at ${tstr(y.e)}.`);
+  if (e > 1440 && t && t.e > t.s && e - 1440 > t.s) return err(`That runs into the next shift at ${tstr(t.s)}.`);
+  (W.one = W.one || {})[k] = { s, e, br: [] }; if (W.early) delete W.early[k]; if (W.cr) delete W.cr[k];
+  W.rec = [[h.s, h.e]].concat((W.rec || []).filter(r => r[0] !== h.s || r[1] !== h.e)).slice(0, 3); if (!W.on) W.on = 'shift';
+  save(true); closeSheet(); render(); toast(!h.d && s === n ? `Locked until ${tstr(e)}. You can close the app.` : `Saved. The app locks ${h.d ? 'tomorrow ' : ''}at ${tstr(s)}.`);
+}
+function shOff() {
+  const h = U.sh; if (!h) return; const k = shK(h.d), n = nowMin(), w = workOf(k), W = S.work = S.work || {};
+  if (!h.d && w && w.e > w.s && n >= w.s && workEnd(k) == null) { $('#sh-err').textContent = 'Today\'s work has already started.'; return snd('warn'); }
+  if (W.one) delete W.one[k]; const f = workOf(k); if (f && f.e > f.s) (W.one = W.one || {})[k] = { s: 0, e: 0, br: [] };
+  save(true); closeSheet(); render(); toast(h.d ? 'No work tomorrow.' : 'No work today.');
 }
 /* Eksamensperioden: datoene per fag, og (ved start) valget om å øke dagsmålet. */
 function examSheet() {
@@ -1797,6 +1883,7 @@ function intro() {
     ov(`${stTop(4)}<div><h1 class="big">${tl('What are you studying?')}</h1><p class="mut" style="margin-top:6px">${tl('Add up to four subjects. You can change them later in Profile.')}</p></div>
       <div id="se" class="stack">${seCards()}</div><p class="err" id="se-err" role="alert"></p>
       <label class="field">${tl('How long do you usually study a day?')}<select data-c="cap">${[120, 180, 240, 300, 360, 420, 480].map(c => `<option value="${c}"${(S.cap || 360) === c ? ' selected' : ''}>${hm(c)}</option>`).join('')}</select></label>
+      <div class="tgls">${tog('stw', U.stw, tl('I work shifts too'))}</div><p class="sm" style="margin-top:-8px">${tl('Then the Focus page gets a button for your shift. The app locks while you work.')}</p>
       <div class="acts"><button type="button" class="btn pri" data-a="sestart">Start with ${esc(D(pick)[0])}</button></div>`);
     return;
   }
@@ -2265,13 +2352,22 @@ const A = {
   sety: el => { const s = U.sd[+el.dataset.i], t = +el.dataset.k; if (s.ty.includes(t)) s.ty = s.ty.filter(x => x !== t); else { s.ty.push(t); if (s.ty.length > 2) s.ty.shift(); } seRedraw(); },
   exam: () => examSheet(),
   adv: () => { U.adv = !U.adv; render(); },
-  work: () => { U.wd = null; workSheet(); },
+  work: () => { U.wd = null; U.wm = null; workSheet(); },
+  /* hjem1: jobbraden, klokkeskiva og valget i arket */
+  shift: el => shiftSheet(+el.dataset.k || 0),
+  shday: el => shiftSheet(+el.dataset.k),
+  shn: el => { const h = U.sh, t = el.dataset.k; if (!h) return; let b = h[t]; if (t === 's' && !h.d && b < nowMin()) b = Math.floor(nowMin() / 15) * 15; h[t] = ((Math.round((b + +el.dataset.v) / 15) * 15) % 1440 + 1440) % 1440; shDraw(); },
+  shrec: el => { const r = ((S.work || {}).rec || [])[+el.dataset.i]; if (r && U.sh) { U.sh.s = r[0]; U.sh.e = r[1]; shDraw(); } },
+  shsave: () => shSave(),
+  shoff: () => shOff(),
+  wmode: el => { U.wm = el.dataset.k; if (U.wm === 'shift') { S.work = S.work || {}; S.work.on = 'shift'; save(true); render(); } workSheet(); },
+  stw: el => { U.stw = !U.stw; el.setAttribute('aria-checked', String(!!U.stw)); },
   wday: el => { const d = +el.dataset.k, i = U.wd.indexOf(d); if (i >= 0) U.wd.splice(i, 1); else U.wd.push(d); el.setAttribute('aria-pressed', String(i < 0)); },
-  wsave: () => { const r = wRead('w'); if (typeof r === 'string') { $('#w-err').textContent = r; return snd('warn'); } S.work = S.work || {}; S.work.fx2 = Object.assign(r, { days: U.wd.slice().sort(), from: dayKey(addDays(new Date(), 1)) }); save(true); closeSheet(); render(); toast(U.wd.length ? 'Work days saved. They count from tomorrow.' : 'No fixed work days from tomorrow.'); },
+  wsave: () => { const r = wRead('w'); if (typeof r === 'string') { $('#w-err').textContent = r; return snd('warn'); } S.work = S.work || {}; S.work.on = 'week'; S.work.fx2 = Object.assign(r, { days: U.wd.slice().sort(), from: dayKey(addDays(new Date(), 1)) }); save(true); closeSheet(); render(); toast(U.wd.length ? 'Work days saved. They count from tomorrow.' : 'No fixed work days from tomorrow.'); },
   wone: () => { const r = wRead('o'), d = ($('#o-d') || {}).value || ''; if (typeof r === 'string') { $('#w-err').textContent = r; return snd('warn'); } if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < dayKey() || (d === dayKey() && r.s <= nowMin())) { $('#w-err').textContent = 'A single day must be added before it starts.'; return snd('warn'); } S.work = S.work || {}; (S.work.one = S.work.one || {})[d] = r; save(true); workSheet(); toast('Work day added.'); },
   wdel: el => { const d = el.dataset.k, w = ((S.work || {}).one || {})[d]; if (!w || d < dayKey() || (d === dayKey() && w.s <= nowMin())) { snd('warn'); return toast('That day has already started.'); } delete S.work.one[d]; save(true); workSheet(); },
-  woff: el => { if (!el.dataset.ok) { el.dataset.ok = 1; el.textContent = 'Tap again to turn off'; return; } const k = dayKey(), W = S.work || {}; W.fx2 = { days: [], from: dayKey(addDays(new Date(), 1)) }; for (const d in W.one || {}) if (d > k) delete W.one[d]; S.work = W; save(true); closeSheet(); render(); toast('Work days are off from tomorrow.'); },
-  wearly: el => { if (!el.dataset.ok) { el.dataset.ok = 1; el.textContent = 'Tap again: work is over for today'; return; } (S.work.early = S.work.early || {})[dayKey()] = nowMin(); const b = workCredit(); save(true); U.wlock = 0; closeOv(); render(); toast(b ? `Work done: +${hm(b)} for the battle bonus.` : 'Work done for today.'); },
+  woff: el => { if (!el.dataset.ok) { el.dataset.ok = 1; el.textContent = 'Tap again to turn off'; return; } const k = dayKey(), W = S.work || {}; W.fx2 = { days: [], from: dayKey(addDays(new Date(), 1)) }; for (const d in W.one || {}) if (d > k) delete W.one[d]; if (U.wm === 'off') { W.on = 0; if (W.one && W.one[k] && W.one[k].s > nowMin()) delete W.one[k]; } S.work = W; save(true); closeSheet(); render(); toast('Work days are off from tomorrow.'); },
+  wearly: el => { if (!el.dataset.ok) { el.dataset.ok = 1; el.textContent = 'Tap again: work is over for today'; return; } { const E = S.work.early = S.work.early || {}; if (workNight() != null) E[dayKey(addDays(new Date(), -1))] = nowMin() + 1440; else E[dayKey()] = nowMin(); } const b = workCredit(); save(true); U.wlock = 0; closeOv(); render(); toast(b ? `Work done: +${hm(b)} for the battle bonus.` : 'Work done for today.'); },
   exgo: () => { const r = exRead(true); if (typeof r === 'string') { $('#ex-err').textContent = r; return snd('warn'); } const c = $('#ex-cap'); if (c) S.cap = +c.value; examStart(); save(true); closeSheet(); render(); sfx.ok(); toast('Exam period on. Good luck!'); },
   exsave: () => { const r = exRead(false); if (typeof r === 'string') { $('#ex-err').textContent = r; return snd('warn'); } examCheck(); save(true); closeSheet(); render(); toast('Exam dates saved.'); },
   exend: el => { if (!el.dataset.ok) { el.dataset.ok = 1; el.textContent = 'Tap again to end'; return; } examStop(); save(true); closeSheet(); render(); toast('Exam period ended.'); },
@@ -2285,7 +2381,7 @@ const A = {
   streg: el => { const r = +el.dataset.k; if (!STARTERS[r] || START.reg === r) return; START.reg = r; if (!STARTERS[r].includes(pick)) pick = 0; intro(); },
   seopen: el => { const O = U.seo || (U.seo = {}), i = +el.dataset.i; O[i] = O[i] === el.dataset.k ? '' : el.dataset.k; seRedraw(); },
   know: el => { S.know = Math.max(0, Math.min(2, +el.dataset.k || 0)); save(); render(); setRe(); },
-  sestart: () => { const r = seRead(); if (typeof r === 'string') { $('#se-err').textContent = r; return snd('warn'); } setSubjects(r); const c = begin(pick, { reg: START.reg, know: START.know == null ? 1 : START.know, diff: stDiff() }); S.tour = 0; save(true); sfx.evo(); closeOv(); render(); tourShow(0); if (c) toast(`${nb(c)} coins for the hours you have already done.`); },
+  sestart: () => { const r = seRead(); if (typeof r === 'string') { $('#se-err').textContent = r; return snd('warn'); } setSubjects(r); const c = begin(pick, { reg: START.reg, know: START.know == null ? 1 : START.know, diff: stDiff() }); S.tour = 0; if (U.stw) S.work = Object.assign(S.work || {}, { on: 'shift' }); save(true); sfx.evo(); closeOv(); render(); tourShow(0); if (c) toast(`${nb(c)} coins for the hours you have already done.`); },
   sync: () => SBX ? (snd('warn'), toast('Leave the sandbox first: Sync is paused in here.')) : syncSheet(),
   synclb: () => { try { const lb = JSON.parse(localStorage.getItem('lb.gh')); $('#gh-r').value = lb.repo; $('#gh-t').value = lb.t; } catch (_) {} },
   syncsave: async () => {
