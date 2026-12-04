@@ -156,9 +156,14 @@ const LGCOIN = 0.6, LGCANDY = 0.25, LGXP = 0.8;
 const lapCoin = lap => 1 + Math.min(0.5, 0.1 * (lap || 0));
 const SUPP = lap => Math.min(0.25, 0.1 + 0.03 * (lap || 0));
 /* Klassen (1–7) i kamp n (0-basert) når forrige kamp var klasse c0. Aldri høyere enn kampnummeret, og aldri lavere enn halve veien. */
+/* Det heldige ligaforsøket (lg1, Jazz 4.12, bare eieren): S.lad.gx = { d } gitt i lagringen. Den kampdagen betaler ligaen som med dagsmålet LGXCAP,
+   runden klatrer med LGXUP/LGXJUMP i stedet for CLIMBUP/CLIMBJUMP, og finalen er en Supreme Boss med sjansen LGXSUP. */
+const LGXCAP = 480, LGXUP = 0.6, LGXJUMP = 0.35, LGXSUP = 0.6;
+const ladGx = () => { const x = S.lad && S.lad.gx; return !!x && x.d === (S.lad.day || dayKey()); };
 function climb(n, c0) {
   if (n <= 0) return 1;
-  const r = Math.random(), c = (c0 || 1) + (r < CLIMBJUMP ? 2 : r < CLIMBJUMP + CLIMBUP ? 1 : 0);
+  const gx = ladGx(), J = gx ? LGXJUMP : CLIMBJUMP, U = gx ? LGXUP : CLIMBUP;
+  const r = Math.random(), c = (c0 || 1) + (r < J ? 2 : r < J + U ? 1 : 0);
   return Math.max(1, Math.floor((n + 1) / 2), Math.min(CLIMBTOP, n + 1, c));
 }
 /* Hvilken toppboss som dukker opp i Battle Frontier: oftest en leder (klasse 7), sjeldnere en mester (8), og sjeldnest de aller største (9). */
@@ -237,7 +242,7 @@ function modePick(k) {
   M.ks.push(k); if (!wk) evRoll(k); stamp(); save(); return true;
 }
 /* Myntgangeren i en modus akkurat nå: studiebonusen, dagens event og dagens bonusmodus. */
-const smFor = k => Math.round(studyMult() * evCoin() * (dayBoost().mode === k ? DAYCOIN : 1) * 10) / 10;
+const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k ? DAYCOIN : 1) * 10) / 10;
 
 /* ---------- Kampen som er i gang ----------
    Når en kamp starter, står den i lagringen (S.live = { m: modus, d: kampdag, dev: enheten, at, u: sjelden boss }), og selve kampen lagres på enheten
@@ -717,7 +722,7 @@ function nextTrainer() {
      forsøk igjen, er runden over, og L.next er nullet (ladLose). v = laget en Champion eller Supreme Boss stiller med denne gangen. */
   if (old) { if (!old.v && (POOL[old.k][old.i][6] || {}).fx) old.v = drawTeam(POOL[old.k][old.i]); return old; }
   if (chlRoll()) { L.next = chlMake(); return L.next; }
-  const k = L.n >= LAPN - 1 ? (Math.random() < SUPP(L.lap) ? 'supreme' : 'champ') : ORDER[climb(L.n, L.c || 0) - 1];
+  const k = L.n >= LAPN - 1 ? (Math.random() < (ladGx() ? Math.max(LGXSUP, SUPP(L.lap)) : SUPP(L.lap)) ? 'supreme' : 'champ') : ORDER[climb(L.n, L.c || 0) - 1];
   const pool = POOL[k], all = pool.map((_, i) => i), mk = i => { const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((pool[i][6] || {}).fx) t.v = drawTeam(pool[i]); return t; };
   let c = all.filter(i => !(L.seen || []).includes(k + i));
   if (!c.length) c = all;
