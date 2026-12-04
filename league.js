@@ -234,7 +234,7 @@ function dayBoost() {
    Dagens special event trekkes i det første modus velges, blant dem som gir noe i den modusen (EVMODE). */
 const MODESN = 1;
 const modeSt = () => { const d = S.lad.day; if (d && (!S.mode || S.mode.day !== d)) S.mode = { day: d, ks: [] }; return S.mode && S.mode.day === d ? S.mode : { day: d, ks: [] }; };
-const modeOn = k => !!S.lad.day && (MODESN >= MODES.length || modeSt().ks.includes(k));
+const modeOn = k => !!S.lad.day && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'league' && ladGx()));   /* lg2: gaven åpner ligaen */
 const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : Math.max(0, MODESN - modeSt().ks.length);
 function modePick(k) {
   /* Ekspedisjonen (week.js) er et fjerde valg på dager den står åpen. Den har ingen special event: uka er lik for alle. */
