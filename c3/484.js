@@ -1,5 +1,5 @@
 'use strict';
-/* Fokusdex – Palkia i 3D (steg 4.8, Fable 8.12; runde 2 «Brettet», og bevegelsen i runde 3 av Opus 8.12). Hentes av G3C.load(484), etter c3/sp.js (Spear Pillar, delt med Dialga: G3C.DEPS).
+/* Fokusdex – Palkia i 3D (steg 4.8, Fable 8.12; runde 2 «Brettet», og bevegelsen i runde 3–5 av Opus 8.12). Hentes av G3C.load(484), etter c3/sp.js (Spear Pillar, delt med Dialga: G3C.DEPS).
    'c3:484'  introen «Brettet», på introlåta (Lake Caverns) fra 66,0 (filmens tid = låtas − 66): det rolige partiet Dialga lot stå. Natt og tett, loddrett regn.
              ROMMET ER ET STOFF, OG HAN TAR I DET MED HENDENE. Himmelen over trappa er en dør: en sprekk av lys som står på gløtt og gir etter for hvert slag i låta.
              Klørne kommer gjennom (6,74 og 7,74), øyet ser oss gjennom sprekken (10,74: «Palkia has noticed you.»), og når bandet kommer inn (14,76), river han
@@ -8,8 +8,8 @@
              rommet de hører til. Han slipper, løfter høyre arm og holder den i låtas eget hull, og Spacial Rend (30,76) kutter stedet i to: alt over kuttet glir
              langs det, og riften blir stående åpen i himmelen. Navnet på 38,76.
    'c3:484a' arenaen i kampen: det kuttede stedet, sett fra skipet.
-   De gamle utgavene ligger bak nøklene i G3D.alt[484]: 'v1' «Avstanden» (c3/484v1.js), 'r2' runde 2 med Fables bevegelse (c3/484r2.js; 'stiv' gjør det samme) og 'r3' runde 3
-   (c3/484r3.js); filene hentes bare da.
+   De gamle utgavene ligger bak nøklene i G3D.alt[484]: 'v1' «Avstanden» (c3/484v1.js), 'r2' runde 2 med Fables bevegelse (c3/484r2.js; 'stiv' gjør det samme) 'r3' runde 3
+   (c3/484r3.js) og 'r4' runde 4 (c3/484r4.js); filene hentes bare da.
    1 enhet = 1 m. Alteret er y = 0, skipet y = −3, vannet står i y = WY. Han ser mot +z (skipet). HOLDNINGEN: modellens hvilestilling har beina rett ut til sidene,
    føttene 40° opp og armene rett fram. Her står han som på det offisielle bildet (runde 3): lent fram med bøyde knær, sålene flate (målt på modellen), armene foran med klørne åpne og halen bak.
    ROMMET: skipet er delt i 13 rader (10 m dype, 40 m brede) som kan rulle om skipets akse, stampe og løftes; steinen, vannet og regnet over en rad følger raden.
@@ -241,12 +241,23 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
       S.gnist = K.pts(900, i => { const L = i % 3, d = 10 + 32 * rnd(i, 71), u = (rnd(i, 72) - 0.5) * 1.15 * d, sd = rnd(i, 73) < 0.5 ? -1 : 1, sp = 8 + 22 * rnd(i, 74) * (0.4 + 0.6 * rnd(i, 75)), P = pl(L, d, u, 0);
           return { p: P.p, v: [0, 1, 2].map(j => P.nn[j] * sd * sp + CUT0.e2[j] * (rnd(i, 76) - 0.5) * 9 + (j === 1 ? 2 * rnd(i, 77) : 0)), b: LD[L] + 0.06 * rnd(i, 78), l: 0.25 + 0.5 * rnd(i, 79), z: 0.25 + 0.5 * rnd(i, 80) }; },
         { t0: 1e5, g: 3, drag: 2.4, px: 250, c: ['#ffd2ef', '#ff6fd0', '#7a2470'], fade: 0.2, a: 0.42, sway: 0, sz0: 0.55, sz1: 0.1 }); S.gnist.frustumCulled = false; S.gnist.renderOrder = 6; S.scene.add(S.gnist); }
-    S.M4 = M4; S.tq = new T.Quaternion(); S.tv = V3(0, 0, 0); S.topV = V3(TOP[0], TOP[1], TOP[2]); S.impF = IMP.concat(STEPS.filter(e => e.w).map(e => [e.x, e.z + 0.8, e.t, 1.6 * e.w])).sort((a, b) => a[2] - b[2]); S.imp = S.impF; S.don = true; S.phi = 0; S.dvis = 1; S.dl = 0; };
+    /* døra rives opp (runde 5, Jazz: «Mer pang og effekter i det han åpner døra»): flak av rom og gnister slynges ut fra sprekken, mot oss og til sidene */
+    { const n = 170, g = new T.InstancedBufferGeometry(), O = new Float32Array(n * 3), Vv = new Float32Array(n * 3), Ax = new Float32Array(n * 3), Sx = new Float32Array(n * 4), Qs = new Float32Array(n * 2);
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array([-0.55, -0.42, 0, 0.62, -0.5, 0.05, 0.05, 0.78, -0.04]), 3)); g.setAttribute('bary', new T.BufferAttribute(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), 3));
+      for (let i = 0; i < n; i++) { const y = 0.6 + 18 * Math.pow(rnd(i, 121), 0.85), sd = rnd(i, 122) < 0.5 ? -1 : 1, x = sd * 0.3 * rnd(i, 123);
+        O.set([x, y, ZD + 0.15], i * 3); Vv.set([sd * (9 + 24 * rnd(i, 124)), (rnd(i, 125) - 0.45) * 9, 3 + 9 * rnd(i, 126)], i * 3); Ax.set([rnd(i, 127) - 0.5, rnd(i, 128) - 0.5, rnd(i, 129) - 0.5], i * 3);
+        Sx.set([0.04 * rnd(i, 130), 0.7 + 1.0 * rnd(i, 131), 0.3 + 1.4 * rnd(i, 132) * rnd(i, 133), (rnd(i, 134) < 0.5 ? -1 : 1) * (4 + 12 * rnd(i, 135))], i * 4); Qs.set([0.5 + 1.1 * rnd(i, 136), 0.4 + 1.2 * rnd(i, 137)], i * 2); }
+      g.setAttribute('aO', new T.InstancedBufferAttribute(O, 3)); g.setAttribute('aV', new T.InstancedBufferAttribute(Vv, 3)); g.setAttribute('aAx', new T.InstancedBufferAttribute(Ax, 3)); g.setAttribute('aS', new T.InstancedBufferAttribute(Sx, 4)); g.setAttribute('aQ', new T.InstancedBufferAttribute(Qs, 2)); g.instanceCount = n;
+      S.flakD = new T.Mesh(g, K.shader(FKV, FKF, { uT: K.uv(0), uT0: K.uv(1e5), uFkR: K.uv(K.u3('#ff6fd0')), uFkC: K.uv(K.u3('#14051f')) }, { side: T.DoubleSide })); S.flakD.frustumCulled = false; S.flakD.renderOrder = 5; S.scene.add(S.flakD);
+      S.gnistD = K.pts(700, i => { const y = 0.6 + 18.5 * rnd(i, 141), sd = rnd(i, 142) < 0.5 ? -1 : 1, sp = 14 + 28 * rnd(i, 143);
+          return { p: [sd * 0.2 * rnd(i, 144), y, ZD + 0.2], v: [sd * sp * (0.5 + 0.5 * rnd(i, 145)), (rnd(i, 146) - 0.4) * 6, sp * (0.1 + 0.35 * rnd(i, 147))], b: 0.04 * rnd(i, 148), l: 0.25 + 0.5 * rnd(i, 149), z: 0.25 + 0.5 * rnd(i, 150) }; },
+        { t0: 1e5, g: 3, drag: 2.2, px: 250, c: ['#ffe3f5', '#ff6fd0', '#7a2470'], fade: 0.2, a: 0.6, sway: 0, sz0: 0.85, sz1: 0.12 }); S.gnistD.frustumCulled = false; S.gnistD.renderOrder = 6; S.scene.add(S.gnistD); }
+    S.M4 = M4; S.tq = new T.Quaternion(); S.tv = V3(0, 0, 0); S.topV = V3(TOP[0], TOP[1], TOP[2]); S.impF = IMP.concat(IMPC, STEPS.filter(e => e.w).map(e => [e.x, e.z + 0.8, e.t, 1.6 * e.w])).sort((a, b) => a[2] - b[2]); S.imp = S.impF; S.don = true; S.phi = 0; S.dvis = 1; S.dl = 0; };
 
   /* ---------- Tidslinjene: døra, radene, kuttet, perlenes lys og mørket før kuttet. Alt er rene funksjoner av filmens tid. ---------- */
   /* døra: vinkelen på klaffene (0 = lukket). Hvert slag i den stille delen er et støt innenfra: klaffene gir etter og blir stående litt mer åpne. Klørne
      kommer gjennom, han bender (H1, EYE, S4), trekker seg tilbake (BACK) og river den opp (GO). Den faller igjen bak ham (CLS). */
-  const KNK = [0, 1, 2, 3, 4, 5].map(i => Q.T0 + i), PRE = [[-9, 0.07], [Q.T0, 0.12], [Q.T0 + 1, 0.17], [Q.T0 + 2, 0.22], [Q.T0 + 3, 0.28], [Q.T0 + 4, 0.33], [Q.RH, 0.37], [Q.LH, 0.42], [Q.H1, 0.6], [Q.EYE, 0.74], [Q.S4, 1.0], [Q.BACK, 0.86]];
+  const KNK = [2, 4].map(i => Q.T0 + i), PRE = [[-9, 0.07], [Q.T0 + 2, 0.17], [Q.T0 + 4, 0.3],   /* runde 5 (Jazz: «Kutt noen av de lydene helt i starten»): to banker i stedet for seks */ [Q.RH, 0.37], [Q.LH, 0.42], [Q.H1, 0.6], [Q.EYE, 0.74], [Q.S4, 1.0], [Q.BACK, 0.86]];
   const PUSH = KNK.concat([Q.RH, Q.LH, Q.H1, Q.EYE, Q.S4]), doorTg = t => { let v = PRE[0][1]; for (const k of PRE) if (t >= k[0]) v = k[1]; for (const k of KNK) v += fl(t, k, 0.09, 0.26); return v; };
   const DSP = X.follow(doorTg, { f: 2.1, z: 0.3, t0: -1 }), PHO = 2.5;
   const doorA = t => { if (t < Q.GO) return DSP(t); const p0 = DSP(Q.GO), a = t - Q.GO, op = PHO - (PHO - p0) * Math.exp(-7 * a) * (cos(11 * a) + 0.64 * sin(11 * a)); if (t < Q.CLS) return op; const b = (t - Q.CLS) / 1.15, c = (b - 1) * 1.15; return b < 1 ? op * (1 - sm5(b)) : 0.05 * Math.exp(-7 * c) * abs(sin(13 * c)); };
@@ -278,7 +289,8 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
     let s = 0.5 + 0.05 * sin(TAU * t / 6.3) + fl(t, Q.EYE, 1.4, 0.3) + fl(t, Q.GO, 1.2, 1.3) + 0.12 * stp(t, Q.GO) + fl(t, Q.TW, 1.0, 1.0) + 0.3 * stp(t, Q.TW, Q.REL) + 0.25 * sm5((t - 24.5) / 1.6) * stp(t, 0, Q.TW);
     for (const e of STEPS) if (e.w) s += fl(t, e.t, 0.7, 0.5 * e.w); return s * (1 - 0.9 * dark(t)) + 1.4 * chL(t) * (0.8 + 0.2 * sin(TAU * t * 2.6)); };   /* ladningen (runde 4): perlene lades i mørket før kuttet */
   /* ringene i vannet: støtene mot døra (fra trappefoten) og fotslagene */
-  const IMP = KNK.map((t, i) => [0, 14.2, t, 0.35 + 0.07 * i]).concat([[0, 14.2, Q.RH, 0.4], [0, 14.2, Q.LH, 0.4], [0, 14.2, Q.H1, 0.7], [0, 14.2, Q.EYE, 0.8], [0, 14.2, Q.S4, 0.9], [0, 14.2, Q.GO, 1.5], [-1.5, 14.2, Q.ST2, 1.2]]);
+  const IMPC = [29.15, 29.55, 29.85].map((t, i) => [0.5, 20.2, t, 0.35 + 0.15 * i]);   /* ladningen: ringer går ut fra føttene hans */
+  const IMP = KNK.map((t, i) => [0, 14.2, t, 0.45 + 0.1 * i]).concat([[0, 14.2, Q.RH, 0.4], [0, 14.2, Q.LH, 0.4], [0, 14.2, Q.H1, 0.7], [0, 14.2, Q.EYE, 0.8], [0, 14.2, Q.S4, 0.9], [0, 14.2, Q.GO, 2.1], [-1.5, 14.2, Q.ST2, 1.2]]);
   const impSet = (S, t) => { const U = S.wu.uImp.value; let n = 0; for (let i = S.imp.length - 1; i >= 0 && n < 6; i--) { const e = S.imp[i]; if (t >= e[2] && t - e[2] < 10) U[n++].set(e[0], e[1], e[2], e[3]); } for (; n < 6; n++) U[n].set(0, 0, 0, 0); };
   const flapSet = (S, m, phi) => { m.q.setFromAxisAngle(m.ax, -m.sg * phi); m.matrix.makeRotationFromQuaternion(m.q); const v = S.tv.set(TOP[0], TOP[1], TOP[2]).applyQuaternion(m.q); m.matrix.setPosition(TOP[0] - v.x, TOP[1] - v.y, TOP[2] - v.z); m.matrixWorldNeedsUpdate = true; m.phi = phi; };
   /* et punkt på klaffens kant mot sprekken (høyden h i ro), slik klaffen står nå */
@@ -304,6 +316,7 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
     /* regnet og vannet */
     wu.uP1.value.set(S.p1.x, S.p1.y, S.p1.z, d * pv); wu.uP2.value.set(S.p2.x, S.p2.y, S.p2.z, d * pv); wu.uRn.value = 1; wu.uGl.value = o.gl == null ? 1 : o.gl; S.imp = o.imp || S.impF; impSet(S, t);
     if (S.flak) { S.flak.material.uniforms.uT.value = t; S.flak.material.uniforms.uT0.value = o.spl == null ? Q.REND : 1e5; S.gnist.material.uniforms.uT0.value = o.spl == null ? Q.REND : 1e5; }
+    if (S.flakD) { S.flakD.material.uniforms.uT.value = t; S.flakD.material.uniforms.uT0.value = o.spl == null ? Q.GO : 1e5; S.gnistD.material.uniforms.uT0.value = o.spl == null ? Q.GO : 1e5; }
     for (const m of S.spl) m.material.uniforms.uT0.value = o.spl == null ? m.t0 : 1e5; S.gush.material.uniforms.uT0.value = o.spl == null ? Q.TW : 1e5; S.dust.material.uniforms.uT0.value = o.spl == null ? Q.REND : 1e5;
     rowsAt(S, t, o); cutAt(S, t, o); };
   /* figurens lys: en mørk kropp med smal kant; perlene og linjene er lyset. Bak døra og etter kuttet kommer kanten fra mellomrommet (rosa). */
@@ -347,9 +360,11 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
      gjennom sprekken, spenntaket (S4), gjennom døra (GO), ned trappa (ST2), stampet i vannet (W1: foten holdes i lufta og slås ned), og to til (W2, W3: han står bredt, med
      venstre fot foran, som på det offisielle bildet). */
   const STEPS = [{ t: Q.T0, f: 'L', x: 1.6, z: -3.8, sw: 1.25, up: 0.75 }, { t: Q.T0 + 2, f: 'R', x: -1.6, z: -0.6, sw: 1.3, up: 0.8 }, { t: Q.T0 + 4, f: 'L', x: 1.6, z: 2.2, sw: 1.3, up: 0.8 },
-    { t: Q.RH, f: 'R', x: -1.6, z: 3.0, sw: 1.0, up: 0.45 }, { t: Q.S4, f: 'R', x: -1.62, z: 3.6, sw: 0.9, up: 0.5 }, { t: Q.GO, f: 'L', x: 1.6, z: 7.0, sw: 1.15, up: 1.0, dust: 1 },
-    { t: Q.ST2, f: 'R', x: -1.6, z: 11.4, sw: 1.3, up: 0.95, dust: 1 }, { t: Q.W1, f: 'L', x: 1.62, z: 15.2, sw: 1.75, up: 1.1, hold: 1, w: 1.7 },
-    { t: Q.W2, f: 'R', x: -1.62, z: 18.9, sw: 1.35, up: 0.85, w: 1.0 }, { t: Q.W3, f: 'L', x: 1.62, z: 21.0, sw: 1.2, up: 0.7, w: 0.8 }];
+    { t: Q.RH, f: 'R', x: -1.6, z: 3.0, sw: 1.0, up: 0.45 }, { t: Q.S4, f: 'R', x: -1.62, z: 3.6, sw: 0.9, up: 0.5 }, { t: Q.GO, f: 'L', x: 1.6, z: 7.0, sw: 0.85, up: 0.9, dust: 1 },
+    /* runde 5 (Jazz: «Vet ikke om det er farta er så treg også. Og måten han går ut av portealen på også»): ett steg på hvert slag i låta, med raske svinger */
+    { t: Q.GO + 1, f: 'R', x: -1.6, z: 9.6, sw: 0.9, up: 0.75 }, { t: Q.ST2, f: 'L', x: 1.6, z: 12.3, sw: 0.8, up: 0.7, dust: 1 }, { t: Q.ST2 + 1, f: 'R', x: -1.62, z: 13.5, sw: 0.75, up: 0.55 },
+    { t: Q.W1, f: 'L', x: 1.62, z: 15.2, sw: 0.95, up: 1.0, hold: 1, w: 1.7 }, { t: Q.W1 + 1, f: 'R', x: -1.62, z: 17.0, sw: 0.8, up: 0.65, w: 0.7 },
+    { t: Q.W2, f: 'L', x: 1.62, z: 18.6, sw: 0.8, up: 0.65, w: 1.0 }, { t: Q.W2 + 1, f: 'R', x: -1.62, z: 19.2, sw: 0.75, up: 0.5, w: 0.6 }, { t: Q.W3, f: 'L', x: 1.62, z: 21.0, sw: 0.8, up: 0.6, w: 0.8 }];
   const gnd = z => z < 9 ? 0 : z < 13.95 ? -3 * (z - 9) / 4.95 : SP.NAVE;   /* grunnen under kroppen: en jevn rampe over trappa */
   const NOS = 0.25 / 0.45, GP = Math.atan(NOS), onSt = z => z > 9.5 && z < 13.7, tread = z => z < 9 ? 0 : z < 13.95 ? -0.25 * (floor((z - 9) / 0.45) + 1) : SP.NAVE;   /* trappa: 12 trinn à 0,25 × 0,45 m fra z = 9 */
   const HO = 0.45, ARL = 0.5, HOV = 1.5, PLG = 0.2;   /* hælen løftes de siste 0,45 s til 0,5 rad; stampet: foten holdes 1,5 m over bunnen og slås ned på 0,2 s */
@@ -395,9 +410,9 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
     FD.TO = [N.LToe.p.x - N.LFootSub.p.x, N.LToe.p.y - N.LFootSub.p.y, N.LToe.p.z - N.LFootSub.p.z]; FD.V = hull(VS.LFootSub); FD.VT = hull(VS.LToe); FD.h = loQ('L', FQL, FQL); prepFeet(); };
 
   /* ---------- Kroppen i gangen: z, x (vekten over støttefoten), giringen (hoften følger svingbeinet) og grunnen under den ---------- */
-  const ZB = spl([[-1.2, -8.2], [Q.T0, -5.6], [1.7, -3.9], [Q.T0 + 2, -2.2], [3.7, -0.6], [Q.T0 + 4, 0.8], [5.7, 2.0], [Q.RH, 2.45], [7.6, 2.6], [12.0, 2.65], [Q.S4, 3.25], [13.6, 3.45], [Q.GO, 5.4], [15.75, 7.3], [Q.ST2, 9.6], [17.5, 11.0], [18.45, 12.1, 0.4], [Q.W1, 13.0], [19.7, 14.6], [Q.W2, 16.8], [21.6, 17.8], [Q.W3, 19.2], [23.9, 19.95]]);
-  const XB = spl([[-1, -0.45], [0.55, -0.45], [1.5, 0.45], [2.6, 0.45], [3.5, -0.45], [4.6, -0.45], [5.6, 0.4], [6.6, 0.4], [7.7, 0], [11.6, 0], [12.25, 0.42], [12.9, 0.3], [13.7, -0.5], [14.7, -0.4], [15.5, 0.5], [16.6, 0.45], [17.2, -0.55], [18.6, -0.6], [19.2, 0.25], [19.75, 0.5], [20.6, 0.4], [21.4, -0.45], [22.5, -0.3], [23.6, 0.1]]);
-  const YAW = spl([[-0.6, 0], [Q.T0, -0.13, 0], [Q.T0 + 2, 0.13, 0], [Q.T0 + 4, -0.13, 0], [Q.RH, 0.1, 0], [7.8, 0], [12.0, 0], [Q.S4, 0.1, 0], [13.5, 0.02], [Q.GO, -0.16, 0], [Q.ST2, 0.15, 0], [Q.W1, -0.18, 0], [Q.W2, 0.15, 0], [Q.W3, -0.07, 0], [23.7, -0.03]]);   /* hoften dreier mot svingbeinet, med myk vending ved hvert fotslag */
+  const ZB = spl([[-1.2, -8.2], [Q.T0, -5.6], [1.7, -3.9], [Q.T0 + 2, -2.2], [3.7, -0.6], [Q.T0 + 4, 0.8], [5.7, 2.0], [Q.RH, 2.45], [7.6, 2.6], [12.0, 2.65], [Q.S4, 3.25], [13.6, 3.45], [Q.GO, 5.2], [15.25, 6.6], [Q.GO + 1, 7.9], [16.24, 9.2], [Q.ST2, 10.4], [17.24, 11.5], [Q.ST2 + 1, 12.4], [18.3, 13.0, 0.7], [Q.W1, 13.7], [19.24, 14.8], [Q.W1 + 1, 15.9], [20.24, 16.9], [Q.W2, 17.8], [21.24, 18.4], [Q.W2 + 1, 18.9], [22.24, 19.3], [Q.W3, 19.6], [23.6, 19.95]]);
+  const XB = spl([[-1, -0.45], [0.55, -0.45], [1.5, 0.45], [2.6, 0.45], [3.5, -0.45], [4.6, -0.45], [5.6, 0.4], [6.6, 0.4], [7.7, 0], [11.6, 0], [12.25, 0.42], [12.9, 0.3], [13.7, -0.5], [14.5, -0.4], [15.04, 0.4], [16.04, -0.4], [17.04, 0.38], [18.0, -0.5], [18.6, -0.45], [19.04, 0.45], [20.04, -0.38], [21.04, 0.36], [22.04, -0.3], [23.04, 0.2], [23.8, 0.1]]);
+  const YAW = spl([[-0.6, 0], [Q.T0, -0.13, 0], [Q.T0 + 2, 0.13, 0], [Q.T0 + 4, -0.13, 0], [Q.RH, 0.1, 0], [7.8, 0], [12.0, 0], [Q.S4, 0.1, 0], [13.5, 0.02], [Q.GO, -0.14, 0], [Q.GO + 1, 0.12, 0], [Q.ST2, -0.12, 0], [Q.ST2 + 1, 0.12, 0], [Q.W1, -0.16, 0], [Q.W1 + 1, 0.11, 0], [Q.W2, -0.11, 0], [Q.W2 + 1, 0.08, 0], [Q.W3, -0.06, 0], [23.7, -0.03]]);   /* hoften dreier mot svingbeinet, med myk vending ved hvert fotslag */
   const YG = spl([[Q.GO + 0.5, 0], [Q.ST2, -0.6], [17.7, -1.4], [Q.W1 + 0.1, -2.7], [19.8, -3]]);
   const walkK = t => (1 - sm5((t - 5.4) / 1.6)) + sm5((t - 13.4) / 1.2) * (1 - sm5((t - 22.6) / 1.4));   /* 1 mens han går */
   /* hoftens helling (fram +) over standen: lent inn mot døra og inn i hvert støt, bak når han trekker seg tilbake (BACK), fram gjennom døra og i stampet, fram når han strekker seg etter rommet */
@@ -418,7 +433,7 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
   const zMod = t => { let s = 0; for (const e of STEPS) { const a = t - e.t + 0.1; if (a > 0 && a < 4) s -= (e.hold ? 0.1 : 0.22 * (e.k == null ? 1 : e.k)) * (a / 0.35) * (a / 0.35) * Math.exp(2 * (1 - a / 0.35)); } return s * walkK(t); };   /* bremsen i hvert steg (null til sammen) */   /* det samme som et tall rundt 1 (til halsen, halen og armene) */
   /* armenes sving i gangen: armen går fram med foten på motsatt side, litt etter (en fjær) */
   const BODY = t => FD.ok ? [XB(t), WH(t) - sinkS(t), ZB(t) + zMod(t)] : [0, 0, 0], ALAG = X.follow(BODY, { f: 1.35, z: 0.38, t0: -2 });   /* der kroppen er, og en fjær som henger etter (armene får forskjellen) */
-  const ASW = X.follow(t => { const k = walkK(t); if (k < 0.01 || !FD.ok) return [0, 0]; const zb = ZB(t), l = footS('L', t, 1).A[2] - zb, r = footS('R', t, 1).A[2] - zb; return [k * r * 0.13, k * l * 0.13]; }, { f: 1.1, z: 0.55, t0: -2 }), AWD = X.follow(t => ASW(t), { f: 1.3, z: 0.6, t0: -2 });   /* AWD: håndleddet henger etter armsvingen */
+  const ASW = X.follow(t => { const k = walkK(t); if (k < 0.01 || !FD.ok) return [0, 0]; const zb = ZB(t), l = footS('L', t, 1).A[2] - zb, r = footS('R', t, 1).A[2] - zb; return [k * r * 0.2, k * l * 0.2]; }, { f: 1.1, z: 0.55, t0: -2 }), AWD = X.follow(t => ASW(t), { f: 1.0, z: 0.6, t0: -2 });   /* AWD: håndleddet henger etter armsvingen */
 
   /* ---------- Skuespillet. Hver bevegelse er et arbeid vi ser følgen av: klørne åpner døra, foten bøyer gulvet, hånda vrir skipet, armen kutter. ---------- */
   /* SPACIAL REND (runde 3: «alt for stiv»): slaget går fra hofta og ryggen gjennom skulderen og armen. Oppspillet (28,5–29,7) vrir hele kroppen: vekten over på høyre fot,
@@ -429,10 +444,12 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
      trekkes ned og bak til hofta med knyttet klo, perlene og armen lades, og hodet senkes mot målet. OPPSPILLET (30,0–30,32) er kort: armen slynges opp og bak hodet mens kroppen
      reiser seg og vrir seg bort. TOPPEN (til bruddet) skjelver av full ladning. BRUDDET går ledd for ledd som før, men raskere og hardere (SK, WD). */
   const SL = Q.REND - 0.1, CH0 = 28.9, WU0 = 30.0, WD = { hip: -0.11, s1: -0.08, s2: -0.05, head: -0.04, sh: -0.025, arm: 0, hand: 0.02, fing: 0.035, tail: -0.1, larm: -0.05, drop: -0.05 }, SK = { hip: 17, s1: 21, s2: 25, head: 22, sh: 28, arm: 34, hand: 40, fing: 42, tail: 17, larm: 25, drop: 14 };
+  /* runde 5 (Jazz: «rett før han tar special rend. Det skjer for lite»): ladningen går som en bølge opp gjennom kroppen, hofta først og hodet sist */
+  const CD = { hip: 0, s1: 0.06, s2: 0.12, sh: 0.14, larm: 0.16, head: 0.22, tail: 0.1 };
   const chA = t => sm5((t - CH0) / 1.0), chK = t => chA(t) * (1 - sm5((t - WU0) / 0.32)), chL = t => t < Q.REND ? sm3((t - CH0) / 1.3) : 0;   /* ladningen: stillingen (chK) og lyset i perlene og armen (chL) */
   const wuK = t => sm5((t - WU0) / 0.32) * (1 + 0.08 * sm3((t - WU0 - 0.32) / 0.2) + 0.1 * sm3((t - SL + 0.26) / 0.18)), slK = (t, d, k) => { const a = (t - SL - (d || 0)) * (k || 24); return a <= 0 ? 0 : 1 - (1 + a + a * a / 2) * Math.exp(-a); }, recK = t => sm5((t - (Q.REND + 1.3)) / 2.9);
   const dip = (t, d) => { const a = t - Q.REND - (d || 0); return a < 0 ? 0 : (1 - Math.exp(-a / 0.05)) * Math.exp(-3.2 * a) * sin(8.5 * a); };
-  const wuJ = (t, k) => wuK(t) * (1 - slK(t, WD[k], SK[k])), slJ = (t, k) => slK(t, WD[k], SK[k]) * (1 - recK(t)), chJ = (t, k) => chK(t) * (1 - slK(t, WD[k], SK[k]));   /* oppspillet og slaget for ett ledd (med leddets forsinkelse) */
+  const wuJ = (t, k) => wuK(t) * (1 - slK(t, WD[k], SK[k])), slJ = (t, k) => slK(t, WD[k], SK[k]) * (1 - recK(t)), chJ = (t, k) => chK(t - (CD[k] || 0)) * (1 - slK(t, WD[k], SK[k]));   /* oppspillet og slaget for ett ledd (med leddets forsinkelse) */
   /* hendene på døra: høyden de tar i, når de kommer gjennom sprekken, og når de slipper */
   const DH_ = { R: [7.3, Q.RH, 5.5], L: [8.2, Q.LH, 6.5] }, wDoor = (sd, t) => sm3((t - DH_[sd][2]) / 0.9) * (1 - sm3((t - (Q.GO + 0.04)) / 0.22)), thru = (sd, t) => sm3((t - (DH_[sd][1] - 0.3)) / 0.32), fling = t => sm3((t - Q.GO - 0.04) / 0.18) * (1 - sm3((t - Q.GO - 0.3) / 0.75));
   const pushK = t => { let s = 0; for (const k of [Q.H1, Q.EYE, Q.S4]) { const a = t - k + 0.3; if (a > 0) s += sm3(a / 0.3) * Math.exp(-max(0, a - 0.3) / 0.7); } return s; };   /* han legger vekten i døra på hvert av de tre store støtene (myk start, toppen på slaget) */   /* han legger vekten i døra på hvert av de tre store støtene */
@@ -446,7 +463,7 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
   const rArm = t => { const w = wuK(t), s = slK(t, WD.arm, SK.arm), r = recK(t), ck = lerp3(R0, RH, chA(t)), up = w > 0 ? bez(ck, RW1, RU, min(1, w)) : ck; return s > 0 ? lerp3(bez3(up, RC1, RC2, RD, s), R0, r) : up; };
   const TAIL = ['Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Tail6'], FNG = [['A', -1], ['B', -0.5], ['C', 0], ['D', 0.5], ['E', 1]];
   /* halen svinger mot hoften (motvekt) og får skjelvet fra stegene, stampet, vridningen og slaget; tuppen kommer sist */
-  const tailD = t => { const w = wuJ(t, 'tail'), s = slJ(t, 'tail'), st = 1 - walkK(t), pz = (t0, d) => { const a = t - t0; return a <= 0 ? 0 : sm3(a / 0.15) * Math.exp(-max(0, a - 0.15) / d); }, fk = pz(Q.S9, 0.5) - pz(Q.NAME, 0.5); return [0.07 * dipS(t, 0.05) - 0.1 * w + 0.16 * s + 0.16 * dip(t, 0.1) + 0.06 * relK(t) + 0.05 * st * sin(TAU * t / 5.2 + 1), -1.5 * YAW(t) + 0.04 * sin(TAU * t / 7.3) + 0.09 * st * sin(TAU * t / 6.1) + 0.22 * fk + 0.38 * w - 0.62 * s + 0.22 * TWS(t) - 0.1 * effort(t), 0]; };
+  const tailD = t => { const w = wuJ(t, 'tail'), s = slJ(t, 'tail'), st = 1 - walkK(t), pz = (t0, d) => { const a = t - t0; return a <= 0 ? 0 : sm3(a / 0.15) * Math.exp(-max(0, a - 0.15) / d); }, fk = pz(Q.S9, 0.5) - pz(Q.NAME, 0.5); return [0.07 * dipS(t, 0.05) - 0.1 * w + 0.16 * s + 0.16 * dip(t, 0.1) + 0.06 * relK(t) + 0.05 * st * sin(TAU * t / 5.2 + 1), -1.5 * YAW(t) + 0.04 * sin(TAU * t / 7.3) + 0.09 * st * sin(TAU * t / 6.1) + 0.22 * fk + 0.38 * w - 0.62 * s + 0.22 * TWS(t) - 0.1 * effort(t) + 0.3 * chJ(t, 'tail') * sin(TAU * (t - CH0) * 0.8), 0]; };
   const TCH = X.chain({ bones: TAIL, drive: tailD, f: 0.8, fo: 0.84, z: 0.4, lim: 0.6, t0: -1 }), SHY = X.follow(t => -0.75 * YAW(t), { f: 0.9, z: 0.7, t0: -1 });   /* skuldrene dreier mot hoften, litt etter */
   /* halsen og hodet: hodet holder blikket, halsen henger etter kroppen (nikker med hvert steg og hvert slag); blikket følger det han gjør */
   const NECK = spl([[0, 0.02], [Q.S2, 0.02], [Q.S3 + 0.4, 0.1], [Q.S4, 0.08], [Q.BACK + 0.2, -0.1], [Q.GO + 0.15, 0.08], [15.7, -0.06], [Q.S7, -0.03], [29.0, -0.04], [WU0, 0.02], [WU0 + 0.3, -0.16], [Q.REND + 0.4, -0.04], [Q.REND + 2.6, 0.0]]);   /* halsens base: senket i ladningen, reist i oppspillet, og tilbake i buen etterpå */
@@ -458,7 +475,7 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
   const handK = (sd, t) => { const sg = sd === 'L' ? 1 : -1, w = wuJ(t, 'fing'), s = slJ(t, 'fing'), fg = fling(t), wd = wDoor(sd, t), th = thru(sd, t), pk = pushK(t);
     let spr = ST.spr + 0.4 * fg + 0.2 * wd * th - 0.12 * wd * th * pk, cu = ST.cu - 0.2 * fg + 0.42 * wd * th + 0.2 * wd * th * pk;
     if (sd === 'L') { const rc = rch(t), gp = grp(t), ef = effort(t); spr += 0.42 * rc * (1 - gp) - 0.1 * gp; cu += -0.2 * rc * (1 - gp) + 0.9 * gp + 0.12 * ef - 0.35 * max(0, relK(t)); spr += 0.15 * w - 0.2 * s; cu += 0.12 * s; }
-    else { const c = chK(t); spr += 0.38 * w + 0.15 * s - 0.3 * c; cu += 0.65 * c + -0.15 * w - 0.25 * s * (1 - sm3((t - Q.REND - 0.25) / 0.5)) + 0.35 * s * sm3((t - Q.REND - 0.25) / 0.5); }
+    else { const c = chK(t); spr += 0.38 * w + 0.15 * s - 0.3 * c; cu += 0.65 * c + 0.12 * c * sin(TAU * t * 2.6) + -0.15 * w - 0.25 * s * (1 - sm3((t - Q.REND - 0.25) / 0.5)) + 0.35 * s * sm3((t - Q.REND - 0.25) / 0.5); }
     return [spr, cu]; };
   const HKL = X.follow(t => handK('L', t), { f: 2.6, z: 0.45, t0: -1 }), HKR = X.follow(t => handK('R', t), { f: 2.6, z: 0.45, t0: -1 });
 
@@ -466,16 +483,16 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
     const wk = test ? 0 : walkK(t), yw = test ? 0 : YAW(t), sy = test ? 0 : SHY(t), ds = test ? 0 : dipS(t, 0), tl = TCH.at(t), nl = NCH.at(t), h = test ? [0, 0] : HSP(t), as = test ? [0, 0] : ASW(t);
     /* slaget, ledd for ledd: oppspillet (w…) og slaget (s…) for hofta, ryggen, brystet, hodet, skulderen og armen; etterklangen (d…) */
     const cH = test ? 0 : chJ(t, 'hip'), c1 = test ? 0 : chJ(t, 's1'), c2 = test ? 0 : chJ(t, 's2'), wH = test ? 0 : wuJ(t, 'hip'), sH = test ? 0 : slJ(t, 'hip'), sD = test ? 0 : slJ(t, 'drop'), up = test ? 0 : sH * (1 - sD), w1 = test ? 0 : wuJ(t, 's1'), s1 = test ? 0 : slJ(t, 's1'), w2 = test ? 0 : wuJ(t, 's2'), s2 = test ? 0 : slJ(t, 's2'), wS = test ? 0 : wuJ(t, 'sh'), sS = test ? 0 : slJ(t, 'sh');
-    const d0 = test ? 0 : dip(t, 0), d1 = test ? 0 : dip(t, 0.05), hl = test ? 0 : sm3((t - CH0 - 0.3) / 0.5) * (1 - slK(t, WD.hip, SK.hip)), tr = hl * 0.6 * sin(TAU * t * 7.3) * sin(TAU * t * 1.7), bh = hl * sin(TAU * (t - 29.2) / 1.25), ab = test ? 0 : sm3((t - Q.REND - 0.5) / 0.5) * (1 - sm5((t - Q.REND - 3.2) / 1.6)) * sin(TAU * (t - Q.REND - 0.5) / 1.05);   /* holdet: skjelvet og den tunge pusten (1,25 s); etter slaget puster han tungt */   /* holdet: skjelvet i armen */
+    const d0 = test ? 0 : dip(t, 0), d1 = test ? 0 : dip(t, 0.05), hl = test ? 0 : sm3((t - CH0 - 0.3) / 0.5) * (1 - slK(t, WD.hip, SK.hip)), tr = hl * 0.6 * sin(TAU * t * 7.3) * sin(TAU * t * 1.7), bh = hl * 1.6 * sin(TAU * ((t - 29.2) / 1.0 + 0.18 * (t - 29.2) * (t - 29.2))), ab = test ? 0 : sm3((t - Q.REND - 0.5) / 0.5) * (1 - sm5((t - Q.REND - 3.2) / 1.6)) * sin(TAU * (t - Q.REND - 0.5) / 1.05);   /* holdet: skjelvet og den tunge pusten (1,25 s); etter slaget puster han tungt */   /* holdet: skjelvet i armen */
     const rc = test ? 0 : rch(t), tw = test ? 0 : TWS(t), twh = test ? 0 : TWH(t), gp = test ? 0 : grp(t), ef = test ? 0 : effort(t), rl = test ? 0 : relK(t), pk = test ? 0 : pushK(t), fg = test ? 0 : fling(t);
-    const zb = test ? z.zb : ZB(t) + zMod(t), xb = test ? 0 : XB(t) + 0.09 * (1 - walkK(t)) * sin(TAU * t / 4.3), base = test ? z.hy + gnd(z.zb) : WH(t), wy = base - 5.393 + 0.04 * b - (test ? 0 : sinkS(t)) - 0.24 * cH + 0.38 * wH - 0.7 * sD + 0.22 * up + 0.15 * d0 + 0.07 * bh + 0.05 * ab + (test ? 0 : 0.2 * sin(PI * recK(t))) - 0.14 * rc - 0.08 * ef + 0.08 * rl - 0.06 * pk; S.root.set(0, 0, zb);
+    const zb = test ? z.zb : ZB(t) + zMod(t), xb = test ? 0 : XB(t) + 0.09 * (1 - walkK(t)) * sin(TAU * t / 4.3), base = test ? z.hy + gnd(z.zb) : WH(t), wy = base - 5.393 + 0.04 * b - (test ? 0 : sinkS(t)) - 0.4 * cH + 0.38 * wH - 0.7 * sD + 0.22 * up + 0.15 * d0 + 0.07 * bh + 0.05 * ab + (test ? 0 : 0.2 * sin(PI * recK(t))) - 0.14 * rc - 0.08 * ef + 0.08 * rl - 0.06 * pk; S.root.set(0, 0, zb);
     /* hoften: vekten over støttefoten, giringen, hellingen; i slaget først bak og over på høyre fot, så fram og over på venstre i et dypt utfall */
-    const ln = test ? z.ln : lnT(t) + 0.03 * ds + 0.08 * cH - 0.2 * wH + 0.14 * sH + 0.06 * d0 + 0.04 * pk + 0.025 * bh + 0.03 * ab;
-    rg.move('Waist', xb - 0.42 * wH + 0.55 * sH + 0.1 * rc, wy, -0.3 * wH + 0.7 * sH + 0.18 * rc - 0.12 * max(tw, 0)).rot('Waist', AX.Y, yw + (test ? 0 : 0.035 * (1 - walkK(t)) * sin(TAU * t / 4.3 + 1.2)) - 0.1 * cH - 0.26 * wH + 0.5 * sH + 0.08 * d0 - 0.05 * rc + 0.08 * ef).rot('Waist', AX.X, ln).rot('Waist', AX.Z, -0.05 * xb - 0.04 * wH + 0.05 * sH + (test ? 0 : 0.025 * (1 - walkK(t)) * sin(TAU * t / 4.3)));
+    const ln = test ? z.ln : lnT(t) + 0.03 * ds + 0.11 * cH - 0.2 * wH + 0.14 * sH + 0.06 * d0 + 0.04 * pk + 0.025 * bh + 0.03 * ab;
+    rg.move('Waist', xb - 0.42 * wH + 0.55 * sH + 0.1 * rc, wy, -0.3 * wH + 0.7 * sH + 0.18 * rc - 0.12 * max(tw, 0)).rot('Waist', AX.Y, yw + (test ? 0 : 0.035 * (1 - walkK(t)) * sin(TAU * t / 4.3 + 1.2)) - 0.2 * cH - 0.26 * wH + 0.5 * sH + 0.08 * d0 - 0.05 * rc + 0.08 * ef).rot('Waist', AX.X, ln).rot('Waist', AX.Z, -0.12 * xb - 0.04 * wH + 0.05 * sH + (test ? 0 : 0.025 * (1 - walkK(t)) * sin(TAU * t / 4.3)));
     /* ryggen og brystet: skuldrene dreier mot hoften i gangen; oppspillet bøyer brystet bakover og bort, slaget kaster det fram og rundt, et ledd etter hofta */
-    const yS = 0.5 * sy - 0.08 * c1 - 0.22 * w1 + 0.3 * s1 - 0.1 * rc - 0.12 * ef + 0.05 * d1, yS2 = 0.5 * sy - 0.1 * c2 - 0.24 * w2 + 0.34 * s2 - 0.1 * rc - 0.1 * ef + 0.08 * d1;
-    rg.rot('Spine1', AX.Y, yS + 0.012 * tr).rot('Spine1', AX.X, z.s1 - 0.025 * b - 0.035 * bh - 0.04 * ab + 0.04 * c1 - 0.15 * w1 + 0.08 * s1 + 0.05 * rc).rot('Spine2', AX.Y, yS2).rot('Spine2', AX.X, z.s2 - 0.012 * b - 0.03 * bh - 0.035 * ab + 0.03 * (test ? 0 : dipS(t, 0.06)) - 0.17 * w2 + 0.1 * s2 + 0.05 * dip(t, 0.05) + 0.04 * rc + 0.03 * pk).rot('Spine2', AX.Z, 0.05 * xb - 0.06 * w2 + 0.06 * s2 - 0.06 * tw + 0.018 * ef * sin(TAU * t * 3.7));
-    rg.rot('RShoulder', AX.Z, -0.26 * wS + 0.12 * sS + 0.03 * b).rot('LShoulder', AX.Z, -0.08 * wS + 0.14 * rc - 0.03 * b);
+    const yS = 0.5 * sy - 0.16 * c1 - 0.22 * w1 + 0.3 * s1 - 0.1 * rc - 0.12 * ef + 0.05 * d1, yS2 = 0.5 * sy - 0.2 * c2 - 0.24 * w2 + 0.34 * s2 - 0.1 * rc - 0.1 * ef + 0.08 * d1;
+    rg.rot('Spine1', AX.Y, yS + 0.028 * tr).rot('Spine1', AX.X, z.s1 - 0.025 * b - 0.035 * bh - 0.04 * ab + 0.04 * c1 - 0.15 * w1 + 0.08 * s1 + 0.05 * rc).rot('Spine2', AX.Y, yS2).rot('Spine2', AX.X, z.s2 - 0.012 * b - 0.03 * bh - 0.035 * ab + 0.03 * (test ? 0 : dipS(t, 0.06)) - 0.17 * w2 + 0.1 * s2 + 0.05 * dip(t, 0.05) + 0.04 * rc + 0.03 * pk).rot('Spine2', AX.Z, 0.05 * xb - 0.06 * w2 + 0.06 * s2 - 0.06 * tw + 0.018 * ef * sin(TAU * t * 3.7));
+    rg.rot('RShoulder', AX.Z, -0.26 * wS + 0.12 * sS + 0.03 * b - 0.04 * bh).rot('LShoulder', AX.Z, -0.08 * wS + 0.14 * rc - 0.03 * b + 0.04 * bh);
     /* halsen og hodet (runde 3, Jazz 8.12: «Ligner ikke nok på slik palkia er med hele nakken mer bøyd frem, ikke bare øverste del»): halsen går opp fra brystet og
        bøyer seg fram i én jevn bue over alle leddene, som på det offisielle bildet (arc på hvert ledd), og hodet er vannrett. Blikket (pa) fordeles på alle leddene, så hele
        halsen bøyer seg når han ser opp eller ned, aldri bare toppen. Halsen henger etter kroppen (kjeden NCH), og hodet tar opp det meste av det, så blikket holder. */
@@ -486,8 +503,9 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
     rg.rot('Jaw', AX.X, 0.5 * max(0, test ? 0 : JSP(t)) + 0.01 * (1 + b) + 0.025 * (1 + bh) * hl + 0.04 * (1 + ab) * (test ? 0 : sm3((t - Q.REND - 1.9) / 0.4)));
     /* halen: ut bak som motvekt og opp mot tuppen; den svinger mot hoften, og tuppen kommer sist */
     rg.rot('Tail1', AX.X, z.tail + tl[0][0]).rot('Tail1', AX.Y, tl[0][1]); for (let i = 1; i < 6; i++) rg.rot(TAIL[i], AX.X, z.curl + tl[i][0]).rot(TAIL[i], AX.Y, tl[i][1]);
-    const fin = z.fin + 0.03 * b + 0.08 * abs(ds) + (test ? 0 : 0.55 * fl(t, Q.GO, 1.4, 1) + 0.3 * max(tw, 0) + 0.5 * wH + 0.85 * fl(t, Q.REND, 1.3, 1) * slK(t) + 0.2 * stp(t, Q.REND) + 0.08 * d1);
-    rg.rot('LFeeler', AX.Y, 0.5 * fin).rot('RFeeler', AX.Y, -0.5 * fin).rot('LFeeler', AX.X, -0.4 * fin).rot('RFeeler', AX.X, -0.4 * fin);
+    const fin = z.fin + 0.03 * b + 0.08 * abs(ds) + (test ? 0 : 0.55 * fl(t, Q.GO, 1.4, 1) + 0.3 * max(tw, 0) + 0.5 * wH + 0.85 * fl(t, Q.REND, 1.3, 1) * slK(t) + 0.2 * stp(t, Q.REND) + 0.08 * d1 + 0.45 * sm3((t - CH0) / 0.8) * (1 - sm3((t - Q.REND - 0.2) / 0.6)) * (0.85 + 0.15 * sin(TAU * t * 2.6)));
+    const finS = fin > 0.8 ? 0.8 + 0.3 * Math.tanh((fin - 0.8) / 0.3) : fin;
+    rg.rot('LFeeler', AX.Y, 0.5 * finS).rot('RFeeler', AX.Y, -0.5 * finS).rot('LFeeler', AX.X, -0.4 * finS).rot('RFeeler', AX.X, -0.4 * finS);
     rg.solve();
     /* beina: føttene står i verden (flate, med tåa), knærne peker fram og litt ut */
     for (const sd of ['L', 'R']) { const sg = sd === 'L' ? 1 : -1, F = test ? standS(sd, plant(sd, sg * z.fx, z.zb + (sd === 'L' ? z.sx : -z.sb)), 0) : footS(sd, t);
@@ -499,7 +517,8 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
     const lg = test ? [0, 0, 0] : ALAG(t), bp = test ? [0, 0, 0] : BODY(t), lag = [lg[0] - bp[0], lg[1] - bp[1], lg[2] - bp[2]];   /* armene henger etter kroppen: de dingler etter når den synker, går fram eller stopper */
     for (const sd of ['L', 'R']) { const sg = sd === 'L' ? 1 : -1, hd = rg.at('Spine2', S.v1.set(sg * z.ax, z.ay, z.az), tg); hd.y += 0.05 * b - 0.12 * ds + 0.9 * lag[1]; hd.z += 0.55 * lag[2]; hd.x += 0.5 * lag[0]; hd.z += (sd === 'L' ? as[0] : as[1]) * 2.2; hd.x += sg * 0.12 * (sd === 'L' ? as[0] : as[1]);
       const ad = test ? [0, 0] : AWD(t), sw0 = sd === 'L' ? as[0] : as[1], sw1 = sd === 'L' ? ad[0] : ad[1];
-      let px = sg * z.px, py = z.py, pz = z.pz, roll = 0, wp = z.wp + 0.07 * sin(TAU * t / 2.6 + sg) + 0.035 * sin(TAU * t / 0.83 + 2 * sg) + 1.6 * (sw0 - sw1) + 0.16 * (test ? 0 : dipS(t, 0.1)), wyw = z.wy + 0.05 * sin(TAU * t / 3.4 + 1 + sg) - 0.8 * sg * (sw0 - sw1), wr = z.wr + 0.04 * sin(TAU * t / 4.1 + sg);
+      hd.y += 0.9 * sw0 + 0.5 * (sw0 - sw1);   /* runde 5: albuen bøyes når hånda svinger fram og strekkes når den går bak (albuen sto låst i hele gangen) */
+      let px = sg * z.px, py = z.py, pz = z.pz, roll = 0, wp = z.wp + 0.07 * sin(TAU * t / 2.6 + sg) + 0.035 * sin(TAU * t / 0.83 + 2 * sg) + 3.2 * (sw0 - sw1) + 0.16 * (test ? 0 : dipS(t, 0.1)), wyw = z.wy + 0.05 * sin(TAU * t / 3.4 + 1 + sg) - 1.4 * sg * (sw0 - sw1), wr = z.wr + 0.04 * sin(TAU * t / 4.1 + sg);
       if (!test) { const wd = S.fl ? wDoor(sd, t) : 0;
         if (fg > 0) { const q = rg.at('Spine2', S.v1.set(sg * 4.4, 7.6, 1.2), S.v2); hd.lerp(q, fg); wp -= 0.5 * fg; }
         /* hendene på døra (runde 4, Jazz: «litt rart at de kommer igjennom lufta»): hånda blir bak klaffen og griper kanten innenfra; bare klørne kommer fram i sprekken og
@@ -515,7 +534,7 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
         if (r > r0) hd.copy(A.P).addScaledVector(v, (r0 + (r1 - r0) * Math.tanh((r - r0) / (r1 - r0))) / r); }
       rg.ik(sd + 'ArmA', sd + 'ForeArm', sd + 'Hand', hd, pl.set(px, py, pz).normalize(), 1); if (roll) rg.rot(sd + 'ForeArm', AX.Z, roll);
       rg.rot(sd + 'Hand', AX.X, wp).rot(sd + 'Hand', AX.Y, sg * wyw).rot(sd + 'Hand', AX.Z, sg * wr);
-      const hk0 = test ? null : handK(sd, t); FNG.forEach(([n, k], i) => { let lag = HK[sd]; if (!test && i) { const p = handK(sd, t - 0.03 * i); lag = [lag[0] + p[0] - hk0[0], lag[1] + p[1] - hk0[1]]; } const fx = FLX(t, i, sd); rg.rot(sd + 'Finger' + n, AX.X, k * lag[0] + 0.02 * fx).rot(sd + 'Finger' + n, AX.Y, -sg * (lag[1] + fx)); }); }
+      const hk0 = test ? null : handK(sd, t); FNG.forEach(([n, k], i) => { let lag = HK[sd]; if (!test && i) { const p = handK(sd, t - 0.03 * i); lag = [lag[0] + p[0] - hk0[0], lag[1] + p[1] - hk0[1]]; } const fx = FLX(t, i, sd) + 0.8 * (sw0 - sw1) * (0.6 + 0.2 * i); rg.rot(sd + 'Finger' + n, AX.X, k * lag[0] + 0.02 * fx).rot(sd + 'Finger' + n, AX.Y, -sg * (lag[1] + fx)); }); }
     rg.solve(); rg.at('LArmB', S.pr1, S.p1).add(S.root); rg.at('RArmB', S.pr2, S.p2).add(S.root); rg.at('Head', S.e0, S.eyeP).add(S.root); rg.at('Head', S.eL0, S.eyeL).add(S.root); rg.at('Head', S.eR0, S.eyeR).add(S.root); S.enL.set(0.72, 0.1, 0.69).applyQuaternion(rg.N.Head.D); S.enR.set(-0.72, 0.1, 0.69).applyQuaternion(rg.N.Head.D); S.headP.copy(rg.N.Head.P).add(S.root); S.clawL.copy(rg.N.LHand.P).add(S.root); S.clawR.copy(rg.N.RHand.P).add(S.root); };
   /* prøve: hvor strakt hvert bein og hver arm er (1 = helt rett), og hvor lavt foten går (under 0 = gjennom bakken) */
   G3D.dbg484 = { reWH() { WHF = null; }, at(S, t) { pose(S, t); const N = S.rg.N, F = S.ft.L; return { WH: WH(t), lim: hipLim(t), sink: sinkS(t), waist: N.Waist.P.toArray(), thigh: N.LThigh.P.toArray(), ank: [F.A[0], F.A[1], F.A[2] - S.root.z], ext: N.LThigh.ext, zb: S.root.z, ZB: ZB(t), zm: zMod(t), shR: N.RArmA.P.toArray(), shL: N.LArmA.P.toArray(), hR: N.RHand.P.toArray(), hL: N.LHand.P.toArray(), head: N.Head.P.toArray(), gY: YG(t) }; }, reach(S, t0, t1, dt) { const out = []; for (let t = t0; t <= t1 + 1e-6; t += dt) { pose(S, t); S.rg.solve(); const r = { t: +t.toFixed(2) };
@@ -536,7 +555,7 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
     wade: t => { const u = (t - Q.S6) / 2.8; return [16 - 0.3 * u, WY + 1.3, 25.8 + 0.3 * u, 0, 4.6, ZB(t) + 0.6, 52]; },
     look: t => { const u = sm5((t - Q.S6B) / 2.4); return [0.6, WY + 1.6, 48 - 0.8 * u, 0, 6.2 + 0.3 * u, 19.6, 27]; },
     ots: t => { const u = sm5((t - Q.S7) / 3.6); return [15.6 - 0.8 * u, 14.5 + 0.8 * u, 6.8 - 0.9 * u, -4, -3, 46, 55]; },
-    front: t => [C8[0], C8[1], C8[2], 0, 4.7, 19.6, 46],
+    front: t => [C8[0], C8[1], C8[2], 0, 4.7, 19.6, 46 + 4.5 * (1 - sm5((t - Q.S8) / 1.9))],   /* runde 5: zoomer sakte inn under ladningen (mer gir trappa i hjørnet) */
     after: t => { const u = (t - Q.S9) / 4; return [19 + 0.6 * u, 0.5 + 0.2 * u, 42 - 0.7 * u, -2, 5.5, 21, 46]; },
     name: t => { const u = c01((t - Q.NAME) / 24); return [-1.2 + 0.3 * u, WY + 1.7, 46.5 - 0.5 * u, 0.3, 5.3, 19.6, 46]; } };
   const shot = (S, name, sd, t, rig) => { const d = G3D.dp484; setC(S, d ? d.slice(0, 7) : lv(SH[name](t, S), t, sd, rig)); S.shot = name; };
@@ -570,6 +589,25 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
   /* lyset som står i sprekken: en stripe langs kantene, sterkest der den er åpen */
   const slit = (S, t) => { if (!S.don || S.cpv.z < ZD + 2) return; const phi = S.phi, a = (0.1 + 0.5 * c01(phi / 1.2)) * (t < Q.GO ? 1 : Math.exp(-(t - Q.GO) / 2.5)) * (t > Q.CLS ? 1 - sm5((t - Q.CLS) / 1.2) : 1); if (a < 0.01) return;
     for (let i = 0; i < 7; i++) { const h = 1 + i * 2.9, g = gapAt(phi, h), q = K.proj(0, h, ZD + g * 0.9), px = 384 / (2 * Math.hypot(S.cpv.z - ZD, 1) * Math.tan((S.fov || 45) * RAD / 2)); if (!(q.z < 1)) continue; C.blob(q.x, q.y, max(5, (1.1 + g * 0.7) * px), PINK, a * (0.16 + 0.1 * rnd(i, floor(t * 3))), 1); } };
+  /* trykkbølgen (runde 4 og 5): to myke bånd av lys som går ut fra et punkt, med mørk kjerne inni (lyset suges ut), på 0,6 s */
+  const wave = (g, c, a, kk) => { if (!(c.z < 1)) return; for (const [d0, k0] of [[0, 1], [0.08, 0.6]]) { const b = a - d0; if (b <= 0 || b > 0.6 - d0) continue; const r = 18 + 560 * (1 - Math.exp(-b / 0.18)), f = c01(1 - b / (0.6 - d0)), al = kk * k0 * f * f;
+      g.save(); const gr = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r); gr.addColorStop(0, 'rgba(8,0,14,' + (0.55 * al).toFixed(3) + ')'); gr.addColorStop(0.75, 'rgba(8,0,14,' + (0.3 * al).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(8,0,14,0)'); g.fillStyle = gr; g.beginPath(); g.arc(c.x, c.y, r, 0, TAU); g.fill();
+      g.globalCompositeOperation = 'lighter'; const w0 = r * (0.1 + 0.12 * f), bd = g.createRadialGradient(c.x, c.y, max(0, r - w0), c.x, c.y, r + w0 * 0.35); bd.addColorStop(0, 'rgba(255,92,198,0)'); bd.addColorStop(0.72, 'rgba(255,92,198,' + (0.42 * al).toFixed(3) + ')'); bd.addColorStop(0.9, 'rgba(255,210,240,' + (0.32 * al).toFixed(3) + ')'); bd.addColorStop(1, 'rgba(255,92,198,0)');
+      g.fillStyle = bd; g.beginPath(); g.arc(c.x, c.y, r + w0 * 0.35, 0, TAU); g.fill(); g.restore(); } };
+  /* rommet sprekker rundt døra når den rives opp (runde 5): takkede sprekker av lys løper ut fra kantene på de oppbrettede flakene og ut i rommet,
+     med greiner, smalere mot tuppen, og slukner. Flakene bretter seg om kantene av trekanten og ligger flatt i veggen: hjørnet på siden er (±XS, YS). */
+  const XS = 2 * DW * DH * DH / (DW * DW + DH * DH), YS = 2 * DH - 2 * DH * DH * DH / (DW * DW + DH * DH);
+  const cracks = (g, b) => { const al = sm3((b - 0.05) / 0.05) * (1 - sm3((b - 0.3) / 0.55)); if (al < 0.01) return; g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
+    const seg = (x, y, a0, n, w0, sd, i) => { let px = K.proj(x, y, ZD); for (let k = 0; k < n; k++) { const gr = sm3((b - 0.05 - 0.025 * k - 0.03 * rnd(i, 162)) / 0.07); if (gr <= 0) break;
+        const a = a0 + (rnd(i * 9 + k, 164) - 0.5) * 1.1, L = (1.0 + 1.4 * rnd(i * 9 + k, 163)) * gr; x += cos(a) * L; y += sin(a) * L; const q = K.proj(x, y, ZD); if (!(q.z < 1) || !(px.z < 1)) break;
+        const w = w0 * (1 - k / (n + 1)); g.strokeStyle = 'rgba(255,92,198,' + (0.2 * al).toFixed(3) + ')'; g.lineWidth = 5 * w; g.beginPath(); g.moveTo(px.x, px.y); g.lineTo(q.x, q.y); g.stroke();
+        g.strokeStyle = 'rgba(255,225,245,' + (0.75 * al).toFixed(3) + ')'; g.lineWidth = w; g.beginPath(); g.moveTo(px.x, px.y); g.lineTo(q.x, q.y); g.stroke();
+        if (k === 2 && i < 40) seg(x, y, a + sd * (rnd(i, 167) < 0.5 ? 0.6 : -0.6), 3, w * 0.7, sd, i + 40); px = q; } };
+    for (let i = 0; i < 8; i++) { const sd = i % 2 ? 1 : -1; let x, y, a;
+      if (i < 8) { const u = 0.12 + 0.76 * ((i >> 1) + rnd(i, 166)) / 4; x = sd * XS * u; y = DH + (YS - DH) * u; a = Math.atan2(XS, sd * (DH - YS)); }
+      else { x = sd * XS; y = YS; a = sd > 0 ? 0.08 : PI - 0.08; }
+      seg(x, y, a, 6, 1.9, sd, i); }
+    g.restore(); };
   const TXT = 'Palkia has noticed you.', EXP = 2.28, SKIN = { bg: '#0b0612', top: '#ff9ad8', bot: '#5e1f6e', cap: '#f0b8e8', grad: ['#fff4fc', '#ff9ad8', '#b848c8'], lv: '#ffe0f4', ink: [10, 4, 16] };
   /* ---------- Lydene: plassholdere av pakkens egne, med dyp bass fra tonegeneratoren (søkeordene til de riktige står i work/raids3d/palkia/fable.md) ---------- */
   const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
@@ -580,7 +618,7 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
   X.snd.pkoye = () => { pks('Mean Look', 0.13, { rate: 0.7, len: 1.4, fade: 1 }); if (hasT()) tone(1320, 0, 0.7, 0.016, 'sine', 1290); return [20, 40, 20]; };
   X.snd.pktxt = () => { if (hasT()) { tone(880, 0, 0.03, 0.02); tone(1320, 0.02, 0.02, 0.01, 'triangle'); } return [4]; };
   X.snd.pksug = () => { pks('Cosmic Power', 0.2, { rate: 0.55, len: 1.1, fade: 0.15 }); if (hasT()) tone(34, 0, 1.0, 0.1, 'sine', 70); return [10, 30, 14, 30, 20]; };
-  X.snd.pkriv = () => { pks('Spacial Rend', 0.45, { rate: 0.55, len: 2.6, fade: 1.8 }); pks('Stomp', 0.5, { rate: 0.55, len: 1.6, fade: 1.2 }); pks('Whirlwind', 0.25, { rate: 0.5, len: 2.4, fade: 1.8 }); if (hasT()) { tone(40, 0, 2.2, 0.32, 'sine', 24); noise(0, 1.1, 0.1, 900, 90); } return [260, 40, 200]; };
+  X.snd.pkriv = () => { pks('Brick Break', 0.42, { rate: 0.55, len: 1.2, fade: 0.8 }); pks('Explosion', 0.22, { rate: 0.6, len: 2.2, fade: 1.6 }); pks('Reflect', 0.24, { rate: 0.7, len: 1.6, fade: 1.2 }); pks('Spacial Rend', 0.45, { rate: 0.55, len: 2.6, fade: 1.8 }); pks('Stomp', 0.5, { rate: 0.55, len: 1.6, fade: 1.2 }); pks('Whirlwind', 0.25, { rate: 0.5, len: 2.4, fade: 1.8 }); if (hasT()) { tone(40, 0, 2.2, 0.32, 'sine', 24); noise(0, 1.1, 0.1, 900, 90); } return [260, 40, 200]; };
   X.snd.pksteg = k => { pks('Stomp', 0.4, { rate: 0.5, len: 1.4, fade: 1 }); if (hasT()) { tone(46, 0, 1.2, 0.24, 'sine', 27); noise(0, 0.3, 0.05, 500, 80); } return [k ? 120 : 160, 30, 60]; };
   X.snd.pkplask = k => { pks('Surf', 0.3 + 0.2 * (k || 0), { rate: 0.6, len: 2.6, fade: 2 }); pks('Stomp', 0.35 + 0.25 * (k || 0), { rate: 0.5, len: 1.4, fade: 1 }); if (hasT()) { tone(k ? 38 : 44, 0, 1.6, 0.22 + 0.12 * (k || 0), 'sine', 24); noise(0, 0.8, 0.06 + 0.05 * (k || 0), 1400, 120); } return [k ? 260 : 140, 30, 100]; };
   X.snd.pkdor = () => { if (hasT()) { tone(42, 0, 1.3, 0.2, 'sine', 26); noise(0, 0.25, 0.04, 400, 80); } return [90, 30, 40]; };
@@ -588,14 +626,16 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
   X.snd.pkvri = () => { pks('Gravity', 0.55, { rate: 0.45, len: 2.6, fade: 1.6 }); pks('Rock Slide', 0.3, { rate: 0.45, len: 2.2, fade: 1.6 }); pks('Whirlpool', 0.3, { rate: 0.6, len: 2.4, fade: 1.8 }); if (hasT()) { tone(34, 0, 2.2, 0.3, 'sine', 52); noise(0, 1.4, 0.08, 420, 90); } return [200, 40, 220, 40, 120]; };
   X.snd.pkslipp = () => { pks('Whirlpool', 0.22, { rate: 0.7, len: 1.6, fade: 1.2 }); if (hasT()) tone(52, 0, 1.2, 0.14, 'sine', 30); return [60, 30, 40]; };
   X.snd.pkloft = () => { pks('Dragon Dance', 0.13, { rate: 0.5, len: 1.8, fade: 1.2 }); if (hasT()) tone(62, 0, 1.2, 0.06, 'sine', 98); return [16]; };
+  X.snd.pkladd = () => { pks('Focus Energy', 0.34, { rate: 0.85, len: 1.5, fade: 0.35 }); if (hasT()) tone(44, 0, 1.3, 0.12, 'sine', 120); return [10, 20, 12, 20, 16, 20, 24]; };   /* ladningen (runde 5): en kort oppladning */
+  X.snd.pkvass = () => { pks('Surf', 0.16, { rate: 0.7, len: 1.4, fade: 1 }); if (hasT()) { tone(52, 0, 0.8, 0.12, 'sine', 30); noise(0, 0.4, 0.035, 1200, 120); } return [70, 30, 40]; };   /* et lett vassesteg */
   X.snd.pkhold = () => { pks('Cosmic Power', 0.22, { rate: 0.5, len: 1.1, fade: 0.15 }); if (hasT()) tone(30, 0, 1.05, 0.13, 'sine', 60); return [10, 20, 14, 20, 20]; };
   X.snd.pkrend = () => { pks('Spacial Rend', 0.8, { rate: 0.7, len: 4.5, fade: 3 }); pks('Night Slash', 0.4, { rate: 0.55, len: 1.4, fade: 1 }); pks('Hyper Voice', 0.3, { rate: 0.45, len: 3.4, fade: 2.4 }); if (hasT()) { tone(36, 0, 3.6, 0.36, 'sine', 22); tone(72, 0, 2.2, 0.13, 'triangle', 48); noise(0, 0.9, 0.15, 3000, 120); } return [300, 40, 300, 40, 200]; };
   X.snd.pkglass = () => { pks('Reflect', 0.2, { rate: 0.6, len: 2, fade: 1.4 }); return [30, 20, 30]; };
   X.snd.pkdunk = k => { if (hasT()) { tone(k ? 40 : 46, 0, 1.4, 0.2, 'sine', 28); if (k) tone(1760, 0, 0.9, 0.012, 'sine', 1740); } return [k ? 80 : 50]; };
-  X.sfx.push('Rain Dance', 'Mean Look', 'Cosmic Power', 'Gravity', 'Whirlpool', 'Light Screen', 'Metal Claw', 'Stomp', 'Surf', 'Whirlwind', 'Rock Slide', 'Dragon Dance', 'Spacial Rend', 'Night Slash', 'Hyper Voice', 'Reflect');
+  X.sfx.push('Brick Break', 'Explosion', 'Focus Energy', 'Rain Dance', 'Mean Look', 'Cosmic Power', 'Gravity', 'Whirlpool', 'Light Screen', 'Metal Claw', 'Stomp', 'Surf', 'Whirlwind', 'Rock Slide', 'Dragon Dance', 'Spacial Rend', 'Night Slash', 'Hyper Voice', 'Reflect');
   const CUES = [0.03, 5.6, 11.2, 16.8, 22.4, 28, 33.6, 39.2, 44.8, 50.4, 56].map((v, i) => [v - LEAD, 'pkregn', i === 4 ? 1 : 0]).concat(KNK.map((t, i) => [t, 'pkbank', i]),
-    [[Q.RH, 'pkklo'], [Q.LH, 'pkklo'], [Q.H1, 'pkbend', 0], [Q.EYE, 'pkbend', 1], [Q.EYE + 0.05, 'pkoye'], [Q.EYE + 0.2, 'pktxt'], [Q.EYE + 0.37, 'pktxt'], [Q.EYE + 0.54, 'pktxt'], [Q.EYE + 0.71, 'pktxt'], [Q.S4, 'pkbend', 2], [Q.BACK, 'pksug'], [Q.GO, 'pkriv'], [Q.ST2, 'pksteg', 1],
-      [Q.W1, 'pkplask', 1], [Q.W2, 'pkplask', 0], [Q.CLS + 1.15, 'pkdor'], [Q.W3, 'pkplask', 0], [26.3, 'pkgrip'], [Q.TW, 'pkvri'], [Q.REL, 'pkslipp'], [CH0 + 0.1, 'pkhold'], [WU0, 'pkloft'], [Q.REND, 'pkrend'], [Q.REND, 'cry'], [Q.REND + 0.3, 'pkglass'], [Q.S9, 'pkdunk', 0], [Q.NAME, 'pkdunk', 1]])
+    [[Q.RH, 'pkklo'], [Q.LH, 'pkklo'], [Q.H1, 'pkbend', 0], [Q.EYE, 'pkbend', 1], [Q.EYE + 0.05, 'pkoye'], [Q.EYE + 0.2, 'pktxt'], [Q.EYE + 0.37, 'pktxt'], [Q.EYE + 0.54, 'pktxt'], [Q.EYE + 0.71, 'pktxt'], [Q.S4, 'pkbend', 2], [Q.BACK, 'pksug'], [Q.GO, 'pkriv'], [Q.GO + 1, 'pksteg', 0], [Q.ST2, 'pksteg', 1], [Q.ST2 + 1, 'pksteg', 0], [Q.W1 + 1, 'pkvass'], [Q.W2 + 1, 'pkvass'],
+      [Q.W1, 'pkplask', 1], [Q.W2, 'pkplask', 0], [Q.CLS + 1.15, 'pkdor'], [Q.W3, 'pkplask', 0], [26.3, 'pkgrip'], [Q.TW, 'pkvri'], [Q.REL, 'pkslipp'], [CH0 + 0.05, 'pkladd'], [WU0, 'pkloft'], [Q.REND, 'pkrend'], [Q.REND, 'cry'], [Q.REND + 0.3, 'pkglass'], [Q.S9, 'pkdunk', 0], [Q.NAME, 'pkdunk', 1]])
     .map(c => [c[0] + LEAD].concat(c.slice(1))).sort((a, b) => a[0] - b[0]);   /* lydene på slagene selv (bildet ligger LEAD foran) */
 
   const REG = { spid: 484, skin: SKIN, cues: CUES,
@@ -607,6 +647,9 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
       /* ladningen (runde 4): høyre arm og kloa lades (lys som vokser langs underarmen), og energien strømmer fra perla til hånda */
       { const c = chL(t); if (c > 0.01 && S.rg) { const N = S.rg.N, cp = K.camPos(), fov = S.fov || 45, R = S.root, pxa = (x, y, z) => 384 / (2 * max(2, Math.hypot(cp.x - x, cp.y - y, cp.z - z)) * Math.tan(fov * RAD / 2)), pu = 0.82 + 0.18 * sin(TAU * t * 2.6);
           for (const [nd, k] of [['RForeArm', 0.5], ['RHand', 1]]) { const P = N[nd].P, x = P.x + R.x, y = P.y + R.y, z = P.z + R.z, q = K.proj(x, y, z); if (!(q.z < 1)) continue; const px = pxa(x, y, z); C.blob(q.x, q.y, max(4, 1.15 * px) * (0.8 + 0.5 * c), PINK, 0.42 * c * k * pu, 1); C.blob(q.x, q.y, max(1.5, 0.3 * px), '#ffd9f2', 0.3 * c * k * pu, 1); }
+          { const H = N.RHand.P, hq = K.proj(H.x + R.x, H.y + R.y, H.z + R.z); if (hq.z < 1) { const px = pxa(H.x + R.x, H.y + R.y, H.z + R.z);   /* runde 5: lyskorn som virvler inn mot hånda fra alle kanter, med en kort hale */
+            for (let i = 0; i < 18; i++) { const sp = 0.8 + 0.5 * rnd(i, 171), u0 = ((t - CH0) * sp + rnd(i, 172)) % 1, R0 = (3 + 3.5 * rnd(i, 173)) * px, a0 = TAU * rnd(i, 174);
+              for (let j = 0; j < 3; j++) { const u = u0 - 0.035 * j; if (u <= 0) break; const rr = R0 * Math.pow(1 - u, 1.4), an = a0 + 4.5 * u; C.blob(hq.x + rr * cos(an), hq.y + 0.8 * rr * sin(an), max(1.1, (0.16 - 0.04 * j) * px), j ? '#ff6fd0' : '#ffd2ef', (j ? 0.3 / j : 0.6) * c * sin(PI * u), 1); } } } }
           const A = S.p2, H = N.RHand.P; for (let i = 0; i < 8; i++) { const u = (t * 1.7 + i / 8) % 1, e = u * u, x = mix(A.x, H.x + R.x, e) + 0.35 * sin(TAU * (u + i * 0.37)), y = mix(A.y, H.y + R.y, e) + 0.6 * sin(PI * u), z = mix(A.z, H.z + R.z, e), q = K.proj(x, y, z); if (!(q.z < 1)) continue; C.blob(q.x, q.y, max(1.2, 0.18 * pxa(x, y, z)), '#ffe0f4', 0.5 * c * sin(PI * u), 1); } } }
       if (a >= -0.06 && a < 0.5 && S.shot === 'front') { const p0 = K.proj(CUT0.H[0], CUT0.H[1], CUT0.H[2]), p1 = K.proj(CUT0.H[0] + CUT0.e2[0] * 6, CUT0.H[1] + CUT0.e2[1] * 6, CUT0.H[2] + CUT0.e2[2] * 6), dx = p1.x - p0.x, dy = p1.y - p0.y, dl = Math.hypot(dx, dy) || 1, tx = dx / dl, ty = dy / dl;
         /* sporet etter kloa: buen hånda har gått de siste tidelene, og kuttet selv som én linje gjennom hele bildet i det det går */
@@ -616,20 +659,18 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
           g.strokeStyle = 'rgba(255,205,238,' + (0.85 * k).toFixed(3) + ')'; g.lineWidth = 1.5 + 3 * k; g.beginPath(); g.moveTo(c.x - tx * 700, c.y - ty * 700); g.lineTo(c.x + tx * 700, c.y + ty * 700); g.stroke(); g.strokeStyle = 'rgba(255,92,198,' + (0.3 * k).toFixed(3) + ')'; g.lineWidth = 14 * k + 2; g.stroke(); }
         g.restore(); }
       /* trykkbølgen fra slaget (runde 4): to ringer slår ut fra der kloa krysser kuttet; inni dem suges lyset ut (en mørk kjerne), og kanten er rosa (FABLE prinsipp 8) */
-      if (S.shot === 'front' && a >= 0 && a < 0.6) { const c = K.proj(CUT0.H[0], CUT0.H[1], CUT0.H[2]); if (c.z < 1) for (const [d0, k0] of [[0, 1], [0.08, 0.6]]) { const b = a - d0; if (b <= 0) continue; const r = 18 + 560 * (1 - Math.exp(-b / 0.18)), f = c01(1 - b / (0.6 - d0)), al = k0 * f * f;
-          g.save(); const gr = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, r); gr.addColorStop(0, 'rgba(8,0,14,' + (0.55 * al).toFixed(3) + ')'); gr.addColorStop(0.75, 'rgba(8,0,14,' + (0.3 * al).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(8,0,14,0)'); g.fillStyle = gr; g.beginPath(); g.arc(c.x, c.y, r, 0, TAU); g.fill();
-          /* bølgen selv: et mykt bånd av lys som går ut (ikke en strek), tykkest der den nettopp har passert */
-          g.globalCompositeOperation = 'lighter'; const w0 = r * (0.1 + 0.12 * f), bd = g.createRadialGradient(c.x, c.y, max(0, r - w0), c.x, c.y, r + w0 * 0.35); bd.addColorStop(0, 'rgba(255,92,198,0)'); bd.addColorStop(0.72, 'rgba(255,92,198,' + (0.42 * al).toFixed(3) + ')'); bd.addColorStop(0.9, 'rgba(255,210,240,' + (0.32 * al).toFixed(3) + ')'); bd.addColorStop(1, 'rgba(255,92,198,0)');
-          g.fillStyle = bd; g.beginPath(); g.arc(c.x, c.y, r + w0 * 0.35, 0, TAU); g.fill();
-          g.restore(); } }
+      if (S.shot === 'front' && a >= 0 && a < 0.6) wave(g, K.proj(CUT0.H[0], CUT0.H[1], CUT0.H[2]), a, 1);
+      { const b = t - Q.GO; if (S.shot === 'rev' && b >= 0 && b < 0.9) { wave(g, K.proj(0, 7, ZD + 0.5), b, 0.85); cracks(g, b); } }
       /* lufta som slår ut: ringer som bøyer bildet (døra rives opp, stampet i vannet, vridningen, kuttet) */
-      { const sk = P.shock || (P.shock = []); for (const e of [[Q.GO, [0, 7, ZD], 560, 20, 0.8], [Q.W1, [1.9, WY, 15.2], 420, 14, 0.6], [Q.TW, [S.clawL.x, S.clawL.y, S.clawL.z], 520, 16, 0.8], [Q.REND, [CUT0.H[0], CUT0.H[1], CUT0.H[2]], 760, 22, 0.9]]) { const b = t - e[0]; if (b < 0 || b > e[4] || sk.length >= 4) continue; const p = K.proj(e[1][0], e[1][1], e[1][2]); if (p.z < 1) sk.push({ x: p.x, y: p.y, r: 14 + b * e[2], w: 28 + 50 * b, a: e[3] * (1 - b / e[4]) }); } } } };
+      /* ringen i forvrengningen slukner før den når kanten av bildet (ellers trekkes kanten ut i striper, runde 5) */
+      { const sk = P.shock || (P.shock = []); for (const e of [[Q.GO, [0, 7, ZD], 560, 20, 0.8], [Q.W1, [1.9, WY, 15.2], 420, 14, 0.6], [Q.TW, [S.clawL.x, S.clawL.y, S.clawL.z], 520, 16, 0.8], [Q.REND, [CUT0.H[0], CUT0.H[1], CUT0.H[2]], 760, 22, 0.9]]) { const b = t - e[0]; if (b < 0 || b > e[4] || sk.length >= 4) continue; const p = K.proj(e[1][0], e[1][1], e[1][2]), r = 14 + b * e[2], w = 28 + 50 * b, dE = min(p.x, 512 - p.x, p.y, 384 - p.y); if (p.z < 1) sk.push({ x: p.x, y: p.y, r, w, a: e[3] * (1 - b / e[4]) * c01((dE - r - 0.3 * w) / 40) }); } } } };
 
   /* ---------- De gamle utgavene bak nøklene: G3D.alt[484] = 'v1' spiller v1 «Avstanden» (c3/484v1.js), 'r2' runde 2 «Brettet» med Fables bevegelse (c3/484r2.js; 'stiv' gjør det
-     samme) og 'r3' runde 3 (c3/484r3.js) i stedet; filene hentes bare da. De finnes også alene som 'c3:v1_484', 'c3:r2_484' og 'c3:r3_484'. ---------- */
+     samme) 'r3' runde 3 (c3/484r3.js) og 'r4' runde 4 (c3/484r4.js) i stedet; filene hentes bare da. De finnes også alene som 'c3:v1_484',
+     'c3:r2_484', 'c3:r3_484' og 'c3:r4_484'. ---------- */
   const grab = (id, d) => { const f0 = C.film; let cap = null; C.film = (i, o) => { cap = o; return f0(i, o); }; try { X.reg(id, d); } finally { C.film = f0; } return cap; };
   X.f484 = X.f484 || {}; X.r484 = (ver, d) => { X.f484[ver] = grab('c3:' + ver + '_484', d); };
-  const altV = () => { const a = String((G3D.alt && G3D.alt[484]) || ''), m = /(^|[^a-z0-9])(v1|r2|r3|stiv)([^a-z0-9]|$)/.exec(a); return m ? (m[2] === 'stiv' ? 'r2' : m[2]) : ''; }, altJ = {};
+  const altV = () => { const a = String((G3D.alt && G3D.alt[484]) || ''), m = /(^|[^a-z0-9])(v1|r2|r3|r4|stiv)([^a-z0-9]|$)/.exec(a); return m ? (m[2] === 'stiv' ? 'r2' : m[2]) : ''; }, altJ = {};
   const altLoad = v => altJ[v] || (altJ[v] = new Promise((res, rej) => { if (X.f484[v]) return res(true); const s = document.createElement('script'); s.src = X.base + '484' + v + '.js'; s.onload = () => res(true); s.onerror = () => { altJ[v] = null; rej(new Error('c3 484' + v)); }; document.head.appendChild(s); }));
   { const F = grab('c3:484', REG), draw0 = F.draw, pre0 = F.pre;
     F.pre = () => { const v = altV(); return v ? altLoad(v).then(() => G3D.ready('c3:' + v + '_484')) : pre0(); };
