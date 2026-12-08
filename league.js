@@ -299,17 +299,18 @@ const weakN = ids => { let w = 0; for (let t = 0; t < 18; t++) { let n = 0; for 
 function drawTeam(d) {
   const fx = (d[6] || {}).fx; if (!fx) return d[4];
   const F = divFull, core = d[4].slice(0, fx[0]), pool = d[4].slice(fx[0]).concat(fx[1]).filter((id, i, a) => a.findIndex(x => F(x) === F(id)) === i && !core.some(x => F(x) === F(id))), need = d[4].length - core.length, lim = Math.max(3, weakN(d[4])), legs = fx[2] == null ? 9 : fx[2];
+  const mg = id => megaOpts(id).length > 0, wantM = !core.some(mg) && pool.some(mg);   /* lag1c: Mega Ring: helst en art med Mega-form når kjernen ikke har det */
   let best = null, bw = 99;
-  for (let k = 0; k < 60; k++) {
+  for (let k = 0; k < 200; k++) {   /* lag1c: 200 forsøk (før 60): med fire å trekke fant Wallace av og til ikke et lag innen grensen */
     const p = pool.slice(), pick = [], ty = {}; let lg = 0;
     for (let i = p.length - 1; i > 0; i--) { const j = rnd(i + 1), x = p[i]; p[i] = p[j]; p[j] = x; }
     for (const id of p) { if (pick.length >= need) break; const t1 = D(id)[1], L = isLeg(id) ? 1 : 0; if (lg + L > legs || (t1 !== d[3] && (ty[t1] || 0) >= 2)) continue; ty[t1] = (ty[t1] || 0) + 1; lg += L; pick.push(id); }
     if (pick.length < need) continue;
     /* De nye står i samme rekkefølge som i lista over de som kan velges, så et lag ser likt ut uansett hvilken rekkefølge de ble trukket i. */
     pick.sort((a, b) => pool.indexOf(a) - pool.indexOf(b));
-    const team = core.concat(pick), w = weakN(team);
-    if (w <= lim) return team;
-    if (w < bw) { bw = w; best = team; }
+    const team = core.concat(pick), w = weakN(team), okM = !wantM || pick.some(mg), sc = w + (okM ? 0 : 0.5);
+    if (w <= lim && okM) return team;
+    if (sc < bw) { bw = sc; best = team; }
   }
   return best || d[4];
 }
@@ -336,7 +337,7 @@ const DVLG = { Lorelei: 144, Bruno: 639, Agatha: 487, Will: 380, Karen: 491, Sid
 const divFull = id => { for (let g = 0, nx = EVO[id]; nx && nx.length && g < 3; nx = EVO[id], g++) id = nx[0]; return id; };
 function divTeam(d, dv) {
   const pl = DVPL[d[0]]; if (!pl) return d[4];
-  const F = divFull, nc = DVCORE.get(d) || 3, core = d[4].slice(0, nc), cand = d[4].slice(nc).concat(pl).filter((id, i, a) => a.findIndex(x => F(x) === F(id)) === i && !core.some(x => F(x) === F(id))), v = rnd(8);   /* lag1: kjernen 1–2, og åtte varianter per divisjon (før tre); lag1b: aldri to fra samme utviklingsrekke */
+  const F = divFull, nc = DVCORE.get(d) || DVCORE.get(d[0]) || 3, core = d[4].slice(0, nc), cand = d[4].slice(nc).concat(pl).filter((id, i, a) => a.findIndex(x => F(x) === F(id)) === i && !core.some(x => F(x) === F(id))), v = rnd(8);   /* lag1: kjernen 1–2, og åtte varianter per divisjon (før tre); lag1b: aldri to fra samme utviklingsrekke */
   let s = 7; for (const ch of d[0] + '|' + dv + '|' + v) s = (Math.imul(s, 31) + ch.charCodeAt(0)) >>> 0;
   const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   /* lag1: vektet stokking (nøkkel r^(1/w)): artene av egen type som er lagt til (LAGW), kommer halvparten så ofte som de med kilde. */
@@ -448,7 +449,7 @@ const LAGP = {
   "Zinzolin": [[615], [615, 461, 584, 614, 478, 473, 215], []],
   "Shadow Triad": [[625], [625, 359, 354, 617, 461, 430, 624], []]
 };
-const LAGMIN = 12, LAGMAX = 14, LAGW = {}, DVCORE = new Map();   /* DVCORE: oppføringen i POOL → kjernen (1–2) */
+const LAGMIN = 12, LAGMAX = 14, LAGW = {}, DVCORE = new Map();   /* DVCORE: oppføringen i POOL → kjernen (1–2), og navnet for kopier (lag1c: ukemodusen) */
 (function () {
   const uniq = a => a.filter((x, i) => x && a.indexOf(x) === i);
   for (const k of Object.keys(POOL)) for (const d of POOL[k]) {
@@ -456,7 +457,7 @@ const LAGMIN = 12, LAGMAX = 14, LAGW = {}, DVCORE = new Map();   /* DVCORE: oppf
     /* lag1b: esset står først, og den første andre signaturarten som er i laget, rett etter (aldri esset to ganger) */
     const c = g[0].filter(id => d[4].includes(id)), ace = d[4][0], c2 = c.find(id => id !== ace);
     if (c2 != null && d[4][1] !== c2) d[4] = [ace, c2].concat(d[4].filter(id => id !== ace && id !== c2));
-    DVCORE.set(d, c2 != null ? 2 : 1);
+    DVCORE.set(d, c2 != null ? 2 : 1).set(d[0], c2 != null ? 2 : 1);
     const own = uniq(g[1].filter(id => !isLeg(id)).map(divFull)).filter(id => !c.map(divFull).includes(id));   /* ferdig utviklet, og ingen andre utgave av kjernen */
     const cf = d[4].slice(0, DVCORE.get(d)).map(divFull);
     DVPL[d[0]] = uniq((DVPL[d[0]] || []).concat(own)).filter(id => !cf.includes(divFull(id)));
