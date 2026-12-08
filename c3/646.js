@@ -86,8 +86,8 @@
     last: { hipH: 7.8, tor: -36, sp2: -5, pel: -12, n: [-8, 6, 16, 16, 10, 4], ny: [-2, -3, -4, -4, -4, -3], w: [40, 22, -14], arm: [35, 45, 25], t: [-12, -6] } };
   const PKEY = ['hipH', 'tor', 'sp2', 'pel'], PARR = { n: 6, ny: 6, w: 3, arm: 3, t: 2 };
   /* blanding av holdninger: W = { navn: vekt } */
-  const blend = W => { const o = { n: [0, 0, 0, 0, 0, 0], ny: [0, 0, 0, 0, 0, 0], w: [0, 0, 0], arm: [0, 0, 0], t: [0, 0], hipH: 0, tor: 0, sp2: 0, pel: 0 }; let s = 0; for (const k in W) s += W[k];
-    for (const k in W) { const p = POSE[k], w = W[k] / (s || 1); if (!p || !w) continue; for (const q of PKEY) o[q] += p[q] * w; for (const q in PARR) for (let i = 0; i < PARR[q]; i++) o[q][i] += p[q][i] * w; } return o; };
+  const blend = (W, PT) => { PT = PT || POSE; const o = { n: [0, 0, 0, 0, 0, 0], ny: [0, 0, 0, 0, 0, 0], w: [0, 0, 0], arm: [0, 0, 0], t: [0, 0], hipH: 0, tor: 0, sp2: 0, pel: 0 }; let s = 0; for (const k in W) s += W[k];
+    for (const k in W) { const p = PT[k], w = W[k] / (s || 1); if (!p || !w) continue; for (const q of PKEY) o[q] += p[q] * w; for (const q in PARR) for (let i = 0; i < PARR[q]; i++) o[q][i] += p[q][i] * w; } return o; };
   const NECK = ['Neck1', 'Neck2', 'Neck3', 'Neck4', 'Neck5', 'Head'];
   /* Setter kroppen. o = holdningen (blend), hw = hoftepunktet i verden ([x, tillegg i høyden, z]), psi = kursen, F = føttene (venstre, høyre):
      { p: [x, sålens høyde, z], lift: 0–1 hælen løftet, toe: tærnes bøy ned i grader }, og e = tillegg: yaw og nk (nakken per ledd), roll (hodet), lean (kroppen til siden),
@@ -96,9 +96,11 @@
     G.place([hw[0], o.hipH + (hw[1] || 0), hw[2]], psi);
     G.rot('Hips', 'x', o.pel).rot('Hips', 'z', (e.lean || 0) * 0.6); G.rot('Spine1', 'y', e.twist || 0).rot('Spine1', 'z', e.lean || 0).rot('Spine1', 'x', o.tor); G.rot('Spine2', 'x', o.sp2);
     for (let i = 0; i < 6; i++) { G.rot(NECK[i], 'y', o.ny[i] + (e.yaw ? e.yaw[i] || 0 : 0)); G.rot(NECK[i], 'x', o.n[i] + (e.nk ? e.nk[i] || 0 : 0)); if (i === 5 && e.roll) G.rot('Head', 'z', e.roll); }
-    for (const sd of [1, -1]) { const s = sd > 0 ? 'L' : 'R', wu = o.w[0] + (e.wu ? e.wu[sd > 0 ? 0 : 1] : 0);
-      G.rot(s + 'Shoulder', 'z', sd * wu).rot(s + 'Shoulder', 'y', sd * o.w[1]).rot(s + 'Shoulder', 'x', o.w[2]);
-      G.rot(s + 'Arm', 'x', -o.w[2]).rot(s + 'Arm', 'y', -sd * o.w[1]).rot(s + 'Arm', 'z', -sd * wu); G.rot(s + 'Arm', 'z', -sd * o.arm[0]).rot(s + 'Arm', 'x', o.arm[1]); G.rot(s + 'ForeArm', 'x', o.arm[2]); }
+    for (const sd of [1, -1]) { const s = sd > 0 ? 'L' : 'R', si = sd > 0 ? 0 : 1, wu = o.w[0] + (e.wu ? e.wu[si] : 0), wb = o.w[1] + (e.wb ? e.wb[si] : 0);
+      G.rot(s + 'Shoulder', 'z', sd * wu).rot(s + 'Shoulder', 'y', sd * wb).rot(s + 'Shoulder', 'x', o.w[2]);
+      G.rot(s + 'Arm', 'x', -o.w[2]).rot(s + 'Arm', 'y', -sd * wb).rot(s + 'Arm', 'z', -sd * wu); G.rot(s + 'Arm', 'z', -sd * o.arm[0]).rot(s + 'Arm', 'x', o.arm[1]); G.rot(s + 'ForeArm', 'x', o.arm[2]);
+      if (e.ar) { const a = e.ar[si]; G.rot(s + 'Arm', 'x', a[0]).rot(s + 'ForeArm', 'x', a[1]).rot(s + 'Hand', 'x', a[2]); }
+      if (e.fg) { const g = e.fg[si]; G.rot(s + 'FingerA', 'x', 40 * g).rot(s + 'FingerB', 'x', 34 * g); } }   /* fingrene: x+ griper, x− åpner (målt 8.12) */
     if (e.raw) for (const r of e.raw) G.rot(r[0], r[1], r[2]);
     G.rot('Tail1', 'x', o.t[0] + (e.tl ? e.tl[0] : 0)).rot('Tail1', 'y', e.ty ? e.ty[0] : 0); G.rot('Tail2', 'x', o.t[1] + (e.tl ? e.tl[1] : 0)).rot('Tail2', 'y', e.ty ? e.ty[1] : 0);
     for (let i = 0; i < 2; i++) { const sd = i ? -1 : 1, q = F[i], lf = q.lift || 0, ball = G.toFig([q.p[0], q.p[1] + SOLE * SC, q.p[2]]);
@@ -402,10 +404,84 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
       let dy = Math.atan2(d.x, d.z) - Math.atan2(fw.x, fw.z); dy = Math.atan2(sin(dy), cos(dy)); const dp = Math.asin(max(-1, min(1, fw.y))) - Math.asin(max(-1, min(1, d.y)));
       for (let i = 0; i < 6; i++) { yw[i] = max(-16, min(16, yw[i] + dy / RAD * lk.w * DY[i] / 6 * 0.8)); nk[i] = max(-18, min(18, nk[i] + dp / RAD * lk.w * DP[i] / 6 * 0.8)); } }
     setBody(S, q.o, q.hw, q.psi, q.F, e2); return q; };
+  /* ---------- RUNDE 3 (Opus 8.12, «Bevegelse etter Fable»; Jazz 8.12: «ufattelig stiv og bevegelsene blir veldig robot-aktig … gangen må være mer smooth også»).
+     Runde 2 (Fable) ligger bak G3D.alt[646] = 'stiv'. Det nye (work/raids3d/kyurem/bevegelse.md):
+     · Hver bevegelse starter i hofta og går utover: hver gruppe av ben har sin egen fjær og kommer litt etter den innenfor (hoftene → ryggen → nakken → hodet,
+       og vingene, armene og halen sist, med overskudd), så ingenting flytter seg samtidig som en stiv figur (KORT «Lederen kommer av nøklene»).
+     · Gangen: hoftene går jevnt (snittet av føttene over et vindu), vekten flyttes over foten som står (hofta til siden, bekkenet ruller), kroppen synker når foten
+       tar vekten og løftes over den, hælen løftes før foten slipper, og foten setter seg tungt når den lander. Halen og armene svinger med, og henger etter.
+     · Hendene lever: armene svinger mot beina, henger etter kroppen, rekker mot varmen, og fingrene griper, åpnes og knyttes etter det han gjør.
+     · Et tungt stopp er et skjelv som vandrer fra hofta og ut (stegene, foten i lyset, frysingen og stampet), og holdet før brølet puster og dirrer under 3 Hz.
+     · Vendingen mot treneren: blikket først, brystet etter, hoftene sist. Øynene lyser likt fra de åpnes. ---------- */
+  const STIV = () => /(^|[^a-z0-9])stiv([^a-z0-9]|$)/.test(alt());
+  const POSE3 = Object.assign({}, POSE, {
+    /* vaktsom over trærne, men lent fram som på de offisielle bildene (runde 2 sto rakere) */
+    /* som det offisielle bildet (Jazz 8.12: «ikke rett opp»): brystet dypt og lent fram, halsen fram og ned fra brystet, hodet på høyde med skuldrene */
+    stand: { hipH: 7.8, tor: -30, sp2: -4, pel: -11, n: [8, 12, 14, 12, 8, 2], ny: [0, 0, 0, 0, 0, 0], w: [38, 24, -14], arm: [35, 45, 25], t: [-12, -6] },
+    walk: { hipH: 7.8, tor: -30, sp2: -4, pel: -9, n: [2, 8, 12, 12, 8, 4], ny: [0, 0, 0, 0, 0, 0], w: [28, 30, -14], arm: [35, 50, 30], t: [-8, -4] },
+    last: { hipH: 7.7, tor: -32, sp2: -4, pel: -11, n: [4, 10, 16, 14, 10, 4], ny: [-2, -3, -4, -4, -4, -3], w: [40, 22, -14], arm: [35, 45, 25], t: [-12, -6] },
+    tall: { hipH: 8.4, tor: -38, sp2: -6, pel: -11, n: [-20, 4, 20, 24, 18, 8], ny: [0, 0, 0, 0, 0, 0], w: [32, 22, -12], arm: [32, 42, 32], t: [-14, -8] } });
+  /* fjærene per gruppe: [rolig f, z, forsinkelse, holdet f, z, forsinkelse, brølet f, z, forsinkelse, rykket f, z, forsinkelse] */
+  const GRP = { H: [0.62, 1, 0, 1.0, 0.75, 0, 1.6, 0.75, 0, 3.0, 0.6, 0.06], T: [0.56, 0.95, 0.1, 0.95, 0.7, 0.05, 1.5, 0.7, 0.03, 3.0, 0.55, 0.04],
+    N: [0.5, 0.9, 0.2, 0.85, 0.65, 0.1, 1.4, 0.62, 0.06, 3.4, 0.5, 0], D: [0.48, 0.85, 0.3, 0.75, 0.6, 0.16, 1.3, 0.58, 0.1, 3.0, 0.5, 0],
+    W: [0.45, 0.6, 0.3, 0.7, 0.45, 0.12, 1.2, 0.45, 0.07, 3.0, 0.4, 0.05], A: [0.55, 0.55, 0.25, 0.9, 0.5, 0.1, 1.4, 0.5, 0.08, 3.5, 0.45, 0.02], L: [0.4, 0.6, 0.35, 0.6, 0.5, 0.2, 1.0, 0.5, 0.12, 2.5, 0.45, 0.1] };
+  const SLOWT = t => [t < 9.9 ? 1 : 0, t >= 9.9 && t < 16.5 ? 1 : 0, t >= 16.5 && t < Q.FOOT + 0.2 ? 1 : 0, t >= Q.FOOT + 0.2 && t < Q.FOOT2 + 0.05 ? 1 : 0, t >= Q.FOOT2 + 0.05 && t < Q.ROAR + 2.5 ? 1 : 0, t >= Q.ROAR + 2.5 ? 1 : 0];
+  const RT = stepK(Q.LEAK, Q.ROAR - 0.42), OT = stepK(Q.ROAR - 0.42, Q.ROAR + 2.5),   /* brølet: kastet starter i hofta før lyden, og hodet er framme rett etter den (fromsoft.md 10) */
+    FT = stepK(Q.FREEZE, Q.LEAK + 0.3), GF = {};
+  for (const k in GRP) { const g = GRP[k]; GF[k] = [X.follow(t => SLOWT(t - g[2]), { f: g[0], z: g[1], t0: 0 }), X.follow(t => RT(t - g[5]), { f: g[3], z: g[4], t0: Q.LEAK - 0.5 }), X.follow(t => OT(t - g[8]), { f: g[6], z: g[7], t0: Q.ROAR - 0.9 }), X.follow(t => FT(t - g[11]), { f: g[9], z: g[10], t0: Q.FREEZE - 0.3 })]; }
+  const gpose = (k, t) => { const F = GF[k], ws = F[0](t), rr = F[1](t), ro = F[2](t), o0 = blend({ walk: max(0, ws[0] + ws[2]), tall: max(0, ws[1]), stand: max(0, ws[3]), bow: max(0, ws[4]), last: max(0, ws[5]) }, POSE3), o1 = POSE3.rear, o2 = POSE3.roar, o = { fl: F[3](t), rr, ro };
+    for (const q of PKEY) o[q] = mix(mix(o0[q], o1[q], rr), o2[q], ro); for (const q in PARR) o[q] = o0[q].map((v, i) => mix(mix(v, o1[q][i], rr), o2[q][i], ro)); return o; };
+  /* føttene: som runde 2, men hælen løftes 0,35 s før foten slipper (tærne står), og foten setter seg når den lander (metatarsen faller på plass over 0,28 s) */
+  const footAt3 = (i, t) => { const L = FFI[i]; let k = 0; while (k + 1 < L.length && L[k + 1][0] <= t) k++; const a = L[k], b = L[k + 1], sa = t - a[0], st = sa >= 0 && sa < 0.6 ? 1 - sm5(sa / 0.28) : 0;
+    if (!b) return { p: [a[2], 0, a[3]], lift: 0.25 * st, toe: -6 * st, sw: 0 };
+    const o = b[4] || {}, Ts = min(o.ts || 1.6, b[0] - a[0] - 0.08), u = (t - (b[0] - Ts)) / Ts;
+    if (u <= 0) { const rl = o.hold ? 0 : 0.45 * sm5((t - (b[0] - Ts - 0.35)) / 0.35); return { p: [a[2], 0, a[3]], lift: max(0.25 * st, rl), toe: -6 * st, sw: 0 }; }
+    const d = Math.hypot(b[2] - a[2], b[3] - a[3]), hs = o.hs || min(2.9, 0.9 + 0.13 * d);
+    if (o.hold) { const up = sm5(u / 0.3), dn = u < 0.91 ? 0 : Math.pow((u - 0.91) / 0.09, 2), s2 = sm5(u / 0.5); return { p: [mix(a[2], b[2], s2), hs * up * (1 - dn), mix(a[3], b[3], s2)], lift: 0.7 * up * (1 - dn) + 0.25 * sm5((u - 0.88) / 0.12), toe: 30 * up * (1 - dn), sw: 1 }; }
+    const s2 = sm5(min(1, u / 0.9)), h = hs * (u < 0.55 ? sm5(u / 0.55) : 1 - Math.pow((u - 0.55) / 0.45, 2.4));
+    return { p: [mix(a[2], b[2], s2), h, mix(a[3], b[3], s2)], lift: max(0.45 * (1 - sm5(u / 0.3)), 0.95 * sin(PI * min(1, u * 1.12)), 0.25 * sm5((u - 0.75) / 0.25)), toe: 42 * sin(PI * u) * (1 - 0.6 * u), sw: sin(PI * u) }; };
+  const psiH = t => psiAt(t - 0.3), psiC = t => psiAt(t - 0.1);   /* hoftene vender sist, brystet før dem */
+  /* hoftene går jevnt: snittet av føttene over et vindu på ±0,8 s (ingen bølger i farten mellom stegene) */
+  const hipRaw3 = t => { let x = 0, z = 0, n = 0; for (let j = -4; j <= 4; j++) { const tt = t + j * 0.2, a = footAt3(0, tt).p, b = footAt3(1, tt).p, w = 1 - abs(j) / 5; x += w * (a[0] + b[0]) / 2; z += w * (a[2] + b[2]) / 2; n += w; } const ps = psiH(t); return [x / n + 0.5 * sin(ps), 0, z / n + 0.5 * cos(ps)]; };
+  /* vekten over foten som står: hofta flyttes til siden litt før foten slipper, og henger litt etter */
+  const LAT = X.follow(t => 0.5 * (footAt3(1, t + 0.2).sw - footAt3(0, t + 0.2).sw), { f: 0.9, z: 0.8, t0: -2 });
+  /* når foten tar vekten: kroppen synker og kommer sakte opp (1 = et vanlig steg) */
+  const dipN = t => { let b = 0; for (const q of FF) { const a = t - q[0]; if (a > 0 && a < 1.6) b += (q[4] ? 1.5 : q[0] === Q.FOOT ? 1.3 : 1) * sm5(a / 0.26) * (1 - sm5((a - 0.26) / 1.1)); } return b; };
+  /* skjelvet som vandrer: et dempet sving under 3 Hz fra hver tung hendelse, d sekunder senere for hver gruppe utover */
+  const QK = [[Q.STEP[0], 0.3], [Q.STEP[1], 0.4], [Q.STEP[2], 0.5], [Q.FOOT, 1], [Q.FOOT2, 0.6], [Q.FREEZE, 0.6], [Q.ROAR, 1.5]];
+  const wave = (t, d) => { let v = 0; for (const q of QK) { const a = t - q[0] - d; if (a > 0 && a < 2.5) v += q[1] * Math.exp(-a / 0.5) * sin(TAU * 2.6 * a) * sm5(a / 0.05); } return v; };
+  const TY1 = X.follow(t => 14 * (footAt3(0, t).sw - footAt3(1, t).sw), { f: 0.8, z: 0.45, t0: -2 }), TY2 = X.follow(t => TY1(t - 0.12), { f: 0.65, z: 0.4, t0: -2 });
+  const ARMS = X.follow(t => 14 * (footAt3(1, t).sw - footAt3(0, t).sw), { f: 0.9, z: 0.45, t0: -2 });
+  const SWF = X.follow(t => footAt3(1, t).sw - footAt3(0, t).sw, { f: 0.9, z: 0.7, t0: -2 });   /* + = høyre fot svinger, vekten på venstre */
+  const DRAWW = X.follow(stepK(Q.DRAW - 0.3, Q.FREEZE), { f: 0.7, z: 0.8, t0: Q.DRAW - 1 });
+  /* fingrene: halvt bøyd i ro, åpne mot varmen, knyttet når den fryser, spredt i holdet og brølet, og litt bøyd til slutt */
+  const gripT = t => t >= Q.ROAR + 2.6 ? 0.3 : t >= Q.LEAK + 0.3 ? -0.95 : t >= Q.FREEZE ? 1 : t >= Q.DRAW - 0.3 ? -0.7 : 0.35;
+  const GRIP = [X.follow(gripT, { f: 1.6, z: 0.55, t0: 0 }), X.follow(t => gripT(t - 0.07), { f: 1.45, z: 0.5, t0: 0 })];
+  const kyPose3 = (S, t) => { const P = {}; for (const k in GRP) P[k] = gpose(k, t);
+    const o = { hipH: P.H.hipH, pel: P.H.pel, tor: P.T.tor, sp2: P.T.sp2, n: [P.N.n[0], P.N.n[1], P.N.n[2], P.D.n[3], P.D.n[4], P.D.n[5]], ny: [P.N.ny[0], P.N.ny[1], P.N.ny[2], P.D.ny[3], P.D.ny[4], P.D.ny[5]], w: P.W.w.slice(), arm: P.A.arm.slice(), t: P.L.t.slice() };
+    const gk = 1 - c01(P.H.rr), sf = SWF(t) * gk, F = [footAt3(0, t), footAt3(1, t)], hp = hipRaw3(t), psi = psiH(t) + 6 * RAD * sf, c = cos(psi), sn = sin(psi), lat = LAT(t), dip = dipN(t), up = 0.28 * max(F[0].sw, F[1].sw), br = sin(TAU * 0.17 * t), br2 = sin(TAU * 0.17 * t - 0.7);
+    const rq = c01(P.T.rr) * (1 - c01(P.T.ro)), hb = rq * sin(TAU * 0.55 * (t - Q.LEAK)), tr = rq * X.noise(t, 21, 1.2), w1 = wave(t, 0.03), w2 = wave(t, 0.07), w3 = wave(t, 0.11), w4 = wave(t, 0.09), w5 = wave(t, 0.15);
+    /* ryggen, nakken og hodet: pusten, stegene (brystet fram når foten tar vekten), skjelvet utover, og rykket når flammen fryser (hodet først) */
+    o.tor += 2.2 * dipN(t - 0.04) + 1.0 * w1 - 3 * P.T.fl; o.sp2 += 1.1 * br - 2.2 * hb;
+    o.ny = o.ny.map((v, i) => v - 6 * sf * [0.25, 0.25, 0.2, 0.15, 0.1, 0.05][i]); o.n = o.n.map((v, i) => v + (i === 0 ? -0.9 * br : i === 3 ? 0.9 * br : 0) + (i < 3 ? 1.3 * w2 - 2 * P.N.fl - 0.75 * dipN(t - 0.06) - 0.6 * dip : 1.0 * w3 - 5 * P.D.fl - 0.5 * dipN(t - 0.1)));
+    const sw = (F[1].sw - F[0].sw) * (1 - c01(P.H.rr));
+    const e = { lean: -5 * sf + 0.8 * tr + 5 * rq, twist: -5 * sf + 20 * rq - 8 * c01(P.T.ro) + (psiC(t) - psi) / RAD,
+      wu: [1.5 * br + 2.5 * tr + 3 * w4 - 6 * dipN(t - 0.12) + 4 * sf + 9 * P.W.fl + 2 * hb, 1.5 * br2 - 2.5 * tr + 3 * wave(t, 0.12) - 6 * dipN(t - 0.16) - 4 * sf + 8 * P.W.fl + 2 * hb], wb: [2.5 * dipN(t - 0.15), 2.5 * dipN(t - 0.2)],
+      tl: [-1.2 * br - 6 * dipN(t - 0.18) + 3 * w5 + 4 * P.L.fl, -1.6 * br - 7 * dipN(t - 0.26) + 3.5 * wave(t, 0.2) + 6 * P.L.fl], ty: [TY1(t) + 2 * sin(TAU * 0.11 * t), TY2(t) + 3 * sin(TAU * 0.11 * t - 0.8)], roll: 1.5 * tr, raw: [['Hips', 'z', 3 * sf]],
+      ar: [[ARMS(t) + 12 * DRAWW(t) - 8 * P.A.fl, 5 * dipN(t - 0.12) - 18 * DRAWW(t) + 22 * P.A.fl, 6 + 4 * dipN(t - 0.16) - 10 * DRAWW(t)], [-ARMS(t) + 11 * DRAWW(t) - 7 * P.A.fl, 5 * dipN(t - 0.15) - 16 * DRAWW(t) + 20 * P.A.fl, 6 + 4 * dipN(t - 0.2) - 9 * DRAWW(t)]],
+      fg: [GRIP[0](t) + 0.08 * dip + 0.12 * tr, GRIP[1](t) + 0.08 * dip - 0.12 * tr] };
+    return { o, hw: [hp[0] + lat * c, -0.42 * dip + up + 0.3 * c01(P.H.rr), hp[2] - lat * sn], psi, F, e }; };
+  const LOOK3 = X.follow(t => [t >= 10.6 && t < 16.6 ? 1 : 0, t >= Q.FOOT + 0.1 && t < Q.FREEZE ? 1 : 0, t >= Q.LEAK + 0.6 ? 1 : 0], { f: 0.36, z: 1, t0: 0 });
+  const lookTgt3 = (S, t) => { const w = LOOK3(t), tp = trPos(t); return { w: c01(w[0] * 0.55 + w[1] * 0.9 + w[2] * 0.85), p: w[2] > 0.5 ? [tp[0], 1.2, tp[2]] : [0, 1.1, 0] }; };
+  const setKy3 = (S, t) => { const q = kyPose3(S, t), lk = lookTgt3(S, t), G = S.G, T = S.T, yw = [0, 0, 0, 0, 0, 0], nk = [0, 0, 0, 0, 0, 0], DY = [0.5, 0.8, 1.1, 1.2, 1.3, 1.1], DP = [0.3, 0.6, 1.0, 1.3, 1.5, 1.3], e2 = Object.assign({}, q.e, { yaw: yw, nk });
+    for (let it = 0; it < 3 && lk.w > 0.002; it++) { setBody(S, q.o, q.hw, q.psi, q.F, e2); const hp = G.Pabs('Head'), fw = new T.Vector3(0, 0, 1).applyQuaternion(G.Dabs('Head')), d = G.toFig(lk.p).sub(hp).normalize();
+      let dy = Math.atan2(d.x, d.z) - Math.atan2(fw.x, fw.z); dy = Math.atan2(sin(dy), cos(dy)); const dp = Math.asin(max(-1, min(1, fw.y))) - Math.asin(max(-1, min(1, d.y)));
+      for (let i = 0; i < 6; i++) { yw[i] = max(-18, min(18, yw[i] + dy / RAD * lk.w * DY[i] / 6 * 0.8)); nk[i] = max(-18, min(18, nk[i] + dp / RAD * lk.w * DP[i] / 6 * 0.8)); } }
+    setBody(S, q.o, q.hw, q.psi, q.F, e2); return q; };
   /* punkter på hodet i verden: munnen og øynene */
   const headPt = (S, x, y, z) => { const G = S.G, p = G.Pabs('Head').add(new S.T.Vector3(x, y, z).applyQuaternion(G.Dabs('Head'))); return G.toW(p); };
   /* skårene når tråden fryser og faller (piksler, som figuren): plassene langs tråden slik den står når den fryser */
-  const mkShards = (T, S) => { setKy(S, Q.FREEZE); const m = headPt(S, 0, -0.3, 1.2), ln = leanAt(Q.FREEZE), A = [ln[0] * 1.2, 1.5, ln[2] * 1.2], B = [mix(A[0], m[0], 0.2), mix(A[1], m[1], 0.78), mix(A[2], m[2], 0.2)], bz = u => { const v = 1 - u; return [A[0] * v * v + B[0] * 2 * u * v + m[0] * u * u, A[1] * v * v + B[1] * 2 * u * v + m[1] * u * u, A[2] * v * v + B[2] * 2 * u * v + m[2] * u * u]; };
+  const mkShards = (T, S) => { (STIV() ? setKy : setKy3)(S, Q.FREEZE); const m = headPt(S, 0, -0.3, 1.2), ln = leanAt(Q.FREEZE), A = [ln[0] * 1.2, 1.5, ln[2] * 1.2], B = [mix(A[0], m[0], 0.2), mix(A[1], m[1], 0.78), mix(A[2], m[2], 0.2)], bz = u => { const v = 1 - u; return [A[0] * v * v + B[0] * 2 * u * v + m[0] * u * u, A[1] * v * v + B[1] * 2 * u * v + m[1] * u * u, A[2] * v * v + B[2] * 2 * u * v + m[2] * u * u]; };
     S.shards = K.shards(46, i => { const u = 0.12 + 0.86 * rnd(i, 381); return { p: bz(u), u, v: [1.4 * (rnd(i, 382) - 0.5), 0.6 * rnd(i, 383), 1.4 * (rnd(i, 384) - 0.5)], r: [5 * rnd(i, 385), 7 * rnd(i, 386), 4 * rnd(i, 387)], s: rnd(i, 388), b: 0.04 + 0.22 * (1 - u), l: 2.6, z: 0.09 + 0.12 * rnd(i, 389) }; }, { c: '#bfe2f4', id: 205, grey: 0, em: 0.25, sy: 1.5, seed: 5 }); S.scene.add(S.shards); S.shards.visible = false;
     S.burst = K.shards(90, i => { const a = rnd(i, 401) * TAU, r = 2 + 6 * rnd(i, 402), sp = 9 + 16 * rnd(i, 403); return { p: [GLC[0] + cos(a) * r, 0.4, GLC[1] + sin(a) * r], v: [cos(a) * sp, 9 + 13 * rnd(i, 404), sin(a) * sp], r: [6 * rnd(i, 405), 8 * rnd(i, 406), 5 * rnd(i, 407)], s: rnd(i, 408), b: 0.04 * rnd(i, 409) + r / 60, l: 3.2, z: 0.22 + 0.5 * rnd(i, 410) }; }, { c: '#a8d4ee', id: 206, grey: 0, em: 0.42, sy: 1.8, seed: 7 }); S.scene.add(S.burst); S.burst.visible = false; };
 
@@ -512,13 +588,13 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
   G3D.def('c3:646', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, mus: { get bed() { return iPakken(BED) ? BED : ''; } }, fig: 2, get models() { return hasBr() ? ['kyurem', 'brendan'] : ['kyurem']; }, edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T, dum: new T.Object3D(), rt: new T.Vector3() }; place(T, S); mkFig(K, T, S); mkShards(T, S); return S; },
     act(S, t, o) { const W = dbg(), f = S.f, db = /db(\d)/.exec(alt()); S.wall.visible = false; S.trees.visible = true; S.db = 0; if (db) return dbStill(S, +db[1]); stage(S, t, 0);
-      if (W.KYP) { const kp = W.KYP, po = Object.assign(blend(kp.W || { stand: 1 }), kp.o || {}), hw = kp.hw || [7, 0, -6], psi = kp.psi || 0, c = cos(psi), s = sin(psi), ft = sd => ({ p: [hw[0] + sd * 2.35 * c - 0.5 * s, 0, hw[2] - sd * 2.35 * s - 0.5 * c] }); setBody(S, po, hw, psi, kp.F || [ft(1), ft(-1)], kp.e); }
-      else setKy(S, t);
+      if (W.KYP) { const kp = W.KYP, po = Object.assign(blend(kp.W || { stand: 1 }, STIV() ? POSE : POSE3), kp.o || {}), hw = kp.hw || [7, 0, -6], psi = kp.psi || 0, c = cos(psi), s = sin(psi), ft = sd => ({ p: [hw[0] + sd * 2.35 * c - 0.5 * s, 0, hw[2] - sd * 2.35 * s - 0.5 * c] }); setBody(S, po, hw, psi, kp.F || [ft(1), ft(-1)], kp.e); }
+      else if (STIV()) setKy(S, t); else setKy3(S, t);
       trAct(S, t);
       const a = t - Q.LEAK, I = S.I; f.set('uMul', [0.56, 0.6, 0.66]); S.KL.uPl.value.set(0, 1.0 + 4 * S.dk, 0, I * (1 + 0.9 * S.dk)); { const ak = (0.3 + 0.7 * sm5((t - Q.LEAK) / 1.6)) * min(1.5, S.au[0] / 0.42) * 0.8; S.KL.uAuC.value.set(0.06 * ak, 0.17 * ak, 0.19 * ak); } if (S.BL) S.BL.uAuC.value.set(0.03, 0.1, 0.09); S.KL.uRi.value.w = a < 0 ? 0 : 10.5 * sm5(a / 2.5); S.KL.uRiK.value.set(a < 0 ? 0 : 1, 0); f.set('uKf', nrm([-0.5, 0.62, -0.6]));
       if (S.br) { S.br.set('uMul', [0.5, 0.5, 0.54]); S.BL.uPl.value.set(0, 0.8, 0, I * 0.5); }
       /* øynene: de fanger bållyset (svake i mørket, tydelige når flammen kommer seg etter kastet), og lyser av seg selv når kulda slår ut */
-      S.eyeK = max(0.05, 0.95 * sm5((t - Q.EYES + 0.12) / 0.3) * (0.55 + 0.45 * min(1, I * 1.3 + (t >= Q.FREEZE ? 1 : 0)))); f.eye(0, 0, 0.3 + 0.65 * S.eyeK);
+      S.eyeK = STIV() ? max(0.05, 0.95 * sm5((t - Q.EYES + 0.12) / 0.3) * (0.55 + 0.45 * min(1, I * 1.3 + (t >= Q.FREEZE ? 1 : 0)))) : max(0.05, 0.9 * sm5((t - Q.EYES + 0.12) / 0.3));   /* runde 3: øynene lyser likt fra de åpnes (FABLE.md, «Stiv og robotaktig») */ f.eye(0, 0, 0.3 + 0.65 * S.eyeK);
       S.rw = t >= Q.ROAR - 0.03 ? c01((t - Q.ROAR + 0.03) / 0.12) * (1 - sm5((t - Q.ROAR - 2.3) / 0.7)) : 0; S.mth = headPt(S, 0, -0.3, 1.2); S.eyeP = [headPt(S, 0.285, 0.33, 0.68), headPt(S, -0.285, 0.33, 0.68)]; },
     shots: SHOTS });
 
