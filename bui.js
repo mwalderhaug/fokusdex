@@ -2516,17 +2516,17 @@ function fbDuel(a, b, o = {}) {
   const rows = STN6.map((n, i) => { const x = A.v[i], y = Bv.v[i], w = x > y ? 'l' : y > x ? 'r' : ''; return `<div class="fbd-row ${w}"><em class="tn">${x}</em><i class="l"><b style="width:${Math.min(100, x / mx * 100).toFixed(0)}%"></b></i><span>${n}</span><i class="r"><b style="width:${Math.min(100, y / mx * 100).toFixed(0)}%"></b></i><em class="tn">${y}</em></div>`; }).join('');
   const mv = m => `<div class="fbd-ml">${m.mv.map(x => { const mi = mvInfo(x, m), own = mi.cls > 0 && mTypes(m).includes(mi.ty); return `<span class="fbd-m${own ? ' own' : ''}" style="--c:var(--t${mi.ty})"><b>${esc(mi.n)}</b><small class="tn">${mi.cls ? (mi.pw || '–') : 'status'}</small></span>`; }).join('')}</div>`;
   /* fb11: det tallet bygger på (duellene mot feltet og ordene fra vurderingen), og evnen, naturen og gjenstanden. */
-  const why = m => { const r = facRate(m); return `<div class="fbd-w"><span class="fbd-win tn"><b>${Math.round(r.d.wins * 100)} %</b> ${tl('of its duels won')}</span>${r.why.map(x => `<span class="${x[1] > 0 ? 'p' : 'n'}">${esc(x[0])}</span>`).join('')}</div>`; };
+  const why = m => { const r = facRate(m); return `<div class="fbd-w"><span class="fbd-win tn"><b>${r.p}</b> ${tl('of 100 duels won')}</span>${r.why.map(x => `<span class="${x[1] > 0 ? 'p' : 'n'}">${esc(x[0])}</span>`).join('')}</div>`; };
   const info = m => { const ab = abShow(m.id, m.mega), up = natUp(m.nat), dn = natDn(m.nat), it = m.item && typeof SHOP !== 'undefined' && SHOP[m.item] ? SHOP[m.item].n : ''; return `<div class="fbd-ab">${ab ? `<b>${esc(ab.n)}</b><span>${esc(ab.d)}</span>` : ''}<small class="tn">${NAT[m.nat]}${up !== dn ? ` · +${STN6[up]}, −${STN6[dn]}` : ''}${it ? ' · ' + esc(it) : ''}</small></div>`; };
   const d = pa - pb, say = Math.abs(d) < 4 ? 'About even. Look at the moves and the types.' : d > 0 ? `${mName(a)} rates ${d} higher than ${mName(b)}.` : `${mName(b)} rates ${-d} higher than ${mName(a)}.`;
   return `<div class="fbd" id="fbd"><div class="fbd-h">${side(a, pa, d >= 4, 'th', o.la || 'Theirs')}<span class="fbd-vs" aria-hidden="true">VS</span>${side(b, pb, d <= -4, 'my', o.lb || 'Yours')}</div>
-    <div class="fbd-st">${rows}</div><div class="fbd-mv fbd-wy">${why(a)}${why(b)}</div><div class="fbd-mv">${mv(a)}${mv(b)}</div><div class="fbd-mv">${info(a)}${info(b)}</div><p class="sm fbd-say">${esc(say)} ${tl('The number weighs the duels it wins against the field, its moves and its ability.')}</p></div>`;
+    <div class="fbd-st">${rows}</div><div class="fbd-mv fbd-wy">${why(a)}${why(b)}</div><div class="fbd-mv">${mv(a)}${mv(b)}</div><div class="fbd-mv">${info(a)}${info(b)}</div><p class="sm fbd-say">${esc(say)} ${tl('The number is how many of 100 one-on-one battles against the Frontier field it wins, measured with real battles.')}</p></div>`;
 }
 /* fb8: FORKLARINGEN FØRSTE GANG (som engIntro i eng.js). fbIntroMaybe kalles når tilbudet eller byttet tegnes, og viser arket én gang per spiller. */
 function fbIntro() {
   openSheet(`<h2 class="h" style="margin-top:0">${tl('The numbers in Battle Frontier')}</h2>
     <div class="eint">
-      <div class="eint-r"><span class="eint-a fb1" aria-hidden="true"><b class="tn">64</b><span class="frt sm"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span><span class="sp"><b>${tl('The number is the rating')}</b><span class="sm">${tl('From 0 to 100: how well this Pokémon does against the field with its moves. Higher is better. The squares show the same in five steps.')}</span></span></div>
+      <div class="eint-r"><span class="eint-a fb1" aria-hidden="true"><b class="tn">64</b><span class="frt sm"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span><span class="sp"><b>${tl('The number is the rating')}</b><span class="sm">${tl('How many of 100 one-on-one battles against the Frontier field it wins, with its moves, ability and nature. Higher is better. The squares show the same in five steps.')}</span></span></div>
       <div class="eint-r"><span class="eint-a fb2" aria-hidden="true"><u class="l"></u><u class="r"></u><u class="l s"></u><u class="r s"></u></span><span class="sp"><b>${tl('Two, side by side')}</b><span class="sm">${tl('The one you look at stands against another. Gold marks the higher value, and the arrows step through the team.')}</span></span></div>
       <div class="eint-r"><span class="eint-a fb3" aria-hidden="true"><span class="fbt up tn">▲ +22</span><span class="fbt wk">weakest</span></span><span class="sp"><b>${tl('After a win: swap?')}</b><span class="sm">${tl('The verdict sets their best against your weakest. ▲ +22 means it rates 22 higher, and Swap them does it in one tap.')}</span></span></div>
     </div>
@@ -2534,7 +2534,7 @@ function fbIntro() {
 }
 function fbIntroMaybe() { if (S.tip && S.tip.fbi) return; setTimeout(() => { if (!(S.tip && S.tip.fbi) && $('#sheet').hidden && !$('#ov').hidden && ($('#ov .fts') || $('#ov .swg'))) fbIntro(); }, 500); }
 /* fb9: SCENEN I ÅPNINGEN. fbHero = den du ser på, stort i lyskjeglen med navnet, rollen og tallet (samme høyde som facStage, så siden ikke hopper). */
-function fbHero(m, fresh) { const r = facRate(m), kind = m.mega ? 'mega' : facRare(m);
+function fbHero(m, fresh) { const r = facRate(m), kind = m.rr === 'jp' ? 'jp' : m.mega ? 'mega' : facRare(m);
   return `<div class="fbhero q${r.n}${fresh ? ' in' : ''}${kind ? ' k-' + kind : ''}" style="--tc:var(--t${mTypes(m)[0]})"><span class="fbh-g" aria-hidden="true"></span>${spr(m.id, { ani: 1, mega: m.mega, sh: m.sh, s: '132px' })}<div class="fbh-i"><b class="fbh-n">${esc(mName(m))}</b><span class="fbh-r">${esc(r.role)}${(ab => ab ? ' · ' + esc(ab.n) : '')(abShow(m.id, m.mega))}</span><span class="row" style="gap:4px;justify-content:center">${tyEl(m)}</span></div><div class="fbh-p"><b class="tn">${r.p}</b>${rateEl(m, { sm: 1 })}</div></div>`; }
 /* fb4: seiersrekka på resultatkortet. res.streak = seire på rad i løpet, res.w = vunnet i runden (FACN i en runde), S.fac.rb = det beste før dette løpet. */
 function fbStreak(res) {
@@ -2634,8 +2634,8 @@ function facTable(rows) {
 }
 /* Bryteren over kortet: verdiene eller base stats, og ett kort om gangen eller alle i en tabell. */
 const facViewCtl = () => `<div class="fvc"><div class="seg sm2" role="group" aria-label="Show"><button type="button" data-a="fbv" data-k="0" aria-pressed="${!fbv()}">Stats</button><button type="button" data-a="fbv" data-k="1" aria-pressed="${!!fbv()}">Base stats</button></div><button type="button" class="btn sm2${BT.fcmp ? ' pri' : ''}" data-a="fcmp" aria-pressed="${!!BT.fcmp}">${BT.fcmp ? 'One at a time' : 'Compare all'}</button></div>`;
-const FACCALL = { mega: 'Mega!', sh: 'Shiny!', ace: 'An ace!', leg: 'A legend on loan!' };
-const rarePill = m => m.rr === 'leg' ? '<span class="pill frp leg">LEGEND ON LOAN</span>' : m.rr === 'ace' ? '<span class="pill frp ace">ACE</span>' : m.sh ? '<span class="pill frp sh">SHINY</span>' : '';
+const FACCALL = { mega: 'Mega!', sh: 'Shiny!', ace: 'An ace!', leg: 'A legend on loan!', jp: 'JACKPOT!' };
+const rarePill = m => m.rr === 'jp' ? '<span class="pill frp jp">JACKPOT</span>' : m.rr === 'leg' ? '<span class="pill frp leg">LEGEND ON LOAN</span>' : m.rr === 'ace' ? '<span class="pill frp ace">ACE</span>' : m.sh ? '<span class="pill frp sh">SHINY</span>' : '';
 function facMvEl(x, m) {
   const mi = mvInfo(x, m), own = mi.cls > 0 && mTypes(m).includes(mi.ty), fit = mi.cls === 0 && MOVES[x][12].length && MOVES[x][17] === 1 && MOVES[x][12].some(s => (s[0] === 2 || s[0] === 4) && s[1] > 0);
   const head = `${TYN[mi.ty]}${mi.cls ? ` · ${mi.cls === 1 ? 'Physical' : 'Special'}${mi.pw ? ' ' + mi.pw : ''}` : ' · Status'}${mi.acc && /^\d/.test(mi.acc) && mi.acc !== '100 %' ? ' · hits ' + mi.acc : ''}`;
@@ -2685,11 +2685,11 @@ function sumCard(m, fresh, o = {}) {
    søyler), flaksmåleren i den åttende ruta, og kortet til den du ser på. Når alle sju er åpne, velges de fire her: trykk på en flis for å se
    den, og en gang til (eller knappen på kortet) for å velge den. Hver ball er et lite øyeblikk (facReveal): den rister én til tre ganger etter
    klassen og spretter opp; en sjelden ball eller en Mega får lengre oppbygging, lys, sitt eget rop og sin egen lyd. Et trykk hopper over. */
-const facBallImg = m => m.rr === 'leg' ? 'master' : m.rr === 'ace' ? 'dusk' : facBall(m), facBallK = m => m.mega ? 'mega' : facRare(m) || facBall(m);
+const facBallImg = m => m.rr === 'leg' || m.rr === 'jp' ? 'master' : m.rr === 'ace' ? 'dusk' : facBall(m), facBallK = m => m.rr === 'jp' ? 'jp' : m.mega ? 'mega' : facRare(m) || facBall(m);
 /* Det måleren viser mens ballene åpnes: den fylles ball for ball i et tilbud uten en sjelden ball, og tømmes når en sjelden ball er åpnet. */
 function facLuckShow(R, n) { const F = S.fac, l0 = Math.max(0, Math.min(FACLUCKN, F.lk0 || 0)); return R.offer.some(facRare) ? (n < 7 ? l0 : facLuck()) : Math.min(FACLUCKN, l0 + n); }
 const luckBar = (v, cls) => `<span class="flk${cls ? ' ' + cls : ''}${v >= FACLUCKN ? ' full' : ''}" role="img" aria-label="Frontier luck ${v} of ${FACLUCKN}"><i style="width:${Math.round(v / FACLUCKN * 100)}%"></i></span>`;
-const facStage = m => { const kind = m.mega ? 'mega' : facRare(m); return `<button type="button" class="fstage k-${kind || facBall(m)}" id="fstage" data-a="fskip" style="--tc:var(--t${mTypes(m)[0]})" aria-label="Opening the ball. Tap to skip."><span class="fst-g" aria-hidden="true"></span><span class="fst-r" aria-hidden="true"></span><span class="fst-b">${ballEl(facBallImg(m), '84px')}</span><span class="fst-s">${spr(m.id, { ani: 1, mega: m.mega, sh: m.sh, s: '132px' })}</span><b class="fst-c">${kind ? FACCALL[kind] : ''}</b><small class="fst-n">${esc(mName(m))}</small><span class="fst-k">tap to skip</span></button>`; };
+const facStage = m => { const kind = m.rr === 'jp' ? 'jp' : m.mega ? 'mega' : facRare(m); return `<button type="button" class="fstage k-${kind || facBall(m)}" id="fstage" data-a="fskip" style="--tc:var(--t${mTypes(m)[0]})" aria-label="Opening the ball. Tap to skip."><span class="fst-g" aria-hidden="true"></span><span class="fst-r" aria-hidden="true"></span><span class="fst-b">${ballEl(facBallImg(m), '84px')}</span><span class="fst-s">${spr(m.id, { ani: 1, mega: m.mega, sh: m.sh, s: '132px' })}</span><b class="fst-c">${kind ? FACCALL[kind] : ''}</b><small class="fst-n">${esc(mName(m))}</small><span class="fst-k">tap to skip</span></button>`; };
 function facDraw(R) {
   const n = R.open == null ? 7 : Math.min(7, R.open), sel = BT.fsel, rev = BT.frev && BT.frev.i < n ? BT.frev : (BT.frev = null), all = n >= 7 && !rev;
   const vi = BT.fview != null && BT.fview < n ? BT.fview : n - 1, cur = vi >= 0 ? R.offer[vi] : null, fresh = !!BT.fnew && vi === n - 1, opened = R.offer.slice(0, n), nx = n < 7 ? R.offer[n] : null, lk = facLuckShow(R, rev ? n - 1 : n);
@@ -2728,7 +2728,7 @@ function facDraw(R) {
 }
 function facReveal(i) {
   const R = S.fac.run, m = R && R.offer && R.offer[i], st = $('#fstage'), T = BT.frev; if (!m || !st || !T) return facRevealEnd();
-  const kind = m.mega ? 'mega' : facRare(m), big = !!kind, n = facRate(m).n, wobs = big ? 3 : n >= 4 ? 2 : 1, gap = big ? 430 : 250; let t = big ? 380 : 140;
+  const kind = m.rr === 'jp' ? 'jp' : m.mega ? 'mega' : facRare(m), big = !!kind, n = facRate(m).n, wobs = big ? 3 : n >= 4 ? 2 : 1, gap = big ? 430 : 250; let t = big ? 380 : 140;
   T.tm = []; const at = (ms, f) => T.tm.push(setTimeout(() => { if (BT.frev === T && $('#fstage')) f(); }, ms));
   preSpr(m.id, { ani: 1, sh: m.sh, mega: m.mega });
   if (big) { st.classList.add('grand'); sfx.frise(); buzz(20); const o = $('#ov'); if (o) o.classList.add('fbgrand'); }
@@ -2747,6 +2747,7 @@ function fbSparks(host, n, col) { if (!host || calm()) return; const el = docume
   host.appendChild(el); setTimeout(() => el.remove(), 1300); }
 function fbBurst(st, n, kind) { try {
   if (kind) fbSparks(st, 26, 'var(--rc,#ffd75e)');
+  if (kind === 'jp') { [0, 240, 480].forEach((d, j) => setTimeout(() => { fbSparks(st, 20, ['#ff7ae0', '#7ad7ff', '#ffe27a'][j]); }, d)); try { shinyFx(st.querySelector('.fst-s')); seq([523, 659, 784, 1047, 1319, 1568, 2093], 0.08, 0.22, 0.05, 'triangle'); buzz([60, 40, 60, 40, 60, 40, 300]); } catch (_) {} }
   if (n >= 4) { fbSparks(st, n >= 5 ? 22 : 14); if (!kind) { const c = st.querySelector('.fst-c'); if (c) { c.textContent = n >= 5 ? 'TOP PICK!' : 'STRONG!'; c.classList.add('fbcall'); } seq(n >= 5 ? [784, 988, 1175, 1568, 1976] : [784, 988, 1175, 1568], 0.075, 0.16, 0.045, 'triangle'); tone(n >= 5 ? 2637 : 2093, 0.4, 0.4, 0.03, 'triangle'); buzz(n >= 5 ? [40, 30, 40, 30, 160] : [40, 30, 90]); } }
   else if (n <= 2 && !kind) tone(150, 0.02, 0.18, 0.05, 'triangle', 90);
 } catch (_) {} }
