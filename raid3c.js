@@ -24,6 +24,7 @@ const G3C = (() => {
     X.load = id => { const d = ok && X.DEPS[+id]; return d ? Promise.all(d.map(dep)).then(() => load0(id)) : load0(id); }; }
   if (!ok) return X;
   const K = G3D.K, C = CINE.kit, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, back, hit, rnd, hex } = K, kf = C.kf;
+  X.DEPS[487] = ['br'];   /* Giratina runde 2 (Opus 8.12): treneren er Brendan-standarden */
   X.DEPS[384] = ['br'];   /* Brendan, personen i introen (c3/br.js, G3C.br; Rayquaza del 3, Opus 8.12). En art som vil ha ham, legges til her med 'br' */
 
   /* ---------- Småting alle bruker ---------- */
