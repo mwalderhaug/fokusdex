@@ -176,6 +176,12 @@ const PACKS = {
   lux: { n: 'Luxury Pack', p: 20000, c: '#ec7fb2', d: 'Seven Pokémon, all rare or better. One is always a species you have not caught, while any are left. One always has four stars or more, three are often epic, and the last one is now and then legendary. Shiny odds ×4.', slots: [{ min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, st: 4 }, { min: 2, luck: 2.5, ep: 0.5 }, { min: 2, luck: 2.5, ep: 0.6 }, { min: 3, luck: 2.5, nw: 1 }, { min: 2, luck: 3, ep: 0.8, leg: 0.15 }], shm: 4, lv: 10, evo: 0.65, god: 0.03, tr: 4 },
   crown: { n: 'Crown Pack', p: 60000, c: '#56b9e6', d: 'Eight Pokémon, all rare or better. Two are always species you have not caught, while any are left. Two always have four stars or more, four are often epic, and the last one is legendary almost every other time. Shiny odds ×8.', slots: [{ min: 2, luck: 2.5 }, { min: 2, luck: 2.5, st: 4 }, { min: 2, luck: 3, ep: 0.6 }, { min: 2, luck: 3, ep: 0.7, st: 4 }, { min: 3, luck: 3, nw: 1 }, { min: 3, luck: 3, nw: 1 }, { min: 3, luck: 3 }, { min: 3, luck: 3.5, leg: 0.45 }], shm: 8, lv: 12, evo: 0.75, god: 0.04, tr: 5 }
 };
+/* Pakken i korte fakta (steg 7, 4a; Jazz 8.12: «Mindre tekst og mer konkret»): arket og Sandbox viser dem som brikker. Garantiene telles fra plassene:
+   rare+ og epic+ er plassene med minst den klassen (ikke dem for en ny art, som kan bli hva som helst), ellers uncommon+. */
+function pkFacts(P) {
+  const s = P.slots, own = s.filter(x => !x.nw), n = m => own.filter(x => (x.min || 0) >= m).length, ra = n(2), ep = n(3), un = n(1), nw = s.length - own.length, st = s.filter(x => x.st).length;
+  return [`${s.length} cards`, ra ? `${ra} rare+` : un ? `${un} uncommon+` : '', ep ? `${ep} epic+` : '', nw ? `${nw} new species` : '', st ? `${st} with ★4+` : '', P.shm > 1 ? `shiny ×${P.shm}` : ''].filter(Boolean);
+}
 /* Pakker åpnes ikke når så mange møter venter (et vern mot en uendelig kø; gresset selv har ingen grense fra 16.11). */
 const PACKMAX = 200;
 /* Innholdet i en pakke (tre til seks kort), uten å røre lagringen: brukes av butikken og av demoen. lg = plassen ga en legendarisk, ps = en av de
@@ -1027,17 +1033,18 @@ const LNO = {
   'One of each species always stays.': 'Av hver art blir alltid én.',
   'When packs are opened, the duplicates no better than what you have are sold for you. Epic, shiny, Giant and four- or five-star cards are always kept.': 'Når pakker åpnes, selges duplikatene som ikke er bedre enn det du har, for deg. Epic, shiny, Giant og kort med fire eller fem stjerner blir alltid.',
   // Steg 1.7: pakkene
-  'Three to six Pokémon in every pack, more in the dearer ones. Tap a pack to see your odds, and open one or ten.': 'Tre til seks Pokémon i hver pakke, flere i de dyreste. Trykk på en pakke for å se sjansene dine, og åpne én eller ti.',
-  'Your odds in one pack right now': 'Sjansene dine i én pakke akkurat nå',
-  'The cards lie in a pile, from the most common to the rarest: tap or swipe for the next one, or open them all at once. Every Pokémon goes straight into your collection, and a legendary is a raid of its own, with one attempt. Ten at once always hold at least one rare or better, and now and then a pack is golden: every card in it is rare or better. Pokémon from packs sell for less than wild ones, and the greatest legendaries are rare in packs: they are mostly met in raids.': 'Kortene ligger i en bunke, fra det vanligste til det sjeldneste: trykk eller sveip for det neste, eller åpne alle på én gang. Hver Pokémon går rett i samlingen, og en legendarisk er et eget raid med ett forsøk. Ti om gangen har alltid minst én rare eller bedre, og av og til er en pakke av gull: alle kortene i den er rare eller bedre. Pokémon fra pakker selges for mindre enn ville, og de største legendariske er sjeldne i pakker: de møtes mest i raid.',
-  'Bad luck has a limit': 'Uflaksen har en grense',
-  'packs at most to a legendary': 'pakker på det meste til en legendarisk',
-  'packs at most to a shiny': 'pakker på det meste til en shiny',
-  'The dimmed ones are duplicates no better than what you have. Tap a card to change it.': 'De dempede er duplikater som ikke er bedre enn det du har. Trykk på et kort for å endre det.',
-  'Tap a card to sell it instead of keeping it.': 'Trykk på et kort for å selge det i stedet for å beholde det.',
-  'The dimmed ones are duplicates no better than what you have.': 'De dempede er duplikater som ikke er bedre enn det du har.',
-  'One duplicate was sold for {v} coins. Change this in Team › Duplicates.': 'Ett duplikat ble solgt for {v} mynter. Dette endres i Team › Duplicates.',
-  '{n} duplicates were sold for {v} coins. Change this in Team › Duplicates.': '{n} duplikater ble solgt for {v} mynter. Dette endres i Team › Duplicates.',
+  'Tap a pack for the odds.': 'Trykk på en pakke for sjansene.',
+  'Catch some waiting encounters first.': 'Fang noen av møtene som venter, først.',
+  'Odds per pack': 'Sjansene per pakke',
+  'Guaranteed within': 'Garantert innen',
+  'packs to a legendary': 'pakker til en legendarisk',
+  'packs to a shiny': 'pakker til en shiny',
+  'to a legendary': 'til en legendarisk',
+  'to a shiny': 'til en shiny',
+  'Dimmed = duplicates. Tap to change.': 'Dempet = duplikater. Trykk for å endre.',
+  'Tap a card to sell it.': 'Trykk på et kort for å selge det.',
+  'Dimmed = duplicates.': 'Dempet = duplikater.',
+  '{n} sold · +{v}': '{n} solgt · +{v}',
   // Steg 1 (Dusk): flere
   'Every number in the game. Tap a topic to open it.': 'Hvert tall i spillet. Trykk på et tema for å åpne det.',
   'Study': 'Lesing',

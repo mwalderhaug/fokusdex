@@ -56,17 +56,53 @@ function pkMini(e, i, o) {
   o = o || {}; const tag = o.act ? `button type="button" data-a="${o.act}" data-k="${i}" aria-pressed="${!o.rel}" aria-label="${e.myst ? 'A legendary' : esc(D(e.id)[0])}: ${o.rel ? 'sells for ' + encValue(e) + ' coins' : 'kept'}"` : `span${o.in ? ` style="--i:${i}"` : ''}`;
   return `<${tag} class="pkm r${e.t}${e.sh ? ' shy' : ''}${o.rel ? ' rel' : ''}${o.in ? ' in' : ''}${o.wild || o.raid ? ' wild' : ''}">${e.myst ? '<span class="pkm-q">?</span>' : spr(e.id, { sh: e.sh, s: '42px', mega: defForm(e.id), lazy: 1 })}${pkNew(e) ? '<i class="pkm-n" title="New species"></i>' : ''}${e.sz === 3 && szOn() ? '<i class="pkm-g" title="Giant">G</i>' : ''}${o.act ? `<small class="tn">${o.rel ? '+' + nb(encValue(e)) : e.myst ? '? ? ?' : potOn() && e.iv ? '★'.repeat(starsFor(pkIv(e))) : 'keep'}</small>` : o.raid ? '<small class="tn">raid</small>' : o.wild ? '<small class="tn">catch</small>' : ''}</${o.act ? 'button' : 'span'}>`;
 }
-/* Lydene i showet (egne, laget med tone og noise fra ui.js): rivingen av én pakke i kaskaden (stiger for hver), kornene mens du river med fingeren,
-   tikket i tellingen, det lille smellet (en skala som stiger for hvert treff), det mellomstore, slaget i trinnene (hvit, blå, lilla, gull) og hjerteslagene. */
+/* LYDENE I SHOWET (pks6; Jazz 8.12: «Veldig gjerne fikse bedre lyder også, kun lyd fra pokemon på de mest sjeldne»). Laget i kode (tone, noise, swell
+   og swellN i ui.js), i C-dur pentaton så de klinger sammen, og to stemmer litt fra hverandre for fylde (pkT2). Skrik (cry) bare for epic, shiny og
+   legendarisk (pkCry); en legendarisk fra en pakke har ikke noe, fordi hvem det er, er hemmelig til raidet. Nivået er målt mot resten av appen
+   (pw/lyd_pkshow.js): de små under systemlydene, det mellomstore som dem, og hele showet som en fanfare. PKSV skalerer alle. */
+let PKSV = 1;
+const PKSC = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637, 3136];
+const pkCry = e => !!e && !e.myst && !e.lg && (e.sh || e.t >= 3);
+const pkT = (f, at, d, v, ty, f2) => tone(f, at, d, v * PKSV, ty || 'triangle', f2 || 0);
+const pkT2 = (f, at, d, v, ty) => { pkT(f * 1.0035, at, d, v * 0.6, ty); pkT(f / 1.0035, at, d, v * 0.6, ty); };
+const pkN = (at, d, v, f1, f2) => noise(at, d, v * PKSV, f1, f2);
+/* Glitter som dør ut: høye toner fra skalaen, tett i starten. */
+const pkGlit = (at, n, v) => { for (let k = 0; k < n; k++) pkT(PKSC[9 + ((k * 3) % 5)] * (k % 2 ? 2 : 1), at + k * 0.062 + Math.random() * 0.02, 0.16, v * (1 - k / (n + 1)), 'sine'); };
+/* Et dypt smell: en sinus som faller en oktav, og et brus som lukker seg. */
+const pkBoom = (at, v, f) => { f = f || 64; pkT(f, at, 1.0, v, 'sine', f / 2); pkN(at, 0.45, v * 0.5, 4800, 260); };
+/* Riseren fra ui.js (pkRiseOn) med lavere styrke: v ganger forsterkningen i PKR, så oppbyggingen aldri blir sterkere enn smellet den bygger opp til. */
+function pkRise(d, t, v) { pkRiseOn(d, t); try { if (PKR && PKR.g) PKR.g.gain.value = v; } catch (_) {} }
 const pksSnd = {
-  rip: (i, t) => { noise(0, 0.11, 0.034 + t * 0.004, 1500, 5200); tone(300 * Math.pow(1.06, i), 0, 0.09, 0.026, 'triangle', 760 * Math.pow(1.06, i)); },
-  grain: t => noise(0, 0.03, 0.024 + t * 0.004, 2200 + Math.random() * 1500, 6400),
-  tick: i => tone(880 * Math.pow(1.03, Math.min(40, i || 0)), 0, 0.035, 0.02, 'triangle'),
-  pop: i => { const f = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760][Math.min(9, i || 0)]; tone(f, 0, 0.11, 0.04, 'triangle'); tone(f * 2, 0.03, 0.12, 0.018, 'sine'); noise(0, 0.05, 0.016, 3000, 7000); },
-  pop2: c => { const f = [523, 659, 784, 988, 1175][c] || 784; seq([f, f * 1.25, f * 1.5], 0.055, 0.16, 0.042, 'triangle'); tone(f * 3, 0.16, 0.3, 0.016, 'sine'); noise(0, 0.1, 0.028, 2400, 7000); },
-  step: s => { const f = [392, 523, 659, 880][s] || 880; tone(62, 0, 0.16, 0.07, 'sine', 40); tone(f, 0, 0.2, 0.05, 'triangle'); tone(f * 2, 0.02, 0.24, 0.02, 'sine'); },
-  heart: ms => [0, 0.34, 0.62, 0.84, 1.0, 1.12].filter(x => x * 1000 < ms).forEach((at, k) => tone(58 + k * 3, at, 0.14, 0.06 + k * 0.006, 'sine', 36)),
-  chip: k => tone([988, 1175, 1319][k % 3], 0, 0.1, 0.03, 'triangle')
+  /* rivingen med fingeren (korn), én pakke som går opp, én pakke i kaskaden (i = nummeret: skalaen stiger), og den siste i kaskaden */
+  grain: t => { pkN(0, 0.028, 0.029 + t * 0.005, 3200 + Math.random() * 3200, 1700); if (Math.random() < 0.3) pkT(3200 + Math.random() * 1800, 0, 0.008, 0.011, 'square'); },
+  rip1: t => { pkN(0, 0.24, 0.07, 7600, 650); pkT(108, 0, 0.22, 0.085, 'sine', 48); if (t >= 1) pkT2(PKSC[5 + Math.min(4, t)], 0.05, 0.3, 0.042); if (t >= 3) pkGlit(0.1, 3 + Math.min(3, t), 0.017); },
+  rip: (i, t) => { const f = PKSC[Math.min(13, i)]; pkN(0, 0.11, 0.042 + t * 0.004, 6400, 1300); pkT(f, 0, 0.15, 0.04); pkT(f * 2, 0.012, 0.12, 0.013, 'sine'); },
+  ripEnd: t => { pkBoom(0, 0.082, 72); pkT2(PKSC[5], 0.02, 0.42, 0.035); pkT2(PKSC[7], 0.02, 0.42, 0.028); if (t >= 2) pkGlit(0.08, 5, 0.014); },
+  /* tellingen, et kort som tas av bunken, og et rare kort uten øyeblikk */
+  tick: i => { pkT(1480 * Math.pow(1.025, Math.min(40, i || 0)), 0, 0.024, 0.015, 'sine'); pkN(0, 0.012, 0.005, 6000, 8000); },
+  flip: j => { pkN(0, 0.075, 0.05, 4300, 1250); pkT(2600 + 60 * Math.min(8, j || 0), 0, 0.01, 0.018, 'square'); },
+  rare: () => { pkT2(PKSC[5], 0, 0.16, 0.06); pkT2(PKSC[7], 0.06, 0.24, 0.055); pkT(PKSC[10], 0.1, 0.2, 0.015, 'sine'); },
+  /* det lille smellet (stiger tone for tone, i = treffet), det mellomstore (c = klassen), trinnene på baksiden og hjerteslagene */
+  pop: i => { const f = PKSC[Math.min(13, 2 + (i || 0))]; pkT2(f, 0, 0.17, 0.084); pkT(f * 2, 0.025, 0.22, 0.03, 'sine'); pkN(0, 0.05, 0.019, 7000, 9500); },
+  pop2: c => { const f = [523, 587, 659, 784, 880][c] || 784; swellN(0, 0.12, 0.028 * PKSV, 900, 6200, 1); [f, f * 1.25, f * 1.5, f * 2].forEach((x, k) => pkT2(x, 0.1 + k * 0.045, 0.24, 0.065)); pkT(f * 4, 0.3, 0.5, 0.017, 'sine'); pkGlit(0.3, 4, 0.017); },
+  step: s => { const f = [392, 523, 659, 880][s] || 880; pkT(70, 0, 0.15, 0.09, 'sine', 42); pkT2(f, 0, 0.22, 0.068); pkT(f * 2, 0.02, 0.26, 0.024, 'sine'); if (s) swellN(0, 0.3, 0.01 * s * PKSV, 600, 3200, 1); },
+  heart: ms => [0, 0.42, 0.74, 0.98, 1.16].filter(x => x * 1000 < ms).forEach((at, k) => { pkT(58 + k * 3, at, 0.13, 0.058 + k * 0.007, 'sine', 36); pkT(52 + k * 3, at + 0.13, 0.1, 0.034 + k * 0.004, 'sine', 34); }),
+  /* HELE SHOWET: smellet, akkorden, fanfaren og glitteret. sh = shiny (en bjelle over), lg = legendarisk (dypere, og et kor under). */
+  big: (c, sh, lg) => {
+    pkBoom(0, lg ? 0.2 : 0.17, lg ? 52 : 64);
+    (lg ? [262, 330, 392, 523] : [523, 659, 784, 1047]).forEach(f => { pkT2(f, 0, 0.6, 0.048); pkT(f / 2, 0, 0.4, 0.016, 'square'); });
+    [1047, 1319, 1568, 2093].forEach((f, k) => pkT2(f, 0.12 + k * 0.07, 0.32, 0.056));
+    if (lg) [262, 330, 392].forEach(f => swell(f, 0.08, 1.3, 0.04 * PKSV, 'triangle', 0, 0.25));
+    if (sh) { pkT(2637, 0.12, 0.9, 0.028, 'sine'); pkT(3951, 0.14, 0.7, 0.016, 'sine'); }
+    pkGlit(0.42, 10, 0.024);
+  },
+  gold: () => { [1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637].forEach((f, k) => pkT(f, k * 0.035, 0.16, 0.05)); pkT(3136, 0.3, 0.7, 0.028, 'sine'); pkN(0.1, 0.5, 0.017, 3000, 9000); },
+  chip: k => pkT2(PKSC[6 + (k % 4)], 0, 0.11, 0.048),
+  /* DOUBLE OR NOTHING: mynten i lufta (tikk som går saktere, hjerteslag), klirret når den lander (ved land s), kron og mynt */
+  toss: (ms, land) => { for (let i = 0; i < 14; i++) pkT(1500 + i * 40, 0.06 + i * i * 0.0088, 0.03, 0.013, 'sine'); pksSnd.heart(Math.min(1300, ms)); pksSnd.clink(land, 1); pksSnd.clink(land + 0.22, 0.4); },
+  clink: (at, v) => { at = at || 0; v = v == null ? 1 : v; pkT(2637, at, 0.2, 0.04 * v, 'sine'); pkT(3951, at, 0.13, 0.019 * v, 'sine'); pkT(5274, at + 0.005, 0.07, 0.009 * v, 'sine'); },
+  win: () => { pkBoom(0, 0.14, 70); [784, 988, 1175, 1568].forEach((f, k) => pkT2(f, k * 0.075, 0.3, 0.072)); pkGlit(0.32, 8, 0.02); },
+  lose: () => { pkT(392, 0, 0.22, 0.092, 'triangle', 370); pkT(330, 0.24, 0.22, 0.092, 'triangle', 311); pkT(262, 0.48, 0.6, 0.1, 'triangle', 220); pkN(0.48, 0.4, 0.022, 600, 200); }
 };
 /* Et trykk hopper over ventetida (X.w). Tidtakeren ryddes av pkStop. */
 const pkWait = (X, ms, tap) => new Promise(res => { const done = () => { clearTimeout(t); if (X.w === done) X.w = null; res(); }, t = setTimeout(done, Math.max(0, ms)); X.tm.push(t); X.w = tap ? done : null; });
@@ -102,13 +138,13 @@ function pkStage() {
     const mid = (n - 1) / 2, sp = Math.min(9, 56 / n);
     st.className = 'pk-stage fan'; st.innerHTML = `<button type="button" class="pks-fan" id="pksfan" data-a="pkopen" style="--n:${n}" aria-label="Tear the ${n} packs open">${X.packs.map((_, i) => `<span class="pks-p t${t}" style="left:calc((100% - 64px)*${(n > 1 ? i / (n - 1) : 0).toFixed(4)});--a:${((i - mid) * sp).toFixed(1)}deg;--y:${Math.round(Math.pow(Math.abs(i - mid), 1.7) * 2.2)}px;--i:${i}">${ic('')}</span>`).join('')}</button>
       <div class="pks-cnt" id="pkscnt"><b class="tn" id="pkscn">0</b><span>cards</span></div><div class="pks-chips" id="pkschips"></div>`;
-    $('#pkt').textContent = 'Swipe across the packs, or tap, to tear them open'; $('#pka').innerHTML = '';
+    $('#pkt').textContent = 'Swipe to tear'; $('#pka').innerHTML = '';
     X.plan.hits.forEach(h => { if (!h.e.myst) preSpr(h.e.id, { ani: 1, sh: h.e.sh, mega: defForm(h.e.id) }); });
     return;
   }
   X.ph = 'pack';
   st.className = 'pk-stage'; st.innerHTML = `<button type="button" class="pk-pack t${t}" data-a="pkopen" aria-label="Open the pack"><span class="pk-wrap">${ic('big')}<s class="pk-tearx" aria-hidden="true"><s class="pk-gap"></s><s class="pk-perf"></s><s class="pk-curl"></s></s></span><b>${P.n}</b></button>`;
-  $('#pkt').textContent = 'Swipe across the top to tear it open, or tap'; $('#pka').innerHTML = '';
+  $('#pkt').textContent = 'Swipe to tear'; $('#pka').innerHTML = '';
   X.packs[0].forEach(e => { if (!e.myst) preSpr(e.id, { ani: 1, sh: e.sh, mega: defForm(e.id) }); });   /* bildene hentes mens pakken venter (bare det øverste kortet står i bunken) */
 }
 
@@ -127,9 +163,9 @@ function pkTearAuto(pk, from) {
 function pkRip() {
   const X = U.pk, st = $('#pkst'), pk = st && st.querySelector('.pk-pack'); if (!X || !pk || pk.classList.contains('rip')) return;
   const t = pkTier(X), cm = calm();
-  pk.style.setProperty('--tp', 1); pk.classList.add('rip'); sfx.pkrip(Math.min(4, t)); buzz(t >= 2 ? [30, 40, 30, 40, 50] : [30, 40, 30]);
+  pk.style.setProperty('--tp', 1); pk.classList.add('rip'); pksSnd.rip1(t); buzz(t >= 2 ? [30, 40, 30, 40, 50] : [30, 40, 30]);
   if (!cm && t >= 2) pkFlash('var(--pc)');
-  X.tm.push(setTimeout(() => { const s2 = $('#pkst'); if (!s2 || U.pk !== X) return; s2.classList.add('open'); s2.innerHTML = pkPile(X); X.j = 0; X.ph = 'pile'; X.lk = 0; $('#pkt').textContent = 'Tap or swipe for the next card'; $('#pka').innerHTML = '<button type="button" class="btn nf" data-a="pkall">Open all</button>'; const p = X.packs[0], el = s2.querySelector('.pk-card.top'); if (el) pkShow(el, p[0], p.length === 1); }, cm ? 220 : PKRIP[t]));
+  X.tm.push(setTimeout(() => { const s2 = $('#pkst'); if (!s2 || U.pk !== X) return; s2.classList.add('open'); s2.innerHTML = pkPile(X); X.j = 0; X.ph = 'pile'; X.lk = 0; $('#pkt').textContent = 'Tap or swipe'; $('#pka').innerHTML = '<button type="button" class="btn nf" data-a="pkall">Open all</button>'; const p = X.packs[0], el = s2.querySelector('.pk-card.top'); if (el) pkShow(el, p[0], p.length === 1); }, cm ? 220 : PKRIP[t]));
 }
 
 /* ---------- Én pakke: bunken ---------- */
@@ -152,7 +188,7 @@ function pkSeen(X, j) {
 function pkShow(el, e, last, quiet) {
   const X = U.pk; if (!e.myst && !X.demo) S.seen[e.id] = 1;
   if (!quiet && (pkLv(e) > 0 || el.classList.contains('bk'))) return pkMoment(el, e, last);
-  if (!quiet && e.t >= 2) { sfx.got(); buzz(30); cry(e.id, 160, 0.3); }
+  if (!quiet && e.t >= 2) { pksSnd.rare(); buzz(30); }
   if (last) { X.ph = 'done'; pkSeen(X, X.j); pkPackDone(false); }
 }
 /* Ett trykk eller sveip (pk6): det øverste kortet går ut til siden (dir: -1 venstre, 1 høyre) og legger seg i raden, og det neste ligger under og kommer fram.
@@ -169,7 +205,7 @@ function pkTake(dir, quick) {
   top.insertAdjacentHTML('beforebegin', pkCardEl(p[X.j], X.j, 0, bk));
   pile.querySelectorAll('.pk-under').forEach(u => u.remove()); pile.insertAdjacentHTML('afterbegin', pkUnder(n - 1 - X.j));
   const el = pile.querySelector('.pk-card.top');
-  if (!quick) { sfx.pkflip(X.j); buzz(8); $('#pkt').textContent = `${X.j + 1} of ${n}`; }
+  if (!quick) { pksSnd.flip(X.j); buzz(8); $('#pkt').textContent = `${X.j + 1} of ${n}`; }
   /* Et kort med et øyeblikk venter til det gamle nesten er ute (det kommer fram under det). */
   if ((!quick || last) && (pkBig(p[X.j]) || bk)) { X.ph = 'up'; X.lk = Date.now() + 15000; X.tm.push(setTimeout(() => { if (U.pk === X && el.isConnected) pkShow(el, p[X.j], last); }, calm() ? 0 : 160)); }
   else pkShow(el, p[X.j], last, quick && !last);
@@ -184,19 +220,19 @@ function pkMoment(el, e, last) {
   const hit = () => {
     if (!alive()) return;
     if (bk) { el.classList.remove('bk'); el.classList.add('on'); el.removeAttribute('data-st'); el.setAttribute('aria-label', pkLab(e)); }
-    if (l <= 0) { if (e.t >= 2) { sfx.got(); buzz(30); cry(e.id, 160, 0.3); } else sfx.pkflip(X.j); return done(bk ? 300 : 0, false); }
-    if (l === 1) { el.classList.add('pop1'); pksSnd.pop(Math.min(9, 2 + c)); buzz(18); if (!cm) pkSparks(el, e, 0, 6); if (!e.myst) cry(e.id, 140, 0.25); return done(PKB.lv[1], false); }
-    if (l === 2) { el.classList.add('burst', 'pop2'); pksSnd.pop2(c); buzz([40, 30, 50]); pkHero(el, e, el.parentElement, 1); if (!cm) { pkSparks(el, e, t, 14); pkWave(el, pkOc(e), 1); } if (!e.myst) cry(e.id, 200, 0.3); return done(PKB.lv[2], true); }
-    el.classList.add('burst'); sfx.pkhit(c, e.sh ? 1 : 0, Math.min(3, t)); buzz([70, 40, 70, 40, 260]); pkHero(el, e, el.parentElement);
+    if (l <= 0) { if (e.t >= 2) { pksSnd.rare(); buzz(30); } else pksSnd.flip(X.j); return done(bk ? 300 : 0, false); }
+    if (l === 1) { el.classList.add('pop1'); pksSnd.pop(Math.min(9, 2 + c)); buzz(18); if (!cm) pkSparks(el, e, 0, 6); if (pkCry(e)) cry(e.id, 140, 0.28); return done(PKB.lv[1], false); }
+    if (l === 2) { el.classList.add('burst', 'pop2'); pksSnd.pop2(c); buzz([40, 30, 50]); pkHero(el, e, el.parentElement, 1); if (!cm) { pkSparks(el, e, t, 14); pkWave(el, pkOc(e), 1); } if (pkCry(e)) cry(e.id, 200, 0.3); return done(PKB.lv[2], true); }
+    el.classList.add('burst'); pksSnd.big(c, e.sh, e.myst || e.lg); buzz([70, 40, 70, 40, 260]); pkHero(el, e, el.parentElement);
     if (!cm) { pkFlash(pkOc(e)); pkSparks(el, e, t); pkQuake(2); pkWave(el, pkOc(e)); pkConf(pkOc(e)); }
-    if (!e.myst) cry(e.id, 280, 0.35); if (!X.demo) pkStat('l3');
+    if (pkCry(e)) cry(e.id, 280, 0.4); if (!X.demo) pkStat('l3');
     done(cm ? 700 : 1500, true);
   };
   const build = () => {
     if (!alive()) return; if (l < 3) return hit();
     const up = cm ? 0 : 1300; el.style.setProperty('--up', up + 'ms'); el.classList.remove('dl'); el.classList.add('rise');
     if (o) { o.style.setProperty('--hc', pkOc(e)); o.classList.add('chg'); }
-    if (up) { pkRiseOn(up / 1000 + 0.1, Math.min(4, t + 1)); pksSnd.heart(up); }
+    if (up) { pkRise(up / 1000 + 0.1, Math.min(4, t + 1), 0.5); pksSnd.heart(up); }
     X.tm.push(setTimeout(() => { if (!alive()) return; pkRiseOff(0.08); el.classList.remove('rise'); if (o) o.classList.remove('chg'); hit(); }, up));
   };
   X.ph = 'up'; X.lk = Date.now() + 15000;
@@ -285,7 +321,7 @@ function pkHero(el, e, w, soft) {
    merkes her, når alle kortene er sett (pk7): lyden etter øyeblikket, og den teller som et helt show. */
 function pkPackDone(big) {
   const X = U.pk, gold = pkGold(X.packs[X.i]);
-  if (gold) { if (!X.demo) pkStat('l3'); X.tm.push(setTimeout(() => { if (U.pk === X) { sfx.pkgold(); buzz([20, 50, 20, 50, 60]); if (!calm()) pkFlash('var(--gold)'); } }, big ? 900 : 250)); }
+  if (gold) { if (!X.demo) pkStat('l3'); X.tm.push(setTimeout(() => { if (U.pk === X) { pksSnd.gold(); buzz([20, 50, 20, 50, 60]); if (!calm()) pkFlash('var(--gold)'); } }, big ? 900 : 250)); }
   pkEnd();
 }
 
@@ -297,12 +333,12 @@ function pksTear(X, el) {
   const i = X.i++, p = X.packs[i], n = X.packs.length, gold = pkIsGold(p, X.k), cm = calm(), t = pkTier(X), st = $('#pkst'), cnt = $('#pkscnt');
   X.ph = 'rip'; el.classList.add('rip'); pksSnd.rip(i, t); buzz(i === n - 1 ? [20, 30, 40] : 10); $('#pkt').textContent = '';
   if (!cm) pkSparks(el, { t: 0 }, 0, gold ? 16 : 6, gold ? 'var(--gold)' : 'var(--pc)');
-  if (gold) { el.classList.add('gold'); sfx.pkgold(); buzz([20, 50, 20, 50, 60]); if (!cm) pkFlash('var(--gold)'); pksWord('Golden pack', 'var(--gold)', 0.3); pksChip('gd', 'Golden pack'); if (!X.demo) pkStat('l3'); }
+  if (gold) { el.classList.add('gold'); pksSnd.gold(); buzz([20, 50, 20, 50, 60]); if (!cm) pkFlash('var(--gold)'); pksWord('Golden pack', 'var(--gold)', 0.3); pksChip('gd', 'Golden pack'); if (!X.demo) pkStat('l3'); }
   if (st && cnt && !cm) { const a = st.getBoundingClientRect(), b = el.getBoundingClientRect(), c = cnt.getBoundingClientRect(), x = b.left - a.left + b.width / 2 - 8, y = b.top - a.top + b.height / 2 - 11;
     for (let k = 0; k < 3; k++) { const s = document.createElement('i'); s.className = 'pks-c' + (gold ? ' gd' : ''); s.style.cssText = `left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--dx:${(c.left - a.left + c.width / 2 - 8 - x).toFixed(0)}px;--dy:${(c.top - a.top + 20 - y).toFixed(0)}px;--r:${(k - 1) * 40}deg;--k:${k}`; st.appendChild(s); setTimeout(() => s.remove(), 700); } }
   X.tm.push(setTimeout(() => { if (U.pk !== X) return; X.cn += p.length; const b = $('#pkscn'); if (b) { b.textContent = X.cn; if (cnt) { cnt.classList.remove('tick'); void cnt.offsetWidth; cnt.classList.add('tick'); } } pksSnd.tick(i * 3); }, cm ? 0 : 260));
   const hold = gold && !cm ? PKB.gold : 0;
-  if (X.i >= n) { if (!cm) pkQuake(1); if (!cm && t >= 2) pkFlash('var(--pc)'); sfx.pkrip(Math.min(4, t)); X.tm.push(setTimeout(() => { if (U.pk === X) pksCount(X); }, (cm ? 120 : 520) + hold)); }
+  if (X.i >= n) { if (!cm) pkQuake(1); if (!cm && t >= 2) pkFlash('var(--pc)'); pksSnd.ripEnd(t); X.tm.push(setTimeout(() => { if (U.pk === X) pksCount(X); }, (cm ? 120 : 520) + hold)); }
   return hold;
 }
 /* Fingeren gikk fra x0 til x1 over vifta: pakkene den krysset, rives. */
@@ -370,16 +406,16 @@ async function pksReveal(X, h, el, j, last, dead) {
   if (lift) { const a = st.getBoundingClientRect(), b = el.getBoundingClientRect(); el.style.setProperty('--tx', `${(a.left + a.width / 2 - b.left - b.width / 2).toFixed(1)}px`); el.style.setProperty('--ty', `${(a.top + a.height / 2 - b.top - b.height / 2).toFixed(1)}px`); el.style.setProperty('--sc', ((big ? 178 : 132) / Math.max(1, b.width)).toFixed(3));
     g.classList.add('pksd'); el.classList.add('cur', 'lift'); await pkWait(X, 260); if (dead()) return; }
   for (let s = 0; s < h.st; s++) { el.dataset.st = s; pksSnd.step(s); buzz(10); await pkWait(X, cm ? PKB.step / 2 : PKB.step); if (dead()) return; }
-  if (big) { const up = cm ? 150 : 1300; if (o) { o.style.setProperty('--hc', pkOc(e)); o.classList.add('chg'); } el.classList.add('rise'); if (!cm) { pkRiseOn(up / 1000 + 0.1, Math.min(4, t + 1)); pksSnd.heart(up); }
+  if (big) { const up = cm ? 150 : 1300; if (o) { o.style.setProperty('--hc', pkOc(e)); o.classList.add('chg'); } el.classList.add('rise'); if (!cm) { pkRise(up / 1000 + 0.1, Math.min(4, t + 1), 0.5); pksSnd.heart(up); }
     await pkWait(X, up, 1); pkRiseOff(0.08); el.classList.remove('rise'); if (o) o.classList.remove('chg'); if (dead()) return; }
   if (big && !cm) { el.classList.add('hs'); await pkWait(X, 90); el.classList.remove('hs'); if (dead()) return; }   /* et kort frys før smellet */
   el.classList.add('on'); el.removeAttribute('data-st');
   let hold = PKB.hit + PKB.lv[h.l];
-  if (h.l === 1) { el.classList.add('pop1'); pksSnd.pop(j); buzz(15); if (!cm) pkSparks(el, e, 0, 5); }
-  else if (h.l === 2) { el.classList.add('pop2'); el.insertAdjacentHTML('beforeend', `<b class="pks-lw" aria-hidden="true">${pkWord(e)}</b>`); pksSnd.pop2(c); buzz([30, 30, 40]); if (!cm) { pkSparks(el, e, 0, 12); pkWave(el, pkOc(e), 1); } if (!e.myst) cry(e.id, 120, 0.22); }
-  else { sfx.pkhit(c, e.sh ? 1 : 0, Math.min(3, t)); buzz([70, 40, 70, 40, 260]); if (!cm) { pkFlash(pkOc(e)); pkQuake(2); pkSparks(el, e, t); pkWave(el, pkOc(e)); pkConf(pkOc(e)); pkPunch(); if (o) { o.style.setProperty('--hc', pkOc(e)); o.classList.remove('bigr'); void o.offsetWidth; o.classList.add('bigr'); setTimeout(() => { if (o.isConnected) o.classList.remove('bigr'); }, 1700); } }
-    pksWord(pkWord(e), pkOc(e), 0.06); if (e.sh === 1) shinyFx(el); if (!e.myst) cry(e.id, 280, 0.35); if (!X.demo) pkStat('l3');
-    $('#pkt').textContent = e.myst ? 'A legendary! It waits for you in a pack raid.' : e.sh ? 'A shiny!' : ''; hold = cm ? 900 : hold - 1300 - 260 - 300 - 90; }
+  if (h.l === 1) { el.classList.add('pop1'); pksSnd.pop(j); buzz(15); if (!cm) pkSparks(el, e, 0, 5); if (pkCry(e)) cry(e.id, 60, 0.2); }
+  else if (h.l === 2) { el.classList.add('pop2'); el.insertAdjacentHTML('beforeend', `<b class="pks-lw" aria-hidden="true">${pkWord(e)}</b>`); pksSnd.pop2(c); buzz([30, 30, 40]); if (!cm) { pkSparks(el, e, 0, 12); pkWave(el, pkOc(e), 1); } if (pkCry(e)) cry(e.id, 120, 0.26); }
+  else { pksSnd.big(c, e.sh, e.myst || e.lg); buzz([70, 40, 70, 40, 260]); if (!cm) { pkFlash(pkOc(e)); pkQuake(2); pkSparks(el, e, t); pkWave(el, pkOc(e)); pkConf(pkOc(e)); pkPunch(); if (o) { o.style.setProperty('--hc', pkOc(e)); o.classList.remove('bigr'); void o.offsetWidth; o.classList.add('bigr'); setTimeout(() => { if (o.isConnected) o.classList.remove('bigr'); }, 1700); } }
+    pksWord(pkWord(e), pkOc(e), 0.06); if (e.sh === 1) shinyFx(el); if (pkCry(e)) cry(e.id, 280, 0.4); if (!X.demo) pkStat('l3');
+    $('#pkt').textContent = e.myst ? 'Legendary · pack raid' : e.sh ? 'Shiny!' : ''; hold = cm ? 900 : hold - 1300 - 260 - 300 - 90; }
   await pkWait(X, hold, 1); if (dead()) return;
   if (lift) { el.classList.remove('lift'); g.classList.remove('pksd'); el.classList.remove('cur'); await pkWait(X, big ? 300 : 200); }
   if (big && !last) $('#pkt').textContent = 'Tap to hurry';
@@ -393,7 +429,7 @@ function pkAfter(X) {
   const d1 = Object.keys(S.caught).filter(id => S.caught[id]).length, nw = Math.min(d1, X.plan.nw), c = PKPITY[X.k], pt = c ? pityOf(X.k) : null, n = X.packs.length, all = X.packs.reduce((a, p) => a.concat(p), []);
   if (!nw && !pt) return;
   const ring = (cls, tot, left, had, txt) => { const f1 = 1 - left / tot, f0 = had ? 1 : 1 - Math.min(tot, left + n) / tot; return `<span class="pks-ring ${cls}" data-f="${(f1 * 100).toFixed(1)}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="bg" cx="22" cy="22" r="18"/><circle class="fg" cx="22" cy="22" r="18" pathLength="100" style="stroke-dasharray:${(f0 * 100).toFixed(1)} 100"/></svg><b class="tn">${left}</b><small>${tl(txt)}</small></span>`; };
-  el.innerHTML = `<span class="pks-dex"><small>Pokédex</small><b class="tn" id="pksdx">${d1 - nw}</b>${nw ? `<i class="tn">+${nw}</i>` : ''}</span>${pt ? ring('lg', c.leg, pt.leg, all.some(e => e.myst), 'packs at most to a legendary') + ring('sh', c.sh, pt.sh, all.some(e => e.sh), 'packs at most to a shiny') : ''}`;
+  el.innerHTML = `<span class="pks-dex"><small>Pokédex</small><span><b class="tn" id="pksdx">${d1 - nw}</b>${nw ? `<i class="tn">+${nw}</i>` : ''}</span></span>${pt ? ring('lg', c.leg, pt.leg, all.some(e => e.myst), 'to a legendary') + ring('sh', c.sh, pt.sh, all.some(e => e.sh), 'to a shiny') : ''}`;
   el.hidden = false;
   const cm = calm(), b = $('#pksdx');
   for (let i = 1; i <= nw; i++) setTimeout(() => { if (b && b.isConnected) { b.textContent = d1 - nw + i; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); pksSnd.tick(8 + i * 3); } }, cm ? 0 : 350 + i * Math.min(160, 900 / nw));
@@ -415,9 +451,9 @@ function pkEnd() {
   if (!X.demo && !X.sv) { X.sv = 1; save(true); }
   const live = all.filter(e => X.demo || pkMine(e)), wild = X.demo ? [] : live.filter(e => S.pend.includes(e)), rd = X.demo ? [] : all.filter(e => e.pr && praidBy(e.pr));
   const best = all.reduce((a, x) => Math.max(a, x.t + (x.sh ? 2 : 0)), 0), nw = new Set(all.filter(pkNew).map(e => e.id)).size, cnt = f => live.filter(f).length;
-  const lead = n === 1 && pkGold(X.packs[0]) ? `A golden pack: every card was ${pkGoldMin(PACKS[X.k]) >= 3 ? 'epic' : 'rare'} or better.` : best >= 4 ? 'What a pull!' : best >= 3 ? 'A great pack.' : '';
+  const lead = n === 1 && pkGold(X.packs[0]) ? 'Golden pack!' : best >= 4 ? 'What a pull!' : best >= 3 ? 'Great pack!' : '';
   const word = X.demo ? lead || 'An ordinary pack.'
-    : [lead, rd.length === 1 ? 'A legendary waits for you in a pack raid: one attempt.' : rd.length ? `${rd.length} legendaries wait for you in pack raids, one attempt each.` : '', wild.length === 1 ? 'One waits in the grass for you to catch it.' : wild.length ? `${wild.length} wait in the grass for you to catch them.` : rd.length ? '' : live.length === 1 ? 'It is in your collection.' : 'They are in your collection.'].filter(Boolean).join(' ');
+    : [lead, rd.length ? `${rd.length} pack ${rd.length === 1 ? 'raid' : 'raids'}` : '', wild.length ? `${wild.length} to catch` : '', X.nc ? `+${nb(X.nc)} new species` : ''].filter(Boolean).join(' · ');
   if (sum) {
     const sorted = all.map((e, i) => [e, i]).filter(x => X.demo || pkMine(x[0])).sort((a, b) => pkQ(b[0]) - pkQ(a[0]));
     const bits = [`${live.length} ${live.length === 1 ? 'card' : 'cards'}`, nw ? `${nw} new` : '', cnt(e => e.myst) ? `${cnt(e => e.myst)} legendary` : '', cnt(e => !e.myst && e.t === 3) ? `${cnt(e => !e.myst && e.t === 3)} epic` : '', cnt(e => e.sh) ? `${cnt(e => e.sh)} shiny` : ''].filter(Boolean);
@@ -429,10 +465,9 @@ function pkEnd() {
   /* Én pakke med duplikater (dup3): de dempes i raden øverst, og ett trykk selger dem. Det som er solgt, står dempet i raden etterpå. */
   const one = !sum && !X.fin && !X.demo && rel.length > 0 && !wild.length && !rd.length;
   if (tray && !sum) [...tray.children].forEach((c, i) => c.classList.toggle('rel', !!all[i] && ((one && rel.includes(all[i])) || (!X.demo && !pkMine(all[i])))));
-  const au = !(X.auto && X.auto.n) ? '' : ' ' + (X.auto.n === 1 ? tl('One duplicate was sold for {v} coins. Change this in Team › Duplicates.', { v: nb(X.auto.v) }) : tl('{n} duplicates were sold for {v} coins. Change this in Team › Duplicates.', { n: X.auto.n, v: nb(X.auto.v) }));
-  const nc = X.nc ? ` New species: +${nb(X.nc)} coins.` : '';
-  $('#pkt').textContent = X.demo ? word : sum && !X.fin ? (rel.length ? tl('The dimmed ones are duplicates no better than what you have. Tap a card to change it.') : tl('Tap a card to sell it instead of keeping it.'))
-    : one ? word + nc + ' ' + tl('The dimmed ones are duplicates no better than what you have.') : (live.length ? word + nc : 'All sold.') + au;
+  const au = X.auto && X.auto.n ? tl('{n} sold · +{v}', { n: X.auto.n, v: nb(X.auto.v) }) : '', dot = (...a) => a.filter(Boolean).join(' · ');
+  $('#pkt').textContent = X.demo ? word : sum && !X.fin ? (rel.length ? tl('Dimmed = duplicates. Tap to change.') : tl('Tap a card to sell it.'))
+    : one ? dot(word, tl('Dimmed = duplicates.')) : live.length ? dot(word, au) : dot('All sold', au);
   $('#pka').innerHTML = X.demo ? `<button type="button" class="btn gold" data-a="pkdemo" data-k="${X.k}">Open another</button><button type="button" class="btn" data-a="pkdemo" data-k="${X.k}" data-n="10">Open ten</button><button type="button" class="btn nf" data-a="${U.pkFrom === 'odds' ? 'packlab' : 'lab'}">${U.pkFrom === 'odds' ? 'Back to the odds' : 'Back to the Sandbox'}</button>`
     : sum && !X.fin ? `${rel.length ? `<button type="button" class="btn gold" data-a="pkrel">Sell ${rel.length} for ${coinEl(val)}</button>` : ''}<button type="button" class="btn${rel.length ? ' nf' : ' gold'}" data-a="pkkeep">${rel.length ? 'Keep them all' : 'Done'}</button>`
     : one ? `<button type="button" class="btn gold" data-a="pkrel">Sell ${rel.length} for ${coinEl(val)}</button><button type="button" class="btn nf" data-a="pkdone">Done</button>`
@@ -487,7 +522,7 @@ function pkBetDraw(msg) {
     <div class="pks-cnt pkb-n"><b class="tn" id="pkbn">${n}</b><span>${n === 1 ? 'pack' : 'packs'}</span></div>`;
   $('#pkblad').innerHTML = [1, 2, 4, 8, 16].filter(v => v <= PKBETMAX).map(v => `<i class="${v === n ? 'on' : v < n ? 'was' : ''}">${v}</i>`).join('<s></s>');
   const max = n >= PKBETMAX, lost = X.ph === 'lost', why = lost ? pkBetWhy(X.k) : '', free = !!(S.fpk && S.fpk[X.k] > 0);
-  $('#pkt').textContent = msg || (lost ? 'Tails. Nothing this time.' : max ? `The limit: ${PKBETMAX} packs. Open them!` : n === 1 ? `Flip the coin. Heads: you have 2 ${P.n}s. Tails: it is gone. The chance is ${pct} %.` : `Heads: you have ${n * 2}. Tails: all ${n} are gone. The chance is ${pct} %.`);
+  $('#pkt').textContent = msg || (lost ? 'Tails.' : max ? `Max ${PKBETMAX}. Open them!` : `Heads: ${n * 2} · Tails: 0`);
   $('#pka').innerHTML = lost ? `${why ? '' : `<button type="button" class="btn gold" data-a="pkbet" data-k="${X.k}">Try again · ${free ? 'free pack' : nb(P.p)}</button>`}<button type="button" class="btn nf" data-a="pkbdone">Close</button>`
     : `${max ? '' : `<button type="button" class="btn gold" data-a="pkbflip">${n === 1 ? 'Flip the coin' : `Flip: ${n * 2} or nothing`}</button>`}<button type="button" class="btn${max ? ' gold' : ''}" data-a="pkbopen">${n === 1 ? 'Open it' : `Open ${n}`}</button><button type="button" class="btn nf" data-a="pkbdone">Later</button>`;
 }
@@ -497,16 +532,16 @@ function pkBetFlip() {
   const cm = calm(), coin = $('#pkbcoin'), ms = cm ? 300 : 2100; X.ph = 'spin';
   $('#pka').innerHTML = ''; $('#pkt').textContent = '';
   if (coin) { coin.style.setProperty('--end', `${r.win ? 1800 : 1980}deg`); coin.classList.remove('spin', 'won'); void coin.offsetWidth; coin.classList.add('spin'); }
-  if (!cm) { pkRiseOn(ms / 1000, 2); for (let i = 0; i < 14; i++) tone(700 + i * 40, 0.06 + i * i * 0.0095, 0.04, 0.025, 'triangle'); pksSnd.heart(1300); }
+  if (!cm) { pkRise(ms / 1000, 2, 0.55); pksSnd.toss(ms, ms * 0.82 / 1000); }
   buzz([10, 60, 10, 60, 10]);
   setTimeout(() => {
     if (U.pkb !== X) return; pkRiseOff(0.08);
     if (r.win) {
-      X.n = r.n; X.ph = 'idle'; sfx.pkhit(3, 1, 2); buzz([40, 30, 40, 30, 160]); pkBetDraw(X.n >= PKBETMAX ? '' : `Heads! You have ${X.n} packs.`);
+      X.n = r.n; X.ph = 'idle'; pksSnd.win(); buzz([40, 30, 40, 30, 160]); pkBetDraw(X.n >= PKBETMAX ? '' : `Heads! ${X.n} packs`);
       const c2 = $('#pkbcoin'), f = document.querySelector('.pkb-fan'); if (c2) c2.classList.add('won');
       if (!cm) { pkFlash('var(--gold)'); pkConf('var(--gold)'); pkQuake(1); if (f) { f.classList.add('split'); pkSparks(f, { t: 0 }, 2, 18, 'var(--gold)'); pkWave(f, 'var(--gold)'); } }
     } else {
-      X.n = 0; X.ph = 'lost'; tone(196, 0, 0.5, 0.06, 'sawtooth', 70); noise(0, 0.3, 0.05, 900, 120); buzz(220);
+      X.n = 0; X.ph = 'lost'; pksSnd.lose(); buzz(220);
       const f = document.querySelector('.pkb-fan'); if (f && !cm) { f.classList.add('dust'); $('#pkt').textContent = 'Tails.'; setTimeout(() => { if (U.pkb === X) pkBetDraw(); }, 750); } else pkBetDraw();
     }
   }, ms);
@@ -515,6 +550,6 @@ actReg({
   pkbet: el => { const k = el.dataset.k, why = pkBetWhy(k); closeSheet(); if (why) return toast(why === 'coins' ? 'Not enough coins.' : why === 'lock' ? 'That pack is still locked.' : 'Not yet.');
     const paid = !(S.fpk && S.fpk[k] > 0); if (!pkBetStart(k)) return; if (paid) sfx.coin(); if (U.pkb && $('#pkblad')) { U.pkb = { k, n: 1, ph: 'idle' }; pkBetDraw(); } else pkBetShow(k); },
   pkbflip: () => pkBetFlip(),
-  pkbopen: () => { const X = U.pkb; if (!X || X.ph !== 'idle' || X.n < 1) return; const out = openPacks(X.k, X.n); U.pkb = null; if (!out) { closeOv(); render(); return toast('Catch some of your waiting encounters first. The packs wait as free packs.'); } sfx.coin(); packShow(X.k, out); },
-  pkbdone: () => { const X = U.pkb; U.pkb = null; closeOv(); render(); if (X && X.n > 0 && X.ph !== 'lost') toast(X.n === 1 ? 'The pack waits as a free pack.' : `Your ${X.n} packs wait as free packs.`); }
+  pkbopen: () => { const X = U.pkb; if (!X || X.ph !== 'idle' || X.n < 1) return; const out = openPacks(X.k, X.n); U.pkb = null; if (!out) { closeOv(); render(); return toast('Catch some waiting encounters first. The packs are saved.'); } sfx.coin(); packShow(X.k, out); },
+  pkbdone: () => { const X = U.pkb; U.pkb = null; closeOv(); render(); if (X && X.n > 0 && X.ph !== 'lost') toast(X.n === 1 ? 'Saved as a free pack.' : `${X.n} free packs saved.`); }
 }, { own: ['pkbet', 'pkbflip', 'pkbopen'] });
