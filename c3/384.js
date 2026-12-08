@@ -21,9 +21,9 @@
 
   /* ---------- TIDENE: én tabell. SONG er tidene i kamplåta (laata_kart.json); filmens klokke starter PRE sekunder før låta (def.at = −PRE).
      Velger Jazz en annen låt («Sky Pillar»), flyttes tallene her, og resten følger. ---------- */
-  const PRE = 10.0, s2t = s => PRE + s;
-  const SONG = { H: [0.27, 1.53, 2.76, 3.99], SMELL: 5.20, B: [6.46, 7.67, 8.90], HERO: 10.12, A1: 15.0, A2: 18.7, A3: 20.0, TOP: 25.0, STAIR: [26.10, 26.71, 27.33, 27.95], LIFT: 28.55, HIT2: 29.78, SETTLE: 34.70, ROAR: 37.16, NAME: 38.39 };
-  const Q = { IN: 5.6,                                   /* forspillet (bare verdens lyder): 0–IN ute i regnet, IN–PRE inn i det stille */
+  const PRE = 0, FOR = 11.6, s2t = s => PRE + s;   /* fra 8.12: introlåta «Sky Pillar» (Jazz), filmens klokke = låtas. FOR: forspillet slutter (klippet inn mot hodet) */
+  const SONG = { H: [12.04, 13.04, 14.04, 15.04], SMELL: 16.54, B: [17.53, 19.02, 20.50], HERO: 22.06, A1: 26.0, S1: 27.46, S2: 28.46, A2: 29.93, A3: 31.66, TOP: 36.2, STAIR: [39.83, 40.33, 40.83, 41.33], LIFT: 42.33, HIT2: 43.32, SETTLE: 47.53, ROAR: 50.0, NAME: 51.6 };   /* «Sky Pillar» (59,4 s, 120 slag/min): sterk åpning 0–7,5 · stille 7,5–16 · slagene 16,04–17,53 · pause 24–26 · sterkt 26–33,5 · stille 33,5–41,5 · det sterkeste slaget 42,33 · hull 50–51,5 */
+  const Q = { IN: 7.4, UP: 37.3,                                   /* forspillet (bare verdens lyder): 0–IN ute i regnet, IN–PRE inn i det stille */
     H: SONG.H.map(s2t),                                  /* de fire slagene som dør ut: fire lyn, og en bit av ham i hvert */
     SMELL: s2t(SONG.SMELL),                              /* smellet: ringene tennes */
     EYE: s2t(SONG.SMELL) + 0.72,                         /* øyet åpnes når lyset har nådd hodet */
@@ -39,7 +39,7 @@
     ROAR: s2t(SONG.ROAR), NAME: s2t(SONG.NAME) };
   Q.LEN = Q.NAME + 1.5;
   /* klippene */
-  const CUT = [0, Q.IN, PRE + 0.1, Q.SMELL - 0.65, Q.HERO - 0.22, Q.A1 - 0.04, Q.STAIR[0] - 0.5, Q.LIFT - 0.34, Q.LIFT + 1.65, Q.LIFT + 3.45];   /* ti bilder: etter nedslaget klipper vi til vandreren, og når kameraet kommer tilbake, er han der (Jazz 8.12) */
+  const CUT = [0, Q.IN, FOR, Q.SMELL - 0.5, Q.HERO - 0.22, Q.A1 - 0.04, Q.UP, Q.LIFT - 0.34, Q.LIFT + 1.56, Q.LIFT + 3.96];   /* ti bilder. Inn i det stille når musikken faller (7,4), det vide bildet på slaget 16,04, og etter nedslaget klipper vi til vandreren og tilbake (Jazz 8.12) */
 
   /* ---------- MÅLENE ---------- */
   const SC = 2.8, RB = 0.46 * SC, LCH = 24.59 * SC, LHD = 2.9 * SC;   /* figurens skala; kroppens radius; lengden fra hodeleddet til halespissen; hodets lengde foran leddet */
@@ -81,7 +81,7 @@
   for (let a = 180; a >= 0; a -= 30) wa([PCX + 8.5 + 8.5 * cos(a * RAD), 1483 + 8.5 * sin(a * RAD), PCZ + 7.2 * (1 - a / 180)]); wa([PCX + 17.2, 1476, PCZ + 7.4], 'hang'); [[PCX + 16.9, 1464, PCZ + 7.3], [PCX + 14.5, 1440, PCZ + 6.2], [PCX + 8.5, 1400, PCZ + 3.4], [PCX + 2, 1340, PCZ]].forEach(p => wa(p));   /* og videre ned mot tårnet: stupet */   /* kroken: over toppen og ned igjen, hodet peker mot tårnet */
   const PA = mkPath(WA), M = {}; for (const k in MA) M[k] = PA.sk[MA[k]];
   /* farten: hviler til det andre tunge taket, glir tungt i gang, og er lynrask derfra. Halespissen slipper toppen av søylen på A1. */
-  const SH = mono([[0, M.rest, 0], [Q.B[1], M.rest, 0], [Q.B[2], M.rest + 6.5], [Q.HERO, M.rest + 30], [Q.A1, M.top + LCH + 2], [Q.A2, M.ring - 20], [Q.A3, M.hole + 30], [Q.A3 + 2.4, M.apex - 300], [Q.TOP, M.hang - 14, 7], [Q.LIFT - 0.62, M.hang + 2, 5], [Q.LIFT - 0.34, M.hang + 60, 420], [Q.LIFT, M.hang + 200], [Q.LEN + 2, M.hang + 205, 0]]);   /* høyt oppe glir han sakte videre langs kroken (aldri helt stille), og stuper et halvt sekund før nedslaget */
+  const SH = mono([[0, M.rest, 0], [Q.B[1], M.rest, 0], [Q.B[2], M.rest + 6.5], [Q.HERO, M.rest + 30], [Q.A1, M.top + LCH + 2], [Q.A2, M.ring - 20], [Q.A3, M.hole + 30], [Q.A3 + 2.4, M.apex - 300], [Q.TOP, M.hang - 26, 6], [Q.LIFT - 0.5, M.hang + 2, 4], [Q.LIFT - 0.34, M.hang + 60, 420], [Q.LIFT, M.hang + 200], [Q.LEN + 2, M.hang + 205, 0]]);   /* høyt oppe glir han sakte videre langs kroken (aldri helt stille), og stuper et halvt sekund før nedslaget */
   const speed = t => (SH(t + 0.02) - SH(t - 0.02)) / 0.04, headAt = t => PA.at(SH(t));
 
   /* ---------- PB: kveilen rundt stumpen etter nedslaget. Halen på gulvet foran til høyre, to runder rundt stumpen, og nakken reiser seg i en S over toppen. ---------- */
@@ -307,21 +307,21 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
   /* ---------- LYNET: [tid, styrke, retning (dit det lyser fra; null = der han er)]. Ett blink per lyn (det første returslaget lyser, resten dør ut), godt under tre i sekundet.
      Lynet er hans: i forspillet og på de fire slagene lyser det bak ham, og når han har dratt, slår det i ham (og lader ringene). Etter A3 har han tatt alt: det dør. ---------- */
   const lyn1 = a => a < 0 ? 0 : a < 0.034 ? 1 : a < 0.067 ? 0.42 : max(0, 1 - (a - 0.067) / 0.2) * 0.2;
-  const BAR = 1.23, LYN = [[1.9, 0.7, [-0.3, 0.5, 0.9]], [4.3, 1.0, [1, 0.26, -0.3]], [7.5, 0.75, [0.3, 0.3, 1]]].concat(Q.H.map((b, i) => [b, 0.62 + 0.13 * i, [[0.75, 0.4, -0.6], [0.2, 0.45, -0.9], [0.9, 0.5, -0.3], [0.5, 0.42, -0.8]][i]]),
-    [[Q.HERO + BAR, 0.6, [0.3, 0.8, -0.5]], [Q.HERO + 2 * BAR, 0.7, [-0.4, 0.8, -0.4]], [Q.HERO + 3 * BAR, 0.8, [0.2, 0.85, -0.5]], [Q.A1, 1.0, null], [Q.A1 + BAR, 0.75, null], [Q.A1 + 2 * BAR, 0.85, null], [Q.A2, 1.0, null], [Q.A3, 1.0, null], [Q.A3 + 1.3, 0.5, null], [Q.A3 + 2.6, 0.3, null]]);
-  const STRIKE = [Q.A1, Q.A1 + BAR, Q.A1 + 2 * BAR, Q.A2, Q.A3];   /* lynene som slår i ham */
+  const BAR = 1.0, LYN = [[1.92, 0.7, [-0.3, 0.5, 0.9]], [4.14, 1.0, [1, 0.26, -0.3]], [9.4, 0.75, [0.3, 0.3, 1]]].concat(Q.H.map((b, i) => [b, 0.62 + 0.13 * i, [[0.75, 0.4, -0.6], [0.2, 0.45, -0.9], [0.9, 0.5, -0.3], [0.5, 0.42, -0.8]][i]]),
+    [[Q.HERO + BAR, 0.6, [0.3, 0.8, -0.5]], [Q.HERO + 2 * BAR, 0.7, [-0.4, 0.8, -0.4]], [Q.HERO + 3 * BAR, 0.8, [0.2, 0.85, -0.5]], [Q.A1, 1.0, null], [SONG.S1, 0.75, null], [SONG.S2, 0.85, null], [Q.A2, 1.0, null], [Q.A3, 1.0, null], [Q.A3 + 1.37, 0.5, null], [Q.A3 + 2.7, 0.3, null]]);
+  const STRIKE = [Q.A1, SONG.S1, SONG.S2, Q.A2, Q.A3];   /* lynene som slår i ham */
   let camPos = t => [0, 1, 20];
   const flashAt = t => { let k = 0, d = null, hit = 0; for (const q of LYN) { const v = lyn1(t - q[0]) * q[1]; if (v > k) { k = v; d = q[2]; hit = q[2] ? 0 : 1; } } return [k, d ? nrm(d) : k > 0 ? nrm(sub(headAt(t), camPos(t))) : [0, 1, 0], hit]; };
 
   /* Vandreren: går inn fra trappa og stanser foran hodet. Ser opp når han drar, og kryper sammen i nedslaget. */
-  const WP = mkPath([[5.0, 0, 15.6], [4.6, 0, 13.0], [3.4, 0, 10.4], [1.6, 0, 8.4], [0.2, 0, 7.2], [-0.6, 0, 6.6]]), WSH = mono([[0, 1.0], [Q.IN, 4.6], [PRE - 0.3, WP.L - 0.6, 0.5], [PRE + 2.2, WP.L, 0], [Q.LEN, WP.L, 0]]);
+  const WP = mkPath([[5.0, 0, 15.6], [4.6, 0, 13.0], [3.4, 0, 10.4], [1.6, 0, 8.4], [0.2, 0, 7.2], [-0.6, 0, 6.6]]), WSH = mono([[0, 1.0], [Q.IN, 4.6], [FOR - 0.4, WP.L - 0.6, 0.5], [FOR + 2.2, WP.L, 0], [Q.LEN, WP.L, 0]]);
   const wnAt = t => { const s = WSH(t), p = WP.at(s), d = WP.dir(s, 0.3), v = (WSH(t + 0.05) - WSH(t - 0.05)) / 0.1; return { p, d, v }; };
   /* Det stille rommet følger ham: når han drar, løftes det av toppen, og regnet slår ned. Nedslaget blåser regnet bort (uBl), og så er uværet slutt. */
   const domeAt = t => { const h = headAt(t), k = sm5((SH(t) - M.rest - 4) / 60); return [mix(PCX, h[0], k), mix(0, h[1], k), mix(PCZ, h[2], k), DOMR]; };
 
   /* Stedet på tiden t: lyset, været og det stille rommet. Rene funksjoner av tiden. ar = arenaen (1) eller raseriet (2). */
   const stage = (S, t, ar, rg) => { rg = rg || 0; const U = K.U(), sk = S.SKY, fl = ar ? [S.arF || 0, nrm(S.arD || [0.3, 0.2, -0.9]), 0] : flashAt(t), F = fl[0], fd = fl[1], a = ar ? 60 : t - Q.LIFT, post = a >= 0, dm = ar ? [PCX, 0, PCZ, 900] : post ? [PCX, 0, PCZ, 900] : domeAt(t);
-    const up = ar ? 0 : sm5((t - Q.STAIR[0] + 0.5) / 0.01) * (1 - sm5((t - Q.LIFT + 0.34) / 0.01)), grn = post && !ar ? Math.exp(-a / 0.42) : 0, stm = post && !ar ? sm5(a / 0.5) * (1 - sm5((a - 1.6) / 4.4)) : 0, stm1 = post && !ar ? sm5(a / 0.6) * (1 - sm5((a - 2.0) / 2.6)) : 0, mo = post ? sm5((a - 0.5) / 2.6) : 0, clr = ar ? 0.84 : post ? 0.84 * sm5((a - 0.6) / 5.5) : 0;
+    const up = ar ? 0 : sm5((t - Q.UP) / 0.01) * (1 - sm5((t - Q.LIFT + 0.34) / 0.01)), grn = post && !ar ? Math.exp(-a / 0.42) : 0, stm = post && !ar ? sm5(a / 0.5) * (1 - sm5((a - 1.6) / 4.4)) : 0, stm1 = post && !ar ? sm5(a / 0.6) * (1 - sm5((a - 2.0) / 2.6)) : 0, mo = post ? sm5((a - 0.5) / 2.6) : 0, clr = ar ? 0.84 : post ? 0.84 * sm5((a - 0.6) / 5.5) : 0;
     K.far(6000); U.uGlow.value = 0;
     if (up || rg > 0.5) { U.uFog.value.set(900, 6000, 0.3); U.uDisB.value = 1 - max(up, rg); } else U.uFog.value.set(mix(mix(mix(40, 60, mo), 5, stm), 1.5, stm1), mix(mix(mix(380, 700, mo), 44, stm), 17, stm1), mix(0.9, 0.97, stm));
     U.uFogC.value.setRGB(0.075 + 0.1 * F + 0.04 * grn + 0.07 * stm * mo + 0.05 * mo, 0.09 + 0.12 * F + 0.26 * grn + 0.085 * stm * mo + 0.06 * mo, 0.13 + 0.17 * F + 0.12 * grn + 0.1 * stm * mo + 0.085 * mo);
@@ -333,12 +333,12 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     const ho = ar ? 0.6 : t < Q.A3 ? 0 : 0.2 * sm5((t - Q.A3) / 0.4) + 0.14 * sm5((t - Q.A3) / 5) + (post ? 0.3 * sm5(a / 6) : 0), hp = [PCX, 300, PCZ], cp = camPos(t), hd = up || ar ? [0.05, 1, 0.02] : nrm(sub(hp, cp));
     sk.uHole.value.set(hd[0], hd[1], hd[2], ho); sk.uClr.value = clr; sk.uStrat.value = max(up, rg); sk.uStar.value = 1; sk.uExp.value = 1 + 0.5 * grn;
     sk.uVn.value.set(post && !ar ? 0.15 + 3.4 * sm5(a / 0.85) : 0, post && !ar ? 1.5 * (1 - sm5((a - 0.5) / 2.2)) : 0, 0.035, 0);
-    for (const m of S.st) { const q = m.uniforms; q.uLa.value.set(mix(fd[0], MOON[0], mo), mix(fd[1], MOON[1], mo), mix(fd[2], MOON[2], mo), 0.62 * F + 0.62 * mo); q.uDm.value.set(dm[0], dm[1], dm[2], dm[3]); q.uGly.value = S.gly || 0; q.uLb.value.set(0, 0.5, -0.86, 1.5 * grn); q.uHot.value.set(PCX, 0, PCZ, post && !ar ? 1.6 * Math.exp(-a / 5) + 0.25 : ar ? 0.2 : 0); q.uWet.value = ar ? 0.35 : 1; }
+    for (const m of S.st) { const q = m.uniforms; q.uLa.value.set(mix(fd[0], MOON[0], mo), mix(fd[1], MOON[1], mo), mix(fd[2], MOON[2], mo), 0.62 * F + 0.62 * mo); q.uDm.value.set(dm[0], dm[1], dm[2], dm[3]); q.uGly.value = S.gly || 0; q.uLb.value.set(0, 0.5, -0.86, 1.5 * grn); q.uHot.value.set(PCX, 0, PCZ, post && !ar ? 1.6 * Math.exp(-a / 5) + 0.25 : 0); q.uWet.value = ar ? 0.35 : 1; }
     const r = S.rain.u, rk = ar ? 0 : post ? 1 - sm5(a / 0.7) : 1; S.rain.visible = rk > 0.01 && !up; r.uDm.value.set(dm[0], dm[1], dm[2], post ? -9 : dm[3]); r.uBl.value.set(PCX, 4, PCZ, post ? 4 + 130 * a : -9); r.uRn.value.w = rk; r.uRc.value.set(0.24 + 0.6 * F, 0.28 + 0.68 * F, 0.4 + 0.85 * F);
     S.dome.visible = !post && !up && !ar; S.dome.position.set(dm[0], dm[1], dm[2]); S.dome.scale.setScalar(dm[3]); S.dome.material.uniforms.uDa.value = 0.02 + 0.1 * F;
     if (/lys/.test(alt())) { U.uKeyC.value.setRGB(0.95, 0.95, 0.95); U.uShC.value.setRGB(0.4, 0.42, 0.46); U.uFog.value.set(900, 6000, 0.2); }
     { const md = ar ? AMOON : MOON; sk.uMoon.value.set(md[0], md[1], md[2]); }
-    S.pil.visible = !post; S.stump.visible = post; S.stm = stm; S.F = F; S.fd = fd; S.dm = dm; S.post1 = post; S.up = up; S.grn = grn; S.mo = mo; };
+    S.pil.visible = !post; S.stump.visible = post && !ar;   /* i kampen står ikke stumpen bak ham (Jazz 8.12: «fjern pilaren bak») */ S.stm = stm; S.F = F; S.fd = fd; S.dm = dm; S.post1 = post; S.up = up; S.grn = grn; S.mo = mo; };
 
   /* Vandreren og lykta */
   const wander = (S, t) => { const G = S.wn, w = wnAt(t), bob = 0.016 * sin(t * 6.6) * c01(w.v * 2), dd = len(sub([w.p[0], 0.4, w.p[2]], S.dm.slice(0, 3))), a = t - Q.LIFT, wd = S.post1 ? Math.exp(-max(0, a - 1.3) / 1.2) * sm5(a / 0.12) : 1 - sm5((S.dm[3] - dd + 0.6) / 1.6);
@@ -374,7 +374,7 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     f.eye(0, t < Q.EYE ? 0.5 : t < Q.EYE + 0.1 ? 0.75 : 0, t < Q.EYE ? 0.1 : 0.95); };
   /* Del 2 (etter nedslaget): kveilet rundt stumpen, nakken i en S over toppen. Han legger seg til rette mens dampen står, bøyer seg ned mot oss, trekker seg tilbake
      (oppspillet: silhuetten blir større og holdes) og brøler. */
-  const SHB = mono([[Q.LIFT + 3.4, MBs.rest - 4], [Q.SETTLE - 0.4, MBs.rest - 0.6, 0.6], [Q.SETTLE + 1.4, MBs.rest, 0], [Q.LEN + 2, MBs.rest, 0]]);
+  const SHB = mono([[Q.LIFT + 3.9, MBs.rest - 4], [Q.SETTLE - 0.4, MBs.rest - 0.6, 0.6], [Q.SETTLE + 1.4, MBs.rest, 0], [Q.LEN + 2, MBs.rest, 0]]);
   const RDIR = nrm([0.94, 0, 0.34]);
   const actB = (S, t) => { const f = S.f, sh = SHB(t), w = wnAt(t), h0 = PB.at(sh), to = nrm([w.p[0] - h0[0], 0, w.p[2] - h0[2]]), le = SPG.lean(t), pre = SPG.pre(t), rr = SPG.roar(t), nkR = SPG.neck(t), br = 0.12;
     const cl = s => { const u = sh - s, p = PB.at(u), dx = p[0] - PCX, dz = p[2] - PCZ, r = Math.hypot(dx, dz) || 1, onC = (1 - sm5((r - 5.2) / 2)) * c01(s / 6), b = br * onC * sin(TAU * 0.2 * t - s * 0.045), nk = Math.exp(-s * s / 170), nh = Math.exp(-s * s / 50), nk2 = Math.exp(-(s - 14) * (s - 14) / 50);
@@ -391,9 +391,9 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     /* 1 fra siden, utenfor det stille rommet: toppen i profil i regnet, søylen ut av bildet, og et lite lys som kommer inn fra høyre */
     t => { const k = sm5(t / Q.IN); return [mix(-36.5, -35.4, k), 0.4, mix(13.6, 13.0, k), 0.5, mix(7.0, 7.6, k), -3.0, 38]; },
     /* 2 inne i det stille: vandreren kommer gjennom regnveggen mot oss, forbi halen */
-    t => { const w = wnAt(t), k = sm5((t - Q.IN) / (PRE - Q.IN)); return [mix(-2.2, -2.6, k), 0.36, mix(4.6, 4.0, k), w.p[0] * 0.7 + 1.2, mix(0.95, 1.05, k), w.p[2] * 0.7 + 3.6, 40]; },
+    t => { const w = wnAt(t), k = sm5((t - Q.IN) / (FOR - Q.IN)); return [mix(-2.2, -2.6, k), 0.36, mix(4.6, 4.0, k), w.p[0] * 0.7 + 1.2, mix(0.95, 1.05, k), w.p[2] * 0.7 + 3.6, 40]; },
     /* 3 langs kroppen: over skulderen på vandreren, fra nakken og kveilen til det lukkede øyet */
-    t => { const k = sm5((t - PRE - 0.1) / (Q.SMELL - 0.75 - PRE)); return [mix(-3.9, -3.5, k), mix(0.45, 0.6, k), mix(10.4, 10.1, k), mix(2.4, 2.6, k), mix(2.6, 3.7, k), mix(1.0, 1.6, k), mix(44, 41, k)]; },
+    t => { const k = sm5((t - FOR) / (Q.SMELL - 0.6 - FOR)); return [mix(-3.9, -3.5, k), mix(0.45, 0.6, k), mix(10.4, 10.1, k), mix(2.4, 2.6, k), mix(2.6, 3.7, k), mix(1.0, 1.6, k), mix(44, 41, k)]; },
     /* 4 det vide bildet: ringene tennes fra halen og inn til hodet, øyet, hodet løftes, kroppen begynner å gli */
     t => { const k = sm5((t - Q.SMELL) / 4.6); return [-4.6, 0.46, 13.6, mix(4.6, 4.2, k), mix(4.4, 7.6, k), mix(-1.2, -2.2, k), 56]; },
     /* 5 ved foten av søylen: han skrur seg opp rundt den, over oss, og regnet kommer */
@@ -401,13 +401,13 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     /* 6 rett opp: halen slipper toppen, lynet slår i ham i skyene, hullet, og prikken */
     t => { const k = sm5((t - Q.A1) / 4.2); return [-3.4, 0.5, 14.2, mix(-0.6, 0.2, k), mix(32, 96, k), mix(-7.8, -8.2, k), 58]; },
     /* 7 høyt oppe, under ham: hele silhuetten mot månen, og ladningen som går gjennom kroppen */
-    t => { const k = sm5((t - Q.STAIR[0] + 0.5) / 2.9), c = [HANG[0] - 9.5, HANG[1] + 4, HANG[2] - 3.5], d = mix(62, 56, k); return [c[0] - MOON[0] * d + 2 - 2 * k, c[1] - MOON[1] * d, c[2] - MOON[2] * d, c[0], c[1], c[2], 44]; },
+    t => { const k = sm5((t - Q.UP) / 4.6), c = [HANG[0] - 9.5, HANG[1] + 4, HANG[2] - 3.5], d = mix(62, 56, k); return [c[0] - MOON[0] * d + 2 - 2 * k, c[1] - MOON[1] * d, c[2] - MOON[2] * d, c[0], c[1], c[2], 44]; },
     /* 8 tilbake på toppen: nedslaget, uten klipp på treffet */
     t => [-3.4, 0.45, 13.4, 0.9, 8.4, -7.5, 56],
     /* 9 vandreren, tett på: trykket og dampen går forbi, steinen faller, lykta dør. Nedreisen og landingen ser vi ikke */
-    t => { const w = wnAt(t), k = sm5((t - Q.LIFT - 1.65) / 1.8); return [w.p[0] + 0.9 - 0.15 * k, 0.34, w.p[2] - 2.7 + 0.2 * k, w.p[0] - 0.1, 0.62, w.p[2], 40]; },
+    t => { const w = wnAt(t), k = sm5((t - Q.LIFT - 1.56) / 1.8); return [w.p[0] + 0.9 - 0.15 * k, 0.34, w.p[2] - 2.7 + 0.2 * k, w.p[0] - 0.1, 0.62, w.p[2], 40]; },
     /* 10 kameraet er tilbake, lenger unna: han er der, på stumpen i dampen under månen. Ringene tennes, han holder, og brøler */
-    t => { const k = sm5((t - Q.LIFT - 3.45) / 6); return [mix(-4.6, -4.2, k), 0.45, mix(14.6, 14.2, k), 0.6, mix(8.0, 8.6, k), -5.5, 56]; }];
+    t => { const k = sm5((t - Q.LIFT - 3.96) / 6); return [mix(-4.6, -4.2, k), 0.45, mix(14.6, 14.2, k), 0.6, mix(8.0, 8.6, k), -5.5, 56]; }];
   camPos = t => SRC[shotOf(t)](t).slice(0, 3);
   const RIG = ['stativ', 'stativ', 'kran', 'stativ', 'hand', 'stativ', 'heli', 'stativ', 'stativ', 'stativ'];
   const LIVE = SRC.map((f, i) => X.camLiv(f, { t0: CUT[i], rig: RIG[i], seed: 3 + 7 * i, f: 1.4, z: 0.9, amp: i === 4 ? 0.5 : i === 6 ? 0.4 : 1 }));
@@ -422,11 +422,12 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     if (i === 6) { P.vig = 0.42; P.fade = 0.4 * sm5((t - Q.LIFT + 0.4) / 0.06); }
     if (i === 7) { const b = t - Q.LIFT; P.fade = max(0, 0.55 * (1 - sm5((t - CUT[7]) / 0.1))); P.fl = b < 0.03 ? 0 : 0.3 * max(0, 1 - (b - 0.03) / 0.3); P.flc = '#66f0a4';
       P.sh = X.hk(S, t, Q.LIFT, 1.3, 3.4, 'e', [PCX, 6, PCZ]) + X.hk(S, t, Q.HIT2, 1.0, 1.6, 's') + X.rk(S, 0.8 * sm5(b / 0.1) * (1 - sm5((b - 0.8) / 2.6)), 2.2); }
-    if (i === 8) P.sh = X.rk(S, 0.5 * (1 - sm5((t - Q.LIFT - 1.65) / 1.6)), 2.0);
+    if (i === 8) P.sh = X.rk(S, 0.5 * (1 - sm5((t - Q.LIFT - 1.56) / 1.6)), 2.0);
     if (i === 9) { P.sh = X.hk(S, t, Q.ROAR, 1.6, 2.4, 'b', S.sn.J[0]) + X.hk(S, t, Q.SETTLE, 0.5, 0.3, 'f'); X.mouth(S, S.f, Q.ROAR, t); P.spd *= 0.5; P.spc = '#c8ffd8'; } }]);
 
   const YEL = (r, g, b) => r > 0.62 && g > 0.52 && b < 0.5 && r > b * 1.5 && g > b * 1.3;
   /* Lydsengen (verdens lyder: regnet, vinden, tordenen, nedslaget) ligger i pakken. Uten den går plassholderne (CUES) av pakkens egne lyder. */
+  const hasSong = () => { try { return typeof PACK !== 'undefined' && !!PACK.special(/Sky Pillar/); } catch (_) { return false; } };
   const BED = 'sfx/natur/rayquaza_intro.mp3', iPakken = f => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !!(m && m.sfx) && Object.values(m.sfx).indexOf(f) >= 0; } catch (_) { return false; } };
   /* Dreiebokas grove stillbilder av de to andre retningene (G3D.alt[384] = 'db2' eller 'db3'): bare til dreieboka */
   const dbStill = (S, n) => { const U = K.U(); stage(S, n === 2 ? 4.3 : 3.0, 0); S.pil.visible = false; const G = S.wn; G.position.set(-0.4, 0, 6.2); G.rotation.set(0, PI, 0); G.scale.set(1, 1, 1); G.updateMatrixWorld(true); S.lp = [-0.6, 0.74, 6.07]; S.lk = 0.9; G.u.uLp.value.set(-0.6, 0.74, 6.07); for (const m of S.st) { m.uniforms.uFlP.value.set(-0.6, 0.74, 6.07); m.uniforms.uFlK.value = 0.6; m.uniforms.uDm.value.set(0, -900, 0, 1); }
@@ -445,7 +446,8 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     R.uRa.value.set(0, a < 0 ? 0 : 1.05 + min(0.7, 0.6 * zap) + 0.35 * chg, kam, a < 0 ? 30 : mix(26, -4, sm5(a / 0.72))); R.uRb.value.set(gf, pulse, 0.12 + 0.2 * chg, kg); S.chg = chg; };
 
   G3D.def('c3:384', {
-    len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, mus: { get bed() { return iPakken(BED) ? BED : ''; } },   /* lydsengen følger filmens klokke (work/raids3d/rayquaza/lyd/bed.py) */
+    len: Q.LEN, hold: 1, R: Q.ROAR, at: 0, mus: { get song() { return hasSong() ? 'Sky Pillar' : undefined; }, get bed() { return iPakken(BED) ? BED : ''; }, auto: 57.4, next: { fade: 0.6, gap: 0.3, at: 2.7, hit: 5.2 } },   /* introlåta «Sky Pillar» på filmens klokke, og kamplåta etter Continue (inn på 2,7 s, smellet 5,20 avslutter virvelen) */
+      /* lydsengen følger filmens klokke (work/raids3d/rayquaza/lyd/bed.py) */
     fig: 2, models: ['rayquaza'], edge: null, env: { rim: '#9fb8ff', glow: '#000000', fog: '#0d1018', glowH: 1, ink: '#020406' },
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); fxPlace(T, S);
       const gl = K.model('rayquaza'); if (!gl) throw new Error('rayquaza.glb mangler i pakken');
@@ -453,7 +455,7 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
       return S; },
     act(S, t, o) { const db = /db(\d)/.exec(alt()); if (db) return dbStill(S, +db[1]); const f = S.f, a = t - Q.LIFT;
       S.rw = 0; S.gly = t < Q.SMELL ? 0 : t < Q.LIFT ? 0.35 * hit(t, Q.SMELL, 2.5) + 0.12 : 0.45 + 0.6 * sm5((t - Q.SETTLE) / 1.5) + 0.5 * hit(t, Q.ROAR, 1.6) + 1.2 * Math.exp(-a / 0.8);
-      stage(S, t, 0); ringsAt(S, t); f.root.visible = a < 0 || a > 3.4;
+      stage(S, t, 0); ringsAt(S, t); f.root.visible = a < 0 || a > 3.9;
       if (a < 0) actA(S, t); else actB(S, t);
       wander(S, t); fxStage(S, t);
       f.set('uFlK', 0); f.set('uMul', S.up ? [0.5, 0.58, 0.62] : a > 0 ? [0.4 + 0.22 * S.mo, 0.48 + 0.24 * S.mo, 0.54 + 0.24 * S.mo] : [0.4, 0.48, 0.54]); f.set('uKf', S.post1 || S.up ? MOON : S.F > 0.05 ? S.fd : nrm([-0.3, 0.8, 0.5]));
@@ -509,7 +511,7 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
      Filene (c3/384v3.js, c3/384v2.js, c3/384v1.js) hentes bare da. De gamle finnes også alene som 'c3:v3_384', 'c3:v2_384' og 'c3:v1_384' (til verktøyene). ---------- */
   const grab = (id, d) => { const f0 = C.film; let cap = null; C.film = (i, o) => { cap = o; return f0(i, o); }; try { X.reg(id, d); } finally { C.film = f0; } return cap; };
   X.f384 = X.f384 || {}; X.fp384 = X.fp384 || {}; X.r384 = (ver, d) => { X.f384[ver] = grab('c3:' + ver + '_384', d); }; X.rp384 = (ver, d) => { X.fp384[ver] = grab('c3:' + ver + '_384p', d); };
-  const altV = () => { const m = /(^|[^a-z0-9])(v[123]|r1)([^a-z0-9]|$)/.exec(alt()); return m ? m[2] : ''; }, altJ = {}, OPRE = { v1: 6, v2: 6, v3: 3, r1: PRE };
+  const altV = () => { const m = /(^|[^a-z0-9])(v[123]|r1)([^a-z0-9]|$)/.exec(alt()); return m ? m[2] : ''; }, altJ = {}, OPRE = { v1: 0, v2: 0, v3: 0, r1: 0 };
   const altLoad = v => altJ[v] || (altJ[v] = new Promise((res, rej) => { if (X.f384[v]) return res(true); const s = document.createElement('script'); s.src = X.base + '384' + v + '.js'; s.onload = () => res(true); s.onerror = () => { altJ[v] = null; rej(new Error('c3 384' + v)); }; document.head.appendChild(s); }));
   { const F = grab('c3:384', REG), draw0 = F.draw, pre0 = F.pre;
     F.pre = () => { const v = altV(); return v ? altLoad(v).then(() => G3D.ready('c3:' + v + '_384')) : pre0(); };
@@ -564,11 +566,10 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
      vindkast over toppen og det lyner langt borte. I raseriet (Delta Stream) løftes toppen til stratosfæren om natta: bare stjerner, og ozonlaget som skimrer grønt.
      Med nøkkelen 'v3' i G3D.alt[384] bygges den gamle arenaen (klarvær), når fila er hentet. ---------- */
   const AHOME = [0.25, 0, -2.9], ACAM = [-3.6, 2.6, 15.2, 2.0, 5.4, -4, 38];
-  if (typeof ARENA !== 'undefined') ARENA.def(384, { yh: 196, use: [], pose: { cz: 1, k: 1, km: 1.9 },
+  if (typeof ARENA !== 'undefined') ARENA.def(384, { yh: 196, use: [], pose: { cz: 1, k: 1.22, km: 1.9 },   /* litt større i kampen (Jazz 8.12: «så dramatisk stor forskjell mellom intro og kamparena») */
     scene: S => { const g = C.g, gr = g.createLinearGradient(0, 0, 0, 240); gr.addColorStop(0, '#04070f'); gr.addColorStop(0.7, '#0c1428'); gr.addColorStop(1, '#1a2440'); g.fillStyle = gr; g.fillRect(0, 0, 512, 244);
       for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(214,226,255,${(0.25 + 0.6 * rnd(i, 5)).toFixed(2)})`; g.fillRect(floor(512 * rnd(i, 1)), floor(210 * rnd(i, 2)), 1, 1); } C.blob(396, 86, 26, '#eef2ff', 0.9, 1); C.blob(396, 86, 90, '#8fa4d8', 0.25, 1);
       const gc = g.createLinearGradient(0, 228, 0, 300); gc.addColorStop(0, '#1c2438'); gc.addColorStop(1, '#0c111c'); g.fillStyle = gc; g.fillRect(0, 228, 512, 80);
-      g.fillStyle = '#0a0d14'; g.beginPath(); g.moveTo(300, 300); g.lineTo(306, 176); g.lineTo(326, 150); g.lineTo(340, 172); g.lineTo(362, 140); g.lineTo(384, 168); g.lineTo(404, 152); g.lineTo(420, 300); g.fill();
       const gf = g.createLinearGradient(0, 290, 0, 384); gf.addColorStop(0, '#2a2e3a'); gf.addColorStop(1, '#1a1c26'); g.fillStyle = gf; g.beginPath(); g.ellipse(256, 420, 420, 140, 0, 0, TAU); g.fill();
       g.strokeStyle = 'rgba(214,170,74,.5)'; g.lineWidth = 2; g.beginPath(); g.ellipse(256, 372, 230, 46, 0, 0, TAU); g.stroke(); g.beginPath(); g.ellipse(256, 372, 112, 22, 0, 0, TAU); g.stroke(); },
     ev: { enter: { len: 0.6, cues: [[0, 'tick']] }, field: { len: 1.6, cues: [[0, 'rumble'], [0.45, 'hit'], [0.45, 'sfx', 'Hurricane']] }, rage: { len: 1.5, cues: [[0, 'rumble'], [0.5, 'cry']] } } });
@@ -577,7 +578,7 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     cam: f => { const o = AOLD(); return o ? o.cam(f) : { fv: ACAM[6], cp: ACAM.slice(0, 3), kq: 0.02, tg: ACAM.slice(3, 6) }; },
     place(K, T, fig) { const o = AOLD(); if (o) { const S = o.place(K, T, fig); S.old = o; return S; } const S = { scene: new T.Scene(), figs: [], T }; place(T, S); S.wn.visible = false; S.rain.visible = false; S.dome.visible = false;
       S.plume = K.pts(46, i => { const a = rnd(i, 101) * TAU, r0 = 2.0 * rnd(i, 102); return { p: [PCX + cos(a) * r0, HST - 1 + 2 * rnd(i, 103), PCZ + sin(a) * r0], v: [0.4 * cos(a) + 0.5, 1.2 + 1.6 * rnd(i, 104), 0.4 * sin(a)], s: rnd(i, 108), b: 9 * rnd(i, 105), l: 9, z: 3 + 4 * rnd(i, 107) }; },
-        { loop: 1, g: -0.15, drag: 0.5, px: 150, c: ['#4c5c70', '#343c4a', '#1c2028'], fade: 0.25, a: 0.3, sz0: 0.6, sz1: 2.4, shade: 1 }); S.scene.add(S.plume); return S; },
+        { loop: 1, g: -0.15, drag: 0.5, px: 150, c: ['#4c5c70', '#343c4a', '#1c2028'], fade: 0.25, a: 0.3, sz0: 0.6, sz1: 2.4, shade: 1 }); return S; },
     dress(S, K, T, fig, m) { if (S.old) return S.old.dress(S, K, T, fig, m); S.meG = [m.x, 0, m.z]; },
     state(S, t, o, st) { if (S.old) return S.old.state(S, t, o, st); const { p2, fT } = st, fa = fT < 98 ? fT : -1, chg = fa >= 0 && fa < 0.45 ? fa / 0.45 : 0, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 2.2) : 0, fh = o.fh == null ? 99 : o.fh, fk = fh < 3 ? Math.exp(-fh * 2.6) : 0, pu = 0.5 + 0.5 * sin(TAU * t / 6.2), rg = sm5(p2);
       S.gly = 0.3 + 0.14 * pu + 0.7 * fk + 1.1 * zap + 0.25 * rg; S.arF = fa >= 0.45 ? 0.7 * lyn1(fa - 0.45) : 0.16 * lyn1((t % 7.3) - 3.1) + 0.12 * lyn1((t % 11.7) - 8.2); S.arD = fa >= 0.45 ? [0.5, 0.12, -0.86] : [sin(floor(t / 7.3) * 2.4), 0.06, -cos(floor(t / 7.3) * 2.4) * 0.8 - 0.4];
