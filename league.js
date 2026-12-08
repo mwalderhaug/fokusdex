@@ -1670,7 +1670,7 @@ const RAIDTRIES = 2, RAIDP0 = 0.08, RAIDPITY = 0.035, RAIDWIN = 0.25, RAIDCOOL =
    uslåelige for alle lag uten legendariske, og hardere enn Mewtwo og Arceus, som skal være de to vanskeligste. Stilt inn med sim/perleg.js.
    Rayquaza 0,9 → 1,2 (v90, Jazz 24.11: et lag på nivå 60 holdt på å slå den på Normal). Med Mega under 70 % (RAGEAT), perleg Normal med Sacred Ash, lag på
    60/70: T2 12/17 % → 2/4 %, T3 32/40 % → 12/12 % (uten Sacred Ash 0–4 %); Hard: laget til Jazz på 97 95 % → rundt 50 %, T3@100 74 → 22 %, fortsatt lettere enn Arceus. */
-const RAIDX = { 144: [1.15, 1.04], 145: [1.07, 1], 146: [1.2, 1.05], 150: [0.51, 0.9], 151: [1.5, 1.06], 243: [0.87, 1], 244: [1.17, 1.02], 245: [0.91, 1], 249: [0.8, 0.98], 251: [1.26, 1.1], 377: [1.16, 1.02], 378: [1.2, 1.05], 379: [1.2, 1.05], 380: [0.89, 1], 381: [0.66, 1], 382: [0.7, 0.88], 383: [0.95, 1], 384: [1.2, 1], 385: [1.39, 1.04], 386: [1.4, 1], 480: [1.2, 1.02], 481: [0.85, 1], 482: [1.2, 1.05], 483: [0.64, 0.86], 484: [0.6, 0.86], 485: [1.2, 1.05], 486: [1.07, 1.02], 487: [0.65, 0.96], 488: [1.05, 1.04], 490: [0.61, 1], 491: [0.98, 1], 492: [1.21, 1], 493: [0.85, 1], 494: [1.5, 1.1], 638: [0.92, 1], 639: [0.69, 1], 640: [1.07, 1], 641: [1.2, 1.05], 642: [1.2, 1.05], 643: [0.73, 0.94], 644: [0.73, 0.97], 645: [1.2, 1.05], 646: [0.67, 0.98], 647: [0.63, 0.88], 648: [1.5, 1.1], 649: [1.07, 1] };
+const RAIDX = { 144: [1.15, 1.04], 145: [1.07, 1], 146: [1.2, 1.05], 150: [0.51, 0.9], 151: [1.5, 1.06], 243: [0.87, 1], 244: [1.17, 1.02], 245: [0.91, 1], 249: [0.8, 0.98], 251: [1.26, 1.1], 377: [1.16, 1.02], 378: [1.2, 1.05], 379: [1.2, 1.05], 380: [0.89, 1], 381: [0.66, 1], 382: [0.7, 0.88], 383: [0.95, 1], 384: [1.2, 1], 385: [1.39, 1.04], 386: [1.4, 1], 480: [1.2, 1.02], 481: [0.85, 1], 482: [1.2, 1.05], 483: [0.64, 0.86], 484: [0.6, 0.86], 485: [1.2, 1.05], 486: [1.07, 1.02], 487: [0.65, 0.96], 488: [1.05, 1.04], 490: [0.61, 1], 491: [0.98, 1], 492: [1.21, 1], 493: [0.65, 1], 494: [1.5, 1.1], 638: [0.92, 1], 639: [0.69, 1], 640: [1.07, 1], 641: [1.2, 1.05], 642: [1.2, 1.05], 643: [0.73, 0.94], 644: [0.73, 0.97], 645: [1.2, 1.05], 646: [0.67, 0.98], 647: [0.63, 0.88], 648: [1.5, 1.1], 649: [1.07, 1] };
 const raidX = id => RAIDX[id] || [1, 1];
 /* Ingen legendarisk går tom for PP i et raid (steg 1b.4, useMove i battle.js). Før gjaldt det bare Mewtwo, Arceus, Deoxys og den mørke, og de andre
    mistet de sterkeste angrepene sine i en lang kamp. */
@@ -1696,8 +1696,10 @@ const raidFloor = () => Math.min(100, Math.round(leagueLv()) + RAIDFLOOR);
    DKLV = 0 fra bossb (1.12, forslag_boss.md §3.5): +5 ble stilt mens lammelsen varte hele kampen. Målt på den ekte koden (boss_strat.js, Hard, frø 21, 100 kamper
    med den flinke boten): laget til Jazz vinner 10 % med RAIDST og +5, 37 % med RAIDST og 0 (raid-par med +5: 12 %; Arceus 91 %), og T5@100 5 og 16 %.
    DKLV = 5 igjen fra v108 (dk5; Jazz 1.12 kl. 08.48: «dark mewtwo, ta den vanskelige versjonen.»): Shadow Mewtwo er den vanskelige, nesten uslåelig med RAIDST
-   (laget til Jazz rundt 10 %, T5@100 rundt 5 % i målingen over). Sett 0 for den lettere (37 og 16 %). */
-const DKLV = 5;
+   (laget til Jazz rundt 10 %, T5@100 rundt 5 % i målingen over). Sett 0 for den lettere (37 og 16 %).
+   DKLV = 0 fra steg 7.0 (8.12): med de seks angrepene, hjernen og to handlinger i raseriet ga +5 laget til Jazz 0–1 % med den flinke boten. Med 0 er det 7 %
+   (m1b raid, Hard, 120 kamper), altså like vanskelig som den vanskelige versjonen Jazz valgte 1.12. Tallet er endret, vanskeligheten er den samme. */
+const DKLV = 0;
 const raidFoeLv = R => R.ev ? 100 : Math.max(R.fl || raidFloor(), Math.max(10, Math.round(R.lv * diff().rlv * (R.dk ? 1 : raidX(R.id)[1])) + (R.dk ? DKLV : 0)));
 /* Dark Mewtwo (5) får ikke dette tillegget: den står alltid på toppnivået sitt, og med tillegget hadde den nær ti ganger vanlig HP mot et lag på
    nivå 100. Da var den umulig for alle, uansett lag. Nå er den RAIDHP[4] ganger vanlig HP, og fortsatt den hardeste i spillet. */
@@ -1861,13 +1863,22 @@ const domKey = tr => tr.dk ? 'dark' : tr.lbg === 'flame' ? 'magma' : tr.lbg, rai
 /* Raseriet kommer under halv HP, men noen arter blir rasende tidligere (RAGEAT: andel av HP-en). Rayquaza (v90, Jazz 24.11: «Mega rayquaza bør og se litt før»):
    Mega Rayquaza under 70 %, så Delta Stream tar firedobbel is-svakhet fra den tidligere. rageTxt er det raidkortet sier. */
 const RAGEAT = { 384: 0.7 }, rageAt = id => RAGEAT[id] || 0.5, rageTxt = id => rageAt(id) === 0.5 ? 'half HP' : Math.round(rageAt(id) * 100) + ' % of its HP';
+/* RASERIET RISTER AV OG NULLER (steg 7.0; avgjort 18.11, dev/forslag_boss.md §5.2; Jazz 30.11: «paralyze, Spamme sword dance eller dragon dance og så heale»).
+   Når raidbossen blir rasende, rister den av seg alt som ligger på den, og din Pokémon mister økningene sine. Senkede verdier står, også bossens (Intimidate
+   virker fortsatt, Jazz 18.11). På Hard handler den to ganger hver runde fra da av (B.rage2, bigAgain i battle.js), og det sier den. */
+function rageClear(B, ev) {
+  const f = B.foe[B.b], b = B.me[B.a], V = f.v, F = f.name;
+  if (f.status || V.conf || V.seed || V.curse || V.love) { f.status = ''; f.tox = 0; f.slp = 0; f.stN = 0; V.conf = 0; V.seed = 0; V.curse = 0; V.love = 0; V.night = 0; ev.push({ t: 'status', side: 'foe', st: '', off: 1 }, { t: 'msg', s: `${F} shook off everything that held it back!` }); }
+  if (b && b.hp > 0 && b.sg.some(x => x > 0)) { b.sg = b.sg.map(x => Math.min(0, x)); ev.push({ t: 'stat', side: 'me', up: false }, { t: 'msg', s: `${F}'s fury wiped out ${b.name}'s stat boosts!` }); }
+  if (B.rage2) ev.push({ t: 'msg', s: `${F} will move twice every turn now!` });
+}
 /* Kalles på slutten av hver runde i en raid (fra endTurn i battle.js). */
 function raidField(B, ev) {
   const D0 = raidDom(B.tr), f = B.foe[B.b], b = B.me[B.a]; if (!D0 || B.over || f.hp <= 0) return;
   const N = nmOf('me', b), F = f.name;
   /* Deoxys åpner i Attack Forme, går i Defense Forme når to runder er gått, og tilbake i Attack Forme når den blir rasende. */
   if (f.id === DEOXYS && f.mega === DEOXA && !B.rage && B.turn >= DEOXT && f.hp > f.max / 2) raidForm(B, ev, DEOXD);
-  if (!B.rage && f.hp <= f.max * rageAt(B.tr.dk ? 0 : f.id)) { B.rage = 1; ev.push({ t: 'env', k: 'rage', s: `${F} is enraged!` }); if (!(f.id === DEOXYS && raidForm(B, ev, DEOXA)) && !(f.id === 648 && formTo(B, 'foe', f, PIROU, ev)) && !rageMega(B, ev)) changeStats(B, 'foe', D0.up, ev); arcFirst(B, ev); }
+  if (!B.rage && f.hp <= f.max * rageAt(B.tr.dk ? 0 : f.id)) { B.rage = 1; ev.push({ t: 'env', k: 'rage', s: `${F} is enraged!` }); if (!(f.id === DEOXYS && raidForm(B, ev, DEOXA)) && !(f.id === 648 && formTo(B, 'foe', f, PIROU, ev)) && !rageMega(B, ev)) changeStats(B, 'foe', D0.up, ev); arcFirst(B, ev); rageClear(B, ev); }
   if (b.hp <= 0 || b.v.away) return;
   /* Arceus bytter plate i fase 2 (3.1, låst av Jazz 21.11: byttene starter på løftet i låta): den første idet han blir rasende (arcFirst), så hver ARCEV2-te runde. */
   if (f.id === ARCEUS && !B.tr.dk && B.rage) { B.arc = (B.arc || 0) + 1; if (B.arc > ARCEV2) { B.arc = 1; arcPlate(B, ev); } }
@@ -1965,7 +1976,7 @@ function stormRage(B, ev) {
   const f = B.foe[B.b], D0 = raidDom(B.tr); if (!B.tr || B.tr.dk || !B.tr.leg || B.rage || B.over || !f || f.hp <= 0 || !D0) return false;
   B.rage = 1; ev.push({ t: 'env', k: 'rage', s: `${PEAK[B.tr.leg] ? PEAK[B.tr.leg] + ' ' : ''}${f.name} is enraged!` });
   if (!rageMega(B, ev)) changeStats(B, 'foe', D0.up, ev);
-  arcFirst(B, ev);
+  arcFirst(B, ev); rageClear(B, ev);
   return true;
 }
 /* Formen en legendarisk forvandles til når den blir rasende i et raid (0 = ingen). Mewtwo har Dark Mewtwo som sin andre form og forvandles ikke. */
@@ -2010,6 +2021,47 @@ const LEGSET = {
 };
 /* Dark Mewtwo: Psystrike, Shadow Ball, Aura Sphere og Dark Pulse treffer alle typer med minst ett angrep. */
 const DKSET = 'Psystrike|Shadow Ball|Aura Sphere|Dark Pulse';
+/* ---------- SEKS ANGREP I RAID (steg 7.0, 8.12; Jazz 8.12: «legendaries har alt for dårlig moves og blir lette å ta fordi groudon (eksempelvis) kjører kun
+   eruption selv mot pokemons som ikke har effekt mot»; dev/steg7/design.md, område 1) ----------
+   Målt 8.12 (dev/steg7/maal/boss): bossen valgte det beste av det den hadde, men den hadde for lite. Med tre skadeangrep sto Groudon uten svar på Dragon/Flying
+   (Earthquake 0×, Solar Beam 0,25×, Eruption 0,5× mot Salamence), Intimidate tok Earthquake, og 102 arter og former tok høyst 0,5× av alt Shaymin hadde.
+   I raid har hver legendarisk nå seks angrep ('fast/utvalg/nytte'):
+     fast    tre den alltid har: signaturen først (den den samler kraft til og varsler, sigCheck i battle.js), egen type og dekning
+     utvalg  to av fire, valgt mot laget ditt i det kampen starter (raidPicks): de som slår hardest mot flest av dine. Fire ulike typer, helst to fysiske og
+             to spesielle, så Intimidate og en brannskade aldri stenger den
+     nytte   ett som straffer bytting og oppbygging (Roar, Whirlwind, Dragon Tail, Taunt, Encore, Yawn, Heart Swap, Stealth Rock) eller er arten (Dark Void)
+   Ingen ferdig utviklet art eller form tar høyst 0,5× av alt bossen kan ha (dev/steg7/boss/velg.js: 0 vegger for alle 48; før 0–102). Bare angrep arten kan lære
+   i spillene (sim/t_b9.js), ingen som slår den ut, helbreder eller bygger den opp, og ingen drenering. Mew har bare Psychic fast og velger fire av mange (og
+   Will-O-Wisp eller Thunder Wave etter laget, som før). Den som fanges, får de fire fra LEGSET som før. */
+const RAIDSET = {
+  144: 'Blizzard|Ice Beam|Hurricane/Headbutt|Bubble Beam|U-turn|Ominous Wind/Whirlwind', 145: 'Thunder|Thunderbolt|Drill Peck/Headbutt|Steel Wing|Heat Wave|Signal Beam/Whirlwind',
+  146: 'Fire Blast|Flamethrower|Hurricane/Steel Wing|Ancient Power|Extrasensory|U-turn/Whirlwind', 243: 'Thunder|Thunderbolt|Shadow Ball/Headbutt|Aura Sphere|Iron Head|Scald/Roar',
+  244: 'Sacred Fire|Fire Blast|Stone Edge/Crunch|Shadow Ball|Extrasensory|Iron Head/Roar', 245: 'Hydro Pump|Scald|Ice Beam/Crunch|Signal Beam|Extrasensory|Iron Head/Roar',
+  377: 'Stone Edge|Earthquake|Power Gem/Ice Punch|Thunderbolt|Brick Break|Flash Cannon/Stealth Rock', 378: 'Blizzard|Ice Beam|Thunderbolt/Mega Punch|Earthquake|Ancient Power|Focus Blast/Thunder Wave',
+  379: 'Iron Head|Flash Cannon|Earthquake/Ice Punch|Thunderbolt|Rock Slide|Focus Blast/Stealth Rock', 380: 'Mist Ball|Dragon Pulse|Dragon Claw/Ice Beam|Earthquake|Energy Ball|Shadow Claw/Roar',
+  381: 'Luster Purge|Dragon Pulse|Dragon Claw/Ice Beam|Earthquake|Energy Ball|Shadow Claw/Roar', 480: 'Psychic|Foul Play|Thunderbolt/Fire Punch|Ice Punch|Energy Ball|Dazzling Gleam/Yawn',
+  481: 'Psychic|Zen Headbutt|Ice Beam/Fire Punch|Shadow Ball|Energy Ball|Play Rough/Encore', 482: 'Psychic|Zen Headbutt|Flamethrower/Ice Punch|Shadow Ball|Energy Ball|Play Rough/Taunt',
+  485: 'Magma Storm|Earth Power|Flash Cannon/Headbutt|Crunch|Dragon Pulse|Power Gem/Roar', 486: 'Crush Grip|Earthquake|Stone Edge/Fire Punch|Ice Punch|Thunderbolt|Focus Blast/Thunder Wave',
+  488: 'Psychic|Moonblast|Ice Beam/Body Slam|Shadow Ball|Power Gem|Energy Ball/Thunder Wave', 638: 'Sacred Sword|Iron Head|Aura Sphere/Megahorn|Air Slash|Stone Edge|Volt Switch/Roar',
+  639: 'Sacred Sword|Stone Edge|Earthquake/Megahorn|Poison Jab|Air Slash|Zen Headbutt/Roar', 640: 'Sacred Sword|Leaf Blade|Leaf Storm/Megahorn|Air Slash|Zen Headbutt|Stone Edge/Roar',
+  641: 'Hurricane|Dark Pulse|Superpower/Iron Tail|Heat Wave|U-turn|Sludge Wave/Taunt', 642: 'Thunder|Thunderbolt|Dark Pulse/U-turn|Zen Headbutt|Sludge Wave|Focus Blast/Thunder Wave',
+  645: 'Earthquake|Earth Power|Stone Edge/Psychic|Crunch|U-turn|Sludge Wave/Stealth Rock', 150: 'Psystrike|Aura Sphere|Ice Beam/Fire Blast|Energy Ball|Stone Edge|Foul Play/Taunt',
+  249: 'Aeroblast|Psychic|Earthquake/Ice Beam|Thunderbolt|Aqua Tail|Iron Head/Whirlwind', 250: 'Sacred Fire|Brave Bird|Earthquake/Body Slam|Thunderbolt|Ancient Power|Iron Head/Whirlwind',
+  382: 'Water Spout|Ice Beam|Thunder/Headbutt|Earthquake|Ancient Power|Signal Beam/Roar', 383: 'Eruption|Earthquake|Stone Edge/Thunder Punch|Crunch|Dragon Pulse|Focus Blast/Roar',
+  384: 'Outrage|Air Slash|Extreme Speed/Earthquake|Fire Blast|Energy Ball|Stone Edge/Dragon Tail', 386: 'Psycho Boost|Superpower|Extreme Speed/Fire Punch|Ice Beam|Rock Slide|Energy Ball/Taunt',
+  483: 'Roar of Time|Flash Cannon|Earth Power/Ice Beam|Fire Blast|Brick Break|Stone Edge/Dragon Tail', 484: 'Spacial Rend|Hydro Pump|Earth Power/Thunderbolt|Fire Blast|Brick Break|Stone Edge/Dragon Tail',
+  487: 'Shadow Force|Dragon Claw|Aura Sphere/Thunderbolt|Earthquake|Energy Ball|Stone Edge/Dragon Tail', 643: 'Blue Flare|Dragon Pulse|Earth Power/Psychic|Steel Wing|Stone Edge|Focus Blast/Roar',
+  644: 'Bolt Strike|Dragon Claw|Thunderbolt/Brick Break|Signal Beam|Earth Power|Zen Headbutt/Roar', 646: 'Blizzard|Ice Beam|Dragon Pulse/Earth Power|Stone Edge|Fusion Flare|Fusion Bolt/Dragon Tail',
+  151: 'Psychic/Aura Sphere|Flamethrower|Ice Beam|Thunderbolt|Energy Ball|Earth Power|Shadow Ball|Dark Pulse|Sludge Bomb|Bug Buzz|Flash Cannon|Dragon Pulse|Earthquake|Stone Edge|Play Rough|Zen Headbutt/',
+  251: 'Leaf Storm|Psychic|Earth Power/Ancient Power|Aerial Ace|U-turn|Dazzling Gleam/Thunder Wave', 385: 'Doom Desire|Iron Head|Psychic/Fire Punch|Ice Punch|Thunderbolt|Energy Ball/Thunder Wave',
+  490: 'Hydro Pump|Ice Beam|Energy Ball/Shadow Ball|U-turn|Zen Headbutt|Moonblast/Heart Swap', 491: 'Dark Pulse|Ice Beam|Thunderbolt/Psychic|Poison Jab|X-Scissor|Focus Blast/Dark Void',
+  492: 'Seed Flare|Earth Power|Air Slash/Headbutt|Psychic|Ominous Wind|Play Rough/Sleep Powder', 494: 'V-create|Psychic|Thunderbolt/Mega Punch|Brick Break|Energy Ball|Dazzling Gleam/Taunt',
+  647: 'Secret Sword|Hydro Pump|Ice Beam/Megahorn|Air Slash|Earth Power|Stone Edge/Roar', 648: 'Relic Song|Psychic|Close Combat/Fire Punch|Ice Punch|Power Gem|Energy Ball/Thunder Wave',
+  649: 'Techno Blast|Flash Cannon|U-turn/Flamethrower|Energy Ball|Shadow Claw|Zen Headbutt/Thunder Wave', 493: 'Judgment|Extreme Speed|Earth Power/Ice Beam|Fire Blast|Stone Edge|Foul Play/Roar'
+};
+const DKRAID = 'Psystrike|Shadow Ball|Aura Sphere/Ice Beam|Earthquake|Fire Blast|Stone Edge/Taunt';
+/* To handlinger i raseriet på Hard (bigAgain i battle.js): 0 slår det av. */
+const RAGE2 = 1;
 /* MEW kan lære alt. I et raid velger den dekningen etter laget ditt: de to angrepene fra MEWCOV som til sammen treffer flest av dine hardt (sammen
    med Psychic), og Will-O-Wisp hvis de fleste av dine slår fysisk, ellers Thunder Wave. En Mew du eier, kan velge blant alle disse. */
 const MEWCOV = ['Aura Sphere', 'Flamethrower', 'Ice Beam', 'Thunderbolt', 'Energy Ball', 'Earth Power', 'Shadow Ball', 'Dark Pulse', 'Sludge Bomb', 'Bug Buzz', 'Flash Cannon', 'Dragon Pulse'], MEWTAC = ['Will-O-Wisp', 'Thunder Wave'];
@@ -2149,8 +2201,50 @@ function legLevelMoves(id, lv) {
   for (const x of movesAt(id, lv + 8).filter(x => ok(x) && !DEADMV.has(x) && MOVES[x][4] > 0).sort((a, b) => (MOVES[b][2] || 0) - (MOVES[a][2] || 0))) { if (mv.length >= 4) break; if (!mv.includes(x)) mv.push(x); }
   return mv.length ? mv : defaultMoves(id, lv);
 }
-/* Angrepene i et raid: settet til arten (LEGSET). Mew velger dekningen etter laget ditt (party). */
-function raidMoves(id, lv, dk, party) { return (id === 151 && !dk && party && party.length ? mewSet(party) : null) || legSet(id, dk) || legLevelMoves(id, lv); }
+/* Settet i raid som angrepsnumre: { fx: de faste (signaturen først), pool: utvalget, u: nytteangrepet (−1 = Mew: etter laget), n: hvor mange som velges }. */
+const _rs = {};
+function raidSetOf(id, dk) {
+  const k = dk ? 'dk' : id; if (_rs[k] !== undefined) return _rs[k];
+  const s = dk ? DKRAID : RAIDSET[id]; if (!s) return (_rs[k] = null);
+  const [a, b, c] = s.split('/'), l = x => x ? x.split('|').map(mvIx) : [], fx = l(a), pool = l(b), u = c ? mvIx(c) : -1;
+  return (_rs[k] = fx.length && fx.concat(pool).every(i => i >= 0) && !(c && u < 0) ? { fx, pool, u, n: Math.max(0, 5 - fx.length) } : null);
+}
+/* VALGET MOT LAGET (steg 7.0): de n i utvalget som, sammen med de faste, slår hardest mot flest av dine: for hver av dine det hardeste slaget bossen kan gi,
+   i andel av HP-en (høyst ett helt slag), lagt sammen. En som har Mega-stein og kan bruke den, teller halvt i hver form. Har du Intimidate på laget, teller
+   fysiske angrep 0,8. boss = malen raidBattle bygger (nivå, form, IV og EV). Likt lag gir likt valg, så det kan leses. */
+function raidPicks(boss, fx, pool, n, party) {
+  if (!n) return [];
+  if (!party || !party.length || pool.length <= n) return pool.slice(0, n);
+  const forms = [];
+  for (const m of party) { const mg = m.ms && megaOpts(m.id).includes(m.ms) && (S.ring || isLeg(m.id)) ? m.ms : 0; forms.push([m, mg ? 0.5 : 1]); if (mg) forms.push([Object.assign({}, m, { mega: mg }), 0.5]); }
+  const B1 = mkBattle(forms.map(x => x[0]), [Object.assign({}, boss, { mv: fx.concat(pool) })], { n: '', wild: 1, skill: 1 }, {}), u = B1.foe[0];
+  const im = B1.me.some(t => ab(t) === 'intimidate') ? 0.8 : 1, H = {};
+  for (const i of fx.concat(pool)) { const m = MOVES[i]; if (m[4] > 0) H[i] = B1.me.map(t => Math.min(1, estDmg(B1, u, t, m) * (m[4] === 1 ? im : 1) / Math.max(1, t.max))); }
+  const base = B1.me.map((t, j) => fx.reduce((x, i) => H[i] && H[i][j] > x ? H[i][j] : x, 0));
+  let best = -1, pick = pool.slice(0, n);
+  (function rec(st, from) {
+    if (st.length === n) { let s = 0; forms.forEach((f, j) => { let x = base[j]; for (const i of st) if (H[i] && H[i][j] > x) x = H[i][j]; s += f[1] * x; }); if (s > best + 1e-9) { best = s; pick = st.slice(); } return; }
+    for (let q = from; q < pool.length; q++) { st.push(pool[q]); rec(st, q + 1); st.pop(); }
+  })([], 0);
+  return pick;
+}
+/* Angrepene i et raid: de seks (RAIDSET, valgt mot laget ditt), ellers settet til arten (LEGSET). boss = malen raidBattle bygger (til valget). */
+function raidMoves(id, lv, dk, party, boss) {
+  const R = raidSetOf(id, dk);
+  if (R) {
+    const b = boss || { id, lv, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: 0, mega: dk ? 0 : defForm(id), sh: dk ? 2 : 0, mv: [] }, p = party || [];
+    const u = R.u >= 0 ? R.u : mvIx(MEWTAC[p.filter(m => { const st = statsOf(m); return st[1] > st[3]; }).length * 2 > p.length ? 0 : 1]);
+    return R.fx.concat(raidPicks(b, R.fx, R.pool, R.n, party), u >= 0 ? [u] : []);
+  }
+  return (id === 151 && !dk && party && party.length ? mewSet(party) : null) || legSet(id, dk) || legLevelMoves(id, lv);
+}
+/* Det raidkortet sier om angrepene (andre forsøk, når den er kjent). */
+const ORDW = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
+function raidSetTxt(id, dk) {
+  const R = raidSetOf(id, dk); if (!R) return '';
+  const nm = i => MOVES[i][0], list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1], sig = nm(R.fx[0]);
+  return `<b>Six moves.</b> ${list(R.fx.map(nm))}, ${NUMW[R.n] || R.n} of ${list(R.pool.map(nm))} (it picks them against your team), and ${R.u >= 0 ? nm(R.u) : 'Will-O-Wisp or Thunder Wave'}. After every ${ORDW[SIGEV] || SIGEV + 'th'} turn it gathers power for <b>${sig}</b> and says so: the next turn ${sig} hits half again as hard and cannot miss.`;
+}
 /* demo = arten som skal prøves i demoen (gir ingenting), eller 'dk' for Dark Mewtwo. Ellers den som har vist seg. R0 = et pakke-raid (pa1, S.praid):
    kampen er den samme som i et raid, men B.pkr sier hvilket, og finishPraid gjør den ferdig. B.pkb = bossen raidet kom fra (cg1: Cynthia eller Ghetsis). */
 function raidBattle(lead, demo, R0) {
@@ -2159,9 +2253,12 @@ function raidBattle(lead, demo, R0) {
   /* Hvem som venter, er hemmelig til filmen har gått: fra første forsøk er den kjent (R.seen), og kortet viser den. */
   if (!demo && !R0 && S.raid && !S.raid.seen) { S.raid.seen = 1; save(); }
   /* Vanskelighetsgraden senker nivået og HP-en til den legendariske (Hard = som før), men nivået står aldri under laget (raidFoeLv, gulvet fra v90). */
-  const dd = diff(), lv = raidFoeLv(R), e = Math.round((R.dk ? 85 : 60) * dd.ev), foe = { id: R.id, lv, sh: R.dk ? 2 : R.sh ? 1 : 0, g: rollG(R.id), mega: R.id === DEOXYS ? DEOXA : defForm(R.id), ms: raidMega(R), iv: [31, 31, 31, 31, 31, 31].map(v => Math.round(v * (0.5 + dd.iv / 2))), ev: [e, e, e, e, e, e], nat: 0, mv: demo === 150 ? legLevelMoves(150, lv) : raidMoves(R.id, lv, R.dk, party), drive: R.id === 649 ? driveFor(party) : null };
+  const dd = diff(), lv = raidFoeLv(R), e = Math.round((R.dk ? 85 : 60) * dd.ev), foe = { id: R.id, lv, sh: R.dk ? 2 : R.sh ? 1 : 0, g: rollG(R.id), mega: R.id === DEOXYS ? DEOXA : defForm(R.id), ms: raidMega(R), iv: [31, 31, 31, 31, 31, 31].map(v => Math.round(v * (0.5 + dd.iv / 2))), ev: [e, e, e, e, e, e], nat: 0, mv: null, drive: R.id === 649 ? driveFor(party) : null };
+  foe.mv = demo === 150 ? legLevelMoves(150, lv) : raidMoves(R.id, lv, R.dk, party, foe);
   const B = mkBattle(demo ? party : party.map(evSrc), [foe], legTr(R.id, R.dk), { mode: demo ? 'lab' : 'raid', raid: 1, st: TCL.supreme, k: 'legend', rd: 0, n: 0, lap: 0, ti: 0, bag: bagN(), xm: 3 * dd.xp, sm: 1, dc: dd.coin, boost: { mode: '', m: 1, xp: 1 } });
   B.tr.skill = dd.sk; if (demo) labMega(B); else evApply(B);
+  /* Steg 7.0: signaturen den varsler (sigCheck i battle.js), og to handlinger i raseriet på Hard (bigAgain). */
+  { const rs = demo === 150 ? null : raidSetOf(R.id, R.dk); if (rs) B.tr.sigm = rs.fx[0]; B.rage2 = RAGE2 && (S.diff == null ? 2 : S.diff) === 2 ? 1 : 0; }
   if (R0) { B.pkr = R0.k; if (R0.by) B.pkb = R0.by; }
   /* I demoen har Mewtwo vanlig HP (ikke raid-HP), så en kommer fram til forvandlingen: det er den demoen er til for. */
   const f = B.foe[0], big = demo === 150 ? 1 : RAIDHP[L.t - 1] * (R.ev ? 1 : R.dk ? dd.rdk : dd.rhp) * (R.dk ? 1 : (R.hx || 1) * raidX(R.id)[0]); f.max = f.hp = Math.round(f.max * big); f.big = big; if (R.dk) f.short = 'S.Mewtwo';   /* sm24: Shadow Mewtwo i HP-boksen (åtte tegn som før) */
