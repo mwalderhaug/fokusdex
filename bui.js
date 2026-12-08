@@ -860,7 +860,7 @@ function ladderCard() {
   const W = pwt(), WR = pwtRun(), wc = WR ? CUPS[WR.wd] : cupNow();
   const charm = S.charm > 0 ? `<p class="sm au" style="text-align:center">Shiny Charm: ${CHARM.m}× shiny odds for your next ${S.charm} focus session${S.charm > 1 ? 's' : ''}.</p>` : '';
   /* Ingen kampdag er åpen – eller den som står åpen, er fra en tidligere dag og ferdig: da er forsiden tilbake til vanlig, og kampene åpnes med «Done for today». */
-  if (!L.day || (dayOld() && dayDone())) return `${divChestCard()}<div class="card mode">${modeHead('', leagueTag())}${divRow()}${row}${prog}
+  if (!L.day || (dayOld() && dayDone())) return `${rchCard()}${divChestCard()}<div class="card mode">${modeHead('', leagueTag())}${divRow()}${row}${prog}
     ${openNeed() > 0 ? `<p class="sm tn au" style="text-align:center">${openNeed()} more ${openNeed() === 1 ? 'minute' : 'minutes'} of focus today opens them.</p>` : ''}<button type="button" class="btn wide${openNeed() > 0 ? '' : ' pri'}" data-a="bdone"${openNeed() > 0 ? ' disabled' : ''}>Open the battles</button></div>${charm}`;
   /* Kamper fra en tidligere dag kan tas helt til en ny økt starter. Da gjelder den dagens fokus og den dagens bonus, og det skal være tydelig. */
   const old = dayOld(), when = dayWord(L.day), oldc = old ? `<div class="card oldday"><div class="row" style="justify-content:space-between"><b>Battles from ${when.replace(/^on /, '')}</b><span class="pill tn">${dayDone() ? 'Done' : 'Not played yet'}</span></div><p class="sm" style="margin-top:4px">Coins ×${studyMult()} from ${hm(ladMin())} that day. They close when you start a session.</p></div>` : '';
@@ -883,7 +883,7 @@ function ladderCard() {
     pwt: `<div class="card mode" id="mode-pwt">${modeHead('pwt', `${esc(wc.n)}${(WR ? WR.dk : pwtDark(wc)) ? ' · mystery entrant' : ''} · ${WR ? `${ROUNDN[WR.r]} · round ${WR.r + 1} of ${PWTN}` : 'three on three'} · Lv ${WR ? WR.lv : pwtLv()}${W.won ? ` · ${W.won} ${W.won === 1 ? 'trophy' : 'trophies'}${W.gold ? `, ${W.gold} gold` : ''}` : ''}`, `${tag('pwt')}${coins('pwt')}${pipsEl(1, pwtOpen() ? 0 : 1)}`)}
       ${shut || (pwtOpen() ? `<button type="button" class="go" data-a="wenter">${WR ? 'Continue the cup' : 'Enter the cup'}</button>${simRow()}` : '<p class="sm">You have played today\'s cup. A new one opens after your next day of focus.</p>')}</div>`
   };
-  return `${oldc}${divChestCard()}${simCard()}${E ? evChip(E) : ''}${modeOn('week') ? wkCard() : ''}${on.map(k => cards[k]).join('')}${charm}`;
+  return `${oldc}${rchCard()}${divChestCard()}${simCard()}${E ? evChip(E) : ''}${modeOn('week') ? wkCard() : ''}${on.map(k => cards[k]).join('')}${charm}`;
 }
 /* ---------- Steg 1c.5: utfordreren, veiskillet og premieballene på skjermen ---------- */
 /* Utfordreren står på oppstillingen i stedet for spørsmålstegnet: hvem det er, sies, men ikke hvilken art esset er. */
@@ -2201,7 +2201,7 @@ function overview() {
   ov(`<div class="hof${res.win ? '' : ' lost'}${res.fame ? ' fame' : ''}">${res.fame && first && !calm() ? `<div class="fame-c" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${4 + (i * 37) % 92}%;--d:${(i % 7) * 0.13}s;--r:${(i * 53) % 360}deg;--k:${i % 3}"></i>`).join('')}</div>` : ''}<div class="hof-h"><span>${res.win ? (res.fame ? fameHead(res) : res.done ? 'CONQUERED' : 'VICTORY') : 'DEFEAT'}</span><span class="tn">${esc(battleTag(B))}</span></div>
       <div class="hof-stage">${B.me.map((b, i) => `<span style="--i:${i};--n:${B.me.length}" class="${b.hp <= 0 ? 'ko' : ''}">${spr(b.id, { ani: 1, sh: b.sh, mega: b.mega })}</span>`).join('')}</div>
       ${strip}<p class="hof-t">${res.win ? (res.cau ? `You beat ${nm}, and it is yours.` : `You beat ${nm}.`) : lab ? `${nm} won this time.` : cup ? `${nm} knocked you out of the cup.` : fac ? `${nm} stopped your run.` : `${nm} won this time.`}</p>${sum}</div>
-    ${recEl(res)}${acec}${spc}${learn}${divResEl(res)}${extra}${res.ring ? `<div class="card mgring"><div class="row" style="gap:12px;align-items:center"><span class="gem mg" style="width:34px;height:34px;flex:none"></span><div class="sp"><div class="sm">A Champion's gift</div><b style="font-size:19px">The Mega Ring</b><p class="sm" style="margin-top:4px">Give your Mega Stone to a Pokémon that has a Mega form, on its card. It can then Mega Evolve once a battle, from the move menu.</p></div></div></div>` : ''}
+    ${recEl(res)}${rchResEl(res)}${acec}${spc}${learn}${divResEl(res)}${extra}${res.ring ? `<div class="card mgring"><div class="row" style="gap:12px;align-items:center"><span class="gem mg" style="width:34px;height:34px;flex:none"></span><div class="sp"><div class="sm">A Champion's gift</div><b style="font-size:19px">The Mega Ring</b><p class="sm" style="margin-top:4px">Give your Mega Stone to a Pokémon that has a Mega form, on its card. It can then Mega Evolve once a battle, from the move menu.</p></div></div></div>` : ''}
     <p class="rs-next">${next}</p>
     <div class="acts">${wk ? (res.end ? '<button type="button" class="btn gold" data-a="wkend">The expedition</button>' : '<button type="button" class="btn gold" data-a="wkopen">Back to the map</button><button type="button" class="btn nf" data-a="home">Done</button>') : lab ? (B.exh ? '<button type="button" class="btn gold" data-a="show">Back to the showcase</button>' : isAdmin() ? '<button type="button" class="btn gold" data-a="lab">Back to the Sandbox</button>' : '') + '<button type="button" class="btn nf" data-a="home">Done</button>' : (res.win || res.left) && open ? `<button type="button" class="btn gold" data-a="${cup ? 'wenter' : fac ? 'fenter' : 'bpre'}">${cup ? 'Next round' : !res.win ? (fac ? 'Start a new run' : res.chl ? 'Next battle' : 'Rematch') : fac && res.roundDone ? 'Pick new rentals' : fac && res.swap ? 'Next battle · keep my four' : 'Next battle'}</button><button type="button" class="btn nf" data-a="home">Done</button>` : '<button type="button" class="btn pri" data-a="home">Done</button>'}</div>
     ${SBX && !SBX.jp && !lab ? `<div class="row sbxacts">${fac && !res.win && SBX.fr && !(res.left && open) ? `<button type="button" class="btn sp gold" data-a="sbxagain">Round ${SBX.fr.r} again</button>` : ''}<button type="button" class="btn sp nf" data-a="lab">Sandbox</button></div>` : ''}
@@ -2210,6 +2210,30 @@ function overview() {
   if (first && (res.rec || []).length && !calm()) setTimeout(() => sfx.rank(), 700);   /* bel6: lyden til en ny rekord */
   res.shown = 1;
 }
+/* RAIDKISTENE (bel3): karakteren på resultatskjermen, arket med de ni kistene, og kortet på forsiden når det står valg igjen. */
+const RCHC = ['#9aa3ad', '#6fa8ff', '#b48cff', 'var(--gold)'];
+const rchIc = x => x.k === 'coins' ? '<span class="coin"><i></i></span>' : x.k === 'pack' ? `<span class="pk-ic" style="--pc:${PACKS.div.c}"><i></i></span>` : itPic(x.k, '30px');
+const rchTx = x => x.k === 'coins' ? `${nb(x.n)} coins` : x.k === 'candy' ? `${x.n} Rare Candy` : x.k === 'pack' ? 'League Pack' : SHOP[x.k] ? SHOP[x.k].n : x.k;
+const rchGradeEl = C => `<div class="rchh"><span class="rchg" style="--gc:${RCHC[C.g]}">${RCHL[C.g]}</span><span class="sp">${[['Won', 1], ['No one fainted', C.cr[0]], ['Nothing from the Bag', C.cr[1]], [`Under ${C.md} turns (${C.tn})`, C.cr[2]]].map(([t, v]) => `<span class="sm rchk${v ? ' on' : ''}">${icn(v ? 'check' : 'x')}${t}</span>`).join('')}</span></div>`;
+function rchResEl(res) { const C = S.rch; if (!res.rch || !C) return ''; const l = rchLeft(); return `<div class="card rchr">${rchGradeEl(C)}<button type="button" class="btn gold wide" data-a="rch">${l ? `Open ${l === 1 ? 'a chest' : l + ' chests'}` : 'Your chests'}</button></div>`; }
+const rchCard = () => { const l = rchLeft(); return l ? `<div class="card rchcd"><div class="dvrow"><span class="rchg sm" style="--gc:${RCHC[S.rch.g]}">${RCHL[S.rch.g]}</span><span class="sp"><b>Raid chests</b><span class="sm tn">${l === 1 ? 'One pick left' : l + ' picks left'}</span></span><button type="button" class="btn gold sm2" data-a="rch">Open</button></div></div>` : ''; };
+function rchSheet(re) {
+  const C = S.rch; if (!C) return; const l = rchLeft(), done = !l;
+  const html = `<div class="shead"><div class="sp"><div class="pn">Raid chests${C.id ? ' · ' + esc(D(C.id)[0]) : ''}</div><div class="sm tn rch-n">${done ? 'All your picks are open' : `Pick ${l === 1 ? 'one more' : l}`}</div></div></div>
+    ${rchGradeEl(C)}<div class="rch-g">${C.c.map((x, i) => { const op = C.o.includes(i), ms = done && !op; return `<button type="button" class="rch-c${op ? ' open' : ''}${ms ? ' miss' : ''}" data-a="rchp" data-k="${i}"${op || done ? ' disabled' : ''} aria-label="${op || ms ? rchTx(x) : 'A closed chest'}"><span class="bx"><i class="kh"></i></span><span class="ld"></span><span class="in">${op || ms ? rchIc(x) + `<b class="tn">${rchTx(x)}</b>` : ''}</span></button>`; }).join('')}</div>
+    <p class="sm">${tl('The grade decides how many you open: C one, B two, A three, S four. What is inside was set when you won.')}</p>
+    <div class="acts">${done ? '<button type="button" class="btn gold" data-a="rchdone">Done</button>' : '<button type="button" class="btn nf" data-a="close">Later</button>'}</div>`;
+  re ? reSheet(html) : openSheet(html);
+}
+actReg({
+  rch: () => rchSheet(),
+  rchp: el => { const i = +el.dataset.k, x = rchPick(i); if (!x) return;
+    const inn = el.querySelector('.in'); if (inn) inn.innerHTML = rchIc(x) + `<b class="tn">${rchTx(x)}</b>`; el.classList.add('open'); el.disabled = true; el.setAttribute('aria-label', rchTx(x));
+    if (x.k === 'master') sfx.pkgold(); else if (x.k === 'coins') sfx.coin(); else sfx.got(); buzz(20);
+    const l = rchLeft(), h = document.querySelector('#sheet .rch-n'); if (h) h.textContent = l ? `Pick ${l === 1 ? 'one more' : l}` : 'All your picks are open';
+    if (!l) setTimeout(() => { if (document.querySelector('#sheet .rch-g')) rchSheet(1); }, 900); },
+  rchdone: () => { S.rch = null; save(); closeSheet(); render(); }
+});
 /* NEW RECORD (bel6): én gull-linje per ny rekord, med den gamle og premien. */
 const recEl = res => (res.rec || []).map(r => `<div class="card recb"><b class="recb-h">NEW RECORD</b><span class="sp"><b>${esc(r.n)}${r.id ? ' · ' + esc(D(r.id)[0]) : ''}</b><span class="sm tn">${r.k === 'raid' ? `${r.v} turns, was ${r.old}` : r.k === 'purse' ? `${nb(r.v)} coins, was ${nb(r.old)}` : r.k === 'fac' ? `${r.v} wins in a row, was ${r.old}` : `${r.v}, was ${r.old}`} · +${r.c} Rare Candy</span></span></div>`).join('');
 /* XP-linjene fylles (i stripa og i Details), de som går opp i nivå får ny linje og gullfarget nivå, og myntene telles opp. */

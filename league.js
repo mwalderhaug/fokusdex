@@ -2572,11 +2572,30 @@ function raidBattle(lead, demo, R0) {
   const f = B.foe[0], big = demo === 150 ? 1 : RAIDHP[L.t - 1] * (R.ev ? 1 : R.dk ? dd.rdk : dd.rhp) * (R.dk ? 1 : (RN.hx || 1) * raidX(R.id)[0]); f.max = f.hp = Math.round(f.max * big); f.big = big; if (R.dk) f.short = 'S.Mewtwo';   /* sm24: Shadow Mewtwo i HP-boksen (åtte tegn som før) */
   return B;
 }
+/* RAIDKARAKTER OG KISTER (bel3): raidGrade gir karakteren (g 0–3 = C, B, A, S) og kriteriene, raidChests de ni kistene (stokket), S.rch = { g, n (valg),
+   c (kistene), o (åpnet), id, at, cr (kriteriene), tn (rundene), md (medianen) }. rchPick åpner en kiste og gir innholdet. */
+const RAIDMED = [10, 12, 11, 16, 12], RCHL = ['C', 'B', 'A', 'S'];
+function raidGrade(B) {
+  const t = B.tr.dk ? 5 : Math.max(1, Math.min(5, (B.tr.lt | 0) || 1)), med = RAIDMED[t - 1], nf = B.me.every(x => x.hp > 0), nb = (B.bag | 0) >= bagN(), fast = (B.turn | 0) < med;
+  return { g: !nf ? 0 : !nb ? 1 : !fast ? 2 : 3, t, nf, nb, fast, tn: B.turn | 0, med };
+}
+function raidChests(F, t) {
+  const big = t === 2 || t >= 4, c = [['coins', 0.6 * F], ['coins', 0.8 * F], ['coins', F], ['coins', 1.6 * F], ['candy', 2 + t], ['mint', 1], ['gcap', 1], ['pack', 1], big ? ['master', 1] : ['coins', 1.2 * F]].map(([k, n]) => ({ k, n: Math.max(1, Math.round(n)) }));
+  for (let i = c.length - 1; i > 0; i--) { const j = rnd(i + 1), x = c[i]; c[i] = c[j]; c[j] = x; }
+  return c;
+}
+const rchLeft = () => { const C = S.rch; return C && Array.isArray(C.c) ? Math.max(0, (C.n | 0) - (C.o || []).length) : 0; };
+function rchGive(x) { if (!x) return; if (x.k === 'coins') S.coins += x.n; else if (x.k === 'pack') { S.fpk = S.fpk || {}; S.fpk.div = (S.fpk.div || 0) + x.n; } else S.items[x.k] = (S.items[x.k] || 0) + x.n; }
+function rchPick(i) { const C = S.rch; if (!C || !rchLeft() || !(i >= 0 && i < C.c.length) || C.o.includes(i)) return null; C.o.push(i); rchGive(C.c[i]); save(); return C.c[i]; }
+/* Valg som står igjen fra raidet før, åpnes av seg selv (tilfeldige kister) når et nytt er vunnet, så ingenting går tapt. */
+function rchFlush() { const C = S.rch; if (!C || !Array.isArray(C.c)) { S.rch = null; return; } C.o = C.o || []; while (rchLeft()) { const free = C.c.map((_, i) => i).filter(i => !C.o.includes(i)); if (!free.length) break; const i = free[rnd(free.length)]; C.o.push(i); rchGive(C.c[i]); } S.rch = null; }
 function finishRaid(B) {
   const win = B.over === 'win', id = B.tr.leg, R = S.raid, nm = B.tr.n, t = B.tr.lt, res = { mode: 'raid', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: 'legend', leg: id };
   if (win) {
     grantXp(B, res); achInit().rw++; recCheck('raid:' + id + (B.tr.dk ? 'd' : ''), B.turn, res, 1);
-    res.coins = Math.round(RAIDCOIN[t - 1] * (B.dc || 1) * evCoin()); S.coins += res.coins; evPerk(res);
+    const full = Math.round(RAIDCOIN[t - 1] * (B.dc || 1) * evCoin()), chs = !!(R && !R.ev);   /* bel3: halvparten nå, resten i kistene */
+    res.coins = chs ? Math.round(full / 2) : full; S.coins += res.coins; evPerk(res);
+    if (chs) { rchFlush(); const G = raidGrade(B); S.rch = { g: G.g, n: G.g + 1, c: raidChests(full, G.t), o: [], id: B.tr.dk ? 150 : id, at: dayKey(), cr: [G.nf ? 1 : 0, G.nb ? 1 : 0, G.fast ? 1 : 0], tn: G.tn, md: G.med }; res.rch = G.g + 1; }
     const c = RAIDCANDY[t - 1]; S.items.candy = (S.items.candy || 0) + c; res.items.push(`${c} × Rare Candy`);
     if (t >= 2) { const n = t >= 4 ? 3 : 1; S.items.ultra = (S.items.ultra || 0) + n + 1; res.items.push(`${n + 1} × Ultra Ball`); }
     if (t >= 4) giveCharm(res);
