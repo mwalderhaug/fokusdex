@@ -111,7 +111,7 @@ void main(){ float e = abs(vQ.y) - vOp, gr = smoothstep(uGrow, uGrow - .015, vQ.
 
   /* ---------- Stedet: Spear Pillar (c3/sp.js) med Palkias lag oppå: natt, vann i skipet, regn som faller loddrett, og klokka av regn rundt ham ---------- */
   const ENV = { rim: '#9fb0dd', glow: '#000000', fog: '#161927', glowH: 1, y: 0, ink: '#05050b' }, BELL = [0, 0.5, -0.5, 14], P1 = [2.75, 8.3, 0.6], P2 = [-2.75, 8.3, 0.6], RC = [0, 13.5], RSP = 3;   /* RC: ringenes sentrum i vannet, RSP: farten (m/s) og bølgelengden (m): ett slag = én ring */
-  const TR1 = [-1.2, SP.NAVE, 60], TR2 = [-1.6, SP.NAVE, 23.4], HK = 0.58;   /* mennesket: 1,8 m (modellen er 3,1) */
+  const TR1 = [-1.2, SP.NAVE, 60], TR2 = [-1.6, SP.NAVE, 23.4], TR3 = [2.3, SP.NAVE, 27.4], HK = 0.58;   /* mennesket: 1,8 m (modellen er 3,1) */
   const place = (T, S) => { const P = S.P = SP.place(T, { snow: 0, dia: PEARL, diaR: 15, stA: '#20242d', stB: '#474d5c', snC: '#2f3646' }); S.scene.add(P.group);
     S.sky = SP.sky(T, { uW: P.u.uW, zen: '#0c0f1a', hor: '#2e344e', cl: '#07080e', mt: '#06070b' }); S.scene.add(S.sky);
     const wu = S.wu = { uP1: K.uv(new T.Vector4(P1[0], P1[1], P1[2], 1)), uP2: K.uv(new T.Vector4(P2[0], P2[1], P2[2], 1)), uPC: K.uv(K.u3(PEARL)), uSkZ: K.uv(K.u3('#05060a')), uSkH: K.uv(K.u3('#1a1d2c')), uRg: K.uv(new T.Vector4(RC[0], RC[1], RSP, 1)), uRt: K.uv(new T.Vector4(0, RSP, 400, 0)),
@@ -124,7 +124,7 @@ void main(){ float e = abs(vQ.y) - vOp, gr = smoothstep(uGrow, uGrow - .015, vQ.
     S.scene.add(S.rainF); S.scene.add(S.rainN); S.scene.add(S.spray); S.cpv = new T.Vector3();
     S.ln = LN.map(q => { const m = mkLine(T, q); S.scene.add(m); return m; });
     /* steinstøvet der hver rift går gjennom en søyle på alteret, sett fra kameraet som viser den: det blir hengende lenge */
-    S.uWp = K.uv(0); const CAMS = [[-0.4, SP.NAVE + 1.3, 26.4], [-6.9, 3.5, 11.2], [0.6, WY + 2.3, 32], [0.6, WY + 2.3, 32]];
+    S.uWp = K.uv(0); const CAMS = [[-0.4, SP.NAVE + 1.3, 26.4], [-6.9, 3.5, 11.2], [0.6, WY + 1.6, 32], [0.6, WY + 1.6, 32]];
     S.dusts = LN.map((q, li) => { const Cm = CAMS[li], ax = q.a[0] - Cm[0], ay = q.a[1] - Cm[1], az = q.a[2] - Cm[2], bx = q.b[0] - Cm[0], by = q.b[1] - Cm[1], bz = q.b[2] - Cm[2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, pts = [];
       for (const c of P.cols.slice(0, 4)) { const y = Cm[1] - (nx * (c.x - Cm[0]) + nz * (c.z - Cm[2])) / ny; if (y > c.y0 + 0.8 && y < c.top + 0.6) pts.push([c.x, y, c.z]); } if (!pts.length) pts.push([0, -90, 0]);
       const m = K.pts(q.main ? 380 : 150, i => { const c = pts[i % pts.length], a = rnd(i, 1 + li) * TAU, k = 0.5 + 2.8 * rnd(i, 2) * rnd(i, 3); return { p: [c[0] + (rnd(i, 4) - 0.5) * 2.3, c[1] + (rnd(i, 5) - 0.5) * 0.7, c[2] + (rnd(i, 6) - 0.5) * 2.3], v: [cos(a) * k, 0.4 + 2.2 * rnd(i, 7), sin(a) * k + 1], b: 0.25 * rnd(i, 8), l: 3 + 3 * rnd(i, 9), z: 1.1 + 2.4 * rnd(i, 10) }; },
@@ -156,7 +156,7 @@ void main(){ float e = abs(vQ.y) - vOp, gr = smoothstep(uGrow, uGrow - .015, vQ.
     U.uKeyC.value.setRGB((0.15 + 0.05 * d) * k, (0.17 + 0.035 * d) * k, (0.27 + 0.05 * d) * k); U.uShC.value.setRGB(0.032 * k, 0.036 * k, 0.062 * k); U.uRimK.value = (o.rim == null ? 0.8 : o.rim) + 0.25 * rp; U.uRimC.value.setRGB(mix(0.62, 1, rp), mix(0.69, 0.5, rp), mix(0.87, 0.84, rp));
     S.mP.uniforms.uCrack.value = o.pearl; S.mP.uniforms.uCrackC.value.setRGB(1, 0.42, 0.8); S.mL.uniforms.uCrack.value = o.line; S.mL.uniforms.uCrackC.value.setRGB(1, 0.3, 0.76);
     S.f.eye(0, o.eye === 2 ? 0 : o.eye === 1 ? 0.75 : 0.5, o.eye ? 0.7 + 0.5 * (o.ek || 0) : 0); S.f.set('uFlK', 0);
-    if (S.hm) { const hk = o.hk == null ? 1 : o.hk, pk = min(1.3, 0.45 + 0.35 * d); for (const m of S.hm) { const q = m.uniforms; q.uShC.value.setRGB(0.075 * hk, 0.072 * hk, 0.118 * hk); q.uKeyC.value.setRGB(0.2 * hk, 0.18 * hk, 0.3 * hk); q.uRimC.value.setRGB(mix(0.7, 1, 0.7) * pk, mix(0.74, 0.5, 0.7) * pk, mix(0.9, 0.84, 0.7) * pk); q.uRimK.value = 1.15; } } };
+    if (S.hm) { const hk = o.hk == null ? 1 : o.hk, pk = min(1.3, 0.45 + 0.35 * d); for (const m of S.hm) { const q = m.uniforms; q.uShC.value.setRGB(0.02 * hk, 0.02 * hk, 0.036 * hk); q.uKeyC.value.setRGB(0.036 * hk, 0.036 * hk, 0.062 * hk); q.uRimC.value.setRGB(pk, 0.5 * pk, 0.84 * pk); q.uRimK.value = 1.5; } } };
 
   /* ---------- Figurene ---------- */
   const LINE = (r, g, b) => r - g > 0.14 && b - g > 0.1 ? c01((r - g - 0.1) / 0.2) : 0, PRL = (r, g, b) => r > 0.75 && r - b > 0.1 && g < 0.85 ? 1 : r - g > 0.14 && b - g > 0.1 ? 0.3 : 0;
@@ -166,7 +166,8 @@ void main(){ float e = abs(vQ.y) - vOp, gr = smoothstep(uGrow, uGrow - .015, vQ.
     if (f.mats.mask_BodyC) { f.mats.mask_BodyC.uniforms.uCrack = mP.uniforms.uCrack; f.mats.mask_BodyC.uniforms.uCrackC = mP.uniforms.uCrackC; }
     const V = (x, y, z) => new T.Vector3(x, y, z); S.AX = { X: V(1, 0, 0), Y: V(0, 1, 0), Z: V(0, 0, 1) }; S.p1 = V(P1[0], P1[1], P1[2]); S.p2 = V(P2[0], P2[1], P2[2]); S.pr1 = V(2.75, 7.27, 0.59); S.pr2 = V(-2.75, 7.27, 0.59);
     S.e0 = V(0, 10.36, 3.5); S.eyeP = V(0, 11, 4); S.headP = V(0, 11, 3); S.tg = V(0, 0, 0); S.plv = V(0, 0, 0); S.claw = V(0, 0, 0); f.set('uKf', [0.42, 0.46, 0.66]);
-    /* mennesket: trenermodellen i pakken (Brendan), 1,8 m. Uten den går filmen uten menneske. */
+    /* mennesket: trenermodellen i pakken (Brendan), 1,8 m. Det brukes annerledes enn hos Rayquaza (Brendan med lykt, liten under kjempen): her er det forgrunnen
+       avstanden måles mot, bare sett bakfra og stort, som et svart omriss uten eget lys (perlene tegner kanten). Uten modellen går filmen uten menneske. */
     const gb = K.model('brendan'); if (gb) { const h = K.figure(gb, { id: 230 }); h.root.scale.setScalar(HK); S.scene.add(h.root); S.figs.push(h); S.h = h; S.hr = mkRig(T, h); S.hm = Object.values(h.mats);
       for (const m of S.hm) { m.uniforms.uShC = { value: new T.Color() }; m.uniforms.uKeyC = { value: new T.Color() }; m.uniforms.uRimC = { value: new T.Color() }; m.uniforms.uRimK = { value: 1 }; m.uniforms.uRim = { value: V(0, 0.55, -0.83).normalize() }; } }
     return f; };
@@ -201,7 +202,7 @@ void main(){ float e = abs(vQ.y) - vOp, gr = smoothstep(uGrow, uGrow - .015, vQ.
     rg.ik('LThigh', 'LLeg', 'LFootSub', tg.set(z.fx, 1.45, z.fz), pl.set(z.kx, 0.25, z.kz).normalize()).ik('RThigh', 'RLeg', 'RFootSub', tg.set(-z.fx, 1.45, z.fz), pl.set(-z.kx, 0.25, z.kz).normalize());
     rg.ik('LArmA', 'LForeArm', 'LHand', tg.set(la[0], la[1], la[2]), pl.set(1, 0.1, -0.5).normalize(), 1).ik('RArmA', 'RForeArm', 'RHand', tg.set(ra[0], ra[1], ra[2]), pl.set(-1, 0.15 - 0.5 * w, -0.5).normalize(), 1);
     rg.solve(); rg.at('LArmB', S.pr1, S.p1); rg.at('RArmB', S.pr2, S.p2); rg.at('Head', S.e0, S.eyeP); S.headP.copy(rg.N.Head.P); S.claw.copy(rg.N.RHand.P);
-    if (S.h) { const p = t < Q.L1 ? TR1 : TR2, hr = S.hr, up = TUP(t), fz = TFL(t); S.h.root.position.set(p[0], p[1], p[2]); S.h.root.rotation.y = PI + (t < Q.L1 ? 0 : -0.12); hr.reset();
+    if (S.h) { const p = t < Q.L1 ? TR1 : t < Q.L3 ? TR2 : TR3, hr = S.hr, up = TUP(t), fz = TFL(t); S.h.root.visible = S.hv == null ? t >= Q.S2 && t < Q.S6 : !!S.hv; S.h.root.position.set(p[0], p[1], p[2]); S.h.root.rotation.y = PI + (t < Q.L1 ? 0 : t < Q.L3 ? -0.12 : 0.1); hr.reset();
       hr.rot('LArmA', AX.Z, -1.22 + 0.25 * fz).rot('RArmA', AX.Z, 1.22 - 0.25 * fz).rot('LForeArm', AX.Z, -0.1 - 0.5 * fz).rot('RForeArm', AX.Z, 0.1 + 0.5 * fz).rot('Neck', AX.X, -0.08 - 0.1 * up + 0.2 * fz).rot('Head', AX.X, -0.1 - 0.22 * up + 0.3 * fz)
         .rot('Spine1', AX.X, 0.16 * fz).rot('Spine2', AX.X, -0.03 - 0.05 * up + 0.01 * sin(TAU * t / 3.7) + 0.12 * fz); hr.solve(); } };
 
@@ -219,7 +220,7 @@ void main(){ float e = abs(vQ.y) - vOp, gr = smoothstep(uGrow, uGrow - .015, vQ.
     tele: t => { const u = (t - Q.S1B) / 4; return [-3.6 + 0.3 * u, SP.NAVE + 1.5, 64 - 1.5 * u, 0.2, 11.0 + 0.5 * sm5((t - Q.EYE) / 1.8), 1.2, 9.5]; },
     ots, low: t => { const u = (t - Q.L1) / 4; return [-0.4 - 0.15 * u, SP.NAVE + 1.3, 26.4 - 0.25 * u, 0.9, 8.2 + 0.3 * sm5(u * 1.4), 0, 54]; },
     arm: t => { const u = sm5((t - Q.L2) / 3.6); return [-6.9 + 0.4 * u, 3.5 + 0.3 * u, 11.2 - 0.4 * u, -1.9, 8.5 + 0.7 * u, 1.9, 40]; },
-    wide: t => [0.6, WY + 2.3, 32, -0.2, 5.6, 0, 50],
+    wide: t => [0.6, WY + 1.6, 32, -0.2, 5.6, 0, 50],
     near: t => { const u = (t - Q.S6) / 4; return [-5.0 + 0.5 * u, -1.5 + 0.1 * u, 17.8 - 1.2 * u, 0.2, 9.4, 0.8, 42]; },
     name: t => { const u = c01((t - Q.NAME) / 24); return [1.6 - 0.3 * u, WY + 1.7, 30.5 - 0.5 * u, -0.3, 6.0, 0, 50]; } };
   const shot = (S, name, sd, t, rig) => { const d = G3D.dp484; setC(S, d ? d.slice(0, 7) : lv(SH[name](t), t, sd, rig)); S.shot = name; }, ringAt = (S, t, x, z) => { S.wu.uRt.value.x = t - Q.T0 + Math.hypot(x - RC[0], z - RC[1]) / RSP; };   /* en ring er akkurat her på hvert slag */
