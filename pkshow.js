@@ -70,6 +70,9 @@ const pkN = (at, d, v, f1, f2) => noise(at, d, v * PKSV, f1, f2);
 const pkGlit = (at, n, v) => { for (let k = 0; k < n; k++) pkT(PKSC[9 + ((k * 3) % 5)] * (k % 2 ? 2 : 1), at + k * 0.062 + Math.random() * 0.02, 0.16, v * (1 - k / (n + 1)), 'sine'); };
 /* Et dypt smell: en sinus som faller en oktav, og et brus som lukker seg. */
 const pkBoom = (at, v, f) => { f = f || 64; pkT(f, at, 1.0, v, 'sine', f / 2); pkN(at, 0.45, v * 0.5, 4800, 260); };
+/* EKTE LYDER fra ressurspakken (pks15): pk_hit (orkesterslag med bass), pk_spark (krystallklokker) og pk_omen (summing og rumling). Finnes lyden i pakken,
+   spilles den med styrken v (PACK.sys holder den under taket), og svaret er true; ellers spiller kallet lyden laget i kode. */
+const pkReal = (k, v) => { try { return !!(S.sound && typeof PACK !== 'undefined' && PACK.sys && PACK.sys(k, v)); } catch (_) { return false; } };
 /* Riseren fra ui.js (pkRiseOn) med lavere styrke: v ganger forsterkningen i PKR, så oppbyggingen aldri blir sterkere enn smellet den bygger opp til. */
 function pkRise(d, t, v) { pkRiseOn(d, t); try { if (PKR && PKR.g) PKR.g.gain.value = v; } catch (_) {} }
 const pksSnd = {
@@ -84,11 +87,12 @@ const pksSnd = {
   rare: () => { pkT2(PKSC[5], 0, 0.16, 0.06); pkT2(PKSC[7], 0.06, 0.24, 0.055); pkT(PKSC[10], 0.1, 0.2, 0.015, 'sine'); },
   /* det lille smellet (stiger tone for tone, i = treffet), det mellomstore (c = klassen), trinnene på baksiden og hjerteslagene */
   pop: i => { const f = PKSC[Math.min(13, 2 + (i || 0))]; pkT2(f, 0, 0.17, 0.084); pkT(f * 2, 0.025, 0.22, 0.03, 'sine'); pkN(0, 0.05, 0.019, 7000, 9500); },
-  pop2: c => { const f = [523, 587, 659, 784, 880][c] || 784; swellN(0, 0.12, 0.028 * PKSV, 900, 6200, 1); [f, f * 1.25, f * 1.5, f * 2].forEach((x, k) => pkT2(x, 0.1 + k * 0.045, 0.24, 0.065)); pkT(f * 4, 0.3, 0.5, 0.017, 'sine'); pkGlit(0.3, 4, 0.017); },
+  pop2: c => { if (pkReal('pk_spark', 0.4)) return; const f = [523, 587, 659, 784, 880][c] || 784; swellN(0, 0.12, 0.028 * PKSV, 900, 6200, 1); [f, f * 1.25, f * 1.5, f * 2].forEach((x, k) => pkT2(x, 0.1 + k * 0.045, 0.24, 0.065)); pkT(f * 4, 0.3, 0.5, 0.017, 'sine'); pkGlit(0.3, 4, 0.017); },
   step: s => { const f = [392, 523, 659, 880][s] || 880; pkT(70, 0, 0.15, 0.09, 'sine', 42); pkT2(f, 0, 0.22, 0.068); pkT(f * 2, 0.02, 0.26, 0.024, 'sine'); if (s) swellN(0, 0.3, 0.01 * s * PKSV, 600, 3200, 1); },
   heart: ms => [0, 0.42, 0.74, 0.98, 1.16].filter(x => x * 1000 < ms).forEach((at, k) => { pkT(58 + k * 3, at, 0.13, 0.058 + k * 0.007, 'sine', 36); pkT(52 + k * 3, at + 0.13, 0.1, 0.034 + k * 0.004, 'sine', 34); }),
   /* HELE SHOWET: smellet, akkorden, fanfaren og glitteret. sh = shiny (en bjelle over), lg = legendarisk (dypere, og et kor under). */
   big: (c, sh, lg) => {
+    if (pkReal('pk_hit', 1)) { setTimeout(() => pkReal('pk_spark', 0.55), 240); if (sh) { pkT(2637, 0.12, 0.9, 0.028, 'sine'); pkT(3951, 0.14, 0.7, 0.016, 'sine'); } return; }
     pkBoom(0, lg ? 0.2 : 0.17, lg ? 52 : 64);
     (lg ? [262, 330, 392, 523] : [523, 659, 784, 1047]).forEach(f => { pkT2(f, 0, 0.6, 0.048); pkT(f / 2, 0, 0.4, 0.016, 'square'); });
     [1047, 1319, 1568, 2093].forEach((f, k) => pkT2(f, 0.12 + k * 0.07, 0.32, 0.056));
@@ -97,15 +101,15 @@ const pksSnd = {
     pkGlit(0.42, 10, 0.024);
   },
   /* FORVARSELET: et glimt (1), en dyp rumling som rister (2), og rumling, hjerteslag og lys som stiger (3); og når en slik pakke rives */
-  sig: s => { pkGlit(0, 2 + s, (0.012 + s * 0.004) * (s === 1 ? 1.6 : 1)); if (s >= 2) { pkN(0, 0.7, 0.03 + s * 0.012, 260, 90); pkT(66, 0, 0.6, 0.05 + s * 0.015, 'sine', 52); }
+  sig: s => { if (s >= 2 && pkReal('pk_omen', s >= 3 ? 0.6 : 0.35)) { if (s >= 3) { pksSnd.heart(800); pkGlit(0.9, 6, 0.02); } return; } pkGlit(0, 2 + s, (0.012 + s * 0.004) * (s === 1 ? 1.6 : 1)); if (s >= 2) { pkN(0, 0.7, 0.03 + s * 0.012, 260, 90); pkT(66, 0, 0.6, 0.05 + s * 0.015, 'sine', 52); }
     if (s >= 3) { swellN(0.1, 0.9, 0.034 * PKSV, 500, 5200, 1); pksSnd.heart(800); pkT2(PKSC[10], 0.85, 0.5, 0.045); pkGlit(0.9, 6, 0.02); } },
   sigOpen: s => { const v = s >= 3 ? 1.4 : 1.8; pkT2(PKSC[s >= 3 ? 10 : 8], 0, 0.4, (0.034 + s * 0.008) * v); pkN(0, 0.3, (0.02 + s * 0.008) * v, 6000, 1500); if (s >= 3) pkBoom(0, 0.12, 60); },
-  gold: () => { [1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637].forEach((f, k) => pkT(f, k * 0.035, 0.16, 0.05)); pkT(3136, 0.3, 0.7, 0.028, 'sine'); pkN(0.1, 0.5, 0.017, 3000, 9000); },
+  gold: () => { if (pkReal('pk_spark', 0.65)) return; [1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637].forEach((f, k) => pkT(f, k * 0.035, 0.16, 0.05)); pkT(3136, 0.3, 0.7, 0.028, 'sine'); pkN(0.1, 0.5, 0.017, 3000, 9000); },
   chip: k => pkT2(PKSC[6 + (k % 4)], 0, 0.11, 0.048),
   /* DOUBLE OR NOTHING: mynten i lufta (tikk som går saktere, hjerteslag), klirret når den lander (ved land s), kron og mynt */
   toss: (ms, land) => { for (let i = 0; i < 14; i++) pkT(1500 + i * 40, 0.06 + i * i * 0.0088, 0.03, 0.013, 'sine'); pksSnd.heart(Math.min(1300, ms)); pksSnd.clink(land, 1); pksSnd.clink(land + 0.22, 0.4); },
   clink: (at, v) => { at = at || 0; v = v == null ? 1 : v; pkT(2637, at, 0.2, 0.04 * v, 'sine'); pkT(3951, at, 0.13, 0.019 * v, 'sine'); pkT(5274, at + 0.005, 0.07, 0.009 * v, 'sine'); },
-  win: () => { pkBoom(0, 0.14, 70); [784, 988, 1175, 1568].forEach((f, k) => pkT2(f, k * 0.075, 0.3, 0.072)); pkGlit(0.32, 8, 0.02); },
+  win: () => { pkReal('pk_spark', 0.45); pkBoom(0, 0.14, 70); [784, 988, 1175, 1568].forEach((f, k) => pkT2(f, k * 0.075, 0.3, 0.072)); pkGlit(0.32, 8, 0.02); },
   lose: () => { pkT(392, 0, 0.22, 0.092, 'triangle', 370); pkT(330, 0.24, 0.22, 0.092, 'triangle', 311); pkT(262, 0.48, 0.6, 0.1, 'triangle', 220); pkN(0.48, 0.4, 0.022, 600, 200); }
 };
 /* Et trykk hopper over ventetida (X.w). Tidtakeren ryddes av pkStop. */
