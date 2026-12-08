@@ -67,6 +67,10 @@ const HELP = [
     ${hRow(ballEl('dusk', '30px'), 'Dusk Ball', `Ultra Ball odds, and a third better on legendary Pokémon. From trainer level ${SHOP.dusk.lv}.`)}
     ${hRow(ballEl('master', '30px'), 'Master Ball', `Never fails. You can carry one, and it is never thrown unless you pick it. From trainer level ${SHOP.master.lv}.`)}
     ${hRow(hSym('+', 'var(--gold)'), 'Golden Razz Berry', 'Feed it to the Pokémon in front of you: one more throw, and better odds on every throw.')}
+    ${hH('The grass as one run')}
+    ${hP(`Once you have ${ENGMIN} species, everything that waits stands in the grass at once. <b>Hold</b> a patch and <b>let go</b> when the ring is in the <b style="color:var(--sage)">green</b> band. What you already have is caught right there. A patch with <b>!</b> (a new species), a sparkle (a shiny) or a star opens the full encounter with a tap.`)}
+    ${hP(`Every throw in the zone raises your <b>combo</b>, and the ring closes faster the higher it is. A miss costs the ball and half your combo, never the Pokémon. The combo lasts all day: at ${ENGSTEP[0]} a bonus patch appears, at ${ENGSTEP[1]} the odds of a shiny rise for the rest of the day, and at ${ENGSTEP[2]} a golden patch appears.`)}
+    ${hP('Every catch adds <b>shared XP</b> to a pot. Pour it into anyone in your box from their card: the more you catch, the more your team grows.')}
     ${hH('After the catch')}
     ${hRow(hStars(4), 'Potential · IVs', `The stars show how good the Pokémon was born: one star is plain, five is flawless. From Lv ${HTLV} Hyper Training can make up for low ones.`)}
     ${hRow('<span class="szt sz3">Giant</span>', 'Size', `Most Pokémon are Normal. A few are born Small, Large or Giant, which moves their HP a little: ${Math.round((SZHP[0] - 1) * 100)} % for a Small one, +${Math.round((SZHP[3] - 1) * 100)} % for a Giant. A Giant is rare.`)}

@@ -1062,6 +1062,7 @@ function monSheet(m, re) {
     <div class="mc-l">
       ${has('train') ? `<button type="button" class="crow" data-a="train" data-u="${m.u}"><span class="ic">${icn('gym')}</span><span class="sp"><b>Train</b><small>${evSum(m)} of ${EVTOT} EVs placed</small></span>${icn('chev')}</button>` : ''}
       <div class="crow cnd"><span class="ic">${ballEl('candy', '26px')}</span><span class="sp"><b>Rare Candy</b><small class="tn">${capOf(m) ? `Lv ${m.lv} is your cap · a higher division raises it` : cd ? cd + ' in the bag · 2,500 XP each' : 'None in the bag'}</small></span><button type="button" class="btn sm2" data-a="candy" data-u="${m.u}" data-n="1"${cd > 0 && !capOf(m) ? '' : ' disabled'}>+1</button><button type="button" class="btn sm2" data-a="candy" data-u="${m.u}" data-n="10"${cd > 1 && !capOf(m) ? '' : ' disabled'}>+${Math.min(10, Math.max(2, cd))}</button></div>
+      ${typeof fxpRow === 'function' ? fxpRow(m) : ''}
       ${has('held') ? heldRow(m) : ''}</div>
     ${evoLine(m.id, m.id)}
     ${ev.length ? `<div class="stack">${ev.map(o => `<button type="button" class="btn ${o.ok ? 'gold' : ''} wide" data-a="evolve" data-u="${m.u}" data-k="${o.to}"${o.ok ? '' : ' disabled'}>${o.ok ? 'Evolve into ' + esc(D(o.to)[0]) : 'Evolves ' + o.why}</button>`).join('')}</div>` : ''}
@@ -2043,8 +2044,10 @@ function radarScreen() {
     <div class="rfield">${field}</div>
     ${tipEl('rad', tl('Catch the same Pokémon again and again, and the odds of a shiny climb with the chain.'), 2)}`, 'tint', 'var(--r1)');
 }
-function hunt() {
+function hunt(from) {
   encQuiet(); U.rad = null;
+  /* Steg 7, område 4b: med ENGMIN arter er gresset ett løp i enga (eng.js). Under det står møtet som før. */
+  if (engOn() && typeof engOpen === 'function' && !(from === 'pk' && S.pend[0] && S.pend[0].myst)) return engOpen();
   if (!S.pend.length) { closeOv(); return render(); }
   /* Radaren bare når valget betyr noe (v92): kjedetua (chainFuel), eller glitter fordi en shiny er blant de tre første. Ellers rett i møtet. */
   if (radarOn() && (chainFuel() || (S.pend.length >= 2 && S.pend.slice(0, 3).some(e => e.sh === 1)))) return radarOpen();
@@ -2113,7 +2116,7 @@ function letGoAsk() {
     <div class="acts"><button type="button" class="btn gold" data-a="close">Keep trying</button><button type="button" class="btn nf" data-a="skip" data-ok="1">Let it go</button></div>`);
 }
 /* Slipper møtet som står (det «Let it go» gjorde før advarselen): rekka nullstilles, og en kjede fra kjedetua ender. */
-function letGo() { cancelAnimationFrame(E.raf); if (E.e && E.e.ch != null && S.chain) { toast(`Your chain of ${S.chain.n} ended.`); S.chain = null; } dropPend(E.e); S.cst = 0; save(); hunt(); }
+function letGo() { cancelAnimationFrame(E.raf); if (E.e && E.e.ch != null && S.chain) { toast(`Your chain of ${S.chain.n} ended.`); S.chain = null; } dropPend(E.e); S.cst = 0; if (engOn()) engDay().k = 0; save(); hunt(); }
 /* Hvor god sjansen er med ballen som er valgt (i den grønne sonen). */
 const oddsEl = e => { const o = oddsOf(e, E.ball); return `Catch odds: <b class="od${o}">${['tough', 'even', 'good'][o]}</b>`; };
 /* Det du ser når fangsten sitter: potensialet avsløres stjerne for stjerne, og så det fangsten ga. */
@@ -2122,6 +2125,7 @@ function catchCard(r, e) {
   return `<div class="ecard"><div class="row" style="justify-content:center;gap:8px"><b class="ecard-h">${r.took ? 'It is yours.' : 'Caught!'}</b>${r.crit ? '<span class="pill ecrit">Critical capture</span>' : ''}</div>
     ${potOn() ? `<div class="epot" role="img" aria-label="Born with ${st} of 5 stars: ${j.t}"><span class="sm">Born with</span><span class="epot-s">${Array.from({ length: 5 }, (_, i) => `<i class="${i < st ? 'on' : ''}" style="animation-delay:${0.25 + i * 0.16}s"></i>`).join('')}</span><b class="epot-t" style="animation-delay:${0.3 + st * 0.16}s">${j.t}</b></div>
     <div class="sm tn ecard-n">${NAT[m.nat]} nature · best stat ${SN[j.best]}${szTag(m)}</div>` : szOn() && szOf(m) !== 1 ? `<div class="sm tn ecard-n">${szTag(m)}</div>` : ''}
+    ${r.xp ? `<div class="sm tn exp1">+${nb(r.xp)} shared XP${r.k >= 2 ? ` · combo ${r.k}` : ''}</div>` : ''}
     ${r.bonus.c ? `<div class="ecoin"><b>+${coinEl(r.bonus.c)}</b><span class="sm">${esc(r.bonus.why.join(' · '))}</span></div>` : ''}
     ${r.chain && (r.chain.n >= 2 || radarOn()) ? `<div class="echn"><b>Chain ${r.chain.n}</b><span class="sm tn">${r.chain.start ? 'meet it again to build the chain' : `next one shiny 1 in ${Math.max(1, Math.round(1 / chainOdds(r.chain.n)))}`}${r.chain.egg >= 0 ? ' · it knows ' + esc(MOVES[r.chain.egg][0]) : ''}</span></div>` : ''}
     <div class="sm">${r.isNew ? `<b style="color:var(--sage)">New species</b> · ${REG[reg].n} ${dexCount(reg)} of ${tot}` : r.took ? `It has taken the place of your Mewtwo: the same Pokémon at Lv ${m.lv}, now dark, with perfect IVs and full training.` : `You have ${n} now. A duplicate sells for ${nb(sellValue(m))} coins.`}</div></div>`;
@@ -2141,7 +2145,7 @@ function aim() {
 function doThrow() {
   if (E.busy || !E.e || E.done) return;
   const e = E.e, z = zones(e, E.ball), dist = Math.abs(E.pos - E.c), zone = dist <= z.au / 2 ? 2 : dist <= z.g / 2 ? 1 : 0;
-  const r = throwBall(e, E.ball, zone);
+  const r = engThrow(e, E.ball, zone, true);   /* hele scenen: terningen som før, og komboen følger kastet (game.js «ENGA») */
   if (!r) return;
   E.busy = true; cancelAnimationFrame(E.raf);
   const st = $('#e-stage'), msg = $('#e-msg'), hearts = $('#e-hearts').children;
@@ -2169,7 +2173,8 @@ function doThrow() {
     setTimeout(() => {
       E.busy = false;
       const ctl = $('#e-ctl'); if (!ctl) return;
-      if (E.done) { ctl.innerHTML = `<div class="acts">${S.pend.length ? `<button type="button" class="btn gold" data-a="hunt">Next encounter · ${S.pend.length} left</button><button type="button" class="btn nf" data-a="home">Done</button>` : '<button type="button" class="btn pri" data-a="home">Done</button>'}</div>`; }
+      if (E.done && engOn() && typeof engBack === 'function') engBack(e, E.done === 'got');
+      else if (E.done) { ctl.innerHTML = `<div class="acts">${S.pend.length ? `<button type="button" class="btn gold" data-a="hunt">Next encounter · ${S.pend.length} left</button><button type="button" class="btn nf" data-a="home">Done</button>` : '<button type="button" class="btn pri" data-a="home">Done</button>'}</div>`; }
       else { st.className = 'stage'; drawEnc(false); aim(); }
     }, r.ok ? 800 : 500);
   };
@@ -2341,7 +2346,7 @@ const A = {
   /* «Face it now» (pa1): pakke-raidet med en gang, på raidskjermen. */
   pkraid: el => { pkStop(U.pk); U.pk = null; praidScreen(+el.dataset.k); },
   /* Fang nå (v92): de store fra pakkene står først i gresset, så de møtes før det som ventet der fra før. */
-  pkhunt: () => { const X = U.pk; pkStop(X); if (X && !X.demo) { const w = X.packs.reduce((a, p) => a.concat(p), []).filter(e => S.pend.includes(e)); if (w.length) { S.pend = w.concat(S.pend.filter(e => !w.includes(e))); save(true); } } U.pk = null; hunt(); },
+  pkhunt: () => { const X = U.pk; pkStop(X); if (X && !X.demo) { const w = X.packs.reduce((a, p) => a.concat(p), []).filter(e => S.pend.includes(e)); if (w.length) { S.pend = w.concat(S.pend.filter(e => !w.includes(e))); save(true); } } U.pk = null; hunt('pk'); },
   /* S.sndc = 1: spilleren har valgt lyden selv, så Sync slår den ikke på (ghLink i game.js). */
   sound: () => { S.sound = S.sound ? 0 : 1; S.sndc = 1; save(); sfx.chip(); render(); setRe(); },
   /* Lyden når et møte dukker opp under en økt (S.fsnd = 0: av). Bjella på timeren og knappen under Settings. */

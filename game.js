@@ -645,6 +645,10 @@ function fresh() {
     lad: { n: 0, lap: 0, best: 0, day: '', lost: '', next: null, seen: [], dv: 1, ds: 1, dsh: 0, dvb: 1, dw: 0, td: 0, dr: 0, dwk: null },
     fac: { run: null, best: 0, lost: '' },
     fxp: 0,
+    /* eng: løpet i enga (steg 7, område 4b; engDay i game.js). d = dagen, k = komboen, kb = dagens beste, n = fanget i dag, m = trinnene som er nådd (bit 1, 2 og 4
+       for kombo 10, 20 og 30), sh = shiny-trinnet gjelder resten av dagen, b = beste kombo noensinne, x = felles-XP fra fangsten i dag, st = kast (t) og treff (h)
+       for kombo 0–9, 10–19 og 20 og over. */
+    eng: { d: '', k: 0, kb: 0, n: 0, m: 0, sh: 0, b: 0, x: 0, st: { t: [0, 0, 0], h: [0, 0, 0] } },
     raid: null, boost: null, bfast: 0, music: 1, av: '',
     /* diff: vanskelighetsgrad (0 Easy, 1 Normal, 2 Hard). hfx/hty: vis effektivitet på angrepene og typer i kamp. */
     diff: 1, hfx: 1, hty: 1,
@@ -726,6 +730,9 @@ const LNO = {
   'Step into a patch that moves. A sparkle means a shiny is in there.': 'Gå inn i en tue som rører seg. Glitter betyr at det er en shiny der.',
   'Resting: it needs a waiting encounter as common as itself.': 'Hviler: den trenger et møte som venter, like vanlig som den selv.',
   'Catch the same Pokémon again and again, and the odds of a shiny climb with the chain.': 'Fang den samme Pokémonen igjen og igjen, så stiger sjansen for en shiny med kjeden.',
+  'Hold a patch and let go when the ring is in the green. A tap opens the marked ones.': 'Hold på en tue og slipp når ringen er i det grønne. Et trykk åpner de merkede.',
+  'The grass is quiet.': 'Det er stille i gresset.',
+  'Pour it into anyone in your box from their card.': 'Hell den i hvem som helst i boksen fra kortet deres.',
   // Steg 1c.5: utfordreren, veiskillet, den ukjente og premieballene
   'A team built around a shiny. Win, and its kind waits in your grass as a shiny, with double coins. Lose, and the lap simply goes on.': 'Et lag bygget rundt en shiny. Vinner du, venter arten som shiny i gresset, med doble mynter. Taper du, går runden bare videre.',
   'Two trainers are waiting. Pick the one you want to battle.': 'To trenere venter. Velg den du vil møte.',
@@ -1642,6 +1649,142 @@ function throwBall(e, ball, zone) {
   } else if (e.tr <= 0) { dropPend(e); S.cst = 0; if (e.ch != null && S.chain) { chb = S.chain.n; S.chain = null; } }
   save();
   return { ok, p, mon, isNew, fled: !ok && e.tr <= 0, crit: crit && ok, bonus, chain: chn, chb };
+}
+/* ---------- ENGA: GRESSET SOM ETT LØP (steg 7, område 4b; Jazz 8.12: «blir det fort kjedelig dersom jeg skal fang 40 pokemons i gresset på rad») ----------
+   Dagens møter er ett løp i enga (eng.js), ikke 40 skjermer. Reglene står her, så simene leser dem:
+   HVA ET MØTE ER (engKind): 3 = hele scenen som før, og bare for det som er nytt eller stort for akkurat denne spilleren: en art du ikke har, shiny og
+     Shadow, legendariske, løpets egne premier (bonustua og gulltua) og et premiemøte født med kjent potensial (e.iv). 2 = en epic du har: den fanges i enga,
+     med terningen som før. 1 = en rare du har og 0 = en common eller uncommon du har: ett grep i enga uten terning.
+   KASTET (engThrow): for 0 og 1 fanger et kast i sonen uten terning. En bom bruker ballen og halverer komboen (nedover), og møtet står igjen. For 2 og 3, og for alt som
+     kastes i hele scenen (full), er det throwBall som før, men komboen følger kastet og ikke terningen: i sonen +1, utenfor halvert, også når den bryter seg løs.
+   KOMBOEN (S.eng.k) gjelder hele dagen. Ringen går fortere jo høyere den er (engSpeed: 1 + ENGK[0] per trinn, til ENGK[1]). S.cst følger komboen, så
+     myntene for rekka (STREAKC) kommer av den. S.eng.st teller kast og treff per kombobånd, så treffprosenten kan leses av lagringen etter slippet.
+   TRINNENE (engStep, én gang hver per dag): ved ENGSTEP[0] kommer en bonustue (minst rare, og en art du mangler når det finnes en), ved [1] får de vanlige
+     møtene ENGSH ganger shiny-sjansen resten av dagen (de som alt venter, trekkes én gang til: engShRoll, e.es = trukket), og ved [2] kommer en gulltue
+     (minst fire stjerner). e.bn = 'b' eller 'g' merker de to tuene.
+   KJEDEN: i enga bryter bare kjedetua selv kjeden: en bom der, eller at den stikker av. Å fange i en annen tue bryter den ikke lenger.
+   POTTEN: hver fangst gir felles-XP (S.fxp): FXPC × klassen (FXPT) × (1 + komboen/30, til 30), og FXPPF for et perfekt kast. fxpPour heller den i en i boksen.
+   Under ENGMIN arter står det gamle møtet urørt (engOn; samme grense som radaren hadde, RADMIN i ui.js). */
+const ENGMIN = 6, ENGK = [0.05, 20], ENGSTEP = [10, 20, 26], ENGSH = 3, ENGMAX = 42, FXPC = 25, FXPT = [1, 1.5, 2, 4, 4], FXPPF = 1.5;
+const engOn = () => Object.keys(S.caught).length >= ENGMIN;
+function engDay() {
+  const d = dayKey(); let G = S.eng;
+  if (!G || typeof G !== 'object') G = S.eng = fresh().eng;
+  if (!G.st || !G.st.t || !G.st.h) G.st = { t: [0, 0, 0], h: [0, 0, 0] };
+  if (G.d !== d) { G.d = d; G.k = 0; G.kb = 0; G.n = 0; G.m = 0; G.sh = 0; G.x = 0; }
+  return G;
+}
+function engKind(e) {
+  if (!e) return 0;
+  if (e.bn || e.sh || e.myst || e.sure || e.iv || isLeg(e.id) || !S.caught[e.id]) return 3;
+  return e.t >= 3 ? 2 : e.t === 2 ? 1 : 0;
+}
+const engSpeed = k => 1 + ENGK[0] * Math.min(k == null ? engDay().k : k, ENGK[1]);
+const engBand = k => k >= ENGSTEP[1] ? 2 : k >= ENGSTEP[0] ? 1 : 0;
+const engXp = (t, k, zone) => Math.round(FXPC * FXPT[Math.min(4, t || 0)] * (1 + Math.min(k, 30) / 30) * (zone === 2 ? FXPPF : 1));
+/* Bonustua: minst rare. Mangler du en art som kan komme (i regionene du har åpnet, på nivået ditt), er det en av dem. */
+function engBonus() {
+  const P = refLv(), miss = []; let tot = 0;
+  for (const r of S.regions) for (let id = REG[r].a; id <= REG[r].b; id++) { if (isLeg(id) || S.caught[id] || tierOf(id) < 2 || reqLv(id) > P) continue; const w = wOf(id); miss.push([id, w]); tot += w; }
+  let e;
+  if (miss.length) { let x = Math.random() * tot, id = miss[miss.length - 1][0]; for (const [i, w] of miss) { x -= w; if (x <= 0) { id = i; break; } } e = genEnc({ ids: [id] }); }
+  else e = genEnc({ min: 2, luck: 1.5 });
+  e.bn = 'b'; return e;
+}
+/* Gulltua: minst rare og født med minst fire stjerner (som premieballene i cupen). En shiny har fulle IV-er uansett. */
+function engGold() {
+  const e = genEnc({ min: 2, luck: 2 });
+  if (!e.sh) { e.iv = starterIv().map(v => Math.min(31, v + 2)); e.nat = rnd(25); }
+  e.bn = 'g'; return e;
+}
+/* Shiny-trinnet: hvert vanlig møte som venter, får ett ekstra trekk, så sjansen i alt blir ENGSH ganger den vanlige (aldri over SHINYCAP).
+   Kalles når trinnet nås, og når enga åpnes senere samme dag (nye møter fra økter og kamper). Gir hvor mange som ble shiny. */
+function engShRoll() {
+  const G = engDay(); if (!G.sh) return 0;
+  const p = Math.min(SHINYCAP, shinyOdds() * (typeof evShiny === 'function' ? evShiny() : 1)), q = p < 1 ? Math.max(0, (Math.min(SHINYCAP, p * ENGSH) - p) / (1 - p)) : 0;
+  let n = 0;
+  for (const e of S.pend) if (!e.es && plainEnc(e)) { e.es = 1; if (Math.random() < q) { e.sh = 1; n++; } }
+  return n;
+}
+/* Trinnene komboen har nådd nå og ikke før i dag: bit 1 = bonustua, 2 = shiny-trinnet, 4 = gulltua. De to tuene legges først i gresset. */
+function engStep() {
+  const G = engDay(); let r = 0;
+  if (G.k >= ENGSTEP[0] && !(G.m & 1)) { G.m |= 1; r |= 1; S.pend.unshift(engBonus()); }
+  if (G.k >= ENGSTEP[1] && !(G.m & 2)) { G.m |= 2; r |= 2; G.sh = 1; engShRoll(); }
+  if (G.k >= ENGSTEP[2] && !(G.m & 4)) { G.m |= 4; r |= 4; S.pend.unshift(engGold()); }
+  return r;
+}
+/* Ett kast i løpet. zone som i throwBall (0 = bom, 1 = grønn, 2 = gull). full = kastet i hele scenen: da gjelder terningen og forsøkene som før.
+   Svaret er som fra throwBall, og i tillegg kind, k0 og k (komboen før og etter), xp (til potten) og step (trinnene som ble nådd, se engStep). */
+function engThrow(e, ball, zone, full) {
+  if (!e || !(S.items[ball] > 0)) return null;
+  if (!engOn()) return throwBall(e, ball, zone);
+  const G = engDay(), kind = engKind(e), k0 = G.k, bd = engBand(k0), hit = zone > 0, k1 = hit ? k0 + 1 : Math.floor(k0 / 2), ch = e.ch != null;
+  let r;
+  if (full || kind >= 2) {
+    if (e.tr <= 0) return null;
+    /* throwBall teller S.cst opp ved fangst: da lander den på komboen, og myntene for rekka følger komboen. */
+    S.cst = Math.max(0, k1 - 1);
+    r = throwBall(e, ball, zone); if (!r) { S.cst = k0; return null; }
+  } else {
+    S.items[ball]--; S.seen[e.id] = 1;
+    if (zone === 2) achInit().pf++;
+    const ok = hit || ball === 'master';
+    r = { ok, p: ok ? 1 : 0, mon: null, isNew: false, fled: false, crit: false, bonus: { c: 0, why: [] }, chain: null, chb: 0 };
+    if (ok) {
+      r.isNew = !S.caught[e.id]; r.mon = encMon(e); dropPend(e); r.chain = chainCaught(e, r.mon);
+      const add = (n, s) => { if (n > 0) { r.bonus.c += n; r.bonus.why.push(`${s} +${n}`); } };
+      if (r.isNew) add(NEWCOIN[e.t] || 0, 'New species');
+      if (zone === 2) add(PERFCOIN, 'Perfect throw');
+      if (k1 >= 3) add(Math.min(STREAKMAX, STREAKC * k1), `${k1} in a row`);
+      S.coins += r.bonus.c;
+    }
+  }
+  /* En bom på kjedetua bryter kjeden, og møtet blir et vanlig møte med arten. (Stakk den av, har throwBall alt brutt den.) */
+  if (!hit && ch && S.pend.includes(e)) { if (S.chain) { r.chb = S.chain.n; S.chain = null; } delete e.ch; }
+  G.st.t[bd]++; if (hit) G.st.h[bd]++;
+  G.k = k1; S.cst = k1; if (k1 > G.kb) G.kb = k1; if (k1 > (G.b || 0)) G.b = k1;
+  r.kind = kind; r.k0 = k0; r.k = k1; r.xp = 0;
+  if (r.ok) { G.n++; r.xp = engXp(e.t, k1, zone); G.x = (G.x || 0) + r.xp; fxpAdd(r.xp); }
+  r.step = engStep();
+  save();
+  return r;
+}
+/* RINGEN PÅ TUA (grepet i enga: hold og slipp). engRing(e, ball, k) gir ringen for ett kast: T = sekundene fra du trykker til ringen står midt i båndet,
+   g og au = bredden på det grønne og det gylne båndet som del av veien inn (1 = hele veien), og lynnet (jit: ringen skifter fart, drift: båndet flytter seg).
+   Vinduet i tid er som på måleren i hele scenen ved kombo 0 (zones: g % av måleren i farten ENGV·sp; måleren har 115 på det raskeste og er saktere mot
+   kantene), og krymper med engSpeed(k). Ringen selv
+   går bare roten så mye fortere, så den aldri blir for rask til å følge: resten av vanskeligheten synes som et smalere bånd.
+   engRingU(R, s) = hvor ringen er s sekunder etter trykket (0 = ytterst, 1 = midt i båndet; etter ENGP runder den på nytt utenfra), engRingC = hvor båndet
+   er da, og engRingZone = sonen kastet får (0 bom, 1 grønn, 2 gull). */
+const ENGV = 95, ENGT = 0.62, ENGP = 1.5;
+function engRing(e, ball, k) {
+  const z = zones(e, ball), f = engSpeed(k), T = ENGT * Math.sqrt(0.9 / z.sp) / Math.sqrt(f), w = 1 / (ENGV * z.sp * f * T);
+  return { T, g: z.g * w, au: z.au * w, jit: z.jit ? 1 : 0, drift: z.drift ? 1 : 0, P: ENGP * T };
+}
+const engRingU = (R, s) => { const x = (s % R.P) / R.T; return R.jit ? x + 0.07 * Math.sin(x * 9.4) : x; };
+const engRingC = (R, s) => R.drift ? 1 + 0.1 * Math.sin(((s % R.P) / R.T) * 4.2) : 1;
+function engRingZone(R, s) { const d = Math.abs(engRingU(R, s) - engRingC(R, s)); return d <= R.au / 2 ? 2 : d <= R.g / 2 ? 1 : 0; }
+/* Det forsiden og kveldsbyen (område 5) trenger om enga uten å åpne den: hvor mange som venter, hvor mange av dem som er store (hele scenen),
+   shiny og nye arter, og komboen i dag. */
+function engPeek() {
+  const G = engDay(); let hot = 0, sh = 0, nw = 0;
+  for (const e of S.pend) { if (e.sh) sh++; if (!S.caught[e.id]) nw++; if (engKind(e) === 3) hot++; }
+  return { n: S.pend.length, hot, sh, nw, k: G.k, kb: G.kb, got: G.n, m: G.m, on: engOn() };
+}
+/* Trinnene som er nådd på én enhet i dag, gjelder også når en annen lagring tar over (ellers kunne bonustua og gulltua komme to ganger). */
+carryReg(p => { const a = p && p.eng, G = engDay(); if (a && a.d === G.d) { G.m |= a.m | 0; if (a.sh) G.sh = 1; } });
+/* POTTEN (S.fxp, fylt av fxpAdd): helles i hvem som helst i boksen, som Rare Candy (useCandyN): ikke under et løp (locked), aldri forbi nivå 100 eller
+   nivåtaket fra divisjonen (capOf, område 2). fxpNeed = XP til neste nivå (all: helt til taket). fxpPour heller så mye potten har av det, og gir
+   { x: XP som ble helt, l0, l1 } eller null. Rekker ikke potten et helt nivå, står resten i Pokémonen som vanlig XP. */
+const fxpTop = () => typeof lvCap === 'function' ? Math.min(100, lvCap()) : 100;
+function fxpNeed(m, all) { if (!m || capOf(m)) return 0; return Math.max(0, XPT[all ? fxpTop() : Math.min(fxpTop(), m.lv + 1)] - m.xp); }
+function fxpPour(m, all) {
+  if (!m || locked() || capOf(m)) return null;
+  const x = Math.min(fxp(), fxpNeed(m, all)); if (!(x > 0)) return null;
+  const l0 = m.lv; S.fxp = fxp() - x; xpAdd(m, x);
+  if (m.lv > l0) learnUp(m, l0); dupUnmark(m); save();
+  return { x, l0, l1: m.lv };
 }
 /* Golden Razz Berry: ett kast til, og litt bedre sjanse resten av møtet. Én per møte. */
 function feedBerry(e) { if (!e || e.fed || !(S.items.gberry > 0) || e.tr <= 0) return false; S.items.gberry--; e.fed = 1; e.tr++; save(); return true; }
