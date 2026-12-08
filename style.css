@@ -3591,3 +3591,25 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 @keyframes pkgT3{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-1.5px,.5px) rotate(-1.4deg)}50%{transform:translate(1.5px,-.5px) rotate(1.4deg)}75%{transform:translate(-1px,0) rotate(-.8deg)}}
 @keyframes pkgLeak{0%,100%{opacity:.55;transform:scaleX(.85)}50%{opacity:1;transform:scaleX(1.05)}}
 @media (prefers-reduced-motion:reduce){.pk-pack.s1,.pk-pack.s2,.pk-pack.s3,.pks-p.s2,.pks-p.s3,.pk-leak,.pk-pack.s3 .pk-wrap::before,.pks-p.s3::after{animation:none!important}.pk-pack.s1 .pk-ic,.pk-pack.s2 .pk-ic,.pk-pack.s3 .pk-ic,.pks-p.s1 .pk-ic,.pks-p.s2 .pk-ic,.pks-p.s3 .pk-ic{animation:none!important;box-shadow:0 0 24px 6px var(--sgc)}}
+
+/* Forklaringen første gang (engIntro) og «?» i enga */
+.engq{min-width:36px;padding:0 10px;font-weight:800}
+.eint{display:flex;flex-direction:column;gap:12px;margin:6px 0 10px}
+.eint-r{display:flex;align-items:center;gap:12px}
+.eint-r .sp{display:flex;flex-direction:column;gap:2px;min-width:0}.eint-r b{font-size:15px}
+.eint-a{position:relative;flex:none;width:84px;height:64px;border-radius:14px;background:linear-gradient(#22402d,#15281e);display:flex;align-items:center;justify-content:center;gap:2px;overflow:hidden}
+.eint-a .etf{transform:none;min-width:40px;min-height:52px}
+.eint-a.a1 .etf{animation:eia1 2.4s ease-in-out infinite}
+.eint-a.a1 u{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
+.eint-a.a1 u.g{width:38px;height:38px;border:6px solid rgba(96,240,140,.6);box-sizing:border-box}
+.eint-a.a1 u.m{width:60px;height:60px;border:3px solid #fff;box-sizing:border-box;animation:eiam 2.4s linear infinite}
+@keyframes eiam{0%{width:60px;height:60px;opacity:0}8%{opacity:1}55%{width:33px;height:33px;border-color:#8dffab;opacity:1}62%,100%{width:33px;height:33px;opacity:0}}
+@keyframes eia1{0%,55%{transform:scale(1.1)}62%,100%{transform:scale(1)}}
+.eint-a.a2{flex-direction:column;gap:6px}.eint-a.a2 b{font-size:20px;color:var(--gold);line-height:1}
+.eint-a.a2 .bar{width:60px;height:7px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}
+.eint-a.a2 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sage),var(--gold));animation:eia2 3s ease-in-out infinite}
+@keyframes eia2{0%{width:0}80%,100%{width:100%}}
+.eint-a.a3 .etf{min-width:38px}.eint-a.a3 .etf i{transform:translateX(var(--x)) rotate(var(--r)) scale(.85)}
+.etf.peek{transform:translate(var(--jx,0),var(--jy,0)) scale(1.25);z-index:3;filter:drop-shadow(0 0 10px #fff6c9)}
+.epop.big b{font-size:15px;padding:4px 10px;color:#fff6c9;box-shadow:0 0 14px rgba(255,236,170,.6)}
+@media (prefers-reduced-motion:reduce){.eint-a *{animation:none!important}}
