@@ -695,7 +695,7 @@ async function legendIntro(B) {
   else if (c3 && tr.dk && t0f > 0) o.x = { j2r: t0f };   /* sm31: et nytt forsøk (fra rommet): filmen vet hvor den startet, så teksten toner inn */
   /* FLERE LÅTER I FILMEN (def.mus.seq, Arceus): låter fra «special» på filmens klokke foran kamplåta (PACK.seq). noskip: ingen Skip før filmens klokke har passert så mange sekunder (hele fløyta), og bare første gang (S.isn). */
   const cold = V && mus && mus.cold ? mus.cold : null;   /* Shadow Mewtwo i 3D: Villain's Ascent på filmens klokke, med biter av seg selv foran (pre: [filmens tid, hvor i låta, slutt]) */
-  const seq = cold ? (mus.pre || []).filter(q => q[2] - t0f > 0.02).map((q, i) => ({ f: V, at: q[0] - t0f, o: q[1], end: q[2] - t0f, xin: i ? mus.xf || 0 : 0, xout: mus.xf || 0 })) : mus && mus.seq && tk && !V ? mus.seq.map(q => ({ f: PACK.special(new RegExp(q[0])), at: q[1], out: q[2] || null })) : null;
+  const seq = cold ? (mus.pre || []).filter(q => q[2] - t0f > 0.02).map((q, i) => ({ f: V, at: q[0] - t0f, o: q[1], end: q[2] - t0f, xin: i ? mus.xf || 0 : 0, xout: mus.xf || 0 })) : mus && mus.seq && tk && !V ? mus.seq.map(q => ({ f: PACK.special(new RegExp(q[0])), at: q[1], out: q[2] || null, duck: q[3] || null })) : null;
   if (calm()) { await ready; if (gone()) return; root.classList.add('on'); await CINE.still(cv, id, Math.min(info.len - 0.6, info.R + 2), o); if (V) PACK.music(V, { loop: false, at: 0, fade: 1.2, from: 0.1 }).then(k => { if (k) music(''); }); else battleMusic(B, { fade: 1.2, from: 0.1 }); cry(f.id, 300, 0.5); await T(2600); if (gone()) return; root.classList.add('d'); await T(260); return; }
   /* Låta og filmen starter samtidig. Uten låt i pakken spilles den innebygde oppbyggingen, med drønnet i det den viser seg. */
   await ready; if (gone()) return;
@@ -723,7 +723,7 @@ async function legendIntro(B) {
   /* Ut av en film med egen låt, fra tidspunktet tb i filmen: låta og sengen tones ut, stillhet, kamplåta inn, og virvelen (0,85 s) ender i hvitt på kamplåtas første slag. */
   const leave = tb => { if (leaving || skipped) return; leaving = true; if (sk) sk.hidden = true; if (go) go.hidden = true;
     const d = (tb - now()) * 1000, fd = nx.fade == null ? 0.6 : nx.fade, gp = nx.gap == null ? 0.5 : nx.gap, lead = Math.max(0, (nx.hit || 0) - (nx.at || 0));
-    later(() => { PACK.music('', { out: fd }); PACK.stingOut(fd); if (typeof filmLvl === 'function') filmLvl(id, 0, 0, fd + gp); }, d); later(() => battleMusic(B, { at: nx.at || 0 }), d + (fd + gp) * 1000);   /* lyden på mobil (standard fra steg 0): nivået ned i uttoningen og stillheten, så kamplåta starter på dagens nivå */
+    later(() => { PACK.music('', { out: fd }); PACK.stingOut(fd); if (typeof filmLvl === 'function') filmLvl(id, 0); }, d); later(() => battleMusic(B, { at: nx.at || 0 }), d + (fd + gp) * 1000);   /* lyd2 (lydnivået 8.12): løftet glir ned med høyst FILMFALL dB/s også over den nye kamplåta, som når kampen går videre på filmens låt (før, lm3: ned i uttoningen og stillheten, så kamplåta startet rundt 10 dB under slutten av Groudon, Darkrai og Lugia) */
     later(() => { skipped = true; stop(); pl.skip(); }, d + (fd + gp + lead) * 1000 - 850); };
   /* SHADOW MEWTWO (sm9, mandag 1.12): filmen går på kamplåta (cold), og fase 2 kommer når låta er slutt, så fase 1 krympet så lenge spilleren ventet ved navnet. Continue lander
      på neste taktstrek (mus.bar: virvelen, 0,85 s, ender på den), og venter spilleren, går det videre av seg selv på mus.auto. Låta går videre inn i kampen som før. */
