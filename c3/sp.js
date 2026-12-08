@@ -52,7 +52,7 @@ void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
       uSnD: uv(new T.Vector3(0.55, 0.25, -0.8).normalize()), uSnow: uv(o.snow == null ? 0.55 : o.snow), uW: uv(0), uJt: uv(new T.Vector4(0, 0, 0, 0)),
       uFt: uv([new T.Vector4(), new T.Vector4(), new T.Vector4(), new T.Vector4()]),
       uRg: uv([new T.Vector4(), new T.Vector4(), new T.Vector4()]), uRgW: uv(1.6) };   /* uFt (runde 2): mørket under føttene til den som står på gulvet. uRg (runde 2): tre ringer av artens lys som vandrer i gulvet og snøen (xz sentrum, radius, styrke; styrke 0 = av), uRgW bredden */   /* uJt: artens lys i gulvets fuger og sprekker (xz sentrum, radius, styrke) */
-    const mat = k => K.shader(VS, FS, Object.assign({ uKind: uv(k) }, u)), mF = mat(0), mC = mat(1), mB = mat(2);
+    const GL = o.gl ? o.gl(VS, FS) : [VS, FS], mat = k => K.shader(GL[0], GL[1], Object.assign({ uKind: uv(k) }, u, o.un || {}), o.mo), mF = mat(0), mC = mat(1), mB = mat(2);   /* o.gl, o.un, o.mo (Palkia runde 2): arten kan legge til i skyggerne */
     const inst = (geo, m, L) => { const im = new T.InstancedMesh(geo, m, L.length); L.forEach((q, i) => { im.setMatrixAt(i, M4.compose(V(q.p[0], q.p[1], q.p[2]), Q.setFromEuler(E.set(q.r ? q.r[0] : 0, q.r ? q.r[1] : 0, q.r ? q.r[2] : 0)), V(q.s[0], q.s[1], q.s[2]))); }); im.frustumCulled = false; im.instanceMatrix.needsUpdate = true; G.add(im); return im; };
     const box = new T.BoxGeometry(1, 1, 1), cyl = new T.CylinderGeometry(1, 1, 1, 20, 1), FL = [], BL = [], DL = [], TL = [];
     /* skipet og alteret: store flater med gulvets heller (FL), og trappa (12 trinn) med vanger */
@@ -78,7 +78,7 @@ void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
     /* den knekte toppen: en trommel med takkete, skrå bruddflate */
     const brk = new T.CylinderGeometry(1, 1, 1, 20, 3); { const p = brk.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x); if (y > -0.4) p.setY(i, y * 0.3 + 0.55 * (0.5 + 0.5 * sin(a * 2 + 1)) * (y > 0.1 ? 1 : 0.5) + 0.3 * rnd(Math.round(a * 9), Math.round(y * 5)) - 0.5); else p.setY(i, -0.5); } brk.translate(0, 0.5, 0); brk.computeVertexNormals(); }
     const floorM = inst(box, mF, FL), blocks = inst(box, mB, BL), drums = inst(cyl, mC, DL), tops = inst(brk, mC, TL);
-    const P = { group: G, u, cols, drums, tops, blocks, floor: floorM, DL, TL, BL, geo: { box, cyl, brk }, mat: { floor: mF, col: mC, block: mB },
+    const P = { group: G, u, cols, drums, tops, blocks, floor: floorM, DL, TL, BL, FL, geo: { box, cyl, brk }, mat: { floor: mF, col: mC, block: mB },
       /* flytter en trommel (indeksen i DL): p, r (Euler) og skala k (0 = borte). Arten slår toppene løs og setter dem tilbake. */
       drum(i, p, r, k) { const q = DL[i]; k = k == null ? 1 : k; drums.setMatrixAt(i, M4.compose(V(p[0], p[1], p[2]), Q.setFromEuler(E.set(r[0], r[1], r[2])), V(q.s[0] * k, q.s[1] * k, q.s[2] * k))); drums.instanceMatrix.needsUpdate = true; },
       block(i, p, r, k) { const q = BL[i]; k = k == null ? 1 : k; blocks.setMatrixAt(i, M4.compose(V(p[0], p[1], p[2]), Q.setFromEuler(E.set(r[0], r[1], r[2])), V(q.s[0] * k, q.s[1] * k, q.s[2] * k))); blocks.instanceMatrix.needsUpdate = true; },
@@ -89,7 +89,7 @@ void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
      m.u: uSk = (skyenes fart, hvor tette de er, båndets styrke, fjellenes høyde), uW = verdens klokke (del den med steinen: o.uW = P.u.uW). */
   SP.sky = (T, o) => { o = o || {}; const u = { uW: o.uW || uv(0), uZen: uv(u3(o.zen || '#05070c')), uHor: uv(u3(o.hor || '#27303f')), uCl: uv(u3(o.cl || '#0b0e15')), uMt: uv(u3(o.mt || '#090b10')), uGd: uv(new T.Vector3(...(o.gd || [0, 0, -1])).normalize()), uSk: uv(new T.Vector4(0.02, 0.85, 1, 0.1)),
       uIr: uv(new T.Vector4(0, 0.3, 0, 0)), uSt: uv(new T.Vector4(0, 0, 0, 0)), uPole: uv(new T.Vector3(...(o.pole || [0, 0.72, -0.69])).normalize()) };
-    const m = new T.Mesh(new T.SphereGeometry(700, 40, 20), K.shader(`varying vec3 vD; void main(){ vD = position; vec4 w = modelMatrix * vec4(position, 1.); gl_Position = projectionMatrix * viewMatrix * w; }`, `varying vec3 vD; uniform float uW; uniform vec3 uZen, uHor, uCl, uMt, uGd, uPole; uniform vec4 uSk, uIr, uSt;
+    const SVS = `varying vec3 vD; void main(){ vD = position; vec4 w = modelMatrix * vec4(position, 1.); gl_Position = projectionMatrix * viewMatrix * w; }`, SFS = `varying vec3 vD; uniform float uW; uniform vec3 uZen, uHor, uCl, uMt, uGd, uPole; uniform vec4 uSk, uIr, uSt;
 ${CO}
 float rdg(vec2 c, float k, float s){ return 1. - 2. * abs(vn(c * k + s) - .5); }
 /* stjernene (runde 2): ringer rundt himmelpolen uPole. uSt = (dreiningen, sporets lengde i radianer med fortegn, styrken). Hver ring har noen få stjerner, så sporene kan bli lange buer. */
@@ -107,7 +107,8 @@ void main(){ vec3 d = normalize(vD); float el = d.y; vec2 c = normalize(d.xz + 1
   float mh = uSk.w * (.35 + .75 * rdg(c, 2.1, 2.) * rdg(c, 2.1, 2.) + .32 * rdg(c, 6.3, 7.) + .12 * rdg(c, 17., 1.));
   if (el < mh) { float k = (mh - el) / max(mh, 1e-3); col = mix(uMt, uHor, .2 * band * (1. - k)) + uHor * .13 * smoothstep(.55, .8, vn(vec2(dot(c, vec2(31., 17.)), el * 60.))) * (1. - k) * band; }
   col = mix(col, uFogC, smoothstep(.02, -.03, el));
-  gl_FragColor = vec4(col, 1.); }`, u, { side: T.BackSide, depthWrite: false, depthTest: false }));
+  gl_FragColor = vec4(col, 1.); }`, SG = o.gl ? o.gl(SVS, SFS) : [SVS, SFS];   /* o.gl, o.un (Palkia runde 2) */
+    const m = new T.Mesh(new T.SphereGeometry(700, 40, 20), K.shader(SG[0], SG[1], Object.assign(u, o.un || {}), { side: T.BackSide, depthWrite: false, depthTest: false }));
     m.frustumCulled = false; m.renderOrder = -10; m.u = u; return m; };
 
   /* ---------- Snøen ---------- o = { n, box: [x, y, z] (boksen fnuggene bor i, rundt kameraet), size, uW, u (steinens uniformer: lyset deles), y0 (bakkenivå: ingen fnugg under) }.
