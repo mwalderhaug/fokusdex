@@ -2713,7 +2713,7 @@ function facDraw(R) {
   /* fb9: ballen flyr fra hylla til midten av scenen. */
   if (rev && !rev.fly) { rev.fly = 1; const a = $('#ov .fts .ft.gone'), b = $('#fstage .fst-b'); if (a && b && b.animate && !calm()) { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); try { b.animate([{ transform: `translate(${(ra.left + ra.width / 2 - rb.left - rb.width / 2).toFixed(0)}px,${(ra.top + ra.height / 2 - rb.top - rb.height / 2).toFixed(0)}px) scale(.4)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1.2)', composite: 'add' }); } catch (_) {} } }
   if (all) { const el = $('#fbtp-n'), a = BT.fselT | 0;
-    if (grew) { tone(196, 0, 0.12, 0.07, 'triangle', 98); tone(523 * Math.pow(2, (sel.length - 1) * 3 / 12), 0.05, 0.14, 0.045, 'triangle'); if (sel.length === 4) seq([784, 988, 1175, 1568], 0.07, 0.14, 0.04, 'triangle'); buzz(sel.length === 4 ? [30, 40, 30, 40, 100] : 30); }
+    if (grew) { fbSparks($('#ov .fbs.slam'), 10, 'var(--tc)'); noise(0, 0.1, 0.05, 2600, 500); tone(196, 0, 0.12, 0.07, 'triangle', 98); tone(523 * Math.pow(2, (sel.length - 1) * 3 / 12), 0.05, 0.14, 0.045, 'triangle'); if (sel.length === 4) seq([784, 988, 1175, 1568], 0.07, 0.14, 0.04, 'triangle'); buzz(sel.length === 4 ? [30, 40, 30, 40, 100] : 30); }
     if (grew && el && !calm()) { const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / 480); el.textContent = Math.round(a + (tot - a) * k); if (k < 1 && el.isConnected) requestAnimationFrame(f); })(t0); }
     BT.fselT = tot; BT.fselN = sel.length; } else { BT.fselT = 0; BT.fselN = 0; }
   if (!rev) fbIntroMaybe();
@@ -2726,10 +2726,21 @@ function facReveal(i) {
   if (big) { st.classList.add('grand'); sfx.frise(); buzz(20); }
   for (let k = 0; k < wobs; k++) { at(t, () => { const s = $('#fstage'); s.classList.remove('wob'); void s.offsetWidth; s.classList.add('wob'); sfx.wob(k + (big ? 2 : 0)); buzz(big ? 25 + 15 * k : 14); }); t += gap; }
   if (big) t += 260;
-  at(t, () => { const s = $('#fstage'); s.classList.remove('wob'); s.classList.add('burst'); sfx.fpop(n, kind); buzz(big ? [40, 30, 40, 30, 220] : 30); cry(m.id, big ? 350 : 120, 0.38); if (kind === 'sh') setTimeout(() => { if (BT.frev === T) shinyFx($('#fstage .fst-s')); }, 420); });
+  fbRoll(t);
+  at(t, () => { const s = $('#fstage'); s.classList.remove('wob'); s.classList.add('burst'); sfx.fpop(n, kind); fbBurst(s, n, kind); buzz(big ? [40, 30, 40, 30, 220] : 30); cry(m.id, big ? 350 : 120, 0.38); if (kind === 'sh') setTimeout(() => { if (BT.frev === T) shinyFx($('#fstage .fst-s')); }, 420); });
   at(t + (big ? 2100 : 720), facRevealEnd);
 }
 function facRevealEnd() { const T = BT.frev; if (T && T.tm) T.tm.forEach(clearTimeout); BT.frev = null; BT.fnew = true; facScreen(); const R = S.fac.run, m = T && R && R.offer ? R.offer[T.i] : null; if (m) fbDing(facRate(m).n); }
+/* fb10: SPENNINGEN OG FESTEN. fbRoll(ms) = trommevirvelen fram mot smellet: slagene kommer tettere og lysere. fbBurst = det smellet gir etter
+   vurderingen: gnister og et rop for fire og fem ruter (når ballen ikke alt har sitt eget rop), en fanfare, eller et dumpt slag for en svak. */
+function fbRoll(ms) { try { const N = Math.max(4, Math.round(ms / 70)); for (let i = 0; i < N; i++) { const at = ms / 1000 * (1 - Math.pow((N - i) / N, 1.8)); tone(120 + 200 * i / N, at, 0.045, 0.02 + 0.03 * i / N, 'square'); } noise(0, ms / 1000, 0.022, 400, 5200); } catch (_) {} }
+function fbSparks(host, n, col) { if (!host || calm()) return; const el = document.createElement('span'); el.className = 'fbspk'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = Array.from({ length: n }, (_, k) => { const a = k / n * 6.283 + Math.random() * 0.4, d = 70 + Math.random() * 90; return `<i style="--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d * 0.8)}px;--dl:${(k % 5) * 0.03}s${col ? ';--c:' + col : ''}"></i>`; }).join('');
+  host.appendChild(el); setTimeout(() => el.remove(), 1300); }
+function fbBurst(st, n, kind) { try {
+  if (n >= 4) { fbSparks(st, n >= 5 ? 22 : 14); if (!kind) { const c = st.querySelector('.fst-c'); if (c) { c.textContent = n >= 5 ? 'TOP PICK!' : 'STRONG!'; c.classList.add('fbcall'); } seq(n >= 5 ? [784, 988, 1175, 1568, 1976] : [784, 988, 1175, 1568], 0.075, 0.16, 0.045, 'triangle'); tone(n >= 5 ? 2637 : 2093, 0.4, 0.4, 0.03, 'triangle'); buzz(n >= 5 ? [40, 30, 40, 30, 160] : [40, 30, 90]); } }
+  else if (n <= 2 && !kind) tone(150, 0.02, 0.18, 0.05, 'triangle', 90);
+} catch (_) {} }
 /* fb5: tonene når tallet slår inn, én per rute i vurderingen. */
 function fbDing(n) { try { seq([523, 659, 784, 1047, 1319].slice(0, Math.max(1, n)), 0.07, 0.1, 0.04, 'triangle'); if (n >= 4) { tone(2093, 0.07 * n, 0.22, 0.03, 'triangle'); buzz(n >= 5 ? [30, 40, 30, 40, 90] : [30, 40, 60]); } } catch (_) {} }
 

@@ -3652,6 +3652,27 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .fbd-m b{font-size:12px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbd-m small{font-size:11px;color:var(--ink2);flex:none}
 .fbd-m.own small{color:var(--gold);font-weight:800}
 .fbd-say{text-align:center;color:var(--ink2)}
+/* fb10: scenen som lever. --sc = scenens farge: mørk fiolett før ballen er åpnet, typens farge i smellet og når Pokémonen står der. */
+.fstage{--sc:#6d5ce0;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--sc) 46%,#191428),#0b0912 78%)}
+.fstage.burst{--sc:var(--tc);transition:background .25s}
+.fbhero{--sc:var(--tc,#6d5ce0);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--sc) 62%,#211a36),#0d0a16 80%)}
+.fstage::before,.fbhero::before{content:"";position:absolute;left:50%;top:42%;width:150%;aspect-ratio:1;transform:translate(-50%,-50%);background:repeating-conic-gradient(color-mix(in srgb,var(--sc) 55%,#fff 12%) 0 5deg,transparent 5deg 18deg);-webkit-mask:radial-gradient(circle,transparent 10%,#000 22%,transparent 62%);mask:radial-gradient(circle,transparent 10%,#000 22%,transparent 62%);opacity:.3;animation:fbrays 26s linear infinite;pointer-events:none}
+.fstage:not(.burst)::before{opacity:.2;animation-duration:7s}.fstage.grand:not(.burst)::before{animation-duration:3.5s;opacity:.3}
+.fstage.burst::before{opacity:.5;animation-duration:10s}
+@keyframes fbrays{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.fstage::after,.fbhero::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-6%;height:44%;background:radial-gradient(60% 100% at 50% 100%,color-mix(in srgb,var(--sc) 75%,#fff 10%),transparent 72%),repeating-linear-gradient(180deg,transparent 0 9px,rgba(255,255,255,.1) 9px 10px);-webkit-mask:linear-gradient(180deg,transparent,#000 55%);mask:linear-gradient(180deg,transparent,#000 55%);transform:perspective(220px) rotateX(58deg);transform-origin:50% 100%;opacity:.75;pointer-events:none}
+.fbh-g{background:linear-gradient(180deg,rgba(255,244,214,.3),transparent 80%);mix-blend-mode:screen}
+.fbh-g::before{content:"";position:absolute;left:50%;top:70%;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.7;box-shadow:-52px -30px 0 0 #fff,-28px 12px 0 -0.5px #fff,-8px -58px 0 0 #fff,22px -18px 0 0 #fff,44px 8px 0 -0.5px #fff,60px -44px 0 0 #fff,-70px 20px 0 -0.5px #fff,10px 30px 0 0 #fff;animation:fbmote 5s linear infinite}
+@keyframes fbmote{0%{transform:translateY(20px);opacity:0}20%{opacity:.7}100%{transform:translateY(-90px);opacity:0}}
+.fbhero .sprb,.fbhero .fbh-i,.fbhero .fbh-p,.fstage>*{z-index:1}
+.fbhero.in{animation:fbhflash .5s ease-out both}
+@keyframes fbhflash{0%{box-shadow:0 0 0 2px var(--sc),0 0 40px color-mix(in srgb,var(--sc) 70%,transparent)}100%{box-shadow:0 0 0 1px var(--line),0 0 0 transparent}}
+.fbhero.q4,.fbhero.q5{box-shadow:0 0 0 1.5px var(--gold),0 0 26px color-mix(in srgb,var(--gold) 26%,transparent)}
+.fbspk{position:absolute;left:50%;top:46%;width:0;height:0;z-index:3;pointer-events:none}.fbs .fbspk{top:50%}
+.fbspk i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;background:var(--c,var(--gold));clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:fbspk .9s cubic-bezier(.1,.7,.3,1) var(--dl,0s) both}
+@keyframes fbspk{0%{transform:translate(0,0) scale(.3);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.5) rotate(120deg);opacity:0}}
+.fst-c.fbcall{color:var(--gold);animation:fstCall .5s .2s cubic-bezier(.2,.9,.3,1.5) both}
+@media (prefers-reduced-motion:reduce){.fstage::before,.fbhero::before,.fbh-g::before,.fbhero.in,.fbspk i{animation:none!important}}
 /* fb9: kveldshimmelen over arenaen (lys modus: morgenhimmel), med to lyskastere som sveiper sakte. */
 .ov.fbbg{--fs1:#1b1b4d;--fs2:#5a2a78;--fs3:#c24b63;--fs4:#f0935a;--fbm:rgba(255,226,170,.13)}
 :root[data-theme="light"] .ov.fbbg{--fs1:#a9c4ff;--fs2:#d7c2f2;--fs3:#ffc9c0;--fs4:#ffd9a8;--fbm:rgba(255,255,255,.5)}
