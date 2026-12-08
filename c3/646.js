@@ -103,9 +103,14 @@
       if (e.fg) { const g = e.fg[si]; G.rot(s + 'FingerA', 'x', 40 * g).rot(s + 'FingerB', 'x', 34 * g); } }   /* fingrene: x+ griper, x− åpner (målt 8.12) */
     if (e.raw) for (const r of e.raw) G.rot(r[0], r[1], r[2]);
     G.rot('Tail1', 'x', o.t[0] + (e.tl ? e.tl[0] : 0)).rot('Tail1', 'y', e.ty ? e.ty[0] : 0); G.rot('Tail2', 'x', o.t[1] + (e.tl ? e.tl[1] : 0)).rot('Tail2', 'y', e.ty ? e.ty[1] : 0);
-    for (let i = 0; i < 2; i++) { const sd = i ? -1 : 1, q = F[i], lf = q.lift || 0, ball = G.toFig([q.p[0], q.p[1] + SOLE * SC, q.p[2]]);
+    const legV = i => { const sd = i ? -1 : 1, q = F[i], lf = q.lift || 0, ball = G.toFig([q.p[0], q.p[1] + SOLE * SC, q.p[2]]);
       const mh = new T.Vector3(-0.12 * sd, mix(0.72, 0.97, lf), mix(-0.68, -0.22, lf)).normalize(), td = ((q.toe || 0) + 9 * (1 - lf)) * RAD, toe = new T.Vector3(0.16 * sd, -sin(td), cos(td)).normalize(), pole = new T.Vector3(0.42 * sd, 0.05, 1).normalize();
-      G.leg(i, ball, mh, toe, pole); }
+      if (e.fy && q.yaw != null) { const a = q.yaw - G.psi, Y = new T.Vector3(0, 1, 0); mh.applyAxisAngle(Y, a); toe.applyAxisAngle(Y, a); pole.applyAxisAngle(Y, 0.5 * a); }   /* foten peker dit den landet, også når kroppen vris over den */
+      return { ball, mh, toe, pole }; };
+    if (e.reach) for (let it = 0; it < 3; it++) { let ex = 0;   /* et bein som står, er aldri strakt: hofta senkes heller, så foten aldri løftes av bakken */
+      for (let i = 0; i < 2; i++) { const q = F[i]; if ((q.lift || 0) > 0.6 || q.p[1] > 0.3) continue; const L = G.LEGS[i], v = legV(i), A = v.ball.clone().addScaledVector(v.mh, L.L3), d = A.distanceTo(G.Pabs(L.s + 'Thigh')), mx = (L.L1 + L.L2) * e.reach; if (d > mx) ex = max(ex, d - mx); }
+      if (ex <= 1e-4) break; hw = [hw[0], (hw[1] || 0) - ex * SC * 1.1, hw[2]]; G.place([hw[0], o.hipH + hw[1], hw[2]], psi); }
+    for (let i = 0; i < 2; i++) { const v = legV(i); G.leg(i, v.ball, v.mh, v.toe, v.pole); }
     return G; };
 
   /* ---------- STEDET: lysningen i krateret. Bålet i origo, leiren rundt, skogen i en ring med en gate mot −z der han kommer, kraterkanten og nordlyset på himmelen. ---------- */
@@ -414,6 +419,7 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
      · Et tungt stopp er et skjelv som vandrer fra hofta og ut (stegene, foten i lyset, frysingen og stampet), og holdet før brølet puster og dirrer under 3 Hz.
      · Vendingen mot treneren: blikket først, brystet etter, hoftene sist. Øynene lyser likt fra de åpnes. ---------- */
   const STIV = () => /(^|[^a-z0-9])stiv([^a-z0-9]|$)/.test(alt());
+  const mkMot = V => {   /* V = 3: runde 3 (bak 'r3') · V = 4: runde 4, standard */
   const POSE3 = Object.assign({}, POSE, {
     /* vaktsom over trærne, men lent fram som på de offisielle bildene (runde 2 sto rakere) */
     /* som det offisielle bildet (Jazz 8.12: «ikke rett opp»): brystet dypt og lent fram, halsen fram og ned fra brystet, hodet på høyde med skuldrene */
@@ -426,20 +432,23 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
     N: [0.5, 0.9, 0.2, 0.85, 0.65, 0.1, 1.4, 0.62, 0.06, 3.4, 0.5, 0], D: [0.48, 0.85, 0.3, 0.75, 0.6, 0.16, 1.3, 0.58, 0.1, 3.0, 0.5, 0],
     W: [0.45, 0.6, 0.3, 0.7, 0.45, 0.12, 1.2, 0.45, 0.07, 3.0, 0.4, 0.05], A: [0.55, 0.55, 0.25, 0.9, 0.5, 0.1, 1.4, 0.5, 0.08, 3.5, 0.45, 0.02], L: [0.4, 0.6, 0.35, 0.6, 0.5, 0.2, 1.0, 0.5, 0.12, 2.5, 0.45, 0.1] };
   const SLOWT = t => [t < 9.9 ? 1 : 0, t >= 9.9 && t < 16.5 ? 1 : 0, t >= 16.5 && t < Q.FOOT + 0.2 ? 1 : 0, t >= Q.FOOT + 0.2 && t < Q.FOOT2 + 0.05 ? 1 : 0, t >= Q.FOOT2 + 0.05 && t < Q.ROAR + 2.5 ? 1 : 0, t >= Q.ROAR + 2.5 ? 1 : 0];
-  const RT = stepK(Q.LEAK, Q.ROAR - 0.42), OT = stepK(Q.ROAR - 0.42, Q.ROAR + 2.5),   /* brølet: kastet starter i hofta før lyden, og hodet er framme rett etter den (fromsoft.md 10) */
+  const RT = V === 4 ? (t => t < Q.ROAR + 2.5 ? io(c01((t - Q.LEAK + 0.15) / 2.3)) : 0) : stepK(Q.LEAK, Q.ROAR - 0.42), OT = stepK(Q.ROAR - 0.42, Q.ROAR + 2.5),   /* brølet: kastet starter i hofta før lyden, og hodet er framme rett etter den (fromsoft.md 10) */
     FT = stepK(Q.FREEZE, Q.LEAK + 0.3), GF = {};
+  if (V === 4) { const R4 = { H: [1.0, 0.95, 0], T: [0.9, 0.9, 0.15], N: [0.75, 0.85, 0.3], D: [0.7, 0.85, 0.45], W: [0.7, 0.65, 0.35], A: [0.8, 0.65, 0.25], L: [0.6, 0.65, 0.4] };
+    POSE3.rear = { hipH: 7.6, tor: -36, sp2: -7, pel: -9, n: [-34, -22, 20, 44, 36, 12], ny: [6, 8, 6, 0, -10, -14], w: [20, -18, -28], arm: [12, 24, 70], t: [6, 10] }; for (const k in R4) GRP[k] = GRP[k].slice(0, 3).concat(R4[k], GRP[k].slice(6)); }
   for (const k in GRP) { const g = GRP[k]; GF[k] = [X.follow(t => SLOWT(t - g[2]), { f: g[0], z: g[1], t0: 0 }), X.follow(t => RT(t - g[5]), { f: g[3], z: g[4], t0: Q.LEAK - 0.5 }), X.follow(t => OT(t - g[8]), { f: g[6], z: g[7], t0: Q.ROAR - 0.9 }), X.follow(t => FT(t - g[11]), { f: g[9], z: g[10], t0: Q.FREEZE - 0.3 })]; }
   const gpose = (k, t) => { const F = GF[k], ws = F[0](t), rr = F[1](t), ro = F[2](t), o0 = blend({ walk: max(0, ws[0] + ws[2]), tall: max(0, ws[1]), stand: max(0, ws[3]), bow: max(0, ws[4]), last: max(0, ws[5]) }, POSE3), o1 = POSE3.rear, o2 = POSE3.roar, o = { fl: F[3](t), rr, ro };
     for (const q of PKEY) o[q] = mix(mix(o0[q], o1[q], rr), o2[q], ro); for (const q in PARR) o[q] = o0[q].map((v, i) => mix(mix(v, o1[q][i], rr), o2[q][i], ro)); return o; };
   /* føttene: som runde 2, men hælen løftes 0,35 s før foten slipper (tærne står), og foten setter seg når den lander (metatarsen faller på plass over 0,28 s) */
+  const RO = V === 4 ? [0.3, 0.25] : [0.45, 0.35], KS = V === 4 ? 0.15 : 0.25, TC = V === 4 ? 26 : 42, SWT = V === 4 ? 1.45 : 1.6, hdg = (L, j) => psiH(L[max(0, j)][0]);
   const footAt3 = (i, t) => { const L = FFI[i]; let k = 0; while (k + 1 < L.length && L[k + 1][0] <= t) k++; const a = L[k], b = L[k + 1], sa = t - a[0], st = sa >= 0 && sa < 0.6 ? 1 - sm5(sa / 0.28) : 0;
-    if (!b) return { p: [a[2], 0, a[3]], lift: 0.25 * st, toe: -6 * st, sw: 0 };
-    const o = b[4] || {}, Ts = min(o.ts || 1.6, b[0] - a[0] - 0.08), u = (t - (b[0] - Ts)) / Ts;
-    if (u <= 0) { const rl = o.hold ? 0 : 0.45 * sm5((t - (b[0] - Ts - 0.35)) / 0.35); return { p: [a[2], 0, a[3]], lift: max(0.25 * st, rl), toe: -6 * st, sw: 0 }; }
+    if (!b) return { p: [a[2], 0, a[3]], lift: KS * st, toe: -6 * st, sw: 0, yaw: hdg(L, k) };
+    const o = b[4] || {}, Ts = min(o.ts || SWT, b[0] - a[0] - 0.08), u = (t - (b[0] - Ts)) / Ts;
+    if (u <= 0) { const rl = o.hold ? 0 : RO[0] * sm5((t - (b[0] - Ts - RO[1])) / RO[1]); return { p: [a[2], 0, a[3]], lift: max(KS * st, rl), toe: -6 * st, sw: 0, yaw: hdg(L, k) }; }
     const d = Math.hypot(b[2] - a[2], b[3] - a[3]), hs = o.hs || min(2.9, 0.9 + 0.13 * d);
-    if (o.hold) { const up = sm5(u / 0.3), dn = u < 0.91 ? 0 : Math.pow((u - 0.91) / 0.09, 2), s2 = sm5(u / 0.5); return { p: [mix(a[2], b[2], s2), hs * up * (1 - dn), mix(a[3], b[3], s2)], lift: 0.7 * up * (1 - dn) + 0.25 * sm5((u - 0.88) / 0.12), toe: 30 * up * (1 - dn), sw: 1 }; }
-    const s2 = sm5(min(1, u / 0.9)), h = hs * (u < 0.55 ? sm5(u / 0.55) : 1 - Math.pow((u - 0.55) / 0.45, 2.4));
-    return { p: [mix(a[2], b[2], s2), h, mix(a[3], b[3], s2)], lift: max(0.45 * (1 - sm5(u / 0.3)), 0.95 * sin(PI * min(1, u * 1.12)), 0.25 * sm5((u - 0.75) / 0.25)), toe: 42 * sin(PI * u) * (1 - 0.6 * u), sw: sin(PI * u) }; };
+    if (o.hold) { const up = sm5(u / 0.3), dn = u < 0.91 ? 0 : Math.pow((u - 0.91) / 0.09, 2), s2 = sm5(u / 0.5); return { p: [mix(a[2], b[2], s2), hs * up * (1 - dn), mix(a[3], b[3], s2)], lift: 0.7 * up * (1 - dn) + KS * sm5((u - 0.88) / 0.12), toe: 30 * up * (1 - dn), sw: V === 4 ? sm5(u / 0.25) : 1, hold: 1, yaw: mix(hdg(L, k), hdg(L, k + 1), s2) }; }
+    const s2 = V === 4 ? sm5(c01((u - 0.12) / 0.78)) : sm5(min(1, u / 0.9)), h = hs * (u < 0.55 ? sm5(u / 0.55) : 1 - Math.pow((u - 0.55) / 0.45, 2.4));
+    return { p: [mix(a[2], b[2], s2), h, mix(a[3], b[3], s2)], lift: max(RO[0] * (1 - sm5(u / 0.3)), 0.95 * sin(PI * min(1, u * 1.12)), KS * sm5((u - 0.75) / 0.25)), toe: TC * sin(PI * u) * (1 - 0.6 * u), sw: sin(PI * u), yaw: mix(hdg(L, k), hdg(L, k + 1), s2) }; };
   const psiH = t => psiAt(t - 0.3), psiC = t => psiAt(t - 0.1);   /* hoftene vender sist, brystet før dem */
   /* hoftene går jevnt: snittet av føttene over et vindu på ±0,8 s (ingen bølger i farten mellom stegene) */
   const hipRaw3 = t => { let x = 0, z = 0, n = 0; for (let j = -4; j <= 4; j++) { const tt = t + j * 0.2, a = footAt3(0, tt).p, b = footAt3(1, tt).p, w = 1 - abs(j) / 5; x += w * (a[0] + b[0]) / 2; z += w * (a[2] + b[2]) / 2; n += w; } const ps = psiH(t); return [x / n + 0.5 * sin(ps), 0, z / n + 0.5 * cos(ps)]; };
@@ -459,7 +468,7 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
   const GRIP = [X.follow(gripT, { f: 1.6, z: 0.55, t0: 0 }), X.follow(t => gripT(t - 0.07), { f: 1.45, z: 0.5, t0: 0 })];
   const kyPose3 = (S, t) => { const P = {}; for (const k in GRP) P[k] = gpose(k, t);
     const o = { hipH: P.H.hipH, pel: P.H.pel, tor: P.T.tor, sp2: P.T.sp2, n: [P.N.n[0], P.N.n[1], P.N.n[2], P.D.n[3], P.D.n[4], P.D.n[5]], ny: [P.N.ny[0], P.N.ny[1], P.N.ny[2], P.D.ny[3], P.D.ny[4], P.D.ny[5]], w: P.W.w.slice(), arm: P.A.arm.slice(), t: P.L.t.slice() };
-    const gk = 1 - c01(P.H.rr), sf = SWF(t) * gk, F = [footAt3(0, t), footAt3(1, t)], hp = hipRaw3(t), psi = psiH(t) + 6 * RAD * sf, c = cos(psi), sn = sin(psi), lat = LAT(t), dip = dipN(t), up = 0.28 * max(F[0].sw, F[1].sw), br = sin(TAU * 0.17 * t), br2 = sin(TAU * 0.17 * t - 0.7);
+    const gk = 1 - c01(P.H.rr), sf = SWF(t) * gk, F = [footAt3(0, t), footAt3(1, t)], hp = hipRaw3(t), psi = psiH(t) + 6 * RAD * sf, c = cos(psi), sn = sin(psi), lat = LAT(t), dip = dipN(t), up = V === 4 ? 0.12 * max(F[0].hold ? 0 : F[0].sw, F[1].hold ? 0 : F[1].sw) : 0.28 * max(F[0].sw, F[1].sw), br = sin(TAU * 0.17 * t), br2 = sin(TAU * 0.17 * t - 0.7);
     const rq = c01(P.T.rr) * (1 - c01(P.T.ro)), hb = rq * sin(TAU * 0.55 * (t - Q.LEAK)), tr = rq * X.noise(t, 21, 1.2), w1 = wave(t, 0.03), w2 = wave(t, 0.07), w3 = wave(t, 0.11), w4 = wave(t, 0.09), w5 = wave(t, 0.15);
     /* ryggen, nakken og hodet: pusten, stegene (brystet fram når foten tar vekten), skjelvet utover, og rykket når flammen fryser (hodet først) */
     o.tor += 2.2 * dipN(t - 0.04) + 1.0 * w1 - 3 * P.T.fl; o.sp2 += 1.1 * br - 2.2 * hb;
@@ -470,18 +479,21 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
       tl: [-1.2 * br - 6 * dipN(t - 0.18) + 3 * w5 + 4 * P.L.fl, -1.6 * br - 7 * dipN(t - 0.26) + 3.5 * wave(t, 0.2) + 6 * P.L.fl], ty: [TY1(t) + 2 * sin(TAU * 0.11 * t), TY2(t) + 3 * sin(TAU * 0.11 * t - 0.8)], roll: 1.5 * tr, raw: [['Hips', 'z', 3 * sf]],
       ar: [[ARMS(t) + 12 * DRAWW(t) - 8 * P.A.fl, 5 * dipN(t - 0.12) - 18 * DRAWW(t) + 22 * P.A.fl, 6 + 4 * dipN(t - 0.16) - 10 * DRAWW(t)], [-ARMS(t) + 11 * DRAWW(t) - 7 * P.A.fl, 5 * dipN(t - 0.15) - 16 * DRAWW(t) + 20 * P.A.fl, 6 + 4 * dipN(t - 0.2) - 9 * DRAWW(t)]],
       fg: [GRIP[0](t) + 0.08 * dip + 0.12 * tr, GRIP[1](t) + 0.08 * dip - 0.12 * tr] };
-    return { o, hw: [hp[0] + lat * c, -0.42 * dip + up + 0.3 * c01(P.H.rr), hp[2] - lat * sn], psi, F, e }; };
+    if (V === 4) { e.reach = /noreach/.test(String(G3D.dbg646 || '')) ? 0 : 0.955; e.fy = 1; }   /* G3D.dbg646: feilsøking ('nolook', 'noreach') */
+    return { o, hw: [hp[0] + lat * c, -0.42 * dip + up + (V === 4 ? -0.45 * sm5((t - Q.LEAK + 0.15) / 0.35) * (1 - sm5((t - Q.LEAK - 0.2) / 0.9)) : 0.3 * c01(P.H.rr)), hp[2] - lat * sn], psi, F, e }; };   /* runde 4: et tungt oppspill ned i hofta før reisningen, ikke et løft */
   const LOOK3 = X.follow(t => [t >= 10.6 && t < 16.6 ? 1 : 0, t >= Q.FOOT + 0.1 && t < Q.FREEZE ? 1 : 0, t >= Q.LEAK + 0.6 ? 1 : 0], { f: 0.36, z: 1, t0: 0 });
-  const lookTgt3 = (S, t) => { const w = LOOK3(t), tp = trPos(t); return { w: c01(w[0] * 0.55 + w[1] * 0.9 + w[2] * 0.85), p: w[2] > 0.5 ? [tp[0], 1.2, tp[2]] : [0, 1.1, 0] }; };
+  const lookTgt3 = (S, t) => { const w = LOOK3(t), tp = trPos(t); return { w: /nolook/.test(String(G3D.dbg646 || '')) ? 0 : c01(w[0] * 0.55 + w[1] * 0.9 + w[2] * 0.85), p: V === 4 ? mix3([0, 1.1, 0], [tp[0], 1.2, tp[2]], c01(w[2] / max(1e-3, w[1] + w[2]))) : w[2] > 0.5 ? [tp[0], 1.2, tp[2]] : [0, 1.1, 0] }; };   /* runde 4: blikket glir fra bålet til treneren (før hoppet målet på ett bilde, 30,4) */
   const setKy3 = (S, t) => { const q = kyPose3(S, t), lk = lookTgt3(S, t), G = S.G, T = S.T, yw = [0, 0, 0, 0, 0, 0], nk = [0, 0, 0, 0, 0, 0], DY = [0.5, 0.8, 1.1, 1.2, 1.3, 1.1], DP = [0.3, 0.6, 1.0, 1.3, 1.5, 1.3], e2 = Object.assign({}, q.e, { yaw: yw, nk });
     for (let it = 0; it < 3 && lk.w > 0.002; it++) { setBody(S, q.o, q.hw, q.psi, q.F, e2); const hp = G.Pabs('Head'), fw = new T.Vector3(0, 0, 1).applyQuaternion(G.Dabs('Head')), d = G.toFig(lk.p).sub(hp).normalize();
-      let dy = Math.atan2(d.x, d.z) - Math.atan2(fw.x, fw.z); dy = Math.atan2(sin(dy), cos(dy)); const dp = Math.asin(max(-1, min(1, fw.y))) - Math.asin(max(-1, min(1, d.y)));
+      let dy = Math.atan2(d.x, d.z) - Math.atan2(fw.x, fw.z); dy = Math.atan2(sin(dy), cos(dy)) * (V === 4 ? sm5((Math.hypot(fw.x, fw.z) - 0.15) / 0.35) : 1); const dp = Math.asin(max(-1, min(1, fw.y))) - Math.asin(max(-1, min(1, d.y)));
       for (let i = 0; i < 6; i++) { yw[i] = max(-18, min(18, yw[i] + dy / RAD * lk.w * DY[i] / 6 * 0.8)); nk[i] = max(-18, min(18, nk[i] + dp / RAD * lk.w * DP[i] / 6 * 0.8)); } }
     setBody(S, q.o, q.hw, q.psi, q.F, e2); return q; };
+  return { setKy: setKy3, POSE3 }; };
+  const MOT = { 3: mkMot(3), 4: mkMot(4) }, motOf = () => MOT[/(^|[^a-z0-9])r3([^a-z0-9]|$)/.test(alt()) ? 3 : 4];
   /* punkter på hodet i verden: munnen og øynene */
   const headPt = (S, x, y, z) => { const G = S.G, p = G.Pabs('Head').add(new S.T.Vector3(x, y, z).applyQuaternion(G.Dabs('Head'))); return G.toW(p); };
   /* skårene når tråden fryser og faller (piksler, som figuren): plassene langs tråden slik den står når den fryser */
-  const mkShards = (T, S) => { (STIV() ? setKy : setKy3)(S, Q.FREEZE); const m = headPt(S, 0, -0.3, 1.2), ln = leanAt(Q.FREEZE), A = [ln[0] * 1.2, 1.5, ln[2] * 1.2], B = [mix(A[0], m[0], 0.2), mix(A[1], m[1], 0.78), mix(A[2], m[2], 0.2)], bz = u => { const v = 1 - u; return [A[0] * v * v + B[0] * 2 * u * v + m[0] * u * u, A[1] * v * v + B[1] * 2 * u * v + m[1] * u * u, A[2] * v * v + B[2] * 2 * u * v + m[2] * u * u]; };
+  const mkShards = (T, S) => { (STIV() ? setKy : motOf().setKy)(S, Q.FREEZE); const m = headPt(S, 0, -0.3, 1.2), ln = leanAt(Q.FREEZE), A = [ln[0] * 1.2, 1.5, ln[2] * 1.2], B = [mix(A[0], m[0], 0.2), mix(A[1], m[1], 0.78), mix(A[2], m[2], 0.2)], bz = u => { const v = 1 - u; return [A[0] * v * v + B[0] * 2 * u * v + m[0] * u * u, A[1] * v * v + B[1] * 2 * u * v + m[1] * u * u, A[2] * v * v + B[2] * 2 * u * v + m[2] * u * u]; };
     S.shards = K.shards(46, i => { const u = 0.12 + 0.86 * rnd(i, 381); return { p: bz(u), u, v: [1.4 * (rnd(i, 382) - 0.5), 0.6 * rnd(i, 383), 1.4 * (rnd(i, 384) - 0.5)], r: [5 * rnd(i, 385), 7 * rnd(i, 386), 4 * rnd(i, 387)], s: rnd(i, 388), b: 0.04 + 0.22 * (1 - u), l: 2.6, z: 0.09 + 0.12 * rnd(i, 389) }; }, { c: '#bfe2f4', id: 205, grey: 0, em: 0.25, sy: 1.5, seed: 5 }); S.scene.add(S.shards); S.shards.visible = false;
     S.burst = K.shards(90, i => { const a = rnd(i, 401) * TAU, r = 2 + 6 * rnd(i, 402), sp = 9 + 16 * rnd(i, 403); return { p: [GLC[0] + cos(a) * r, 0.4, GLC[1] + sin(a) * r], v: [cos(a) * sp, 9 + 13 * rnd(i, 404), sin(a) * sp], r: [6 * rnd(i, 405), 8 * rnd(i, 406), 5 * rnd(i, 407)], s: rnd(i, 408), b: 0.04 * rnd(i, 409) + r / 60, l: 3.2, z: 0.22 + 0.5 * rnd(i, 410) }; }, { c: '#a8d4ee', id: 206, grey: 0, em: 0.42, sy: 1.8, seed: 7 }); S.scene.add(S.burst); S.burst.visible = false; };
 
@@ -588,8 +600,8 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
   G3D.def('c3:646', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, mus: { get bed() { return iPakken(BED) ? BED : ''; } }, fig: 2, get models() { return hasBr() ? ['kyurem', 'brendan'] : ['kyurem']; }, edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T, dum: new T.Object3D(), rt: new T.Vector3() }; place(T, S); mkFig(K, T, S); mkShards(T, S); return S; },
     act(S, t, o) { const W = dbg(), f = S.f, db = /db(\d)/.exec(alt()); S.wall.visible = false; S.trees.visible = true; S.db = 0; if (db) return dbStill(S, +db[1]); stage(S, t, 0);
-      if (W.KYP) { const kp = W.KYP, po = Object.assign(blend(kp.W || { stand: 1 }, STIV() ? POSE : POSE3), kp.o || {}), hw = kp.hw || [7, 0, -6], psi = kp.psi || 0, c = cos(psi), s = sin(psi), ft = sd => ({ p: [hw[0] + sd * 2.35 * c - 0.5 * s, 0, hw[2] - sd * 2.35 * s - 0.5 * c] }); setBody(S, po, hw, psi, kp.F || [ft(1), ft(-1)], kp.e); }
-      else if (STIV()) setKy(S, t); else setKy3(S, t);
+      if (W.KYP) { const kp = W.KYP, po = Object.assign(blend(kp.W || { stand: 1 }, STIV() ? POSE : motOf().POSE3), kp.o || {}), hw = kp.hw || [7, 0, -6], psi = kp.psi || 0, c = cos(psi), s = sin(psi), ft = sd => ({ p: [hw[0] + sd * 2.35 * c - 0.5 * s, 0, hw[2] - sd * 2.35 * s - 0.5 * c] }); setBody(S, po, hw, psi, kp.F || [ft(1), ft(-1)], kp.e); }
+      else if (STIV()) setKy(S, t); else motOf().setKy(S, t);
       trAct(S, t);
       const a = t - Q.LEAK, I = S.I; f.set('uMul', [0.56, 0.6, 0.66]); S.KL.uPl.value.set(0, 1.0 + 4 * S.dk, 0, I * (1 + 0.9 * S.dk)); { const ak = (0.3 + 0.7 * sm5((t - Q.LEAK) / 1.6)) * min(1.5, S.au[0] / 0.42) * 0.8; S.KL.uAuC.value.set(0.06 * ak, 0.17 * ak, 0.19 * ak); } if (S.BL) S.BL.uAuC.value.set(0.03, 0.1, 0.09); S.KL.uRi.value.w = a < 0 ? 0 : 10.5 * sm5(a / 2.5); S.KL.uRiK.value.set(a < 0 ? 0 : 1, 0); f.set('uKf', nrm([-0.5, 0.62, -0.6]));
       if (S.br) { S.br.set('uMul', [0.5, 0.5, 0.54]); S.BL.uPl.value.set(0, 0.8, 0, I * 0.5); }
