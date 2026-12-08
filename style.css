@@ -3413,3 +3413,27 @@ button.wkch .wkcb{animation:wkbob 2.4s ease-in-out infinite}
 .pkfx span{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;font-size:12px;font-weight:600;white-space:nowrap;color:var(--ink);background:color-mix(in srgb,var(--pc) 22%,var(--card2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 40%,transparent)}
 .pks-dex>span{display:flex;align-items:baseline;gap:4px}
 .pks-dex i{position:static!important}
+
+/* FORVARSELET (pks9): tegnet på en uåpnet pakke etter innholdet. s1 et glimt som puster, s2 en lilla glød som rister og gnister ved kanten, s3 gull: lys som
+   lekker ut av kanten, stråler som dreier og risting hele tida. Fargene: --sg1 blå, --sg2 lilla, --sg3 gull. Uten bevegelse: bare gløden. */
+.pko{--sg1:#8fb4ee;--sg2:#d48bf0;--sg3:#ffd36b}
+.pk-pack.s1,.pks-p.s1{--sgc:var(--sg1)}.pk-pack.s2,.pks-p.s2{--sgc:var(--sg2)}.pk-pack.s3,.pks-p.s3{--sgc:var(--sg3)}
+.pk-pack.s1 .pk-ic,.pks-p.s1 .pk-ic{animation:pkgS1 2.4s ease-in-out infinite}
+.pk-pack.s2 .pk-ic,.pks-p.s2 .pk-ic{animation:pkgS2 1.6s ease-in-out infinite}
+.pk-pack.s3 .pk-ic,.pks-p.s3 .pk-ic{animation:pkgS3 .9s ease-in-out infinite}
+.pk-pack.s2:not(.tearing):not(.rip){animation:pkgT2 1.8s ease-in-out infinite}
+.pk-pack.s3:not(.tearing):not(.rip){animation:pkgT3 1s linear infinite}
+.pks-p.s2:not(.rip){animation:pksBob 2.2s ease-in-out infinite,pkgT2 1.8s ease-in-out infinite;animation-delay:calc(var(--i)*-.19s),calc(var(--i)*-.31s)}
+.pks-p.s3:not(.rip){animation:pkgT3 1s linear infinite;z-index:2}
+.pk-leak{position:absolute;left:6%;right:6%;top:-3px;height:9px;border-radius:5px;pointer-events:none;text-decoration:none;background:linear-gradient(90deg,transparent,var(--sgc) 30%,#fff 50%,var(--sgc) 70%,transparent);filter:blur(1.5px);opacity:.75;animation:pkgLeak 1.6s ease-in-out infinite}
+.pk-pack.s3 .pk-wrap::before{content:"";position:absolute;left:50%;top:0;width:340px;height:340px;margin:-170px 0 0 -170px;z-index:-1;pointer-events:none;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--sg3) 55%,transparent) 0 5deg,transparent 5deg 15deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 60%);mask:radial-gradient(circle,#000 0,transparent 60%);animation:pkTurnR 6s linear infinite}
+.pk-pack.s3 .pk-leak{height:12px;opacity:1}
+.pks-p.s3::after{content:"";position:absolute;left:50%;top:-4px;width:46px;height:8px;margin-left:-23px;border-radius:4px;background:linear-gradient(90deg,transparent,#fff,transparent);box-shadow:0 0 14px 4px var(--sg3);pointer-events:none;animation:pkgLeak 1.1s ease-in-out infinite}
+.pk-pack.tearing .pk-leak,.pk-pack.rip .pk-leak{opacity:1;height:16px}
+@keyframes pkgS1{0%,100%{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3),0 0 10px 0 color-mix(in srgb,var(--sgc) 50%,transparent)}50%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.6),0 0 26px 4px color-mix(in srgb,var(--sgc) 80%,transparent)}}
+@keyframes pkgS2{0%,100%{box-shadow:inset 0 0 0 2px var(--sgc),0 0 18px 2px var(--sgc)}50%{box-shadow:inset 0 0 0 2.5px #fff,0 0 42px 10px var(--sgc)}}
+@keyframes pkgS3{0%,100%{box-shadow:inset 0 0 0 2.5px #fff6cf,0 0 30px 6px var(--sg3);filter:brightness(1.1)}50%{box-shadow:inset 0 0 0 3px #fff,0 0 60px 18px var(--sg3);filter:brightness(1.35)}}
+@keyframes pkgT2{0%,82%,100%{transform:none}86%{transform:rotate(-4deg)}90%{transform:rotate(4deg)}94%{transform:rotate(-2deg)}}
+@keyframes pkgT3{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-1.5px,.5px) rotate(-1.4deg)}50%{transform:translate(1.5px,-.5px) rotate(1.4deg)}75%{transform:translate(-1px,0) rotate(-.8deg)}}
+@keyframes pkgLeak{0%,100%{opacity:.55;transform:scaleX(.85)}50%{opacity:1;transform:scaleX(1.05)}}
+@media (prefers-reduced-motion:reduce){.pk-pack.s1,.pk-pack.s2,.pk-pack.s3,.pks-p.s2,.pks-p.s3,.pk-leak,.pk-pack.s3 .pk-wrap::before,.pks-p.s3::after{animation:none!important}.pk-pack.s1 .pk-ic,.pk-pack.s2 .pk-ic,.pk-pack.s3 .pk-ic,.pks-p.s1 .pk-ic,.pks-p.s2 .pk-ic,.pks-p.s3 .pk-ic{animation:none!important;box-shadow:0 0 24px 6px var(--sgc)}}

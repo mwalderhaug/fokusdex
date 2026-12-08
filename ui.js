@@ -229,14 +229,7 @@ const sfx = {
   frise: () => { for (let i = 0; i < 10; i++) tone(196 * Math.pow(1.122, i), i * 0.12, 0.11, 0.028 + i * 0.003, 'triangle'); },
   fpop: (n, k) => { noise(0, 0.14, 0.06, 900, 4200); if (k === 'mega') return sfx0.evo(); if (k) { seq([659, 880, 1109, 1319, 1760], 0.07, 0.16, 0.05, 'triangle'); tone(2637, 0.4, 0.5, 0.03, 'triangle'); tone(1319, 0.4, 0.6, 0.03); return; } seq([[784, 1047], [784, 1047], [880, 1175], [880, 1175, 1397], [988, 1319, 1568, 1976]][Math.max(0, Math.min(4, (n || 1) - 1))], 0.06, 0.09, 0.04, 'triangle'); },
   shiny: () => { [2093, 2637, 3136, 2637, 3520].forEach((f, i) => tone(f, i * 0.06, 0.09, 0.03, 'triangle')); tone(4186, 0.34, 0.35, 0.02, 'sine'); },
-  /* Pakkeåpningen (pa3): riften (t = 0–4: Poké, Great, Ultra, Master, gullpakke), et kort i vifta (i = plassen: tonen stiger litt for hvert), et trinn
-     opp i sjeldenhet mens det siste kortet bygger seg opp (s = klassen det går til), smellet når det snus (s, sh = shiny, t = pakken), og gullpakken
-     som skinner før den åpnes. */
-  pkrip: (t = 0) => { noise(0, 0.2 + t * 0.06, 0.045 + t * 0.012, 1400, 5600); tone(260 + t * 40, 0, 0.16, 0.03, 'triangle', 700 + t * 160); if (t >= 2) { tone(98, 0.02, 0.45, 0.06, 'sine', 49); noise(0.05, 0.5, 0.03, 300, 1800); } if (t >= 3) seq([784, 1175, 1568], 0.05, 0.16, 0.026, 'triangle'); if (t >= 4) seq([2093, 2637, 3136], 0.05, 0.2, 0.022, 'triangle'); },
-  pkflip: i => { noise(0, 0.06, 0.028, 2800, 5600); tone(700 * Math.pow(1.07, i || 0), 0.01, 0.05, 0.022, 'triangle'); },
-  pkstep: (s = 3) => { const f = [523, 659, 880, 1175, 1568][s] || 1568; tone(f, 0, 0.14, 0.05, 'triangle'); tone(f * 1.5, 0.045, 0.2, 0.03, 'triangle'); tone(f * 2, 0.09, 0.26, 0.016, 'sine'); noise(0, 0.12, 0.03, 2400, 7000); },
-  pkhit: (s = 2, sh = 0, t = 0) => { noise(0, 0.32 + (t || 0) * 0.05, 0.07, 3600, 260); tone(70, 0, 0.55, 0.08, 'sine', 38); if (s >= 4) { seq([392, 523, 659, 784, 1047, 1319, 1568], 0.06, 0.34, 0.048, 'triangle'); tone(2093, 0.42, 0.9, 0.03, 'triangle'); tone(784, 0.42, 0.9, 0.035, 'square'); } else if (s >= 3 || sh) { seq([523, 659, 784, 1047, 1319], 0.055, 0.3, 0.046, 'triangle'); tone(2093, 0.3, 0.6, 0.026, 'triangle'); } else if (s >= 2) seq([659, 784, 988, 1319], 0.06, 0.2, 0.045, 'triangle'); else seq([880, 1175], 0.07, 0.12, 0.04, 'triangle'); },
-  pkgold: () => { [1319, 1568, 2093, 2637, 3136, 2637, 3520].forEach((f, i) => tone(f, i * 0.06, 0.16, 0.024, 'triangle')); noise(0.1, 0.6, 0.012, 3000, 9000); },
+  /* Pakkeåpningen har sine egne lyder i pkshow.js (pksSnd, steg 7, 4a); de gamle pkrip, pkflip, pkstep, pkhit og pkgold er tatt ut (pks11). */
   /* Øyeblikk som har sin egen fanfare i pakken. Uten pakke låter de som den nærmeste av lydene over. */
   caught: () => sfx0.got(), evolved: () => sfx0.evo(), item: () => sfx0.ok(), keyitem: () => sfx0.fav(), berry: () => sfx0.ok(), egg: () => sfx0.ok(), learn: () => sfx0.lvl(), heal: () => sfx0.ok(), saved: () => sfx0.ok()
 };
@@ -327,7 +320,7 @@ function cry(id, delay = 0, vol = 0.45, deep = 0) {
 const OWN = new Set(['prgo', 'wkisle', 'wkout', 'wkskip', 'wkintok', 'wkshgo', 'wkshdl', 'wkshtx', 'wkgo', 'wkdo', 'wkpick', 'wkdoor', 'wkstop', 'wkcpb', 'wkbagu', 'wksnag', 'wkpun', 'wkchest', 'wkchall', 'wkmintok', 'wkcap', 'evpick', 'mgive', 'triv', 'trev', 'start', 'throw', 'buy', 'buy10', 'pack', 'pkopen', 'pkflip', 'pkhunt', 'evolve', 'sestart', 'sound', 'hunt', 'cries', 'candy', 'selldupes', 'sell', 'bmove', 'bsw', 'bgo', 'fgo', 'bdone', 'btap', 'music', 'lforget', 'tgive', 'tskip', 'fenter', 'fpick', 'mopen', 'msel', 'mgo', 'evinfo', 'lresume', 'lgive', 'lgiveo', 'buse', 'btypes', 'honyes', 'clkagain', 'help', 'tour', 'tourend', 'swopen', 'swtap', 'swundo', 'swnext', 'fstats', 'achget', 'achall', 'sbxsnd', 'held', 'heldgive', 'heldoff', 'heldshop', 'heldbuy', 'form', 'tswp', 'tswgo', 'pkrel', 'early', 'bforfeit', 'bmega', 'berry', 'showfilm', 'tutteach', 'tutlearn']);
 const SND = {
   /* Faner og sider */
-  tab: 'tab', lagv: 'tab', dexr: 'tab', sbxtab: 'tab', shopt: 'tab', pknext: 'tab', tourgo: 'tab', toshop: 'tab', bteam: 'tab', sbxsounds: 'tab',
+  tab: 'tab', lagv: 'tab', dexr: 'tab', sbxtab: 'tab', shopt: 'tab', tourgo: 'tab', toshop: 'tab', bteam: 'tab', sbxsounds: 'tab',
   /* Valg og brytere */
   fag: 'chip', min: 'chip', reg: 'chip', sort: 'chip', sety: 'chip', extog: 'chip', sbxr: 'chip', sbxo: 'chip', pktog: 'chip', look: 'chip', xmas: 'chip', hfx: 'chip', hty: 'chip', rdet: 'chip',
   stknow: 'chip', stdiff: 'chip', streg: 'chip', seopen: 'chip', know: 'chip', helpmore: 'chip', trsel: 'chip', bxg: 'chip', bxf: 'chip', dupt: 'chip', dauto: 'chip', tord: 'chip', cmp: 'chip', cmpick: 'chip',

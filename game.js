@@ -194,7 +194,7 @@ function packCard(e) { e.pk = 1; e.iv = e.sh ? [31, 31, 31, 31, 31, 31] : rollIv
    i pakkene der alt alt er rare (League, Luxury, Crown), er det epic. pkIsGold = pakken ble slik (med vilje eller av seg selv). */
 const pkGoldMin = P => Math.max(2, Math.min(...P.slots.map(sl => sl.min || 0)) + 1);
 const pkIsGold = (p, k) => { const P = PACKS[k], g = P ? pkGoldMin(P) : 2; return p.length >= 3 && p.every(e => e.myst || e.t >= g); };
-function pkGoldSlots(P) { const top = P.slots[P.slots.length - 1], g = pkGoldMin(P); return P.slots.map(sl => Object.assign(sl === top ? Object.assign({}, sl) : { luck: Math.max(sl.luck || 0, top.luck || 0) }, sl.nw ? { nw: 1 } : {}, sl.st ? { st: sl.st } : {}, { min: Math.max(g, sl.min || 0) })); }
+function pkGoldSlots(P) { const top = P.slots[P.slots.length - 1], g = pkGoldMin(P); return P.slots.map(sl => Object.assign(sl === top ? Object.assign({}, sl) : { luck: Math.max(sl.luck || 0, top.luck || 0) }, sl.nw ? { nw: 1 } : {}, sl.st ? { st: sl.st } : {}, { min: Math.max(g, sl.min || 0), gd: 1 })); }
 /* Plassvalgene i de dyre pakkene (steg 7, 4a). nw: artene du ikke har fanget i områdene dine, uten legendariske og uten dem nivået ditt ikke tillater
    (reqLv, som for utviklede kort ellers); ex = artene som alt er trukket i dette kjøpet, så ti pakker ikke gir den samme nye arten to ganger.
    st: IV-ene løftes til kortet har minst så mange stjerner (fire stjerner er summen 151 av 186). */
@@ -286,11 +286,24 @@ function pkLvl(e, k, cw, ep, nx) {
   if (!l && nw) l = 1;
   return l;
 }
+/* FORVARSELET (steg 7, 4a; Jazz 8.12: «desto bedre innhold pakken har … skal gi en ekstra effekt … som indikerer "her blir det noe bra"»). Tegnet på en uåpnet
+   pakke regnes av innholdet, så det er aldri falskt: hvert kort gir poeng etter nivået (1, 2 eller 4), en legendarisk 4 til, en shiny som også er epic eller Giant
+   2 til for hver, og en gullpakke 3. Tegnet: 2 poeng et glimt, 4 en glød som rister, 8 det sterkeste (lys som lekker ut). Det sterkeste krever altså en
+   legendarisk eller en shiny epic Giant og liknende, og kommer rundt 0,3 ganger per ti Master Packs (sim/t_pkshow.js). Målt mot pakken (pks10): det plassene
+   lover (en ny art, fire stjerner: 2 poeng hver), trekkes fra, og en legendarisk gir bare de 4 ekstra der sjansen for den er under 20 % per pakke. */
+const PKSIG = [2, 4, 8];
+function pkSig(p, k, cw, ep, nx, od) {
+  od = od || packOdds(k); if (ep == null) ep = od.epic; if (nx == null) nx = pkNewX(cw);
+  const P = PACKS[k], lgx = od.leg < 0.2 ? 4 : 0;
+  let s = (pkIsGold(p, k) ? 3 : 0) - 2 * P.slots.filter(sl => sl.nw || sl.st).length;
+  for (const e of p) s += [0, 1, 2, 4][pkLvl(e, k, cw, ep, nx)] + (e.myst || e.lg ? lgx : 0) + (e.sh && e.t >= 3 ? 2 : 0) + (e.sh && e.sz === 3 ? 2 : 0);
+  return s >= PKSIG[2] ? 3 : s >= PKSIG[1] ? 2 : s >= PKSIG[0] ? 1 : 0;
+}
 /* Planen for en åpning. packs = pakkene slik openPacks ga dem (packs.cw = det du hadde fanget før), o = { cw, step, calm }.
    Svaret: n pakker, cards kort, nw nye arter, hits = treffene i rekkefølgen de vises (det beste sist; e = kortet, p = pakken, l = nivået, d = tida i ms,
    fast = snus i ett drag, st = antall trinn på det siste), gold = gullpakkene, l3 = øyeblikk med hele showet, t = tida per del, og ms = hele åpningen. */
 function pkPlan(packs, k, o) {
-  o = o || {}; const cw = o.cw || packs.cw || null, ep = packOdds(k).epic, nx = pkNewX(cw), step = o.step != null ? o.step : PKSTEP, n = packs.length, hits = [], gold = [], sp = new Set();
+  o = o || {}; const cw = o.cw || packs.cw || null, od = packOdds(k), ep = od.epic, nx = pkNewX(cw), step = o.step != null ? o.step : PKSTEP, n = packs.length, hits = [], gold = [], sp = new Set();
   let cards = 0;
   packs.forEach((p, i) => { if (pkIsGold(p, k)) gold.push(i); p.forEach(e => { cards++; if (cw && !e.myst && !cw[e.id]) sp.add(e.id); const l = pkLvl(e, k, cw, ep, nx); if (l) hits.push({ e, p: i, l, d: 0, fast: 0, st: 0 }); }); });
   hits.sort((a, b) => a.l - b.l || pkQ(a.e) - pkQ(b.e));
@@ -299,7 +312,7 @@ function pkPlan(packs, k, o) {
   const tot = () => { t.hits = hits.reduce((a, h) => a + (h.d = h.fast ? PKB.fast : PKB.hit + PKB.lv[h.l] + h.st * (o.calm ? PKB.step / 2 : PKB.step)), 0); return t.rip + t.gold + t.cnt + t.hits + t.end; };
   let ms = tot();
   for (let lv = 1; lv <= 2 && ms > PKB.max; lv++) for (const h of hits) { if (ms <= PKB.max) break; if (h.l === lv && h !== last && !h.fast) { h.fast = 1; ms = tot(); } }
-  return { k, n, cards, nw: sp.size, hits, gold, l3: hits.filter(h => h.l >= 3).length + gold.length, t, ms };
+  return { k, n, cards, nw: sp.size, hits, gold, l3: hits.filter(h => h.l >= 3).length + gold.length, t, ms, sig: packs.map(p => pkSig(p, k, cw, ep, nx, od)) };
 }
 /* TELLEREN (S.pkst): o1 og o10 = åpninger av én og av flere pakker, s1 = «Open all» i én pakke, s10 = «Skip to the end», l3 = hele show som er vist.
    Hopper man over, er det kjedelig: tallet «Skip» per åpning skal ned etter det nye showet. Ingen migrering: adopt fyller feltet fra fresh(). */
@@ -358,7 +371,9 @@ function slotOdds(slots) {
   const n = slots.length, t = [0, 0, 0, 0, 0]; let noRare = 1, noEpic = 1, noLeg = 1;
   for (const sl of slots) {
     const lg = sl.leg || 0, ep = sl.ep || 0, d = tierDist({ min: sl.min || 0, luck: sl.luck || 0 }), d3 = ep ? tierDist({ min: 3, luck: sl.luck || 0 }) : null;
-    const p = d.map((x, i) => (i === 4 ? lg : 0) + (d3 ? ep * d3[i] : 0) + (1 - lg - ep) * x);
+    /* En plass for en ny art (nw): klassene blant artene du mangler, likt fordelt som i packDraw (i en gullpakke bare dem fra plassens klasse); finnes ingen, den vanlige trekningen. */
+    const nwi = sl.nw && typeof pkNewIds === 'function' ? pkNewIds(sl.gd ? sl.min : 0) : null, nwd = nwi && nwi.length ? nwi.reduce((a, id) => { a[tierOf(id)] += 1 / nwi.length; return a; }, [0, 0, 0, 0, 0]) : null;
+    const p = nwd || d.map((x, i) => (i === 4 ? lg : 0) + (d3 ? ep * d3[i] : 0) + (1 - lg - ep) * x);
     p.forEach((x, i) => { t[i] += x / n; }); noRare *= p[0] + p[1]; noEpic *= 1 - p[3]; noLeg *= 1 - lg;
   }
   return { rare: 1 - noRare, epic: 1 - noEpic, leg: 1 - noLeg, t };
