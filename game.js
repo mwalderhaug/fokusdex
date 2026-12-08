@@ -316,6 +316,8 @@ function pkPlan(packs, k, o) {
 }
 /* TELLEREN (S.pkst): o1 og o10 = åpninger av én og av flere pakker, s1 = «Open all» i én pakke, s10 = «Skip to the end», l3 = hele show som er vist.
    Hopper man over, er det kjedelig: tallet «Skip» per åpning skal ned etter det nye showet. Ingen migrering: adopt fyller feltet fra fresh(). */
+/* Pakkene som kan kjøpes nå (ligapakken bare fra divisjonen den krever, som i butikken): regelkortet (pks16). */
+const PKBUY = () => Object.keys(PACKS).filter(k => !PACKS[k].dv || (typeof divBest === 'function' && divBest() >= PACKS[k].dv));
 function pkStat(f, n) { if (!S.pkst || typeof S.pkst !== 'object' || Array.isArray(S.pkst)) S.pkst = { o1: 0, s1: 0, o10: 0, s10: 0, l3: 0 }; S.pkst[f] = (S.pkst[f] || 0) + (n == null ? 1 : n); }
 /* ---------- DOUBLE OR NOTHING (steg 7, 4a; Jazz 8.12: «noe gambling (ikke ekte penger) men som gjør det litt spennende») ----------
    Du satser en uåpnet pakke på et myntkast: kron, og du har to; mynt, og den er borte. Vinner du, kan du åpne dem eller satse alle igjen: 2 → 4 → 8 → 16
