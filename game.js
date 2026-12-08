@@ -149,7 +149,7 @@ const shopFull = k => k === 'egg' ? S.eggs.length >= 3 : k === 'incense' ? !!S.i
    mytiske kommer litt oftere, og de aller største er sjeldne her og kommer heller i raid. Oddsene er faste: hvor mange du eier, endrer dem ikke
    (legEnc). Rundt 40 % sjeldnere fra pa1 (Jazz 24.11: «Legendaries kan være litt mer sjelden her?»): Poké 0,2 → 0,1 %, Great 0,5 → 0,3 %,
    Ultra 1,2 → 0,7 %, Master 5 → 3 % per pakke. Og ×0,75 i alle butikkpakkene fra pks17 (Jazz 8.12: «juster sånn at legendaries er litt mer sjelden»):
-   Poké 0,075 %, Great 0,225 %, Ultra 0,525 %, Master 2,25 %, Luxury 11,25 %, Crown 33,75 %; ligapakken og vernet (PKPITY) står. Kortet viser ikke hvem det er (myst = 1): en legendarisk fra en pakke er et PAKKE-RAID (praidAdd),
+   Poké 0,075 %, Great 0,225 %, Ultra 0,525 %, Master 2,25 %, Luxury 11,25 %, Crown 33,75 %; ligapakken og vernet (PKPITY) står, utenom Crown Pack: 3 → 4 pakker (pks18), så den gir rundt 42 % med vernet. Kortet viser ikke hvem det er (myst = 1): en legendarisk fra en pakke er et PAKKE-RAID (praidAdd),
    og hvem det er, ser du i introen. */
 const PKLEGW = [0, 1, 0.25, 1.3, 0.1];
 /* Et legendarisk møte utenom raid (pakker, økter, merker, bosser og ekspedisjonen): samme trekning overalt, et lodd med faste odds. Hver legendarisk i
@@ -225,7 +225,7 @@ const pkCatch = e => !!(e && e.myst && !e.pr);
    siden sist) teller over alle kjøp, også gratispakker og ti om gangen, og nullstilles av en pakke som har en. Den legendariske tar plassen til
    pakkens svakeste kort, og shiny blir et tilfeldig av de andre, så vernet tar aldri noe fra deg. Oddsene i Shop (packOdds) er uten vernet; hvor
    mange pakker det er igjen (pityOf), står på arket (packSheet i ui.js). */
-const PKPITY = { master: { leg: 40, sh: 30 }, lux: { leg: 10, sh: 15 }, crown: { leg: 3, sh: 6 } };
+const PKPITY = { master: { leg: 40, sh: 30 }, lux: { leg: 10, sh: 15 }, crown: { leg: 4, sh: 6 } };   /* Crown 3 → 4 pakker (pks18) */
 const pityOf = k => { const c = PKPITY[k]; if (!c) return null; const s = (S.pity && S.pity[k]) || {}; return { leg: Math.max(1, c.leg - (s.leg || 0)), sh: Math.max(1, c.sh - (s.sh || 0)) }; };
 function pkPity(k, out) {
   const c = PKPITY[k]; if (!c) return;
