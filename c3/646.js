@@ -27,7 +27,7 @@
 
   /* ---------- MÅLENE ---------- */
   const SC = 2.3;                        /* figurens skala: modellens 4,6 enheter til hoftene blir rundt 7,5 m */
-  const SOLE = 0.34, SOLE5 = 0.59, P05 = 28;   /* SOLE5: tåleddets høyde når sålen står flatt (runde 5), målt fra huden */                     /* tåleddet står så høyt over sålen (modellens mål) */
+  const SOLE = 0.34, SOLE5 = 0.59, P05 = 28, KNEE6 = 10;   /* KNEE6: knærne peker 10° ut fra rett fram (modellen har 25° i hvile; runde 5 hadde mer, og de vippet ut til siden) */   /* SOLE5: tåleddets høyde når sålen står flatt (runde 5), målt fra huden */                     /* tåleddet står så høyt over sålen (modellens mål) */
 
   /* ---------- Kroppen: riggen i figurens egne akser (X venstre, Y opp, Z fram), med plass og dreining regnet for hvert ben, så beina kan stå med IK. ---------- */
   const mkBody = (T, f) => { const R = X.rig(f), B = R.B, bn = s => String(s || '').replace(/_\d+$/, ''), par = {}, V3 = (x, y, z) => new T.Vector3(x, y, z);
@@ -48,9 +48,9 @@
       begin() { R.reset(); return G; },
       rot(n, ax, deg) { if (deg) R.rot(n, AX[ax], deg * RAD); return G; },
       /* et bein: tåleddet (ball, i figurens ramme), mellomfotens retning fra tåleddet opp til ankelen (m), dit tærne peker (toe) og dit kneet peker (pole) */
-      leg(i, ball, m, toe, pole, up) { const L = LEGS[i], s = L.s, H = Pabs(s + 'Thigh'), A = ball.clone().addScaledVector(m, L.L3), v = A.clone().sub(H); let d = v.length(); const dn = max(abs(L.L1 - L.L2) + 0.02, min(L.L1 + L.L2 - 0.004, d));
+      leg(i, ball, m, toe, pole, up, ax) { const L = LEGS[i], s = L.s, H = Pabs(s + 'Thigh'), A = ball.clone().addScaledVector(m, L.L3), v = A.clone().sub(H); let d = v.length(); const dn = max(mix(abs(L.L1 - L.L2) + 0.02, Math.sqrt(L.L1 * L.L1 + L.L2 * L.L2 - 2 * L.L1 * L.L2 * cos(60 * RAD)), ax ? ax.sw || 0 : 0), min(L.L1 + L.L2 - 0.004, d));   /* runde 6: kneet foldes aldri under 60° (før helt sammen, 4°, høyt i svingen) */
         v.multiplyScalar(1 / (d || 1)); if (dn !== d) { A.copy(H).addScaledVector(v, dn); d = dn; }
-        const ca = max(-1, min(1, (L.L1 * L.L1 + d * d - L.L2 * L.L2) / (2 * L.L1 * d))), sa = Math.sqrt(1 - ca * ca), u = pole.clone().addScaledVector(v, -pole.dot(v)).normalize();
+        const ca = max(-1, min(1, (L.L1 * L.L1 + d * d - L.L2 * L.L2) / (2 * L.L1 * d))), sa = Math.sqrt(1 - ca * ca), u = ax ? v.clone().cross(ax).normalize() : pole.clone().addScaledVector(v, -pole.dot(v)).normalize();
         const kn = H.clone().addScaledVector(v, L.L1 * ca).addScaledVector(u, L.L1 * sa), a1 = kn.clone().sub(H).normalize(), b1 = A.clone().sub(kn).normalize(), n1 = a1.clone().cross(b1).normalize();
         const Dt = basis(a1, n1).multiply(basis(L.a0, L.n0).invert()); setAbs(s + 'Thigh', Dt);
         const Dl = basis(b1, n1).multiply(basis(L.b0, L.n0).invert()); setAbs(s + 'Leg', Dl);
@@ -107,12 +107,15 @@
     const legV = i => { const sd = i ? -1 : 1, q = F[i], lf = q.lift || 0, ball = G.toFig([q.p[0], q.p[1] + (e.sole != null ? e.sole : SOLE) * SC, q.p[2]]);
       const mh = new T.Vector3(-0.12 * sd, mix(0.72, 0.97, lf), mix(-0.68, -0.22, lf)).normalize(), td = ((q.toe || 0) + 9 * (1 - lf)) * RAD, toe = new T.Vector3(0.16 * sd, -sin(td), cos(td)).normalize(), pole = new T.Vector3(0.42 * sd, 0.05, 1).normalize();
       if (e.fy && q.yaw != null) { const a = q.yaw - G.psi, Y = new T.Vector3(0, 1, 0); mh.applyAxisAngle(Y, a); toe.applyAxisAngle(Y, a); pole.applyAxisAngle(Y, 0.5 * a); }   /* foten peker dit den landet, også når kroppen vris over den */
-      if (e.flat) { const a = (e.fy && q.yaw != null ? q.yaw - G.psi : 0) + sd * 5 * RAD, pc = ((q.pitch || 0) + (e.p0 || 0)) * RAD, fw = new T.Vector3(sin(a), 0, cos(a)); toe.copy(fw).multiplyScalar(cos(pc)).add(new T.Vector3(0, -sin(pc), 0)).normalize(); return { ball, mh, toe, pole, up: new T.Vector3(0, cos(pc), 0).addScaledVector(fw, sin(pc)).normalize() }; }
+      if (e.flat) { const a = (e.fy && q.yaw != null ? q.yaw - G.psi : 0) + sd * 5 * RAD, pc = ((q.pitch || 0) + (e.p0 || 0)) * RAD, fw = new T.Vector3(sin(a), 0, cos(a)); toe.copy(fw).multiplyScalar(cos(pc)).add(new T.Vector3(0, -sin(pc), 0)).normalize(); const upv = new T.Vector3(0, cos(pc), 0).addScaledVector(fw, sin(pc)).normalize(); let ax = null;
+      if (e.hinge) { ax = new T.Vector3(1, 0, 0).applyQuaternion(G.Dabs('Hips')); ax.applyAxisAngle(new T.Vector3(0, 1, 0), sd * e.hinge * RAD + 0.5 * (e.fy && q.yaw != null ? q.yaw - G.psi : 0)); ax.sw = q.swu != null ? sm5(q.swu / (q.hold ? 0.2 : 0.45)) * (1 - sm5((q.swu - (q.hold ? 0.9 : 0.8)) / (q.hold ? 0.1 : 0.2))) : 0; }   /* grensen for kneet kommer gradvis i svingen */
+      return { ball, mh, toe, pole, up: upv, ax }; }
       return { ball, mh, toe, pole }; };
     if (e.reach) for (let it = 0; it < 3; it++) { let ex = 0;   /* et bein som står, er aldri strakt: hofta senkes heller, så foten aldri løftes av bakken */
-      for (let i = 0; i < 2; i++) { const q = F[i]; if ((q.lift || 0) > 0.6 || q.p[1] > 0.3) continue; const L = G.LEGS[i], v = legV(i), A = v.ball.clone().addScaledVector(v.mh, L.L3), d = A.distanceTo(G.Pabs(L.s + 'Thigh')), mx = (L.L1 + L.L2) * e.reach; if (d > mx) ex = max(ex, d - mx); }
-      if (ex <= 1e-4) break; hw = [hw[0], (hw[1] || 0) - ex * SC * 1.1, hw[2]]; G.place([hw[0], o.hipH + hw[1], hw[2]], psi); }
-    for (let i = 0; i < 2; i++) { const v = legV(i); G.leg(i, v.ball, v.mh, v.toe, v.pole, v.up); }
+      for (let i = 0; i < 2; i++) { const q = F[i]; if ((q.lift || 0) > 0.6 || q.p[1] > 0.3) continue; const L = G.LEGS[i], v = legV(i), A = v.ball.clone().addScaledVector(v.mh, L.L3), d = A.distanceTo(G.Pabs(L.s + 'Thigh')), mx = (L.L1 + L.L2) * e.reach, wq = e.hinge ? (1 - sm5(q.p[1] / 0.2)) * (1 - sm5(((q.lift || 0) - 0.3) / 0.3)) * (q.cw != null ? q.cw : 1) : 1;   /* runde 6: en fot som er på vei opp, teller mindre og mindre (før hoppet hofta når den sluttet å telle) */
+        if (d > mx) ex = max(ex, (d - mx) * wq); if (e.hinge && ex <= 0) { const mn = 1.02 * Math.sqrt(L.L1 * L.L1 + L.L2 * L.L2 - 2 * L.L1 * L.L2 * cos(60 * RAD)); if (d < mn) ex = Math.min(ex, (d - mn) * wq); } }   /* runde 6: et bein som står, foldes heller ikke under 60°: da løftes hofta */
+      if (abs(ex) <= 1e-4) break; hw = [hw[0], (hw[1] || 0) - ex * SC * 1.1, hw[2]]; G.place([hw[0], o.hipH + hw[1], hw[2]], psi); }
+    for (let i = 0; i < 2; i++) { const v = legV(i); G.leg(i, v.ball, v.mh, v.toe, v.pole, v.up, v.ax); }
     return G; };
 
   /* ---------- STEDET: lysningen i krateret. Bålet i origo, leiren rundt, skogen i en ring med en gate mot −z der han kommer, kraterkanten og nordlyset på himmelen. ---------- */
@@ -445,15 +448,15 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
   const TL = 1.75, PT = u => u < 0.18 ? 28 * sm5(u / 0.18) : u < 0.5 ? mix(28, 8, sm5((u - 0.18) / 0.32)) : mix(8, -8, sm5((u - 0.5) / 0.42));   /* runde 5: tærnes vipp i svingen (+ = ned): skyver fra, henger litt ned, løftes før landingen. TL: tærnes lengde (m) */
   const RO = V >= 4 ? [0.3, 0.25] : [0.45, 0.35], KS = V >= 4 ? 0.15 : 0.25, TC = V >= 4 ? 26 : 42, SWT = V >= 4 ? 1.45 : 1.6, hdg = (L, j) => psiH(L[max(0, j)][0]);
   const footAt3 = (i, t) => { const L = FFI[i]; let k = 0; while (k + 1 < L.length && L[k + 1][0] <= t) k++; const a = L[k], b = L[k + 1], sa = t - a[0], st = sa >= 0 && sa < 0.6 ? 1 - sm5(sa / 0.28) : 0;
-    const pl = V === 5 && sa >= 0 ? -8 * (1 - sm5(sa / 0.18)) : 0;   /* landingen: hælen (tåleddet) først, så slår tærne ned på 0,18 s */
-    if (!b) return { p: [a[2], 0, a[3]], lift: KS * st, toe: -6 * st, sw: 0, yaw: hdg(L, k) + (V === 5 ? 0.5 * (psiH(t) - hdg(L, k)) * sm5((t - Q.ROAR + 1.6) / 1.6) : 0), pitch: pl };   /* runde 5: når han vender seg mot treneren, dreier foten som står, med på puten (ellers sto den 35° skjevt) */
+    const pl = V >= 5 && sa >= 0 ? -8 * (1 - sm5(sa / 0.18)) : 0;   /* landingen: hælen (tåleddet) først, så slår tærne ned på 0,18 s */
+    if (!b) return { cw: V >= 6 ? sm5(sa / 0.25) : 1, p: [a[2], 0, a[3]], lift: KS * st, toe: -6 * st, sw: 0, yaw: hdg(L, k) + (V >= 5 ? 0.5 * (psiH(t) - hdg(L, k)) * sm5((t - Q.ROAR + 1.6) / 1.6) : 0), pitch: pl };   /* runde 5: når han vender seg mot treneren, dreier foten som står, med på puten (ellers sto den 35° skjevt) */
     const o = b[4] || {}, Ts = min(o.ts || SWT, b[0] - a[0] - 0.08), u = (t - (b[0] - Ts)) / Ts;
     if (u <= 0) { const rl = o.hold ? 0 : RO[0] * sm5((t - (b[0] - Ts - RO[1])) / RO[1]); return { p: [a[2], 0, a[3]], lift: max(KS * st, rl), toe: -6 * st, sw: 0, yaw: hdg(L, k), pitch: pl }; }
-    const d = Math.hypot(b[2] - a[2], b[3] - a[3]), hs = o.hs || min(2.9, 0.9 + 0.13 * d);
-    if (o.hold) { const up = sm5(u / 0.3), dn = u < 0.91 ? 0 : Math.pow((u - 0.91) / 0.09, 2), s2 = sm5(u / 0.5); return { p: [mix(a[2], b[2], s2), hs * up * (1 - dn), mix(a[3], b[3], s2)], lift: 0.7 * up * (1 - dn) + KS * sm5((u - 0.88) / 0.12), toe: 30 * up * (1 - dn), sw: V >= 4 ? sm5(u / 0.25) : 1, hold: 1, yaw: mix(hdg(L, k), hdg(L, k + 1), V === 5 ? sm5(u) : s2), pitch: V === 5 ? 14 * up * (1 - dn) - 8 * sm5((u - 0.8) / 0.2) : 0 }; }   /* runde 5: foten i stampet dreier jevnt over hele løftet, med tærne litt ned og hælen først ned */
+    const d = Math.hypot(b[2] - a[2], b[3] - a[3]), hs = V >= 6 ? (o.hold ? 2.0 : min(1.7, 0.6 + 0.08 * d)) : o.hs || min(2.9, 0.9 + 0.13 * d), LM = V >= 6 ? 0.42 : 1;   /* runde 6: foten lavere og mellomfoten mindre løftet i svingen, så kneet ikke foldes */
+    if (o.hold) { const up = sm5(u / 0.3), dn = u < 0.91 ? 0 : Math.pow((u - 0.91) / 0.09, 2), s2 = sm5(u / 0.5); return { p: [mix(a[2], b[2], s2), hs * up * (1 - dn), mix(a[3], b[3], s2)], lift: 0.7 * LM * up * (1 - dn) + KS * sm5((u - 0.88) / 0.12), toe: 30 * up * (1 - dn), sw: V >= 4 ? sm5(u / 0.25) : 1, hold: 1, swu: u, yaw: mix(hdg(L, k), hdg(L, k + 1), V >= 5 ? sm5(u) : s2), pitch: V >= 5 ? 14 * up * (1 - dn) - 8 * sm5((u - 0.8) / 0.2) : 0 }; }   /* runde 5: foten i stampet dreier jevnt over hele løftet, med tærne litt ned og hælen først ned */
     const s2 = V >= 4 ? sm5(c01((u - 0.12) / 0.78)) : sm5(min(1, u / 0.9)), h = hs * (u < 0.55 ? sm5(u / 0.55) : 1 - Math.pow((u - 0.55) / 0.45, 2.4));
-    const pi = V === 5 ? PT(u) : 0, hh = V === 5 ? max(h, max(0, 0.68 * sin(pi * RAD) + 1.29 * cos(pi * RAD) - 1.3) * (1 - sm5((u - 0.2) / 0.15))) : h;   /* tærne står igjen på bakken mens foten vipper av dem */
-    return { p: [mix(a[2], b[2], s2), hh, mix(a[3], b[3], s2)], lift: max(RO[0] * (1 - sm5(u / 0.3)), 0.95 * sin(PI * min(1, u * 1.12)), KS * sm5((u - 0.75) / 0.25)), toe: TC * sin(PI * u) * (1 - 0.6 * u), sw: sin(PI * u), yaw: mix(hdg(L, k), hdg(L, k + 1), s2), pitch: pi }; };
+    const pi = V >= 5 ? PT(u) : 0, hh = V >= 5 ? max(h, max(0, 0.68 * sin(pi * RAD) + 1.29 * cos(pi * RAD) - 1.3) * (1 - sm5((u - 0.2) / 0.15))) : h;   /* tærne står igjen på bakken mens foten vipper av dem */
+    return { p: [mix(a[2], b[2], s2), hh, mix(a[3], b[3], s2)], lift: max(RO[0] * (1 - sm5(u / 0.3)), 0.95 * LM * sin(PI * min(1, u * 1.12)), KS * sm5((u - 0.75) / 0.25)), toe: TC * sin(PI * u) * (1 - 0.6 * u), sw: sin(PI * u), swu: u, yaw: mix(hdg(L, k), hdg(L, k + 1), s2), pitch: pi }; };
   const psiH = t => psiAt(t - 0.3), psiC = t => psiAt(t - 0.1);   /* hoftene vender sist, brystet før dem */
   /* hoftene går jevnt: snittet av føttene over et vindu på ±0,8 s (ingen bølger i farten mellom stegene) */
   const hipRaw3 = t => { let x = 0, z = 0, n = 0; for (let j = -4; j <= 4; j++) { const tt = t + j * 0.2, a = footAt3(0, tt).p, b = footAt3(1, tt).p, w = 1 - abs(j) / 5; x += w * (a[0] + b[0]) / 2; z += w * (a[2] + b[2]) / 2; n += w; } const ps = psiH(t); return [x / n + 0.5 * sin(ps), 0, z / n + 0.5 * cos(ps)]; };
@@ -484,8 +487,8 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
       tl: [-1.2 * br - 6 * dipN(t - 0.18) + 3 * w5 + 4 * P.L.fl, -1.6 * br - 7 * dipN(t - 0.26) + 3.5 * wave(t, 0.2) + 6 * P.L.fl], ty: [TY1(t) + 2 * sin(TAU * 0.11 * t), TY2(t) + 3 * sin(TAU * 0.11 * t - 0.8)], roll: 1.5 * tr, raw: [['Hips', 'z', 3 * sf]],
       ar: [[ARMS(t) + 12 * DRAWW(t) - 8 * P.A.fl, 5 * dipN(t - 0.12) - 18 * DRAWW(t) + 22 * P.A.fl, 6 + 4 * dipN(t - 0.16) - 10 * DRAWW(t)], [-ARMS(t) + 11 * DRAWW(t) - 7 * P.A.fl, 5 * dipN(t - 0.15) - 16 * DRAWW(t) + 20 * P.A.fl, 6 + 4 * dipN(t - 0.2) - 9 * DRAWW(t)]],
       fg: [GRIP[0](t) + 0.08 * dip + 0.12 * tr, GRIP[1](t) + 0.08 * dip - 0.12 * tr] };
-    if (V >= 4) { e.reach = /noreach/.test(String(G3D.dbg646 || '')) ? 0 : 0.955; e.fy = 1; } if (V === 5) { e.flat = 1; e.sole = SOLE5; e.p0 = P05; }   /* G3D.dbg646: feilsøking ('nolook', 'noreach') */
-    return { o, hw: [hp[0] + lat * c, -0.42 * dip + up + (V >= 4 ? -0.45 * sm5((t - Q.LEAK + 0.15) / 0.35) * (1 - sm5((t - Q.LEAK - 0.2) / 0.9)) : 0.3 * c01(P.H.rr)), hp[2] - lat * sn], psi, F, e }; };   /* runde 4: et tungt oppspill ned i hofta før reisningen, ikke et løft */
+    if (V >= 4) { e.reach = /noreach/.test(String(G3D.dbg646 || '')) ? 0 : 0.955; e.fy = 1; } if (V >= 5) { e.flat = 1; e.sole = SOLE5; e.p0 = P05; } if (V >= 6) e.hinge = KNEE6;   /* G3D.dbg646: feilsøking ('nolook', 'noreach') */
+    return { o, hw: [hp[0] + lat * c, (V >= 6 ? 0.6 : 0) - 0.42 * dip + up + (V >= 4 ? -0.45 * sm5((t - Q.LEAK + 0.15) / 0.35) * (1 - sm5((t - Q.LEAK - 0.2) / 0.9)) : 0.3 * c01(P.H.rr)), hp[2] - lat * sn], psi, F, e }; };   /* runde 4: et tungt oppspill ned i hofta før reisningen, ikke et løft */
   const LOOK3 = X.follow(t => [t >= 10.6 && t < 16.6 ? 1 : 0, t >= Q.FOOT + 0.1 && t < Q.FREEZE ? 1 : 0, t >= Q.LEAK + 0.6 ? 1 : 0], { f: 0.36, z: 1, t0: 0 });
   const lookTgt3 = (S, t) => { const w = LOOK3(t), tp = trPos(t); return { w: /nolook/.test(String(G3D.dbg646 || '')) ? 0 : c01(w[0] * 0.55 + w[1] * 0.9 + w[2] * 0.85), p: V >= 4 ? mix3([0, 1.1, 0], [tp[0], 1.2, tp[2]], c01(w[2] / max(1e-3, w[1] + w[2]))) : w[2] > 0.5 ? [tp[0], 1.2, tp[2]] : [0, 1.1, 0] }; };   /* runde 4: blikket glir fra bålet til treneren (før hoppet målet på ett bilde, 30,4) */
   const setKy3 = (S, t) => { const q = kyPose3(S, t), lk = lookTgt3(S, t), G = S.G, T = S.T, yw = [0, 0, 0, 0, 0, 0], nk = [0, 0, 0, 0, 0, 0], DY = [0.5, 0.8, 1.1, 1.2, 1.3, 1.1], DP = [0.3, 0.6, 1.0, 1.3, 1.5, 1.3], e2 = Object.assign({}, q.e, { yaw: yw, nk });
@@ -494,7 +497,7 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
       for (let i = 0; i < 6; i++) { yw[i] = max(-18, min(18, yw[i] + dy / RAD * lk.w * DY[i] / 6 * 0.8)); nk[i] = max(-18, min(18, nk[i] + dp / RAD * lk.w * DP[i] / 6 * 0.8)); } }
     setBody(S, q.o, q.hw, q.psi, q.F, e2); return q; };
   return { setKy: setKy3, POSE3 }; };
-  const MOT = { 3: mkMot(3), 4: mkMot(4), 5: mkMot(5) }, motOf = () => { const a = alt(), k = n => new RegExp('(^|[^a-z0-9])' + n + '([^a-z0-9]|$)').test(a); return MOT[k('r3') ? 3 : k('r4') ? 4 : 5]; };
+  const MOT = { 3: mkMot(3), 4: mkMot(4), 5: mkMot(5), 6: mkMot(6) }, motOf = () => { const a = alt(), k = n => new RegExp('(^|[^a-z0-9])' + n + '([^a-z0-9]|$)').test(a); return MOT[k('r3') ? 3 : k('r4') ? 4 : k('r5') ? 5 : 6]; };
   /* punkter på hodet i verden: munnen og øynene */
   const headPt = (S, x, y, z) => { const G = S.G, p = G.Pabs('Head').add(new S.T.Vector3(x, y, z).applyQuaternion(G.Dabs('Head'))); return G.toW(p); };
   /* skårene når tråden fryser og faller (piksler, som figuren): plassene langs tråden slik den står når den fryser */
