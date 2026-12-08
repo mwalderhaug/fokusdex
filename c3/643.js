@@ -351,6 +351,8 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
     const MC = ['#8f9cb4', '#5d6880', '#2c3340'], pf = (n, init, o, ctr) => { const m = K.pts(n, init, Object.assign({ px: 180, c: MC, fade: 0.35, a: 0.4, sz0: 0.5, sz1: 1.7, shade: 1 }, o)); m.renderOrder = 4; m.ctr = ctr || [0, 5, 0]; S.scene.add(m); (S.steam = S.steam || []).push(m); return m; };
     /* pusten: dampen som står over ham mens han sitter (regnet som koker bort over ryggen og vingene) */
     S.stBreath = pf(44, i => { const a = rnd(i, 201) * TAU, r = 1 + 5.5 * Math.sqrt(rnd(i, 202)); return { p: [cos(a) * r, 4.5 + 3 * rnd(i, 203) - 0.25 * r, sin(a) * r * 1.3 - 1.5], v: [0.3 * (rnd(i, 204) - 0.5), 1.1 + 1.3 * rnd(i, 205), 0.3 * (rnd(i, 206) - 0.5)], s: rnd(i, 207), b: 4.6 * rnd(i, 208), l: 4.6, z: 3.2 + 3.4 * rnd(i, 209) }; }, { loop: 1, drag: 0.7, a: 0.34, sz0: 0.7, sz1: 2.6, fade: 0.3 }, [0, 7, 0]);
+    /* skallet: der regnet møter varmen over ham, står dampen som en kuppel (det er dette som viser hullet i regnet) */
+    S.stShell = pf(40, i => { const a = rnd(i, 421) * TAU, th = (12 + 70 * rnd(i, 422)) * RAD, r = 7.0; return { p: [cos(a) * sin(th) * r, 5.2 + cos(th) * r, sin(a) * sin(th) * r - 1], v: [cos(a) * 0.35, 0.7 + 0.9 * rnd(i, 423), sin(a) * 0.35], s: rnd(i, 424), b: 3.4 * rnd(i, 425), l: 3.4, z: 2.4 + 2.6 * rnd(i, 426) }; }, { loop: 1, drag: 0.5, a: 0.4, sz0: 0.5, sz1: 2.0, fade: 0.3 }, [0, 9, -1]);
     /* tenningen: en ring av damp som jages ut over gulvet, og regnet i sjakten som blir damp på vei opp */
     S.stIgn = pf(84, i => { const a = rnd(i, 211) * TAU, r = 5 + 2.5 * rnd(i, 212), sp = 8 + 9 * rnd(i, 213); return { p: [cos(a) * r, 0.4 + 0.9 * rnd(i, 214), sin(a) * r], v: [cos(a) * sp, 0.25 + 0.8 * rnd(i, 215), sin(a) * sp], s: rnd(i, 216), b: 0.12 * rnd(i, 217), l: 2.6 + 1.6 * rnd(i, 218), z: 4.5 + 5 * rnd(i, 219) }; }, { t0: Q.IGN, drag: 1.5, a: 0.46, sz0: 0.4, sz1: 2.2, fade: 0.25 }, [0, 1.5, 12]);
     S.stUp = pf(46, i => { const a = rnd(i, 221) * TAU, r = 7 * Math.sqrt(rnd(i, 222)); return { p: [cos(a) * r, 8 + 7 * rnd(i, 223), sin(a) * r], v: [0.6 * (rnd(i, 224) - 0.5), 5 + 6 * rnd(i, 225), 0.6 * (rnd(i, 226) - 0.5)], s: rnd(i, 227), b: 0.5 * rnd(i, 228), l: 2.8 + 1.6 * rnd(i, 229), z: 5 + 5 * rnd(i, 230) }; }, { t0: Q.IGN, drag: 1.2, a: 0.36, sz0: 0.5, sz1: 2.2, fade: 0.25 }, [0, 16, 0]);
@@ -429,6 +431,11 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
   const W1 = X.follow(t => [stp(t, -9, Q.IGN + 0.5), stp(t, Q.IGN + 0.5, Q.IGN + 3.3), stp(t, Q.IGN + 3.3, Q.STEP[0] - 1.0), stp(t, Q.STEP[0] - 1.0, Q.STEP[3] + 0.15), stp(t, Q.STEP[3] + 0.15, Q.BACK + 0.5), stp(t, Q.BACK + 0.5)], { f: 0.5, z: 1, t0: 0 });   /* vigil · rise · stand · walk · charge · last */
   const WHOLD = X.follow(t => stp(t, Q.PULSE[0] - 0.35, Q.FLARE - 0.1) + 0.7 * stp(t, Q.ROAR - 1.3, Q.ROAR - 0.1), { f: 0.8, z: 0.9, t0: Q.PULSE[0] - 1 });
   const WFLARE = X.follow(t => stp(t, Q.FLARE - 0.1, Q.BACK + 0.5), { f: 2.0, z: 0.7, t0: Q.FLARE - 0.5 }), WROAR = X.follow(t => stp(t, Q.ROAR - 0.1, Q.ROAR + 2.4), { f: 2.3, z: 0.78, t0: Q.ROAR - 0.5 });
+  /* manen: henger etter når hodet flytter seg (en fjær på hodets helling), løftes av varmen fra halen, og står bakover i brølet */
+  const PSUM = {}; for (const k in POSE) PSUM[k] = POSE[k].bp + POSE[k].tor + POSE[k].n[0] + POSE[k].n[1] + POSE[k].n[2] + POSE[k].n[3];
+  const headPitchAt = t => { const w = W1(t).map(v => max(0, v)), wh = c01(WHOLD(t)), wf = max(0, WFLARE(t)), wr = max(0, WROAR(t)), ws = w[0] + w[1] + w[2] + w[3] + w[4] + w[5] || 1;
+    return mix(mix(mix((w[0] * PSUM.vigil + w[1] * PSUM.rise + w[2] * PSUM.stand + w[3] * PSUM.walk + w[4] * PSUM.charge + w[5] * PSUM.last) / ws, PSUM.hold, wh), PSUM.flare, wf), PSUM.roar, wr); };
+  const HAIRL = X.follow(headPitchAt, { f: 0.65, z: 0.4, t0: 0 });
   /* blikket: mot oss i skipet · opp langs søylen · ned mot deg */
   const US = [-4.6, 2.4, 19], UP = [0, 40, 0], ME = [-7, 1.2, 34];
   const LOOKW = X.follow(t => [stp(t, Q.EYES - 0.7, Q.PULSE[0] - 0.2), stp(t, Q.FLARE + 0.15, Q.WHITE), stp(t, Q.BACK - 0.2)], { f: 0.7, z: 1, t0: 0 });
@@ -440,6 +447,7 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
     const jolt = X.sq(t, Q.IGN, 8, 3), sway = F[0].sw - F[1].sw;
     const e = { lean: -2.2 * sway + 0.6 * tr, twist: 3.2 * sway, wl: [1.2 * br - 3 * sq + 4 * F[0].sw + 2.5 * tr, 2 * sq, 0, -4 * sq, 0, 0], wr: [1.2 * br - 3 * sq + 4 * F[1].sw - 2.5 * tr, 2 * sq, 0, -4 * sq, 0, 0],
       tl: [-0.8 * br - 2 * sq, -1 * br - 2 * sq, -0.5 * sq, -0.4 * sq, 0, 0, 0, 0], ty: [4 * sway, 5 * sway, 2 * sway + 1.2 * sin(TAU * 0.13 * t), 1.6 * sin(TAU * 0.13 * t - 0.5), 1.6 * sin(TAU * 0.13 * t - 1), 0, 0, 0], roll: 1.5 * tr };
+    { const hl = headPitchAt(t) - HAIRL(t), heat = t < Q.IGN ? 0 : min(1, fireI(t)), fl = X.noise(t, 51, 2.6); e.hair = [0.5, 0.45, 0.4, 0.3, 0.2, 0.1].map((k, i) => hl * k + heat * (1.5 + 1.2 * i) * (0.6 + 0.4 * fl) + 9 * wr * (i / 5) + 1.2 * sin(TAU * 0.19 * t - i * 0.6)); }
     o.tor += 0.9 * br; o.bp += 2.5 * jolt; o.n = o.n.map((v, i) => v + (i === 0 ? -0.7 * br : i === 2 ? 0.7 * br : 0) - 2.5 * jolt * (i > 1 ? 1 : 0));
     return { o, hw: [hp[0], bobAt(t), hp[2]], psi, F, e }; };
   const lookTgt = t => { const w = LOOKW(t), a = c01(w[0]) * 0.9, b = c01(w[1]) * 0.55, c = c01(w[2]) * 0.85, s = a + b + c; if (s < 1e-3) return { w: 0, p: US };
@@ -475,7 +483,7 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
     /* bannerne: løftes av varmen, og svir nedenfra når ilden kommer */
     S.BN.forEach((u, k) => { const far = k === 0, bu = b < 0 ? 0 : far ? 0.5 * sm5((b - 0.4) / 5) : 0.82 * sm5((b - 0.2 - 0.15 * k) / 3.2); u.uBn.value.set(bu, 0.3 + 0.5 * X.noise(t + k * 3, 40 + k, 0.4), far ? 0 : 0.5 * sm5((t - Q.STEP[3]) / 3) + 0.6 * sm5(b / 0.3), 0); });
     /* dampen: styrken per sky, og fargen etter lyset der den er */
-    { const sl = sm5((t - Q.IGN) / 0.3), wk = sm5((t - Q.STEP[0]) / 2.5), pre = 0.75 + 0.25 * breath(t), gone = 1 - sm5(b / 0.5), A = [[S.stBreath, 0.5 * mix(pre, 0.6, sl) * (1 - wk)], [S.stIgn, 0.46], [S.stUp, 0.36], [S.stCol, 0.3 * sl * gone], [S.stTail, 0.3 * sm5((t - Q.STEP[3]) / 1.5) * gone], [S.stFlare, 0.4], [S.stRoar, 0.3], [S.stAfter, 0.22 * sm5((t - Q.BACK) / 2)]];
+    { const sl = sm5((t - Q.IGN) / 0.3), wk = sm5((t - Q.STEP[0]) / 2.5), pre = 0.75 + 0.25 * breath(t), gone = 1 - sm5(b / 0.5), A = [[S.stBreath, 0.5 * mix(pre, 0.6, sl) * (1 - wk)], [S.stShell, 0.42 * pre * (1 - sl)], [S.stIgn, 0.46], [S.stUp, 0.36], [S.stCol, 0.3 * sl * gone], [S.stTail, 0.3 * sm5((t - Q.STEP[3]) / 1.5) * gone], [S.stFlare, 0.4], [S.stRoar, 0.3], [S.stAfter, 0.22 * sm5((t - Q.BACK) / 2)]];
       for (const k of [0, 1, 2, 3]) A.push([S.stStep[k], 0.5]);
       const F3 = LU.uFire.value, FC = LU.uFireC.value, SC3 = LU.uSkyC.value;
       for (const [m, a] of A) { const u = m.material.uniforms, c = m.ctr, dq = (F3.x - c[0]) ** 2 + (F3.y - c[1]) ** 2 + (F3.z - c[2]) ** 2, amb = 0.05 + skl * 2.2 / (1 + (c[0] * c[0] + c[2] * c[2]) * 0.006), lf = min(1.1, I / (1 + dq * 0.0045) * 1.5 + CI / (1 + ((LU.uCol.value.x - c[0]) ** 2 + (LU.uCol.value.y - c[2]) ** 2) * 0.004) * 0.3), base = m.base || (m.base = [u.uC0.value.clone(), u.uC1.value.clone(), u.uC2.value.clone()]);
