@@ -2679,15 +2679,24 @@ function facDraw(R) {
   let duel = '';
   if (all && cur && !BT.fcmp) { const oth = R.offer.map((m, i) => i).filter(i => i !== vi), pk = sel.filter(i => i !== vi); let vs = BT.fvs != null && BT.fvs !== vi && BT.fvs < 7 ? BT.fvs : pk.length ? pk.reduce((b, i) => fbP(R.offer[i]) < fbP(R.offer[b]) ? i : b, pk[0]) : oth.reduce((b, i) => fbP(R.offer[i]) > fbP(R.offer[b]) ? i : b, oth[0]);
     BT.fvsNow = vs; duel = fbDuel(cur, R.offer[vs], { step: 'fstep', la: sel.includes(vi) ? 'Looking at · picked' : 'Looking at', lb: sel.includes(vs) ? 'Against · picked' : 'Against' }); }
+  /* fb7: lagstripa. tot = summen av tallene til de valgte, top4 = det beste de sju kan gi. grew = et nytt valg siden sist (smellet og lyden). */
+  const tot = sel.reduce((a, i) => a + fbP(R.offer[i]), 0), top4 = all ? R.offer.map(fbP).sort((a, b) => b - a).slice(0, 4).reduce((a, b) => a + b, 0) : 0, grew = all && sel.length > (BT.fselN | 0);
+  const team = !all ? '' : `<div class="fbteam${sel.length === 4 ? ' full' : ''}"><div class="fbslots">${[0, 1, 2, 3].map(k => { const i = sel[k], m = i == null ? null : R.offer[i];
+      return m ? `<button type="button" class="fbs on${grew && k === sel.length - 1 ? ' slam' : ''}" data-a="fsel" data-k="${i}" style="--tc:var(--t${mTypes(m)[0]})" aria-label="${esc(mName(m))}, picked. Tap to take it out.">${k ? '' : '<span class="fbs-l">LEADS</span>'}${spr(m.id, { mega: m.mega, sh: m.sh, s: '46px' })}<b>${esc(mName(m))}</b><b class="fbn tn">${fbP(m)}</b></button>` : `<span class="fbs${k === sel.length ? ' next' : ''}" aria-hidden="true"><i>${k + 1}</i></span>`; }).join('')}</div>
+    <div class="fbtp"><span>${tl('Team power')}</span><b class="tn" id="fbtp-n">${grew && !calm() ? BT.fselT | 0 : tot}</b><span class="bar"><i style="width:${Math.min(100, top4 ? tot / top4 * 100 : 0).toFixed(0)}%"></i></span><small class="tn">${sel.length === 4 && tot >= top4 ? tl('the best four') : tl('best possible') + ' ' + top4}</small></div></div>`;
   const cmp = !rev && n >= 2 && BT.fcmp, card = rev ? facStage(R.offer[rev.i]) : cmp ? facTable(opened.map((m, i) => ({ m, a: 'fcrow', k: i, sel: sel.includes(i) }))) : cur ? sumCard(cur, fresh, { ref: opened, cap: opened.length > 2 ? 'against the other rentals here' : '', pick: all ? { i: vi, on: sel.includes(vi), full: sel.length >= 4 } : null }) : '<div class="fsum empty"><p class="mut">Nothing opened yet.</p></div>';
   /* Et heldig løp (R.gx, gitt i lagringen: facGx i league.js) får en liten, rolig linje under overskriften. */
   const gx = R.gx ? `<p class="sm" style="margin-top:4px">${esc(tl('Lucky run: stronger rentals and more rare balls this run.'))}</p>` : '';
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Battle Frontier · Round ${R.round}</span></div>
     <div><h1 class="big">${head[0]}</h1><p class="mut" style="margin-top:6px">${head[1]}</p>${gx}</div>
-    <div class="fts">${R.offer.map(tile).join('')}<button type="button" class="ft luck${lk >= FACLUCKN ? ' full' : ''}" data-a="fluck"><b>Luck</b>${luckBar(lk)}<small class="tn">${lk >= FACLUCKN ? 'full' : `${lk} / ${FACLUCKN}`}</small></button></div>
+    ${team}<div class="fts${all ? ' pickn' : ''}">${R.offer.map(tile).join('')}<button type="button" class="ft luck${lk >= FACLUCKN ? ' full' : ''}" data-a="fluck"><b>Luck</b>${luckBar(lk)}<small class="tn">${lk >= FACLUCKN ? 'full' : `${lk} / ${FACLUCKN}`}</small></button></div>
     ${all && sel.length >= 2 ? `<p class="sm" style="text-align:center">${teamWeak(sel.map(i => R.offer[i]))}</p>` : ''}
     <div class="acts fact">${!all ? `<button type="button" class="btn gold" data-a="fopen">${rev ? 'Skip' : nx && (facRare(nx) || nx.mega) ? `Open the ${nx.mega ? 'Mega' : 'rare'} ball` : n === 0 ? 'Open the first ball' : n === 6 ? 'Open the last ball' : 'Open the next ball'} · ${n}/7</button>` : `<button type="button" class="btn gold" data-a="fpick"${sel.length === 4 ? '' : ' disabled'}>${sel.length === 4 ? 'Take these four' : `Pick ${4 - sel.length} more`}</button>`}</div>
     ${!rev && n >= 2 ? facViewCtl() : ''}${duel}${card}`, 'tint', 'var(--t8)');
+  if (all) { const el = $('#fbtp-n'), a = BT.fselT | 0;
+    if (grew) { tone(196, 0, 0.12, 0.07, 'triangle', 98); tone(523 * Math.pow(2, (sel.length - 1) * 3 / 12), 0.05, 0.14, 0.045, 'triangle'); if (sel.length === 4) seq([784, 988, 1175, 1568], 0.07, 0.14, 0.04, 'triangle'); buzz(sel.length === 4 ? [30, 40, 30, 40, 100] : 30); }
+    if (grew && el && !calm()) { const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / 480); el.textContent = Math.round(a + (tot - a) * k); if (k < 1 && el.isConnected) requestAnimationFrame(f); })(t0); }
+    BT.fselT = tot; BT.fselN = sel.length; } else { BT.fselT = 0; BT.fselN = 0; }
 }
 function facReveal(i) {
   const R = S.fac.run, m = R && R.offer && R.offer[i], st = $('#fstage'), T = BT.frev; if (!m || !st || !T) return facRevealEnd();

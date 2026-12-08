@@ -3652,6 +3652,26 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .fbd-m b{font-size:12px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbd-m small{font-size:11px;color:var(--ink2);flex:none}
 .fbd-m.own small{color:var(--gold);font-weight:800}
 .fbd-say{text-align:center;color:var(--ink2)}
+.fbteam{display:flex;flex-direction:column;gap:10px;border-radius:22px;padding:12px;background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.fbteam.full{box-shadow:0 0 0 1.5px var(--gold),0 0 24px color-mix(in srgb,var(--gold) 22%,transparent)}
+.fbslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fbs{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:96px;padding:6px 2px;border:0;border-radius:16px;font:inherit;color:var(--ink);background:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 14%,transparent)}
+.fbs i{font-style:normal;font-size:26px;font-weight:800;color:color-mix(in srgb,var(--ink) 20%,transparent)}
+.fbs.next{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--gold) 60%,transparent);animation:fbnext 1.6s ease-in-out infinite}
+@keyframes fbnext{0%,100%{background:transparent}50%{background:color-mix(in srgb,var(--gold) 10%,transparent)}}
+.fbs.on{background:linear-gradient(color-mix(in srgb,var(--tc) 34%,var(--card2)),var(--card2));box-shadow:0 0 0 1.5px color-mix(in srgb,var(--tc) 70%,transparent);cursor:pointer}
+.fbs.on b:not(.fbn){font-size:11.5px;font-weight:750;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbs .sprb{--s:46px}
+.fbs-l{position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px 7px;border-radius:8px;font-size:9px;font-weight:900;letter-spacing:.06em;color:#2a2109;background:var(--gold)}
+.fbs.slam{animation:fbslam .5s cubic-bezier(.2,1.4,.4,1) both}
+.fbs.slam::after{content:"";position:absolute;inset:-3px;border-radius:19px;box-shadow:0 0 0 3px var(--tc),0 0 26px 6px var(--tc);animation:fbring .7s ease-out both;pointer-events:none}
+@keyframes fbslam{0%{transform:translateY(-26px) scale(1.5);opacity:0}55%{transform:translateY(3px) scale(.94);opacity:1}100%{transform:none}}
+.fbtp{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:10px;font-size:12.5px;color:var(--ink2)}
+.fbtp b{font-size:24px;font-weight:800;line-height:1;color:var(--gold);min-width:42px}
+.fbtp .bar{height:9px;border-radius:5px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.fbtp .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--sage),var(--gold));transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.fts.pickn .ft.sel{opacity:.55}.fts.pickn .ft.sel.on{opacity:.85}
+@media (prefers-reduced-motion:reduce){.fbs.slam,.fbs.slam::after,.fbs.next{animation:none!important}}
 .ft.nw{animation:fbland .45s cubic-bezier(.2,1.5,.4,1) both}.ft.nw .fbn{animation:fbpop .55s cubic-bezier(.2,1.6,.4,1) .2s both}
 @keyframes fbland{0%{transform:translateY(-14px) scale(1.18)}60%{transform:translateY(2px) scale(.97)}100%{transform:none}}
 .ft.nw.q4::after,.ft.nw.q5::after{content:"";position:absolute;inset:-4px;border-radius:18px;box-shadow:0 0 0 2px var(--gold),0 0 22px 4px color-mix(in srgb,var(--gold) 55%,transparent);animation:fbring .9s ease-out .2s both;pointer-events:none}
