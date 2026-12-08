@@ -292,9 +292,9 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     S.dust = K.pts(420, i => { const b = 7.4 * rnd(i, 81), a = rnd(i, 82) * TAU, y = 1.5 + 30 * Math.pow(b / 7.4, 1.1) * (0.6 + 0.4 * rnd(i, 83)), v = 0.5 + 1.4 * rnd(i, 84); return { p: [PCX + cos(a) * (RPIL + 0.4), y, PCZ + sin(a) * (RPIL + 0.4)], v: [cos(a) * v, -1.5, sin(a) * v], b, l: 1.8 + 1.4 * rnd(i, 85), z: 0.25 + 0.6 * rnd(i, 86) * rnd(i, 87) }; },
       { t0: Q.B[1], g: 9, drag: 0.3, px: 150, c: ['#a8a294', '#7a766c', '#4a4844'], fade: 0.5, a: 0.6, sz0: 0.8, sz1: 1.4 }); S.scene.add(S.dust);
     S.steam = K.pts(150, i => { const a = rnd(i, 91) * TAU, r0 = 2.5 + 3 * rnd(i, 92), v = 7 + 20 * rnd(i, 93) * (0.5 + 0.5 * rnd(i, 99)), up = rnd(i, 94); return { p: [PCX + cos(a) * r0, 0.6 + 3.2 * up, PCZ + sin(a) * r0], v: [cos(a) * v, 0.6 + 3.5 * up * up, sin(a) * v], b: 0.25 * rnd(i, 95) * rnd(i, 96), l: 4.5 + 4.5 * rnd(i, 97), z: 6 + 9 * rnd(i, 98) }; },
-      { t0: Q.LIFT, g: -0.35, drag: 1.15, px: 150, c: ['#3c6a5c', '#3c4654', '#20252d'], fade: 0.35, a: 0.58, sz0: 0.5, sz1: 1.7, shade: 1, near: 2.2 }); S.scene.add(S.steam);
+      { t0: Q.LIFT, g: -0.35, drag: 1.15, px: 150, c: ['#3c6a5c', '#5e6c84', '#465066'], fade: 0.35, a: 0.58, sz0: 0.5, sz1: 1.7, shade: 1, near: 2.2 }); S.scene.add(S.steam);
     S.plume = K.pts(70, i => { const a = rnd(i, 101) * TAU, r0 = 2.2 * rnd(i, 102); return { p: [PCX + cos(a) * r0, HST - 1 + 2 * rnd(i, 103), PCZ + sin(a) * r0], v: [0.5 * cos(a) + 0.5, 1.6 + 2.4 * rnd(i, 104), 0.5 * sin(a)], b: 0.2 + 9.5 * rnd(i, 105), l: 4 + 3 * rnd(i, 106), z: 3.5 + 4.5 * rnd(i, 107) }; },
-      { t0: Q.LIFT, g: -0.2, drag: 0.5, px: 150, c: ['#56687a', '#3a4350', '#20242c'], fade: 0.3, a: 0.42, sz0: 0.6, sz1: 2.2, shade: 1 }); S.scene.add(S.plume);
+      { t0: Q.LIFT, g: -0.2, drag: 0.5, px: 150, c: ['#7486a0', '#566278', '#3a4252'], fade: 0.3, a: 0.42, sz0: 0.6, sz1: 2.2, shade: 1 }); S.scene.add(S.plume);
     S.shards = K.shards(64, i => { const a = rnd(i, 111) * TAU, y = 4 + 26 * rnd(i, 112), v = 5 + 17 * rnd(i, 113); return { p: [PCX + cos(a) * RPIL, y, PCZ + sin(a) * RPIL], v: [cos(a) * v, 3 + 9 * rnd(i, 114), sin(a) * v], r: [3 * rnd(i, 115), 4 * rnd(i, 116), 2 * rnd(i, 117)], s: rnd(i, 118), b: 0.12 * rnd(i, 119), l: 4.5, z: 0.5 + 1.3 * rnd(i, 120) * rnd(i, 121) }; }, { c: '#8f8676', grey: 0.5, seed: 12 }); S.shards.visible = false; S.scene.add(S.shards);
   };
   const fxStage = (S, t) => { const a = t - Q.LIFT, u = m => m.material.uniforms;
@@ -321,19 +321,19 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
 
   /* Stedet på tiden t: lyset, været og det stille rommet. Rene funksjoner av tiden. ar = arenaen (1) eller raseriet (2). */
   const stage = (S, t, ar, rg) => { rg = rg || 0; const U = K.U(), sk = S.SKY, fl = ar ? [S.arF || 0, nrm(S.arD || [0.3, 0.2, -0.9]), 0] : flashAt(t), F = fl[0], fd = fl[1], a = ar ? 60 : t - Q.LIFT, post = a >= 0, dm = ar ? [PCX, 0, PCZ, 900] : post ? [PCX, 0, PCZ, 900] : domeAt(t);
-    const up = ar ? 0 : sm5((t - Q.STAIR[0] + 0.5) / 0.01) * (1 - sm5((t - Q.LIFT + 0.34) / 0.01)), grn = post && !ar ? Math.exp(-a / 0.42) : 0, stm = post && !ar ? sm5(a / 0.5) * (1 - sm5((a - 1.6) / 4.4)) : 0, stm1 = post && !ar ? sm5(a / 0.6) * (1 - sm5((a - 2.0) / 2.6)) : 0, mo = post ? sm5((a - 0.6) / 4) : 0, clr = ar ? 0.84 : post ? 0.78 * sm5((a - 0.8) / 9) : 0;
+    const up = ar ? 0 : sm5((t - Q.STAIR[0] + 0.5) / 0.01) * (1 - sm5((t - Q.LIFT + 0.34) / 0.01)), grn = post && !ar ? Math.exp(-a / 0.42) : 0, stm = post && !ar ? sm5(a / 0.5) * (1 - sm5((a - 1.6) / 4.4)) : 0, stm1 = post && !ar ? sm5(a / 0.6) * (1 - sm5((a - 2.0) / 2.6)) : 0, mo = post ? sm5((a - 0.5) / 2.6) : 0, clr = ar ? 0.84 : post ? 0.84 * sm5((a - 0.6) / 5.5) : 0;
     K.far(6000); U.uGlow.value = 0;
     if (up || rg > 0.5) { U.uFog.value.set(900, 6000, 0.3); U.uDisB.value = 1 - max(up, rg); } else U.uFog.value.set(mix(mix(mix(40, 60, mo), 5, stm), 1.5, stm1), mix(mix(mix(380, 700, mo), 44, stm), 17, stm1), mix(0.9, 0.97, stm));
-    U.uFogC.value.setRGB(0.075 + 0.1 * F + 0.04 * grn + 0.02 * stm, 0.09 + 0.12 * F + 0.26 * grn + 0.035 * stm, 0.13 + 0.17 * F + 0.12 * grn + 0.03 * stm);
+    U.uFogC.value.setRGB(0.075 + 0.1 * F + 0.04 * grn + 0.07 * stm * mo + 0.05 * mo, 0.09 + 0.12 * F + 0.26 * grn + 0.085 * stm * mo + 0.06 * mo, 0.13 + 0.17 * F + 0.12 * grn + 0.1 * stm * mo + 0.085 * mo);
     const kd = post || up ? MOON : [0.1, 1, 0.2], kk = min(1, F * 2); U.uKey.value.set(mix(kd[0], fd[0], kk), mix(kd[1], fd[1], kk), mix(kd[2], fd[2], kk)).normalize();
-    U.uKeyC.value.setRGB(0.115 + 0.2 * F + 0.08 * mo + 0.2 * up, 0.14 + 0.23 * F + 0.1 * mo + 0.24 * up, 0.2 + 0.3 * F + 0.15 * mo + 0.36 * up); U.uShC.value.setRGB(0.04 + 0.03 * F, 0.05 + 0.035 * F + 0.03 * grn, 0.078 + 0.05 * F);
-    const rd = post || up ? MOON : fd; U.uRim.value.set(rd[0], rd[1] * 0.5, rd[2]).normalize(); U.uRimC.value.setRGB(0.62, 0.72, 1); U.uRimK.value = max(0.14 + 0.86 * min(1, F * 1.5), 0.6 * mo, 0.95 * up);
+    U.uKeyC.value.setRGB(0.115 + 0.2 * F + 0.2 * mo + 0.2 * up, 0.14 + 0.23 * F + 0.24 * mo + 0.24 * up, 0.2 + 0.3 * F + 0.34 * mo + 0.36 * up); U.uShC.value.setRGB(0.04 + 0.03 * F + 0.03 * mo, 0.05 + 0.035 * F + 0.03 * grn + 0.036 * mo, 0.078 + 0.05 * F + 0.05 * mo);
+    const rd = post || up ? MOON : fd; U.uRim.value.set(rd[0], rd[1] * 0.5, rd[2]).normalize(); U.uRimC.value.setRGB(0.62, 0.72, 1); U.uRimK.value = max(0.14 + 0.86 * min(1, F * 1.5), 0.95 * mo, 0.95 * up);
     /* himmelen: lynet i skyene, hullet han slår i dekket (A3), årene av grønt fra nedslaget, og skyene som tynnes ut */
     for (let i = 0; i < 4; i++) sk.uLd.value[i].set(0, 1, 0, 0); if (F > 0.01) sk.uLd.value[0].set(fd[0], fd[1], fd[2], (fl[2] ? 0.44 : 0.36) * F);
     const ho = ar ? 0.6 : t < Q.A3 ? 0 : 0.2 * sm5((t - Q.A3) / 0.4) + 0.14 * sm5((t - Q.A3) / 5) + (post ? 0.3 * sm5(a / 6) : 0), hp = [PCX, 300, PCZ], cp = camPos(t), hd = up || ar ? [0.05, 1, 0.02] : nrm(sub(hp, cp));
     sk.uHole.value.set(hd[0], hd[1], hd[2], ho); sk.uClr.value = clr; sk.uStrat.value = max(up, rg); sk.uStar.value = 1; sk.uExp.value = 1 + 0.5 * grn;
     sk.uVn.value.set(post && !ar ? 0.15 + 3.4 * sm5(a / 0.85) : 0, post && !ar ? 1.5 * (1 - sm5((a - 0.5) / 2.2)) : 0, 0.035, 0);
-    for (const m of S.st) { const q = m.uniforms; q.uLa.value.set(mix(fd[0], MOON[0], mo), mix(fd[1], MOON[1], mo), mix(fd[2], MOON[2], mo), 0.62 * F + 0.3 * mo); q.uDm.value.set(dm[0], dm[1], dm[2], dm[3]); q.uGly.value = S.gly || 0; q.uLb.value.set(0, 0.5, -0.86, 1.5 * grn); q.uHot.value.set(PCX, 0, PCZ, post && !ar ? 1.6 * Math.exp(-a / 5) + 0.25 : ar ? 0.2 : 0); q.uWet.value = ar ? 0.35 : 1; }
+    for (const m of S.st) { const q = m.uniforms; q.uLa.value.set(mix(fd[0], MOON[0], mo), mix(fd[1], MOON[1], mo), mix(fd[2], MOON[2], mo), 0.62 * F + 0.62 * mo); q.uDm.value.set(dm[0], dm[1], dm[2], dm[3]); q.uGly.value = S.gly || 0; q.uLb.value.set(0, 0.5, -0.86, 1.5 * grn); q.uHot.value.set(PCX, 0, PCZ, post && !ar ? 1.6 * Math.exp(-a / 5) + 0.25 : ar ? 0.2 : 0); q.uWet.value = ar ? 0.35 : 1; }
     const r = S.rain.u, rk = ar ? 0 : post ? 1 - sm5(a / 0.7) : 1; S.rain.visible = rk > 0.01 && !up; r.uDm.value.set(dm[0], dm[1], dm[2], post ? -9 : dm[3]); r.uBl.value.set(PCX, 4, PCZ, post ? 4 + 130 * a : -9); r.uRn.value.w = rk; r.uRc.value.set(0.24 + 0.6 * F, 0.28 + 0.68 * F, 0.4 + 0.85 * F);
     S.dome.visible = !post && !up && !ar; S.dome.position.set(dm[0], dm[1], dm[2]); S.dome.scale.setScalar(dm[3]); S.dome.material.uniforms.uDa.value = 0.02 + 0.1 * F;
     if (/lys/.test(alt())) { U.uKeyC.value.setRGB(0.95, 0.95, 0.95); U.uShC.value.setRGB(0.4, 0.42, 0.46); U.uFog.value.set(900, 6000, 0.2); }
@@ -448,11 +448,11 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
       const f = K.figure(gl, { glow: [[/BodyA1|BodyB1/, YEL]] }); f.root.scale.setScalar(SC); S.scene.add(f.root); S.figs.push(f); S.f = f; S.sn = mkSnake(T, f, null, SC); S.RG = mkRings(T, f); S.FL = figLights(T, f); f.set('uKf', nrm([-0.3, 0.8, 0.5]));
       return S; },
     act(S, t, o) { const db = /db(\d)/.exec(alt()); if (db) return dbStill(S, +db[1]); const f = S.f, a = t - Q.LIFT;
-      S.rw = 0; S.gly = t < Q.SMELL ? 0 : t < Q.LIFT ? 0.35 * hit(t, Q.SMELL, 2.5) + 0.12 : 0.25 + 0.75 * sm5((t - Q.SETTLE) / 1.5) + 0.5 * hit(t, Q.ROAR, 1.6) + 1.2 * Math.exp(-a / 0.8);
+      S.rw = 0; S.gly = t < Q.SMELL ? 0 : t < Q.LIFT ? 0.35 * hit(t, Q.SMELL, 2.5) + 0.12 : 0.45 + 0.6 * sm5((t - Q.SETTLE) / 1.5) + 0.5 * hit(t, Q.ROAR, 1.6) + 1.2 * Math.exp(-a / 0.8);
       stage(S, t, 0); ringsAt(S, t); f.root.visible = a < 0 || a > 1.2;
       if (a < 0) actA(S, t); else actB(S, t);
       wander(S, t); fxStage(S, t);
-      f.set('uFlK', 0); f.set('uMul', S.up ? [0.5, 0.58, 0.62] : [0.4, 0.48, 0.54]); f.set('uKf', S.post1 || S.up ? MOON : S.F > 0.05 ? S.fd : nrm([-0.3, 0.8, 0.5]));
+      f.set('uFlK', 0); f.set('uMul', S.up ? [0.5, 0.58, 0.62] : a > 0 ? [0.4 + 0.22 * S.mo, 0.48 + 0.24 * S.mo, 0.54 + 0.24 * S.mo] : [0.4, 0.48, 0.54]); f.set('uKf', S.post1 || S.up ? MOON : S.F > 0.05 ? S.fd : nrm([-0.3, 0.8, 0.5]));
       if (S.grn > 0.02) { S.FL.uPm.value.set(PCX, 9, PCZ, 2.2 * S.grn); S.FL.uPmC.value.set(0.4, 1.2, 0.7); } else { S.FL.uPm.value.set(-0.4, 0.3, 3.4, a > 0 ? 0.8 * S.gly : 0); S.FL.uPmC.value.set(1.25, 0.86, 0.34); } },
     shots: SHOTS });
 
@@ -585,6 +585,6 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
       C.lightSet({ amb: C.blend('#8fa2cc', '#7c8cc0', rg), sat: 0.98, lift: C.blend('#070b16', '#03050c', rg), lights: [{ col: '#cfdcff', a: 0.16, h: 0.5 }, { col: '#ffd27a', a: 0.14 * pu + 0.4 * fk + 0.4 * zap, h: 0.3 }], rim: [{ col: '#e4ecff', dx: 0.5, dy: -1, a: 0.7 + 0.15 * rg }, { col: '#ffcf70', dx: -0.2, dy: 1, a: 0.16 + 0.1 * pu }],
         me: { amb: C.blend('#8fa2cc', '#7c8cc0', rg), sat: 0.98, lights: [{ col: '#cfdcff', a: 0.16, h: 0.6, top: 1 }, { col: '#ffd890', a: 0.3 * zap + 0.2 * chg + 0.08 * pu, h: 0.5 }], rim: [{ col: '#e4ecff', dx: 0.45, dy: -1, a: 0.6 }] } });
       C.contact(As.foe[0] + 4, As.foe[1] + 30, 46 * As.fk, { a: 0.3, col: '#05070c', sy: 0.16 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.42, col: '#05070c', sy: 0.2 });
-      P.bloom = 0.26 + 0.2 * zap + 0.1 * fk; P.bloomT = 0.62; P.vig = 0.3 + 0.1 * rg; P.vigc = '#020308'; P.grain = 0.03; P.grade = { tint: '#dfe6ff', sat: 0.96, con: 0.98, lift: '#04060b', exp: EXPO }; if (zap > 0.5) P.sh = (P.sh || 0) + 1.3 * zap; } });
+      P.bloom = 0.26 + 0.2 * zap + 0.1 * fk; P.bloomT = 0.62; P.vig = 0.3 + 0.1 * rg; P.vigc = '#020308'; P.grain = 0.03; P.grade = { tint: '#dfe6ff', sat: 0.96, con: 0.98, lift: '#04060b', exp: EXPO * 1.08 }; if (zap > 0.5) P.sh = (P.sh || 0) + 1.3 * zap; } });
   X.rq384 = { Q, PA, PB, M, SH, place, stage, mkSnake, mkRings, SC };
 })();
