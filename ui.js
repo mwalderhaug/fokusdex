@@ -2041,10 +2041,10 @@ function radarScreen() {
     <div class="rfield">${field}</div>
     ${tipEl('rad', tl('Catch the same Pokémon again and again, and the odds of a shiny climb with the chain.'), 2)}`, 'tint', 'var(--r1)');
 }
-function hunt() {
+function hunt(from) {
   encQuiet(); U.rad = null;
   /* Steg 7, område 4b: med ENGMIN arter er gresset ett løp i enga (eng.js). Under det står møtet som før. */
-  if (engOn() && typeof engOpen === 'function') return engOpen();
+  if (engOn() && typeof engOpen === 'function' && !(from === 'pk' && S.pend[0] && S.pend[0].myst)) return engOpen();
   if (!S.pend.length) { closeOv(); return render(); }
   /* Radaren bare når valget betyr noe (v92): kjedetua (chainFuel), eller glitter fordi en shiny er blant de tre første. Ellers rett i møtet. */
   if (radarOn() && (chainFuel() || (S.pend.length >= 2 && S.pend.slice(0, 3).some(e => e.sh === 1)))) return radarOpen();
@@ -2343,7 +2343,7 @@ const A = {
   /* «Face it now» (pa1): pakke-raidet med en gang, på raidskjermen. */
   pkraid: el => { pkStop(U.pk); U.pk = null; praidScreen(+el.dataset.k); },
   /* Fang nå (v92): de store fra pakkene står først i gresset, så de møtes før det som ventet der fra før. */
-  pkhunt: () => { const X = U.pk; pkStop(X); if (X && !X.demo) { const w = X.packs.reduce((a, p) => a.concat(p), []).filter(e => S.pend.includes(e)); if (w.length) { S.pend = w.concat(S.pend.filter(e => !w.includes(e))); save(true); } } U.pk = null; hunt(); },
+  pkhunt: () => { const X = U.pk; pkStop(X); if (X && !X.demo) { const w = X.packs.reduce((a, p) => a.concat(p), []).filter(e => S.pend.includes(e)); if (w.length) { S.pend = w.concat(S.pend.filter(e => !w.includes(e))); save(true); } } U.pk = null; hunt('pk'); },
   /* S.sndc = 1: spilleren har valgt lyden selv, så Sync slår den ikke på (ghLink i game.js). */
   sound: () => { S.sound = S.sound ? 0 : 1; S.sndc = 1; save(); sfx.chip(); render(); setRe(); },
   /* Lyden når et møte dukker opp under en økt (S.fsnd = 0: av). Bjella på timeren og knappen under Settings. */
