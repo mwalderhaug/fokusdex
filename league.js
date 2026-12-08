@@ -60,11 +60,11 @@ const clsI = k => (TCL[k] || TCL.trainer).i;
    STJERNENE (S.lad): dv = divisjonen, ds = stjerner (0–2), dsh = skjold, dvb = den høyeste du har nådd, dw = forrige runde vunnet, td = titler forsvart i
    Legend, dr = antall rundeutfall (to enheter: stjernene følger lagringen med flest), dwk = uka (mandagskista). */
 const DIVS = [null,
-  { n: 'Rookie', lo: 10, hi: 20, iv: 10, ev: 0, cap: 35, c: '#a6c59c', raid: 1 },
-  { n: 'Bronze', lo: 30, hi: 35, iv: 15, ev: 24, cap: 50, c: '#c98f5a' },
-  { n: 'Silver', lo: 45, hi: 50, iv: 18, ev: 40, cap: 65, c: '#c4ccd6', raid: 3 },
-  { n: 'Gold', lo: 60, hi: 65, iv: 21, ev: 60, cap: 80, c: '#e3c577', fl: 1, berry: 1 },
-  { n: 'Platinum', lo: 75, hi: 80, iv: 24, ev: 85, cap: 95, c: '#a9dcd6', berry: 1, raid: 2 },
+  { n: 'Rookie', lo: 10, hi: 20, iv: 10, ev: 0, cap: 40, c: '#a6c59c', raid: 1 },
+  { n: 'Bronze', lo: 30, hi: 35, iv: 15, ev: 24, cap: 55, c: '#c98f5a' },
+  { n: 'Silver', lo: 45, hi: 50, iv: 18, ev: 40, cap: 70, c: '#c4ccd6', raid: 3 },
+  { n: 'Gold', lo: 60, hi: 65, iv: 21, ev: 60, cap: 85, c: '#e3c577', fl: 1, berry: 1 },
+  { n: 'Platinum', lo: 75, hi: 80, iv: 24, ev: 85, cap: 100, c: '#a9dcd6', berry: 1, raid: 2 },
   { n: 'Diamond', lo: 90, hi: 95, iv: 28, ev: 85, cap: 100, c: '#7fd4f5', nat: 1, held: 2 },
   { n: 'Master', lo: 100, hi: 100, iv: 28, ev: 85, cap: 100, c: '#b295e6', fl: 1, nat: 1, held: 2, raid: 4, pack: 1 },
   { n: 'Ultra', lo: 100, hi: 100, iv: 31, evf: 1, cap: 100, c: '#f2a65a', nat: 1, held: 2, bst: 500, sh: 0.2 },
@@ -84,7 +84,9 @@ const divBest = () => Math.max(divN(), Math.min(DIVN, (S.lad && S.lad.dvb) | 0))
 const lvCap = () => divOf(divBest()).cap;
 const divFloor = () => { let f = 1; for (let i = 1; i <= divBest(); i++) if (DIVS[i].fl) f = i; return f; };
 /* Runden som kan gi den tredje stjernen: vinnes den, rykker du opp (i Legend: tittelen er forsvart). Finalen er da divisjonens mester. */
-const divPromo = () => { const L = S.lad; return ((L.ds | 0) + (L.dw ? 2 : 1)) >= 3; };
+/* RASKERE OPPRYKK NEDERST (div10a): i Rookie til Platinum (DVUPD) er hver finale mesteren, og en vunnet runde er et opprykk; fra Diamond tre stjerner. */
+const DVUPD = 5, dvUpN = d => (d || divN()) <= DVUPD ? 1 : 3;
+const divPromo = () => { const L = S.lad; return ((L.ds | 0) + (L.dw ? 2 : 1)) >= dvUpN(divN()); };
 /* Nivået på motstanderne i kamp n (0-basert) i divisjon d: fra lo i første kamp til hi i finalen. Rookie følger laget (som før), høyst hi. */
 /* To enheter (kontroll.md «På tvers»): stjernene, skjoldet, divisjonene og titlene følger lagringen med flest rundeutfall (dr), uansett hvem som vinner synken
    (mergeReg, k0). Ellers kunne en runde tapt på telefonen bli visket ut av en lagring med høyere rev fra et nettbrett. */
@@ -126,7 +128,8 @@ const DVCR = 1.4, LGDC = [0.6, 1, 1.3], DVREF = 3600, DVW = 0.045, DVPURSE = 19;
 /* ×1,4 per trinn til Master (7) og ×1,32 videre (K2 ≥ 1,2 krever rundt 1,3 når kveldspremien bærer kvelden; bygg15.md). */
 const DVCR2 = 1.32, dvCoin = d => { const i = divOf(d).i; return Math.pow(DVCR, Math.min(i, 7) - 1) * Math.pow(DVCR2, Math.max(0, i - 7)); };
 const lgDc = () => LGDC[S.diff == null ? 2 : S.diff] || 1;
-const divRef = d => Math.round(LGCOIN * DVREF * dvCoin(d) * lgDc() * DVW);
+/* div10a: kveldspremien i Rookie er DVR1 av regelen, så steget til Bronze lønner seg (K2 1 → 2 var 1,18 med et lag som vinner i Rookie). */
+const DVR1 = 0.94, divRef = d => Math.round(LGCOIN * DVREF * dvCoin(d) * lgDc() * DVW * (divOf(d).i === 1 ? DVR1 : 1));
 function divPurse(res) {
   const L = S.lad, d = L.day || dayKey(); if (!DVPURSE || L.fw !== d || L.pd === d) return 0;
   const c = Math.round(DVPURSE * divRef() * smFor('league') * purseM()); L.pd = d; S.coins += c;
@@ -209,7 +212,7 @@ function divRound(won, res) {
   }
   if (won) {
     const inc = L.dw ? 2 : 1; o.d = inc; L.dw = 1; L.ds = (L.ds | 0) + inc;
-    if (L.ds >= 3) {
+    if (L.ds >= dvUpN(dv0)) {
       if (dv0 >= DIVN) { L.td = (L.td | 0) + 1; L.ds = 1; L.dw = 0; o.td = L.td; L.g4 = 1; o.g4open = 1; o.prize = divGive(null, Math.round(DVTD * DVPURSE * divRef(DIVN)), 3, ''); }
       else { L.dv = dv0 + 1; L.ds = 1; L.dsh = 1; o.up = 1; if (L.dv > (L.dvb | 0)) { L.dvb = L.dv; o.first = 1; o.cap = lvCap(); o.lvs = divCapUp(); o.pkup = divPkUp(L.dv - 1, L.dv); o.prize = divGive(null, Math.round(DVPROMO * DVPURSE * divRef(L.dv)), 2 * L.dv, divPack(L.dv)); } divWeek(L.dv); }
     }
@@ -1659,8 +1662,11 @@ function finishFactory(B) {
   if (!win) { const d = S.lad.day || dayKey(), n = facFails() + 1; S.fac.best = Math.max(S.fac.best || 0, R.streak); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; res.sc = facSecond(d, R.round); res.left = Math.max(0, facLives() - n); S.fac.run = null; raidUnhide(); save(); return res; }
   const sm = B.sm, bm = B.boost.mode === 'factory' ? B.boost.m : 1, r = R.round, roll = p => Math.random() < p * bm;
   const give = (it, n) => { if (it === 'candy') n = candyRoll(n); if (n > 0) { S.items[it] = (S.items[it] || 0) + n; res.items.push(`${n} × ${SHOP[it].n}`); } };
-  const fb0 = S.fac.best || 0; R.w++; R.streak++; res.w = R.w; res.streak = R.streak; S.fac.best = Math.max(fb0, R.streak);
-  if (R.streak > fb0 && fb0 > 0 && !R.rec) { R.rec = 1; recNew('fac', R.streak, fb0, res); }   /* bel6: rekorden én gang per løp */
+  R.w++; R.streak++; res.w = R.w; res.streak = R.streak;
+  /* bel6: rekorden mot det beste før løpet (S.fac.rb, husket ved den første seieren), én gang per løp (S.fac.rd). */
+  if (R.streak === 1) { S.fac.rb = S.fac.best || 0; S.fac.rd = 0; }
+  if (!S.fac.rd && (S.fac.rb | 0) > 0 && R.streak > S.fac.rb) { S.fac.rd = 1; recNew('fac', R.streak, S.fac.rb, res); }
+  S.fac.best = Math.max(S.fac.best || 0, R.streak);
   res.coins = Math.round(FACCOIN * (30 + 12 * R.w + 15 * Math.min(3, r - 1)) * sm * (B.dc || 1) * purseM() * facDv()) + B.pay; S.coins += res.coins; evPerk(res);
   modeXp(res, 4, FACXP * (R.w >= FACN ? 1.5 : 1) * (1 + 0.08 * Math.min(4, r - 1)), xpMult() * diff().xp * (B.boost.mode === 'factory' ? B.boost.xp : 1));
   if (roll(0.4)) give(r >= 3 ? 'ultra' : r >= 2 ? 'great' : 'poke', r >= 2 ? 1 : 2);
