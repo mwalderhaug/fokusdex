@@ -2671,7 +2671,7 @@ function facDraw(R) {
   const vi = BT.fview != null && BT.fview < n ? BT.fview : n - 1, cur = vi >= 0 ? R.offer[vi] : null, fresh = !!BT.fnew && vi === n - 1, opened = R.offer.slice(0, n), nx = n < 7 ? R.offer[n] : null, lk = facLuckShow(R, rev ? n - 1 : n);
   BT.fnew = false;
   const tile = (m, i) => i < n && !(rev && rev.i === i)
-    ? `<button type="button" class="ft open${m.mega ? ' mega' : ''}${facRare(m) ? ' rr-' + facRare(m) : ''}${i === vi && !rev ? ' on' : ''}${sel.includes(i) ? ' sel' : ''}" data-a="fview" data-k="${i}" style="--tc:var(--t${mTypes(m)[0]})" aria-label="${esc(mName(m))}, rated ${facRate(m).n} of 5${sel.includes(i) ? ', picked' : ''}">${sel.includes(i) ? `<span class="ord">${sel.indexOf(i) + 1}</span>` : ''}${all && i === fbBest(R.offer) ? '<span class="fbt best">BEST</span>' : ''}${spr(m.id, { mega: m.mega, sh: m.sh })}<b>${esc(mName(m))}</b><b class="fbn tn">${fbP(m)}</b>${rateEl(m, { sm: 1 })}${statMini(m)}${evPct(m)}</button>`
+    ? `<button type="button" class="ft open${fresh && i === vi ? ' nw q' + facRate(m).n : ''}${m.mega ? ' mega' : ''}${facRare(m) ? ' rr-' + facRare(m) : ''}${i === vi && !rev ? ' on' : ''}${sel.includes(i) ? ' sel' : ''}" data-a="fview" data-k="${i}" style="--tc:var(--t${mTypes(m)[0]})" aria-label="${esc(mName(m))}, rated ${facRate(m).n} of 5${sel.includes(i) ? ', picked' : ''}">${sel.includes(i) ? `<span class="ord">${sel.indexOf(i) + 1}</span>` : ''}${all && i === fbBest(R.offer) ? '<span class="fbt best">BEST</span>' : ''}${spr(m.id, { mega: m.mega, sh: m.sh })}<b>${esc(mName(m))}</b><b class="fbn tn">${fbP(m)}</b>${rateEl(m, { sm: 1 })}${statMini(m)}${evPct(m)}</button>`
     : `<span class="ft shut b-${facBallK(m)}${i === n && !rev ? ' next' : ''}${n === 0 ? ' drop' : ''}${rev && rev.i === i ? ' gone' : ''}" style="--i:${i}">${ballEl(facBallImg(m))}</span>`;
   const head = n === 0 ? ['Seven Poké Balls.', 'Open them one at a time. The ball tells you a little: a Great Ball holds a better Pokémon than a Poké Ball, and an Ultra Ball the best. A ball that looks different holds something rare.']
     : !all ? [`Pokémon ${rev ? rev.i + 1 : Math.min(n, vi + 1)} of 7`, n >= 7 ? 'The last one.' : 'Look it over, then open the next ball.'] : ['Pick 4 of 7.', 'Tap one to look at it, and tap it again to pick it. The first one you pick leads.'];
@@ -2700,7 +2700,9 @@ function facReveal(i) {
   at(t, () => { const s = $('#fstage'); s.classList.remove('wob'); s.classList.add('burst'); sfx.fpop(n, kind); buzz(big ? [40, 30, 40, 30, 220] : 30); cry(m.id, big ? 350 : 120, 0.38); if (kind === 'sh') setTimeout(() => { if (BT.frev === T) shinyFx($('#fstage .fst-s')); }, 420); });
   at(t + (big ? 2100 : 720), facRevealEnd);
 }
-function facRevealEnd() { const T = BT.frev; if (T && T.tm) T.tm.forEach(clearTimeout); BT.frev = null; BT.fnew = true; facScreen(); }
+function facRevealEnd() { const T = BT.frev; if (T && T.tm) T.tm.forEach(clearTimeout); BT.frev = null; BT.fnew = true; facScreen(); const R = S.fac.run, m = T && R && R.offer ? R.offer[T.i] : null; if (m) fbDing(facRate(m).n); }
+/* fb5: tonene når tallet slår inn, én per rute i vurderingen. */
+function fbDing(n) { try { seq([523, 659, 784, 1047, 1319].slice(0, Math.max(1, n)), 0.07, 0.1, 0.04, 'triangle'); if (n >= 4) { tone(2093, 0.07 * n, 0.22, 0.03, 'triangle'); buzz(n >= 5 ? [30, 40, 30, 40, 90] : [30, 40, 60]); } } catch (_) {} }
 
 /* ---------- Sandkassa ---------- */
 /* Skjermen ligger i show.js (sbxScreen): enkeltkamper, raid, filmer, pakker, og en kopi av lagringen der hele spillet kan prøves. Bare for admin. */
