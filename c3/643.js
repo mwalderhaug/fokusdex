@@ -74,26 +74,26 @@
   const POSE = {
     /* slik han står i spillene og på de offisielle bildene: på to bein rett under hoftene, kroppen lent godt fram, halsen rett opp med hodet fram,
        vingene løftet opp og bak i en V, halen vannrett bak som motvekt */
-    stand: { hipH: 3.06, bp: 22, pel: -17, tor: -6, n: [-16, -10, 0, 10], ny: [0, 0, 0, 0], jaw: 0, w: [26, 30, 8, 12, 8, 0], t: [3, 3, 1.5] },
-    /* han sitter og våker: sunket ned på hasene, ryggen krum, hodet bøyd ned foran brystet, vingene lagt fram rundt kroppen som en kappe, halen langs gulvet */
-    vigil: { hipH: 1.92, bp: 34, pel: -30, tor: 16, n: [2, 5, 6, 5], ny: [0, 0, 0, 0], jaw: 0, w: [-48, 88, 20, 22, 12, -8], t: [-4, -3, -1.5] },
+    stand: { hipH: 3.06, bp: 22, pel: -17, tor: -6, n: [-16, -10, 0, 10], ny: [0, 0, 0, 0], jaw: 0, w: [26, 30, 8, 12, 8, 0], t: [3, 3, 1.5], fg: 18 },
+    /* han sitter og våker: sunket tungt ned på hasene, ryggen krum, hodet lavt foran brystet, vingene foldet bakover langs sidene, klørne krummet, og halen lagt i en bue langs gulvet */
+    vigil: { hipH: 1.86, bp: 40, pel: -37, tor: 18, n: [4, 8, 9, 7], ny: [0, 0, 0, 0], jaw: 0, w: [-66, 98, 28, 40, 20, -12], t: [-8, -6, -1.5], fg: 46 },
     /* på vei opp: hoftene først, ryggen ennå krum, hodet løftes sist */
-    rise: { hipH: 2.7, bp: 30, pel: -24, tor: 6, n: [-8, -2, 4, 8], ny: [0, 0, 0, 0], jaw: 0, w: [-5, 70, 14, 16, 10, -5], t: [0, 0, 0] },
+    rise: { hipH: 2.7, bp: 30, pel: -24, tor: 6, n: [-8, -2, 4, 8], ny: [0, 0, 0, 0], jaw: 0, w: [-5, 70, 14, 16, 10, -5], t: [0, 0, 0], fg: 30 },
     /* tung gange: kroppen flatere, hodet fram og lavt som motvekt til halen, vingene halvt lagt */
-    walk: { hipH: 2.94, bp: 28, pel: -22, tor: -2, n: [-8, -4, 4, 12], ny: [0, 0, 0, 0], jaw: 0, w: [8, 34, 10, 22, 12, 0], t: [2, 2, 1] },
+    walk: { hipH: 2.94, bp: 28, pel: -22, tor: -2, n: [-8, -4, 4, 12], ny: [0, 0, 0, 0], jaw: 0, w: [8, 34, 10, 22, 12, 0], t: [2, 2, 1], fg: 22 },
     /* turbinen lades: føttene bredt, hoftene lavt, halen løftet høyt bak ham, vingene halvt ut for balansen, hodet lavt og rolig mot oss */
-    charge: { hipH: 2.72, bp: 30, pel: -10, tor: -4, n: [-12, -8, 2, 10], ny: [0, 0, 0, 0], jaw: 0, w: [10, 22, 6, 20, 10, 6], t: [10, 8, 2] },
+    charge: { hipH: 2.72, bp: 30, pel: -10, tor: -4, n: [-12, -8, 2, 10], ny: [0, 0, 0, 0], jaw: 0, w: [10, 22, 6, 20, 10, 6], t: [10, 8, 2], fg: 32 },
     /* pusten inn før ilden: brystet opp, halsen i en S bakover, vingene trukket opp og inn mot kroppen med bøyde albuer (aldri rett ut), halen rett opp */
-    hold: { hipH: 2.86, bp: 8, pel: 14, tor: -14, n: [-22, -16, 6, 22], ny: [0, 0, 0, 0], jaw: 0, w: [38, 44, 14, 48, 26, -8], t: [14, 12, 2] },
+    hold: { hipH: 2.86, bp: 8, pel: 14, tor: -14, n: [-22, -16, 6, 22], ny: [0, 0, 0, 0], jaw: 0, w: [38, 44, 14, 48, 26, -8], t: [14, 12, 2], fg: 52 },
     /* brølet: kastet fram, halsen strukket og kjeven åpen, vingene slått ut og fram, halen rett opp i søylen */
-    roar: { hipH: 2.64, bp: 36, pel: -4, tor: -2, n: [-16, -10, -4, -6], ny: [0, 0, 0, 0], jaw: 26, w: [10, -10, -8, 6, -4, 16], t: [12, 10, 2] },
+    roar: { hipH: 2.64, bp: 36, pel: -4, tor: -2, n: [-16, -10, -4, -6], ny: [0, 0, 0, 0], jaw: 26, w: [10, -10, -8, 6, -4, 16], t: [12, 10, 2], fg: -14 },
     /* utbruddet: halen opp i søylen, vingene slått helt ut, brystet opp og blikket opp langs ilden */
-    flare: { hipH: 2.78, bp: 16, pel: 2, tor: -10, n: [-18, -12, -2, 6], ny: [0, 0, 0, 0], jaw: 6, w: [14, 4, -4, 8, 0, 14], t: [14, 12, 2] },
+    flare: { hipH: 2.78, bp: 16, pel: 2, tor: -10, n: [-18, -12, -2, 6], ny: [0, 0, 0, 0], jaw: 6, w: [14, 4, -4, 8, 0, 14], t: [14, 12, 2], fg: -10 },
     /* til slutt: som stand, men vendt ned mot deg til venstre i bildet, den nære vingen løftet og den fjerne fram (som på Sugimoris bilde) */
-    last: { hipH: 3.02, bp: 24, pel: -15, tor: -6, n: [-12, -6, 4, 16], ny: [0, 0, 0, 0], jaw: 0, w: [28, 28, 8, 12, 8, 2], t: [6, 5, 2] } };
-  const PKEY = ['hipH', 'bp', 'pel', 'tor', 'jaw'], PARR = { n: 4, ny: 4, w: 6, t: 3 };
+    last: { hipH: 3.02, bp: 24, pel: -15, tor: -6, n: [-12, -6, 4, 16], ny: [0, 0, 0, 0], jaw: 0, w: [28, 28, 8, 12, 8, 2], t: [6, 5, 2], fg: 16 } };
+  const PKEY = ['hipH', 'bp', 'pel', 'tor', 'jaw', 'fg'], PARR = { n: 4, ny: 4, w: 6, t: 3 };
   /* blanding av holdninger: W = { navn: vekt } */
-  const blend = W => { const o = { n: [0, 0, 0, 0], ny: [0, 0, 0, 0], w: [0, 0, 0, 0, 0, 0], t: [0, 0, 0], hipH: 0, bp: 0, pel: 0, tor: 0, jaw: 0 }; let s = 0; for (const k in W) s += max(0, W[k]);
+  const blend = W => { const o = { n: [0, 0, 0, 0], ny: [0, 0, 0, 0], w: [0, 0, 0, 0, 0, 0], t: [0, 0, 0], hipH: 0, bp: 0, pel: 0, tor: 0, jaw: 0, fg: 0 }; let s = 0; for (const k in W) s += max(0, W[k]);
     for (const k in W) { const p = POSE[k], w = max(0, W[k]) / (s || 1); if (!p || !w) continue; for (const q of PKEY) o[q] += p[q] * w; for (const q in PARR) for (let i = 0; i < PARR[q]; i++) o[q][i] += p[q][i] * w; } return o; };
   const NECK = ['Neck1', 'Neck2', 'Neck3', 'Head'], TAILS = ['Tail3', 'Tail4', 'Tail5', 'Tail6', 'Tail7', 'Tail8'];
   /* Setter kroppen. o = holdningen (blend), hw = hoftepunktet i verden ([x, bakkens høyde under ham + tillegg, z]), psi = kursen, F = føttene (venstre, høyre):
@@ -101,12 +101,13 @@
      twist (brystet om loddlinja), wl og wr (vingene hver for seg: tillegg til o.w), tl (halen opp per ledd) og ty (halen til siden per ledd), hair (manens løft), raw: [[ben, akse, grader], …] */
   const setBody = (S, o, hw, psi, F, e) => { const G = S.G, T = S.T; e = e || {}; G.begin();
     G.place([hw[0], o.hipH * SC + (hw[1] || 0), hw[2]], psi, o.bp, e.lean || 0);
-    G.rot('Hips', 'x', o.pel); G.rot('Spine2', 'y', e.twist || 0).rot('Spine2', 'x', o.tor);
-    for (let i = 0; i < 4; i++) { G.rot(NECK[i], 'y', o.ny[i] + (e.yaw ? e.yaw[i] || 0 : 0)); G.rot(NECK[i], 'x', o.n[i] + (e.nk ? e.nk[i] || 0 : 0)); if (i === 3 && e.roll) G.rot('Head', 'z', e.roll); }
+    G.rot('Hips', 'y', e.hipYaw || 0).rot('Hips', 'x', o.pel); G.rot('Spine2', 'y', e.twist || 0).rot('Spine2', 'x', o.tor);
+    for (let i = 0; i < 4; i++) { G.rot(NECK[i], 'y', o.ny[i] + (e.yaw ? e.yaw[i] || 0 : 0) + (e.yaw0 || 0)); G.rot(NECK[i], 'x', o.n[i] + (e.nk ? e.nk[i] || 0 : 0)); if (i === 3 && e.roll) G.rot('Head', 'z', e.roll); }
     G.rot('Jaw', 'x', o.jaw + (e.jaw || 0));
     for (const sd of [1, -1]) { const s = sd > 0 ? 'L' : 'R', x = sd > 0 ? e.wl : e.wr, w = x ? o.w.map((v, i) => v + (x[i] || 0)) : o.w;
       G.rot(s + 'Arm', 'y', sd * w[1]).rot(s + 'Arm', 'z', sd * w[0]).rot(s + 'Arm', 'x', w[2]);
       G.rot(s + 'ForeArm', 'y', sd * w[3]); G.rot(s + 'Hand1', 'y', sd * w[4] * 0.6).rot(s + 'Hand1', 'z', -sd * w[4] * 0.5);
+      { const fg = (o.fg || 0) + (x ? x[6] || 0 : 0); G.rot(s + 'Hand2', 'x', fg * 0.3); ['A', 'B', 'C', 'D'].forEach((c, i) => G.rot(s + 'Finger' + c, 'x', fg * (1 - 0.1 * i))); }   /* klørne midt på vingen: krummes og åpnes */
       G.rot(s + 'FeelerA1', 'y', -sd * w[5]).rot(s + 'FeelerC1', 'y', sd * w[5]).rot(s + 'FeelerA2', 'y', -sd * w[5] * 0.6).rot(s + 'FeelerC2', 'y', sd * w[5] * 0.6); }
     if (e.raw) for (const r of e.raw) G.rot(r[0], r[1], r[2]);
     G.rot('Tail1', 'x', o.t[0] + (e.tl ? e.tl[0] || 0 : 0)).rot('Tail1', 'y', e.ty ? e.ty[0] || 0 : 0); G.rot('Tail2', 'x', o.t[1] + (e.tl ? e.tl[1] || 0 : 0)).rot('Tail2', 'y', e.ty ? e.ty[1] || 0 : 0);
@@ -286,6 +287,11 @@ ${FLAME2}
 void main(){ if (vB < .01) discard; float y = vQ.y, x = vQ.x * 2.; vec4 f = flame2(x * 1.9 + .55, y, vS, 2.2 + vS), g = flame2(x * 1.9 - .5, y * 1.25, vS + 5., 2.7 + vS), h = flame2(x * 2.4, y * 1.6, vS + 9., 3.1);
   float a = max(max(f.a, g.a), h.a * .9); vec3 c = f.a >= g.a ? f.rgb : g.rgb; c = mix(c, h.rgb, step(max(f.a, g.a), h.a * .9)); a *= uFf.y * vB; gl_FragColor = vec4(c * a, a); }`;
 
+  /* Brannen i bygget (Jazz 8.12: «det kan brenne rundt i bygget … flamme dersom han skyter flamme»): flammer som tar tak der ilden hans har truffet, og bare da.
+     aP = plass og størrelse, aS = (frø, når den tar fyr etter at kuppelen sprenges, gruppe: 2 = bak tronen, skjult i kampen). Samme flammer som på gulvet. */
+  const BFV = `attribute vec4 aP; attribute vec3 aS; varying vec2 vQ; varying float vS, vB; uniform vec4 uFf; uniform vec3 uRt;
+void main(){ vQ = position.xy; vS = aS.x; vB = clamp((uFf.x - aS.y) / .8, 0., 1.) * (uFf.z > .5 && aS.z > 1.5 ? 0. : 1.);
+  float sz = aP.w * (.5 + .5 * vB) * uFf.w; vec3 p = aP.xyz + uRt * position.x * sz * 1.6 + vec3(0., position.y * sz * 1.5, 0.); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
   /* Bannerne: tungt, blått stoff med gull. De henger stille i regnlufta, løftes av varmen, og svir nedenfra når ilden kommer (uBn: brent så langt 0–1, vinden, varmeløftet). */
   const BNV = `varying vec3 vW, vN; varying vec2 vQ; uniform vec4 uBn; uniform float uTime;
 void main(){ vQ = uv; float h = 1. - uv.y; vec3 p = position; float wv = sin(uTime * 1.3 + h * 5. + position.x) * .18 * h * (uBn.y + .25) + sin(uTime * 3.1 + h * 11.) * .1 * h * uBn.z; p.z += wv + uBn.z * h * h * 1.2; p.y += uBn.z * h * h * .7;
@@ -347,6 +353,11 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
     S.RG = { uRg: K.uv(V4(0, 0, 1, 6)), uRk: K.uv(V4(0, 0, 0, 0)) }; S.ring = addM(new T.CylinderGeometry(1, 1, 1, 96, 1, true).translate(0, 0.5, 0), K.shader(RGV, RGF, S.RG, Object.assign(K.blend.soft(), { side: T.DoubleSide }))); S.ring.renderOrder = 6; S.ring.visible = false;
     { const L = []; for (let i = 0; L.length < 62 && i < 700; i++) { const a = rnd(i, 601) * TAU, r = 6 + 34 * Math.pow(rnd(i, 602), 0.8), x = HOME[0] + cos(a) * r, z = 4 + sin(a) * r; if (abs(x) > 20.5 || z < -13 || z > 52) continue; if (Math.hypot(x - HOME[0], z - HOME[1]) < 6.5) continue; if (abs(x - HOME[0]) < 5 && z < HOME[1]) continue; if (z > 13 && abs(x - mix(HOME[0], -5.2, (z - HOME[1]) / 26)) < 4.5) continue; if (Math.hypot(x + 5.2, z - 37) < 13) continue; L.push([x, z, 0.9 + 1.3 * rnd(i, 603), rnd(i, 604)]); }
       const A = new Float32Array(L.length * 4); L.forEach((q, i) => A.set(q, i * 4)); S.FF = { uFf: K.uv(V4(-1, 0, 0, 1)), uRt: K.uv(V3(1, 0, 0)) }; S.ffl = addM(quadI(T, L.length, A), K.shader(FFV, FFF, S.FF, Object.assign(K.blend.soft(), { side: T.DoubleSide }))); S.ffl.renderOrder = 5; S.ffl.visible = false; }
+    { const L = []; for (let i = 0; i < 14; i++) { const a = (i + 0.6 * rnd(i, 611)) / 14 * TAU, r = 18.4 + 1.0 * rnd(i, 612); L.push([cos(a) * r, 22.9, sin(a) * r, 1.8 + 1.5 * rnd(i, 613), rnd(i, 614), 0.25 + 0.8 * rnd(i, 615), 1]); }
+      for (const z of [18, 30]) for (const sx of [1, -1]) for (let k = 0; k < 2; k++) { const i = L.length; L.push([sx * 11.0, 10.5 + 3.5 * rnd(i, 616), z + (k ? 0.9 : -0.9), 1.3 + 0.9 * rnd(i, 617), rnd(i, 618), 0.9 + 1.8 * rnd(i, 619), 1]); }
+      for (let k = 0; k < 3; k++) { const i = L.length; L.push([-2.2 + 2.2 * k, 9 + 3 * rnd(i, 620), -39.2, 2.0 + 0.8 * rnd(i, 621), rnd(i, 622), 2.8 + 1.4 * rnd(i, 623), 2]); }
+      const n = L.length, A = new Float32Array(n * 4), B = new Float32Array(n * 3); L.forEach((q, i) => { A.set(q.slice(0, 4), i * 4); B.set(q.slice(4, 7), i * 3); }); const g = quadI(T, n, A); g.setAttribute('aS', new T.InstancedBufferAttribute(B, 3));
+      S.BF = { uFf: K.uv(V4(-1, 0.9, 0, 1)), uRt: S.FF.uRt }; S.bfl = addM(g, K.shader(BFV, FFF, S.BF, Object.assign(K.blend.soft(), { side: T.DoubleSide }))); S.bfl.renderOrder = 5; S.bfl.visible = false; }
     /* dampen og røyken (store, myke flekker: få, så det går i 60). Fargen settes for hvert bilde etter lyset der de er (steamLit). */
     const MC = ['#8f9cb4', '#5d6880', '#2c3340'], pf = (n, init, o, ctr) => { const m = K.pts(n, init, Object.assign({ px: 180, c: MC, fade: 0.35, a: 0.4, sz0: 0.5, sz1: 1.7, shade: 1 }, o)); m.renderOrder = 4; m.ctr = ctr || [0, 5, 0]; S.scene.add(m); (S.steam = S.steam || []).push(m); return m; };
     /* pusten: dampen som står over ham mens han sitter (regnet som koker bort over ryggen og vingene) */
@@ -386,7 +397,8 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
       m.fragmentShader = m.fragmentShader.replace('void main(){', 'uniform vec4 uPl, uPl2, uTb, uSkL, uUp; uniform vec3 uPlC, uPl2C, uTbA, uTbB, uSkLC; uniform sampler2D tInc;\nvoid main(){').replace(a, a + ` { vec3 dq = uPl.xyz - vW; float lq = max(dot(N, normalize(dq)), 0.) * uPl.w / (1. + dot(dq, dq) * .0045); col += base * uPlC * (step(.06, lq) * .12 + step(.18, lq) * .26 + step(.42, lq) * .5);
         dq = vec3(uPl2.x, clamp(vW.y + 6., uPl2.y, uPl2.y + 50.), uPl2.z) - vW; lq = max(dot(N, normalize(dq)), 0.) * uPl2.w / (1. + dot(dq, dq) * .006); col += base * uPl2C * (step(.06, lq) * .12 + step(.18, lq) * .26 + step(.42, lq) * .5);
         col += base * uSkLC * uSkL.x * step(.3, N.y) * smoothstep(uSkL.y * 1.4, uSkL.y * .5, length(vW.xz));
-        col += base * vec3(.86, .9, 1.) * uUp.x * (step(N.y, .3) * .16 + step(N.y, -.1) * .2 + step(N.y, -.5) * .22) * exp(-max(vW.y, 0.) * uUp.y);
+        { float lq = dot(N, normalize(vec3(-.15, -.45, .88))); col += base * vec3(.9, .93, 1.) * uUp.x * (step(N.y, .3) * .14 + step(N.y, -.1) * .18 + step(N.y, -.5) * .2 + step(.35, lq) * .2 + step(.7, lq) * .26) * exp(-max(vW.y, 0.) * uUp.y); }   /* ilden på gulvet rundt og foran ham: hvitt nederst, mørkere oppover (aldri et jevnt lys forfra) */
+        { float r2 = step(.4, (1. - max(dot(N, V), 0.)) * (dot(N, uRim) * .5 + .5)); col = mix(col, base * vec3(.93, .95, 1.), r2 * uUp.w); }
         float inc = texture2D(tInc, vUv).r, tz = clamp((-vO.z - 1.3) / 7.4, 0., 1.), hot = step(floor(tz * 8.) / 8. + .06, uTb.x), on = step(.3, inc) * step(1.3, -vO.z) * step(abs(vO.x), 1.7) * uTb.y;
         col = mix(col, mix(uTbA, uTbB, hot) * (.7 + .6 * inc) * mix(uTb.z, 1.45, hot), on); }`);
       Object.assign(m.uniforms, U); m.needsUpdate = true; }
@@ -424,13 +436,13 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
     if (o.hold) { const up = sm5(u / 0.3), dn = u < 0.91 ? 0 : Math.pow((u - 0.91) / 0.09, 2), s = sm5(u / 0.5); return { p: [mix(a[2], b[2], s), hs * up * (1 - dn), mix(a[3], b[3], s)], lift: 0.6 * up * (1 - dn), toe: 26 * up * (1 - dn), sw: 1, yw }; }
     const s = sm5(min(1, u / 0.9)), h = hs * (u < 0.55 ? sm5(u / 0.55) : 1 - Math.pow((u - 0.55) / 0.45, 2.4));
     return { p: [mix(a[2], b[2], s), h, mix(a[3], b[3], s)], lift: 0.9 * sin(PI * min(1, u * 1.12)), toe: 36 * sin(PI * u) * (1 - 0.6 * u), sw: sin(PI * u), yw }; };
-  const hipRaw = t => { const a = footAt(0, t).p, b = footAt(1, t).p, ps = psiAt(t); return [(a[0] + b[0]) / 2 + 0.35 * sin(ps), 0, (a[2] + b[2]) / 2 + 0.35 * cos(ps)]; };
+  const hipRaw = t => { const A = footAt(0, t), B = footAt(1, t), a = A.p, b = B.p, ps = psiAt(t), sh = 0.5 * (B.sw - A.sw); return [(a[0] + b[0]) / 2 + 0.35 * sin(ps) + sh * cos(ps), 0, (a[2] + b[2]) / 2 + 0.35 * cos(ps) - sh * sin(ps)]; };   /* vekten flyttes over foten som står */
   const HIP = X.follow(hipRaw, { f: 0.8, z: 1, t0: 0, mf: 1 });
   /* kroppen synker når vekten kommer over på foten, og kommer sakte opp igjen */
   const bobAt = t => { let b = 0; for (const q of FF) { const a = t - q[0]; if (q[0] > 0 && a > 0 && a < 1.3) b -= (q[4] ? 0.6 : 0.42) * sm5(a / 0.12) * (1 - sm5((a - 0.12) / 1.05)); } return b; };
   const W1 = X.follow(t => [stp(t, -9, Q.IGN + 0.5), stp(t, Q.IGN + 0.5, Q.IGN + 3.3), stp(t, Q.IGN + 3.3, Q.STEP[0] - 1.0), stp(t, Q.STEP[0] - 1.0, Q.STEP[3] + 0.15), stp(t, Q.STEP[3] + 0.15, Q.BACK + 0.5), stp(t, Q.BACK + 0.5)], { f: 0.5, z: 1, t0: 0 });   /* vigil · rise · stand · walk · charge · last */
-  const WHOLD = X.follow(t => stp(t, Q.PULSE[0] - 0.35, Q.FLARE - 0.1) + 0.7 * stp(t, Q.ROAR - 1.3, Q.ROAR - 0.1), { f: 0.8, z: 0.9, t0: Q.PULSE[0] - 1 });
-  const WFLARE = X.follow(t => stp(t, Q.FLARE - 0.1, Q.BACK + 0.5), { f: 2.0, z: 0.7, t0: Q.FLARE - 0.5 }), WROAR = X.follow(t => stp(t, Q.ROAR - 0.1, Q.ROAR + 2.4), { f: 2.3, z: 0.78, t0: Q.ROAR - 0.5 });
+  const WHOLD = X.follow(t => stp(t, Q.PULSE[0] - 0.35, Q.FLARE - 0.1) + 0.7 * stp(t, Q.ROAR - 1.5, Q.ROAR - 0.32), { f: 0.8, z: 0.9, t0: Q.PULSE[0] - 1 });
+  const WFLARE = X.follow(t => stp(t, Q.FLARE - 0.1, Q.BACK + 0.5), { f: 2.0, z: 0.7, t0: Q.FLARE - 0.5 }), WROAR = X.follow(t => stp(t, Q.ROAR - 0.32, Q.ROAR + 2.4), { f: 2.3, z: 0.78, t0: Q.ROAR - 0.8 });   /* kastet starter i hofta 0,32 s før skriket, så hodet og kjeven (som kommer sist) er framme på lyden */
   /* manen: henger etter når hodet flytter seg (en fjær på hodets helling), løftes av varmen fra halen, og står bakover i brølet */
   const PSUM = {}; for (const k in POSE) PSUM[k] = POSE[k].bp + POSE[k].tor + POSE[k].n[0] + POSE[k].n[1] + POSE[k].n[2] + POSE[k].n[3];
   const headPitchAt = t => { const w = W1(t).map(v => max(0, v)), wh = c01(WHOLD(t)), wf = max(0, WFLARE(t)), wr = max(0, WROAR(t)), ws = w[0] + w[1] + w[2] + w[3] + w[4] + w[5] || 1;
@@ -439,14 +451,24 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
   /* blikket: mot oss i skipet · opp langs søylen · ned mot deg */
   const US = [-4.6, 2.4, 19], UP = [0, 40, 0], ME = [-7, 1.2, 34];
   const LOOKW = X.follow(t => [stp(t, Q.EYES - 0.7, Q.PULSE[0] - 0.2), stp(t, Q.FLARE + 0.15, Q.WHITE), stp(t, Q.BACK - 0.2)], { f: 0.7, z: 1, t0: 0 });
-  const rsPose = (S, t) => { const w = W1(t), wh = c01(WHOLD(t)), wf = max(0, WFLARE(t)), wr = max(0, WROAR(t));
-    const o0 = blend({ vigil: w[0], rise: w[1], stand: w[2], walk: w[3], charge: w[4], last: w[5] }), oh = POSE.hold, of = POSE.flare, or = POSE.roar, o = {};
-    for (const q of PKEY) o[q] = mix(mix(mix(o0[q], oh[q], wh), of[q], wf), or[q], wr); for (const q in PARR) o[q] = o0[q].map((v, i) => mix(mix(mix(v, oh[q][i], wh), of[q][i], wf), or[q][i], wr));
-    const F = [footAt(0, t), footAt(1, t)], hp = HIP(t), psi = psiAt(t), slow = c01(w[0]), br = mix(sin(TAU * 0.21 * t), breath(t) * 0.5, slow), tr = wh * (1 - wr) * X.noise(t, 21, 2.3);
-    let sq = 0, dip = 0; for (const q of FF) if (q[0] > 0) { sq += X.sq(t, q[0], 9, 3.5); dip += hit(t, q[0], 0.5); }
-    const jolt = X.sq(t, Q.IGN, 8, 3), sway = F[0].sw - F[1].sw;
-    const e = { lean: -2.2 * sway + 0.6 * tr, twist: 3.2 * sway, wl: [1.2 * br - 3 * sq + 4 * F[0].sw + 2.5 * tr, 2 * sq, 0, -4 * sq, 0, 0], wr: [1.2 * br - 3 * sq + 4 * F[1].sw - 2.5 * tr, 2 * sq, 0, -4 * sq, 0, 0],
-      tl: [-0.8 * br - 2 * sq, -1 * br - 2 * sq, -0.5 * sq, -0.4 * sq, 0, 0, 0, 0], ty: [4 * sway, 5 * sway, 2 * sway + 1.2 * sin(TAU * 0.13 * t), 1.6 * sin(TAU * 0.13 * t - 0.5), 1.6 * sin(TAU * 0.13 * t - 1), 0, 0, 0], roll: 1.5 * tr };
+  /* Holdningen på tiden t (blandingen alene). Kroppen settes ikke fra ett øyeblikk: hofta og bekkenet går først, så ryggen, halsen, hodet, vingene, klørne og til sist halen
+     (hver del leser blandingen litt senere), så en bevegelse vandrer gjennom kroppen i stedet for at alt flytter seg på likt (Jazz 8.12: «ufattelig stiv … robot-aktig»). */
+  const poseMix = t => { const w = W1(t), wh = c01(WHOLD(t)), wf = max(0, WFLARE(t)), wr = max(0, WROAR(t)), o0 = blend({ vigil: w[0], rise: w[1], stand: w[2], walk: w[3], charge: w[4], last: w[5] }), oh = POSE.hold, of = POSE.flare, or = POSE.roar, o = { wh, wr, wv: c01(w[0]) };
+    for (const q of PKEY) o[q] = mix(mix(mix(o0[q], oh[q], wh), of[q], wf), or[q], wr); for (const q in PARR) o[q] = o0[q].map((v, i) => mix(mix(mix(v, oh[q][i], wh), of[q][i], wf), or[q][i], wr)); return o; };
+  const LAG = { tor: 0.1, n0: 0.2, n1: 0.32, wl: 0.18, wr: 0.26, fg: 0.34, t: 0.4 };
+  /* halen og vingene henger etter: halen svinger mot stegene som en fjær (roten først, spissen sist), og vingene gir etter når kroppen synker i nedslaget */
+  const swayRaw = t => footAt(0, t).sw - footAt(1, t).sw;
+  const TAILA = X.follow(swayRaw, { f: 1.0, z: 0.5, t0: 0 }), TAILB = X.follow(swayRaw, { f: 0.55, z: 0.45, t0: 0 }), BOBL = X.follow(bobAt, { f: 1.3, z: 0.4, t0: 0 });
+  const rsPose = (S, t) => { const A = poseMix(t), B = poseMix(t - LAG.tor), N0 = poseMix(t - LAG.n0), N1 = poseMix(t - LAG.n1), WL = poseMix(t - LAG.wl), WR = poseMix(t - LAG.wr), FG = poseMix(t - LAG.fg), TL = poseMix(t - LAG.t), wh = A.wh, wr = A.wr;
+    const o = { hipH: A.hipH, bp: A.bp, pel: A.pel, tor: B.tor, n: [N0.n[0], N0.n[1], N1.n[2], N1.n[3]], ny: A.ny, jaw: N1.jaw, w: WL.w, t: TL.t, fg: FG.fg };
+    const F = [footAt(0, t), footAt(1, t)], hp = HIP(t), psi = psiAt(t), slow = A.wv, br = mix(sin(TAU * 0.21 * t), breath(t) * 0.6, slow), tr = wh * (1 - wr) * X.noise(t, 21, 2.3);
+    let sq = 0; for (const q of FF) if (q[0] > 0) sq += X.sq(t, q[0], 9, 3.5);
+    const jolt = X.sq(t, Q.IGN, 8, 3), sway = F[0].sw - F[1].sw, ta = TAILA(t), tb = TAILB(t), wb = (BOBL(t) - bobAt(t)) * 9, pk = pulseK(t) * stp(t, Q.PULSE[0], Q.FLARE), idle = (1 - slow) * (1 - c01(abs(sway) * 3)), sw2 = sin(TAU * 0.09 * t + 1);
+    const wx = [1.2 * br - 3 * sq + 2.5 * tr + wb, 2 * sq, 0, -4 * sq - 1.5 * wb, 0, 0], fgl = 4 * sin(TAU * 0.23 * t) + 7 * sq + 9 * pk, fgr = 4 * sin(TAU * 0.23 * t + 1.7) + 7 * sq + 9 * pk;
+    const e = { lean: -2.6 * sway + 0.6 * tr + 0.7 * idle * sw2, twist: 4.2 * sway + 1.2 * idle * sin(TAU * 0.07 * t), hipYaw: -3.5 * sway, yaw0: -1.3 * sway, roll: 1.5 * tr,
+      wl: [wx[0] + 4 * F[0].sw, wx[1] + 3 * sway, 0, wx[3], 0, 0, fgl], wr: [wx[0] + 4 * F[1].sw, wx[1] - 3 * sway, 0, wx[3], 0, 0].map((v, i) => v + WR.w[i] - WL.w[i]).concat([fgr]),
+      tl: [-0.8 * br - 2 * sq, -1 * br - 2 * sq, -0.5 * sq, -0.4 * sq, 0.4 * wb, 0.6 * wb, 0.8 * wb, wb],
+      ty: [0, 1, 2, 3, 4, 5, 6, 7].map(i => 6.5 * mix(ta, tb, i / 7) * (0.5 + 0.12 * i) + (i > 1 ? 1.4 * sin(TAU * 0.13 * t - 0.45 * (i - 2)) : 0) + slow * [5, 6, 8, 8, 8, 7, 6, 5][i]) };
     { const hl = headPitchAt(t) - HAIRL(t), heat = t < Q.IGN ? 0 : min(1, fireI(t)), fl = X.noise(t, 51, 2.6); e.hair = [0.5, 0.45, 0.4, 0.3, 0.2, 0.1].map((k, i) => hl * k + heat * (1.5 + 1.2 * i) * (0.6 + 0.4 * fl) + 9 * wr * (i / 5) + 1.2 * sin(TAU * 0.19 * t - i * 0.6)); }
     o.tor += 0.9 * br; o.bp += 2.5 * jolt; o.n = o.n.map((v, i) => v + (i === 0 ? -0.7 * br : i === 2 ? 0.7 * br : 0) - 2.5 * jolt * (i > 1 ? 1 : 0));
     return { o, hw: [hp[0], bobAt(t), hp[2]], psi, F, e }; };
@@ -479,7 +501,7 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
     /* regnet og varmen */
     { const hp = HIP(t); S.RN.uHeat.value.set(hp[0], 5.2, hp[2] - 1, heatR(t)); S.RN.uRn.value.set(11.5, 38, 0.42 * (1 - sm5(b / 0.6)), 0.3 + 0.15 * X.noise(t, 31, 0.3)); S.rain.visible = b < 0.7; }
     /* himmelen, kuppelen og taket */
-    S.SKY.uSk.value.set(sk[0], sk[1], sk[2], sk[3]); S.dome.visible = !open; S.CE.uCe.value.set(open ? mix(RD, 19.5, sm5(d / 0.3)) : RD, open ? 5 * sm5(d / 0.3) : 0, d > 0 ? 1.6 * Math.exp(-d / 2.2) : 0, 0);
+    S.SKY.uSk.value.set(sk[0], sk[1], sk[2], sk[3]); S.dome.visible = !open; S.CE.uCe.value.set(open ? mix(RD, 19.5, sm5(d / 0.3)) : RD, open ? 5 * sm5(d / 0.3) : 0, d > 0 ? 0.4 + 1.3 * Math.exp(-d / 2.2) : 0, 0);
     /* bannerne: løftes av varmen, og svir nedenfra når ilden kommer */
     S.BN.forEach((u, k) => { const far = k === 0, bu = b < 0 ? 0 : far ? 0.5 * sm5((b - 0.4) / 5) : 0.82 * sm5((b - 0.2 - 0.15 * k) / 3.2); u.uBn.value.set(bu, 0.3 + 0.5 * X.noise(t + k * 3, 40 + k, 0.4), far ? 0 : 0.5 * sm5((t - Q.STEP[3]) / 3) + 0.6 * sm5(b / 0.3), 0); });
     /* dampen: styrken per sky, og fargen etter lyset der den er */
@@ -521,6 +543,7 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
     S.ring.visible = d > 0 && t < Q.WHITE + 0.12; if (S.ring.visible) { const dc = Math.hypot(cp.x - HOME[0], cp.z - HOME[1] + 3), R = 4 + (dc - 4) * Math.pow(min(1.1, d / (Q.WHITE - Q.DOME)), 0.9); S.RG.uRg.value.set(HOME[0], HOME[1] - 3, R, 5 + 5 * sm5(d / 0.5)); S.RG.uRk.value.set(min(1, d / 0.08), sm5((R - dc + 12) / 9), 0, 0); }   /* veggen når kameraet på det hvite bildet, og de siste meterne er den en hel, hvit front (ingen tunger som flimrer tett på linsa) */
     /* flammene som står igjen på gulvet (Turboblaze) */
     { const a = t - Q.WHITE - 0.1, r = t - Q.ROAR; S.ffl.visible = a > 0; if (a > 0) S.FF.uFf.value.set(a + 0.6, 0.8 - 0.2 * sm5(a / 5), r > 0 ? 0.5 * sm5(r / 0.25) * (1 - sm5((r - 1.2) / 2)) : 0, 1 + (r > 0 ? 0.35 * Math.exp(-r / 0.7) : 0)); }
+    S.bfl.visible = d > 0.2; if (d > 0.2) S.BF.uFf.value.set(d, 0.9, 0, 1 + (t > Q.ROAR ? 0.3 * Math.exp(-(t - Q.ROAR) / 0.8) : 0));
     /* glørne */
     S.emb.position.set(TP.p[0], TP.p[1], TP.p[2]); S.emb.material.uniforms.uA.value = t < Q.IGN ? 0 : min(1, I); S.emb.visible = t >= Q.IGN; S.emb3.visible = t > Q.WHITE; S.emb3.material.uniforms.uA.value = 0.8;
     S.debris.at(t, Q.DOME + 0.04, { g: 14, floor: 0.1 }); };
@@ -556,7 +579,7 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
       else setRs(S, t);
       S.tp = tailPt(S); stage(S, t, 0);
       const I = S.I, CI = S.CI, F3 = S.LU.uFire.value, b = t - Q.FLARE, n = pulseN(t);
-      KL.uPl.value.set(F3.x, F3.y, F3.z, I * 1.25); KL.uPlC.value.copy(S.LU.uFireC.value); KL.uPl2.value.set(S.LU.uCol.value.x, S.LU.uCol.value.z, S.LU.uCol.value.y, CI * 0.9); KL.uSkL.value.set(S.LU.uSkyL.value.x * 2.4, S.LU.uSkyL.value.y, 0, 0); KL.uUp.value.set(t < Q.DOME ? 0 : t < Q.WHITE ? 1.2 * sm5((t - Q.DOME) / 0.3) : 0.9 + 0.5 * Math.exp(-max(0, t - Q.ROAR) / 0.8) * stp(t, Q.ROAR), 0.05, 0, 0);
+      KL.uPl.value.set(F3.x, F3.y, F3.z, I * 1.25); KL.uPlC.value.copy(S.LU.uFireC.value); KL.uPl2.value.set(S.LU.uCol.value.x, S.LU.uCol.value.z, S.LU.uCol.value.y, CI * 0.9); KL.uSkL.value.set(S.LU.uSkyL.value.x * 2.4, S.LU.uSkyL.value.y, 0, 0); KL.uUp.value.set(t < Q.DOME ? 0 : t < Q.WHITE ? 1.3 * sm5((t - Q.DOME) / 0.3) : 1.5 + 0.5 * Math.exp(-max(0, t - Q.ROAR) / 0.8) * stp(t, Q.ROAR), 0.075, 0, t < Q.IGN ? 0 : b < 0 ? 0.42 * min(1, I / 0.62) : t < Q.BACK ? 0.95 : 0.85);   /* nedenfra fra ilden på gulvet, og kanten bakfra fra strålen og søylen: det er hans egen ild som viser at han er hvit */
       /* turbinen: gløden som puster · tent · åtte bånd, ett for hver puls · hvit i ilden */
       KL.uTb.value.set(t < Q.IGN ? 0 : b >= 0 ? 1 : max(0.14, n / 8), 1, t < Q.HOLE ? 0.62 + 0.2 * breath(t) : t < Q.IGN ? mix(0.7, 0.16, sm5((t - Q.HOLE) / 0.5)) : 0.95, 0);
       f.set('uMul', [0.9, 0.92, 0.97]); f.set('uKf', nrm([0.1, 0.9, -0.3]));
@@ -586,7 +609,7 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
       if (S.eyeP && S.eyeK > 0.01) for (const e of S.eyeP) { const p = K.proj(e[0], e[1], e[2]); if (p.z >= 1) continue; const d = max(1, Math.hypot(cp.x - e[0], cp.y - e[1], cp.z - e[2])), px = 384 * zf / d, k = S.eyeK; C.blob(p.x, p.y, min(9, max(2.2, 0.5 * px)), '#7fb6ff', 0.3 * k, 1); }
       if (S.tp) { const m = t < Q.IGN ? S.tp.m : S.tp.p, p = K.proj(m[0], m[1], m[2]), d = max(1, Math.hypot(cp.x - m[0], cp.y - m[1], cp.z - m[2])), px = 384 * zf / d; if (p.z < 1) { if (t < Q.IGN) C.blob(p.x, p.y, min(70, max(8, 4.5 * px)), '#ff7a30', 0.16 * (S.I / 0.12), 1); else if (S.I > 0.05 && S.CI < 0.2) C.blob(p.x, p.y, min(40, max(5, 2.2 * px)), '#cfdcff', 0.22 * min(1.3, S.I), 1); } }
       /* brølet i det vide bildet: de minste ringene og linsebulen klemmer hodet sammen (lærdom fra c3/384.js) */
-      if (P.bulge && t >= Q.ROAR) P.bulge.a = 0; if (P.shock && t >= Q.ROAR) P.shock = P.shock.filter(e => e.r >= 60); } };
+      if (P.bulge && t >= Q.ROAR) P.bulge.a = 0; if (P.shock && t >= Q.ROAR) { P.shock = P.shock.filter(e => e.r >= 60); for (const e of P.shock) e.a *= 0.35; } } };   /* ringene dempet: tre i sekundet over den lyse kroppen og flammene ble blink i feltet ved føttene */
   X.reg('c3:643', REG);
 
   /* ---------- Arenaen i kampen ('c3:643a'): salen slik filmen sluttet. Kuppelen er borte, og over den bakre delen av salen står natta åpen med den glødende kanten av uværet.
@@ -605,7 +628,7 @@ void main(){ float h = vQ.y, bn = uBn.x * 1.25 - h + (fbm(vec2(vQ.x * 6., h * 5.
       S.tp = ATP; stage(S, TA, 1); S.sky.position.set(S.cp[0], S.cp[1], S.cp[2]); K.face(S.dum); S.FF.uRt.value.set(1, 0, 0).applyQuaternion(S.dum.quaternion);
       for (const m of S.steam) m.visible = m === S.stAfter; S.emb.visible = false; S.emb2.visible = false; S.jet.visible = false; S.pil.visible = false; S.ring.visible = false; S.debris.visible = false; S.rain.visible = false;
       LU.uFire.value.w = 0.6 + 0.1 * pu + 0.3 * rg + 0.9 * zap; LU.uHot.value.w = 0.55 + 0.1 * pu + 0.45 * rg + 0.9 * zap; LU.uCol.value.w = 0;
-      S.ffl.visible = true; S.FF.uFf.value.set(99, 0.72 + 0.2 * rg + 0.2 * zap, 0, 1 + 0.5 * rg + 0.7 * zap); S.emb3.visible = true; S.emb3.material.uniforms.uA.value = 0.6 + 0.4 * rg;
+      S.ffl.visible = true; S.FF.uFf.value.set(99, 0.72 + 0.2 * rg + 0.2 * zap, 0, 1 + 0.5 * rg + 0.7 * zap); S.bfl.visible = true; S.BF.uFf.value.set(99, 0.8 + 0.15 * rg, 1, 0.8 + 0.3 * rg + 0.3 * zap); S.emb3.visible = true; S.emb3.material.uniforms.uA.value = 0.6 + 0.4 * rg;
       S.SKY.uSk.value.set(0.03 + 0.08 * zap + 0.04 * rg, 1.5, 0.32 + 0.1 * pu + 0.4 * rg + 0.4 * zap, 1 + 0.4 * rg); S.CE.uCe.value.set(22, 5, 0.25 + 0.3 * rg, 0); S.zap = zap; S.rg = rg; S.pu = pu; },
     scene(As, S3, sn, q) { const P = q.P, zap = S3.zap || 0, rg = S3.rg || 0, pu = S3.pu || 0;
       C.lightSet({ amb: C.blend('#586080', '#66667e', rg), sat: 0.95, lift: '#03040a', lights: [{ col: '#e6ecff', a: 0.16 + 0.24 * zap + 0.08 * rg, h: 0.45 }, { col: '#ffb070', a: 0.05 + 0.05 * pu + 0.1 * rg, h: 0.3 }], rim: [{ col: '#e8eeff', dx: 0.5, dy: 0.7, a: 0.6 + 0.3 * zap }, { col: '#ffc08a', dx: -0.4, dy: -0.8, a: 0.3 + 0.25 * rg }],
