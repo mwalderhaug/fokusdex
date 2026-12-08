@@ -214,7 +214,7 @@ void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 lit = mix
     const mat = (c, id, em) => K.shader(WNV, WNF, { uC: K.uv(K.u3(c)), uId: K.uv(id), uEm: K.uv(em || 0), uWd: z4, uLp: u.uLp, uLc: u.uLc }, { side: T.DoubleSide }), add1 = (P, g, m, x, y, z) => { const q = new T.Mesh(g, m); q.position.set(x || 0, y || 0, z || 0); q.layers.set(1); q.frustumCulled = false; P.add(q); return q; };
     const RED = mat('#d6482a', 200), BLK = mat('#24262e', 201), SKIN = mat('#e6b48c', 203), WHT = mat('#f0f0ec', 204), GRN = mat('#3c8c58', 205), piv = (x, y, z) => { const q = new T.Group(); q.position.set(x, y, z); G.add(q); return q; };
     G.legs = [piv(-0.048, 0.27, 0), piv(0.048, 0.27, 0)]; G.legs.forEach(q => { add1(q, new T.BoxGeometry(0.075, 0.14, 0.09), BLK, 0, -0.07, 0); add1(q, new T.BoxGeometry(0.06, 0.13, 0.07), SKIN, 0, -0.2, 0); add1(q, new T.BoxGeometry(0.07, 0.04, 0.11), RED, 0, -0.25, 0.015); });
-    add1(G, new T.BoxGeometry(0.2, 0.2, 0.12), RED, 0, 0.365, 0); add1(G, new T.BoxGeometry(0.205, 0.07, 0.125), BLK, 0, 0.3, 0); add1(G, new T.BoxGeometry(0.15, 0.17, 0.08), GRN, 0, 0.37, -0.1);
+    { const q = add1(G, new T.CylinderGeometry(0.11, 0.088, 0.2, 8), RED, 0, 0.365, 0); q.scale.z = 0.62; } add1(G, new T.CylinderGeometry(0.036, 0.042, 0.05, 6), SKIN, 0, 0.482, 0); add1(G, new T.BoxGeometry(0.12, 0.018, 0.07), WHT, 0, 0.592, 0.09);   /* overkropp med skuldre, hals og skygge på lua. Personen er én gruppe (S.wn med legs, arm, lamp og u): byttes en 3D-modell inn, er det denne funksjonen og WSC som endres */ add1(G, new T.BoxGeometry(0.205, 0.07, 0.125), BLK, 0, 0.3, 0); add1(G, new T.BoxGeometry(0.15, 0.17, 0.08), GRN, 0, 0.37, -0.1);
     G.arm = piv(-0.128, 0.45, 0); add1(G.arm, new T.BoxGeometry(0.055, 0.1, 0.065), RED, 0, -0.05, 0); add1(G.arm, new T.BoxGeometry(0.048, 0.11, 0.055), SKIN, 0, -0.15, 0);
     add1(G, new T.BoxGeometry(0.055, 0.1, 0.065), RED, 0.128, 0.4, 0.01); add1(G, new T.BoxGeometry(0.048, 0.055, 0.13), SKIN, 0.128, 0.345, 0.07);   /* høyre arm holder lykta fram */
     add1(G, new T.SphereGeometry(0.085, 10, 8), SKIN, 0, 0.555, 0.005); add1(G, new T.BoxGeometry(0.15, 0.09, 0.07), BLK, 0, 0.535, -0.055);
@@ -348,7 +348,7 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
   /* Vandreren og lykta */
   const wander = (S, t) => { const G = S.wn, w = wnAt(t), bob = 0.016 * sin(t * 6.6) * c01(w.v * 2), dd = len(sub([w.p[0], 0.4, w.p[2]], S.dm.slice(0, 3))), a = t - Q.LIFT, wd = S.post1 ? Math.exp(-max(0, a - 1.3) / 1.2) * sm5(a / 0.12) : 1 - sm5((S.dm[3] - dd + 0.6) / 1.6);
     const lookUp = sm5((t - Q.HERO) / 1.2) * (1 - sm5((t - Q.LIFT + 0.1) / 0.2)), brace = S.post1 ? sm5(a / 0.15) * (1 - 0.6 * sm5((a - 3.5) / 3)) : 0;
-    G.visible = !S.up; G.position.set(w.p[0], bob - 0.05 * brace, w.p[2]); G.rotation.set(0.06 * c01(w.v * 2) + 0.05 * wd - 0.16 * lookUp + 0.34 * brace, Math.atan2(w.d[0], w.d[2]), 0); G.scale.set(1, 1 - 0.14 * brace, 1);
+    G.visible = !S.up; G.position.set(w.p[0], bob - 0.05 * brace, w.p[2]); G.rotation.set(0.06 * c01(w.v * 2) + 0.05 * wd - 0.16 * lookUp + 0.34 * brace, Math.atan2(w.d[0], w.d[2]), 0); G.scale.set(WSC, WSC * (1 - 0.14 * brace), WSC);
     G.u.uWd.value.set(0.11, 0, S.post1 ? 0.16 : 0.05, 0.35 + 1.0 * wd + 0.9 * (S.rw || 0)); { const ph = WSH(t) * TAU / 0.52, k = c01(w.v * 2.5); G.legs[0].rotation.x = 0.55 * sin(ph) * k; G.legs[1].rotation.x = -0.55 * sin(ph) * k; G.arm.rotation.x = 0.45 * sin(ph) * k; }
     G.updateMatrix(); const lp = new S.T.Vector3(0.128, 0.3, 0.15).applyMatrix4(G.matrix);
     const out = S.post1 ? 0.12 + 0.88 * Math.exp(-max(0, t - Q.LIFT - 2.3) / 0.12) : 1, fk = (0.8 + 0.2 * X.noise(t, 5, 1.3) - wd * 0.3 * (0.5 + 0.5 * X.noise(t, 9, 7))) * out; S.lp = [lp.x, lp.y, lp.z]; S.lk = fk; G.u.uLp.value.copy(lp); G.u.uLc.value.set(1.5 * fk, 0.95 * fk, 0.45 * fk);
@@ -392,7 +392,7 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     f.eye(0, 0, 0.95); };
 
   /* ---------- Kameraene: der et menneske kunne stått, lavt, og stille i de store øyeblikkene (stativ). Ni bilder på femti sekunder. ---------- */
-  const HANG = PA.at(M.hang), RHEAD = [PCX + 0.8, 15.4, PCZ + 6.2];
+  const HANG = PA.at(M.hang), RHEAD = [PCX + 0.8, 15.4, PCZ + 6.2], WSC = 1.4;   /* WSC: personens størrelse i filmen (Jazz 8.12: «bittelitt større») */
   const SRC = [
     /* 1 fra siden, utenfor det stille rommet: toppen i profil i regnet, søylen ut av bildet, og et lite lys som kommer inn fra høyre */
     t => { const k = sm5(t / Q.IN); return [mix(-36.5, -35.4, k), 0.4, mix(13.6, 13.0, k), 0.5, mix(7.0, 7.6, k), -3.0, 38]; },
@@ -411,7 +411,7 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     /* 8 tilbake på toppen: nedslaget, uten klipp på treffet */
     t => [-3.4, 0.45, 13.4, 0.9, 8.4, -7.5, 56],
     /* 9 vandreren, tett på: trykket og dampen går forbi, steinen faller, lykta dør. Nedreisen og landingen ser vi ikke */
-    t => { const w = wnAt(t), k = sm5((t - Q.LIFT - 1.56) / 1.8); return [w.p[0] + 0.9 - 0.15 * k, 0.34, w.p[2] - 2.7 + 0.2 * k, w.p[0] - 0.1, 0.62, w.p[2], 40]; },
+    t => { const w = wnAt(t), k = sm5((t - Q.LIFT - 1.56) / 1.8); return [w.p[0] + 0.9 - 0.15 * k, 0.34, w.p[2] - 2.7 + 0.2 * k, w.p[0] - 0.1, 0.62 * WSC, w.p[2], 40]; },
     /* 10 kameraet er tilbake, lenger unna: han er der, på stumpen i dampen under månen. Ringene tennes, han holder, og brøler */
     t => { const k = sm5((t - Q.LIFT - 3.96) / 6); return [mix(-4.6, -4.2, k), 0.45, mix(14.6, 14.2, k), 0.6, mix(8.0, 8.6, k), -5.5, 56]; },
     /* 11 brølet: nærmere og nedenfra, med månen rett bak hodet. Kameraet står, og går sakte inn */
