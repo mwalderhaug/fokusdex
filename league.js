@@ -1964,7 +1964,8 @@ function raidPick() {
 }
 /* En trekning om en legendarisk viser seg. Uten p: dagens trekning (RAIDP0 + RAIDPITY for hver studiedag utover RAIDCOOL siden forrige raid; S.rwait
    teller studiedagene og økes i grant). Med p: en ekstra trekning med den sjansen (en vunnet runde), men heller ikke den før RAIDCOOL dager er gått. */
-/* HVOR OFTE (div9b): sjansen og ventetiden følger den høyeste divisjonen du har nådd (Rookie 5,6 % og 4 dager, Zenith 19 % og 1 dag), i stedet for faste RAIDP0 og RAIDCOOL. */
+/* HVOR OFTE (div9b): sjansen og ventetiden følger den høyeste divisjonen du har nådd (Rookie 5,6 % og 4 dager, Zenith 22 % og 1 dag), i stedet for faste RAIDP0 og RAIDCOOL.
+   div9f: aldri to samme studiedag (S.rwait ≥ 1), heller ikke på Hard, der ventetiden ellers blir 0 fra Champion og opp. */
 const divP0 = () => RAIDP0 * (0.7 + 0.15 * (divBest() - 1)), divCool = () => Math.max(1, 4 - Math.floor((divBest() - 1) / 3));
 function raidRoll(p) {
   if (S.raid || !S.party.length || (jOn() && !S.humb)) return false;
@@ -1974,7 +1975,7 @@ function raidRoll(p) {
   if (S.rforce) { if (dayKey() < S.rforce) return false; delete S.rforce; S.humb = 1; return raidSpawn(); }
   /* Det første raidet kommer tidlig, uten trekning. */
   if (!S.humb && (S.rwait || 0) >= HUMBDAY) return raidSpawn();
-  const w = (S.rwait || 0) - divCool() - (diff().rc || 0); if (w < 0) return false;
+  const w = (S.rwait || 0) - divCool() - (diff().rc || 0); if (w < 0 || (S.rwait || 0) < 1) return false;
   return Math.random() < (p != null ? p : divP0() + RAIDPITY * w) * (diff().rf || 1) ? raidSpawn() : false;
 }
 /* Seieren er fangsten: den legendariske blir med deg i det raidet er vunnet, uten kast. Nivået er som for et møte i gresset (etter laget ditt),
