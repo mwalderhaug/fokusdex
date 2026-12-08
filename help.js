@@ -172,10 +172,11 @@ const HELP = [
     ${hRow(hSym('+', 'var(--violet)'), 'Potions and Revives', 'Used from the Bag in League battles and raids. One Max Revive per raid battle.')}
     ${hRow(hSym('▲', 'var(--red)'), 'Training', 'The big one. It is what makes the hardest bosses possible.')}
     ${hH('Encounter packs')}
-    ${hP('A pack is three to six Pokémon, more in the dearer packs, opened like a pack of cards: they lie in a pile, and one tap or swipe takes the top card away, so the next one comes forward. They come from the most common to the rarest, so the best is last. An epic, a shiny or a legendary builds up when it comes forward, and now and then a pack is golden: every card in it is rare or better. Open all takes the rest of the pile at once. Every Pokémon goes straight into your collection, and a legendary is a pack raid of its own, with one attempt. Your own odds stand on each pack in the Shop.')}
-    ${hP(`Open ten at once and at least one is rare or better. Afterwards you see everything you got: keep what is worth keeping, and let the rest go for coins with one tap. In Master Packs bad luck has a limit: a legendary comes within ${PKPITY.master.leg} packs and a shiny within ${PKPITY.master.sh}, and the pack shows how many are left.`)}
-    <div class="hgrid packs">${['poke', 'great', 'ultra', 'master'].map(k => `<span style="--pc:${PACKS[k].c}"><b>${PACKS[k].n.replace(' Pack', '')}</b><span class="sm tn">${nb(PACKS[k].p)}</span><span class="sm tn">${pkPct(packOdds(k).leg)}</span></span>`).join('')}</div>
-    ${hP('The percentage is the chance of a <b>legendary</b> in one pack. The card does not say who it is: you find out in the pack raid.')}` },
+    ${hP('Swipe across the top to tear a pack open. The cards lie in a pile with the rarest last: tap or swipe for the next. Ten at once are one show: the packs tear in a row, the common cards are counted, and the hits are turned one by one, the best last.')}
+    ${hP(`Everything goes straight into your collection. A legendary is a pack raid with one attempt. Ten at once hold at least one rare or better. A legendary comes within ${PKPITY.master.leg} Master Packs and a shiny within ${PKPITY.master.sh}.`)}
+    ${hP('Double or nothing: stake an unopened pack on a coin flip. Heads doubles it, tails takes it. 50 %, up to 16 packs.')}
+    <div class="hgrid packs">${Object.keys(PACKS).filter(k => !PACKS[k].dv || divBest() >= PACKS[k].dv).map(k => `<span style="--pc:${PACKS[k].c}"><b>${PACKS[k].n.replace(' Pack', '')}</b><span class="sm tn">${nb(PACKS[k].p)}</span><span class="sm tn">${pkPct(packOdds(k).leg)}</span></span>`).join('')}</div>
+    ${hP('The percentage is the chance of a <b>legendary</b> in one pack.')}` },
 
   { k: 'ach', n: 'Achievements and rank', s: 'Medals, rewards and the frame around your picture', ic: () => hSym('★', 'var(--gold)'), body: () => { const R = rankOf(); return `
     ${hP('Tap <b>your picture</b> at the top of the Focus page to open your achievements.')}
