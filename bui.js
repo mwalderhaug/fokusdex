@@ -2516,6 +2516,17 @@ function fbDuel(a, b, o = {}) {
   return `<div class="fbd" id="fbd"><div class="fbd-h">${side(a, pa, d >= 4, 'th', o.la || 'Theirs')}<span class="fbd-vs" aria-hidden="true">VS</span>${side(b, pb, d <= -4, 'my', o.lb || 'Yours')}</div>
     <div class="fbd-st">${rows}</div><div class="fbd-mv">${mv(a)}${mv(b)}</div><p class="sm fbd-say">${esc(say)}</p></div>`;
 }
+/* fb8: FORKLARINGEN FØRSTE GANG (som engIntro i eng.js). fbIntroMaybe kalles når tilbudet eller byttet tegnes, og viser arket én gang per spiller. */
+function fbIntro() {
+  openSheet(`<h2 class="h" style="margin-top:0">${tl('The numbers in Battle Frontier')}</h2>
+    <div class="eint">
+      <div class="eint-r"><span class="eint-a fb1" aria-hidden="true"><b class="tn">64</b><span class="frt sm"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span><span class="sp"><b>${tl('The number is the rating')}</b><span class="sm">${tl('From 0 to 100: how well this Pokémon does against the field with its moves. Higher is better. The squares show the same in five steps.')}</span></span></div>
+      <div class="eint-r"><span class="eint-a fb2" aria-hidden="true"><u class="l"></u><u class="r"></u><u class="l s"></u><u class="r s"></u></span><span class="sp"><b>${tl('Two, side by side')}</b><span class="sm">${tl('The one you look at stands against another. Gold marks the higher value, and the arrows step through the team.')}</span></span></div>
+      <div class="eint-r"><span class="eint-a fb3" aria-hidden="true"><span class="fbt up tn">▲ +22</span><span class="fbt wk">weakest</span></span><span class="sp"><b>${tl('After a win: swap?')}</b><span class="sm">${tl('The verdict sets their best against your weakest. ▲ +22 means it rates 22 higher, and Swap them does it in one tap.')}</span></span></div>
+    </div>
+    <div class="acts"><button type="button" class="btn gold" data-a="fbintro">${tl('Got it')}</button></div>`);
+}
+function fbIntroMaybe() { if (S.tip && S.tip.fbi) return; setTimeout(() => { if (!(S.tip && S.tip.fbi) && $('#sheet').hidden && !$('#ov').hidden && ($('#ov .fts') || $('#ov .swg'))) fbIntro(); }, 500); }
 /* fb4: seiersrekka på resultatkortet. res.streak = seire på rad i løpet, res.w = vunnet i runden (FACN i en runde), S.fac.rb = det beste før dette løpet. */
 function fbStreak(res) {
   const n = res.streak | 0, best = S.fac.rb | 0, w = res.roundDone ? FACN : res.w | 0, rec = best > 0 && n > best;
@@ -2535,7 +2546,7 @@ function facSwapScreen() {
   const v = W.view, vm = v ? (v[0] === 'th' ? thRow : myRow)[v[1]] : null;
   /* Pilene på kortet: mot den fra det andre laget som er valgt, ellers mot laget ditt. */
   const other = !vm || done ? null : v[0] === 'th' ? (W.b != null ? mine[W.b] : null) : (W.a != null ? theirs[W.a] : null), vref = other ? [other] : myRow, vcap = other ? 'against ' + mName(other) : 'against your team';
-  ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="swback">Back</button><span class="pill tn">Round ${R.round} · ${R.w} of ${FACN} won</span></div>
+  ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="swback">Back</button><span class="row" style="gap:8px"><span class="pill tn">Round ${R.round} · ${R.w} of ${FACN} won</span><button type="button" class="btn sm2 engq" data-a="fbq" aria-label="What the numbers mean">?</button></span></div>
     <div><h1 class="big" style="font-size:26px">${done ? 'Swapped. For now.' : 'Swap one in?'}</h1><p class="sm" style="margin-top:6px">${done ? 'This is your team if you go on. Undo if you change your mind: nothing is final until you press Next.' : W.a != null ? 'Now tap the one of yours that leaves.' : W.b != null ? 'Now tap the one of theirs that comes in.' : 'Tap one of theirs and one of yours, in any order. Or keep your four.'}</p></div>
     ${done ? '' : gain >= 4 ? `<div class="fbv up"><span class="sp"><b>${esc(mName(theirs[bt]))} <i class="tn">${fbP(theirs[bt])}</i> beats your ${esc(mName(mine[wk]))} <i class="tn">${wkP}</i></b><span class="sm">${tl('The number is the rating: how well it does against the field.')}</span></span><button type="button" class="btn gold" data-a="swbest">${tl('Swap them')}</button></div>` : `<div class="fbv"><span class="sp"><b>${tl('Your four are stronger.')}</b><span class="sm">${tl('Nothing here beats your weakest. Keep your four, or swap for the types.')}</span></span></div>`}
     <div class="swg"><div class="swl th"><span>${esc(who(B.tr))}</span><b>Their team</b></div><div class="swr th">${thRow.map((m, i) => card(m, 'th', i)).join('')}</div>
@@ -2544,6 +2555,7 @@ function facSwapScreen() {
     ${facViewCtl()}${BT.fcmp ? facTable(thRow.map((m, i) => ({ m, a: 'swview', s: 'th', k: i, sel: W.a === i, g: i ? '' : 'Their team' })).concat(myRow.map((m, i) => ({ m, a: 'swview', s: 'my', k: i, sel: W.b === i, g: i ? '' : 'Your team' })))) : (() => { if (done) return vm ? sumCard(vm, 0, { ref: vref, cap: vcap }) : ''; const ai = v && v[0] === 'th' ? v[1] : W.a != null ? W.a : bt, bi = v && v[0] === 'my' ? v[1] : W.b != null ? W.b : wk; W.da = ai; W.db = bi;
       return fbDuel(theirs[ai], mine[bi], { step: 'swstep', la: 'Theirs', lb: 'Yours' }) + (W.full && vm ? sumCard(vm, 0, { ref: vref, cap: vcap }) : vm ? `<button type="button" class="btn wide nf" data-a="swfull">Full card of ${esc(mName(vm))}</button>` : ''); })()}
     <div class="acts fbstick">${done ? '<button type="button" class="btn nf" data-a="swundo">Undo</button>' : ''}<button type="button" class="btn gold" data-a="swnext">${done ? 'Next · lock this team' : 'Next · keep my four'}</button></div>`, 'tint', 'var(--t8)');
+  fbIntroMaybe();
 }
 
 /* ---------- Battle Frontier: leie-Pokémonene på skjermen (steg 1c.3 og 1c.4) ----------
@@ -2687,7 +2699,7 @@ function facDraw(R) {
   const cmp = !rev && n >= 2 && BT.fcmp, card = rev ? facStage(R.offer[rev.i]) : cmp ? facTable(opened.map((m, i) => ({ m, a: 'fcrow', k: i, sel: sel.includes(i) }))) : cur ? sumCard(cur, fresh, { ref: opened, cap: opened.length > 2 ? 'against the other rentals here' : '', pick: all ? { i: vi, on: sel.includes(vi), full: sel.length >= 4 } : null }) : '<div class="fsum empty"><p class="mut">Nothing opened yet.</p></div>';
   /* Et heldig løp (R.gx, gitt i lagringen: facGx i league.js) får en liten, rolig linje under overskriften. */
   const gx = R.gx ? `<p class="sm" style="margin-top:4px">${esc(tl('Lucky run: stronger rentals and more rare balls this run.'))}</p>` : '';
-  ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Battle Frontier · Round ${R.round}</span></div>
+  ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="row" style="gap:8px"><span class="pill tn">Battle Frontier · Round ${R.round}</span><button type="button" class="btn sm2 engq" data-a="fbq" aria-label="What the numbers mean">?</button></span></div>
     <div><h1 class="big">${head[0]}</h1><p class="mut" style="margin-top:6px">${head[1]}</p>${gx}</div>
     ${team}<div class="fts${all ? ' pickn' : ''}">${R.offer.map(tile).join('')}<button type="button" class="ft luck${lk >= FACLUCKN ? ' full' : ''}" data-a="fluck"><b>Luck</b>${luckBar(lk)}<small class="tn">${lk >= FACLUCKN ? 'full' : `${lk} / ${FACLUCKN}`}</small></button></div>
     ${all && sel.length >= 2 ? `<p class="sm" style="text-align:center">${teamWeak(sel.map(i => R.offer[i]))}</p>` : ''}
@@ -2697,6 +2709,7 @@ function facDraw(R) {
     if (grew) { tone(196, 0, 0.12, 0.07, 'triangle', 98); tone(523 * Math.pow(2, (sel.length - 1) * 3 / 12), 0.05, 0.14, 0.045, 'triangle'); if (sel.length === 4) seq([784, 988, 1175, 1568], 0.07, 0.14, 0.04, 'triangle'); buzz(sel.length === 4 ? [30, 40, 30, 40, 100] : 30); }
     if (grew && el && !calm()) { const t0 = performance.now(); (function f(t) { const k = Math.min(1, (t - t0) / 480); el.textContent = Math.round(a + (tot - a) * k); if (k < 1 && el.isConnected) requestAnimationFrame(f); })(t0); }
     BT.fselT = tot; BT.fselN = sel.length; } else { BT.fselT = 0; BT.fselN = 0; }
+  if (!rev) fbIntroMaybe();
 }
 function facReveal(i) {
   const R = S.fac.run, m = R && R.offer && R.offer[i], st = $('#fstage'), T = BT.frev; if (!m || !st || !T) return facRevealEnd();
@@ -2855,6 +2868,8 @@ const BA = {
   swbest: () => { const W = BT.sw, res = BT.res, R = S.fac.run; if (!W || !res || !res.swap || !R) return; W.a = null; W.b = fbWeak(R.team); const k = fbBest(res.swap); facSwapScreen(); const el = $('#sw-th-' + k); if (el) BA.swtap(el); },
   fstep: el => { const R = S.fac.run; if (!R || !R.offer) return; const d = +el.dataset.d, o = $('#ov'), st = o ? o.scrollTop : 0, nx = (i, skip) => { let k = i; do { k = (k + d + 7) % 7; } while (k === skip); return k; };
     if (el.dataset.s === 'th') { BT.fview = nx(BT.fview == null ? 6 : BT.fview, BT.fvsNow); } else BT.fvs = nx(BT.fvsNow | 0, BT.fview == null ? 6 : BT.fview); sfx.tap(); facScreen(); if (o) o.scrollTop = st; },
+  fbintro: () => { (S.tip || (S.tip = {})).fbi = 1; save(true); closeSheet(); },
+  fbq: () => { sfx.open(); fbIntro(); },
   swfull: () => { const W = BT.sw; if (!W) return; W.full = !W.full; sfx.tap(); const o = $('#ov'), st = o ? o.scrollTop : 0; facSwapScreen(); if (o) o.scrollTop = st; },
   swback: () => { BT.sw = null; overview(); },
   /* Next låser laget: byttet gjennomføres (hvis det er gjort), og neste kamp venter. */

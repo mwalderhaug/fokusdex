@@ -3652,6 +3652,14 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .fbd-m b{font-size:12px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbd-m small{font-size:11px;color:var(--ink2);flex:none}
 .fbd-m.own small{color:var(--gold);font-weight:800}
 .fbd-say{text-align:center;color:var(--ink2)}
+.eint-a.fb1,.eint-a.fb2,.eint-a.fb3{background:var(--card2);box-shadow:inset 0 0 0 1px var(--line)}
+.eint-a.fb1{flex-direction:column;gap:5px}.eint-a.fb1 b{font-size:26px;font-weight:800;line-height:1;color:var(--gold);animation:fbpop 2.4s cubic-bezier(.2,1.6,.4,1) infinite}
+.eint-a.fb2{display:grid;grid-template-columns:1fr 1fr;gap:7px 6px;padding:0 10px;align-content:center}
+.eint-a.fb2 u{height:8px;border-radius:4px;background:var(--ink3);animation:fbgrow 2.4s cubic-bezier(.2,.8,.2,1) infinite}
+.eint-a.fb2 u.l{transform-origin:100% 50%;justify-self:end;width:70%;background:var(--gold)}.eint-a.fb2 u.r{transform-origin:0 50%;width:45%}
+.eint-a.fb2 u.l.s{width:40%;background:var(--ink3)}.eint-a.fb2 u.r.s{width:80%;background:var(--gold)}
+.eint-a.fb3{flex-direction:column;gap:6px}.eint-a.fb3 .fbt{margin:0;font-size:11px;padding:2px 8px}
+@media (prefers-reduced-motion:reduce){.eint-a.fb1 b,.eint-a.fb2 u{animation:none!important}}
 .fbteam{display:flex;flex-direction:column;gap:10px;border-radius:22px;padding:12px;background:var(--card);box-shadow:0 0 0 1px var(--line)}
 .fbteam.full{box-shadow:0 0 0 1.5px var(--gold),0 0 24px color-mix(in srgb,var(--gold) 22%,transparent)}
 .fbslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
