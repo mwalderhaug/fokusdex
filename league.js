@@ -136,7 +136,48 @@ function divPurse(res) {
 /* PREMIENE I DIVISJONENE (steg 7): opprykk første gang (DVPROMO vunne runder i den nye divisjonen, 2 Rare Candy per trinn og en pakke), tittelforsvaret i Legend
    (DVTD runder og 3 Rare Candy), og mandagskista (DVCHEST runder i den beste divisjonen i uka, Rare Candy og en pakke). Pakken følger divisjonen (divPack). */
 const DVPROMO = 2, DVTD = 0.5, DVCHEST = 2;   /* i kveldspremier (DVPURSE × divRef, uten studiebonusen) */
-const divPack = d => d >= 7 ? 'div' : d >= 5 ? 'master' : d >= 3 ? 'ultra' : 'great';
+const divPack = () => 'div';   /* bel1: premiepakken er alltid ligapakken, som følger divisjonen */
+/* LIGAPAKKEN VOKSER MED DIVISJONEN (bel1): PACKS.div er pakken for den høyeste divisjonen du har nådd (en getter, så butikken, arket og åpningen alltid ser
+   den riktige). divPackDef(d) = pakken i divisjon d (huskes i DVPK). PKDVK = prisen i en ligakvelds verdi på Hard (rundt en tredel). DVPKACE = sjansen for et
+   mesteress i pakken fra Ultra (DVACE: esset til mesteren i en divisjon du har nådd, fullt trent som i bel2). */
+const PKDVK = 11.5, DVPKACE = 0.1, DVPK = {};
+const divPkTier = d => d <= 2 ? 1 : d <= 5 ? 2 : d <= 7 ? 3 : d <= 11 ? 4 : 5;
+const divPkPrice = d => { const x = PKDVK * LGCOIN * DVREF * dvCoin(d) * LGDC[2] * DVW, q = Math.pow(10, Math.max(0, Math.floor(Math.log10(x)) - 1)); return Math.round(x / q) * q; };
+const dvPct = x => (x >= 0.1 ? Math.round(x * 100) : +(x * 100).toFixed(1)) + ' %';
+function divPackDef(d) {
+  d = Math.max(1, Math.min(DIVN, d | 0)); const T = divPkTier(d), D0 = divOf(d), f = (a, b, lo, hi) => a + (b - a) * (d - lo) / (hi - lo), on = typeof pkFacts === 'function';
+  let sl, shm, leg, ace = 0;
+  if (T === 1) { leg = 0.005; shm = 1.5; sl = [{ luck: 0, f: 1 }, { luck: 0.5 }, { min: 1, luck: 0.8 }, { min: 2, luck: 1, leg }]; }
+  else if (T === 2) { leg = 0.02; shm = 2; sl = [{ luck: 0, f: 1 }, { min: 1, luck: 1 }, { min: 1, luck: 1.5 }, { min: 2, luck: 1.5 }, { min: 2, luck: 2, ep: 0.45, leg }]; }
+  else if (T === 3) { leg = 0.06; shm = 3; sl = [{ min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, nw: 1 }, { min: 2, luck: 2 }, { min: 2, luck: 2, ep: 0.5 }, { min: 2, luck: 2.5, ep: 0.7, leg }]; }
+  else if (T === 4) { leg = +f(0.15, 0.25, 8, 11).toFixed(3); shm = Math.round(f(4, 6, 8, 11) * 2) / 2; ace = DVPKACE; sl = [{ min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, nw: 1 }, { min: 2, luck: 2.5, st: 4 }, { min: 2, luck: 2.5, ep: 0.5 }, { min: 2, luck: 2.5, ep: 0.6 }, { min: 2, luck: 3, ep: 0.7, leg }]; }
+  else { leg = +f(0.35, 0.5, 12, 15).toFixed(3); shm = Math.round(f(8, 10, 12, 15) * 2) / 2; ace = DVPKACE; sl = [{ min: 2, luck: 2.5 }, { min: 2, luck: 2.5, nw: 1 }, { min: 2, luck: 2.5, nw: 1 }, { min: 2, luck: 3, st: 4 }, { min: 2, luck: 3, ep: 0.6 }, { min: 2, luck: 3, ep: 0.7, st: 4 }, { min: 2, luck: 3, ep: 0.7 }].concat(d >= DIVN ? [{ min: 2, luck: 3, ep: 0.7, st: 5 }] : [], [{ min: 2, luck: 3.5, ep: 0.8, leg }]); }
+  const n = sl.length, rare = sl.filter(x => (x.min || 0) >= 2).length, nw = sl.filter(x => x.nw).length, st = sl.filter(x => x.st), W = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+  const d1 = [`${D0.n}: it grows as you climb.`, `${W[n]} Pokémon${rare === n ? ', all rare or better' : `, ${W[rare].toLowerCase()} rare or better`}.`,
+    on && nw ? `${nw === 1 ? 'One is' : W[nw] + ' are'} always a species you have not caught, while any are left.` : '',
+    on && st.length ? `${st.length === 1 ? 'One has' : W[st.length] + ' have'} four stars or more${st.some(x => x.st >= 5) ? ', one five' : ''}.` : '',
+    `The last one is legendary ${dvPct(leg)} of the time.`, ace ? 'Now and then a champion\'s ace, fully trained.' : '', `Shiny odds ×${shm}.`].filter(Boolean).join(' ');
+  return { n: 'League Pack', p: divPkPrice(d), c: D0.c, d: d1, slots: sl, shm, evo: [0, 0.3, 0.5, 0.6, 0.65, 0.7][T], god: [0, 0.01, 0.015, 0.025, 0.03, 0.035][T], tr: T, ace, dvt: d };
+}
+Object.defineProperty(PACKS, 'div', { configurable: true, enumerable: true, get: () => { const d = divBest(); return DVPK[d] || (DVPK[d] = divPackDef(d)); } });
+/* Det opprykket sier om pakken: flere kort og nye garantier når trinnet skifter, ellers den høyere sjansen for en legendarisk. */
+function divPkUp(a, b) {
+  const A = divPackDef(a), B = divPackDef(b), la = A.slots[A.slots.length - 1].leg, lb = B.slots[B.slots.length - 1].leg; if (B.p === A.p && lb === la) return '';
+  const g = [B.slots.length > A.slots.length ? `${B.slots.length} cards` : '', typeof pkFacts === 'function' && B.slots.filter(x => x.st).length > A.slots.filter(x => x.st).length ? (B.slots.some(x => x.st >= 5) ? '★5' : '★4') : '', B.ace && !A.ace ? "a champion's ace now and then" : '', lb > la ? `legendary ${dvPct(lb)}` : ''].filter(Boolean);
+  return g.length ? 'League Pack grew: ' + g.join(', ').replace(/, ([^,]*)$/, ' and $1') : '';
+}
+/* Mesteresset i ligapakken (fra Ultra): esset til mesteren i en divisjon du har nådd (den første på laget hans), fullt trent, på taket ditt (aldri over nivået
+   han hadde), i plassen til pakkens svakeste kort. e.ace = navnet; openPacks gir det full trening og «From …» når kortet er blitt en Pokémon. */
+const DVACE = d => { const c = DVCH[d], x = c && POOL[c[0]].find(y => y[0] === c[1]); return x ? { id: x[4][0], by: c[1], d } : null; };
+{ const pd = packDraw; packDraw = function (k, demo) { const p = pd(k, demo), P = PACKS[k];
+    if (k === 'div' && P && P.ace && !demo && Array.isArray(p) && p.length && Math.random() < P.ace) {
+      const a = DVACE(1 + rnd(divBest()));
+      if (a && !isLeg(a.id)) { let w = -1; p.forEach((e, i) => { if (!e.myst && (w < 0 || (e.t || 0) < (p[w].t || 0))) w = i; });
+        if (w >= 0) { const e = packCard(genEnc({ ids: [a.id] })); e.iv = [31, 31, 31, 31, 31, 31]; e.nat = divNat(a.id); e.lv = Math.max(1, Math.min(lvCap(), divOf(Math.min(DIVN, a.d + 1)).hi)); e.ace = a.by; delete e.sh; p[w] = e; } } }
+    return p; }; }
+{ const op = openPacks; openPacks = function (k, n) { const out = op(k, n);
+    if (out && k === 'div') { let ch = 0; for (const p of out) for (const e of p) if (e.ace && e.u != null) { const m = monBy(e.u); if (m) { m.ev = divEv(m.id); m.from = e.ace; ch = 1; } } if (ch) save(); }
+    return out; }; }
 function divGive(o, coins, candy, pk) {
   S.coins += coins; S.items.candy = (S.items.candy || 0) + candy; if (pk && PACKS[pk]) { S.fpk = S.fpk || {}; S.fpk[pk] = (S.fpk[pk] || 0) + 1; }
   return Object.assign(o || {}, { coins, candy, pk });
@@ -170,7 +211,7 @@ function divRound(won, res) {
     const inc = L.dw ? 2 : 1; o.d = inc; L.dw = 1; L.ds = (L.ds | 0) + inc;
     if (L.ds >= 3) {
       if (dv0 >= DIVN) { L.td = (L.td | 0) + 1; L.ds = 1; L.dw = 0; o.td = L.td; L.g4 = 1; o.g4open = 1; o.prize = divGive(null, Math.round(DVTD * DVPURSE * divRef(DIVN)), 3, ''); }
-      else { L.dv = dv0 + 1; L.ds = 1; L.dsh = 1; o.up = 1; if (L.dv > (L.dvb | 0)) { L.dvb = L.dv; o.first = 1; o.cap = lvCap(); o.lvs = divCapUp(); o.prize = divGive(null, Math.round(DVPROMO * DVPURSE * divRef(L.dv)), 2 * L.dv, divPack(L.dv)); } divWeek(L.dv); }
+      else { L.dv = dv0 + 1; L.ds = 1; L.dsh = 1; o.up = 1; if (L.dv > (L.dvb | 0)) { L.dvb = L.dv; o.first = 1; o.cap = lvCap(); o.lvs = divCapUp(); o.pkup = divPkUp(L.dv - 1, L.dv); o.prize = divGive(null, Math.round(DVPROMO * DVPURSE * divRef(L.dv)), 2 * L.dv, divPack(L.dv)); } divWeek(L.dv); }
     }
   } else {
     L.dw = 0;
