@@ -957,7 +957,7 @@ function teamView(head) {
       <button type="button" class="tc-m" data-a="${cmp ? 'cmpick' : 'mon'}" data-u="${m.u}" aria-label="${esc(mName(m))}, level ${m.lv}, power ${pw}${i ? '' : ', your partner'}${cmp ? '. Pick to compare' : ''}">${hasNews(m) ? '<span class="bang abs" title="New move">!</span>' : ''}
         <span class="tc-o">${spr(m.id, { it: m.item, ani: !i, sh: m.sh, mega: m.mega, s: i ? '58px' : '72px' })}</span>
         <span class="sp"><span class="tc-n"><b>${esc(mName(m))}${gs(m)}</b>${i ? '' : '<span class="pill ptn">Partner</span>'}${szTag(m)}${typeof evTag === 'function' ? evTag(m) : ''}${rdy ? '<span class="pill au">Can evolve</span>' : ''}</span>
-          <span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}</span>${potOn() ? starRow(m) : ''}</span>
+          <span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}${capOf(m) ? ' · cap' : ''}</span>${potOn() ? starRow(m) : ''}</span>
           <span class="tc-b"><i style="width:${Math.round(pw / best * 100)}%"></i></span></span>
         <span class="tc-p tn"><b>${nb(pw)}</b><small>power</small></span></button>
       ${cmp ? '' : `<button type="button" class="tc-x" data-a="tsw" data-u="${m.u}" aria-label="Swap ${esc(mName(m))} for another Pokémon">${icn('swap')}</button>`}</div>`; };
@@ -973,7 +973,7 @@ function teamView(head) {
 function monRow(m, o) {
   o = o || {}; const pw = pwOf(m), d = o.ref ? pw - o.ref : 0, ty = mTypes(m);
   return `<div class="mr" style="--tc:var(--t${ty[0]})"><button type="button" class="mr-m" data-a="${o.act || 'mon'}" data-u="${m.u}" aria-label="${esc(mName(m))}, level ${m.lv}, power ${pw}${o.ref ? (d >= 0 ? ', ' + d + ' stronger' : ', ' + -d + ' weaker') : ''}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '46px', lazy: 1 })}
-      <span class="sp"><span class="mr-n"><b>${esc(mName(m))}${gs(m)}</b>${szTag(m)}${o.tag || ''}${m.fav ? '<i class="fv">♥</i>' : ''}</span><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}</span>${potOn() ? starRow(m) : ''}</span></span>
+      <span class="sp"><span class="mr-n"><b>${esc(mName(m))}${gs(m)}</b>${szTag(m)}${o.tag || ''}${m.fav ? '<i class="fv">♥</i>' : ''}</span><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}${capOf(m) ? ' · cap' : ''}</span>${potOn() ? starRow(m) : ''}</span></span>
       <span class="mr-p tn"><b>${nb(pw)}</b>${o.ref ? `<small class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲ ' + nb(d) : d < 0 ? '▼ ' + nb(-d) : '='}</small>` : '<small>power</small>'}</span></button>${o.x || ''}</div>`;
 }
 /* BYTT RETT FRA TEAM (ønske 1 og 20). U.sw = { mode, u }:
@@ -1007,7 +1007,7 @@ function swapSheet(re) {
 function cmpSheet(a, b) {
   if (!a || !b) return;
   const sa = statsOf(a), sb = statsOf(b), pa = pwOf(a), pb = pwOf(b), mx = Math.max(...sa, ...sb, 1), inA = S.party.includes(a.u), inB = S.party.includes(b.u);
-  const col = (m, pw, win) => `<button type="button" class="cm-c${win ? ' win' : ''}" data-a="mon" data-u="${m.u}" style="--tc:var(--t${mTypes(m)[0]})">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '76px' })}<b>${esc(mName(m))}${gs(m)}</b><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}</span></span>${potOn() ? starRow(m) : ''}<span class="cm-t">${szTag(m)}${S.party.includes(m.u) ? '<span class="pill ptn">Team</span>' : ''}</span><span class="cm-p tn"><b>${nb(pw)}</b><small>power</small></span></button>`;
+  const col = (m, pw, win) => `<button type="button" class="cm-c${win ? ' win' : ''}" data-a="mon" data-u="${m.u}" style="--tc:var(--t${mTypes(m)[0]})">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '76px' })}<b>${esc(mName(m))}${gs(m)}</b><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}${capOf(m) ? ' · cap' : ''}</span></span>${potOn() ? starRow(m) : ''}<span class="cm-t">${szTag(m)}${S.party.includes(m.u) ? '<span class="pill ptn">Team</span>' : ''}</span><span class="cm-p tn"><b>${nb(pw)}</b><small>power</small></span></button>`;
   const row = (n, x, y) => `<div class="cm-r"><b class="tn${x > y ? ' w' : ''}">${x}</b><span class="cm-b l"><i style="width:${Math.round(x / mx * 100)}%"></i></span><span class="cm-n">${n}</span><span class="cm-b"><i style="width:${Math.round(y / mx * 100)}%"></i></span><b class="tn${y > x ? ' w' : ''}">${y}</b></div>`;
   const nat = m => { const up = natUp(m.nat), dn = natDn(m.nat); return `${NAT[m.nat]}${up !== dn ? ` · +${SN[up]} −${SN[dn]}` : ''}`; };
   const swap = inA !== inB ? `<button type="button" class="btn pri wide" data-a="tswgo" data-u="${inA ? b.u : a.u}" data-o="${inA ? a.u : b.u}">Put ${esc(mName(inA ? b : a))} in for ${esc(mName(inA ? a : b))}</button>` : '';
@@ -1039,7 +1039,7 @@ function monSheet(m, re) {
   const ed = U.nick === m.u, d = D(m.id), ty = mTypes(m), ev = evoOpts(m), inP = S.party.includes(m.u), lead = S.party[0] === m.u, a = xpAt(m.lv), b = xpAt(m.lv + 1), n = countOf(m.id);
   const up = natUp(m.nat), dn = natDn(m.nat), nx = nextMove(m), sg = shinyGain(m), fn = formName(m), ab = typeof abShow === 'function' ? abShow(m.id, m.mega) : null, born = bornStars(m), now = nowStars(m), cd = S.items.candy || 0;
   const html = `<div class="mc-h" style="--tc:var(--t${ty[0]})"><span class="mc-o">${ringEl(116, 54, (m.xp - a) / (b - a), 3)}${spr(m.id, { it: m.item, ani: 1, sh: m.sh, mega: m.mega, s: '88px' })}</span>
-      <div class="sp"><div class="sm tn">No. ${m.id} · ${REG[regOf(m.id)].n} · Level ${m.lv}</div>
+      <div class="sp"><div class="sm tn">No. ${m.id} · ${REG[regOf(m.id)].n} · Level ${m.lv}${capOf(m) ? ` · cap${m.xp > xpAt(m.lv) ? `, ${nb(m.xp - xpAt(m.lv))} XP saved` : ''}` : ''}</div>
         ${ed ? `<div class="nkrow"><input class="nkin" id="nkin" maxlength="12" value="${esc(m.nn || '')}" placeholder="${esc(d[0])}" autocomplete="off" autocapitalize="words" aria-label="Nickname"><button type="button" class="btn sm2 pri" data-a="nicksave" data-u="${m.u}">Save</button></div>` : `<div class="pn">${esc(mName(m))}${gs(m)}<button type="button" class="nkb" data-a="nick" data-u="${m.u}" aria-label="Give a nickname">✎</button></div>`}
         ${m.nn && !ed ? `<div class="sm">${esc(spName(m))}</div>` : ''}
         <div class="mc-t">${mTyChips(m)}${tierEl(m.id)}${m.sh === 2 ? '<span class="pill dkp">Shadow</span>' : m.sh ? '<span class="pill au">Shiny</span>' : ''}${fn ? `<span class="pill">${fn} Forme</span>` : ''}${szTag(m, 1)}</div></div>
@@ -1235,19 +1235,19 @@ function itemSheet(k) {
 /* Arket til en pakke: hva som er i den (sjansene), og kjøpet. */
 function packSheet(k) {
   const P = PACKS[k]; if (!P) return; const od = packOdds(k), pt = pityOf(k);
-  const nf = (S.fpk && S.fpk[k]) || 0, free = nf > 0, lock = !free && P.lv && tlv() < P.lv, full = S.pend.length > PACKMAX, can = (free || S.coins >= P.p) && !lock && !full, p10 = P.p * Math.max(0, 10 - nf), can10 = !full && !(P.lv && tlv() < P.lv) && S.coins >= p10;
+  const nf = (S.fpk && S.fpk[k]) || 0, free = nf > 0, lock = !free && ((P.lv && tlv() < P.lv) || (P.dv && divBest() < P.dv)), full = S.pend.length > PACKMAX, can = (free || S.coins >= P.p) && !lock && !full, p10 = P.p * Math.max(0, 10 - nf), can10 = !full && !(P.lv && tlv() < P.lv) && S.coins >= p10;
   openSheet(`<div class="shead it" style="--pc:${P.c}"><span class="pk-ic"><i></i></span><div class="sp"><div class="pn">${P.n}</div><div class="sm tn">${['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][P.slots.length] || P.slots.length} Pokémon, opened on the spot</div></div>${coinEl(S.coins)}</div>
     <p>${P.d}</p>
     <div class="pkod" id="pkod"><div class="lab" style="margin:0">${tl('Your odds in one pack right now')}</div><div class="pkod-r">${[['r2', 'Rare or better', od.rare], ['r3', 'Epic', od.epic], ['r4', 'Legendary', od.leg], ['sh', 'Shiny', od.shiny]].map(([c, n, v]) => `<span class="pkod-c ${c}"><b class="tn">${pkPct(v)}</b><small>${n}</small></span>`).join('')}</div>
       ${pt ? `<div class="pkpity"><div class="lab" style="margin:0">${tl('Bad luck has a limit')}</div><div class="pkod-r two">${[['r4', pt.leg, 'packs at most to a legendary'], ['sh', pt.sh, 'packs at most to a shiny']].map(([c, v, n]) => `<span class="pkod-c ${c}"><b class="tn">${v}</b><small>${tl(n)}</small></span>`).join('')}</div></div>` : ''}</div>
     <p class="sm">${tl('The cards lie in a pile, from the most common to the rarest: tap or swipe for the next one, or open them all at once. Every Pokémon goes straight into your collection, and a legendary is a raid of its own, with one attempt. Ten at once always hold at least one rare or better, and now and then a pack is golden: every card in it is rare or better. Pokémon from packs sell for less than wild ones, and the greatest legendaries are rare in packs: they are mostly met in raids.')}</p>
-    ${lock ? `<p class="sm au">Opens at trainer level ${P.lv}. You are level ${tlv()}.</p>` : full ? '<p class="sm au">Catch some of the encounters that are waiting before you open more packs.</p>' : ''}
+    ${lock ? `<p class="sm au">${P.dv && divBest() < P.dv ? `Opens in the ${divOf(P.dv).n} division of the League.` : `Opens at trainer level ${P.lv}. You are level ${tlv()}.`}</p>` : full ? '<p class="sm au">Catch some of the encounters that are waiting before you open more packs.</p>' : ''}
     <div class="acts pka"><button type="button" class="btn gold" data-a="pack" data-k="${k}"${can ? '' : ' disabled'}>${free ? 'Open · free' : `Open · ${nb(P.p)}`}</button><button type="button" class="btn" data-a="pack" data-k="${k}" data-n="10"${can10 ? '' : ' disabled'}>Open 10 · ${nb(p10)}</button><button type="button" class="btn nf" data-a="close">Close</button></div>`);
 }
 VIEW.butikk = () => {
   const tabs = tutOn() ? SHOPTABS.concat([['tutors', 'Tutors']]) : SHOPTABS, tab = tabs.some(t => t[0] === U.shop) ? U.shop : 'packs', l = tlv(), full = S.pend.length > PACKMAX;
   let body = '';
-  if (tab === 'packs') body = `<div class="packs">${Object.keys(PACKS).map(k => { const P = PACKS[k], free = !!(S.fpk && S.fpk[k] > 0), lock = !free && P.lv && l < P.lv, can = (free || S.coins >= P.p) && !lock && !full;
+  if (tab === 'packs') body = `<div class="packs">${Object.keys(PACKS).map(k => { const P = PACKS[k], free = !!(S.fpk && S.fpk[k] > 0), lock = !free && ((P.lv && l < P.lv) || (P.dv && divBest() < P.dv)), can = (free || S.coins >= P.p) && !lock && !full;
       const ep = pkPct(packOdds(k).epic);
       return `<div class="pkb${can ? '' : ' off'}${free ? ' free' : ''}" style="--pc:${P.c}"><button type="button" class="pkb-m" data-a="pinfo" data-k="${k}" aria-label="${P.n}, ${free ? 'free' : lock ? 'opens at trainer level ' + P.lv : nb(P.p) + ' coins'}. ${ep} chance of an epic. See what is inside"><span class="pk-ic"><i></i></span><b>${P.n}</b><span class="pk-p tn">${free ? `${icn('gift')}Free` : lock ? `${icn('lock')}Level ${P.lv}` : coinEl(P.p)}</span><span class="pk-o tn"><b>${ep}</b> epic</span></button></div>`; }).join('')}</div>
     <p class="sm" style="text-align:center">${full ? 'Catch some of the encounters that are waiting before you open more packs.' : tl('Three to six Pokémon in every pack, more in the dearer ones. Tap a pack to see your odds, and open one or ten.')}</p>`;
@@ -1286,7 +1286,7 @@ function tutorSheet(k, re) {
 function tutMoveSheet(x, re) {
   const k = tutOf(x), T = tutBy(k); if (!T) return; U.tut = { k, x };
   const W = tutWho(x), open = tutOpen(x), p = tutPrice(x), can = open && S.coins >= p && !lockMsg();
-  const row = m => `<div class="mr" style="--tc:var(--t${mTypes(m)[0]})"><span class="mr-m">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '46px', lazy: 1 })}<span class="sp"><span class="mr-n"><b>${esc(mName(m))}${gs(m)}</b></span><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}</span></span></span></span><button type="button" class="btn sm2 pri tut-b" data-a="tutteach" data-u="${m.u}" data-k="${x}"${can ? '' : ' disabled'} aria-label="Teach ${esc(MOVES[x][0])} to ${esc(mName(m))}${p ? ' for ' + nb(p) + ' coins' : ''}">Teach${p ? ' · ' + nb(p) : ''}</button></div>`;
+  const row = m => `<div class="mr" style="--tc:var(--t${mTypes(m)[0]})"><span class="mr-m">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '46px', lazy: 1 })}<span class="sp"><span class="mr-n"><b>${esc(mName(m))}${gs(m)}</b></span><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}${capOf(m) ? ' · cap' : ''}</span></span></span></span><button type="button" class="btn sm2 pri tut-b" data-a="tutteach" data-u="${m.u}" data-k="${x}"${can ? '' : ' disabled'} aria-label="Teach ${esc(MOVES[x][0])} to ${esc(mName(m))}${p ? ' for ' + nb(p) + ' coins' : ''}">Teach${p ? ' · ' + nb(p) : ''}</button></div>`;
   const why = !open ? tl('{n} teaches this one when you hold the {s} Symbol from the Battle Frontier.', { n: T.n, s: FACSYM[tutNeed(x)] }) : S.coins < p ? tl('You need {n} more coins.', { n: nb(p - S.coins) }) : '';
   const html = `<div class="row" style="justify-content:space-between"><div class="sm tn">${T.n} · ${T.t}</div>${coinEl(S.coins)}</div>
     ${mvxEl(x, null)}${why ? `<p class="sm au">${why}</p>` : ''}${lockEl()}
@@ -1381,6 +1381,7 @@ VIEW.profil = () => {
     <div class="row"><button type="button" class="btn sp${as.open ? ' gold' : ''}" data-a="ach">${as.open ? `${as.open} reward${as.open > 1 ? 's' : ''} ready` : 'Achievements'}</button><button type="button" class="btn sp" data-a="avatar">${S.av ? 'Character' : 'Pick a character'}</button></div>
     ${hasS ? `<div class="card exc"><div class="row" style="justify-content:space-between"><b>Exam period</b><button type="button" class="pill${exOn ? ' on' : ''}" data-a="exam">${exOn ? 'until ' + dShort(examEnd()) : 'off · start'}</button></div><div class="bdgs">${badges}</div></div>` : ''}
     ${wkSymCard()}
+    <div class="card dvprof"><div class="dvrow">${divBadge(divN(), 1)}<span class="sp"><span class="sm">League</span><b>${divOf().n}</b><span class="sm tn">Best ${divOf(divBest()).n}${S.lad.td ? ` · ${S.lad.td} ${S.lad.td > 1 ? 'titles' : 'title'} defended` : ''} · level cap ${lvCap()}</span></span>${divStars(S.lad.ds | 0)}${S.lad.dsh ? divShield() : ''}</div></div>
     <div class="card"><div class="pst"><div><b class="tn">${hm(hasS ? sp.subj : tot)}</b><span class="sm">${hasS ? 'Subjects' : 'Focus'}</span></div><div><b class="tn">${ses}</b><span class="sm">Sessions</span></div><div><b class="tn">${streak()}</b><span class="sm">Streak</span></div><div><b class="tn">${all}</b><span class="sm">Species</span></div></div>
       <div class="hm" role="img" aria-label="Focus the last ten weeks${hasS && sp.other ? `. Plus ${hm(sp.other)} of other things` : ''}">${heat}</div></div>
     <div class="card slist pset">${PSET.filter(x => x[0] !== 'admin' || isAdmin()).map(([k, n, ic]) => `<button type="button" class="srow-m prow" data-a="pset" data-k="${k}"><span class="ic">${icn(ic)}</span><span class="sp"><b>${n}</b></span><span class="sm tn">${psetNow(k)}</span>${icn('chev')}</button>`).join('')}</div>
