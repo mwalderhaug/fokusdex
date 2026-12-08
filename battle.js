@@ -102,7 +102,8 @@ function bmon(src) {
    enorme HP-streken hver runde som av en vanlig, og det gjorde raidene til et spørsmål om Toxic. Angrep som slår ut med ett slag, virker ikke på den,
    og heller ikke Super Fang, Endeavor, Pain Split, Destiny Bond, Perish Song og Grudge. Senkede verdier virker som ellers, og tilstandene i RAIDST runder. */
 const mx = b => b.big ? b.max / b.big : b.max;
-const BIGNO = new Set(['Super Fang', 'Endeavor']);
+/* Steg 7.0: Counter, Mirror Coat og Metal Burst også (dev/forslag_boss.md §5.8): med statusen, oppsettet og helingen stengt var de den beste billige strategien igjen. */
+const BIGNO = new Set(['Super Fang', 'Endeavor', 'Counter', 'Mirror Coat', 'Metal Burst']);
 /* ALT SPILLEREN LEGGER PÅ RAIDBOSSEN, VARER HØYST RAIDST AV DENS RUNDER (bossb 1.12, dev/forslag_boss.md §3.1; Jazz 30.11: «kun kan være paralyzed i et
    par runder», og «se på andre "chease"-metoder»: Toxic, Leech Seed og Curse som varte hele kampen, var den store osten). Bare raidbossen (b.big: raidet,
    pakke-raidene, Dark Mewtwo, Sandbox), aldri laget ditt eller en legendarisk hos en trener. Erstatter RAIDPAR (raid-par, v106: bossen kunne ikke lammes).
@@ -131,6 +132,14 @@ const raidStTxt = () => (RAIDST > 0 ? `It shakes off paralysis, sleep, freezing,
 const sashHint = () => RAIDSASH === 1 ? "Focus Sash and Sturdy won't hold again in this raid battle." : RAIDSASH > 1 && RAIDSASH < 9 ? `Focus Sash and Sturdy hold only ${sashTimes()} in a raid battle.` : '';
 const sashRule = () => RAIDSASH === 0 ? 'not against a raid boss' : RAIDSASH < 9 ? `against a raid boss, ${sashTimes()} a battle for the whole team` : '';
 const sashNo = (B, u) => !!(u && u.big) && (B.sashN || 0) >= RAIDSASH;
+/* SIGNATUREN VARSLES (steg 7.0, 8.12; Jazz: «ja» til et varslet signaturangrep; dev/steg7/design.md, område 1). Raidbossen samler kraft til signaturen sin
+   (B.tr.sigm, det første angrepet i RAIDSET) etter hver SIGEV-te runde den handler, og sier det: «… is gathering its power! Eruption comes next turn.»
+   Neste runde er den bundet til den (b.v.sigq = plassen i angrepslista), og da slår den SIGX hardere, treffer sikkert (Protect og Detect stopper den likevel),
+   lader ikke, og Eruption og Water Spout har full styrke uansett HP. Du får én runde til å svare: bytt inn en som tåler den, beskytt deg, eller slå først.
+   Står det en inne som signaturen ikke ville bitt på (høyst 0,5×, eller en evne som stopper den), venter bossen en runde til (sigCheck). Gjelder alle
+   raidbosser (b.big) på alle gradene. SIGU = bossen som slipper signaturen løs akkurat nå: powOf, treffet og ladingen leser den, bare under det ene angrepet. */
+const SIGEV = 4, SIGX = 1.5;
+let SIGU = null;
 /* Noe er nettopp lagt på raidbossen b (k = 'st' tilstand, 'slp' søvn, 'conf', 'seed', 'curse', 'love'): tellerne, og regelen én gang per kamp. */
 function stSet(B, b, k, ev) {
   if (!stOn(b)) return;
@@ -380,7 +389,7 @@ function abHit(B, s, o, u, t, m, ev) {
 function powOf(B, u, t, m, ord) {
   const n = m[0];
   let p = VPOW[n] ? VPOW[n](u, t, B) : m[2] || 60;
-  if (n === 'Eruption' || n === 'Water Spout') p = Math.max(1, Math.floor(p * u.hp / u.max));
+  if ((n === 'Eruption' || n === 'Water Spout') && SIGU !== u) p = Math.max(1, Math.floor(p * u.hp / u.max));
   if (n === 'Stored Power') p = 20 + 20 * boosts(u);
   if (n === 'Weather Ball' && !B.wx.k && ab(u) === 'megasol') p *= 2;
   if ((n === 'Facade' && u.status) || (n === 'Hex' && t.status) || (n === 'Venoshock' && t.status === 'psn') || (n === 'Brine' && t.hp <= t.max / 2) || (n === 'Wake-Up Slap' && t.status === 'slp') || (n === 'Smelling Salts' && t.status === 'par')
@@ -395,6 +404,7 @@ function powOf(B, u, t, m, ord) {
   /* Knock Off slår halvannen gang så hardt mot en som holder noe den kan miste (Arceus sin plate sitter fast). */
   if (n === 'Knock Off' && t.item && HELD[t.item] && !(t.id === ARCEUS && HELD[t.item].ty != null)) p = Math.floor(p * 1.5);
   if ((STOMP.has(n) && t.v.mini) || (AWAY2.has(n) && reaches(m, t))) p *= 2;
+  if (SIGU === u) p = Math.floor(p * SIGX);   /* den varslede signaturen (steg 7.0) */
   return p;
 }
 /* En Shadow-Pokémon (b.shd, ekspedisjonens Shadow Snag-uke) slår SHDX hardere. Ellers er den som artsfrendene sine. */
@@ -608,7 +618,9 @@ window.DEADMV = new Set(MOVES.map((m, i) => handled(m) && !['Splash', 'Helping H
 const METRO = MOVES.map((m, i) => m[4] > 0 && m[2] > 0 && !CHARGE[m[0]] && !BOOM.has(m[0]) ? i : -1).filter(i => i >= 0);
 
 /* Ett angrep. k = plass i angrepslista (-1 = Struggle). ord = 0 hvis brukeren er først ut av to denne runden. */
-function useMove(B, s, k, ev, ord) {
+/* useMove0 gjør jobben. Innpakningen sørger for at SIGU (den varslede signaturen, steg 7.0) bare gjelder det ene angrepet, uansett hvor det slutter. */
+function useMove(B, s, k, ev, ord) { try { return useMove0(B, s, k, ev, ord); } finally { SIGU = null; } }
+function useMove0(B, s, k, ev, ord) {
   const u = act(B, s), o = opp(s), t = act(B, o), N = nmOf(s, u), V = u.v, say = x => ev.push({ t: 'msg', s: x });
   if (u.hp <= 0) return;
   if (stOn(u)) stTick(u);   /* RAIDST: én av bossens runder er brukt for det som ligger på den, uansett hva som stopper den (rister det av seg i endTurn) */
@@ -636,6 +648,8 @@ function useMove(B, s, k, ev, ord) {
   if (V.love && t.hp > 0 && Math.random() < 0.5) { say(`${N} is immobilized by love!`); return stop(); }
   if (V.enc && k >= 0) k = V.enc.k;
   const slot = k >= 0 ? u.mv[k] : null, cont = !!V.lock && V.lock.k === k;
+  /* Signaturen raidbossen samlet kraft til forrige runde (sigCheck): nå slippes den løs. V.sigl = rundene den har handlet, så neste varsel kommer SIGEV runder senere. */
+  if (u.big && V.sigq != null && V.sigq === k && slot) { V.sigq = null; V.sigl = (V.acts || 0) + 1; SIGU = u; ev.push({ t: 'msg', s: `${N} unleashes the power it gathered!`, sigq: 0 }); }
   let m = slot ? MOVES[slot.i] : STRUGGLE, mi = slot ? slot.i : -1;
   if (slot && !cont) {
     if (V.dis && V.dis.k === k) { say(`${N}'s ${m[0]} is disabled!`); return; }
@@ -646,9 +660,10 @@ function useMove(B, s, k, ev, ord) {
     if (!u.big) slot.pp = Math.max(0, slot.pp - (m[4] > 0 && t.hp > 0 && ab(t) === 'pressure' ? 2 : 1));
   }
   V.last = k; if (k >= 0) (V.used || (V.used = {}))[k] = 1;
+  if (u.big) { V.tac = !!slot && MOVES[slot.i][4] === 0 ? 1 : 0; if (V.tac) V.tacN = (V.tacN || 0) + 1; }   /* steg 7.0: høyst ett statusangrep på rad og ett per fire runder (aiBig) */
   V.rage = m[0] === 'Rage' ? 1 : 0;
   /* Første runde av et to-runders angrep. I sterkt sollys lader Solar Beam ferdig med en gang. */
-  if (CHARGE[m[0]] && !(cont && V.lock.kind === 'charge') && !(m[0] === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol'))) {
+  if (CHARGE[m[0]] && !(cont && V.lock.kind === 'charge') && !(m[0] === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol')) && SIGU !== u) {
     ev.push({ t: 'anim', side: s, mi, self: 1, charge: 1 }); say(`${N} ${CHARGE[m[0]][0]}`); V.lock = { k, kind: 'charge' };
     if (CHARGE[m[0]][1]) { V.away = 1; ev.push({ t: 'vanish', side: s, on: 1 }); }
     if (m[0] === 'Skull Bash') changeStats(B, s, [[3, 1]], ev);
@@ -667,7 +682,7 @@ function useMove(B, s, k, ev, ord) {
   if (m[0] === 'Future Sight' || m[0] === 'Doom Desire') {
     say(`${N} used ${m[0]}!`); B.lastM[s] = mi;
     if (B.sd[o].fut) { say('But it failed!'); return; }
-    B.sd[o].fut = { n: 3, u, mi, by: s }; ev.push({ t: 'anim', side: s, mi, self: 1, charge: 1 }); say(m[0] === 'Doom Desire' ? `${N} chose Doom Desire as its destiny!` : `${N} foresaw an attack!`); return;
+    B.sd[o].fut = { n: 3, u, mi, by: s, x: SIGU === u ? SIGX : 1 }; ev.push({ t: 'anim', side: s, mi, self: 1, charge: 1 }); say(m[0] === 'Doom Desire' ? `${N} chose Doom Desire as its destiny!` : `${N} foresaw an attack!`); return;
   }
   say(`${N} used ${m[0]}!`);
   /* Angrep som kaller et annet angrep. */
@@ -696,7 +711,7 @@ function useMove(B, s, k, ev, ord) {
     if (t.hp <= 0) { say('But there was no target…'); return stop(); }
     if (t.v.prot && m[0] !== 'Feint' && m[0] !== 'Shadow Force') { const pa = m[4] > 0 && contact(m) ? ua : ''; if (pa === 'piercingdrill') pierce = 0.25; else if (pa !== 'unseenfist') { say(`${nmOf(o, t)} protected itself!`); return stop(); } }
     let hit = true;
-    if (V.lockon || (t.v.tele && m[6] !== 9) || (STOMP.has(m[0]) && t.v.mini && !t.v.away) || (m[6] !== 9 && (ua === 'noguard' || ab(t) === 'noguard'))) hit = true;
+    if (V.lockon || SIGU === u || (t.v.tele && m[6] !== 9) || (STOMP.has(m[0]) && t.v.mini && !t.v.away) || (m[6] !== 9 && (ua === 'noguard' || ab(t) === 'noguard'))) hit = true;
     else if (t.v.away && !reaches(m, t)) hit = false;
     else if (m[6] === 9) hit = !t.big && !(ab(t) === 'sturdy' && !mold(u)) && u.lv >= t.lv && Math.random() < (30 + u.lv - t.lv) / 100;
     /* Thunder og Hurricane treffer alltid i regn, og bare annenhver gang i sol. Blizzard treffer alltid i hagl. */
@@ -801,7 +816,7 @@ function useMove(B, s, k, ev, ord) {
     if (ROLL.has(m[0])) { if (V.roll < 4 && u.hp > 0) V.lock = { k, kind: 'roll' }; else { V.lock = null; V.roll = 0; } }
     if (RAGE.has(m[0]) && u.hp > 0) {
       if (!cont) V.lock = { k, kind: 'rage', n: 1 + rnd(2) };
-      else if (--V.lock.n <= 0) { V.lock = null; if (!V.conf) { V.conf = 2 + rnd(4); say(`${N} became confused due to fatigue!`); } }
+      else if (--V.lock.n <= 0) { V.lock = null; if (!V.conf) { V.conf = stOn(u) ? RAIDST + 1 : 2 + rnd(4); say(`${N} became confused due to fatigue!`); } }
     }
     if (m[0] === 'Uproar' && u.hp > 0) { if (!cont) { V.lock = { k, kind: 'uproar', n: 2 }; say(`${N} caused an uproar!`); } else if (--V.lock.n <= 0) { V.lock = null; say(`${N} calmed down.`); } }
     if (t.hp <= 0 && t.v.grudge && slot && u.hp > 0 && !u.big) { slot.pp = 0; say(`${N}'s ${m[0]} lost all its PP due to the grudge!`); }
@@ -876,7 +891,7 @@ function endTurn(B, ev) {
     if (sd.fut && --sd.fut.n <= 0) {
       const F = sd.fut, fm = MOVES[F.mi]; sd.fut = null; say(`${N} took the ${fm[0]} attack!`);
       if (typeEff(fm[1], b) === 0) say(`It doesn't affect ${lc(N)}…`);
-      else { ev.push({ t: 'anim', side: o, mi: F.mi, self: 0 }); const e = typeEff(fm[1], b), d = Math.min(b.hp, dmgOf(B, F.u, b, fm, fm[2], false, true)); b.hp -= d; ev.push({ t: 'hit', side: s, hp: b.hp, e }); if (e > 1) say("It's super effective!"); else if (e < 1) say("It's not very effective…"); settle(B, ev); if (b.hp <= 0) continue; }
+      else { ev.push({ t: 'anim', side: o, mi: F.mi, self: 0 }); const e = typeEff(fm[1], b), d = Math.min(b.hp, dmgOf(B, F.u, b, fm, Math.floor(fm[2] * (F.x || 1)), false, true)); b.hp -= d; ev.push({ t: 'hit', side: s, hp: b.hp, e }); if (e > 1) say("It's super effective!"); else if (e < 1) say("It's not very effective…"); settle(B, ev); if (b.hp <= 0) continue; }
     }
     if (V.trap && V.trapBy && (V.trapBy.hp <= 0 || f !== V.trapBy)) { V.trap = 0; say(`${N} was freed from ${V.trapn}!`); }
     if (sd.wish && --sd.wish.n <= 0) { heal(s, b, sd.wish.hp, `${N}'s wish came true!`); sd.wish = null; }
@@ -1133,10 +1148,49 @@ function aiSwitch(B, bench, iq) {
 }
 /* Statusangrep som ikke kommer fram: mot Magic Bounce, og fra en med Prankster mot en Dark-type. */
 const aiBounced = (u, t, m) => { const foe = m[4] === 0 && m[17] !== 1 && ![3, 10, 11].includes(m[6]) && (m[6] !== 13 || FOEU.has(m[0])) && !UM_SELF.has(m[0]); return t.hp > 0 && ((!mold(u) && ab(t) === 'magicbounce' && (foe || HAZ.has(m[0]))) || (foe && ab(u) === 'prankster' && t.ty.includes(16))); };
+/* HJERNEN TIL RAIDBOSSEN (steg 7.0, 8.12; dev/steg7/design.md, område 1). Raidbossen står alene mot et lag som bytter fritt, så den ser hele laget ditt.
+   Målt 8.12 (dev/steg7/maal/boss): den valgte det beste av det den hadde mot den som sto inne, men du byttet etter at den hadde valgt (84–280 av de svake
+   treffene i en kjøring), og den brukte runder på ting som ikke virket (Genesect Metal Sound 73 %, Dialga hvilte 36 % av rundene etter Roar of Time).
+   - Bytter: hvert skadeangrep vurderes også mot den på benken som tåler bossens beste angrep best (den du ville byttet inn), vektet med hvor sannsynlig et
+     bytte er: mer når den som står inne er truet, og mer jo oftere du har byttet den siste tiden (B.swr). Da velger den angrep som biter på begge.
+   - Nytteangrepet: Roar og Whirlwind når din har bygget seg opp eller du bytter mye, Haze mot økninger, og Dragon Tail er mer verdt mot en som har bygget seg opp.
+   - Ingen bortkastede runder: høyst ett statusangrep på rad (V.tac), og angrep som må lade eller hvile, bare når de slår ut (signaturen varsles i stedet, sigCheck).
+   Alt følger taktikken (iq) som før: Easy ingenting, Normal halvparten, Hard alt. opts = [[plass, poeng], …] fra aiAct; endres på stedet. */
+function aiBig(B, u, t, iq, opts) {
+  const mvOf = o => MOVES[u.mv[o[0]].i], dm = opts.map(o => mvOf(o)[4] > 0 ? estDmg(B, u, t, mvOf(o)) : 0);
+  const anyDmg = opts.some((o, j) => mvOf(o)[4] > 0 && o[1] > 0), bench = B.me.filter((x, i) => i !== B.a && x.hp > 0);
+  /* Den du ville byttet inn: den på benken som tar minst av bossens beste angrep, i andel av HP-en den har. */
+  let bj = -1, bd = 0; dm.forEach((d, j) => { if (d > bd) { bd = d; bj = j; } });
+  let c = null, cf = 9;
+  if (bj >= 0 && bench.length && iq > 0) { const m = mvOf(opts[bj]); for (const x of bench) { const f = estDmg(B, u, x, m) / Math.max(1, x.hp); if (f < cf) { cf = f; c = x; } } }
+  const tf = bd / Math.max(1, t.hp), p = c && cf < tf * 0.5 ? iq * Math.min(0.6, (tf >= 0.5 ? 0.3 : 0.1) + 0.18 * (B.swr || 0)) : 0, up = boosts(t) > 0;
+  /* Hvor godt hvert angrep biter på den som står inne (0 = virker ikke, også med evnen), og om noe biter minst 1×. Målt 8.12 (v1): å gardere seg med et angrep
+     som tas høyst 0,5× så dumt ut i kampen («It's not very effective»), og det var det Jazz klaget på. Så: bare angrep som biter garderer, et svakt angrep velges
+     bare når ingenting biter, og når flere slår ut, velges det mest effektive. */
+  const ef = opts.map(o => { const m = mvEff(B, u, mvOf(o)); return m[4] > 0 ? (abImm(u, t, m) ? 0 : effX(B, u, t, m[1])) : -1; });
+  const bites = opts.some((o, j) => ef[j] >= 1 && o[1] > 0), tacOk = ((u.v.tacN || 0) + 1) * 4 <= (u.v.acts || 0) + 4;
+  opts.forEach((o, j) => {
+    const m = mvOf(o), n = m[0];
+    if (m[4] > 0) {
+      if (ef[j] < 1 && bites) { o[1] *= 0.5; return; }
+      if (((CHARGE[n] && !(n === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol'))) || RECHARGE.has(n)) && dm[j] < t.hp) { o[1] = 0; return; }
+      if (p > 0 && ef[j] >= 1) { const d2 = estDmg(B, u, c, m); o[1] = (1 - p) * o[1] + p * (Math.min(100, d2 / Math.max(1, c.hp) * 100) + (d2 >= c.hp ? 30 : 0)); }
+      if ((n === 'Dragon Tail' || n === 'Circle Throw') && up && bench.length) o[1] += 25 * Math.max(0.5, iq);
+      /* Slår flere ut, velger den det som slår hardest (ikke et «not very effective» som bare så vidt holder). */
+      if (dm[j] >= t.hp) o[1] += 20 * Math.log2(Math.max(0.25, ef[j])) + 5 * Math.min(3, dm[j] / Math.max(1, t.hp));
+      return;
+    }
+    if ((u.v.tac || !tacOk) && anyDmg) { o[1] = 0; return; }   /* høyst ett statusangrep på rad, og høyst ett per fire runder (V.tacN) */
+    if (n === 'Roar' || n === 'Whirlwind') o[1] = !bench.length ? 0 : up ? 55 : (B.swr || 0) >= 1.2 ? 20 + 20 * iq : 2;
+    else if (n === 'Haze') o[1] = up ? 50 : 0;
+  });
+}
 /* Gir { t: 'move', k } eller { t: 'switch', i }. skill (0–1) styrer hvor ofte det beste velges, og om treneren bytter ut. */
 function aiAct(B) {
   const u = B.foe[B.b], t = B.me[B.a], V = u.v, sk = B.tr.skill, iq = aiIq(B);
   if (V.rech || V.lock) return { t: 'move', k: V.lock ? V.lock.k : 0 };
+  /* Steg 7.0: raidbossen er bundet til signaturen den har varslet (B.nosig: ikke i den andre handlingen samme runde, bigAgain). */
+  if (u.big && V.sigq != null && u.mv[V.sigq] && !B.nosig) return { t: 'move', k: V.sigq };
   /* Esset holdes igjen så lenge flere enn to står. */
   const bench = B.foe.map((x, i) => i).filter(i => i !== B.b && B.foe[i].hp > 0 && !(B.tr.boss && i === B.foe.length - 1 && B.foe.filter(x => x.hp > 0).length > 2));
   if (bench.length && sk >= 0.6 && !B.nosw && !stuck(B, 'foe') && B.turn - B.aiSw > (iq >= 0.5 ? 1 : 2) && t.hp > 0) {
@@ -1164,6 +1218,7 @@ function aiAct(B) {
     } else sc = V.taunt || DEADMV.has(x.i) || aiBounced(u, t, m) ? 0 : aiStatus(B, u, t, m, iq);
     opts.push([k, sc * (0.9 + Math.random() * 0.2)]);
   });
+  if (u.big && opts.length) aiBig(B, u, t, iq, opts);   /* steg 7.0: raidbossen ser hele laget ditt */
   if (!opts.length) return { t: 'move', k: -1 };
   opts.sort((a, b) => b[1] - a[1]);
   if (iq > 0 && opts.length > 1) { const k = aiCover(B, iq, opts); if (k >= 0) return { t: 'move', k }; }
@@ -1194,6 +1249,31 @@ function aiNext(B) {
   return best;
 }
 
+/* VARSELET (steg 7.0): etter bossens handling teller den rundene sine (V.acts), og etter hver SIGEV-te samler den kraft til signaturen (SIGEV over). Ikke når den
+   alt er bundet, hviler eller lader, og ikke mot en signaturen ikke biter på (da prøver den igjen etter neste runde). Kalles fra runQueue etter bossens første
+   handling, ikke etter den andre i raseriet (bigAgain). */
+function sigCheck(B, ev) {
+  const u = B.foe[B.b], t = B.me[B.a]; if (!u || !u.big || !B.tr.sigm || B.over || u.hp <= 0) return;
+  const V = u.v; V.acts = (V.acts || 0) + 1;
+  if (V.sigq != null || V.rech || V.lock || V.acts - (V.sigl || 0) < SIGEV - 1) return;
+  const k = u.mv.findIndex(x => x.i === B.tr.sigm); if (k < 0) return;
+  const m = mvEff(B, u, MOVES[u.mv[k].i]);
+  if (t && t.hp > 0 && m[4] > 0 && (effX(B, u, t, m[1]) <= 0.5 || abImm(u, t, m))) return;
+  if ((m[0] === 'Doom Desire' || m[0] === 'Future Sight') && B.sd.me.fut) return;
+  V.sigq = k;
+  ev.push({ t: 'anim', side: 'foe', mi: u.mv[k].i, self: 1, charge: 1 }, { t: 'msg', s: `${nmOf('foe', u)} is gathering its power! ${m[0]} comes next turn.`, sigq: 1 });
+}
+/* TO HANDLINGER I RASERIET PÅ HARD (steg 7.0; Jazz 8.12: «ja»; dev/forslag_boss.md §5.4, «desperate» som i Dynamax Adventures). En rasende raidboss handler en
+   gang til når begge har gjort sitt, før slutten av runden (B.rage2 settes av raidBattle på Hard; B.rage av raseriet i league.js). Ikke når din har besvimt (du
+   velger en ny først), når bossen hviler, lader eller er borte, og aldri signaturen den nettopp har varslet. */
+function bigAgain(B, ev) {
+  const f = B.foe[B.b], b = B.me[B.a];
+  if (!B.rage2 || !B.rage || B.over || !f || !f.big || f.hp <= 0 || !b || b.hp <= 0 || f.v.rech || f.v.away || (f.v.lock && f.v.lock.kind === 'charge')) return;
+  B.nosig = 1; const a = aiAct(B); B.nosig = 0;
+  if (a.t !== 'move') return;
+  ev.push({ t: 'msg', s: `${nmOf('foe', f)} moves again in its fury!` });
+  useMove(B, 'foe', a.k, ev, 1); settle(B, ev);
+}
 /* ---------- Runden ---------- */
 /* Det spilleren kan gjøre akkurat nå. Skjermen bruker disse til å tegne menyen. */
 const autoAct = B => { const V = B.me[B.a].v; return V.rech || V.lock ? { t: 'move', k: V.lock ? V.lock.k : 0 } : null; };
@@ -1230,7 +1310,7 @@ function runQueue(B, q, ev) {
   while (q.length) {
     const [s, k, who, ord] = q.shift();
     if (B.over || who.hp <= 0 || act(B, s) !== who) continue;
-    useMove(B, s, k, ev, ord); B.moved[s] = 1; settle(B, ev);
+    useMove(B, s, k, ev, ord); B.moved[s] = 1; settle(B, ev); if (s === 'foe') sigCheck(B, ev);
     if (B.pivot) {
       const side = B.pivot; B.pivot = null;
       if (!B.over && act(B, side).hp > 0) {
@@ -1249,6 +1329,8 @@ function runTurn(B, a) {
   /* Vanen til spilleren (til aiCover): hvor ofte den bytter ut en som er truet. Telles når treneren ser en på benken som tåler angrepet,
      og når spilleren faktisk bytter. */
   if (aiIq(B) > 0) { const sp = aiSpot(B); if (sp && (sp.i >= 0 || a.t === 'switch')) { const H = B.hab || (B.hab = { n: 0, sw: 0 }); H.n++; if (a.t === 'switch') H.sw++; } }
+  /* Hvor mye du har byttet den siste tiden (steg 7.0, raidbossens hjerne): 1 for hvert bytte, halvert hver runde. */
+  B.swr = (B.swr || 0) * 0.5 + (a.t === 'switch' ? 1 : 0);
   /* Hva hver side har tenkt å gjøre denne runden: angrepets nummer, -1 for Struggle og -2 for alt annet (bytte, gjenstand). */
   const idx = (b, k) => k >= 0 && b.mv[k] ? b.mv[b.v.enc ? b.v.enc.k : k].i : -1;
   B.intent = { me: a.t === 'move' ? idx(B.me[B.a], a.k) : -2, foe: fa.t === 'move' ? idx(B.foe[B.b], fa.k) : -2 }; B.moved = { me: 0, foe: 0 }; B.pivot = null; B.rest = null;
@@ -1273,6 +1355,7 @@ function runTurn(B, a) {
   }
   q.forEach((x, n) => x.push(q.length === 2 ? n : 1));
   if (!runQueue(B, q, ev)) return ev;
+  bigAgain(B, ev);
   if (!B.over) endTurn(B, ev);
   afterTurn(B, ev);
   return ev;
@@ -1289,6 +1372,7 @@ function sendIn(B, i) {
     const q = B.rest || []; B.rest = null; B.need = 0;
     if (i !== B.a && B.me[i] && B.me[i].hp > 0) swapTo(B, 'me', i, ev); else B.pass = null;
     if (!runQueue(B, q, ev)) return ev;
+    bigAgain(B, ev);
     if (!B.over) endTurn(B, ev);
     afterTurn(B, ev);
     return ev;

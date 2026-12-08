@@ -633,7 +633,10 @@ function fresh() {
     log: {}, fm: {},
     fag: {}, extra: ['annet'],
     last: { fag: 'annet', min: 60 }, cap: 360, sound: 0, cries: 1, vol: 70, cvol: 70, mvol: 70, timer: null,
-    lad: { n: 0, lap: 0, best: 0, day: '', lost: '', next: null, seen: [] }, fac: { run: null, best: 0, lost: '' }, raid: null, boost: null, bfast: 0, music: 1, av: '',
+    lad: { n: 0, lap: 0, best: 0, day: '', lost: '', next: null, seen: [] },
+    fac: { run: null, best: 0, lost: '' },
+    fxp: 0,
+    raid: null, boost: null, bfast: 0, music: 1, av: '',
     /* diff: vanskelighetsgrad (0 Easy, 1 Normal, 2 Hard). hfx/hty: vis effektivitet på angrepene og typer i kamp. */
     diff: 1, hfx: 1, hty: 1,
     /* isn: introene spilleren har sett helt ut, per art ({ 493: 1 }): en intro med noskip (Arceus) kan hoppes over hele veien fra andre gang (legendIntro i bui.js). */
@@ -1341,10 +1344,29 @@ function tabSync() {
   if (SBX || !S.started || S.timer || (S.live && S.live.dev === devId()) || (typeof BT !== 'undefined' && BT.B)) return false;
   let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
   if (!o || o.v !== 1 || !Array.isArray(o.mons) || o.live || o.timer) return false;
-  if (o.rev > S.rev) { const p = S; adopt(o); carry(p); if (jrMerge(p)) save(true); return true; }
-  if (jrMerge(o)) { save(true); return true; }
+  if (o.rev > S.rev) { const p = S; adopt(o); carry(p); const m = syncMerge(p); if (jrMerge(p) || m) save(true); return true; }
+  if ((syncMerge(o) | !!jrMerge(o))) { save(true); return true; }
   return false;
 }
+/* ---------- Steg 7, k0: registrene (dev/steg7/oppdrag/plan.md §5) ----------
+   Områdene 2–7 bygges samtidig. For at de bare skal legge til og ikke endre de samme linjene, har handlingene, carry og flettingen hvert sitt register.
+   HANDLINGENE: en skjermfil som kommer til (område 3, 4, 5 og 7), legger tabellen sin her: actReg({ navn: fn, … }, { own: ['navn'], lock: ['navn'] }).
+     ui.js slår opp i ACTS etter de faste tabellene (A, BA, HA, XA, WA). own = handlinger med egen lyd (stille trykk, som OWN i ui.js), lock = de som stoppes
+     under et løp (som LOCKA). Kan kalles før og etter at ui.js er lastet.
+   CARRY: carryReg(f) legger til et steg i carry(p) (det som er brukt opp i dag, når en annen lagring tar over). f(p), p = lagringen som var her.
+   FLETTINGEN I BEGGE RETNINGER (kontroll.md «På tvers»): carry kjøres bare når den andre lagringen har høyere rev; ellers kom bare øktene inn (jrMerge).
+     Det som må flettes uansett hvem som vinner (stjernene i ligaen, område 2; kampene i mesterskapet, 3; hjertene i Frontier, 6), registreres med mergeReg(f):
+     f(o) fletter o inn i S og gir true når noe ble endret. syncMerge(o) kjøres der jrMerge kjøres, i begge grenene (tabSync og synken i ghPull). */
+const ACTS = [], ACTOWN = new Set(), ACTLOCK = new Set(), CARRY = [], MERGE = [];
+function actReg(t, o) { ACTS.push(t); if (o && o.own) o.own.forEach(a => ACTOWN.add(a)); if (o && o.lock) o.lock.forEach(a => ACTLOCK.add(a)); return t; }
+const actFind = a => { for (const t of ACTS) if (t[a]) return t[a]; return null; };
+const carryReg = f => { CARRY.push(f); return f; }, mergeReg = f => { MERGE.push(f); return f; };
+function syncMerge(o) { let ch = false; if (!o) return ch; for (const f of MERGE) { try { if (f(o)) ch = true; } catch (_) {} } return ch; }
+/* FELLES-XP (steg 7, k0; område 3 og 4b deler den): en pott med XP som kan helles i hvem som helst i boksen. fxpAdd(n) fyller den (fangsten i gresset,
+   rampelyset) og gir det som står i den. S.fxp mangler i eldre lagringer og regnes som 0, så ingen migrering trengs. Hvordan den brukes og flettes ved synk,
+   bestemmer den som bygger skjermen for den. */
+const fxp = () => Math.max(0, Math.round(S.fxp || 0));
+function fxpAdd(n) { n = Math.round(n || 0); if (n > 0) S.fxp = fxp() + n; return fxp(); }
 /* Det som er brukt opp i dag, følger med når en annen lagring tar over: forsøk, dagens modus og event, første seier. p = lagringen som var her. */
 function carry(p) {
   if (!p || !p.started) return;
@@ -1362,6 +1384,7 @@ function carry(p) {
   if (p.hon && (!S.hon || ge(p.hon.d, S.hon.d))) S.hon = p.hon;
   /* v98: raidet fra R3D er alt brukt i den andre lagringen: det gjelder her også (ellers kunne en eldre lagring gitt det én gang til). */
   if (p.r3d < 0 && S.r3d > 0) S.r3d = p.r3d;
+  for (const f of CARRY) { try { f(p); } catch (_) {} }   /* steg 7, k0: områdenes egne steg (carryReg) */
 }
 
 /* ---------- Hjelpere ---------- */
@@ -2078,8 +2101,8 @@ async function ghPull() {
       /* En økt eller en kamp som startet mens svaret var på vei, røres ikke: lagringen her står til den er ferdig. */
       if (S.timer || (S.live && S.live.dev === devId())) { ghBusy = false; ghState = 'ok'; return; }
       /* Øktene følger med begge veier (jrMerge). Kom det noen til, lagres og lastes det sammenslåtte opp. */
-      if (o && o.v === 1 && o.rev > S.rev) { const p = S; adopt(o); carry(p); kept = jrMerge(p); if (kept) { save(true); push = true; } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} adopted = true; }
-      else { if (o && o.v === 1) { kept = jrMerge(o); if (kept) save(true); } if (o && S.rev > o.rev) push = true; }
+      if (o && o.v === 1 && o.rev > S.rev) { const p = S; adopt(o); carry(p); const mg = syncMerge(p); kept = jrMerge(p); if (kept || mg) { save(true); push = true; } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} adopted = true; }
+      else { if (o && o.v === 1) { const mg = syncMerge(o); kept = jrMerge(o); if (kept || mg) save(true); } if (o && S.rev > o.rev) push = true; }
       ghState = 'ok';
     }
   } catch (_) { ghState = 'Offline'; }

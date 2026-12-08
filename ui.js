@@ -361,12 +361,12 @@ const snd = k => { CLK = k || ''; };
 /* Handlingene låsen under et løp stopper (steg 1b.7). De som åpner et ark der noe bare kan endres (bytte, angrepsvalget), stoppes ved
    døra, så forklaringen kommer før arbeidet. Salg stoppes bare for dem som står på laget. */
 const LOCKA = new Set(['lead', 'party', 'tsw', 'tswgo', 'tswr', 'candy', 'heldgive', 'heldoff', 'mgive', 'triv', 'trev', 'trclr', 'evolve', 'form', 'mvpick', 'mvsug', 'mvsave', 'diff', 'tutteach', 'egginh']);
-const lockStops = (a, el) => (LOCKA.has(a) || (a === 'sell' && S.party.includes(+el.dataset.u))) && typeof runLock === 'function' && !!runLock();
+const lockStops = (a, el) => (LOCKA.has(a) || ACTLOCK.has(a) || (a === 'sell' && S.party.includes(+el.dataset.u))) && typeof runLock === 'function' && !!runLock();
 const lockEl = () => { const t = typeof lockMsg === 'function' ? lockMsg(1) : ''; return t ? `<div class="lockn" role="note">${icn('lock')}<p class="sm">${t}</p></div>` : ''; };
 function press(el, fn) {
   const a = el.dataset.a, arm = el.dataset.ok;
   if (lockStops(a, el)) { toast(lockMsg()); if (sfx.warn) sfx.warn(); return; }
-  CLK = OWN.has(a) ? '' : SND[a] || 'tap'; SNDP = 0;
+  CLK = OWN.has(a) || ACTOWN.has(a) ? '' : SND[a] || 'tap'; SNDP = 0;
   try { fn(el); } finally {
     /* «Tap again»-knappene: det første trykket er en advarsel, ikke en bekreftelse. */
     if (!arm && el.dataset.ok && el.isConnected) CLK = 'warn';
@@ -2429,7 +2429,7 @@ const A = {
 };
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]');
-  const fn = el && !el.disabled && (A[el.dataset.a] || BA[el.dataset.a] || HA[el.dataset.a] || (typeof XA !== 'undefined' && XA[el.dataset.a]) || WA[el.dataset.a]);
+  const fn = el && !el.disabled && (A[el.dataset.a] || BA[el.dataset.a] || HA[el.dataset.a] || (typeof XA !== 'undefined' && XA[el.dataset.a]) || WA[el.dataset.a] || actFind(el.dataset.a));   /* actFind: områdenes egne tabeller (steg 7, k0) */
   if (fn) { press(el, fn); return; }
   if (ev.target.id === 'sheet') { sfx.close(); closeSheet(); }
 });
