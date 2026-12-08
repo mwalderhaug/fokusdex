@@ -54,7 +54,7 @@ const SHOP = {
   gleam: { n: 'Gleam Incense', p: 6000, d: 'Shiny odds ×3 for 48 hours on new encounters while it burns · trainer level 16', lv: 16, img: 'pure-incense', bc: '#e3c577', sb: [3, 48] },
   radiant: { n: 'Radiant Incense', p: 18000, d: 'Shiny odds ×5 for 72 hours on new encounters while it burns · trainer level 24', lv: 24, img: 'full-incense', bc: '#e3c577', sb: [5, 72] },
   prism: { n: 'Prism Lure', p: 12000, d: 'The next legendary raid has a 1 in 5 chance of being shiny · trainer level 20', lv: 20, img: 'prism-scale', bc: '#b295e6' },
-  candy: { n: 'Rare Candy', p: 150, d: 'One level up for one Pokémon', img: 'rare-candy', bc: '#7fa8e6' },
+  candy: { n: 'Rare Candy', p: 150, d: '2,500 XP for one Pokémon', img: 'rare-candy', bc: '#7fa8e6' },
   mint: { n: 'Mint', p: 0, d: 'Gives one Pokémon a new nature. Only found in the vault of the Expedition', ic: 'wkmint', wk: 1 },
   gcap: { n: 'Gold Bottle Cap', p: 0, d: 'Hyper trains all six stats of one Pokémon at once. Only found in the vault of the Expedition', ic: 'wkcap', wk: 1 },
   mstone: { n: 'Mega Stone', p: 3000, d: 'Give it to one Pokémon that has a Mega form. It can then Mega Evolve once a battle', ic: 'gem', ring: 1 },
@@ -343,6 +343,10 @@ DEX.forEach((d, i) => { if (d[4]) (EVO[d[4]] = EVO[d[4]] || []).push(i + 1); });
 const xpAtOld = l => 12 * l * l;
 const xpAt = l => Math.round(12 * l * l * (1 + l / 25));
 const XPT = Array.from({ length: 102 }, (_, l) => xpAt(l));
+/* NIVÅTAKET (steg 7, område 2): XP gir nivåer opp til lvCap() (league.js: toppen av den høyeste divisjonen du har nådd + 15). Resten spares i m.xp og gir nivåene
+   når taket løftes (divCapUp). Ingen går ned: en som står over taket fra før, blir stående. Gir nivået etterpå. */
+function xpAdd(m, x) { m.xp += x; const cap = typeof lvCap === 'function' ? lvCap() : 100; m.lv = Math.max(m.lv, Math.min(cap, lvOf(m.xp))); return m.lv; }
+const capOf = m => !!m && m.lv >= (typeof lvCap === 'function' ? Math.min(100, lvCap()) : 100);
 const lvOf = xp => { let a = 1, b = 100; while (a < b) { const m = (a + b + 1) >> 1; if (XPT[m] <= xp) a = m; else b = m - 1; } return a; };
 
 /* ---------- Stats, natur, IV/EV og angrep ----------
@@ -452,11 +456,12 @@ const rollSz = (id, r) => { if (isLeg(id)) return 1; r = r == null ? Math.random
 const szOn = () => !jOn() || has('size');
 /* Hvor mye høyere verdiene til en shiny er: SHINYST, en shiny Arceus SHINYARC, ellers 1 (statsOf, og shiny-linja i Battle Frontier, ff2). */
 const shMul = m => m && m.sh ? (m.sh === 1 && m.id === ARCEUS ? SHINYARC : SHINYST) : 1;
+/* m.xl (steg 7, område 2) = ekte styrke over nivå 100: verdiene regnes som på nivå lv + xl. Bare motstandere har det (Legend og raidene øverst). */
 function statsOf(m) {
-  const b = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], up = natUp(m.nat), dn = natDn(m.nat), sx = shMul(m);
+  const b = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], up = natUp(m.nat), dn = natDn(m.nat), sx = shMul(m), L = m.lv + (m.xl || 0);
   return b.map((B, i) => {
-    const core = Math.floor((2 * B + ivOf(m, i) + Math.floor(m.ev[i] / 4)) * m.lv / 100);
-    if (i === 0) return m.id === 292 ? 1 : Math.floor(Math.floor((core + m.lv + 10) * sx) * SZHP[szOf(m)]);
+    const core = Math.floor((2 * B + ivOf(m, i) + Math.floor(m.ev[i] / 4)) * L / 100);
+    if (i === 0) return m.id === 292 ? 1 : Math.floor(Math.floor((core + L + 10) * sx) * SZHP[szOf(m)]);
     const v = core + 5;
     return Math.floor((up === dn ? v : i === up ? Math.floor(v * 1.1) : i === dn ? Math.floor(v * 0.9) : v) * sx);
   });
@@ -1161,11 +1166,12 @@ function migrate19() {
   S.mig = 19;
 }
 /* v1xx (steg 7, område 2): ligaen i divisjoner. Laget plasseres etter snittet av de tre sterkeste på laget (leagueLv): 100 gir Champion, ellers den høyeste
-   divisjonen der motstanderne ikke står over snittet (DIVS[i].hi). Én stjerne og ett skjold, den høyeste divisjonen er denne (taket og gulvet), og «forrige runde
+   divisjonen der toppen står minst MIGM nivåer under snittet (DIVS[i].hi; med 0 havnet et lag på 70 i Diamond og vant 0–5 %). Én stjerne og ett skjold, den høyeste divisjonen er denne (taket og gulvet), og «forrige runde
    vunnet» er det siste utfallet før overgangen. Ingen mister et nivå: taket stopper bare nye nivåer. */
+const MIGM = 10;
 function migrate20() {
   const L = S.lad; let dv = 1;
-  try { const lv = leagueLv(); if (lv >= 100) dv = 8; else for (let i = 1; i < DIVS.length; i++) if (DIVS[i].lo < 100 && DIVS[i].hi <= lv) dv = i; } catch (_) {}
+  try { const lv = leagueLv(); if (lv >= 100) dv = 8; else for (let i = 1; i < DIVS.length; i++) if (DIVS[i].lo < 100 && DIVS[i].hi <= lv - MIGM) dv = i; } catch (_) {}
   L.dv = dv; L.ds = 1; L.dsh = 1; L.dvb = dv; L.dw = L.lapd && L.lapd > (L.lost || '') ? 1 : 0; L.td = 0; L.dr = 0; L.dwk = null;
   S.mig = 20;
 }
@@ -1693,7 +1699,7 @@ function grant(fag, real, full, plan, re) {
   { const A = achInit(), g0 = typeof goalMin === 'function' ? goalMin() : S.cap; A.bs = Math.max(A.bs || 0, streak()); if (A.gd !== k && day.m >= g0) { A.goal = (A.goal || 0) + 1; A.gd = k; } }
   S.party.forEach((u, i) => {
     const m = monBy(u); if (!m) return;
-    const l0 = m.lv; m.xp += Math.round(real * 10 * xw * exf() * (i ? 0.3 : 1)); m.lv = lvOf(m.xp);
+    const l0 = m.lv; xpAdd(m, Math.round(real * 10 * xw * exf() * (i ? 0.3 : 1)));
     if (!i && w === 1) addEv(m, Math.floor(real / 2));
     if (m.lv > l0) R.ups.push(Object.assign({ u, l0, l1: m.lv, evo: evoOpts(m).some(x => x.ok) }, learnUp(m, l0)));
   });
@@ -1955,7 +1961,9 @@ function toggleParty(m) {
   save();
 }
 /* Rare Candy: n om gangen (ønske 23). Svaret er hvor mange som ble brukt. Angrepene den går forbi, læres eller venter som ellers. */
-function useCandyN(m, n) { let k = 0; while (!locked() && k < n && S.items.candy > 0 && m.lv < 100) { S.items.candy--; m.lv++; m.xp = Math.max(m.xp, xpAt(m.lv)); learnUp(m, m.lv - 1); k++; } if (k) { dupUnmark(m); save(); } return k; }
+/* S3 (steg 7): én Rare Candy gir CANDYXP XP (tidlig flere nivåer, på nivå 90 en sjettedel av et), aldri forbi taket. Gir hvor mange som ble brukt. */
+const CANDYXP = 2500;
+function useCandyN(m, n) { let k = 0; const l0 = m.lv; while (!locked() && k < n && S.items.candy > 0 && !capOf(m)) { S.items.candy--; xpAdd(m, CANDYXP); k++; } if (k) { if (m.lv > l0) learnUp(m, l0); dupUnmark(m); save(); } return k; }
 function useCandy(m) { return useCandyN(m, 1) > 0; }
 function buy(k) {
   const it = SHOP[k];

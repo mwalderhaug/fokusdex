@@ -67,8 +67,8 @@ const DIVS = [null,
   { n: 'Platinum', lo: 55, hi: 60, iv: 24, ev: 85, cap: 75, c: '#a9dcd6', berry: 1, raid: 2 },
   { n: 'Diamond', lo: 65, hi: 70, iv: 28, evf: 1, cap: 85, c: '#7fd4f5', fl: 1, nat: 1, held: 2 },
   { n: 'Master', lo: 75, hi: 85, iv: 31, evf: 1, cap: 100, c: '#b295e6', nat: 1, held: 2, raid: 4, pack: 1 },
-  { n: 'Champion', lo: 100, hi: 100, iv: 31, evf: 1, cap: 100, c: '#e3a8cb', nat: 1, held: 2, mega: 1 },
-  { n: 'Legend', lo: 100, hi: 100, xl: [5, 10], iv: 31, evf: 1, cap: 100, c: '#ff9a4a', nat: 1, held: 2, mega: 1, leg: 1, raid: 5 }];
+  { n: 'Champion', lo: 100, hi: 100, iv: 31, evf: 1, cap: 100, c: '#e3a8cb', nat: 1, held: 2, mega: 1, rxl: 0 },
+  { n: 'Legend', lo: 100, hi: 100, xl: [5, 10], iv: 31, evf: 1, cap: 100, c: '#ff9a4a', nat: 1, held: 2, mega: 1, leg: 1, raid: 5, rxl: 6 }];
 DIVS.forEach((d, i) => { if (d) d.i = i; });
 const DIVN = DIVS.length - 1;
 /* Divisjonen du står i (1–9), divisjonen d (eller din), den høyeste du har nådd, nivåtaket og gulvet. */
@@ -84,6 +84,55 @@ const divPromo = () => { const L = S.lad; return ((L.ds | 0) + (L.dw ? 2 : 1)) >
    (mergeReg, k0). Ellers kunne en runde tapt på telefonen bli visket ut av en lagring med høyere rev fra et nettbrett. */
 const DIVK = ['dv', 'ds', 'dsh', 'dvb', 'dw', 'td', 'dr', 'dwk'];
 mergeReg(o => { const a = o && o.lad; if (!a || !((a.dr | 0) > (S.lad.dr | 0))) return false; for (const k of DIVK) if (a[k] !== undefined) S.lad[k] = a[k] && typeof a[k] === 'object' ? JSON.parse(JSON.stringify(a[k])) : a[k]; return true; });
+/* Vanskelighetsgraden i divisjonene (fra Bronze): bare taktikken (sk) og angrepene (q, lærerne), og veska (bagN). Nivået, laget og treningen er like. */
+const divSt = st => { const d = diff(); return d.rel === 0 ? st : Object.assign({}, st, { sk: st.sk * d.sk, q: Math.min(st.q, d.q), tut: Math.max(0, (st.tut || 0) + (d.tut || 0)) }); };
+/* Divisjonens trening på motstanderne (st videre til foeMon og bossTeam): IV, EV (jevnt, eller full i de to viktigste: evf), natur (nat), gjenstander
+   (held, berry), Mega for bossene (mg), ferdig utviklede lag (f2, F2) og ekte styrke i Legend (xl: fra DIVS.xl[0] i første kamp til xl[1] i finalen). */
+function divTrain(st, D0, n) {
+  const f = Math.max(0, Math.min(1, n / (LAPN - 1))), xl = D0.xl ? Math.round(D0.xl[0] + (D0.xl[1] - D0.xl[0]) * f) : 0;
+  return Object.assign({}, st, { iv: D0.iv, ev: D0.ev || 0, evf: D0.evf || 0, nat: D0.nat || 0, held: D0.held || 0, berry: D0.berry || 0, mg: D0.mega || st.mg || 0, f2: 1, slack: 99, xl, dv: D0.i });
+}
+/* Full trening slik en spiller gjør det: 252 i den sterkeste angrepsverdien og i Speed (eller HP for de trege), og resten i HP. Naturen løfter det samme. */
+const divPhys = id => { const b = BST[id - 1]; return b[1] >= b[3]; }, divFast = id => BST[id - 1][5] >= 85;
+function divEv(id) { const e = [6, 0, 0, 0, 0, 0]; e[divPhys(id) ? 1 : 3] = 252; if (divFast(id)) e[5] = 252; else e[0] += 252; return e; }
+const divNat = id => divPhys(id) ? (divFast(id) ? 13 : 3) : (divFast(id) ? 10 : 15);   /* Jolly, Adamant, Timid, Modest */
+/* Gjenstandene (fra Platinum): et bær på esset, og fra Diamond held stykker på laget, esset først (Life Orb for den som slår hardt, ellers Leftovers). */
+function divHeld(team, st) {
+  if (!team.length || (!st.held && !st.berry)) return team;
+  const ace = team[team.length - 1], hard = id => Math.max(BST[id - 1][1], BST[id - 1][3]) >= 110;
+  if (!st.held) { ace.item = 'sitrus'; return team; }
+  ace.item = hard(ace.id) ? 'lifeorb' : 'leftovers';
+  const rest = ['sitrus', 'sash', 'expertbelt', 'leftovers', 'lum'];
+  for (let k = 1, j = team.length - 2; k < st.held && j >= 0; k++, j--) team[j].item = rest[rnd(rest.length)];
+  return team;
+}
+/* Divisjonens mester (steg 7): finalen i runden som kan gi den tredje stjernen. [klasse, navn]; i Legend forsvarer du tittelen mot Red. */
+const DVCH = [null, ['champ', 'Blue'], ['champ', 'Wallace'], ['champ', 'Alder'], ['champ', 'Steven'], ['champ', 'Lance'], ['champ', 'Zinnia'], ['supreme', 'Iris'], ['supreme', 'Blue'], ['supreme', 'Red']];
+const divChamp = d => { const c = DVCH[d || divN()], i = c ? POOL[c[0]].findIndex(x => x[0] === c[1]) : -1; return i >= 0 ? { k: c[0], i } : null; };
+/* Et rundeutfall i divisjonen: won = runden vunnet (åtte seire), ellers tapt (ingen forsøk igjen). Gir det resultatskjermen viser (res.div):
+   d = stjerner inn eller ut, up/down = opprykk og nedrykk, first = første gang i divisjonen, sh = skjoldet tok tapet, floor = gulvet holdt, td = titler forsvart. */
+function divRound(won, res) {
+  const L = S.lad, dv0 = divN(), o = { dv0, ds0: L.ds | 0, won: won ? 1 : 0, d: 0 };
+  L.dr = (L.dr | 0) + 1;
+  if (won) {
+    const inc = L.dw ? 2 : 1; o.d = inc; L.dw = 1; L.ds = (L.ds | 0) + inc;
+    if (L.ds >= 3) {
+      if (dv0 >= DIVN) { L.td = (L.td | 0) + 1; L.ds = 1; L.dw = 0; o.td = L.td; }
+      else { L.dv = dv0 + 1; L.ds = 1; L.dsh = 1; o.up = 1; if (L.dv > (L.dvb | 0)) { L.dvb = L.dv; o.first = 1; o.cap = lvCap(); o.lvs = divCapUp(); } }
+    }
+  } else {
+    L.dw = 0;
+    if ((L.ds | 0) > 0) { L.ds = (L.ds | 0) - 1; o.d = -1; }
+    else if (L.dsh) { L.dsh = 0; o.sh = 1; }
+    else if (dv0 > divFloor()) { L.dv = dv0 - 1; L.ds = 1; o.down = 1; }
+    else o.floor = 1;
+  }
+  o.dv = divN(); o.ds = L.ds | 0; o.dsh = L.dsh ? 1 : 0;
+  if (res) res.div = o;
+  return o;
+}
+/* Taket er løftet (opprykk til en ny divisjon): de som har spart XP, får nivåene sine nå. Gir hvor mange nivåer det ble til sammen. */
+function divCapUp() { let n = 0; const cap = lvCap(); for (const m of S.mons) { const l0 = m.lv, l1 = Math.max(l0, Math.min(cap, lvOf(m.xp))); if (l1 > l0) { m.lv = l1; learnUp(m, l0); n += l1 - l0; } } return n; }
 const divLv = (n, d) => { const D0 = divOf(d), f = Math.max(0, Math.min(1, n / (LAPN - 1))); return Math.round(D0.lo + (D0.hi - D0.lo) * f); };
 /* Vanlige trenere: [navn, bilde, typer de helst bruker, arena]. Nesten halve laget hentes utenfor temaet, så lagene ikke blir ensformige. */
 const TCLASS = [['Youngster', 'youngster', [0, 2, 6], 'field'], ['Lass', 'lass', [0, 17, 11], 'field'], ['Bug Catcher', 'bugcatcher|bugcatcher-gen4dp', [6, 11, 3], 'forest'], ['Hiker', 'hiker', [5, 4, 1], 'cave'],
@@ -167,6 +216,45 @@ function drawTeam(d) {
     if (w < bw) { bw = w; best = team; }
   }
   return best || d[4];
+}
+/* ---------- Bossene i divisjonene (steg 7, F3; Jazz: «ikke samme som i main games … de kan modifiseres og bli bedre, men at det passer de») ----------
+   DVPL = poolen til hver av de 31 bossene i Elite Four, rivalene og lederne (navnet er nøkkelen): arter fra alle regioner, ferdig utviklet, i typen og stilen deres.
+   Esset og de to signaturene (de tre første i laget) er alltid med; resten trekkes blant de andre i laget og poolen (divTeam), i tre faste varianter per divisjon,
+   så samme boss i samme divisjon stiller ett av tre lag. Champion og Supreme Boss trekker fra fx som før. DVLG = den legendariske som passer, i Legend. */
+const DVPL = {
+  Lorelei: [365, 461, 478, 471, 460, 614, 615, 362, 584], Bruno: [208, 534, 297, 475, 286, 620, 539, 538, 214], Agatha: [477, 609, 354, 426, 563, 442, 89, 110, 302],
+  Will: [65, 576, 579, 518, 475, 199, 337, 344, 121], Karen: [248, 635, 359, 553, 625, 560, 452, 510, 571], Sidney: [248, 461, 430, 553, 625, 635, 560, 197, 229],
+  Phoebe: [609, 426, 478, 563, 593, 623], Glacia: [461, 471, 460, 614, 615, 584, 87, 124], Drake: [445, 635, 621, 6, 142, 130],
+  Aaron: [637, 617, 589, 545, 127, 291, 596, 632], Bertha: [445, 530, 553, 473, 389, 260, 330, 623, 31], Flint: [6, 257, 609, 637, 500, 555, 324, 157],
+  Lucian: [475, 282, 576, 579, 376, 97, 178, 518, 561], Shauntal: [477, 94, 429, 442, 478, 302], Grimsley: [635, 571, 248, 359, 229, 197, 452, 319, 342],
+  Caitlin: [65, 282, 196, 437, 121, 80, 199, 344], Marshal: [237, 297, 475, 286, 560, 214, 107, 106, 62],
+  Blue: [6, 9, 3, 128, 214, 248, 135, 464], Silver: [461, 462, 149, 157, 154, 248, 229, 430], Barry: [392, 389, 445, 448, 467, 466, 473, 260],
+  Wally: [407, 462, 373, 376, 257, 254, 260, 350], Hugh: [503, 497, 514, 516, 553, 635, 612, 637], Cheren: [503, 497, 500, 626, 587, 534, 241],
+  Bianca: [503, 497, 579, 576, 531, 542, 545, 584], N: [589, 598, 621, 637, 612, 604, 635, 553],
+  Giovanni: [530, 553, 445, 450, 472, 76, 389], Cyrus: [248, 635, 437, 474, 452, 454, 473, 445], Archie: [130, 260, 230, 73, 365, 350, 593, 279],
+  Maxie: [6, 257, 330, 464, 450, 59, 248], Ghetsis: [452, 571, 248, 553, 609, 591, 589] };
+const DVLG = { Lorelei: 144, Bruno: 639, Agatha: 487, Will: 380, Karen: 491, Sidney: 382, Phoebe: 487, Glacia: 378, Drake: 384, Aaron: 649, Bertha: 383, Flint: 244,
+  Lucian: 482, Shauntal: 487, Grimsley: 491, Caitlin: 488, Marshal: 638, Blue: 151, Silver: 250, Barry: 485, Wally: 381, Hugh: 641, Cheren: 638, Bianca: 640, N: 643,
+  Giovanni: 150, Cyrus: 484, Archie: 382, Maxie: 383, Ghetsis: 646, Lance: 384, Zinnia: 384, Steven: 486, Wallace: 245, Alder: 639, Red: 150, Cynthia: 487, Iris: 646, Colress: 649 };
+/* Den ferdig utviklede formen (første gren, uten tilfeldige tall). */
+const divFull = id => { for (let g = 0, nx = EVO[id]; nx && nx.length && g < 3; nx = EVO[id], g++) id = nx[0]; return id; };
+function divTeam(d, dv) {
+  const pl = DVPL[d[0]]; if (!pl) return d[4];
+  const core = d[4].slice(0, 3), cand = d[4].slice(3).concat(pl).filter((id, i, a) => a.indexOf(id) === i && !core.includes(id)), v = rnd(3);
+  let s = 7; for (const ch of d[0] + '|' + dv + '|' + v) s = (Math.imul(s, 31) + ch.charCodeAt(0)) >>> 0;
+  const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), x = cand[i]; cand[i] = cand[j]; cand[j] = x; }
+  const lim = Math.max(3, weakN(d[4])), team = core.slice();
+  for (const id of cand) { if (team.length >= d[4].length) break; if (weakN(team.concat(id)) <= lim) team.push(id); }
+  for (const id of cand) { if (team.length >= d[4].length) break; if (!team.includes(id)) team.push(id); }
+  return team;
+}
+/* Laget i divisjonen: alle ferdig utviklet, og i Legend den legendariske som passer i stedet for den sist trukne (aldri esset eller signaturene). */
+function divSrc(d, st, src) {
+  if (!st || !st.dv) return src;
+  const t = src.map(divFull), lg = DVLG[d[0]];
+  if (DIVS[st.dv].leg && lg && !t.includes(lg) && t.length > 3) t[t.length - 1] = lg;
+  return t;
 }
 /* Frontier Brains: de vanlige bossene i Battle Frontier. [navn, bilde, tittel, type, lag med esset først, låt]. */
 const BRAIN = [['Noland', 'noland-gen3|noland', 'Factory Head', 8, [376, 130, 94, 248], 'Sapphire - Frontier'], ['Greta', 'greta-gen3|greta', 'Arena Tycoon', 1, [197, 214, 94, 286], 'Sapphire - Frontier'], ['Tucker', 'tucker-gen3|tucker', 'Dome Ace', 15, [373, 260, 6, 376], 'Sapphire - Frontier'],
@@ -407,10 +495,10 @@ function facSecond(d, r) {
 const ladLives = () => (diff().lives || LIVES) + (evIs('wind') ? 1 : 0), facLives = () => FACLIVES + (evIs('wind') ? 1 : 0) + facXb() + facGift() + facSc();
 /* Et tap i ligaen på kampdagen d. Er forsøkene brukt opp, er runden over: ligaen stenger for dagen, og neste ligadag starter du på kamp 1 igjen
    (S.lad.fell = hvor langt du kom). Har du et forsøk igjen (Easy, eller Second Wind), står den samme treneren der til omkamp. Gir forsøk igjen i dag. */
-function ladLose(d) {
+function ladLose(d, res) {
   const L = S.lad, n = (L.tries && L.tries.d === d ? L.tries.n : 0) + 1, left = Math.max(0, ladLives() - n);
   L.tries = { d, n };
-  if (!left) { L.lost = d; L.fell = L.n; L.n = 0; L.c = 0; L.seen = []; L.next = null; L.fork = null; }
+  if (!left) { L.lost = d; L.fell = L.n; L.n = 0; L.c = 0; L.seen = []; L.next = null; L.fork = null; divRound(false, res); }
   else if (L.next) L.next.fail = d;
   return left;
 }
@@ -607,7 +695,9 @@ function suggestMoves(m, pool) {
   return pick;
 }
 function foeMon(id, lv, st) {
-  return { id, lv, sh: 0, g: rollG(id), iv: Array.from({ length: 6 }, () => Math.min(31, st.iv + rnd(32 - st.iv))), ev: Array.from({ length: 6 }, () => Math.min(85, st.ev)), nat: rnd(25), mv: foeMoves(id, lv, st.q) };
+  const m = { id, lv, sh: 0, g: rollG(id), iv: Array.from({ length: 6 }, () => Math.min(31, st.iv + rnd(32 - st.iv))), ev: st.evf ? divEv(id) : Array.from({ length: 6 }, () => Math.min(85, st.ev)), nat: st.nat ? divNat(id) : rnd(25), mv: foeMoves(id, lv, st.q) };
+  if (st.xl) m.xl = st.xl;
+  return m;
 }
 /* Nivået ligaen måler seg mot: snittet av de tre sterkeste på laget ditt. */
 function leagueLv() { const p = S.party.map(monBy).filter(Boolean).map(m => m.lv).sort((a, b) => b - a).slice(0, 3); return p.length ? p.reduce((a, b) => a + b, 0) / p.length : 5; }
@@ -623,7 +713,7 @@ function regTeam(theme, n, base, st, flat) {
     const fresh = p.filter(id => !tys.has(D(id)[1])); if (fresh.length) p = fresh;
     let id = p[rnd(p.length)]; used.add(id);
     const lv = flat ? base : Math.max(2, base - (k < n - 1 ? 1 + rnd(2) : 0));
-    for (let nx = EVO[id]; nx && nx.length; nx = EVO[id]) { const to = nx[rnd(nx.length)]; if (lv < reqLv(to) + (st.q ? 0 : 2)) break; id = to; }
+    for (let nx = EVO[id]; nx && nx.length; nx = EVO[id]) { const to = nx[rnd(nx.length)]; if (!st.f2 && lv < reqLv(to) + (st.q ? 0 : 2)) break; id = to; }
     tys.add(D(id)[1]);
     out.push(foeMon(id, lv, st));
   }
@@ -632,11 +722,11 @@ function regTeam(theme, n, base, st, flat) {
 /* Boss: de n − 1 første fra laget, og esset til slutt på høyeste nivå. flat = alle på samme nivå (Battle Frontier). pre = laget som alt er trukket
    (ligaen lagrer det sammen med treneren som venter); ellers trekkes det nå. late = så mange av de faste som sendes ut rett før esset. */
 function bossTeam(d, n, base, st, flat, pre) {
-  const src = (pre && pre.length ? pre : drawTeam(d)).slice(0, Math.max(2, n)), lt = Math.min((d[6] || {}).late || 0, src.length - 2), ids = src.slice(1 + lt).concat(src.slice(1, 1 + lt), src[0]);
+  const src = divSrc(d, st, pre && pre.length ? pre : st && st.dv && !(d[6] || {}).fx ? divTeam(d, st.dv) : drawTeam(d)).slice(0, Math.max(2, n)), lt = Math.min((d[6] || {}).late || 0, src.length - 2), ids = src.slice(1 + lt).concat(src.slice(1, 1 + lt), src[0]);
   /* st.tut (steg 1b.8) = så mange som har vært hos lærerne: esset, og så de som sendes ut rett før det. De får q = 3 i foeMoves.
      Bare når du selv har lærerne (tutOn): en ny spiller møter dem ikke før studiedag 9 på reisen. */
   const tn = tutOn() ? st.tut || 0 : 0, tq = tn ? Object.assign({}, st, { q: 3 }) : st;
-  const team = ids.map((id, k) => { const ace = k === ids.length - 1, lv = flat ? base : Math.max(3, Math.min(100, base + (ace ? 1 : -1 - rnd(2)))); return foeMon(fitForm(id, lv, st.slack || 0), lv, k >= ids.length - tn ? tq : st); });
+  const team = ids.map((id, k) => { const ace = k === ids.length - 1, lv = flat ? base : Math.max(3, Math.min(100, base + (ace ? 1 : -1 - rnd(2)))); return foeMon(st.f2 ? id : fitForm(id, lv, st.slack || 0), lv, k >= ids.length - tn ? tq : st); });
   /* Mega: Champion og Supreme Boss (klasse 8 og 9) bærer Mega Ring på Normal og Hard. Esset får steinen hvis arten har en Mega-form, ellers den
      sterkeste av de andre som har det. Den mega-utvikler seg første gang den angriper. */
   if (megaCls(st)) {
@@ -692,7 +782,7 @@ function trainerOf(k, i, x) {
     sc: e.sc || '', th: k === 'evilboss' ? 'evil' : e.th || '', cc: e.cc || '', sp: e.sp || 0, film: e.film || '',
     arena: boss ? 'hall' : d[3], v: i % 3, mre: boss ? d[5] || '' : '' }, x || {});
 }
-const foeTeam = (k, d, n, base, st, flat, pre) => k === 'trainer' ? regTeam(d[2], n, base, st) : k === 'evilteam' ? regTeam(d[4], n, base, st) : bossTeam(d, n, base, st, flat, pre);
+const foeTeam = (k, d, n, base, st, flat, pre) => divHeld(k === 'trainer' ? regTeam(d[2], n, base, st) : k === 'evilteam' ? regTeam(d[4], n, base, st) : bossTeam(d, n, base, st, flat, pre), st);
 
 /* ---------- Ligaen: utfordreren og veiskillet (steg 1c.5, Jazz valgte blant L1–L4 og W1–W4) ----------
    UTFORDREREN (L1): en sjelden gang står en omreisende utfordrer i stedet for en av kampene midt i runden (kamp 3–7), med et lag bygget
@@ -760,6 +850,8 @@ function nextTrainer() {
      forsøk igjen, er runden over, og L.next er nullet (ladLose). v = laget en Champion eller Supreme Boss stiller med denne gangen. */
   if (old) { if (!old.v && (POOL[old.k][old.i][6] || {}).fx) old.v = drawTeam(POOL[old.k][old.i]); return old; }
   if (chlRoll()) { L.next = chlMake(); return L.next; }
+  /* Steg 7: runden som kan gi den tredje stjernen, har divisjonens mester i finalen (i Legend: tittelforsvaret). */
+  if (L.n >= LAPN - 1 && divPromo()) { const c = divChamp(); if (c) { const t = { n: L.n, lap: L.lap, k: c.k, i: c.i, sup: 0, dch: 1 }; if ((POOL[c.k][c.i][6] || {}).fx) t.v = drawTeam(POOL[c.k][c.i]); L.next = t; return t; } }
   const k = L.n >= LAPN - 1 ? (Math.random() < (ladGx() ? Math.max(LGXSUP, SUPP(L.lap)) : SUPP(L.lap)) ? 'supreme' : 'champ') : ORDER[climb(L.n, L.c || 0) - 1];
   const pool = POOL[k], all = pool.map((_, i) => i), mk = i => { const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((pool[i][6] || {}).fx) t.v = drawTeam(pool[i]); return t; };
   let c = all.filter(i => !(L.seen || []).includes(k + i));
@@ -769,14 +861,20 @@ function nextTrainer() {
   L.next = mk(c[rnd(c.length)]);
   return L.next;
 }
-const trainerInfo = t => trainerOf(t.k, t.i, t.ch ? { n: t.ch.nm, title: 'Wanderer', cn: 'Challenger', ty: D(t.ch.a)[1], int: 4, cc: '#b99cff', chl: 1 } : null);
+const trainerInfo = t => trainerOf(t.k, t.i, t.ch ? { n: t.ch.nm, title: 'Wanderer', cn: 'Challenger', ty: D(t.ch.a)[1], int: 4, cc: '#b99cff', chl: 1 } : t.dch ? { dch: divN(), cn: divN() >= DIVN ? 'Title defense' : divOf().n + ' Champion' } : null);
 /* Klassen, nivået og antallet for treneren som venter (brukes også på oppstillingen før kampen). */
 function leaguePlan(t) {
-  const ri = rungInfo(t.n, t.lap), x = ((POOL[t.k] || [])[t.i] || [])[6] || {};
-  let st = diffSt(t.ch ? CHLST : t.k === 'trainer' ? trainerCls(ri.rd) : TCL[t.k]);
+  const ri = rungInfo(t.n, t.lap), x = ((POOL[t.k] || [])[t.i] || [])[6] || {}, D0 = divOf(), rook = D0.i <= 1 && !t.dch;
+  let st = (rook ? diffSt : divSt)(t.ch ? CHLST : t.k === 'trainer' ? trainerCls(ri.rd) : t.dch ? Object.assign({}, TCL.supreme, { i: TCL[t.k].i }) : TCL[t.k]);
   /* De spesielle kan stå litt over klassen sin (st: rel = tillegg i nivå, ev = ganger i trening). */
   if (x.st) st = Object.assign({}, st, { rel: st.rel + (x.st.rel || 0), ev: Math.round(st.ev * (x.st.ev || 1)) });
-  return { ri, st, lv: rungLv(ri, t.lap, st), n: teamSize(st, t.lap) };
+  /* Rookie (steg 7): ligaen slik en ny spiller hadde den, uten tillegget for rundene, og aldri over toppen av divisjonen. */
+  if (rook) { const r0 = rungInfo(t.n, 0); return { ri, st, lv: Math.min(D0.hi, rungLv(r0, 0, st)), n: teamSize(st, 0) }; }
+  /* Fra Bronze: nivået fra divisjonen (stiger gjennom runden), treningen fra divisjonen, og ett eller to flere på laget enn klassen.
+     Opprykksfinalen (t.dch): divisjonens mester på toppnivået og med treningen i divisjonen over, så bare et lag som kan vinne der, rykker opp (div4b). */
+  const Dg = t.dch && D0.i < DIVN ? divOf(D0.i + 1) : D0;
+  st = divTrain(st, Dg, t.n);
+  return { ri, st, lv: t.dch ? Dg.hi : divLv(t.n), n: Math.min(6, st.mons + (Dg.i >= 4 ? 2 : 1)) };
 }
 /* Myntene en seier gir akkurat nå: klassens sats × vanskelighetsgrad × studiebonus × runde, og dobbelt for dagens første seier. */
 function leagueCoins(st, lap) {
@@ -804,7 +902,7 @@ function grantXp(B, res) {
   const xs = battleXp(B);
   B.me.forEach((b, i) => {
     const m = b.src.u ? monBy(b.src.u) || b.src : b.src, x = xs[i]; if (!x || !m.u) return;
-    const l0 = m.lv, x0 = m.xp; m.xp += x; m.lv = lvOf(m.xp);
+    const l0 = m.lv, x0 = m.xp; xpAdd(m, x);
     res.ups.push(Object.assign({ u: m.u, xp: x, l0, l1: m.lv, x0 }, m.lv > l0 ? learnUp(m, l0) : {}));
   });
 }
@@ -882,12 +980,12 @@ function finishLeague(B) {
     L.best = (L.best || 0) + 1; (L.seen = L.seen || []).push(k + B.ti); L.next = null; L.fork = null; if (!B.ch) L.c = Math.min(CLIMBTOP, clsI(k)); L.won = (L.won || 0) + 1;
     if (clsI(k) >= 8) achInit().ch++;
     /* Runden er vunnet: ligaen er ferdig for i dag (én runde per ligadag), og en legendarisk kan vise seg (RAIDWIN). */
-    if (++L.n >= LAPN) { L.lap++; L.n = 0; L.seen = []; L.c = 0; L.lapd = L.day || dayKey(); res.lapDone = true; raidRoll(RAIDWIN); raidUnhide(); }
+    if (++L.n >= LAPN) { L.lap++; L.n = 0; L.seen = []; L.c = 0; L.lapd = L.day || dayKey(); res.lapDone = true; divRound(true, res); raidRoll(RAIDWIN); raidUnhide(); }
   } else {
     /* Et tap avslutter runden, uansett hvem det var mot (ladLose). res.at = kampen du røk ut i (0-basert), res.left = forsøk igjen i dag. */
     /* Utfordreren koster ingenting: runden går videre til neste kamp, og ingen forsøk er brukt. */
     if (B.ch) { (L.seen = L.seen || []).push(k + B.ti); L.next = null; L.fork = null; L.n++; res.chl = { nm: B.ch.nm, win: 0 }; res.left = ladLives() - ladFails(); res.at = L.n; }
-    else { res.at = L.n; res.left = ladLose(L.day || dayKey()); res.out = !res.left; if (res.out) raidUnhide(); }
+    else { res.at = L.n; res.left = ladLose(L.day || dayKey(), res); res.out = !res.left; if (res.out) raidUnhide(); }
   }
   save();
   return res;
@@ -1448,7 +1546,7 @@ const FACCOIN = 2.7, FACXP = 1.25, PWTXP = 3.8;
 function modeXp(res, n, cx, xm) {
   S.party.map(monBy).filter(Boolean).forEach(m => {
     const x = Math.round(n * 60 * m.lv / 7 * 0.18 * cx * xm); if (!(x > 0)) return;
-    const l0 = m.lv, x0 = m.xp; m.xp += x; m.lv = lvOf(m.xp);
+    const l0 = m.lv, x0 = m.xp; xpAdd(m, x);
     res.ups.push(Object.assign({ u: m.u, xp: x, l0, l1: m.lv, x0 }, m.lv > l0 ? learnUp(m, l0) : {}));
   });
 }
@@ -1588,7 +1686,7 @@ function finishPwt(B) {
    SLIK: simDay() spiller kampene på en KOPI av lagringen (S byttes ut mens det pågår, og lagres aldri: SIMRUN) og legger resultatet i S.sim.
    Der venter det til du godtar det (simAccept: myntene og XP-en kommer, og kampdagen er over) eller angrer (simUndo: ingenting skjer, men du kan
    ikke simulere igjen den kampdagen, S.lad.simno: da må du slåss selv eller la være). Hvem du møtte, sies ikke: det ville røpet dem. */
-const SIMPAY = 0.4, SIMCAP = { league: 8, factory: 10, pwt: 3 };
+const SIMPAY = 0.4, SIMCAP = { league: 12, factory: 10, pwt: 3 };
 let SIMRUN = 0;
 const simMode = () => { const ks = modeSt().ks.filter(k => !modeDone(k)); return ks.length === 1 && ks[0] !== 'week' ? ks[0] : ''; };
 const simCan = () => !!S.lad.day && !S.live && !dayStop() && S.lad.simno !== S.lad.day && !!simMode() && S.party.map(monBy).filter(Boolean).length > 0;
@@ -1636,6 +1734,8 @@ function simDay() {
     else while (pwtOpen() && played < SIMCAP.pwt) { if (!pwtRun()) pwtStart(); one(pwtBattle(S.party.map(monBy).filter(Boolean).sort((a, b) => b.lv - a.lv).slice(0, pwtSize()).map(m => m.u)), finishPwt); }
     const xp = S.mons.filter(m => x0[m.u] != null && m.xp > x0[m.u]).map(m => [m.u, Math.round((m.xp - x0[m.u]) * SIMPAY)]).filter(x => x[1] > 0);
     out = { day, k, played, won, coins: Math.max(0, Math.round((S.coins - c0) * SIMPAY)), xp };
+    /* Steg 7: stjernene slik simuleringen endte (kontroll.md: en simulert ligadag gir det stjerneutfallet simuleringen fikk). */
+    if (k === 'league') { const L = S.lad; out.div = {}; for (const q of DIVK) if (L[q] !== undefined) out.div[q] = L[q] && typeof L[q] === 'object' ? JSON.parse(JSON.stringify(L[q])) : L[q]; out.dn = L.n; }
   } catch (_) { out = null; } finally { S = real; SIMRUN = 0; }
   if (out) { S.sim = out; stamp(); save(); }
   return out;
@@ -1644,10 +1744,10 @@ function simAccept() {
   const R = simPending(); if (!R) { S.sim = null; return null; }
   const ups = [];
   S.coins += R.coins;
-  for (const [u, x] of R.xp) { const m = monBy(u); if (!m) continue; const l0 = m.lv, x0 = m.xp; m.xp += x; m.lv = lvOf(m.xp); ups.push(Object.assign({ u, xp: x, l0, l1: m.lv, x0 }, m.lv > l0 ? learnUp(m, l0) : {})); }
+  for (const [u, x] of R.xp) { const m = monBy(u); if (!m) continue; const l0 = m.lv, x0 = m.xp; xpAdd(m, x); ups.push(Object.assign({ u, xp: x, l0, l1: m.lv, x0 }, m.lv > l0 ? learnUp(m, l0) : {})); }
   S.lad.simd = R.day; S.sim = null;
   /* Det som sto åpent i modusen, er brukt: runden i ligaen starter på nytt neste gang, løpet i Frontier er over, og cupen er spilt. */
-  if (R.k === 'league') { const L0 = S.lad; L0.n = 0; L0.c = 0; L0.seen = []; L0.next = null; }
+  if (R.k === 'league') { const L0 = S.lad; if (R.div) Object.assign(L0, R.div); L0.n = 0; L0.c = 0; L0.seen = []; L0.next = null; }
   else if (R.k === 'factory') S.fac.run = null;
   else { const P = pwt(); P.run = null; P.day = R.day; }
   raidUnhide(); stamp(); save();
@@ -1742,6 +1842,12 @@ const raidFloor = () => Math.min(100, Math.round(leagueLv()) + RAIDFLOOR);
    DKLV = 0 fra steg 7.0 (8.12): med de seks angrepene, hjernen og to handlinger i raseriet ga +5 laget til Jazz 0–1 % med den flinke boten. Med 0 er det 7 %
    (m1b raid, Hard, 120 kamper), altså like vanskelig som den vanskelige versjonen Jazz valgte 1.12. Tallet er endret, vanskeligheten er den samme. */
 const DKLV = 0;
+/* RAIDSTYRKEN FOR STERKE LAG (steg 7, område 2): i de øverste divisjonene får den legendariske ekte styrke over nivået (xl, statsOf og skaden), rxl i DIVS
+   ganger RAIDXL for klassen (RAIDXL og rxl stilt 8.12 med dev/steg7/liga/xl.sh: de vanlige og mytiske hele, de største halve, Mewtwo, Arceus og Shadow Mewtwo
+   ingen). Nivået følger laget som før (raidFoeLv). Målt (Hard, flink bot, +8): laget til Jazz mot de største 95 → 85 %, T4@100 78 → 22 %, og Arceus 43 → 2 %
+   allerede med halv styrke, så ekte styrke biter mest på de legendariske lagene og ikke på typefordelen hans. Derfor bare litt, og bare i Legend. */
+const RAIDXL = [1, 0.5, 1, 0, 0];
+const raidXl = R => !R || R.ev || R.dk || !LEG[R.id] ? 0 : Math.round((divOf().rxl || 0) * (RAIDXL[LEG[R.id].t - 1] || 0));
 const raidFoeLv = R => R.ev ? 100 : Math.max(R.fl || raidFloor(), Math.max(10, Math.round(R.lv * diff().rlv * (R.dk ? 1 : raidX(R.id)[1])) + (R.dk ? DKLV : 0)));
 /* Dark Mewtwo (5) får ikke dette tillegget: den står alltid på toppnivået sitt, og med tillegget hadde den nær ti ganger vanlig HP mot et lag på
    nivå 100. Da var den umulig for alle, uansett lag. Nå er den RAIDHP[4] ganger vanlig HP, og fortsatt den hardeste i spillet. */
@@ -2296,6 +2402,7 @@ function raidBattle(lead, demo, R0) {
   if (!demo && !R0 && S.raid && !S.raid.seen) { S.raid.seen = 1; save(); }
   /* Vanskelighetsgraden senker nivået og HP-en til den legendariske (Hard = som før), men nivået står aldri under laget (raidFoeLv, gulvet fra v90). */
   const dd = diff(), lv = raidFoeLv(R), e = Math.round((R.dk ? 85 : 60) * dd.ev), foe = { id: R.id, lv, sh: R.dk ? 2 : R.sh ? 1 : 0, g: rollG(R.id), mega: R.id === DEOXYS ? DEOXA : defForm(R.id), ms: raidMega(R), iv: [31, 31, 31, 31, 31, 31].map(v => Math.round(v * (0.5 + dd.iv / 2))), ev: [e, e, e, e, e, e], nat: 0, mv: null, drive: R.id === 649 ? driveFor(party) : null };
+  if (!demo) foe.xl = raidXl(R);
   foe.mv = demo === 150 ? legLevelMoves(150, lv) : raidMoves(R.id, lv, R.dk, party, foe);
   const B = mkBattle(demo ? party : party.map(evSrc), [foe], legTr(R.id, R.dk), { mode: demo ? 'lab' : 'raid', raid: 1, st: TCL.supreme, k: 'legend', rd: 0, n: 0, lap: 0, ti: 0, bag: bagN(), xm: 3 * dd.xp, sm: 1, dc: dd.coin, boost: { mode: '', m: 1, xp: 1 } });
   B.tr.skill = dd.sk; if (demo) labMega(B); else evApply(B);

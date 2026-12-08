@@ -91,7 +91,7 @@ const FOEU = new Set(['Psycho Shift', 'Transform', 'Mimic', 'Sketch', 'Guard Spl
 /* En Pokémon i kamp. src er den eide Pokémonen (eller en generert motstander med samme felter). v = det som nullstilles ved bytte. */
 function bmon(src) {
   const st = statsOf(src);
-  return { src, id: src.id, lv: src.lv, sh: src.sh || 0, name: mName(src), short: src.nn || D(src.id)[0], mega: src.mega || 0, mg: megaForm(src), g: src.g == null ? 2 : src.g, st, max: st[0], hp: st[0], mv: src.mv.map(i => ({ i, pp: MOVES[i][18] || 10, max: MOVES[i][18] || 10 })),
+  return { src, id: src.id, lv: src.lv, xl: src.xl || 0, sh: src.sh || 0, name: mName(src), short: src.nn || D(src.id)[0], mega: src.mega || 0, mg: megaForm(src), g: src.g == null ? 2 : src.g, st, max: st[0], hp: st[0], mv: src.mv.map(i => ({ i, pp: MOVES[i][18] || 10, max: MOVES[i][18] || 10 })),
     sg: Z8(), status: '', slp: 0, tox: 0, ty: mTypes(src), out: 0, v: {}, item: src.item && HELD[src.item] ? src.item : '' };
 }
 /* ---------- Det en Pokémon holder (HELD i game.js) ----------
@@ -102,6 +102,8 @@ function bmon(src) {
    enorme HP-streken hver runde som av en vanlig, og det gjorde raidene til et spørsmål om Toxic. Angrep som slår ut med ett slag, virker ikke på den,
    og heller ikke Super Fang, Endeavor, Pain Split, Destiny Bond, Perish Song og Grudge. Senkede verdier virker som ellers, og tilstandene i RAIDST runder. */
 const mx = b => b.big ? b.max / b.big : b.max;
+/* Nivået i regningen: lv + den ekte styrken over 100 (xl, steg 7). Skaden og angrep som avhenger av nivået (OHKO) bruker dette; skjermen viser lv og +xl. */
+const lvE = b => b.lv + (b.xl || 0);
 /* Steg 7.0: Counter, Mirror Coat og Metal Burst også (dev/forslag_boss.md §5.8): med statusen, oppsettet og helingen stengt var de den beste billige strategien igjen. */
 const BIGNO = new Set(['Super Fang', 'Endeavor', 'Counter', 'Mirror Coat', 'Metal Burst']);
 /* ALT SPILLEREN LEGGER PÅ RAIDBOSSEN, VARER HØYST RAIDST AV DENS RUNDER (bossb 1.12, dev/forslag_boss.md §3.1; Jazz 30.11: «kun kan være paralyzed i et
@@ -420,7 +422,7 @@ function dmgOf(B, u, t, m, pow, crit, roll) {
   if (B.wx.k === 'sand' && di === 4 && t.ty.includes(5)) d *= 1.5;
   const uh = hi(B, u), th = hi(B, t);
   if (th && th.evio && (EVO[t.id] || []).length) d *= 1.5;
-  const base = Math.floor(Math.floor((Math.floor(2 * u.lv / 5) + 2) * pow * a / d) / 50) + 2;
+  const base = Math.floor(Math.floor((Math.floor(2 * lvE(u) / 5) + 2) * pow * a / d) / 50) + 2;
   let mod = (u.shd ? SHDX : 1) * (crit ? 1.5 : 1) * (roll ? 0.85 + Math.random() * 0.15 : 0.925) * (u.ty.includes(m[1]) ? (ua === 'adaptability' ? 2 : 1.5) : 1) * eff * (phys && u.status === 'brn' && n !== 'Facade' ? 0.5 : 1) * abPow(B, u, m, ua);
   if (ta === 'filter' && eff > 1) mod *= 0.75;
   if (ta === 'multiscale' && t.hp >= t.max) mod *= 0.5;
@@ -639,7 +641,7 @@ function useMove0(B, s, k, ev, ord) {
     else {
       say(`${N} is confused!`);
       if (Math.random() < 0.33) {
-        const d = Math.max(1, Math.floor((Math.floor((Math.floor(2 * u.lv / 5) + 2) * 40 * (u.st[1] * stgM(u.sg[1])) / (u.st[2] * stgM(u.sg[2])) / 50) + 2) * 0.92));
+        const d = Math.max(1, Math.floor((Math.floor((Math.floor(2 * lvE(u) / 5) + 2) * 40 * (u.st[1] * stgM(u.sg[1])) / (u.st[2] * stgM(u.sg[2])) / 50) + 2) * 0.92));
         u.hp = Math.max(0, u.hp - d); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1 }); say('It hurt itself in its confusion!'); return stop();
       }
     }
@@ -713,7 +715,7 @@ function useMove0(B, s, k, ev, ord) {
     let hit = true;
     if (V.lockon || SIGU === u || (t.v.tele && m[6] !== 9) || (STOMP.has(m[0]) && t.v.mini && !t.v.away) || (m[6] !== 9 && (ua === 'noguard' || ab(t) === 'noguard'))) hit = true;
     else if (t.v.away && !reaches(m, t)) hit = false;
-    else if (m[6] === 9) hit = !t.big && !(ab(t) === 'sturdy' && !mold(u)) && u.lv >= t.lv && Math.random() < (30 + u.lv - t.lv) / 100;
+    else if (m[6] === 9) hit = !t.big && !(ab(t) === 'sturdy' && !mold(u)) && lvE(u) >= lvE(t) && Math.random() < (30 + lvE(u) - lvE(t)) / 100;
     /* Thunder og Hurricane treffer alltid i regn, og bare annenhver gang i sol. Blizzard treffer alltid i hagl. */
     else if (m[3] && !((m[0] === 'Thunder' || m[0] === 'Hurricane') && B.wx.k === 'rain') && !(m[0] === 'Blizzard' && B.wx.k === 'hail')) hit = Math.random() < ((m[0] === 'Thunder' || m[0] === 'Hurricane') && B.wx.k === 'sun' ? 50 : m[3]) / 100 * accM(clampS(u.sg[6] - (t.v.fore ? Math.min(0, t.sg[7]) : t.sg[7]))) * (B.grav ? 5 / 3 : 1);
     V.lockon = 0;
@@ -863,7 +865,7 @@ const UM_SELF = new Set(['Curse', 'Trick Room', 'Water Sport', 'Mud Sport', 'Haz
 function settle(B, ev) {
   for (const s of ['foe', 'me']) {
     const b = act(B, s);
-    if (b.hp <= 0 && !b.out) { b.out = 1; b.status = ''; ev.push({ t: 'faint', side: s }, { t: 'msg', s: `${nmOf(s, b)} fainted!` }); B.sd[s].fell = B.turn; if (s === 'foe') B.kos.push({ id: b.id, lv: b.lv }); }
+    if (b.hp <= 0 && !b.out) { b.out = 1; b.status = ''; ev.push({ t: 'faint', side: s }, { t: 'msg', s: `${nmOf(s, b)} fainted!` }); B.sd[s].fell = B.turn; if (s === 'foe') B.kos.push({ id: b.id, lv: lvE(b) }); }
   }
   wxCheck(B, ev);
   if (B.over) return;
@@ -951,7 +953,7 @@ function estDmg(B, u, t, m) {
   if (FIXED[m[0]]) return effX(B, u, t, m[1]) === 0 && m[0] !== 'Bide' ? 0 : FIXED[m[0]](u, t, B) || 0;
   if (effX(B, u, t, m[1]) === 0 || abImm(u, t, m)) return 0;
   if (B.wx.pr && ((B.wx.k === 'rain' && m[1] === 9) || (B.wx.k === 'sun' && m[1] === 10))) return 0;
-  if (m[6] === 9) return u.lv >= t.lv && !t.big ? t.hp * 0.3 : 0;
+  if (m[6] === 9) return lvE(u) >= lvE(t) && !t.big ? t.hp * 0.3 : 0;
   let d = dmgOf(B, u, t, m, powOf(B, u, t, m, 1), false, false) * hitsFor(B, u, m, true) * accOf(B, m, u, t) * (ab(u) === 'parentalbond' && !m[13] && m[6] !== 9 ? 1.25 : 1);
   if ((CHARGE[m[0]] && !(m[0] === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol'))) || RECHARGE.has(m[0])) d *= 0.6;
   if (m[0] === 'Focus Punch') d *= 0.4;
