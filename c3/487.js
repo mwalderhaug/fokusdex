@@ -147,7 +147,7 @@ void main(){
     col = mix(col, rv, ins * uTide.w); col = mix(col, vec3(.002, .001, .004), core * uTide.w);
     col += uTideC * step(.45, rim) * uTide.w * (1. - smoothstep(R * 1.4 + 60., R * 1.4 + 160., R)); }
   if (uRing.w > 0.) { float d2 = distance(p, uRing.xy) + 3. * (fbm(p * .07 + 1.) - .5), w2 = .5 + .014 * dc, r2 = exp(-pow((d2 - uRing.z) / w2, 2.));
-    col = mix(col, vec3(.002, .001, .004), uRing.w * smoothstep(uRing.z - 16., uRing.z - 1., d2) * step(d2, uRing.z)); col += uTideC * step(.45, r2) * uRing.w; }
+    col = mix(col, vec3(.002, .001, .004), uRing.w * smoothstep(uRing.z - 16., uRing.z - 1., d2) * step(d2, uRing.z)); col += uTideC * step(.45, r2) * uRing.w + uVeinC * exp(-pow((d2 - uRing.z + 9.) / 11., 2.)) * .16 * uRing.w; }
   col = mix(col, uFogC, fogK(vW));
   gl_FragColor = vec4(col, 1.);
 }`;
@@ -346,7 +346,7 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
   ` + mark); fm.needsUpdate = true; m.material = fm; g.mats['d' + meshes.indexOf(m)] = fm; } };
   /* Gravene og søylene på plass. lift(g) gir [høyde, velt (0–1)] for en grav; uten: de står. */
   const setGraves = (S, t, lift) => { const d = S.dm; for (const m of S.grv) { m.L.forEach((g, i) => { const q = lift ? lift(g) : null, up = q ? q[0] : 0, a = q ? q[1] : 0;
-      d.position.set(g.x, -g.sk + up, g.z); d.rotation.set(g.lx + a * (rnd(g.i, 33) - 0.5) * 2.2 + (q ? 0.05 * a * sin(t * 0.21 + g.i) : 0), g.ry + a * 0.7, g.lz + a * (rnd(g.i, 34) - 0.5) * 2.2); d.scale.set(g.w, g.h, g.ty === 1 ? g.w : g.d); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); m.instanceMatrix.needsUpdate = true; } };
+      const pu = q && q[2] ? q[2] : 0, pd = pu ? Math.hypot(g.x - HOME[0], g.z - HOME[2]) || 1 : 1; d.position.set(g.x + pu * (g.x - HOME[0]) / pd, -g.sk + up, g.z + pu * (g.z - HOME[2]) / pd); d.rotation.set(g.lx + a * (rnd(g.i, 33) - 0.5) * 2.2 + (q ? 0.05 * a * sin(t * 0.21 + g.i) : 0), g.ry + a * 0.7, g.lz + a * (rnd(g.i, 34) - 0.5) * 2.2); d.scale.set(g.w, g.h, g.ty === 1 ? g.w : g.d); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); m.instanceMatrix.needsUpdate = true; } };
   const setPil = (S, k, t) => { S.pil.forEach((g, j) => { g.position.y = k * (2.2 + 0.4 * sin(t * 0.4 + j)); g.rotation.z = g.rz + k * (j % 2 ? 0.16 : -0.13); g.rotation.x = k * 0.08 * (j ? 1 : -1); g.dr.forEach((m, i) => { m.position.y = m.y0 + k * i * (0.45 + 0.3 * rnd(i, 51 + j)); m.position.x = k * (rnd(i, 61 + j) - 0.5) * 1.2; }); }); };
 
   /* ---------- Skyggene ----------
@@ -368,6 +368,8 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
   const meAt = S => { if (S.ar) return S.me; if (!S.meG) { const g = aimB(S); K.cam(CB[0], CB[1], CB[2], g[0], g[1], g[2], CBF); const m = K.ray(190, 372, 0.5); S.meG = [m.x, 0.5, m.z]; } return S.meG; };
   const lanAt = t => { const th = lanG(t) + 0.045 * sin(TAU * t / 3.7) * (1 - sm5(seg(t, Q.LAN, Q.LAN + 3))) + 0.02 * sin(TAU * t / 1.9 + 1); return { th, p: [PV[0] + LL * sin(th), PV[1] - LL * cos(th), PV[2]] }; };
   /* Shadow Force: floa av skygge brer seg ut fra ham og når oss (86 m) etter rundt 0,7 s. */
+  /* brølets trykkbølge: radien fra ham, og hvor langt en ting d meter unna er dyttet (0–1) når bølgen har gått over den */
+  const roarR = t => { const a = t - Q.ROAR; return a <= 0 ? 0 : 6 + 95 * a; }, roarP = (t, d) => { const a = t - Q.ROAR - max(0, d - 6) / 95; return a <= 0 ? 0 : (1 - Math.exp(-5 * a)) * (0.55 + 0.45 * Math.exp(-0.6 * a)); };
   const tideR = t => { const a = t - Q.HIT; return a <= 0 ? 0 : 92 * Math.pow(a / 0.72, 1.25); };
   /* Hvor mye av stedet som er hans (0 = vår side, 1 = den andre siden): skifter i mørket idet floa går over linsa. */
   const revK = t => sm5(seg(t, Q.HIT + 0.55, Q.HIT + 1.05));
@@ -377,7 +379,7 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
     A.uMoonD.value.set(mdv[0], mdv[1], mdv[2]); A.uHaloD.value.set(hdv[0], hdv[1], hdv[2]);
     /* månen: bak en sky i forspillet, fram på låtas to første slag; han tar den når han reiser seg; etter krasjet lyser bare kransen rundt ham */
     const veil = 1 - sm5(seg(t, Q.L0 - 0.1, Q.L1 + 0.3)), ecl = aft ? 1 : sm5(seg(t, Q.BLK - 1.5, Q.BLK - 0.15)), glowK = aft ? sm5(seg(t, Q.CRASH + 0.15, Q.CRASH + 1.6)) : 0;
-    A.uVeil.value = S.ar ? 0 : veil; A.uLit.value = aft ? 0 : 1; A.uEcl.value = aft ? 1 : 0; A.uCor.value = S.ar ? 0.8 + 0.1 * pu + 0.5 * p2 + 0.4 * AO.fk : aft ? glowK * (0.5 + 0.3 * rv) * (1 + 0.5 * Math.exp(-1.2 * max(0, t - Q.ROAR)) * (t >= Q.ROAR ? 1 : 0)) : 0; A.uRay.value = rv; A.uHalo.value = S.ar ? 0.8 + 0.08 * pu + 0.4 * p2 : aft ? glowK * mix(1.0, 0.85, rv) : 0.5 * sm5(seg(t, Q.S4 + 1, Q.BLK - 2)) * (1 - ecl); A.uStar.value = 0.8 * (1 - 0.6 * rv); A.uRid.value = 1 - rv;
+    A.uVeil.value = S.ar ? 0 : veil; A.uLit.value = aft ? 0 : 1; A.uEcl.value = aft ? 1 : 0; A.uCor.value = S.ar ? 0.8 + 0.1 * pu + 0.5 * p2 + 0.4 * AO.fk : aft ? glowK * (0.5 + 0.3 * rv) * (1 + 0.5 * Math.exp(-1.2 * max(0, t - Q.ROAR)) * (t >= Q.ROAR ? 1 : 0)) : 0; A.uRay.value = rv; A.uHalo.value = S.ar ? 0.8 + 0.08 * pu + 0.4 * p2 : aft ? glowK * mix(1.0, 0.85, rv) * (1 + (t >= Q.ROAR ? 0.4 * Math.exp(-1.4 * (t - Q.ROAR)) : 0)) : 0.5 * sm5(seg(t, Q.S4 + 1, Q.BLK - 2)) * (1 - ecl); A.uStar.value = 0.8 * (1 - 0.6 * rv); A.uRid.value = 1 - rv;
     lc(A.uCorC, '#cdd6ee', '#ffc27a', rv); lc(A.uCorC2, '#55648e', p2 > 0.5 ? '#d02a14' : '#a83a1c', rv); lc(A.uHaloC, '#4e5c88', p2 > 0.5 ? '#8a2816' : '#7a3018', rv);
     lc(A.uTop, '#04060e', '#100716', rv); lc(A.uMid, '#0c1424', '#341426', rv); lc(A.uHor, '#1e2c48', '#581d12', rv); lc(A.uMistC, '#22304c', '#4a1a10', rv); if (aft && !S.ar) for (const k of ['uTop', 'uMid', 'uHor', 'uMistC']) A[k].value.multiplyScalar(mix(0.6, 1, rv)); lc(A.uGlowC, '#8ea2d6', '#d06a3a', rv);
     L.uMoonL.value = aft ? 0.2 * glowK * (1 - rv) : (1 - 0.985 * ecl); L.uFrontZ.value = mix(mix(170, 62, sm5(seg(t, Q.L0, Q.L0 + 1.0))), -150, sm5(seg(t, Q.L0 + 0.9, Q.L1 + 0.85)));
@@ -387,7 +389,7 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
     if (AO) { const fa = AO.fa; G.uRing.value.set(HOME[0], HOME[2], fa >= 0.3 ? 70 * (fa - 0.3) : 0, fa >= 0.3 && fa < 3 ? min(1, (3 - fa) * 2) : 0); }
     /* lykta */
     const la = lanAt(t), lk = S.ar ? 1 : (1 - 0.55 * sm5(seg(t, Q.LAN - 0.6, Q.LAN + 1.2))) * (1 - sm5(seg(t, Q.BLK - 0.9, Q.BLK - 0.2))) + 0.75 * rv, fl = 1 + 0.1 * sin(t * 7.3) * sin(t * 3.1);
-    if (rv > 0.5) { const m = meAt(S), y = 2.25 + 0.12 * sin(t * 0.5); la.th = PI + 0.05 * sin(t * 0.37); la.p = [m[0] - 2.5, y + LL, m[2] - 1.6]; S.lan.position.set(m[0] - 2.5, y, m[2] - 1.6); } else S.lan.position.set(PV[0], PV[1], PV[2]);
+    if (rv > 0.5) { const m = meAt(S), y = 2.25 + 0.12 * sin(t * 0.5); const lr = S.ar ? 0 : t - Q.ROAR - (Math.hypot(m[0] - 2.5 - HOME[0], m[2] - 1.6 - HOME[2]) - 6) / 95; la.th = PI + 0.05 * sin(t * 0.37) + (lr > 0 ? 0.6 * Math.exp(-1.3 * lr) * sin(5.2 * lr) : 0); la.p = [m[0] - 2.5, y + LL, m[2] - 1.6]; S.lan.position.set(m[0] - 2.5, y, m[2] - 1.6); } else S.lan.position.set(PV[0], PV[1], PV[2]);
     S.lan.rotation.z = la.th; S.lanP = la.p; S.lanK = lk; S.lanRev = rv; L.uLp.value.set(la.p[0], la.p[1], la.p[2]); { const w = [1.25 * (1 - rv) + 1.1 * rv, 0.62 * (1 - rv) + 0.2 * rv, 0.2 * (1 - rv) + 0.12 * rv]; L.uLpC.value.set(w[0] * lk * fl, w[1] * lk * fl, w[2] * lk * fl); S.glU.uC.value.setRGB(min(1, w[0]) * (0.25 + 0.75 * lk), min(1, w[1] * 1.2) * (0.25 + 0.75 * lk), w[2] * (0.25 + 0.75 * lk)); }
     S.peb.visible = t > Q.LAN - 0.5 && t < Q.BLK;
     /* stedet: gravene nær pølen henger i lufta etter krasjet (de ble revet løs i mørket); resten slipper taket når floa av skygge går over dem */
@@ -395,15 +397,15 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
     if (S.ar) { const up = AO.fa >= 0 ? max(0, sin(min(AO.fa, 1.8) / 1.8 * PI)) : 0; setGraves(S, t, g0 => { const dc = Math.hypot(g0.x - CR[0], g0.z - CR[1]); return [(0.5 + 2.6 * rnd(g0.i, 32) + (dc < 27 ? 2 + 9 * rnd(g0.i, 31) * (1 - dc / 30) : 0)) * (1 + 1.5 * p2) + 0.14 * sin(t * 0.5 + g0.i) + 1.4 * up * rnd(g0.i, 35), 0.4 + 0.3 * p2]; }); setPil(S, 0.6 + 0.5 * p2, t); }
     else { setGraves(S, t, t < Q.S4 ? null : t < Q.CRASH ? g0 => [0, 0.2 * riseK(t) * max(0, 1 - Math.hypot(g0.x - CR[0], g0.z - CR[1]) / 34)] : g0 => { const dc = Math.hypot(g0.x - CR[0], g0.z - CR[1]), a = t - Q.CRASH + 1, near = dc < 27 ? (2 + 11 * rnd(g0.i, 31) * (1 - dc / 30)) * (1 - Math.exp(-1.3 * a)) + 0.22 * (a - 1) : 0;
         const d0 = Math.hypot(g0.x - HOME[0], g0.z - HOME[2]), a2 = d0 < tr ? (t - Q.HIT) - 0.72 * Math.pow(d0 / 92, 0.8) : 0, far = a2 > 0 ? (0.5 + 2.6 * rnd(g0.i, 32)) * (1 - Math.exp(-0.8 * a2)) + 0.16 * a2 : 0;
-        return [near + far + (near + far > 0 ? 0.12 * sin(t * 0.5 + g0.i) : 0), min(1, 0.5 * (near > 0 ? 1 - Math.exp(-0.5 * a) : 0) + 0.25 * (1 - Math.exp(-0.6 * max(a2, 0))))]; });
+        const rp = roarP(t, d0); return [near + far + (near + far > 0 ? 0.12 * sin(t * 0.5 + g0.i) : 0) + 0.5 * rp, min(1, 0.5 * (near > 0 ? 1 - Math.exp(-0.5 * a) : 0) + 0.25 * (1 - Math.exp(-0.6 * max(a2, 0))) + 0.22 * rp), (2.2 + 2.4 * rnd(g0.i, 36)) * rp]; });
       setPil(S, t < Q.HIT ? 0 : 0.6 * (1 - Math.exp(-0.5 * max(0, t - Q.HIT - 0.3))), t); }
-    { const a = t - Q.CRASH + 1, k = aft ? 1 - Math.exp(-1.2 * a) : 0; for (const m of S.slb) { const b = m.B; m.visible = aft || S.ar; if (!m.visible) continue; const h = S.ar ? 0.5 + 0.1 * b.h + 1.6 * p2 * rnd(b.i, 66) : b.h * k + 0.2 * (a - 1); m.position.set(CR[0] + cos(b.a) * (b.r + 0.5 * a * (S.ar ? 0 : 1)), h + 0.3 * sin(t * 0.4 + b.i), CR[1] + sin(b.a) * b.r); m.rotation.set(0.3 * b.i + 0.05 * t * (b.i % 3 - 1), b.i, 0.2 * sin(b.i * 3) + 0.04 * t); }
+    { const a = t - Q.CRASH + 1, k = aft ? 1 - Math.exp(-1.2 * a) : 0; for (const m of S.slb) { const b = m.B; m.visible = aft || S.ar; if (!m.visible) continue; const h = S.ar ? 0.5 + 0.1 * b.h + 1.6 * p2 * rnd(b.i, 66) : b.h * k + 0.2 * (a - 1); const rq = S.ar ? 0 : 4.5 * roarP(t, b.r); m.position.set(CR[0] + cos(b.a) * (b.r + rq + 0.5 * a * (S.ar ? 0 : 1)), h + 0.3 * sin(t * 0.4 + b.i) + 0.25 * rq, CR[1] + sin(b.a) * (b.r + rq)); m.rotation.set(0.3 * b.i + 0.05 * t * (b.i % 3 - 1), b.i, 0.2 * sin(b.i * 3) + 0.04 * t); }
       const mk = aft || S.ar ? (S.ar ? 1 : k) : 0; S.monB.position.set(MON[0] + 0.1 - (S.ar ? 9 : 1.4) * mk, 6.25 + (S.ar ? 1.5 : 4.6) * mk + (mk ? 0.25 * sin(t * 0.45) + 0.12 * (a - 1) * (S.ar ? 0 : 1) : 0), MON[2]); S.monB.rotation.set(0.02 + 0.1 * mk, 0.9 + 0.3 * mk, -0.05 + 0.3 * mk); S.monA.rotation.z = -0.06 * mk; }
     G.uPool.value.set(HOME[0], HOME[2] + 1.5, S.ar ? 9 : mix(5.5, 11, sm5(seg(t, Q.S4, Q.BLK))) + Q.ROLL.reduce((v, b, i) => v + (1 + 0.35 * i) * hit(t, b, 0.19), 0), S.ar ? 1 : sm5(seg(t, Q.BASS[1], Q.BASS[2] + 0.5)) * (1 - rv));
     G.uTide.value.set(HOME[0], HOME[2], S.ar ? 4000 : tr, S.ar || t > Q.HIT ? 1 : 0);
-    if (!S.ar) { const ra = t - Q.ROAR; G.uRing.value.set(HOME[0], HOME[2], ra > 0 ? 6 + 62 * ra : 0, ra > 0 && ra < 2.6 ? min(1, (2.6 - ra) * 1.5) : 0); }
+    if (!S.ar) { const ra = t - Q.ROAR; G.uRing.value.set(HOME[0], HOME[2], roarR(t), ra > 0 && ra < 2.2 ? min(1, (2.2 - ra) * 1.5) : 0); }
     S.GB.visible = rv > 0.01; if (S.GB.visible) S.isl.forEach((m, i) => { const p = ISL[i]; m.position.y = p[1] - 130 * (1 - rv) + 1.5 * sin(t * 0.17 + i * 1.3); m.rotation.y = p[5] + t * 0.004 * (i % 2 ? 1 : -1); });
-    S.suck.visible = !S.ar && t > Q.S4 - 1 && t < Q.CRASH; S.soil.visible = S.ar || t > Q.S4 + 0.6; S.dust.visible = !S.ar && aft && t < Q.CRASH + 16;
+    S.suck.visible = !S.ar && t > Q.S4 - 1 && t < Q.CRASH; S.soil.visible = S.ar || t > Q.S4 + 0.6; S.dust.visible = !S.ar && aft && t < Q.HIT + 0.75;   /* støvet etter krasjet hører til vår side: det er borte når floa har gått over */
     if (S.ar || !g) return;
     /* figuren */
     U.uKey.value.set(MD[0], MD[1], MD[2]); U.uRim.value.set(MD[0], MD[1] + 0.25, MD[2]).normalize(); U.uGlow.value = 0; U.uShC.value.setRGB(0.3, 0.3, 0.36); U.uKeyC.value.setRGB(1, 1, 1);
@@ -469,8 +471,8 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
     /* 7 Det låste bildet igjen: oppspillet holdes, og på 30,77 slår han skyggen ut over verden. Den går over oss. */
     [Q.ACC, (S, u, a, t) => { setCam(S, dcam(LOCK.slice(), t, 9, 'stativ'), t); const b = t - Q.HIT; S.post.fade = b > 0 ? sm5(seg(b, 0.56, 0.7)) : 0; S.post.sh = X.hk(S, t, Q.HIT, 0.6, 1.8, 'e', HOME3); post(S, t); }],
     /* 8 Kampens vinkel, ut av mørket: stedet er hans. Det rolige holdet, og brølet på siste slag. */
-    [Q.HIT + 0.78, (S, u, a, t) => { const g = aimB(S), r = sm5(seg(t, Q.HIT + 0.9, Q.NAME + 0.8)), d = 1.05 - 0.05 * r; setCam(S, dcam([g[0] + (CB[0] - g[0]) * d, g[1] + (CB[1] - g[1]) * d, g[2] + (CB[2] - g[2]) * d, g[0], g[1], g[2], CBF], t, 19, 'stativ', 2 * (1 - r)), t);
-      S.post.fade = 1 - sm5(seg(t, Q.HIT + 0.86, Q.HIT + 1.3)); S.post.sh = X.hk(S, t, Q.ROAR, 1.2, 1.3, 'b', HOME3) + X.hk(S, t, Q.BANG, 0.4, 0.9, 's'); X.mouth(S, S.gr, Q.ROAR, t, 1.4); S.post.spd *= 0.14; S.post.spc = '#ffb070'; post(S, t); }]
+    [Q.HIT + 0.78, (S, u, a, t) => { const g = aimB(S), r = sm5(seg(t, Q.HIT + 0.9, Q.ROAR - 0.5)), d = 0.94 + 0.06 * r; setCam(S, dcam([g[0] + (CB[0] - g[0]) * d, g[1] + (CB[1] - g[1]) * d, g[2] + (CB[2] - g[2]) * d, g[0], g[1], g[2], CBF], t, 19, 'stativ', 2 * (1 - r)), t);
+      S.post.fade = 1 - sm5(seg(t, Q.HIT + 0.86, Q.HIT + 1.3)); S.post.sh = X.hk(S, t, Q.ROAR, 1.5, 1.7, 'b', HOME3) + X.hk(S, t, Q.BANG, 0.4, 0.9, 's'); X.mouth(S, S.gr, Q.ROAR, t, 1.4); S.post.spd *= 0.14; S.post.spc = '#ffb070'; post(S, t); }]
   ];
   G3D.def('c3:487', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -(PRE + SONG), mus: { seq: [['Interference', PRE, [PRE + SONG, PRE + SONG + 0.7], [[Q.BLK + 0.02, Q.CRASH - 0.01, 11, 0.1], [Q.HIT - 0.34, Q.HIT - 0.005, 9, 0.06]]]] },   /* hullene i miksen (gi1.py): i det svarte før krasjet, og rett før slaget */
     fig: 2, models: [MODEL], edge: null, env: { rim: '#aab8e0', glow: '#000000', fog: '#06080e', glowH: 1, ink: '#020207' }, make: (K, T) => build(K, T), act, shots });
@@ -489,6 +491,10 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
       const d = max(2.5, Math.hypot(cp.x - x, cp.z - z)), h = (5 + 3.5 * rnd(i, 7) + 2 * sin(i * 1.7 + t * 5)) * min(1, a * 5), r = max(3, h * ppf / d);
       if (!pass) { C.blob(p0.x, p0.y - r * 0.55, r * 1.25, '#020105', 0.92, 0, 0.95); C.blob(p0.x, p0.y - r * 1.2, r * 0.9, '#04020a', 0.6, 0, 1.1); }
       else if (d > 6) C.blob(p0.x, p0.y, max(2.5, r * 0.34), i % 3 ? '#ff8a3a' : '#ffc27a', 0.55, 1, 0.22); } };
+  const roarDust = (S, t) => { const a = t - Q.ROAR; if (a <= 0.03 || a > 1.5 || S.ar) return; const R = roarR(t), cp = K.camPos(), th0 = Math.atan2(cp.x - HOME[0], cp.z - HOME[2]), ppf = 192 / Math.tan((S.fov || 40) * RAD / 2), k = 1 - sm5(seg(a, 0.95, 1.4));
+    for (let i = 0; i < 64; i++) { const th = th0 + (i / 63 - 0.5) * 2.7, wob = 1 + 0.06 * sin(i * 2.3 + t * 4) + 0.05 * sin(i * 0.7), x = HOME[0] + sin(th) * R * wob, z = HOME[2] + cos(th) * R * wob, p0 = K.proj(x, 0, z); if (!(p0.z < 1)) continue;
+      const d = max(3, Math.hypot(cp.x - x, cp.z - z)), h = (2.2 + 2.2 * rnd(i, 9) + 1.2 * sin(i * 1.7 + t * 6)) * min(1, a * 6), r = max(3, h * ppf / d);
+      C.blob(p0.x, p0.y - r * 0.5, r * 1.3, '#3a1614', 0.42 * k, 0, 0.8); C.blob(p0.x, p0.y - r * 0.2, r * 0.8, '#8a3a22', 0.2 * k, 1, 0.5); } };
   /* ---------- Lydene: plassholdere av pakkens lyder (dypere og lengre), mykt under låta. Det som mangler, står i work/raids3d/giratina/fable.md. ---------- */
   const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
   X.snd.g4vind = () => { pks('Ominous Wind', 0.2, { rate: 0.5, len: 9, fade: 3 }); return [6]; };
@@ -502,14 +508,24 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
   X.snd.g4oye = () => { pks('Spite', 0.3, { rate: 0.8, len: 1.0, fade: 0.6 }); return [50, 30, 90]; };
   X.snd.g4spenn = () => { pks('Gravity', 0.3, { rate: 0.8, len: 1.2, fade: 0.25 }); return [10, 30, 10, 30, 20, 30, 40]; };   /* slutter før hullet rett før slaget */
   X.snd.g4slag = () => { pks('Shadow Force', 0.6, { len: 1.8, fade: 0.8 }); if (hasT()) { noise(0, 0.7, 0.2, 600, 50); tone(62, 0, 1.2, 0.26, 'sine', 26); } return [200, 40, 320]; };
+  /* Brølet (Jazz 8.12: «desto større pokemons og kraftigere de er, desto mer skal brølet føles»): under artens eget skrik ligger et stort, dypt brøl og et drønn i
+     bakken (pakkens lyder, lagt ned i tonehøyde), en ren sub (30–41 Hz, for hodetelefoner) og en myk overtone i 100–140 Hz (så bassen høres i telefonhøyttaleren).
+     Det er filmens sterkeste lyd. Tallene står i work/raids3d/giratina/fable.md. */
+  X.snd.g4brol = () => { pks('Roar of Time part2', 0.9, { rate: 0.6, len: 3.0, fade: 1.7 }); pks('Fissure', 0.85, { rate: 0.72, len: 2.7, fade: 1.6 });
+    /* et fall i tonehøyde under brølet, bygget som én dyp tone med overtoner (44 Hz og 2×, 3×, 4× og 5×, alle glir ned til 0,7): suben kjennes, overtonene høres i telefonen */
+    if (hasT()) { tone(41, 0, 2.9, 0.26, 'sine', 30); tone(58, 0, 2.3, 0.18, 'sine', 43); tone(88, 0, 2.6, 0.28, 'sine', 64); tone(176, 0, 2.4, 0.3, 'triangle', 128); tone(264, 0, 2.0, 0.16, 'triangle', 190);
+      noise(0, 2.2, 0.2, 620, 170);   /* luft og rasp i mellomtonen (det telefonen spiller) */
+      if (typeof swell === 'function') { swell(36, 0.08, 2.4, 0.22, 'sine', 29, 0.5); swell(76, 0.05, 2.4, 0.2, 'sine', 60, 0.5); swell(132, 0, 2.3, 0.36, 'triangle', 96, 0.3); } }
+    return [260, 40, 400, 60, 300]; };
+  X.sfx.push('Roar of Time part2', 'Fissure');
   X.sfx.push('Ominous Wind', 'Night Shade', 'Gravity', 'Shadow Sneak', 'Dark Pulse', 'Rock Slide', 'Earthquake', 'Hex', 'Spite', 'Shadow Force');
-  const CUES = [[0.4, 'g4vind'], [Q.UP[0], 'g4loft'], [Q.LAN, 'g4lykt']].concat(Q.BASS.map((b, i) => [b, 'g4tak', i]), Q.ROLL.map((b, i) => [b, 'g4bank', i]), [[Q.S4, 'g4stig'], [Q.BLK + 0.38, 'g4riv'], [Q.CRASH, 'g4gull'], [Q.EYE, 'g4oye'], [Q.ACC, 'g4spenn'], [Q.HIT, 'g4slag'], [Q.ROAR, 'cry']]);
+  const CUES = [[0.4, 'g4vind'], [Q.UP[0], 'g4loft'], [Q.LAN, 'g4lykt']].concat(Q.BASS.map((b, i) => [b, 'g4tak', i]), Q.ROLL.map((b, i) => [b, 'g4bank', i]), [[Q.S4, 'g4stig'], [Q.BLK + 0.38, 'g4riv'], [Q.CRASH, 'g4gull'], [Q.EYE, 'g4oye'], [Q.ACC, 'g4spenn'], [Q.HIT, 'g4slag'], [Q.ROAR, 'g4brol'], [Q.ROAR, 'cry']]);
   const SKIN = { bg: '#07050b', top: '#e8b050', bot: '#5a1810', cap: '#e07a50', grad: ['#fff0c8', '#f0b848', '#c8402a'], lv: '#ffe2b8', ink: [10, 6, 12] };
   const REG = { spid: 10007, skin: SKIN, cues: CUES, roar: () => Q.ROAR, back: () => { const g = C.g; g.fillStyle = '#010207'; g.fillRect(0, 0, 512, 384); return null; },
     look(S, t, P, p) { const rv = revK(t); P.bloom = 0.16 + 0.04 * rv; P.bloomT = 0.78; P.grade = { con: 1.06, sat: mix(0.92, 1.12, rv) }; P.vig = 0.36; P.vigc = rv > 0.5 ? '#050108' : '#000104'; P.grain = 0.014; },
     /* navnet: speilvendt skrift som snus (planens plakat) */
     over: (x, t, o) => { const a = t - Q.NAME; if (a < 0) return; const sx = -cos(PI * sm5(seg(a, 0.42, 0.72))); x.translate(128, 0); x.scale(abs(sx) < 0.04 ? 0.04 : sx, 1); x.translate(-128, 0); X.plate(x, a, Object.assign({}, o, { name: 'Giratina', skin: SKIN })); },
-    fx(S, t, P, p) { lantern(S, t); if (t >= Q.CRASH) eyeGlow(S, t); tideFx(S, t); const D = dbg(); if (D && D.fx) D.fx(S, t, P, C); } };
+    fx(S, t, P, p) { lantern(S, t); if (t >= Q.CRASH) eyeGlow(S, t); tideFx(S, t); roarDust(S, t); const D = dbg(); if (D && D.fx) D.fx(S, t, P, C); } };
 
   /* ---------- Den gamle utgaven bak en nøkkel: G3D.alt[487] = 'v2' (live: &gammel=v2) spiller runde 2 av «Speilvendt» i stedet, i takt med låta ('v2 gammel' = v1).
      Fila (c3/487v2.js) hentes bare da. Den gamle filmen finnes også alene som 'c3:v2_487' når fila er hentet (til verktøyene). ---------- */
