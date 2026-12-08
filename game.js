@@ -859,6 +859,8 @@ const LNO = {
   'Battles point out where to tap to see what the foe is weak to.': 'Kampene viser hvor du trykker for å se hva motstanderen er svak mot.',
   'Size and training are easier to read on a Pokémon\'s card.': 'Størrelse og trening er lettere å lese på kortet til en Pokémon.',
   'Bug fixes.': 'Feilrettinger.',
+  'Raid bosses fight smarter.': 'Raidbossene kjemper smartere.',
+  'Raids now match your strongest Pokémon.': 'Raidene måler seg nå mot den sterkeste Pokémonen din.',
   'More legendary raids have new intros and battle arenas.': 'Flere legendariske raid har fått nye introer og kamparenaer.',
   'Clearer music in raid intros.': 'Tydeligere musikk i raidintroene.',
   'Some legendary raids have reworked intros and battle arenas.': 'Noen legendariske raid har fått nye og bedre introer og kamparenaer.',
@@ -1102,7 +1104,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 107, WN = ['More legendary raids have new intros and battle arenas.', 'Clearer music in raid intros.', 'Bug fixes.'];
+const WNV = 108, WN = ['Raid bosses fight smarter.', 'Raids now match your strongest Pokémon.', 'Bug fixes.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
