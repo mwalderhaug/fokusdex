@@ -21,6 +21,7 @@
              bildet mørkner før slaget, han står mørk med en smal kant og krystallen tent, og så kommer lyset og fargen og han åpner seg)
      glys    runde 2 sitt lys: månen i bane lyst rett forfra, trekanten som en rød flate, figuren lyst forfra (ny: månen sidelyst med relieff og en skyggeside, mørk
              stein med lyset i årene, figuren lyst fra siden med dypere skygge)
+     gkamp   den lyse kampvinkelen (ny, del 5: fra klippet 40,7 og i arenaen har bakken månens egen albedo, så det lyse er figuren, jorda og kantene)
      gkall   runde 2 sin trekant: tonen slår den i bakken og holder den der, og den letter først på kvitteret (ny, runde 4: ETT hopp per kall, som det første i
              runde 1: den letter der tonen kommer, snurrer i lufta mens tonen holdes, og lander der 5,2 kHz nås)
      ghopp   runde 1 sin trekant: fem hopp mellom annenhver tid i BLIP, landing på kvitteret (ny, runde 2: trekanten følger lyden, se «Kallene»)
@@ -36,7 +37,7 @@
   const SONG = 25.38, s2t = s => SONG + s;
   const BLIP = [10.68, 11.10, 12.12, 12.49, 13.07, 13.33, 14.70, 15.30, 16.14, 16.72], HOPT = [0, 2, 4, 6, 8].map(i => [BLIP[i] - 0.04, BLIP[i + 1] - 0.04]);
   const Q = { KURS: 4.0, CUT2: 6.2, IMPACT: 7.6, CRATER: 9.0, HOP: 10.25, LOW: 18.7, RISE: 19.5, CLOSE: 24.6, NAER: 25.15, TEN: [s2t(0.22), s2t(1.17), s2t(2.07)],
-    BURST: s2t(3.93), BUILT: s2t(9.14), FORM: [s2t(12.85), s2t(13.70), s2t(15.30)], ROAR: s2t(16.19), NAME: s2t(17.60) };
+    BURST: s2t(3.93), BUILT: s2t(9.14), FORM: [1147 / 30 - 0.022, 1177 / 30 - 0.027, s2t(15.30)],   /* hodet bytter på bildene 1147 og 1177 (aksentene 38,229 og 39,224; før 38,23 og 39,08), og klippet til A står på 1221 (40,713) */ ROAR: s2t(16.19), NAME: s2t(17.60) };
   Q.LEN = Q.NAME + 1.4;
 
   /* ---------- Målene ---------- */
@@ -61,7 +62,7 @@
   const CRAT = `float crat(vec2 p){ float r = length(p), q = r / ${CR.toFixed(1)}, w = r < ${CR.toFixed(1)} ? 3. : 8., a = atan(p.y, p.x); return (q < 1. ? ${CD.toFixed(2)} * pow(q, 2.6) : ${CD.toFixed(2)}) + ${RIM.toFixed(2)} * (1. + .32 * sin(3. * a + 1.) + .2 * sin(7. * a + 2.) + .12 * sin(13. * a)) * exp(-(r - ${CR.toFixed(1)}) * (r - ${CR.toFixed(1)}) / (w * w)); }`;
   /* Regolitten: mørk som asfalt og lys bakover mot sola (Lommel–Seeliger blandet med Lambert, så skiva er flat uten mørk rand), harde skygger fra kraterkanten og fra
      alt i figurens piksler (tSh: omrisset sett fra sola), lyse stråler av utkast rundt krateret, og fyll bare fra jorda og bakken. uL1/uL2: lyspøler fra trekanten og krystallen. */
-  const GRF = `varying vec3 vW, vN, vO; varying vec2 vUv; uniform vec3 uSun, uSunC, uFill; uniform sampler2D tSh; uniform mat4 uSM; uniform vec4 uL1, uL1c, uL2, uL2c, uRg, uRs; uniform float uShOn, uRay;
+  const GRF = `varying vec3 vW, vN, vO; varying vec2 vUv; uniform vec3 uSun, uSunC, uFill; uniform sampler2D tSh; uniform mat4 uSM; uniform vec4 uL1, uL1c, uL2, uL2c, uRg, uRs; uniform float uShOn, uRay, uAlb;
 ${CO}
 ${CRAT}
 void main(){ vec2 w = vW.xz; float r = length(w), e = .4; float n0 = fbm(w * .21), nx = fbm((w + vec2(e, 0.)) * .21), nz = fbm((w + vec2(0., e)) * .21);
@@ -80,7 +81,7 @@ void main(){ vec2 w = vW.xz; float r = length(w), e = .4; float n0 = fbm(w * .21
   alb *= .95 + .1 * vn(w * 5.3) + .04 * vn(w * 17.);
   float ang = atan(w.y, w.x), ray = pow(vn(vec2(ang * 6.5, 1.3)), 3.) * smoothstep(${(CR * 0.95).toFixed(1)}, ${(CR * 1.25).toFixed(1)}, r) * exp(-(r - ${CR.toFixed(1)}) / 60.);
   alb += .2 * ray * uRay; alb *= mix(.7, 1., smoothstep(${(CR * 0.3).toFixed(1)}, ${(CR * 0.95).toFixed(1)}, r) * (.75 + .25 * uRay) + .25 * (1. - uRay));
-  vec3 base = vec3(alb) * vec3(1.02, 1., .96), col = base * (uSunC * lit + uFill * (.75 + .25 * N.y));
+  vec3 base = vec3(alb) * vec3(1.02, 1., .96), col = base * uAlb * (uSunC * lit + uFill * (.75 + .25 * N.y));
   float d1 = distance(vW, uL1.xyz), d2 = distance(vW, uL2.xyz);
   col += base * (uL1c.rgb * uL1c.a * exp(-d1 * d1 / (uL1.w * uL1.w)) + uL2c.rgb * uL2c.a * exp(-d2 * d2 / (uL2.w * uL2.w)));
   /* kraften som går ut langs bakken (brølet, og når kroppen står ferdig): en ring av lys i støvet, bredere jo lenger ut */
@@ -326,7 +327,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
   /* Veksten (bare Normal): midjen (kroppen) er klemt sammen inne i trekanten, og trådene vokser ut av den, ett par per slag; så bygges kroppen fram til BUILT */
   const grow = t => ({ w: mix(0.02, 1, sm5(seg(t, Q.BURST + 0.9, Q.BUILT - 0.5))), a: eo(seg(t, Q.TEN[0], Q.TEN[0] + (ARM() ? 1 : 0.75))), b: eo(seg(t, Q.TEN[1], Q.TEN[1] + (ARM() ? 1 : 0.75))), l: eo(seg(t, Q.TEN[2], Q.TEN[2] + (ARM() ? 1 : 0.75))) });
   /* Formene i tiden: hvem som synes, og cellene som stilles om rundt hvert bytte */
-  const SWAP = [[Q.FORM[0], 'n', 'd', 0.1, 0.14], [Q.FORM[1], 'd', 'n', 0.1, 0.15], [Q.FORM[2], 'n', 'a', 0.06, 0.2]];
+  const SWAP = [[Q.FORM[0], 'n', 'd', 0.1, 0.14], [Q.FORM[1], 'd', 'n', 0.1, 0.15], [Q.FORM[2], 'n', 'a', 0.06, 0.12]];   /* det siste: hodet bytter på bildet etter klippet (før: to bilder etter) */
   const formAt = t => { for (let i = 0; i < 3; i++) { const [tf, a, b, pre, post] = SWAP[i]; if (t < tf - pre) return { on: a, p: -1 }; if (t < tf + post) return { on: a, to: b, p: seg(t, tf - pre, tf + post), i }; } return { on: 'a', p: -1 }; };
 
   const KF1 = nrm([-0.78, 0.44, 0.34]), KF2 = nrm([-0.9, 0.42, 0.06]);   /* figurens nøkkellys: runde 1 (sola dreid mot kameraet) og runde 3 (sola fra siden: halve kroppen i skygge, med jordas blå kant) */
@@ -390,7 +391,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
     S.sh = K.rt(512, 512); S.lcam = new T.OrthographicCamera(-9, 9, 9, -9, 0.5, 90);
     const V4 = (a, b, c, d) => new T.Vector4(a, b, c, d);
     S.GU = { uSun: K.uv(new T.Vector3(...SUN)), uSunC: K.uv(new T.Vector3(1.08, 1.04, 0.98)), uFill: K.uv(new T.Vector3(0.05, 0.056, 0.075)), tSh: K.uv(S.sh.texture), uSM: K.uv(new T.Matrix4()), uShOn: K.uv(1), uRay: K.uv(1),
-      uL1: K.uv(V4(0, -99, 0, 1)), uL1c: K.uv(V4(1, 0.12, 0.06, 0)), uL2: K.uv(V4(0, -99, 0, 1)), uL2c: K.uv(V4(0.72, 0.4, 1, 0)), uRg: K.uv(V4(0, 0, 0, 0)), uRs: K.uv(V4(0, 0, 0, 0)) };
+      uL1: K.uv(V4(0, -99, 0, 1)), uL1c: K.uv(V4(1, 0.12, 0.06, 0)), uL2: K.uv(V4(0, -99, 0, 1)), uL2c: K.uv(V4(0.72, 0.4, 1, 0)), uRg: K.uv(V4(0, 0, 0, 0)), uRs: K.uv(V4(0, 0, 0, 0)), uAlb: K.uv(1) };
     S.ground = new T.Mesh(geo, K.shader(VSD, GRF, S.GU)); S.ground.frustumCulled = false; S.scene.add(S.ground);
     /* himmelen: jorda med randen og nordlyset, på en kule som følger kameraet (ingen parallakse); i bane flyttes den dit bildet trenger den */
     S.sky = new T.Group(); S.scene.add(S.sky);
@@ -402,8 +403,10 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
     /* trekanten */
     S.triM = K.shader(VSD, TRF, { uId: K.uv(203), uHot: K.uv(0), uLitK: K.uv(1), uHotC: K.uv(K.u3('#ff2a12')) }, { side: T.DoubleSide }); S.triM2 = K.shader(VSD, TRF2, S.triM.uniforms, { side: T.DoubleSide }); S.tri = new T.Mesh(tablet(T), S.triM); S.tri.layers.set(1); S.tri.frustumCulled = false; S.tri.rotation.order = 'YXZ'; S.scene.add(S.tri);
     /* steinene (figurens piksler: de kaster skygge og løftes av kraften) */
-    S.rocks = K.shards(ROCKS.length, i => ({ p: [0, 0, 0], v: [0, 0, 0], r: [0, 0, 0], s: rnd(i, 3), z: 1 }), { c: '#8f8b86', grey: 0.9, sy: 0.72, id: 202, seed: 4 }); S.scene.add(S.rocks); S.dm = new T.Object3D();
+    S.rocks = K.shards(ROCKS.length, i => ({ p: [0, 0, 0], v: [0, 0, 0], r: [0, 0, 0], s: rnd(i, 3), z: 1 }), { c: '#8f8b86', grey: 0.9, sy: 0.72, id: 202, seed: 4 }); S.scene.add(S.rocks); S.rockC = S.rocks.material.uniforms.uC.value.clone(); S.dm = new T.Object3D();
     return S; };
+  /* Kampvinkelen (del 5, Opus 8.12): månens egen albedo på bakken og steinene (rundt 0,4 av det filmen ellers har), og jordas kant sterkere på ham. Nøkkelen gkamp gir den gamle. */
+  const KAMPA = 0.42, kampLys = (S, on) => { S.GU.uAlb.value = on ? KAMPA : 1; S.rocks.material.uniforms.uC.value.copy(S.rockC).multiplyScalar(on ? KAMPA : 1); };
   const setRocks = (S, fn) => { const d = S.dm; ROCKS.forEach((q, i) => { const o = fn ? fn(q, i) : null, p = o ? o.p : q.p, a = o ? o.a : 0; d.position.set(p[0], p[1], p[2]); d.rotation.set(q.r[0] + q.sp[0] * a, q.r[1] + q.sp[1] * a, q.r[2] + q.sp[2] * a); d.scale.setScalar(q.s); d.updateMatrix(); S.rocks.setMatrixAt(i, d.matrix); }); S.rocks.instanceMatrix.needsUpdate = true; };
   /* Skyggene: omrisset av alt i figurens piksler sett fra sola (K.snap, som Darkrais skygge i dørlyset). Kalles fra kameraet, når benene er satt. */
   const shadow = (S, fo) => { const L = S.lcam; L.position.set(fo[0] + SUN[0] * 45, fo[1] + SUN[1] * 45, fo[2] + SUN[2] * 45); L.up.set(0, 1, 0); L.lookAt(fo[0], fo[1], fo[2]); L.updateMatrixWorld(true); K.snap(S.sh, S.scene, L, 1);
@@ -518,7 +521,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
       const tp = triPos(t), hot = triHot(t), triOn = !orb && t < Q.BURST; S.tri.visible = triOn; S.tri.position.set(tp[0], tp[1], tp[2]); S.tri.rotation.set(tp.length > 6 ? tp[6] : tp[4] * 0.6, tp[3], tp.length > 6 ? tp[7] : tp[4]); S.tri.scale.setScalar(1 + 0.05 * hot * seg(t, Q.TEN[0], Q.BURST));
       S.triM.uniforms.uHot.value = hot; S.tri.material = lys ? S.triM2 : S.triM; const tsh = triOn ? inSh(tp) : 0; S.triM.uniforms.uLitK.value = 1 - 0.9 * tsh; S.triSh = tsh;
       /* lyspølene på bakken: det røde under trekanten, og det fiolette fra krystallen */
-      const G = S.GU; G.uShOn.value = orb ? 0 : 1; G.uRay.value = 1;
+      const G = S.GU; G.uShOn.value = orb ? 0 : 1; G.uRay.value = 1; const kamp = !GM('kamp') && t >= Q.FORM[2]; kampLys(S, kamp);
       const gyT = gh(tp[0], tp[2]); G.uL1.value.set(tp[0], gyT, tp[2], 2.4 + 1.6 * hot); G.uL1c.value.w = triOn ? 1.5 * hot * Math.exp(-max(0, tp[1] - gyT - TRY) / 2.2) : 0;
       /* figurene */
       const F = S.F, fm = formAt(t), r = rootAt(t), figOn = !orb && t >= Q.TEN[0] - 0.02;
@@ -526,7 +529,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
         f.root.position.set(r[0], r[1], r[2]); f.root.rotation.set(0, r[3], 0); poseFig(S, f, t);
         const c = f.cell.uCell.value; if (fm.p >= 0) { c.set(fm.p, fm.to === k ? 1 : 0, 13, r[1] + 1.83); f.cell.uCellB.value.set(r[1], 1.9); } else c.x = -1;
       }
-      S.cur = F[fm.p > 0.5 && fm.to ? fm.to : fm.on];
+      S.cur = F[fm.p > 0.5 && fm.to ? fm.to : fm.on]; if (kamp) U.uRimK.value = 0.95;
       /* stoffet: trådene er svarte til fargen kommer (rød og blå) før bristen; kroppen bygges i månestein, og på BUILT flommer fargen ut fra krystallen */
       const n = F.n, ink = t < Q.BURST ? mix(0.04, 1, sm5(seg(t, Q.BURST - 1.25, Q.BURST - 0.25))) : !rev ? 1 : t < Q.BUILT ? mix(0.6, 0.07, sm5(seg(t, Q.BURST + 0.8, Q.BUILT - 0.4))) : mix(0.07, 1, sm5(seg(t, Q.BUILT + 0.3, Q.BUILT + 1.5)));
       n.set('uMul', [ink, ink, ink]); if (rev && t >= Q.BURST) { n.mats.BodyC1.uniforms.uMul.value.setScalar(1); if (n.mats.Eye1) n.mats.Eye1.uniforms.uMul.value.setScalar(max(ink, 0.8)); }   /* krystallen og øynene er hans eget lys */
@@ -577,14 +580,14 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
       /* 9 Formene: Defense og Normal på aksentene; han synker mot bakken */
       [Q.FORM[0] - 0.4, (S, u, a, t) => { camS(S, C9(t), S.focus); S.starK = 0.5; S.post.vig = 0.45; S.post.sh = X.hk(S, t, Q.FORM[0], 0.3, 0.6, 's') + X.hk(S, t, Q.FORM[1], 0.3, 0.75, 's'); S.post.fl = 0.3 * seg(t, Q.FORM[2] - 0.06, Q.FORM[2]); S.post.flc = '#f0e4ff'; }],
       /* 10 Kampens vinkel: Attack lander og brøler, vendt mot din Pokémon; navnet */
-      [Q.FORM[2], (S, u, a, t) => { camS(S, C10(t), S.focus); S.starK = 0.5; S.post.vig = 0.45; S.post.fl = 0.3 * hit(t, Q.FORM[2], 0.1); S.post.flc = '#f0e4ff';   /* brølet har ikke eget blink i bildet: lyset er krystallens, ringen i støvet og figurens (høyst tre blink i sekundet per felt) */
+      [Q.FORM[2], (S, u, a, t) => { camS(S, C10(t), S.focus); S.starK = 0.5; S.post.vig = GM('kamp') ? 0.45 : 0.52; S.post.fl = 0.3 * hit(t, Q.FORM[2], 0.1); S.post.flc = '#f0e4ff';   /* brølet har ikke eget blink i bildet: lyset er krystallens, ringen i støvet og figurens (høyst tre blink i sekundet per felt) */
         S.post.sh = X.hk(S, t, Q.FORM[2], 0.3, 0.9, 's') + X.hk(S, t, Q.ROAR, 1.3, 2.0, 'b', HOME);
         const c = S.F.a.cry(), m = K.proj(c.x, c.y, c.z); S.mouth = m; S.post.spx = m.x / 2; S.post.spy = m.y / 2; S.post.spr = 0.1; S.post.spd = 0.85 * S.rw * hit(t, Q.ROAR, 2.2); S.post.spc = '#cfa8ff'; }]
     ] });
 
   /* ---------- Lydene: i vakuum høres ingenting utenfra, så alt her er kropp og kraft (lave toner), og musikken bærer resten. Nedslaget har ingen lyd og ingen rystelse. ---------- */
   const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
-  X.snd.dxlock = () => [8];   /* sporingen låser seg: bare et lite trykk i mobilen */
+  X.snd.dxlock = () => { if (!GM('bane')) pks('Deoxys Lock', 0.16); return [8]; };   /* sporingen låser seg: en lav radartone (del 5) og et lite trykk i mobilen */
   X.snd.dxhop = k => { if (NY()) return [1]; if (hasT()) tone(62 + 9 * (k || 0), 0, 0.22, 0.03, 'sine', 48); return [14]; };
   X.snd.dxland = k => { if (!M4()) return [1]; if (hasT()) tone(66, 0, k < 4 ? 0.2 : 0.13, 0.034, 'sine', 44); return [k < 4 ? 16 : 10]; };   /* runde 4: landingen kjennes gjennom bakken (på kvitterets topp) */
   X.snd.dxslam = k => { if (!NY() || M4()) return [1]; if (hasT()) tone(k ? 66 : 54, 0, k < 4 ? 0.2 : 0.13, k ? 0.034 : 0.022, 'sine', 44); return [k < 4 ? 16 : 10]; };   /* runde 2: slaget kjennes gjennom bakken på tonens start (stampet er bass) */   /* landingen kjennes gjennom bakken: en lav dump tone */
@@ -594,7 +597,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
   X.snd.dxform = k => { pks('Cosmic Power', 0.2 + 0.06 * (k || 0), { rate: 1 + 0.12 * (k || 0), len: 1.0, fade: 0.5 }); return [40, 20, 60]; };
   X.snd.dxbuilt = () => { pks('Deoxys Reveal', 0.5); pks('Recover', 0.26, { rate: 0.8, len: 1.8, fade: 0.9 }); return [60, 30, 120]; };
   X.snd.dxrise = () => { pks('Deoxys Riser', 0.5); return [1]; };   /* suget mens kroppen bygges: stiger i 4,3 s og topper på første bilde */
-  X.sfx.push('Psycho Boost', 'Psychic', 'Cosmic Power', 'Recover', 'Deoxys Shatter', 'Deoxys Power Cut', 'Deoxys Riser', 'Deoxys Reveal');
+  X.sfx.push('Psycho Boost', 'Psychic', 'Cosmic Power', 'Recover', 'Deoxys Shatter', 'Deoxys Power Cut', 'Deoxys Riser', 'Deoxys Reveal', 'Deoxys Lock');
   const CUES = [[1.5, 'dxlock'], [Q.KURS, 'dxlock']].concat(HOPT.map((h, i) => [h[1], 'dxhop', i]), KL.map((k, n) => [k.on, 'dxslam', n]), K4.map((k, n) => [k.ld, 'dxland', n]), Q.TEN.map((b, i) => [b, 'dxten', i]), [[Q.BURST, 'dxburst'], [Q.BURST + 1.1, 'dxsuck'], [Q.BUILT - 4.3, 'dxrise'], [Q.BUILT, 'dxbuilt'], [Q.FORM[0], 'dxform', 0], [Q.FORM[1], 'dxform', 1], [Q.FORM[2], 'dxform', 2], [Q.ROAR, 'cry']]);
 
   /* ---------- Det som legges oppå i 2D: sporingen i bane, blinket i nedslaget, lyset fra trekanten og krystallen, strømbruddet ---------- */
@@ -657,7 +660,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
     back: (S, t) => sky(S, t),
     state(S, t, o, st) { const U = K.U(), G = S.GU, E = S.EU, { p2, fT, rT } = st, cp = S.cp || CB, pu = 0.5 + 0.5 * sin(TAU * t / 4.2), fa = fT < 98 ? fT : -1, chg = fa >= 0 && fa < 0.45 ? fa / 0.45 : 0, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 2.4) : 0;
       const h = o.hit, hk = h && h[2] >= 0 && h[2] < 3 ? Math.exp(-h[2] * 1.6) : 0, fh = o.fh == null ? 99 : o.fh, fk = fh < 3 ? Math.exp(-fh * 2.4) : 0;
-      K.far(4500); U.uFog.value.set(400, 900, 0); U.uDisB.value = 0; U.uGlow.value = 0; U.uKey.value.set(SUN[0], SUN[1], SUN[2]); U.uKeyC.value.setRGB(1.08, 1.04, 0.98); U.uShC.value.setRGB(0.12, 0.13, 0.19);
+      K.far(4500); U.uFog.value.set(400, 900, 0); U.uDisB.value = 0; U.uGlow.value = 0; U.uKey.value.set(SUN[0], SUN[1], SUN[2]); U.uKeyC.value.setRGB(1.08, 1.04, 0.98); U.uShC.value.setRGB(0.12, 0.13, 0.19); kampLys(S, !GM('kamp'));
       S.fov = CBF; S.starK = 0.5; S.sky.position.set(cp[0], cp[1], cp[2]); S.earth.position.set(EDA[0] * SKYR, EDA[1] * SKYR, EDA[2] * SKYR); S.earth.scale.setScalar(SKYR * Math.tan(ER));
       /* nordlyset svarer: et rop i hans puls, og sterkere når han blir truffet, når stedet slår til og når han blir rasende */
       const n = floor(t / 4.2), cs = [[n * 4.2, 0.4 + n * 2.1, 5, 0.7 + 0.5 * p2], [fa >= 0 ? t - fa + 0.45 : -1, -1.0, 9, 2.4], [fh < 98 ? t - fh : -1, 1.3, 8, 1.4], [rT < 98 ? t - rT : -1, 0.2, 12, 3]];
@@ -678,5 +681,5 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
       C.lightSet({ amb: '#8a8c98', sat: 1, lift: '#06060c', lights: [{ col: '#fff4e4', a: 0.5, h: 0.55 }, { col: vio, a: 0.1 + 0.12 * pu + 0.35 * fk + 0.3 * zap, h: 0.35 }], rim: [{ col: '#fff2e0', dx: -1, dy: -0.35, a: 0.75 }, { col: '#86b4ff', dx: 0.4, dy: -1, a: 0.3 }],
         me: { amb: '#8a8c98', sat: 1, lights: [{ col: '#fff4e4', a: 0.45, h: 0.6, top: 1 }, { col: vio, a: 0.5 * zap + 0.2 * chg, h: 0.4 }], rim: [{ col: '#fff2e0', dx: -1, dy: -0.4, a: 0.7 }] } });
       C.contact(As.foe[0] + 16, As.foe[1] + 8, 54 * As.fk, { a: 0.6, col: '#000000', sy: 0.14 }); C.contact(As.me[0] + 22, As.me[1] - 3, 60 * As.mk, { a: 0.6, col: '#000000', sy: 0.18 });
-      P.bloom = 0.42 + 0.15 * fk + 0.25 * zap; P.bloomT = 0.66; P.vig = 0.42; P.vigc = '#020206'; P.grain = 0; if (zap > 0.5) P.sh = (P.sh || 0) + 1.4 * zap; } });
+      P.bloom = 0.42 + 0.15 * fk + 0.25 * zap; P.bloomT = 0.66; P.vig = GM('kamp') ? 0.42 : 0.5; P.vigc = '#020206'; P.grain = 0; if (zap > 0.5) P.sh = (P.sh || 0) + 1.4 * zap; } });
 })();
