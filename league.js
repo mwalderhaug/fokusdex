@@ -299,7 +299,7 @@ const weakN = ids => { let w = 0; for (let t = 0; t < 18; t++) { let n = 0; for 
 function drawTeam(d) {
   const fx = (d[6] || {}).fx; if (!fx) return d[4];
   const F = divFull, core = d[4].slice(0, fx[0]), pool = d[4].slice(fx[0]).concat(fx[1]).filter((id, i, a) => a.findIndex(x => F(x) === F(id)) === i && !core.some(x => F(x) === F(id))), need = d[4].length - core.length, lim = Math.max(3, weakN(d[4])), legs = fx[2] == null ? 9 : fx[2];
-  const mg = id => megaOpts(id).length > 0, wantM = !core.some(mg) && pool.some(mg);   /* lag1c: Mega Ring: helst en art med Mega-form når kjernen ikke har det */
+  const mg = id => megaOpts(id).length > 0, wantM = !!(d[6] || {}).sp && !core.some(mg) && pool.some(mg);   /* lag1c/lag1d: de to i Champions Edition (sp) er laget for én Mega: helst en art med Mega-form når kjernen ikke har det (de andre mesterne som før) */
   let best = null, bw = 99;
   for (let k = 0; k < 200; k++) {   /* lag1c: 200 forsøk (før 60): med fire å trekke fant Wallace av og til ikke et lag innen grensen */
     const p = pool.slice(), pick = [], ty = {}; let lg = 0;
