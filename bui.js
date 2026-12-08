@@ -227,6 +227,7 @@ const divChampN = () => { const c = divChamp(); return c ? POOL[c.k][c.i][0] : '
 function divRow() {
   const L = S.lad, D0 = divOf(), pro = divPromo();
   return `<div class="dvrow">${divBadge(D0.i)}<span class="sp"><b>${D0.n}</b><span class="sm tn">${D0.i >= DIVN && L.td ? `${L.td} ${L.td > 1 ? 'titles' : 'title'} defended · ` : ''}${divOpp(D0)}</span></span>${divStars(L.ds | 0)}${L.dsh ? divShield() : ''}</div>
+    <button type="button" class="btn sm2 dvlb" data-a="dladder">The League ladder</button>
     ${pro ? `<p class="sm dvpro">${D0.i >= DIVN ? `Title defense round · the final is ${esc(divChampN())}` : `Promotion round · the final is the ${D0.n} champion`}</p>` : ''}`;
 }
 const RAIDN = ['', 'Legendary raids', 'Raids of the great ones', 'Mythical raids', 'Mewtwo and Arceus raids', 'Shadow Mewtwo'];
@@ -244,6 +245,23 @@ function divResEl(res) {
 }
 /* Mandagskista: kortet på forsiden når den for forrige uke venter (S.lad.chest), og handlingen som åpner den. */
 const divChestCard = () => { const C = S.lad.chest; return C && C.b ? `<div class="card dvchest" style="--dc:${divOf(C.b).c}"><div class="dvrow">${divBadge(C.b)}<span class="sp"><b>Your weekly chest</b><span class="sm tn">Best division last week: ${divOf(C.b).n}</span></span><button type="button" class="btn gold sm2" data-a="dchest">Open</button></div></div>` : ''; };
+/* Stigen (div9d): alle divisjonene med det nye, kveldspremien i dag og raidene, de fire øverst. */
+const DVNEW = ['', 'Trainers at your level', 'Evolved teams', 'Better training', 'A berry on the ace', 'Better training', 'Natures and two items', 'The first at Lv 100',
+  'Full training, stronger species', 'Tutor moves and smarter tactics', 'Mega on every boss team', 'Two Megas a team', 'Shiny Megas and a legendary', 'Two legendaries, true strength',
+  'More true strength', 'Three legendaries'];
+const DVRAID = ['', 'Legendary raids', 'The great legendaries', 'Mythical raids', 'Mewtwo'];
+function divLadder() {
+  const cur = divN(), best = divBest(), sm = smFor('league'), rows = [];
+  for (let i = DIVN; i >= 1; i--) {
+    const D0 = DIVS[i], purse = Math.round(DVPURSE * divRef(i) * sm), opens = [D0.raid ? DVRAID[D0.raid] : '', D0.arc ? 'Arceus' : '', D0.pack ? 'the League Pack' : ''].filter(Boolean);
+    const lv = D0.lo === D0.hi ? `Lv ${D0.lo}` : `Lv ${D0.lo}–${D0.hi}`, here = i === cur ? '<i class="dvl-t">You are here</i>' : i === cur + 1 ? `<i class="dvl-t nx">Next · promotion prize ${nb(Math.round(DVPROMO * DVPURSE * divRef(i)))}</i>` : '';
+    rows.push(`<div class="dvl${i === cur ? ' cur' : ''}${i === cur + 1 ? ' nxt' : ''}${i > best ? ' lk' : ''}" style="--dc:${D0.c}">${divBadge(i)}<span class="sp"><b>${D0.n}</b><span class="sm tn">${lv}${D0.xl ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''} · ${DVNEW[i]}${opens.length ? ` · opens ${opens.join(', ')}` : ''}</span>${here}</span><span class="dvl-p tn">${nb(purse)}</span></div>`);
+  }
+  const g4 = `<div class="dvl g4"><span class="dvbg" style="--dc:#fff3c4" aria-hidden="true">4</span><span class="sp"><b>The Final Four</b><span class="sm tn">After a title in ${DIVS[DIVN].n}: ${DVG4.join(', ')} in a row · Grandmaster${S.lad.g4w ? ` ×${S.lad.g4w}` : ''}</span></span></div>`;
+  openSheet(`<h2 class="h" style="margin:0">The League ladder</h2><p class="sm">Win a lap for a star, three stars move you up. Every step up pays more every night.</p>
+    <div class="dvls">${g4}${rows.join('')}</div><p class="sm tn">Coins: tonight's prize in each division with your focus today (×${sm}).</p><button type="button" class="btn wide" data-a="close">Close</button>`);
+}
+actReg({ dladder: () => divLadder() });
 actReg({ dchest: () => { const c = divChest(); if (!c) return render(); save(); sfx.coin(); toast(`Weekly chest · ${c.n}: ${nb(c.coins)} coins, ${c.candy} Rare Candy${c.pk ? ' and ' + aN(PACKS[c.pk].n) : ''}.`); render(); } }, { own: ['dchest'] });
 /* Den legendariske som har vist seg. To forsøk, ett om dagen. Hvem det er, er hemmelig til du har stått foran den (R.seen settes når kampen starter og
    filmen går), og nivået sies aldri på forhånd. */
