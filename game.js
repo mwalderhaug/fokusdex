@@ -730,6 +730,9 @@ const LNO = {
   'Step into a patch that moves. A sparkle means a shiny is in there.': 'Gå inn i en tue som rører seg. Glitter betyr at det er en shiny der.',
   'Resting: it needs a waiting encounter as common as itself.': 'Hviler: den trenger et møte som venter, like vanlig som den selv.',
   'Catch the same Pokémon again and again, and the odds of a shiny climb with the chain.': 'Fang den samme Pokémonen igjen og igjen, så stiger sjansen for en shiny med kjeden.',
+  'Hold a patch and let go when the ring is in the green. A tap opens the marked ones.': 'Hold på en tue og slipp når ringen er i det grønne. Et trykk åpner de merkede.',
+  'The grass is quiet.': 'Det er stille i gresset.',
+  'Pour it into anyone in your box from their card.': 'Hell den i hvem som helst i boksen fra kortet deres.',
   // Steg 1c.5: utfordreren, veiskillet, den ukjente og premieballene
   'A team built around a shiny. Win, and its kind waits in your grass as a shiny, with double coins. Lose, and the lap simply goes on.': 'Et lag bygget rundt en shiny. Vinner du, venter arten som shiny i gresset, med doble mynter. Taper du, går runden bare videre.',
   'Two trainers are waiting. Pick the one you want to battle.': 'To trenere venter. Velg den du vil møte.',
@@ -1658,7 +1661,7 @@ function throwBall(e, ball, zone) {
    KJEDEN: i enga bryter bare kjedetua selv kjeden: en bom der, eller at den stikker av. Å fange i en annen tue bryter den ikke lenger.
    POTTEN: hver fangst gir felles-XP (S.fxp): FXPC × klassen (FXPT) × (1 + komboen/30, til 30), og FXPPF for et perfekt kast. fxpPour heller den i en i boksen.
    Under ENGMIN arter står det gamle møtet urørt (engOn; samme grense som radaren hadde, RADMIN i ui.js). */
-const ENGMIN = 6, ENGK = [0.035, 20], ENGSTEP = [10, 20, 30], ENGSH = 3, ENGMAX = 42, FXPC = 50, FXPT = [1, 1.5, 2, 4, 4], FXPPF = 1.5;
+const ENGMIN = 6, ENGK = [0.05, 20], ENGSTEP = [10, 20, 30], ENGSH = 3, ENGMAX = 42, FXPC = 50, FXPT = [1, 1.5, 2, 4, 4], FXPPF = 1.5;
 const engOn = () => Object.keys(S.caught).length >= ENGMIN;
 function engDay() {
   const d = dayKey(); let G = S.eng;
@@ -1743,6 +1746,21 @@ function engThrow(e, ball, zone, full) {
   save();
   return r;
 }
+/* RINGEN PÅ TUA (grepet i enga: hold og slipp). engRing(e, ball, k) gir ringen for ett kast: T = sekundene fra du trykker til ringen står midt i båndet,
+   g og au = bredden på det grønne og det gylne båndet som del av veien inn (1 = hele veien), og lynnet (jit: ringen skifter fart, drift: båndet flytter seg).
+   Vinduet i tid er som på måleren i hele scenen ved kombo 0 (zones: g % av måleren i farten ENGV·sp; måleren har 115 på det raskeste og er saktere mot
+   kantene), og krymper med engSpeed(k). Ringen selv
+   går bare roten så mye fortere, så den aldri blir for rask til å følge: resten av vanskeligheten synes som et smalere bånd.
+   engRingU(R, s) = hvor ringen er s sekunder etter trykket (0 = ytterst, 1 = midt i båndet; etter ENGP runder den på nytt utenfra), engRingC = hvor båndet
+   er da, og engRingZone = sonen kastet får (0 bom, 1 grønn, 2 gull). */
+const ENGV = 95, ENGT = 0.62, ENGP = 1.5;
+function engRing(e, ball, k) {
+  const z = zones(e, ball), f = engSpeed(k), T = ENGT * Math.sqrt(0.9 / z.sp) / Math.sqrt(f), w = 1 / (ENGV * z.sp * f * T);
+  return { T, g: z.g * w, au: z.au * w, jit: z.jit ? 1 : 0, drift: z.drift ? 1 : 0, P: ENGP * T };
+}
+const engRingU = (R, s) => { const x = (s % R.P) / R.T; return R.jit ? x + 0.07 * Math.sin(x * 9.4) : x; };
+const engRingC = (R, s) => R.drift ? 1 + 0.1 * Math.sin(((s % R.P) / R.T) * 4.2) : 1;
+function engRingZone(R, s) { const d = Math.abs(engRingU(R, s) - engRingC(R, s)); return d <= R.au / 2 ? 2 : d <= R.g / 2 ? 1 : 0; }
 /* Det forsiden og kveldsbyen (område 5) trenger om enga uten å åpne den: hvor mange som venter, hvor mange av dem som er store (hele scenen),
    shiny og nye arter, og komboen i dag. */
 function engPeek() {
