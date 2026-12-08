@@ -856,6 +856,7 @@ const LNO = {
   'Battles point out where to tap to see what the foe is weak to.': 'Kampene viser hvor du trykker for å se hva motstanderen er svak mot.',
   'Size and training are easier to read on a Pokémon\'s card.': 'Størrelse og trening er lettere å lese på kortet til en Pokémon.',
   'Bug fixes.': 'Feilrettinger.',
+  'Some legendary raids have reworked intros and battle arenas.': 'Noen legendariske raid har fått nye og bedre introer og kamparenaer.',
   'A calmer Focus page: pick the length with − and + beside Start.': 'En roligere Focus-side: velg lengden med − og + ved siden av Start.',
   'Work shifts: turn them on in Profile › School and work › Work, then tap I\'m working today and set your shift on the clock.': 'Vakter: slå dem på under Profile › School and work › Work, trykk så «I\'m working today» og still vakta på klokka.',
   'The app stays locked until your shift is over, even if you close it. Night shifts work too.': 'Appen er låst til vakta er over, også om du lukker den. Nattevakter virker også.',
@@ -1096,7 +1097,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 105, WN = ['A calmer Focus page: pick the length with − and + beside Start.', 'Work shifts: turn them on in Profile › School and work › Work, then tap I\'m working today and set your shift on the clock.', 'The app stays locked until your shift is over, even if you close it. Night shifts work too.', 'Bug fixes.'];
+const WNV = 106, WN = ['Some legendary raids have reworked intros and battle arenas.', 'Some adjustments to raids, sound and music.', 'Bug fixes.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
