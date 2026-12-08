@@ -696,7 +696,9 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
   X.snd.kyfrys = () => { pks('Ice Shard', 0.4, { rate: 0.8, len: 1, fade: 0.6 }); return [20]; };
   X.snd.kyut = () => { pks('Blizzard', 0.35, { rate: 0.6, len: 3, fade: 2 }); return [20, 20, 20]; };
   X.snd.kyglac = () => { pks('Glaciate', 0.6, { rate: 0.7, len: 3, fade: 2 }); pks('Avalanche', 0.4, { rate: 0.6, len: 3, fade: 2 }); if (hasT()) tone(36, 0, 2.4, 0.24, 'sine', 22); return [200, 40, 160]; };
-  X.sfx.push('Rock Slide', 'Icy Wind', 'Ice Shard', 'Blizzard', 'Glaciate', 'Avalanche');
+  X.snd.kyglx = () => { pks('Kyurem Glaciate', dbg().GLV || 1.6, { off: 0.15, len: 2.0, fade: 0.4 }); return []; };   /* Glaciate fra Epidemic (Jazz 8.12: «3. på lydene.»; lyd/lyder.py) oppå sengen:
+     i sengen druknet den under skriket (sengens topp er normalisert), så den spilles her, på stampet sammen med brølet */
+  X.sfx.push('Rock Slide', 'Icy Wind', 'Ice Shard', 'Blizzard', 'Glaciate', 'Avalanche', 'Kyurem Glaciate');
   const CUES = [[Q.STING, 'kykast'], [Q.STEP[0], 'kysteg', 0], [Q.STEP[1], 'kysteg', 1], [Q.STEP[2], 'kysteg', 2], [Q.FOOT, 'kysteg', 3], [Q.FOOT2, 'kysteg', 2], [Q.FREEZE, 'kyfrys'], [Q.LEAK, 'kyut'], [Q.ROAR, 'kyglac'], [Q.ROAR, 'cry']];
   const hasBr = () => { if (!/(^|[^a-z])tr([^a-z]|$)/.test(alt())) return false; try { return BRok || (typeof PACK !== 'undefined' && !!PACK.man && PACK.man['3d'].f.indexOf('brendan.glb') >= 0); } catch (_) { return false; } };
   let BRok = false; try { if (G3D.src) Promise.resolve(G3D.src('brendan.glb')).then(u => { BRok = !!u; }, () => {}); } catch (_) {}   /* verktøysidene har ikke PACK: der spør vi motorens kilde når fila lastes */
@@ -724,7 +726,7 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
   const lineDraw = (x, t) => { const a = t - LT0; if (a < 0 || t > LOUT + 0.4) return; const f = C.fontN(), n = min(LINE.length, floor(a * CPS) + 1), n0 = t > LOUT ? floor((t - LOUT) / 0.4 * LINE.length) : 0; if (n0 >= n) return;
     x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `${f[1]}12px ${f[0]}`; const ws = [...LINE].map(c => x.measureText(c).width + 1), Wd = ws.reduce((p, q) => p + q, 0) - 1; let xx = Math.round(128 - Wd / 2);
     x.fillStyle = '#dcecf6'; for (let i = 0; i < n; i++) { if (i >= n0) x.fillText(LINE[i], xx, 176); xx += ws[i]; } };
-  const REG = { spid: 646, skin: SKIN, get cues() { return (iPakken(BED) ? [[Q.ROAR, 'cry']] : CUES).concat([[LT0, 'kytekst']]); }, roar: () => Q.ROAR,
+  const REG = { spid: 646, skin: SKIN, get cues() { return (iPakken(BED) ? [[Q.ROAR, 'kyglx'], [Q.ROAR, 'cry']] : CUES).concat([[LT0, 'kytekst']]); }, roar: () => Q.ROAR,
     look(S, t, P, q) { P.bloom = 0.3; P.bloomT = 0.6; P.vig = (q.vig == null ? 0.5 : q.vig) * 0.6; P.vigc = '#010308'; P.grain = 0.035; P.grade = { tint: '#e4ecff', sat: 0.97, con: 0.98, lift: '#04060b', exp: OLD7() ? EXPO : 1.0 }; },   /* runde 7: frostrøyken og snøen legger på lys, så bildet eksponeres litt ned (målt 12 % i median) */
     over: (x, t, o) => { if (/db\d/.test(alt())) return; lineDraw(x, t); return X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Kyurem', skin: SKIN })); },
     fx(S, t, P, q) { const cp = K.camPos(), zf = 0.5 / Math.tan((S.fov || 50) * RAD / 2);
