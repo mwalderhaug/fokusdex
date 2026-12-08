@@ -464,3 +464,57 @@ actReg({
   /* Fang nå (v92): de store fra pakkene står først i gresset, så de møtes før det som ventet der fra før. */
   pkhunt: () => { const X = U.pk; pkStop(X); if (X && !X.demo) { const w = X.packs.reduce((a, p) => a.concat(p), []).filter(e => S.pend.includes(e)); if (w.length) { S.pend = w.concat(S.pend.filter(e => !w.includes(e))); save(true); } } U.pk = null; hunt(); }
 });
+
+/* ---------- DOUBLE OR NOTHING på skjermen (pks4; reglene: pkBet i game.js) ----------
+   Fra arket til en pakke («Double or nothing · 50 %»). Pakkene som står på spill, ligger i en vifte under mynten, og stigen viser 1 → 2 → 4 → 8 → 16.
+   Et kast er avgjort og lagret før mynten snurrer (pkBet), så det som vises, er bare visning. Kron: pakkene deler seg, med blink og konfetti. Mynt: de
+   smuldrer. Du kan åpne dem når som helst («Open 4» går rett i showet), eller la dem ligge som gratispakker («Later»).
+   U.pkb = { k, n = pakkene på spill (0 etter et tap), ph: idle | spin | lost }. */
+function pkBetShow(k) {
+  const P = PACKS[k]; U.pkb = { k, n: 1, ph: 'idle' };
+  ov(`<div class="pko pkbo" id="pko" style="--pc:${P.c}">
+    <div class="pk-top"><span class="pill tn">Double or nothing</span><span class="pill tn">${Math.round(PKBETP * 100)} % chance</span></div>
+    <div class="pk-stage pkb-st" id="pkst"></div>
+    <div class="pkb-lad" id="pkblad" aria-hidden="true"></div>
+    <p class="sm" id="pkt" style="text-align:center" aria-live="polite"></p>
+    <div class="acts" id="pka"></div></div>`, 'packov', P.c);
+  pkBetDraw();
+}
+function pkBetDraw(msg) {
+  const X = U.pkb, st = $('#pkst'); if (!X || !st) return; const P = PACKS[X.k], t = P.tr || 0, n = X.n, mid = (n - 1) / 2, sp = Math.min(9, 56 / Math.max(1, n)), pct = Math.round(PKBETP * 100);
+  st.innerHTML = `<div class="pkb-coinw"><span class="pkb-coin${X.ph === 'lost' ? ' tl' : ''}" id="pkbcoin"><b class="h">×2</b><b class="t">0</b></span></div>
+    <div class="pks-fan pkb-fan" style="--n:${Math.max(1, n)}">${Array.from({ length: n }, (_, i) => `<span class="pks-p t${t}" style="left:calc((100% - 64px)*${(n > 1 ? i / (n - 1) : 0.5).toFixed(4)});--a:${((i - mid) * sp).toFixed(1)}deg;--y:${Math.round(Math.pow(Math.abs(i - mid), 1.7) * (n > 10 ? 1 : 2.2))}px;--i:${i}"><span class="pk-ic pt${t}"><i></i><s class="pk-foil" aria-hidden="true"></s></span></span>`).join('')}</div>
+    <div class="pks-cnt pkb-n"><b class="tn" id="pkbn">${n}</b><span>${n === 1 ? 'pack' : 'packs'}</span></div>`;
+  $('#pkblad').innerHTML = [1, 2, 4, 8, 16].filter(v => v <= PKBETMAX).map(v => `<i class="${v === n ? 'on' : v < n ? 'was' : ''}">${v}</i>`).join('<s></s>');
+  const max = n >= PKBETMAX, lost = X.ph === 'lost', why = lost ? pkBetWhy(X.k) : '', free = !!(S.fpk && S.fpk[X.k] > 0);
+  $('#pkt').textContent = msg || (lost ? 'Tails. Nothing this time.' : max ? `The limit: ${PKBETMAX} packs. Open them!` : n === 1 ? `Flip the coin. Heads: you have 2 ${P.n}s. Tails: it is gone. The chance is ${pct} %.` : `Heads: you have ${n * 2}. Tails: all ${n} are gone. The chance is ${pct} %.`);
+  $('#pka').innerHTML = lost ? `${why ? '' : `<button type="button" class="btn gold" data-a="pkbet" data-k="${X.k}">Try again · ${free ? 'free pack' : nb(P.p)}</button>`}<button type="button" class="btn nf" data-a="pkbdone">Close</button>`
+    : `${max ? '' : `<button type="button" class="btn gold" data-a="pkbflip">${n === 1 ? 'Flip the coin' : `Flip: ${n * 2} or nothing`}</button>`}<button type="button" class="btn${max ? ' gold' : ''}" data-a="pkbopen">${n === 1 ? 'Open it' : `Open ${n}`}</button><button type="button" class="btn nf" data-a="pkbdone">Later</button>`;
+}
+function pkBetFlip() {
+  const X = U.pkb; if (!X || X.ph !== 'idle' || X.n < 1 || X.n >= PKBETMAX) return;
+  const r = pkBet(X.k, X.n); if (!r) return toast('That cannot be staked now.');   /* avgjort og lagret før mynten snurrer */
+  const cm = calm(), coin = $('#pkbcoin'), ms = cm ? 300 : 2100; X.ph = 'spin';
+  $('#pka').innerHTML = ''; $('#pkt').textContent = '';
+  if (coin) { coin.style.setProperty('--end', `${r.win ? 1800 : 1980}deg`); coin.classList.remove('spin', 'won'); void coin.offsetWidth; coin.classList.add('spin'); }
+  if (!cm) { pkRiseOn(ms / 1000, 2); for (let i = 0; i < 14; i++) tone(700 + i * 40, 0.06 + i * i * 0.0095, 0.04, 0.025, 'triangle'); pksSnd.heart(1300); }
+  buzz([10, 60, 10, 60, 10]);
+  setTimeout(() => {
+    if (U.pkb !== X) return; pkRiseOff(0.08);
+    if (r.win) {
+      X.n = r.n; X.ph = 'idle'; sfx.pkhit(3, 1, 2); buzz([40, 30, 40, 30, 160]); pkBetDraw(X.n >= PKBETMAX ? '' : `Heads! You have ${X.n} packs.`);
+      const c2 = $('#pkbcoin'), f = document.querySelector('.pkb-fan'); if (c2) c2.classList.add('won');
+      if (!cm) { pkFlash('var(--gold)'); pkConf('var(--gold)'); pkQuake(1); if (f) { f.classList.add('split'); pkSparks(f, { t: 0 }, 2, 18, 'var(--gold)'); pkWave(f, 'var(--gold)'); } }
+    } else {
+      X.n = 0; X.ph = 'lost'; tone(196, 0, 0.5, 0.06, 'sawtooth', 70); noise(0, 0.3, 0.05, 900, 120); buzz(220);
+      const f = document.querySelector('.pkb-fan'); if (f && !cm) { f.classList.add('dust'); $('#pkt').textContent = 'Tails.'; setTimeout(() => { if (U.pkb === X) pkBetDraw(); }, 750); } else pkBetDraw();
+    }
+  }, ms);
+}
+actReg({
+  pkbet: el => { const k = el.dataset.k, why = pkBetWhy(k); closeSheet(); if (why) return toast(why === 'coins' ? 'Not enough coins.' : why === 'lock' ? 'That pack is still locked.' : 'Not yet.');
+    const paid = !(S.fpk && S.fpk[k] > 0); if (!pkBetStart(k)) return; if (paid) sfx.coin(); if (U.pkb && $('#pkblad')) { U.pkb = { k, n: 1, ph: 'idle' }; pkBetDraw(); } else pkBetShow(k); },
+  pkbflip: () => pkBetFlip(),
+  pkbopen: () => { const X = U.pkb; if (!X || X.ph !== 'idle' || X.n < 1) return; const out = openPacks(X.k, X.n); U.pkb = null; if (!out) { closeOv(); render(); return toast('Catch some of your waiting encounters first. The packs wait as free packs.'); } sfx.coin(); packShow(X.k, out); },
+  pkbdone: () => { const X = U.pkb; U.pkb = null; closeOv(); render(); if (X && X.n > 0 && X.ph !== 'lost') toast(X.n === 1 ? 'The pack waits as a free pack.' : `Your ${X.n} packs wait as free packs.`); }
+}, { own: ['pkbet', 'pkbflip', 'pkbopen'] });

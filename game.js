@@ -298,6 +298,30 @@ function pkPlan(packs, k, o) {
 /* TELLEREN (S.pkst): o1 og o10 = åpninger av én og av flere pakker, s1 = «Open all» i én pakke, s10 = «Skip to the end», l3 = hele show som er vist.
    Hopper man over, er det kjedelig: tallet «Skip» per åpning skal ned etter det nye showet. Ingen migrering: adopt fyller feltet fra fresh(). */
 function pkStat(f, n) { if (!S.pkst || typeof S.pkst !== 'object' || Array.isArray(S.pkst)) S.pkst = { o1: 0, s1: 0, o10: 0, s10: 0, l3: 0 }; S.pkst[f] = (S.pkst[f] || 0) + (n == null ? 1 : n); }
+/* ---------- DOUBLE OR NOTHING (steg 7, 4a; Jazz 8.12: «noe gambling (ikke ekte penger) men som gjør det litt spennende») ----------
+   Du satser en uåpnet pakke på et myntkast: kron, og du har to; mynt, og den er borte. Vinner du, kan du åpne dem eller satse alle igjen: 2 → 4 → 8 → 16
+   (PKBETMAX). Sjansen er PKBETP = 50 %, vist åpent, så forventet antall pakker er 1,0 uansett hvor langt du går: spenning, ikke en avgift (koordinatoren 8.12).
+   Bare uåpnede pakker kan satses, så ingenting er kjent på forhånd, og ikke under reisen for nye spillere (pkBetOn). INNSATSEN LIGGER SOM GRATISPAKKER
+   (S.fpk): pkBetStart kjøper én hvis du ikke har en gratis fra før, og pkBet legger til eller tar bort pakkene og lagrer med en gang. Lukkes appen midt i,
+   har du det du hadde etter siste kast. S.pkst.b og .bw teller kastene og de vunne. */
+const PKBETP = 0.5, PKBETMAX = 16;
+const pkBetOn = () => !jOn();
+/* Kan pakken k satses nå? '' = ja, ellers grunnen: 'off' (reisen), 'lock' (nivå eller divisjon) eller 'coins'. En gratispakke trenger verken mynter eller nivå. */
+function pkBetWhy(k) {
+  const P = PACKS[k]; if (!P || !pkBetOn()) return 'off';
+  if (S.fpk && S.fpk[k] > 0) return '';
+  if ((P.lv && tlv() < P.lv) || (P.dv && typeof divBest === 'function' && divBest() < P.dv)) return 'lock';
+  return S.coins < P.p ? 'coins' : '';
+}
+function pkBetStart(k) { if (pkBetWhy(k)) return false; S.fpk = S.fpk || {}; if (!(S.fpk[k] > 0)) { S.coins -= PACKS[k].p; S.fpk[k] = 1; } save(); return true; }
+/* Ett kast med n pakker av slaget k (1, 2, 4 eller 8; du må ha dem som gratispakker). Svaret: { win, n }, der n er det du har etterpå (2n eller 0), eller null. */
+function pkBet(k, n) {
+  n = Math.floor(n || 0); if (!PACKS[k] || !pkBetOn() || n < 1 || n * 2 > PKBETMAX || !S.fpk || !(S.fpk[k] >= n)) return null;
+  const win = Math.random() < PKBETP;
+  if (win) S.fpk[k] += n; else { S.fpk[k] -= n; if (S.fpk[k] <= 0) delete S.fpk[k]; }
+  pkStat('b'); if (win) pkStat('bw'); save();
+  return { win, n: win ? n * 2 : 0 };
+}
 function openPack(k) { const o = openPacks(k, 1); if (!o) return null; o[0].cw = o.cw; o[0].nc = o.nc; return o[0]; }
 /* PAKKE-RAIDET (pa1, Jazz 24.11: «Legendaries … at man får de i raid heller istedet for å fange de? da får man intro på pokemons også. Det blir da et
    pakke-raid, ikke et vanlig raid»). En legendarisk fra en pakke venter som et eget raid i S.praid (en liste med { k, id, sh, lv, fl, hx, at, pk }),
@@ -717,7 +741,7 @@ function fresh() {
     lad: { n: 0, lap: 0, best: 0, day: '', lost: '', next: null, seen: [], dv: 1, ds: 1, dsh: 0, dvb: 1, dw: 0, td: 0, dr: 0, dwk: null },
     fac: { run: null, best: 0, lost: '' },
     fxp: 0,
-    pkst: { o1: 0, s1: 0, o10: 0, s10: 0, l3: 0 },
+    pkst: { o1: 0, s1: 0, o10: 0, s10: 0, l3: 0, b: 0, bw: 0 },
     raid: null, boost: null, bfast: 0, music: 1, av: '',
     /* diff: vanskelighetsgrad (0 Easy, 1 Normal, 2 Hard). hfx/hty: vis effektivitet på angrepene og typer i kamp. */
     diff: 1, hfx: 1, hty: 1,
