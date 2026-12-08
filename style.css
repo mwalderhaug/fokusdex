@@ -3652,4 +3652,18 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .fbd-m b{font-size:12px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbd-m small{font-size:11px;color:var(--ink2);flex:none}
 .fbd-m.own small{color:var(--gold);font-weight:800}
 .fbd-say{text-align:center;color:var(--ink2)}
+.acts.fbstick .btn.gold{background:color-mix(in srgb,var(--gold) 20%,var(--bg2))}.acts.fbstick .btn.nf{background:var(--panel2)}
+.fbd-row i b{animation:fbgrow .5s cubic-bezier(.2,.8,.2,1) both}.fbd-row i.l b{transform-origin:100% 50%}.fbd-row i.r b{transform-origin:0 50%}
+@keyframes fbgrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.fbd-s.w .fbd-p{animation:fbpop .55s cubic-bezier(.2,1.6,.4,1) .15s both}
+@keyframes fbpop{0%{transform:scale(.6);opacity:.3}60%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+.fbd-s .sprb{animation:fbin .35s ease-out both}
+@keyframes fbin{from{transform:translateY(8px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+.fbv.up{position:relative;overflow:hidden}
+.fbv.up::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%) 130% 0/250% 100% no-repeat;animation:fbsweep 2.6s ease-in-out 0.4s infinite;pointer-events:none}
+@keyframes fbsweep{0%{background-position:130% 0}45%,100%{background-position:-60% 0}}
+.fbt.up{animation:fbbreath 1.8s ease-in-out infinite}
+@keyframes fbbreath{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.fbt.best{animation:fbbreath 2.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.fbd-row i b,.fbd-s.w .fbd-p,.fbd-s .sprb,.fbv.up::after,.fbt.up,.fbt.best{animation:none!important}}
 .acts.fbstick{position:sticky;bottom:0;z-index:5;margin:0 -8px;padding:12px 8px calc(4px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,color-mix(in srgb,var(--bg2) 94%,transparent) 36%)}
