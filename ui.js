@@ -957,7 +957,7 @@ function teamView(head) {
       <button type="button" class="tc-m" data-a="${cmp ? 'cmpick' : 'mon'}" data-u="${m.u}" aria-label="${esc(mName(m))}, level ${m.lv}, power ${pw}${i ? '' : ', your partner'}${cmp ? '. Pick to compare' : ''}">${hasNews(m) ? '<span class="bang abs" title="New move">!</span>' : ''}
         <span class="tc-o">${spr(m.id, { it: m.item, ani: !i, sh: m.sh, mega: m.mega, s: i ? '58px' : '72px' })}</span>
         <span class="sp"><span class="tc-n"><b>${esc(mName(m))}${gs(m)}</b>${i ? '' : '<span class="pill ptn">Partner</span>'}${szTag(m)}${typeof evTag === 'function' ? evTag(m) : ''}${rdy ? '<span class="pill au">Can evolve</span>' : ''}</span>
-          <span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}${capOf(m) ? ' · cap' : ''}</span>${potOn() ? starRow(m) : ''}</span>
+          <span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}${capTag(m) ? ' · cap' : ''}</span>${potOn() ? starRow(m) : ''}</span>
           <span class="tc-b"><i style="width:${Math.round(pw / best * 100)}%"></i></span></span>
         <span class="tc-p tn"><b>${nb(pw)}</b><small>power</small></span></button>
       ${cmp ? '' : `<button type="button" class="tc-x" data-a="tsw" data-u="${m.u}" aria-label="Swap ${esc(mName(m))} for another Pokémon">${icn('swap')}</button>`}</div>`; };
@@ -973,7 +973,7 @@ function teamView(head) {
 function monRow(m, o) {
   o = o || {}; const pw = pwOf(m), d = o.ref ? pw - o.ref : 0, ty = mTypes(m);
   return `<div class="mr" style="--tc:var(--t${ty[0]})"><button type="button" class="mr-m" data-a="${o.act || 'mon'}" data-u="${m.u}" aria-label="${esc(mName(m))}, level ${m.lv}, power ${pw}${o.ref ? (d >= 0 ? ', ' + d + ' stronger' : ', ' + -d + ' weaker') : ''}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '46px', lazy: 1 })}
-      <span class="sp"><span class="mr-n"><b>${esc(mName(m))}${gs(m)}</b>${szTag(m)}${o.tag || ''}${m.fav ? '<i class="fv">♥</i>' : ''}</span><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}${capOf(m) ? ' · cap' : ''}</span>${potOn() ? starRow(m) : ''}</span></span>
+      <span class="sp"><span class="mr-n"><b>${esc(mName(m))}${gs(m)}</b>${szTag(m)}${o.tag || ''}${m.fav ? '<i class="fv">♥</i>' : ''}</span><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}</span>${potOn() ? starRow(m) : ''}</span></span>
       <span class="mr-p tn"><b>${nb(pw)}</b>${o.ref ? `<small class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲ ' + nb(d) : d < 0 ? '▼ ' + nb(-d) : '='}</small>` : '<small>power</small>'}</span></button>${o.x || ''}</div>`;
 }
 /* BYTT RETT FRA TEAM (ønske 1 og 20). U.sw = { mode, u }:
@@ -1007,7 +1007,7 @@ function swapSheet(re) {
 function cmpSheet(a, b) {
   if (!a || !b) return;
   const sa = statsOf(a), sb = statsOf(b), pa = pwOf(a), pb = pwOf(b), mx = Math.max(...sa, ...sb, 1), inA = S.party.includes(a.u), inB = S.party.includes(b.u);
-  const col = (m, pw, win) => `<button type="button" class="cm-c${win ? ' win' : ''}" data-a="mon" data-u="${m.u}" style="--tc:var(--t${mTypes(m)[0]})">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '76px' })}<b>${esc(mName(m))}${gs(m)}</b><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}${capOf(m) ? ' · cap' : ''}</span></span>${potOn() ? starRow(m) : ''}<span class="cm-t">${szTag(m)}${S.party.includes(m.u) ? '<span class="pill ptn">Team</span>' : ''}</span><span class="cm-p tn"><b>${nb(pw)}</b><small>power</small></span></button>`;
+  const col = (m, pw, win) => `<button type="button" class="cm-c${win ? ' win' : ''}" data-a="mon" data-u="${m.u}" style="--tc:var(--t${mTypes(m)[0]})">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '76px' })}<b>${esc(mName(m))}${gs(m)}</b><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}</span></span>${potOn() ? starRow(m) : ''}<span class="cm-t">${szTag(m)}${S.party.includes(m.u) ? '<span class="pill ptn">Team</span>' : ''}</span><span class="cm-p tn"><b>${nb(pw)}</b><small>power</small></span></button>`;
   const row = (n, x, y) => `<div class="cm-r"><b class="tn${x > y ? ' w' : ''}">${x}</b><span class="cm-b l"><i style="width:${Math.round(x / mx * 100)}%"></i></span><span class="cm-n">${n}</span><span class="cm-b"><i style="width:${Math.round(y / mx * 100)}%"></i></span><b class="tn${y > x ? ' w' : ''}">${y}</b></div>`;
   const nat = m => { const up = natUp(m.nat), dn = natDn(m.nat); return `${NAT[m.nat]}${up !== dn ? ` · +${SN[up]} −${SN[dn]}` : ''}`; };
   const swap = inA !== inB ? `<button type="button" class="btn pri wide" data-a="tswgo" data-u="${inA ? b.u : a.u}" data-o="${inA ? a.u : b.u}">Put ${esc(mName(inA ? b : a))} in for ${esc(mName(inA ? a : b))}</button>` : '';
@@ -1039,7 +1039,7 @@ function monSheet(m, re) {
   const ed = U.nick === m.u, d = D(m.id), ty = mTypes(m), ev = evoOpts(m), inP = S.party.includes(m.u), lead = S.party[0] === m.u, a = xpAt(m.lv), b = xpAt(m.lv + 1), n = countOf(m.id);
   const up = natUp(m.nat), dn = natDn(m.nat), nx = nextMove(m), sg = shinyGain(m), fn = formName(m), ab = typeof abShow === 'function' ? abShow(m.id, m.mega) : null, born = bornStars(m), now = nowStars(m), cd = S.items.candy || 0;
   const html = `<div class="mc-h" style="--tc:var(--t${ty[0]})"><span class="mc-o">${ringEl(116, 54, (m.xp - a) / (b - a), 3)}${spr(m.id, { it: m.item, ani: 1, sh: m.sh, mega: m.mega, s: '88px' })}</span>
-      <div class="sp"><div class="sm tn">No. ${m.id} · ${REG[regOf(m.id)].n} · Level ${m.lv}${capOf(m) ? ` · cap${m.xp > xpAt(m.lv) ? `, ${nb(m.xp - xpAt(m.lv))} XP saved` : ''}` : ''}</div>
+      <div class="sp"><div class="sm tn">No. ${m.id} · ${REG[regOf(m.id)].n} · Level ${m.lv}${capTag(m) ? ` · cap${m.xp > xpAt(m.lv) ? `, ${nb(m.xp - xpAt(m.lv))} XP saved` : ''}` : ''}</div>
         ${ed ? `<div class="nkrow"><input class="nkin" id="nkin" maxlength="12" value="${esc(m.nn || '')}" placeholder="${esc(d[0])}" autocomplete="off" autocapitalize="words" aria-label="Nickname"><button type="button" class="btn sm2 pri" data-a="nicksave" data-u="${m.u}">Save</button></div>` : `<div class="pn">${esc(mName(m))}${gs(m)}<button type="button" class="nkb" data-a="nick" data-u="${m.u}" aria-label="Give a nickname">✎</button></div>`}
         ${m.nn && !ed ? `<div class="sm">${esc(spName(m))}</div>` : ''}
         <div class="mc-t">${mTyChips(m)}${tierEl(m.id)}${m.sh === 2 ? '<span class="pill dkp">Shadow</span>' : m.sh ? '<span class="pill au">Shiny</span>' : ''}${fn ? `<span class="pill">${fn} Forme</span>` : ''}${szTag(m, 1)}</div></div>
@@ -1247,7 +1247,7 @@ function packSheet(k) {
 VIEW.butikk = () => {
   const tabs = tutOn() ? SHOPTABS.concat([['tutors', 'Tutors']]) : SHOPTABS, tab = tabs.some(t => t[0] === U.shop) ? U.shop : 'packs', l = tlv(), full = S.pend.length > PACKMAX;
   let body = '';
-  if (tab === 'packs') body = `<div class="packs">${Object.keys(PACKS).map(k => { const P = PACKS[k], free = !!(S.fpk && S.fpk[k] > 0), lock = !free && ((P.lv && l < P.lv) || (P.dv && divBest() < P.dv)), can = (free || S.coins >= P.p) && !lock && !full;
+  if (tab === 'packs') body = `<div class="packs">${Object.keys(PACKS).filter(k => !PACKS[k].dv || divBest() >= PACKS[k].dv).map(k => { const P = PACKS[k], free = !!(S.fpk && S.fpk[k] > 0), lock = !free && ((P.lv && l < P.lv) || (P.dv && divBest() < P.dv)), can = (free || S.coins >= P.p) && !lock && !full;
       const ep = pkPct(packOdds(k).epic);
       return `<div class="pkb${can ? '' : ' off'}${free ? ' free' : ''}" style="--pc:${P.c}"><button type="button" class="pkb-m" data-a="pinfo" data-k="${k}" aria-label="${P.n}, ${free ? 'free' : lock ? 'opens at trainer level ' + P.lv : nb(P.p) + ' coins'}. ${ep} chance of an epic. See what is inside"><span class="pk-ic"><i></i></span><b>${P.n}</b><span class="pk-p tn">${free ? `${icn('gift')}Free` : lock ? `${icn('lock')}Level ${P.lv}` : coinEl(P.p)}</span><span class="pk-o tn"><b>${ep}</b> epic</span></button></div>`; }).join('')}</div>
     <p class="sm" style="text-align:center">${full ? 'Catch some of the encounters that are waiting before you open more packs.' : tl('Three to six Pokémon in every pack, more in the dearer ones. Tap a pack to see your odds, and open one or ten.')}</p>`;
@@ -1286,7 +1286,7 @@ function tutorSheet(k, re) {
 function tutMoveSheet(x, re) {
   const k = tutOf(x), T = tutBy(k); if (!T) return; U.tut = { k, x };
   const W = tutWho(x), open = tutOpen(x), p = tutPrice(x), can = open && S.coins >= p && !lockMsg();
-  const row = m => `<div class="mr" style="--tc:var(--t${mTypes(m)[0]})"><span class="mr-m">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '46px', lazy: 1 })}<span class="sp"><span class="mr-n"><b>${esc(mName(m))}${gs(m)}</b></span><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}${capOf(m) ? ' · cap' : ''}</span></span></span></span><button type="button" class="btn sm2 pri tut-b" data-a="tutteach" data-u="${m.u}" data-k="${x}"${can ? '' : ' disabled'} aria-label="Teach ${esc(MOVES[x][0])} to ${esc(mName(m))}${p ? ' for ' + nb(p) + ' coins' : ''}">Teach${p ? ' · ' + nb(p) : ''}</button></div>`;
+  const row = m => `<div class="mr" style="--tc:var(--t${mTypes(m)[0]})"><span class="mr-m">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '46px', lazy: 1 })}<span class="sp"><span class="mr-n"><b>${esc(mName(m))}${gs(m)}</b></span><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}</span></span></span></span><button type="button" class="btn sm2 pri tut-b" data-a="tutteach" data-u="${m.u}" data-k="${x}"${can ? '' : ' disabled'} aria-label="Teach ${esc(MOVES[x][0])} to ${esc(mName(m))}${p ? ' for ' + nb(p) + ' coins' : ''}">Teach${p ? ' · ' + nb(p) : ''}</button></div>`;
   const why = !open ? tl('{n} teaches this one when you hold the {s} Symbol from the Battle Frontier.', { n: T.n, s: FACSYM[tutNeed(x)] }) : S.coins < p ? tl('You need {n} more coins.', { n: nb(p - S.coins) }) : '';
   const html = `<div class="row" style="justify-content:space-between"><div class="sm tn">${T.n} · ${T.t}</div>${coinEl(S.coins)}</div>
     ${mvxEl(x, null)}${why ? `<p class="sm au">${why}</p>` : ''}${lockEl()}

@@ -68,7 +68,7 @@ const DIVS = [null,
   { n: 'Diamond', lo: 65, hi: 70, iv: 28, evf: 1, cap: 85, c: '#7fd4f5', fl: 1, nat: 1, held: 2 },
   { n: 'Master', lo: 75, hi: 85, iv: 31, evf: 1, cap: 100, c: '#b295e6', nat: 1, held: 2, raid: 4, pack: 1 },
   { n: 'Champion', lo: 100, hi: 100, iv: 31, evf: 1, cap: 100, c: '#e3a8cb', nat: 1, held: 2, mega: 1, rxl: 0 },
-  { n: 'Legend', lo: 100, hi: 100, xl: [5, 10], iv: 31, evf: 1, cap: 100, c: '#ff9a4a', nat: 1, held: 2, mega: 1, leg: 1, raid: 5, rxl: 6 }];
+  { n: 'Legend', lo: 100, hi: 100, xl: [8, 13], iv: 31, evf: 1, cap: 100, c: '#ff9a4a', nat: 1, held: 2, mega: 1, leg: 1, raid: 5, rxl: 6 }];
 DIVS.forEach((d, i) => { if (d) d.i = i; });
 const DIVN = DIVS.length - 1;
 /* Divisjonen du står i (1–9), divisjonen d (eller din), den høyeste du har nådd, nivåtaket og gulvet. */
@@ -1956,7 +1956,7 @@ function raidCatch(id, dk, res, sh) {
    Pokémonen og den første dagen i loggen. Rekkefølgen: en spilleren aldri har fanget (og ikke har i gresset) og laget kan møte nå, så en av de tre laget kan
    møte nå, så en spilleren ikke har fanget (den venter på laget). */
 const R3D = [382, 383, 144];
-const r3dOk = (id, lv) => !!LEG[id] && !(LEG[id].t === 2 && !rgOk(2));
+const r3dOk = (id, lv) => !!LEG[id] && !(LEG[id].t === 2 && lv < RAIDGATE[1]);   /* lagnivået som før (div6c): løftet fra v98 gjelder uansett divisjon */
 function r3dPick() {
   if (typeof LEG === 'undefined' || !S.started || !(S.mons || []).length) return 0;
   const m0 = S.mons.reduce((a, m) => (m.u < a.u ? m : a)), seed = `${m0.id}|${m0.at || 0}|${Object.keys(S.log || {}).sort()[0] || ''}`;

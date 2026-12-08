@@ -349,6 +349,8 @@ const XPT = Array.from({ length: 102 }, (_, l) => xpAt(l));
    når taket løftes (divCapUp). Ingen går ned: en som står over taket fra før, blir stående. Gir nivået etterpå. */
 function xpAdd(m, x) { m.xp += x; const cap = typeof lvCap === 'function' ? lvCap() : 100; m.lv = Math.max(m.lv, Math.min(cap, lvOf(m.xp))); return m.lv; }
 const capOf = m => !!m && m.lv >= (typeof lvCap === 'function' ? Math.min(100, lvCap()) : 100);
+/* På skjermen: taket vises bare når det er under 100 (på 100 er det ikke noe tak å vise). */
+const capTag = m => capOf(m) && m.lv < 100;
 const lvOf = xp => { let a = 1, b = 100; while (a < b) { const m = (a + b + 1) >> 1; if (XPT[m] <= xp) a = m; else b = m - 1; } return a; };
 
 /* ---------- Stats, natur, IV/EV og angrep ----------
