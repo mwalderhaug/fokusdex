@@ -3318,7 +3318,7 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .ecombo-bar .m.on{background:var(--gold);color:#2a2109;box-shadow:0 0 10px color-mix(in srgb,var(--gold) 60%,transparent)}
 .epotx{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;min-width:72px}.epotx b{font-size:16px}
 .eng-how{text-align:center;color:var(--ink2);margin:-2px 0}.eng-how.nudge{animation:ekup .5s ease;color:var(--gold)}
-.echn2{padding-top:4px;padding-bottom:4px}
+.echn2{padding-top:4px;padding-bottom:4px}.echn2 .sp{min-width:0;flex:1}.echn2 .sp>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .exp1{color:var(--gold);margin-top:2px}
 .crow .ic.fxi{font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--gold);border-radius:50%;box-shadow:inset 0 0 0 2px var(--gold)}
 .eend-h b{font-weight:700;color:var(--gold)}.eend-l{font-size:16px;margin-top:8px}
