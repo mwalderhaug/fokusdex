@@ -21,6 +21,8 @@
              bildet mørkner før slaget, han står mørk med en smal kant og krystallen tent, og så kommer lyset og fargen og han åpner seg)
      glys    runde 2 sitt lys: månen i bane lyst rett forfra, trekanten som en rød flate, figuren lyst forfra (ny: månen sidelyst med relieff og en skyggeside, mørk
              stein med lyset i årene, figuren lyst fra siden med dypere skygge)
+     gkall   runde 2 sin trekant: tonen slår den i bakken og holder den der, og den letter først på kvitteret (ny, runde 4: ETT hopp per kall, som det første i
+             runde 1: den letter der tonen kommer, snurrer i lufta mens tonen holdes, og lander der 5,2 kHz nås)
      ghopp   runde 1 sin trekant: fem hopp mellom annenhver tid i BLIP, landing på kvitteret (ny, runde 2: trekanten følger lyden, se «Kallene»)
    Live: &gammel=<ord>; verktøyene: PRE='G3D.alt={386:"<ord>"}'. Det som er bygget og det som er åpent: work/raids3d/deoxys/fable.md. */
 (() => {
@@ -219,7 +221,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
     const b0 = n ? 0 : 1 - eo(seg(t, k.ch, k.tp));   /* den første river seg løs fra der den lå skjev */
     return [L * az + 0.12 * b0, -L * ax + 0.2 * b0 + tr]; };
   const triPosN = t => { const p = triXZ(t), yaw = triYaw(t), ln = triLean(t, yaw); return [p[0], gh(p[0], p[1]) + TRY + triH(t), p[1], yaw, 0, 0, ln[0], ln[1]]; };
-  const triPos = t => !NY() || t >= Q.RISE ? triPosG(t) : triPosN(t);
+  const triPos = t => !NY() || t >= Q.RISE ? triPosG(t) : M4() ? triPos4(t) : triPosN(t);
   /* Gløden følger lyden: tonen tenner årene på lydens bilde, de kryper utover mens den holdes, kvitteret slår dem helt ut, og i halen trekker de seg inn igjen.
      Hvert kall lar dem bli stående litt lenger ute. Når blippene kommer tett, rekker de ikke å trekke seg inn: gløden vokser jevnt (høyst tre blink i sekundet per felt). */
   const kallHot = t => { let b = 0, pu = 0; for (let n = 0; n < 10; n++) { const k = KL[n]; if (t < k.on) break; b += 0.065; const P = 0.4 - 0.022 * n, h = (t - k.on) / (k.ch - k.on);   /* P: utslaget blir mindre når årene alt står langt ute (en mørk stein med årer, aldri en rød flate) */
@@ -227,8 +229,36 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
       pu = max(pu, e); } return b + pu; };
   /* Steinene rundt svarer på hvert slag: de hopper i månens tyngde, og når slagene kommer tett, rekker de ikke ned igjen */
   const rockHop = (q, i, t) => { let h = 0; for (let n = 0; n < 10; n++) { const a = t - KL[n].on; if (a <= 0) break; const v = (n < 4 ? 1.5 : 1.0) * (n ? 1 : 0.6) * Math.exp(-Math.hypot(q.p[0] - SP[n][0], q.p[2] - SP[n][1]) / 3) * (0.5 + rnd(i, 86 + n)); if (v > 0.12 && a < v / 0.81) h = max(h, v * a - 0.81 * a * a); } return h; };
+  /* ---------- Runde 4 (Fable 8.12). Jazz: «Syns trekanten kan snu mer/rotere og ha bedre bevegelser. Syns også at trekanen skal flytte i det tidspunktet lyden
+     treffes, akkurat som den første lyden i gammel. Den nå føles litt for sen». ----------
+     Hvert kall er ETT hopp, slik det første var i runde 1 (bildene 320–332): den letter to bilder før tonens bilde, så den er godt i lufta idet lyden kommer, den
+     henger og snurrer mens tonen holdes, stuper på kvitteret og treffer bakken i bildet der 5,2 kHz nås (støvringen, den røde ringen, steinene, dunket). I halen står
+     den og vipper til ro på kanten. De lange hoppene varer 12 bilder (0,40 s) og går 3–5 m; de korte 7 bilder (0,23 s) og er rykk på stedet, og mot slutten står den
+     bare to bilder på bakken mellom dem. Hvert hopp snur den en halv eller en hel omdreining om loddlinja (runde 2: høyst en åttedel), og den lener seg inn i farten. */
+  const M4 = () => !GM('hopp') && !GM('kall');
+  const K4 = FON.map((f, n) => ({ f0: (f - 2) / 30, on: f / 30, ld: (f + (n < 4 ? 10 : 5)) / 30 }));   /* siste bilde på bakken · tonens bilde · landingen (5,2 kHz nådd) */
+  const TH4 = [1.6, 1.5, 1.65, 1.8, 0.7, 0.66, 0.6, 0.55, 0.5, 0.85], YR4 = [0.5];   /* høyden i hvert hopp (m), og dreiningen i ro etter hvert (slutter på 11,5 + 8π, der runde 1 står) */
+  [TAU - 0.2, PI - 0.65, PI + 0.75, TAU - 0.7, PI - 0.3, PI + 0.3, PI - 0.4, PI + 0.3, PI - 0.4].forEach(d => YR4.push(YR4[YR4.length - 1] + d)); YR4.push(11.5 + 4 * TAU);
+  const k4 = t => { let n = 9; while (n > 0 && t < K4[n].f0) n--; return n; };
+  /* Høyden i hoppet (0–1): opp på fire bilder, henger mens tonen holdes, og stuper de tre siste bildene (fallet akselererer helt til bakken) */
+  const arc4 = (u, L) => { const N = L ? 12 : 7, ur = (L ? 4.5 : 3) / N, ud = (L ? 3 : 2.2) / N; return u < ur ? 1 - Math.pow(1 - u / ur, 1.6) : u > 1 - ud ? 1 - Math.pow((u - 1 + ud) / ud, 2.2) : 1 + 0.035 * sin(PI * (u - ur) / (1 - ud - ur)); };
+  /* [x, høyden over hvile, z, dreining, helning fram, helning i flaten] */
+  const tri4 = t => { if (t < K4[0].f0) return [SP[0][0], -0.16, SP[0][1], YR4[0], 0.12, 0.2];
+    const n = k4(t), k = K4[n], L = n < 4, p = SP[n], q = SP[n + 1], dx = q[0] - p[0], dz = q[1] - p[1], dl = Math.hypot(dx, dz) || 1;
+    if (t < k.ld) { const u = (t - k.f0) / (k.ld - k.f0), s = 1 - Math.pow(1 - u, 1.7), yaw = mix(YR4[n], YR4[n + 1], io(u)), c = cos(yaw), sn = sin(yaw), ax = (dx * c - dz * sn) / dl, az = (dx * sn + dz * c) / dl;
+      const Lg = (L ? 0.38 : 0.2) * sin(PI * Math.pow(u, 0.7)), b0 = n ? 0 : 1 - io(seg(u, 0, 0.35));   /* lener seg inn i farten, og står rett når den treffer; den første river seg løs fra der den lå skjev */
+      return [mix(p[0], q[0], s), (n ? -0.05 : -0.16) * Math.pow(1 - u, 3) + TH4[n] * arc4(u, L), mix(p[1], q[1], s), yaw, Lg * az + 0.12 * b0, -Lg * ax + 0.2 * b0]; }
+    /* landet: trykket litt ned i støvet, og den vipper til ro på kanten (skjelvet etter slaget) */
+    const a = t - k.ld, w = (L ? 0.1 : 0.06) * Math.exp(-a / (n === 9 ? 0.3 : 0.16)) * sin(TAU * a / 0.21), sg = dx >= 0 ? 1 : -1;
+    return [q[0], -0.05 * (1 - Math.exp(-a / 0.02)), q[1], YR4[n + 1] + 0.5 * w * sg, 0.3 * w, w * sg]; };
+  const triXZ4 = t => { const p = tri4(t); return [p[0], p[2]]; };
+  const triPos4 = t => { const p = tri4(t); return [p[0], gh(p[0], p[2]) + TRY + p[1], p[2], p[3], 0, 0, p[4], p[5]]; };
+  /* Gløden: tonen tenner årene i bildet der lyden kommer, de kryper utover mens den henger, landingen slår dem helt ut, og i halen trekker de seg inn */
+  const hot4 = t => { let b = 0, pu = 0; for (let n = 0; n < 10; n++) { const k = K4[n]; if (t < k.on) break; b += 0.065; const P = 0.4 - 0.022 * n, c0 = k.ld - 2 * F30, a = t - k.ld - (n < 4 ? 3 : 1.5) * F30;
+      const e = t < c0 ? P * (0.56 + 0.2 * Math.exp(-(t - k.on) / 0.05) + 0.12 * seg(t, k.on, c0)) : t < k.ld ? P * mix(0.68, 1, seg(t, c0, k.ld)) : a < 0 ? P : P * Math.exp(-a / (n < 9 ? 0.32 : 0.6)); pu = max(pu, e); } return b + pu; };
+  const rockHop4 = (q, i, t) => { let h = 0; for (let n = 0; n < 10; n++) { const a = t - K4[n].ld; if (a <= 0) break; const v = (n < 4 ? 1.5 : 1.0) * Math.exp(-Math.hypot(q.p[0] - SP[n + 1][0], q.p[2] - SP[n + 1][1]) / 3) * (0.5 + rnd(i, 86 + n)); if (v > 0.12 && a < v / 0.81) h = max(h, v * a - 0.81 * a * a); } return h; };
   const hops = t => HOPT.filter(h => t >= h[1]).length;
-  const triHot = t => min(1, (!NY() ? hops(t) * 0.13 : t < Q.RISE ? kallHot(t) : 0.65) + 0.17 * seg(t, Q.RISE, Q.CLOSE) + 0.06 * (seg(t, Q.TEN[0], Q.TEN[0] + 0.3) + seg(t, Q.TEN[1], Q.TEN[1] + 0.3) + seg(t, Q.TEN[2], Q.TEN[2] + 0.3)) + 0.2 * ei(seg(t, Q.TEN[2] + 0.4, Q.BURST)))
+  const triHot = t => min(1, (!NY() ? hops(t) * 0.13 : t < Q.RISE ? (M4() ? hot4(t) : kallHot(t)) : 0.65) + 0.17 * seg(t, Q.RISE, Q.CLOSE) + 0.06 * (seg(t, Q.TEN[0], Q.TEN[0] + 0.3) + seg(t, Q.TEN[1], Q.TEN[1] + 0.3) + seg(t, Q.TEN[2], Q.TEN[2] + 0.3)) + 0.2 * ei(seg(t, Q.TEN[2] + 0.4, Q.BURST)))
     + 0.1 * max(...(NY() ? [0] : HOPT.map(h => hit(t, h[1], 0.5))), ...Q.TEN.map(b => hit(t, b, 0.4)));
   const tablet = T => { const R = 1.32, hz = 0.24, bv = 0.1, P = k => [0, 1, 2].map(i => { const a = PI / 2 + i * TAU / 3; return [cos(a) * R * k, sin(a) * R * k]; });
     const A = P(1 - 0.13), B = P(1), v = [], p3 = (q, z) => [q[0], q[1], z], tri = (a, b, c) => v.push(...a, ...b, ...c), zf = hz - bv, zb = bv - hz;
@@ -241,7 +271,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
   /* ---------- Nordlysets rop: [når, hvor på ovalen, farten rundt (rad/s), styrken] ---------- */
   const mkCalls = first => [].concat(first, [[20.0, 0.2, 4, 0.9], [20.85, 2.4, 5, 0.8], [21.9, -1.2, 4, 1.0], [22.55, 0.9, 6, 0.9], [23.6, -2.2, 5, 1.1], [24.3, 0.5, 6, 1.2]],
     Q.TEN.map((b, i) => [b, -0.6 + i * 1.5, 7, 1.3 + 0.2 * i]), [[Q.BUILT, 0.3, 9, 2.0], [Q.FORM[0], -1.0, 8, 1.4], [Q.FORM[1], 1.2, 8, 1.8], [Q.FORM[2], 0, 9, 2.3], [Q.ROAR, 0.6, 14, 3.2], [Q.ROAR + 0.35, -2.4, 14, 2.4]]).sort((a, b) => a[0] - b[0]);
-  const CALLSG = mkCalls(HOPT.map((h, i) => [h[1], 0.4 + i * 1.3, 5, 0.5 + 0.06 * i])), CALLSN = mkCalls(KL.map((k, n) => [k.tp, 0.4 + n * 1.3, 5, n < 4 ? 0.5 : n < 9 ? 0.14 : 0.4]));
+  const CALLSG = mkCalls(HOPT.map((h, i) => [h[1], 0.4 + i * 1.3, 5, 0.5 + 0.06 * i])), CALLSN = mkCalls(KL.map((k, n) => [k.tp, 0.4 + n * 1.3, 5, n < 4 ? 0.5 : n < 9 ? 0.14 : 0.4])), CALLS4 = mkCalls(K4.map((k, n) => [k.ld, 0.4 + n * 1.3, 5, n < 4 ? 0.5 : n < 9 ? 0.14 : 0.4]));
   const pwr = t => { const a = t - Q.BURST; return a > 0.06 && a < 0.62 ? 0 : 1; };   /* strømbruddet: byene og nordlyset på jorda er også borte et halvt sekund */
 
   /* ---------- Figuren: tre former i samme rot. Posene skrives i figurens egne akser (X.rig: X venstre, Y opp, Z fram), og fjærene lager bevegelsen ---------- */
@@ -379,7 +409,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
   const shadow = (S, fo) => { const L = S.lcam; L.position.set(fo[0] + SUN[0] * 45, fo[1] + SUN[1] * 45, fo[2] + SUN[2] * 45); L.up.set(0, 1, 0); L.lookAt(fo[0], fo[1], fo[2]); L.updateMatrixWorld(true); K.snap(S.sh, S.scene, L, 1);
     S.GU.uSM.value.multiplyMatrices(L.projectionMatrix, L.matrixWorldInverse); };
   /* Nordlyset og jorda for tiden t */
-  const earthAt = (S, t, o) => { const E = S.EU, on = []; for (const c of NY() && t < Q.RISE ? CALLSN : CALLSG) if (t >= c[0]) on.push(c);   /* fra Q.RISE er jorda som i runde 1, bilde for bilde */ const last = on.slice(-4), pw = o && o.pw != null ? o.pw : pwr(t);
+  const earthAt = (S, t, o) => { const E = S.EU, on = []; for (const c of NY() && t < Q.RISE ? (M4() ? CALLS4 : CALLSN) : CALLSG) if (t >= c[0]) on.push(c);   /* fra Q.RISE er jorda som i runde 1, bilde for bilde */ const last = on.slice(-4), pw = o && o.pw != null ? o.pw : pwr(t);
     for (let i = 0; i < 4; i++) { const c = last[i]; if (c) E.uCall.value[i].set(c[0], c[1], c[2], c[3] * pw); else E.uCall.value[i].set(0, 0, 1, 0); }
     let red = 0; for (const c of on) red += 0.07 * c[3] * (1 - Math.exp(-(t - c[0]) / 1.5)); E.uAur.value.set(0.32 * pw, min(1.1, red) * pw, t); E.uCity.value = pw; };
 
@@ -398,7 +428,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
   const C1 = live(t => [0.7 * t, 0.2 * t, 0, 0.7 * t + 6 + 0.25 * t, 0.2 * t - 2, -100, 40], 0, 3, 'stativ');
   const C2 = live(t => { const u = t - Q.CUT2; return [2.2 * u, 1.2 * u, -3.5 * u, 46 + 1.5 * u, -8, -300, 40]; }, Q.CUT2, 5, 'stativ');
   const C3 = live(t => { const u = sm5(seg(t, Q.CRATER, Q.HOP + 0.4)); return [mix(-10, -7.5, u), mix(13.5, 11.5, u), mix(29, 25.5, u), 0, mix(5.6, 5.0, u), -5, 54]; }, Q.CRATER, 7, 'kran');
-  const TFXG = X.follow(tt => triPosG(tt)[0], { f: 0.45, z: 1, t0: Q.HOP }), TFXN = X.follow(tt => tt >= Q.RISE ? HOPP[5][0] : triXZ(tt)[0], { f: 0.45, z: 1, t0: Q.HOP }), TFX = t => NY() ? TFXN(t) : TFXG(t);
+  const TFXG = X.follow(tt => triPosG(tt)[0], { f: 0.45, z: 1, t0: Q.HOP }), TFXN = X.follow(tt => tt >= Q.RISE ? HOPP[5][0] : triXZ(tt)[0], { f: 0.45, z: 1, t0: Q.HOP }), TFX4 = X.follow(tt => tt >= Q.RISE ? HOPP[5][0] : triXZ4(tt)[0], { f: 0.45, z: 1, t0: Q.HOP }), TFX = t => !NY() ? TFXG(t) : M4() ? TFX4(t) : TFXN(t);
   const C4 = live(t => { const u = seg(t, Q.HOP, Q.LOW); return [mix(-1.6, -0.4, u), mix(2.75, 2.5, u), mix(13.4, 12.4, u), TFX(t) * 0.22, 3.25, -2.5, 38]; }, Q.HOP, 9, 'kran');
   const C5 = live(t => { const u = sm5(seg(t, Q.LOW, Q.NAER)), p = triPos(t); return [0.5, mix(1.45, 1.7, u), mix(12.6, 12, u), 0.3 * p[0], mix(2.5, 0.8 * p[1] + 1.05, sm5(seg(t, Q.RISE, Q.CLOSE))), 0, mix(28, 31, sm5(seg(t, Q.RISE + 2, Q.CLOSE)))]; }, Q.LOW, 11, 'kran');
   const C6 = live(t => { const u = seg(t, Q.NAER, Q.BURST); return [mix(0.9, 0.4, u), FP[1] - 0.25, FP[2] + mix(6.6, 5.7, eo(u)), FP[0], FP[1] + 0.05, FP[2], 42]; }, Q.NAER, 13, 'kran');
@@ -443,6 +473,15 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
           const v = (big ? 0.7 : 0.5) + (!n ? 3.2 : big ? 2.6 : 1.5) * r1 * r1, el = (40 + 46 * Math.sqrt(r2)) * RAD, o = W((r3 * 2 - 1) * 1.2, (rnd(i, 25 + n) - 0.5) * 0.8);   /* de fleste lavt og sakte, noen få høyt: en vifte, ikke en vegg */
           return { p: [p[0] + o[0], y + 0.04, p[1] + o[1]], v: [cos(a) * cos(el) * v, sin(el) * v, sin(a) * cos(el) * v], b: hold + 0.03 * r3, l: 1.2 + 2.2 * r1, z: 0.5 + rnd(i, 26 + n) }; },
           { t0: k.on, g: 1.62, px: 40, c: ['#f4f0e8', '#d6d0c6', '#b0aaa0'], fade: 0.7, a: big ? 0.7 : 0.5, sz0: big ? 1.2 : 1, sz1: 0.8, floor: y - 0.05 }); m.visible = false; S.scene.add(m); return m; });
+      S.kall4 = K4.map((k, n) => { const p = SP[n], q = SP[n + 1], y = gh(p[0], p[1]), y2 = gh(q[0], q[1]), fl = k.ld - k.f0, big = n < 4, NR = big ? 130 : 48, NT = big ? 16 : 8, NC = !n ? 110 : big ? 50 : 16, cy = cos(YR4[n + 1]), sy = sin(YR4[n + 1]), dx = q[0] - p[0], dz = q[1] - p[1], dl = Math.hypot(dx, dz) || 1;
+        const W = (lx, lz) => [lx * cy + lz * sy, -lx * sy + lz * cy];
+        const m = K.pts(NR + NT + NC, i => { const a = rnd(i, 21 + n) * TAU, r1 = rnd(i, 22 + n), r2 = rnd(i, 23 + n), r3 = rnd(i, 24 + n);
+          if (i < NR) { const v = (big ? 3.4 : 2.5) * (r1 < 0.7 ? 0.9 + 0.2 * r2 : 0.3 + 0.5 * r2), el = (7 + 12 * r3) * RAD, o = W(cos(a) * 1.3, sin(a) * 0.45), d = W(cos(a) * 0.5, sin(a) * 1.15), dn = Math.hypot(d[0], d[1]);
+            return { p: [q[0] + o[0], y2 + 0.04, q[1] + o[1]], v: [d[0] / dn * cos(el) * v, sin(el) * v, d[1] / dn * cos(el) * v], b: fl + 0.012 * r2, l: 1.5, z: 0.5 + r1 }; }
+          if (i < NR + NT) { const o = W((r1 * 2 - 1) * 1.2, (r2 < 0.5 ? -1 : 1) * 0.32), v = 0.4 + 0.7 * r3; return { p: [q[0] + o[0], y2 + 0.04, q[1] + o[1]], v: [cos(a) * 0.3 * v, v, sin(a) * 0.3 * v], b: fl + 0.03 + 0.15 * r2, l: 1.6, z: 0.4 + 0.5 * r1 }; }
+          const v = (big ? 0.7 : 0.5) + (!n ? 3.2 : big ? 2.4 : 1.4) * r1 * r1, el = (35 + 45 * Math.sqrt(r2)) * RAD, bk = 0.5 * (1 - r3);
+          return { p: [p[0] + cos(a) * 0.9 * r3, y + 0.04, p[1] + sin(a) * 0.5 * r3], v: [(cos(a) * (1 - bk) - dx / dl * bk * 1.6) * cos(el) * v, sin(el) * v, (sin(a) * (1 - bk) - dz / dl * bk * 1.6) * cos(el) * v], b: 0.03 + 0.03 * r3, l: 1.2 + 2.2 * r1, z: 0.5 + rnd(i, 26 + n) }; },
+          { t0: k.f0, g: 1.62, px: 40, c: ['#f4f0e8', '#d6d0c6', '#b0aaa0'], fade: 0.7, a: big ? 0.7 : 0.5, sz0: big ? 1.2 : 1, sz1: 0.8, floor: min(y, y2) - 0.05 }); m.visible = false; S.scene.add(m); return m; });
       { const p = SP[10], y = gh(p[0], p[1]); S.sett = K.pts(40, i => { const a = rnd(i, 41) * TAU, v = 0.4 + 0.9 * rnd(i, 42), el = (8 + 20 * rnd(i, 43)) * RAD; return { p: [p[0] + cos(a) * 1.1, y + 0.04, p[1] + sin(a) * 0.35], v: [cos(a) * cos(el) * v, sin(el) * v, sin(a) * cos(el) * v], b: 0.05 * rnd(i, 44), l: 1.4, z: 0.4 + 0.6 * rnd(i, 45) }; },
           { t0: SETTLE[1] - 0.06, g: 1.62, px: 40, c: ['#f4f0e8', '#d6d0c6', '#b0aaa0'], fade: 0.8, a: 0.7, floor: y - 0.05 }); S.sett.visible = false; S.scene.add(S.sett); }
       /* runde 3: gnistene der hvert par bryter ut av kjernen (glødende korn i rene kast: opp for de øvre armene, ut til sidene for de nedre, ned for beina) */
@@ -465,8 +504,9 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
     act(S, t, o) { const U = K.U(), T = S.T, orb = t < Q.CRATER; K.far(4500);
       U.uFog.value.set(400, 900, 0); U.uDisB.value = 0; U.uGlow.value = 0; U.uKey.value.set(SUN[0], SUN[1], SUN[2]); U.uKeyC.value.setRGB(1.08, 1.04, 0.98); U.uShC.value.setRGB(0.16, 0.17, 0.25); U.uRim.value.set(EDIR[0], EDIR[1], EDIR[2]); U.uRimK.value = 0.75;
       /* i bane: jorda, månen og steinen; på månen: bakken og himmelen */
-      S.ground.visible = !orb; S.moon.visible = orb; S.met.visible = orb && t < Q.IMPACT; S.ej.visible = orb && t >= Q.IMPACT; S.dust.visible = !orb && t < Q.IMPACT + 7; const ny = NY(), arm = ARM(), rev = REV(), lys = LYS(); S.spk.forEach((m, k) => { m.visible = arm && !orb && t >= Q.TEN[k] && t < Q.TEN[k] + 1.3; }); S.puff.forEach((m, k) => { m.visible = !ny && !orb && t >= HOPT[k][1] && t < HOPT[k][1] + 3.3; });
-      S.kall.forEach((m, n) => { m.visible = ny && !orb && t >= KL[n].on && t < KL[n].on + 3.9; }); S.sett.visible = ny && !orb && t >= SETTLE[1] - 0.06 && t < SETTLE[1] + 1.6;
+      S.ground.visible = !orb; S.moon.visible = orb; S.met.visible = orb && t < Q.IMPACT; S.ej.visible = orb && t >= Q.IMPACT; S.dust.visible = !orb && t < Q.IMPACT + 7; const ny = NY(), arm = ARM(), rev = REV(), lys = LYS(), m4 = M4(); S.spk.forEach((m, k) => { m.visible = arm && !orb && t >= Q.TEN[k] && t < Q.TEN[k] + 1.3; }); S.puff.forEach((m, k) => { m.visible = !ny && !orb && t >= HOPT[k][1] && t < HOPT[k][1] + 3.3; });
+      S.kall.forEach((m, n) => { m.visible = ny && !m4 && !orb && t >= KL[n].on && t < KL[n].on + 3.9; }); S.sett.visible = ny && !m4 && !orb && t >= SETTLE[1] - 0.06 && t < SETTLE[1] + 1.6;
+      S.kall4.forEach((m, n) => { m.visible = m4 && !orb && t >= K4[n].f0 && t < K4[n].ld + 3.9; });
       S.rocks.visible = !orb; S.EU.uSunE.value.set(...(orb ? SUNO : SUN)); earthAt(S, t);
       if (orb) { const two = t >= Q.CUT2, ec = two ? EC2 : EC1, er = two ? ER2 : ER1, mc = two ? MC2 : MC1, mr = two ? MR2 : MR1; S.sky.position.set(0, 0, 0); S.earth.position.set(ec[0], ec[1], ec[2]); S.earth.scale.setScalar(er); S.earth.rotation.set(0.25, -0.5, 0.35);
         S.moon.position.set(mc[0], mc[1], mc[2]); S.moon.scale.setScalar(mr); S.MU.uScar.value = two ? eo(seg(t, Q.IMPACT, Q.IMPACT + 1.2)) : 0;
@@ -501,7 +541,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
       S.focus = t < Q.BURST ? [tp[0], tp[1], tp[2]] : [r[0], r[1] + 1.2, r[2]];
       G.uL2.value.set(r[0], gh(r[0], r[2]), r[2], 1.7); G.uL2c.value.w = !orb && t >= Q.BURST ? (0.3 + 1.1 * (t < Q.BUILT ? 0.6 + 0.4 * sin(TAU * t * 1.3) * 0.3 : 0)) * Math.exp(-max(0, r[1]) / 2.5) * (0.4 + 0.6 * min(1, cg)) + 0.6 * hit(t, Q.ROAR, 1.2) : 0;
       { const ar = t - Q.ROAR, ab = t - Q.BUILT; if (ar >= 0 && ar < 3) G.uRg.value.set(HOME[0], HOME[2], 15 * (1 - Math.exp(-ar / 0.55)), 2.6 * Math.exp(-ar / 0.7)); else if (ab >= 0 && ab < 2.5) G.uRg.value.set(FP[0], FP[2], 10 * (1 - Math.exp(-ab / 0.6)), 1.3 * Math.exp(-ab / 0.6)); else G.uRg.value.w = 0;
-        G.uRs.value.w = 0; if (ny && !orb && t < Q.RISE) for (let n = 9; n > 0; n--) { const a = t - KL[n].on; if (a >= 0) { if (a < 1.2) G.uRs.value.set(SP[n][0], SP[n][1], (n < 4 ? 7 : 4.5) * (1 - Math.exp(-a / 0.38)), (n < 4 ? 1.1 : 0.8) * (0.5 + hot) * Math.exp(-a / 0.3)); break; } } }
+        G.uRs.value.w = 0; if (ny && !orb && t < Q.RISE) for (let n = 9; n >= (m4 ? 0 : 1); n--) { const a = t - (m4 ? K4[n].ld : KL[n].on), q = SP[m4 ? n + 1 : n]; if (a >= 0) { if (a < 1.2) G.uRs.value.set(q[0], q[1], (n < 4 ? 7 : 4.5) * (1 - Math.exp(-a / 0.38)), (n < 4 ? 1.1 : 0.8) * (0.5 + hot) * Math.exp(-a / 0.3)); break; } } }
       /* skallet og støvet som suges inn */
       const a = t - Q.BURST, sh = S.shard, d = S.dm; sh.visible = !orb && a >= 0 && a < Q.BUILT - Q.BURST; S.suck.visible = sh.visible && a > 0.7; S.ring.visible = t >= Q.ROAR && t < Q.ROAR + 5.2;
       if (sh.visible) { S.SH.forEach((q, i) => { const out = q.R * (1 - Math.exp(-a / 0.16)) + 0.1 * a, u = c01((a - q.b) / q.L), w = Math.pow(u, 2.2), th = q.sw * 1.7 * u * (1 - u) * 2, ct = cos(th), sn = sin(th);
@@ -510,7 +550,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
       /* steinene: de nærmeste løftes når kroppen bygges og faller igjen, og i brølet rives de løs og slynges ut i lave, lange kast */
       const lift = sm5(seg(t, Q.BURST + 1.2, Q.BUILT - 1.0)) * (1 - sm5(seg(t, Q.BUILT - 0.5, Q.BUILT - 0.15))), ra = t - Q.ROAR, pre = sm5(seg(t, Q.FORM[2] + 0.1, Q.ROAR));
       setRocks(S, (q, i) => { if (!q.near) return null; const dx = q.p[0] - HOME[0], dz = q.p[2] - HOME[2], dd = Math.hypot(dx, dz) || 1, k1 = Math.exp(-Math.hypot(q.p[0] - FP[0], q.p[2] - FP[2]) / 6), up = lift * k1 * (0.5 + 0.9 * rnd(i, 81)) + pre * (0.25 + 0.6 * rnd(i, 82)) * Math.exp(-dd / 8);
-        const hp = ny && t < Q.RISE + 1.5 ? rockHop(q, i, t) : 0;
+        const hp = ny && t < Q.RISE + 1.5 ? (m4 ? rockHop4 : rockHop)(q, i, t) : 0;
         if (ra < 0) return { p: [q.p[0], q.p[1] + up + 0.02 * up * sin(t * 9 + i) + hp, q.p[2]], a: up * 1.5 + hp * 2.2 };
         const v = (3 + 5 * rnd(i, 83)) * Math.exp(-dd / 14), vy = 1.4 + 1.6 * rnd(i, 84), y0 = q.p[1] + (0.25 + 0.6 * rnd(i, 82)) * Math.exp(-dd / 8), tl = (vy + Math.sqrt(vy * vy + 3.24 * (y0 - q.p[1]))) / 1.62, tt = min(ra, tl);
         return { p: [q.p[0] + dx / dd * v * tt, y0 + vy * tt - 0.81 * tt * tt, q.p[2] + dz / dd * v * tt], a: 1.2 + tt * 2 }; });
@@ -523,7 +563,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
       /* 3 Krateret ovenfra: støvet daler, den svarte trekanten og den lange skyggen dens, jorda over kanten. Bakken skjelver lavt og lenge (månen ringer). */
       [Q.CRATER, (S, u, a, t) => { camS(S, C3(t), S.focus); S.starK = 0.3; S.post.vig = 0.35; S.post.sh = X.rk(S, 0.22 * seg(t, Q.CRATER, Q.CRATER + 1.2), 1.4); }],
       /* 4 Nede i krateret: trekanten hopper på blippene, og gløder rødere for hvert hopp */
-      [Q.HOP, (S, u, a, t) => { camS(S, C4(t), S.focus); S.starK = 0.4; S.post.vig = 0.35; S.post.sh = X.rk(S, 0.22 * (1 - 0.6 * seg(t, Q.HOP, Q.LOW)), 1.4) + (NY() ? X.hks(S, t, KL.slice(1, 4).map(k => k.on), 0.22, 0.42, 'f') + X.hks(S, t, KL.slice(4).map(k => k.on), 0.16, 0.26, 'f') : X.hks(S, t, HOPT.map(h => h[1]), 0.22, 0.45, 'f')); }],
+      [Q.HOP, (S, u, a, t) => { camS(S, C4(t), S.focus); S.starK = 0.4; S.post.vig = 0.35; S.post.sh = X.rk(S, 0.22 * (1 - 0.6 * seg(t, Q.HOP, Q.LOW)), 1.4) + (NY() ? (M4() ? X.hks(S, t, K4.slice(0, 4).map(k => k.ld), 0.22, 0.42, 'f') + X.hks(S, t, K4.slice(4).map(k => k.ld), 0.16, 0.26, 'f') : X.hks(S, t, KL.slice(1, 4).map(k => k.on), 0.22, 0.42, 'f') + X.hks(S, t, KL.slice(4).map(k => k.on), 0.16, 0.26, 'f')) : X.hks(S, t, HOPT.map(h => h[1]), 0.22, 0.45, 'f')); }],
       /* 5 Lavt, med lang linse: den løfter seg mot kamera på den fallende tonen, jorda stor bak kraterkanten, nordlyset roper */
       [Q.LOW, (S, u, a, t) => { camS(S, C5(t), S.focus); S.starK = 0.45; S.post.vig = 0.4; }],
       /* 6 Nært: trådene kryper ut på låtas tre stille slag, krystallen tennes inni */
@@ -546,7 +586,8 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
   const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
   X.snd.dxlock = () => [8];   /* sporingen låser seg: bare et lite trykk i mobilen */
   X.snd.dxhop = k => { if (NY()) return [1]; if (hasT()) tone(62 + 9 * (k || 0), 0, 0.22, 0.03, 'sine', 48); return [14]; };
-  X.snd.dxslam = k => { if (!NY()) return [1]; if (hasT()) tone(k ? 66 : 54, 0, k < 4 ? 0.2 : 0.13, k ? 0.034 : 0.022, 'sine', 44); return [k < 4 ? 16 : 10]; };   /* runde 2: slaget kjennes gjennom bakken på tonens start (stampet er bass) */   /* landingen kjennes gjennom bakken: en lav dump tone */
+  X.snd.dxland = k => { if (!M4()) return [1]; if (hasT()) tone(66, 0, k < 4 ? 0.2 : 0.13, 0.034, 'sine', 44); return [k < 4 ? 16 : 10]; };   /* runde 4: landingen kjennes gjennom bakken (på kvitterets topp) */
+  X.snd.dxslam = k => { if (!NY() || M4()) return [1]; if (hasT()) tone(k ? 66 : 54, 0, k < 4 ? 0.2 : 0.13, k ? 0.034 : 0.022, 'sine', 44); return [k < 4 ? 16 : 10]; };   /* runde 2: slaget kjennes gjennom bakken på tonens start (stampet er bass) */   /* landingen kjennes gjennom bakken: en lav dump tone */
   X.snd.dxten = k => { pks('Deoxys Thread', 0.3 + 0.05 * (k || 0), { rate: 0.62 + 0.09 * (k || 0) }); if (hasT()) tone(52 + 6 * (k || 0), 0, 0.7, 0.05, 'sine', 40); return [24, 40, 24]; };   /* trådene: kroppen som åpner seg */
   X.snd.dxburst = () => { const s = pks('Deoxys Shatter', 0.6); pks('Deoxys Power Cut', 0.5, { at: 0.07 }); pks('Psycho Boost', s ? 0.2 : 0.4, { len: 2.2, fade: 1.2 }); if (hasT()) { if (!s) noise(0, 0.5, 0.12, 2400, 300); tone(70, 0, 0.8, 0.14, 'sine', 30); } return [120, 40, 60, 300, 40]; };   /* bristen og strømbruddet (lyden til strømbruddet mangler: fable.md) */
   X.snd.dxsuck = () => { pks('Psychic', 0.16, { rate: 0.6, len: 3.4, fade: 1.6 }); return [10, 60, 10, 60, 10, 60, 20]; };
@@ -554,7 +595,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
   X.snd.dxbuilt = () => { pks('Deoxys Reveal', 0.5); pks('Recover', 0.26, { rate: 0.8, len: 1.8, fade: 0.9 }); return [60, 30, 120]; };
   X.snd.dxrise = () => { pks('Deoxys Riser', 0.5); return [1]; };   /* suget mens kroppen bygges: stiger i 4,3 s og topper på første bilde */
   X.sfx.push('Psycho Boost', 'Psychic', 'Cosmic Power', 'Recover', 'Deoxys Shatter', 'Deoxys Power Cut', 'Deoxys Riser', 'Deoxys Thread', 'Deoxys Reveal');
-  const CUES = [[1.5, 'dxlock'], [Q.KURS, 'dxlock']].concat(HOPT.map((h, i) => [h[1], 'dxhop', i]), KL.map((k, n) => [k.on, 'dxslam', n]), Q.TEN.map((b, i) => [b, 'dxten', i]), [[Q.BURST, 'dxburst'], [Q.BURST + 1.1, 'dxsuck'], [Q.BUILT - 4.3, 'dxrise'], [Q.BUILT, 'dxbuilt'], [Q.FORM[0], 'dxform', 0], [Q.FORM[1], 'dxform', 1], [Q.FORM[2], 'dxform', 2], [Q.ROAR, 'cry']]);
+  const CUES = [[1.5, 'dxlock'], [Q.KURS, 'dxlock']].concat(HOPT.map((h, i) => [h[1], 'dxhop', i]), KL.map((k, n) => [k.on, 'dxslam', n]), K4.map((k, n) => [k.ld, 'dxland', n]), Q.TEN.map((b, i) => [b, 'dxten', i]), [[Q.BURST, 'dxburst'], [Q.BURST + 1.1, 'dxsuck'], [Q.BUILT - 4.3, 'dxrise'], [Q.BUILT, 'dxbuilt'], [Q.FORM[0], 'dxform', 0], [Q.FORM[1], 'dxform', 1], [Q.FORM[2], 'dxform', 2], [Q.ROAR, 'cry']]);
 
   /* ---------- Det som legges oppå i 2D: sporingen i bane, blinket i nedslaget, lyset fra trekanten og krystallen, strømbruddet ---------- */
   const track = (g, S, t) => { if (GM('bane') || t >= Q.CUT2 + 0.05) return; const r = rockAt(t), p = K.proj(r[0], r[1], r[2]); if (p.z >= 1) return; const hot = t >= Q.KURS, k = eo(seg(t, 0.9, 1.6)), al = seg(t, 0.8, 1.1) * (1 - seg(t, Q.CUT2 - 0.25, Q.CUT2)), fl = hit(t, Q.KURS, 0.5);
