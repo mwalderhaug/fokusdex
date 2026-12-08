@@ -675,7 +675,7 @@ async function legendIntro(B) {
   /* Ut av en film med egen låt, fra tidspunktet tb i filmen: låta og sengen tones ut, stillhet, kamplåta inn, og virvelen (0,85 s) ender i hvitt på kamplåtas første slag. */
   const leave = tb => { if (leaving || skipped) return; leaving = true; if (sk) sk.hidden = true; if (go) go.hidden = true;
     const d = (tb - now()) * 1000, fd = nx.fade == null ? 0.6 : nx.fade, gp = nx.gap == null ? 0.5 : nx.gap, lead = Math.max(0, (nx.hit || 0) - (nx.at || 0));
-    later(() => { PACK.music('', { out: fd }); PACK.stingOut(fd); if (typeof filmLvl === 'function') filmLvl(id, 0, 0, fd + gp); }, d); later(() => battleMusic(B, { at: nx.at || 0 }), d + (fd + gp) * 1000);   /* lyden på mobil (standard fra steg 0): nivået ned i uttoningen og stillheten, så kamplåta starter på dagens nivå */
+    later(() => { PACK.music('', { out: fd }); PACK.stingOut(fd); if (typeof filmLvl === 'function') filmLvl(id, 0); }, d); later(() => battleMusic(B, { at: nx.at || 0 }), d + (fd + gp) * 1000);   /* lyd2 (lydnivået 8.12): løftet glir ned med høyst FILMFALL dB/s også over den nye kamplåta, som når kampen går videre på filmens låt (før, lm3: ned i uttoningen og stillheten, så kamplåta startet rundt 10 dB under slutten av Groudon, Darkrai og Lugia) */
     later(() => { skipped = true; stop(); pl.skip(); }, d + (fd + gp + lead) * 1000 - 850); };
   /* SHADOW MEWTWO (sm9, mandag 1.12): filmen går på kamplåta (cold), og fase 2 kommer når låta er slutt, så fase 1 krympet så lenge spilleren ventet ved navnet. Continue lander
      på neste taktstrek (mus.bar: virvelen, 0,85 s, ender på den), og venter spilleren, går det videre av seg selv på mus.auto. Låta går videre inn i kampen som før. */
