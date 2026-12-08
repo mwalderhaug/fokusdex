@@ -117,8 +117,9 @@ function divHeld(team, st) {
   return team;
 }
 /* Divisjonens mester (steg 7): finalen i runden som kan gi den tredje stjernen. [klasse, navn]; i Legend forsvarer du tittelen mot Red. */
-const DVCH = [null, ['champ', 'Blue'], ['champ', 'Wallace'], ['champ', 'Alder'], ['champ', 'Steven'], ['champ', 'Lance'], ['champ', 'Zinnia'], ['supreme', 'Iris'], ['supreme', 'Colress'], ['supreme', 'Steven'], ['supreme', 'Blue'], ['supreme', 'Cynthia'], ['supreme', 'Ghetsis'], ['supreme', 'Red'], ['supreme', 'Red'], ['supreme', 'Red']];
-const divChamp = d => { const c = DVCH[d || divN()], i = c ? POOL[c[0]].findIndex(x => x[0] === c[1]) : -1; return i >= 0 ? { k: c[0], i } : null; };
+const DVCH = [null, ['champ', 'Blue'], ['champ', 'Wallace'], ['champ', 'Alder'], ['champ', 'Steven'], ['champ', 'Lance'], ['champ', 'Zinnia'], ['supreme', 'Iris'], ['supreme', 'Colress'], ['champ', 'Steven', 'supreme'], ['champ', 'Blue', 'supreme'], ['supreme', 'Cynthia'], ['supreme', 'Ghetsis'], ['supreme', 'Red'], ['supreme', 'Red'], ['supreme', 'Red']];
+/* ur1: et tredje ledd i DVCH = klassen kampen betaler som (lk): Steven og Blue er vanlige mestere, men kampene betaler som før. */
+const divChamp = d => { const c = DVCH[d || divN()], i = c ? POOL[c[0]].findIndex(x => x[0] === c[1] && !(x[6] || {}).off) : -1; return i >= 0 ? { k: c[0], i, lk: c[2] } : null; };
 /* MYNTENE I LIGAEN (steg 7): per seier klassens sats × dvCoin (DVCR per trinn) × lgDc (LGDC: Easy, Normal, Hard) × studiebonusen. KVELDSPREMIEN: DVPURSE
    vunne runder i divisjonen (divRef = en typisk runde, DVREF i klassens satser), betalt med rundeutfallet når det var en seier samme ligadag (L.fw), én gang
    per ligadag (L.pd). Simuleringen gir SIMPAY av den som av resten. */
@@ -277,10 +278,12 @@ const POOL = {
     ['Wallace', 'wallace', 'Champion', 10, [350, 321, 272, 130, 73, 340], 'Steven & Wallace', { sc: 'water', th: 'bubble', cc: '#3fd0c4', fx: [3, [121, 260, 365, 319]] }],
     ['Alder', 'alder', 'Champion', 6, [637, 617, 626, 621, 589, 584], 'Alder', { sc: 'pinwheel_road', th: 'petal', cc: '#ff9a4a', fx: [3, [534, 579, 553, 609, 628]] }]],
   supreme: [['Red', 'red', 'Legend', 9, [6, 25, 3, 9, 143, 131], 'Red & Blue|Champion & Red', { sc: 'snowy_tall_grass', fx: [5, [196, 68, 59]] }],
-    ['Blue', 'blue', 'Legend', 9, [18, 65, 59, 130, 103, 464], 'Red & Blue', { sc: 'pwt', fx: [2, [68, 142, 248, 214]] }],
+    /* ur1 (Jazz 9.12): Blue og Steven er vanlige mestere (champ), ikke lenger «ultra rare». Oppføringene står her med off: 1, så lagringer som peker på
+       dem med nummer, virker; de trekkes aldri og vises ikke (poolLive). */
+    ['Blue', 'blue', 'Legend', 9, [18, 65, 59, 130, 103, 464], 'Red & Blue', { sc: 'pwt', off: 1, fx: [2, [68, 142, 248, 214]] }],
     ['Cynthia', 'cynthia', 'Sinnoh Champion', 15, [445, 442, 448, 350, 407, 468], 'Cynthia', { sc: 'black_tower_10', sp: 1, film: 'b:cynthia', cc: '#e9d28a', fx: [4, [423, 471, 604, 628]], st: { rel: 0.06, ev: 1.4 } }],
     ['Iris', 'iris', 'Unova Champion', 15, [612, 635, 621, 567, 306, 131], 'Iris', { sc: 'black_tower_3_5', fx: [2, [373]], st: { rel: -0.01 } }],
-    ['Steven', 'steven', 'Hoenn Champion', 8, [376, 227, 306, 142, 344, 346], 'Champion Steven', { sc: 'cave', fx: [3, [348, 530, 567]] }],
+    ['Steven', 'steven', 'Hoenn Champion', 8, [376, 227, 306, 142, 344, 346], 'Champion Steven', { sc: 'cave', off: 1, fx: [3, [348, 530, 567]] }],
     ['Colress', 'colress', 'Team Plasma', 8, [601, 462, 606, 376, 479, 474], 'Colress', { sc: 'black_tower_1_2', fx: [3, [466, 604]] }],
     /* Cynthia står over klassen sin (st), så hun er omtrent like vanskelig som Ghetsis (målt med sim/boss.js), og Iris litt under.
        Ghetsis, Champions Edition: den andre av de to helt spesielle (ved siden av Cynthia), og den sterkeste motstanderen i spillet. Laget er det han
@@ -291,6 +294,8 @@ const POOL = {
        og sitt eget sted (bossf.js, 's:Ghetsis'). */
     ['Ghetsis', 'ghetsis', 'Tyrant', 16, [635, 646, 248, 94, 609, 649], 'Black & White - Ghetsis>>Ghetsis', { sc: 'kyurem_cave', th: 'evil', sp: 1, film: 'b:ghetsis', cc: '#c8102e', cn: 'Champions Edition', fx: [2, [491, 625, 604, 461, 553, 563, 452], 1], late: 1 }]]
 };
+/* ur1: numrene på trenerne i en klasse som kan trekkes (de med off: 1 står bare for gamle lagringer). */
+const poolLive = k => POOL[k].map((_, i) => i).filter(i => !(POOL[k][i][6] || {}).off);
 /* Hvor mange på laget som deler den verste svakheten (typene alene, uten evner). */
 const weakN = ids => { let w = 0; for (let t = 0; t < 18; t++) { let n = 0; for (const id of ids) { const d = D(id); if (CH[t][d[1]] * (d[2] >= 0 && d[2] !== d[1] ? CH[t][d[2]] : 1) > 1) n++; } if (n > w) w = n; } return w; };
 /* Laget en Champion eller Supreme Boss stiller med denne gangen: esset først, så resten i den rekkefølgen de står i d[4]. De faste (fx[0]) er alltid med;
@@ -1086,10 +1091,12 @@ function nextTrainer() {
   if (old) { if (!old.v && (POOL[old.k][old.i][6] || {}).fx) old.v = drawTeam(POOL[old.k][old.i]); return old; }
   if (chlRoll()) { L.next = chlMake(); return L.next; }
   /* Steg 7: runden som kan gi den tredje stjernen, har divisjonens mester i finalen (i Legend: tittelforsvaret). */
-  if (L.g4 && L.n < DVG4.length) { const i = POOL.supreme.findIndex(x => x[0] === DVG4[L.n]); if (i >= 0) { const t = { n: L.n, lap: L.lap, k: 'supreme', i, sup: 0, g4: L.n + 1 }; if ((POOL.supreme[i][6] || {}).fx) t.v = drawTeam(POOL.supreme[i]); L.next = t; return t; } }
-  if (L.n >= LAPN - 1 && divPromo()) { const c = divChamp(); if (c) { const t = { n: L.n, lap: L.lap, k: c.k, i: c.i, sup: 0, dch: 1 }; if ((POOL[c.k][c.i][6] || {}).fx) t.v = drawTeam(POOL[c.k][c.i]); L.next = t; return t; } }
+  /* ur1: navnet blant de som er igjen i supreme, ellers blant mesterne (Blue); kampene betaler som supreme som før (lk). */
+  if (L.g4 && L.n < DVG4.length) { const nm = DVG4[L.n], si = POOL.supreme.findIndex(x => x[0] === nm && !(x[6] || {}).off), k = si >= 0 ? 'supreme' : 'champ', i = si >= 0 ? si : POOL.champ.findIndex(x => x[0] === nm);
+    if (i >= 0) { const t = { n: L.n, lap: L.lap, k, i, sup: 0, g4: L.n + 1, lk: 'supreme' }; if ((POOL[k][i][6] || {}).fx) t.v = drawTeam(POOL[k][i]); L.next = t; return t; } }
+  if (L.n >= LAPN - 1 && divPromo()) { const c = divChamp(); if (c) { const t = { n: L.n, lap: L.lap, k: c.k, i: c.i, sup: 0, dch: 1 }; if (c.lk) t.lk = c.lk; if ((POOL[c.k][c.i][6] || {}).fx) t.v = drawTeam(POOL[c.k][c.i]); L.next = t; return t; } }
   const k = L.n >= LAPN - 1 ? (Math.random() < (ladGx() ? Math.max(LGXSUP, SUPP(L.lap)) : SUPP(L.lap)) ? 'supreme' : 'champ') : ORDER[climb(L.n, L.c || 0) - 1];
-  const pool = POOL[k], all = pool.map((_, i) => i), mk = i => { const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((pool[i][6] || {}).fx) t.v = drawTeam(pool[i]); return t; };
+  const pool = POOL[k], all = poolLive(k), mk = i => { const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((pool[i][6] || {}).fx) t.v = drawTeam(pool[i]); return t; };
   let c = all.filter(i => !(L.seen || []).includes(k + i));
   if (!c.length) c = all;
   /* Blant de aller største kommer de to spesielle oftest (SPW ganger så ofte som de andre), og ikke den samme to ganger på rad. */
@@ -1121,7 +1128,7 @@ function newBattle(lead) {
   const t = nextTrainer(), p = leaguePlan(t), d = POOL[t.k][t.i], tr = trainerInfo(t);
   tr.skill = p.st.sk;
   const party = S.party.map(monBy).filter(Boolean); party.sort((a, b) => (b.u === lead) - (a.u === lead));
-  return evApply(mkBattle(party.map(evSrc), t.ch ? chlTeam(t, p) : foeTeam(t.k, d, p.n, p.lv, p.st, false, t.v), tr, { mode: 'league', st: p.st, ch: t.ch || null, k: t.k, rd: p.ri.rd, n: t.n, lap: t.lap, dv: divN(), megaN: (p.st.mg | 0) >= 2 ? 2 : 1, ti: t.i, bag: bagN(), xm: xpMult() * diff().xp, sm: smFor('league'), dc: diff().coin, boost: dayBoost() }));
+  return evApply(mkBattle(party.map(evSrc), t.ch ? chlTeam(t, p) : foeTeam(t.k, d, p.n, p.lv, p.st, false, t.v), tr, { mode: 'league', st: p.st, ch: t.ch || null, k: t.k, lk: t.lk, rd: p.ri.rd, n: t.n, lap: t.lap, dv: divN(), megaN: (p.st.mg | 0) >= 2 ? 2 : 1, ti: t.i, bag: bagN(), xm: xpMult() * diff().xp, sm: smFor('league'), dc: diff().coin, boost: dayBoost() }));
 }
 /* XP til hele laget etter kampen. Alle får like mye, uansett hvem som kjempet. Sterkere motstandere og høyere klasse gir mer, og de som ligger
    under motstanderens nivå får mer enn de som ligger over (som i Black og White). Ligaen tar aldri slutt, så andelen er satt slik at en bossseier
@@ -1217,7 +1224,7 @@ function classLoot(B, res, give) {
     evilboss: () => { rareLoot(7, res, give, ty); boost(2, 1.5); },
     champ: () => { rareLoot(8, res, give, ty); boost(3, 1.5); },
     supreme: () => { rareLoot(9, res, give, ty, B.tr); boost(5, 2); }
-  })[B.k]();
+  })[B.lk || B.k]();   /* ur1: lk = klassen kampen betaler som (Steven og Blue som divisjonsmestere og i de fire) */
 }
 /* Ligakampen er over: XP til laget (også ved tap), og ved seier mynter, klassens belønning og noen ganger et byttetilbud. */
 /* SATS PÅ DEG SELV (bel4): S.bet = { k (dagen, runden og laget), s (innsatsen), m (oddsen), p, pt (laget) }, S.betq = { k, w, n, p } (sjansen, regnet én gang
@@ -1265,7 +1272,7 @@ function finishLeague(B) {
     const fw = firstWin(); res.coins = Math.round(LGCOIN * st.coin * dvCoin() * lgDc() * DVW * B.sm * (B.ch ? CHLCOIN : 1) * purseM()) + B.pay; S.coins += res.coins;
     if (fw) { L.fw = L.day || dayKey(); if (DVPURSE) res.perks.push(`First win tonight: the ${divOf().n} prize is paid when your round ends.`); }
     if (B.ch) chlLoot(B, res, give); else classLoot(B, res, give);
-    ringAward(clsI(k), res); rarePrize(clsI(k), res); evPerk(res);
+    ringAward(clsI(B.lk || k), res); rarePrize(clsI(B.lk || k), res); evPerk(res);
     if (evIs('lucky') && B.tr.boss) { pushEnc(res, genEnc({ ty: [B.tr.ty], min: 2, luck: 1.5 })); res.perks.push('Lucky Day: one more encounter.'); }
     if (bm && B.tr.boss && Math.random() < 0.5) give('candy', 1);
     /* Byttetilbud: tilfeldig, ikke hver gang (rivaler tilbyr oftest). Den du får, er på ditt nivå og i den formen nivået tillater. */
@@ -1765,7 +1772,7 @@ function facFoe() {
     /* R.top: toppboss hver gang (bare fra sandkassa). Et løp fra før steg 1b.6 har ingen Brain ennå: den trekkes her. */
     const r = Math.max(1, Math.min(FACEND, R.round)), T = facBossOf(r), up = dayBoost().mode === 'factory' ? 1.5 : 1, ultra = !!R.top || (!T.brain && Math.random() < facTopP(r, up));
     if (R.brain == null || !POOL.brain[R.brain]) R.brain = rnd(POOL.brain.length);
-    const k = ultra ? pickUltra(r - 1) : T.brain ? 'brain' : T.k[rnd(T.k.length)], i = k === 'brain' ? R.brain : rnd(POOL[k].length), u = ultra ? TCL[k].i - 6 : 0;
+    const k = ultra ? pickUltra(r - 1) : T.brain ? 'brain' : T.k[rnd(T.k.length)], i = k === 'brain' ? R.brain : (l => l[rnd(l.length)])(poolLive(k)), u = ultra ? TCL[k].i - 6 : 0;
     /* De sjeldne (u = 1 til 3 for klasse 7 til 9) ligger alltid et hakk eller mer over rundens boss, så de sjeldneste er vanskeligst også her. */
     const st = { iv: Math.min(31, T.iv + (u ? 4 + 4 * u : 0)), ev: T.ev + 8 * u, q: u ? 2 : T.q, slack: u >= 3 ? 99 : Math.max(T.slack, u ? [6, 14, 99][u - 1] : 0), mg: TCL[k].i >= 8 };
     const dd = diff(); st.iv = Math.round(st.iv * dd.iv); st.ev = Math.round(st.ev * dd.ev);
@@ -1878,7 +1885,7 @@ const CUPS = [
    ingen ukjent: der er finalen alt den største. R.dk = klassen den ukjente stiller i ('champ' eller 'supreme'). */
 const DARKP = 0.2, DARKF = 1.5, PKUP = { poke: 'great', great: 'ultra', ultra: 'master', master: 'master' };
 const DARKWHO = { 'Kanto Leaders Cup': [['champ', 'Blue']], 'Johto Leaders Cup': [['champ', 'Lance']], 'Hoenn Leaders Cup': [['champ', 'Steven'], ['champ', 'Wallace']], 'Sinnoh Leaders Cup': [['supreme', 'Cynthia']],
-  'Unova Leaders Cup': [['champ', 'Alder'], ['supreme', 'Iris']], 'Elite Four Cup': [['supreme', 'Red'], ['supreme', 'Cynthia'], ['supreme', 'Steven'], ['supreme', 'Iris']] };
+  'Unova Leaders Cup': [['champ', 'Alder'], ['supreme', 'Iris']], 'Elite Four Cup': [['supreme', 'Red'], ['supreme', 'Cynthia'], ['supreme', 'Iris']] };   /* ur1: Steven er ikke lenger supreme (den ukjente i Hoenn Leaders Cup som mester) */
 function pwtDark(c) {
   c = c || cupNow(); if (!DARKWHO[c.n]) return false;
   if (typeof SBX !== 'undefined' && SBX && SBX.dark != null) return !!SBX.dark;
@@ -1921,7 +1928,7 @@ const pwtSize = () => Math.max(1, Math.min(PWTN, S.party.map(monBy).filter(Boole
 const pwtCoins = (c, r) => Math.round(PWTCOIN[r] * c.f * smFor('pwt') * diff().coin);
 function pwtStart() {
   const P = pwt(), c = cupNow(), opp = [];
-  c.rounds.forEach(([k, re]) => { let l = POOL[k].map((_, i) => i).filter(i => (!re || re.test(POOL[k][i][5] || '')) && !opp.some(o => o[0] === k && o[1] === i)); if (!l.length) l = POOL[k].map((_, i) => i); opp.push([k, l[rnd(l.length)]]); });
+  c.rounds.forEach(([k, re]) => { let l = poolLive(k).filter(i => (!re || re.test(POOL[k][i][5] || '')) && !opp.some(o => o[0] === k && o[1] === i)); if (!l.length) l = poolLive(k); opp.push([k, l[rnd(l.length)]]); });
   const lv = pwtLv(), dk = pwtDark(c) ? pwtDarkOpp(c) : null;
   if (dk) opp[opp.length - 1] = dk;
   /* Motstanderne følger vanskelighetsgraden slik som i ligaen: litt lavere nivå på Easy og Normal, likt på Hard. */
@@ -2073,7 +2080,7 @@ function simUndo() { const R = S.sim; if (!R) return false; S.sim = null; S.lad.
 /* Prøvekamp mot en valgfri klasse. Gir ingenting og rører verken ligaen eller Frontier. rent = leide Pokémon på nivå 50 i stedet for ditt eget lag.
    team = et ferdig leielag (oppvisningskampen i omvisningen har sitt eget, sterkere). */
 function labBattle(k, rent, pi, team) {
-  const i = pi == null ? rnd(POOL[k].length) : pi, d = POOL[k][i], c = TCL[k], rd = 2;
+  const i = pi == null ? (l => l[rnd(l.length)])(poolLive(k)) : pi, d = POOL[k][i], c = TCL[k], rd = 2;
   let me, foes, tr;
   if (rent) {
     const used = new Set(team ? team.map(m => m.id) : []); me = team || Array.from({ length: 4 }, () => facMon(2, used));
