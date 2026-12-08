@@ -47,6 +47,44 @@ const diffSt = st => { const d = diff(); return d.rel === 0 ? st : Object.assign
 const ORDER = ['trainer', 'gym', 'evilteam', 'eviladmin', 'e4', 'rival', 'evilboss', 'champ', 'supreme'];
 const ULTRA = new Set(['evilboss', 'champ', 'supreme']);
 const clsI = k => (TCL[k] || TCL.trainer).i;
+/* ---------- Ligaen i divisjoner (steg 7, område 2; dev/steg7/oppdrag/omr2_liga.md) ----------
+   Jazz 8.12: «Liga var snakk om å rykke opp og ned, og motstandere får bedre og bedre pokemons desto høyere opp man er, og man får også følgende bedre
+   belønninger.» Om taket: «tak på, men det skal være høyt og det skal virkelig være verdt det å komme høyere liganivå og vinne noen få kamper enn å vinne
+   mange kamper i ligaen under.»
+   NI DIVISJONER (DIVS[1] til DIVS[9]). Divisjonen setter motstanderne, ikke laget ditt: nivået (lo til hi, stiger gjennom runden), oppdrettet (iv, ev;
+   evf = full trening i de to viktigste verdiene), og øverst en natur som passer (nat), gjenstander (held = så mange på laget som holder noe, berry = et bær
+   på esset), Mega (mega) og legendariske (leg). Legend står over nivå 100 med ekte styrke (xl = [fra, til] nivåer over). Rookie følger laget ditt, høyst hi.
+   cap = nivåtaket: toppen av divisjonen + 15, og det følger den høyeste divisjonen du har nådd (S.lad.dvb), så et nedrykk tar ikke nivåer fra noen.
+   fl = gulv: har du nådd divisjonen, rykker du aldri ned under den. raid = raidklassen som åpnes fra denne divisjonen (1 vanlige, 3 mytiske, 2 de største,
+   4 Mewtwo og Arceus, 5 Shadow Mewtwo). pack = pakken i butikken åpnes. c = fargen på merket. i = nummeret (settes under).
+   STJERNENE (S.lad): dv = divisjonen, ds = stjerner (0–2), dsh = skjold, dvb = den høyeste du har nådd, dw = forrige runde vunnet, td = titler forsvart i
+   Legend, dr = antall rundeutfall (to enheter: stjernene følger lagringen med flest), dwk = uka (mandagskista). */
+const DIVS = [null,
+  { n: 'Rookie', lo: 5, hi: 20, iv: 10, ev: 0, cap: 35, c: '#a6c59c', raid: 1 },
+  { n: 'Bronze', lo: 25, hi: 30, iv: 15, ev: 24, cap: 45, c: '#c98f5a' },
+  { n: 'Silver', lo: 35, hi: 40, iv: 18, ev: 40, cap: 55, c: '#c4ccd6', fl: 1, raid: 3 },
+  { n: 'Gold', lo: 45, hi: 50, iv: 21, ev: 60, cap: 65, c: '#e3c577' },
+  { n: 'Platinum', lo: 55, hi: 60, iv: 24, ev: 85, cap: 75, c: '#a9dcd6', berry: 1, raid: 2 },
+  { n: 'Diamond', lo: 65, hi: 70, iv: 28, evf: 1, cap: 85, c: '#7fd4f5', fl: 1, nat: 1, held: 2 },
+  { n: 'Master', lo: 75, hi: 85, iv: 31, evf: 1, cap: 100, c: '#b295e6', nat: 1, held: 2, raid: 4, pack: 1 },
+  { n: 'Champion', lo: 100, hi: 100, iv: 31, evf: 1, cap: 100, c: '#e3a8cb', nat: 1, held: 2, mega: 1 },
+  { n: 'Legend', lo: 100, hi: 100, xl: [5, 10], iv: 31, evf: 1, cap: 100, c: '#ff9a4a', nat: 1, held: 2, mega: 1, leg: 1, raid: 5 }];
+DIVS.forEach((d, i) => { if (d) d.i = i; });
+const DIVN = DIVS.length - 1;
+/* Divisjonen du står i (1–9), divisjonen d (eller din), den høyeste du har nådd, nivåtaket og gulvet. */
+const divN = () => Math.max(1, Math.min(DIVN, (S.lad && S.lad.dv) | 0 || 1));
+const divOf = d => DIVS[d == null ? divN() : Math.max(1, Math.min(DIVN, d | 0 || 1))];
+const divBest = () => Math.max(divN(), Math.min(DIVN, (S.lad && S.lad.dvb) | 0));
+const lvCap = () => divOf(divBest()).cap;
+const divFloor = () => { let f = 1; for (let i = 1; i <= divBest(); i++) if (DIVS[i].fl) f = i; return f; };
+/* Runden som kan gi den tredje stjernen: vinnes den, rykker du opp (i Legend: tittelen er forsvart). Finalen er da divisjonens mester. */
+const divPromo = () => { const L = S.lad; return ((L.ds | 0) + (L.dw ? 2 : 1)) >= 3; };
+/* Nivået på motstanderne i kamp n (0-basert) i divisjon d: fra lo i første kamp til hi i finalen. Rookie følger laget (som før), høyst hi. */
+/* To enheter (kontroll.md «På tvers»): stjernene, skjoldet, divisjonene og titlene følger lagringen med flest rundeutfall (dr), uansett hvem som vinner synken
+   (mergeReg, k0). Ellers kunne en runde tapt på telefonen bli visket ut av en lagring med høyere rev fra et nettbrett. */
+const DIVK = ['dv', 'ds', 'dsh', 'dvb', 'dw', 'td', 'dr', 'dwk'];
+mergeReg(o => { const a = o && o.lad; if (!a || !((a.dr | 0) > (S.lad.dr | 0))) return false; for (const k of DIVK) if (a[k] !== undefined) S.lad[k] = a[k] && typeof a[k] === 'object' ? JSON.parse(JSON.stringify(a[k])) : a[k]; return true; });
+const divLv = (n, d) => { const D0 = divOf(d), f = Math.max(0, Math.min(1, n / (LAPN - 1))); return Math.round(D0.lo + (D0.hi - D0.lo) * f); };
 /* Vanlige trenere: [navn, bilde, typer de helst bruker, arena]. Nesten halve laget hentes utenfor temaet, så lagene ikke blir ensformige. */
 const TCLASS = [['Youngster', 'youngster', [0, 2, 6], 'field'], ['Lass', 'lass', [0, 17, 11], 'field'], ['Bug Catcher', 'bugcatcher|bugcatcher-gen4dp', [6, 11, 3], 'forest'], ['Hiker', 'hiker', [5, 4, 1], 'cave'],
   ['Swimmer', 'swimmer|swimmerm|swimmer-gen4', [10, 14], 'beach'], ['Bird Keeper', 'birdkeeper', [2, 0], 'field'], ['Black Belt', 'blackbelt', [1, 5], 'dojo'], ['Psychic', 'psychic', [13, 7], 'night'], ['Fisherman', 'fisherman', [10, 4], 'beach'],

@@ -626,14 +626,14 @@ function chainCaught(e, mon) {
 const KEY = 'fokusdex.v1';
 function fresh() {
   return {
-    v: 1, mig: 19, rev: 0, at: '', xp: 0, coins: 0, uid: 1, started: 0,
+    v: 1, mig: 20, rev: 0, at: '', xp: 0, coins: 0, uid: 1, started: 0,
     items: { poke: 20, great: 0, ultra: 0, dusk: 0, master: 0, gberry: 0, candy: 0, stone: 0, mstone: 0, incense: 0, potion: 0, super: 0, hyper: 0, maxp: 0, heal: 0, revive: 0, maxrev: 0, ash: 0 }, charm: 0, ring: 0, lst: {},
     lure: 0, slure: 0, prism: 0, shb: null,
     mons: [], party: [], seen: {}, caught: {}, regions: [1], region: 1, routes: [1], eggs: [], pend: [], praid: [], pity: {}, incOn: 0,
     log: {}, fm: {},
     fag: {}, extra: ['annet'],
     last: { fag: 'annet', min: 60 }, cap: 360, sound: 0, cries: 1, vol: 70, cvol: 70, mvol: 70, timer: null,
-    lad: { n: 0, lap: 0, best: 0, day: '', lost: '', next: null, seen: [] },
+    lad: { n: 0, lap: 0, best: 0, day: '', lost: '', next: null, seen: [], dv: 1, ds: 1, dsh: 0, dvb: 1, dw: 0, td: 0, dr: 0, dwk: null },
     fac: { run: null, best: 0, lost: '' },
     fxp: 0,
     raid: null, boost: null, bfast: 0, music: 1, av: '',
@@ -1160,6 +1160,15 @@ function migrate19() {
   S.r3d = w ? -R.id : typeof r3dPick === 'function' ? r3dPick() : 0;
   S.mig = 19;
 }
+/* v1xx (steg 7, område 2): ligaen i divisjoner. Laget plasseres etter snittet av de tre sterkeste på laget (leagueLv): 100 gir Champion, ellers den høyeste
+   divisjonen der motstanderne ikke står over snittet (DIVS[i].hi). Én stjerne og ett skjold, den høyeste divisjonen er denne (taket og gulvet), og «forrige runde
+   vunnet» er det siste utfallet før overgangen. Ingen mister et nivå: taket stopper bare nye nivåer. */
+function migrate20() {
+  const L = S.lad; let dv = 1;
+  try { const lv = leagueLv(); if (lv >= 100) dv = 8; else for (let i = 1; i < DIVS.length; i++) if (DIVS[i].lo < 100 && DIVS[i].hi <= lv) dv = i; } catch (_) {}
+  L.dv = dv; L.ds = 1; L.dsh = 1; L.dvb = dv; L.dw = L.lapd && L.lapd > (L.lost || '') ? 1 : 0; L.td = 0; L.dr = 0; L.dwk = null;
+  S.mig = 20;
+}
 function adopt(o) {
   S = Object.assign(fresh(), o);
   S.lad = Object.assign(fresh().lad, o.lad || {}); S.fac = Object.assign(fresh().fac, o.fac || {});
@@ -1185,6 +1194,7 @@ function adopt(o) {
   if (!o.mig || o.mig < 17) migrate17();
   if (!o.mig || o.mig < 18) migrate18();
   if (!o.mig || o.mig < 19) migrate19();
+  if (!o.mig || o.mig < 20) migrate20();
   /* Et forsøk kan ikke være eldre enn raidet selv (S.raid.at = dagen det kom). Et slikt merke kommer fra en eldre appversjon som flettet inn
      forsøkene fra et tidligere raid av samme art: de gjelder ikke dette. */
   if (S.raid && S.raid.at && S.raid.day && S.raid.day < S.raid.at) { S.raid.tries = 0; S.raid.day = ''; }
