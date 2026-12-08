@@ -873,6 +873,8 @@ const LNO = {
   'The grass is quiet.': 'Det er stille i gresset.',
   'The number is the rating: how well it does against the field.': 'Tallet er vurderingen: hvor godt den gjør det mot feltet.',
   'Swap them': 'Bytt dem',
+  'of its duels won': 'av duellene vunnet',
+  'The number weighs the duels it wins against the field, its moves and its ability.': 'Tallet veier duellene den vinner mot feltet, angrepene og evnen.',
   'Seven balls on the shelf. What is inside?': 'Sju baller på hylla. Hva er inni?',
   'The numbers in Battle Frontier': 'Tallene i Battle Frontier',
   'The number is the rating': 'Tallet er vurderingen',

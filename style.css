@@ -3652,6 +3652,15 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .fbd-m b{font-size:12px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbd-m small{font-size:11px;color:var(--ink2);flex:none}
 .fbd-m.own small{color:var(--gold);font-weight:800}
 .fbd-say{text-align:center;color:var(--ink2)}
+/* Kortene over himmelen er tette, så teksten står rolig mot fargene. */
+.ov.fbbg{--card:color-mix(in srgb,var(--panel) 90%,transparent);--card2:color-mix(in srgb,var(--panel2) 88%,transparent)}
+.fbd-ty{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin:1px 0}.fbd-ty .ty,.fbd-ty .pill{font-size:10px;padding:1px 7px}
+.fbd-w{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;min-width:0}
+.fbd-w span{font-size:10.5px;font-weight:650;border-radius:8px;padding:2px 7px;background:var(--soft);white-space:nowrap}
+.fbd-w span.p{color:var(--good)}.fbd-w span.n{color:var(--red)}
+.fbd-w .fbd-win{flex:1 1 100%;background:none;padding:0;font-size:11.5px;color:var(--ink2);font-weight:500}.fbd-w .fbd-win b{font-size:14px;color:var(--ink)}
+.fbd-ab{display:flex;flex-direction:column;gap:2px;min-width:0;padding:7px 9px;border-radius:11px;background:var(--card2);box-shadow:0 0 0 1px var(--line)}
+.fbd-ab b{font-size:12.5px}.fbd-ab span{font-size:11.5px;line-height:1.3;color:var(--ink2)}.fbd-ab small{font-size:10.5px;color:var(--ink3);margin-top:2px}
 /* fb10: scenen som lever. --sc = scenens farge: mørk fiolett før ballen er åpnet, typens farge i smellet og når Pokémonen står der. */
 .fstage{--sc:#6d5ce0;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--sc) 46%,#191428),#0b0912 78%)}
 .fstage.burst{--sc:var(--tc);transition:background .25s}
