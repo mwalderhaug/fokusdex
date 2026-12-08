@@ -112,10 +112,12 @@ const divChamp = d => { const c = DVCH[d || divN()], i = c ? POOL[c[0]].findInde
 /* MYNTENE I LIGAEN (steg 7): per seier klassens sats × dvCoin (DVCR per trinn) × lgDc (LGDC: Easy, Normal, Hard) × studiebonusen. KVELDSPREMIEN: DVPURSE
    vunne runder i divisjonen (divRef = en typisk runde, DVREF i klassens satser), betalt med rundeutfallet når det var en seier samme ligadag (L.fw), én gang
    per ligadag (L.pd). Simuleringen gir SIMPAY av den som av resten. */
-const DVCR = 1.4, LGDC = [0.6, 1, 1.3], DVREF = 3600, DVPURSE = 0;
+/* ANKERET (Jazz 8.12: «enig i nummer 1»): Rookie som nye spillere i dag, Legend rundt fire ganger laget til Jazz per ligakveld før divisjonene. K2 ≥ 1,2 i hvert
+   trinn (kontroll.md) krever at kvelden betales mest av premien: DVPURSE vunne runder (divRef), og myntene per seier er DVW av klassens sats (div6e: K2 1,20–1,31). */
+const DVCR = 1.4, LGDC = [0.6, 1, 1.3], DVREF = 3600, DVW = 0.045, DVPURSE = 19;
 const dvCoin = d => Math.pow(DVCR, divOf(d).i - 1);
 const lgDc = () => LGDC[S.diff == null ? 2 : S.diff] || 1;
-const divRef = d => Math.round(LGCOIN * DVREF * dvCoin(d) * lgDc());
+const divRef = d => Math.round(LGCOIN * DVREF * dvCoin(d) * lgDc() * DVW);
 function divPurse(res) {
   const L = S.lad, d = L.day || dayKey(); if (!DVPURSE || L.fw !== d || L.pd === d) return 0;
   const c = Math.round(DVPURSE * divRef() * smFor('league') * purseM()); L.pd = d; S.coins += c;
@@ -124,7 +126,7 @@ function divPurse(res) {
 }
 /* PREMIENE I DIVISJONENE (steg 7): opprykk første gang (DVPROMO vunne runder i den nye divisjonen, 2 Rare Candy per trinn og en pakke), tittelforsvaret i Legend
    (DVTD runder og 3 Rare Candy), og mandagskista (DVCHEST runder i den beste divisjonen i uka, Rare Candy og en pakke). Pakken følger divisjonen (divPack). */
-const DVPROMO = 2, DVTD = 1, DVCHEST = 3;
+const DVPROMO = 2, DVTD = 0.5, DVCHEST = 2;   /* i kveldspremier (DVPURSE × divRef, uten studiebonusen) */
 const divPack = d => d >= 7 ? 'div' : d >= 5 ? 'master' : d >= 3 ? 'ultra' : 'great';
 function divGive(o, coins, candy, pk) {
   S.coins += coins; S.items.candy = (S.items.candy || 0) + candy; if (pk && PACKS[pk]) { S.fpk = S.fpk || {}; S.fpk[pk] = (S.fpk[pk] || 0) + 1; }
@@ -140,7 +142,7 @@ function divWeek(dv) {
 function divChest() {
   const L = S.lad, C = L.chest; if (!C || !C.b) return null;
   L.chest = null; L.chw = C.w;
-  return divGive({ w: C.w, b: C.b, n: divOf(C.b).n }, Math.round(DVCHEST * divRef(C.b)), C.b + 1, divPack(C.b));
+  return divGive({ w: C.w, b: C.b, n: divOf(C.b).n }, Math.round(DVCHEST * DVPURSE * divRef(C.b)), C.b + 1, divPack(C.b));
 }
 carryReg(p => { if (p.lad && p.lad.pd && (p.lad.pd || '') > (S.lad.pd || '')) S.lad.pd = p.lad.pd; });
 /* Et rundeutfall i divisjonen: won = runden vunnet (åtte seire), ellers tapt (ingen forsøk igjen). Gir det resultatskjermen viser (res.div):
@@ -151,8 +153,8 @@ function divRound(won, res) {
   if (won) {
     const inc = L.dw ? 2 : 1; o.d = inc; L.dw = 1; L.ds = (L.ds | 0) + inc;
     if (L.ds >= 3) {
-      if (dv0 >= DIVN) { L.td = (L.td | 0) + 1; L.ds = 1; L.dw = 0; o.td = L.td; o.prize = divGive(null, Math.round(DVTD * divRef(DIVN)), 3, ''); }
-      else { L.dv = dv0 + 1; L.ds = 1; L.dsh = 1; o.up = 1; if (L.dv > (L.dvb | 0)) { L.dvb = L.dv; o.first = 1; o.cap = lvCap(); o.lvs = divCapUp(); o.prize = divGive(null, Math.round(DVPROMO * divRef(L.dv)), 2 * L.dv, divPack(L.dv)); } divWeek(L.dv); }
+      if (dv0 >= DIVN) { L.td = (L.td | 0) + 1; L.ds = 1; L.dw = 0; o.td = L.td; o.prize = divGive(null, Math.round(DVTD * DVPURSE * divRef(DIVN)), 3, ''); }
+      else { L.dv = dv0 + 1; L.ds = 1; L.dsh = 1; o.up = 1; if (L.dv > (L.dvb | 0)) { L.dvb = L.dv; o.first = 1; o.cap = lvCap(); o.lvs = divCapUp(); o.prize = divGive(null, Math.round(DVPROMO * DVPURSE * divRef(L.dv)), 2 * L.dv, divPack(L.dv)); } divWeek(L.dv); }
     }
   } else {
     L.dw = 0;
@@ -912,7 +914,7 @@ function leaguePlan(t) {
 }
 /* Myntene en seier gir akkurat nå: klassens sats × vanskelighetsgrad × studiebonus × runde, og dobbelt for dagens første seier. */
 function leagueCoins(st, lap) {
-  return Math.round(LGCOIN * st.coin * dvCoin() * lgDc() * smFor('league'));
+  return Math.round(LGCOIN * st.coin * dvCoin() * lgDc() * DVW * smFor('league'));
 }
 /* lead = den som skal gå ut først (velges på oppstillingen før kampen). Resten følger rekkefølgen på laget. */
 function newBattle(lead) {
@@ -973,7 +975,7 @@ function classLoot(B, res, give) {
   ({
     trainer: () => { give(B.rd >= 3 ? 'great' : 'poke', 1 + (sm >= 1.5 ? 1 : 0)); if (hit(0.35)) give(B.rd >= 3 ? 'super' : 'potion', 1); if (hit(0.3)) enc({ luck: 1 }); if (hit((B.rd >= 2 ? 0.14 : 0.07) * sm)) give('candy', 1); },
     gym: () => { give('candy', 1 + (hit(0.3 * sm) ? 1 : 0)); give('super', 1); give('great', 2); enc({ ty, min: 2, luck: 1.5 }); },
-    evilteam: () => { give('great', 2); if (hit(0.5)) give('ultra', 1); const loot = Math.round(200 * sm * dvCoin() * lgDc()); res.coins += loot; S.coins += loot; res.note = 'Recovered stolen coins.'; enc({ ty, min: 1, luck: 1.2 }); },
+    evilteam: () => { give('great', 2); if (hit(0.5)) give('ultra', 1); const loot = Math.round(200 * sm * dvCoin() * lgDc() * DVW); res.coins += loot; S.coins += loot; res.note = 'Recovered stolen coins.'; enc({ ty, min: 1, luck: 1.2 }); },
     eviladmin: () => { give('ultra', 2); if (hit(0.45)) give('stone', 1); enc({ ty, min: 2, luck: 1.5 }); enc({ min: 1, luck: 1.2 }); },
     e4: () => { give('candy', 1 + (hit(0.5) ? 1 : 0)); give('ultra', 1); give('hyper', 1); enc({ ty, min: 3, luck: 1.5 }); enc({ min: 2, luck: 1.5 }); },
     rival: () => { give('candy', 2); give('revive', 1); if (S.eggs.length < 3) { S.eggs.push({ need: 120, got: 0 }); res.items.push('1 × Egg'); } else enc({ min: 3, luck: 1.5 }); enc({ min: 2, luck: 1.5 }); enc({ min: 2, luck: 1.5 }); },
@@ -989,7 +991,7 @@ function finishLeague(B) {
   if (win) {
     /* Rare Candy fra ligaen er skåret ned (LGCANDY) og følger fokustiden og vanskelighetsgraden (candyRoll): brøkdelen som blir igjen, er sjansen for én til. */
     const bm = B.boost.mode === 'league', give = (it, n) => { if (it === 'candy') n = candyRoll(n * LGCANDY); if (n > 0) { S.items[it] = (S.items[it] || 0) + n; res.items.push(`${n} × ${SHOP[it].n}`); } };
-    const fw = firstWin(); res.coins = Math.round(LGCOIN * st.coin * dvCoin() * lgDc() * B.sm * (B.ch ? CHLCOIN : 1) * purseM()) + B.pay; S.coins += res.coins;
+    const fw = firstWin(); res.coins = Math.round(LGCOIN * st.coin * dvCoin() * lgDc() * DVW * B.sm * (B.ch ? CHLCOIN : 1) * purseM()) + B.pay; S.coins += res.coins;
     if (fw) { L.fw = L.day || dayKey(); if (DVPURSE) res.perks.push(`First win tonight: the ${divOf().n} prize is paid when your round ends.`); }
     if (B.ch) chlLoot(B, res, give); else classLoot(B, res, give);
     ringAward(clsI(k), res); rarePrize(clsI(k), res); evPerk(res);
@@ -1883,7 +1885,7 @@ const DKLV = 0;
 /* RAIDSTYRKEN FOR STERKE LAG (steg 7, område 2): i de øverste divisjonene får den legendariske ekte styrke over nivået (xl, statsOf og skaden), rxl i DIVS
    ganger RAIDXL for klassen (RAIDXL og rxl stilt 8.12 med dev/steg7/liga/xl.sh: de vanlige og mytiske hele, de største halve, Mewtwo, Arceus og Shadow Mewtwo
    ingen). Nivået følger laget som før (raidFoeLv). Målt (Hard, flink bot, +8): laget til Jazz mot de største 95 → 85 %, T4@100 78 → 22 %, og Arceus 43 → 2 %
-   allerede med halv styrke, så ekte styrke biter mest på de legendariske lagene og ikke på typefordelen hans. Derfor bare litt, og bare i Legend. */
+   allerede med halv styrke, så ekte styrke biter mest på lagene av legendariske og lite på lag med typefordel mot bossene. Derfor bare litt, og bare i Legend. */
 const RAIDXL = [1, 0.5, 1, 0, 0];
 const raidXl = R => !R || R.ev || R.dk || !LEG[R.id] ? 0 : Math.round((divOf().rxl || 0) * (RAIDXL[LEG[R.id].t - 1] || 0));
 const raidFoeLv = R => R.ev ? 100 : Math.max(R.fl || raidFloor(), Math.max(10, Math.round(R.lv * diff().rlv * (R.dk ? 1 : raidX(R.id)[1])) + (R.dk ? DKLV : 0)));
