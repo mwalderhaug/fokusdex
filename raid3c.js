@@ -24,6 +24,7 @@ const G3C = (() => {
     X.load = id => { const d = ok && X.DEPS[+id]; return d ? Promise.all(d.map(dep)).then(() => load0(id)) : load0(id); }; }
   if (!ok) return X;
   const K = G3D.K, C = CINE.kit, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, back, hit, rnd, hex } = K, kf = C.kf;
+  X.DEPS[384] = ['br'];   /* Brendan, personen i introen (c3/br.js, G3C.br; Rayquaza del 3, Opus 8.12). En art som vil ha ham, legges til her med 'br' */
 
   /* ---------- Småting alle bruker ---------- */
   X.lerpC = (u, a, b, k) => { const x = hex(a), y = hex(b); u.value.setRGB(mix(x[0], y[0], k), mix(x[1], y[1], k), mix(x[2], y[2], k)); };

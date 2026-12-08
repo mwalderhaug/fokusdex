@@ -1,6 +1,6 @@
 /* Fokusdex – lagrer appen på enheten så den åpner uten nett. Bildene fra PokeAPI og Showdown mellomlagres første gang de vises.
    Øk versjonsnummeret når fillista endres. */
-const CACHE = 'fokusdex-v126', IMG = 'fokusdex-img-v1';
+const CACHE = 'fokusdex-v127', IMG = 'fokusdex-img-v1';
 /* QUIET = stille oppdatering (v110, 1.12; Jazz: den skal ikke komme som «new update»). Når den er sann, kaller install skipWaiting bare ved den første
    installasjonen (ingen aktiv versjon fra før). En app som står åpen, beholder da versjonen den har: siden får ingen controllerchange, så appen verken lastes på
    nytt eller viser stripa med «Reload» (updReady i ui.js). Den nye versjonen venter og tar over neste gang appen åpnes etter at alle vinduene er lukket.
@@ -33,3 +33,5 @@ self.addEventListener('fetch', e => {
     return hit || net;
   })));
 });
+/* Filene i c3/ som flere arter deler, og som G3C.DEPS henter foran artens egen fil: Brendan, personen i introene (c3/br.js; Rayquaza del 3). */
+FILES.push('./c3/br.js');
