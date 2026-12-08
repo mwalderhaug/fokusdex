@@ -392,9 +392,11 @@ void main(){ vec3 V = normalize(cameraPosition - vW), N = normalize(vN); float f
     blast: t => [-7.5, 1.5, 25, 0.4, 7.2, -2.5, 52],   /* brølet (runde 3): klippet til det vide og lave på slaget, så vi ser hva brølet gjør med verden og himmelen; kameraet står mens det virker */
     glide: t => { const u = (t - Q.TK) / 4; return [-10.5 + 2.2 * u, 1.6 + 0.5 * u, 15.5 - 3 * u, 0.2, 9.2, 3.4, 37]; },
     name: t => { const u = c01((t - Q.NAME) / 24); return [8.6 - 0.4 * u, -2.0, 25.5 - 0.6 * u, 0, 7.2, 0, 42]; } };
+  /* Lydsengen (verdens lyder: vinden, stegene, stampet, spolingen, kuppelen, sprekkene og tordenen) ligger i pakken (work/raids3d/dialga/lyd/bed.py). Uten den går plassholderne (CUES). */
+  const BED = 'sfx/natur/dialga_intro.mp3', iPakken = f => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !!(m && m.sfx) && Object.values(m.sfx).indexOf(f) >= 0; } catch (_) { return false; } };
   const shot = (S, name, sd, t, rig) => { const d = G3D.dp483; setC(S, d ? d.slice(0, 7) : lv(SH[name](t), t, sd, rig), t); };
   G3D.def('c3:483', { get live() { return !!G3D.dp483; }, len: Q.LEN, hold: 1, R: Q.ROAR, at: 0, fig: 2, models: ['dialga'], edge: null, env: ENV,
-    mus: { song: 'Lake Caverns', auto: 64.75, bar: [16.75, 4], next: { fade: 0.6, gap: 0.4, at: 0, hit: 0.32 } },
+    mus: { song: 'Lake Caverns', get bed() { return iPakken(BED) ? BED : ''; }, auto: 64.75, bar: [16.75, 4], next: { fade: 0.6, gap: 0.4, at: 0, hit: 0.32 } },
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); mkFig(S, K, T); return S; },
     act(S, t, o) { pose(S, t); const a = t >= Q.ROAR ? BA(t) : 0, di = dia(t), dk = sm5((t - Q.DARK) / 3.4) * (t < Q.ROAR ? 1 : 0), rw = rateR(t), s = t - Q.STAMP, cl = t >= Q.ROAR ? sm5(a / 0.6) : 0, bf = t >= Q.ROAR ? boltF(0, a) + boltF(1, a) + boltF(2, a) : 0;
       /* spolingen tar uværet bort (snøen stiger og tynnes ut, skydekket åpner seg fra senit, stjernene trekker spor), og brølet slår alt tilbake på et øyeblikk */
@@ -440,6 +442,9 @@ void main(){ vec3 V = normalize(cameraPosition - vW), N = normalize(vN); float f
   X.snd.dgkuppel = () => { pks('Explosion', 0.3, { rate: 0.45, len: 2.6, fade: 2 }); if (hasT()) tone(31, 0, 1.9, 0.26, 'sine', 22); return [200, 40, 120]; };
   X.snd.dgtord = k => { pks('Thunder', 0.12 + 0.08 * (k || 0), { rate: 0.5, len: 3.2, fade: 2.6 }); if (hasT()) tone(40, 0, 2.4, 0.06 + 0.06 * (k || 0), 'sine', 28); return [30, 30, 50]; };
   X.snd.dgsprekk = () => { pks('Sheer Cold', 0.18, { rate: 0.7, len: 2.2, fade: 1.6 }); pks('Ice Shard', 0.12, { rate: 0.55, len: 1, fade: 0.6 }); return [20, 20, 40]; };
+  /* med sengen: brølets lag av pakken (sub og kropp ligger i sengen), og urets tikk på hvert steg (bare tonen; dunket ligger i sengen) */
+  X.snd.dgbrolp = () => { pks('Roar of Time', 0.75, { rate: 0.62, len: 5.2, fade: 3 }); pks('Hyper Voice', 0.3, { rate: 0.45, len: 3.6, fade: 2.4 }); return [300, 40, 300, 40, 200]; };
+  X.snd.dgtk = k => { if (hasT()) tone(k ? 1250 : 1480, 0, 0.05, k ? 0.011 : 0.007, 'triangle', 900); return [k ? 26 : 14]; };
   X.snd.dgtikk = k => { if (hasT()) { tone(k ? 62 : 74, 0, 0.5, k ? 0.07 : 0.035, 'sine', 40); tone(k ? 1250 : 1480, 0, 0.05, k ? 0.012 : 0.007, 'triangle', 900); } return [k ? 22 : 9]; };
   X.sfx.push('Icy Wind', 'Mean Look', 'Blizzard', 'Whirlwind', 'Iron Defense', 'Stomp', 'Bulldoze', 'Charge', 'Cosmic Power', 'Roar of Time', 'Hyper Voice', 'Rock Slide', 'Trick Room', 'Explosion', 'Thunder', 'Sheer Cold', 'Ice Shard');
   const CUES = [[0.05 - LEAD, 'dgvind']].concat(FF.map(e => [e.t, 'dgsteg', e.fore ? 1 : 0]), Object.keys(TDK).map((k, i) => [TDK[k] + 0.03 + TFL, 'dgdokk', i % 3]),
@@ -450,7 +455,8 @@ void main(){ vec3 V = normalize(cameraPosition - vW), N = normalize(vN); float f
   const SKIN = { bg: '#050912', top: '#8fc0ff', bot: '#1c3a6e', cap: '#a8c8f0', grad: ['#f4f8ff', '#9cc4ff', '#3f74d8'], lv: '#dce8ff', ink: [3, 7, 16] };
   /* skiltet: en urskive langs kanten, der ett merke lyser og rykker ett hakk i sekundet */
   const deco = (x, a, w) => { const n = floor(a + 0.25); for (let i = 0; i < 32; i++) { const xx = 4 + i * 8; if (xx > w) break; x.fillStyle = i % 4 ? 'rgba(143,192,255,.28)' : 'rgba(143,192,255,.6)'; x.fillRect(xx, 143, 1, i % 4 ? 2 : 4); if (i === n % 32) { x.fillStyle = '#eaf3ff'; x.fillRect(xx, 143, 1, 5); } } };
-  const REG = { spid: 483, skin: SKIN, cues: CUES,
+  const CUESB = FF.map(e => [e.t, 'dgtk', e.fore ? 1 : 0]).concat([[Q.TOP, 'dgtikk', 0], [Q.ROAR, 'dgbrolp'], [Q.ROAR, 'cry'], [Q.FRZ - 0.4, 'dgstopp'], [Q.TK, 'dgtikk', 1], [Q.NAME, 'dgtikk', 1]]).map(c => [c[0] + LEAD].concat(c.slice(1))).sort((a, b) => a[0] - b[0]);
+  const REG = { spid: 483, skin: SKIN, get cues() { return iPakken(BED) ? CUESB : CUES; },
     look(S, t, P, q) { const di = dia(t), pre = t < Q.ROAR ? sm5((t - Q.ROAR + 0.5) / 0.4) : 0, ex = G3D.dp483 && G3D.dp483[7];
       P.bloom = 0.34 + 0.1 * min(di, 3); P.bloomT = 0.6; P.vig = q.vig == null ? 0.5 : q.vig; P.vigc = '#010205'; P.grain = 0; P.grade = { tint: '#eef3ff', sat: 1.06, con: 1.05, exp: ex || EXP * (1 - 0.4 * pre + (t >= Q.ROAR ? 0.25 * Math.exp(-(t - Q.ROAR) / 0.4) : 0)) }; },
     over: (x, t, o) => X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Dialga', skin: SKIN, deco })),
