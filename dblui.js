@@ -27,10 +27,13 @@ const dblPos = B => B && B.dblv === 'c' ? DBLPOSC : DBLPOS, dblDk = B => B && B.
    Karrablast (din høyre) ved x ≈ 107; Liepard og Duosion med føttene på plattformens midtlinje (≈ 92). Begge på hver side står på samme linje (Jazz). */
 const DBLC2 = { foe: [[214, 95], [156, 95]], me: [[10, 206], [112, 206]] };
 /* C og C2 (C2 = C med figurene i størrelsen fra generasjon 5, Jazz 8.12 kl. 15.5x). */
-const dblIsC = B => !!B && (B.dblv === 'c' || B.dblv === 'c2' || B.dblv === 'c3');
+const dblIsC = B => !!B && (B.dblv === 'c' || B.dblv === 'c2' || B.dblv === 'c3' || B.dblv === 'c4');
 /* C2 og C3 har størrelsene fra generasjon 5; C3 har i tillegg kameraet under angrepene og motstanderen 4 px lenger fram (Jazz 8.12 kl. 16.1x). */
-const dblIs2 = B => !!B && (B.dblv === 'c2' || B.dblv === 'c3');
-const dblFoeY = B => B && B.dblv === 'c3' ? 99 : 95;
+const dblIs2 = B => !!B && (B.dblv === 'c2' || B.dblv === 'c3' || B.dblv === 'c4');
+const dblFoeY = B => B && (B.dblv === 'c3' || B.dblv === 'c4') ? 99 : 95;
+/* C4 (Jazz 8.12 kl. 16.3x: «pokemon til høyre (mine) skal stå bittelitt på skrå … dekke litt av motsatt pokemon der de koliderer»): målt på BW-bildet med
+   Toxicroak og Amoonguss står din høyre ≈ 16 spillpiksler lavere (nærmere kameraet) enn den venstre, og foran den der de møtes. */
+const DBLC4 = { me: [[8, 212], [116, 228]] };
 const DBLCSS = `
 .arena.dbl .cam{transform:none}
 .arena.dbl .bs .spr{transform:translateX(-50%) scale(calc(var(--z)*var(--k,1)*var(--dk,1)))}
@@ -143,6 +146,14 @@ ${['foe', 'me'].map(s => DBLPOSC[s].map(([x, y], p) => `.arena.dbl.dblc .bs.${s}
 .arena.c3.camoff .hpb.foe{transform:translateX(-112%)}
 .arena.c3.camoff .hpb.me{transform:translateX(112%)}
 .arena.c3.camoff .dbl-line{opacity:0}
+/* C4: dine to på skrå (den høyre lavere og foran), motstanderens bokser med luften fra BW (navnene ≈ 19 og 43), og en tett tekstboks, så det som står bak
+   den, ikke skinner gjennom (Jazz: «clean og ikke så sykt rotete»). Boksene står litt høyere enn i BW (navnene ≈ 15 og 39 mot 21 og 45), og dine to litt lavere
+   (y 212 og 228), så den nederste boksen ikke dekker hodet til en høy venstre (Garchomp). */
+.arena.dbl.dblc.dblc2.dblc4 .bs.me[data-p="0"]{left:${(DBLC4.me[0][0] / 2.56).toFixed(2)}%;top:${(DBLC4.me[0][1] / 1.92).toFixed(2)}%}
+.arena.dbl.dblc.dblc2.dblc4 .bs.me[data-p="1"]{left:${(DBLC4.me[1][0] / 2.56).toFixed(2)}%;top:${(DBLC4.me[1][1] / 1.92).toFixed(2)}%}
+.arena.dbl.dblc.dblc2.dblc4 .hpb.pk.foe[data-p="0"]{top:calc(var(--u,1.5px)*12)}
+.arena.dbl.dblc.dblc2.dblc4 .hpb.pk.foe[data-p="1"]{top:calc(var(--u,1.5px)*36)}
+.arena.c4t~.btext{background:linear-gradient(rgba(20,28,50,.93),rgba(8,12,26,.97))}
 `;
 function dblCss() { if (document.getElementById('dblcss')) return; const st = document.createElement('style'); st.id = 'dblcss'; st.textContent = DBLCSS; document.head.append(st); }
 
@@ -216,7 +227,7 @@ function dblAimTo(p, q) {
 const dblSync = () => { if (DB && DB.el) for (const s of ['me', 'foe']) DB.v[s][DB.aim[s]] = BT.v[s]; };
 /* De to nye figurene og boksene settes inn ved siden av de vanlige (som blir plass 0). Motstanderens plass 1 står bak plass 0, og din plass 1 foran. */
 function dblDom() {
-  const ar = $('#arena'); if (!ar) return; ar.classList.add('dbl'); ar.classList.toggle('dblc', dblIsC(BT.B)); ar.classList.toggle('dblc2', dblIs2(BT.B)); ar.classList.toggle('dblc3', !!(BT.B && BT.B.dblv === 'c3'));
+  const ar = $('#arena'); if (!ar) return; ar.classList.add('dbl'); ar.classList.toggle('dblc', dblIsC(BT.B)); ar.classList.toggle('dblc2', dblIs2(BT.B)); ar.classList.toggle('dblc3', !!(BT.B && (BT.B.dblv === 'c3' || BT.B.dblv === 'c4'))); ar.classList.toggle('dblc4', !!(BT.B && BT.B.dblv === 'c4')); ar.classList.toggle('c4t', !!(BT.B && BT.B.dblv === 'c4'));
   /* Ballen ved utsendelse flyr til den vanlige plassen (74 % og 24 % av bredden, style.css): her forskyves den til plassen den skal til. */
   const fx = $('#fx'); if (fx && typeof MutationObserver !== 'undefined') new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('pball')) {
     const sd = n.classList.contains('foe') ? 'foe' : 'me', el = $('#s-' + sd); if (el && ar.clientWidth) n.style.translate = (el.offsetLeft - ar.clientWidth * (sd === 'foe' ? 0.74 : 0.24)).toFixed(1) + 'px 0'; } }).observe(fx, { childList: true });
@@ -224,7 +235,7 @@ function dblDom() {
   const mk = (cls, s, p, hid) => { const d = document.createElement('div'); d.className = cls; d.id = s + 'x' + p; d.dataset.p = p; if (hid) d.hidden = true; return d; };
   [sf, sm, bf, bm].forEach(e => { e.dataset.p = '0'; });
   const sf1 = mk('bs foe gone', 's-foe', 1), sm1 = mk('bs me gone', 's-me', 1), bf1 = mk('hpb foe', 'b-foe', 1, 1), bm1 = mk('hpb me', 'b-me', 1, 1);
-  sf.before(sf1); if (dblIs2(BT.B)) sm.before(sm1); else sm.after(sm1); bf.after(bf1); bm.after(bm1);
+  sf.before(sf1); if (dblIs2(BT.B) && BT.B.dblv !== 'c4') sm.before(sm1); else sm.after(sm1);   /* C4: din høyre foran den venstre */ bf.after(bf1); bm.after(bm1);
   DB.el = { me: [sm, sm1], foe: [sf, sf1] }; DB.bx = { me: [bm, bm1], foe: [bf, bf1] }; DB.aim = { me: 0, foe: 0 };
 }
 /* Dine to står lavt, bak tekstboksen. En liten løftes så langt at godt over halve kroppen synes. */
@@ -540,7 +551,7 @@ function camEnd(delay) {
 
 /* ---------- Én mot én «Gen 5» (prøve): din Pokémon som i Black/White ---------- */
 /* Arenaen får klassen s5, og din figur får størrelsen sin når den er tegnet. Motstanderen står som i dag. */
-function s5Mark() { const ar = $('#arena'); if (ar && !ar.classList.contains('s5')) ar.classList.add('s5'); }
+function s5Mark() { const ar = $('#arena'); if (ar && !ar.classList.contains('s5')) ar.classList.add('s5'); if (ar && BT.B && BT.B.s4) ar.classList.add('c4t'); }
 
 /* ---------- Inngangen fra Sandbox ---------- */
 /* Lagene i prøven (nivå 50): dine fire mot fire som er laget så både spredning og to som besvimer samtidig kan vises. o.me / o.foe = [[id, lv, [angrep]], …]. */
@@ -560,10 +571,10 @@ function dblTest(kind, o = {}) {
   dblCss(); dblHook();
   const me = dblTeamOf(o.me || DBLDEMO.me), foe = dblTeamOf(o.foe || DBLDEMO.foe), pi = POOL.trainer.findIndex(d => d[1] === 'acetrainer');
   if (o.lead > 0 && me[o.lead]) me.unshift(me.splice(o.lead, 1)[0]);   /* o.lead: hvem som går først (sammenligningen i én mot én) */
-  const T = trainerOf('trainer', pi >= 0 ? pi : 0, { skill: 0.75 }), x = { mode: 'lab', st: TCL.trainer, k: 'trainer', rd: 0, n: 0, lap: 0, ti: 0, bag: 0, xm: 1, sm: 1, boost: { mode: '', m: 1, xp: 1 }, tag: kind === 'b' ? 'Screen test B · Partner' : kind === 'c' ? 'Screen test C · Like the games' : kind === 'c2' ? 'Screen test C2 · Gen 5 size' : kind === 'c3' ? 'Screen test C3 · Camera' : 'Screen test A · Doubles', dblv: kind === 'c' || kind === 'c2' || kind === 'c3' ? kind : '', cam: kind === 'c3' ? 1 : 0 };
+  const T = trainerOf('trainer', pi >= 0 ? pi : 0, { skill: 0.75 }), x = { mode: 'lab', st: TCL.trainer, k: 'trainer', rd: 0, n: 0, lap: 0, ti: 0, bag: 0, xm: 1, sm: 1, boost: { mode: '', m: 1, xp: 1 }, tag: kind === 'b' ? 'Screen test B · Partner' : kind === 'c' ? 'Screen test C · Like the games' : kind === 'c2' ? 'Screen test C2 · Gen 5 size' : kind === 'c3' ? 'Screen test C3 · Camera' : kind === 'c4' ? 'Screen test C4' : 'Screen test A · Doubles', dblv: ['c', 'c2', 'c3', 'c4'].includes(kind) ? kind : '', cam: kind === 'c3' || kind === 'c4' ? 1 : 0 };
   closeSheet(); closeOv(); BT.B = null; BT.busy = false; BT.tagq = null; DB = null;
   if (kind === 'b') { const B = mkBattle(me, foe, T, Object.assign(x, { tagp: 1, tagt: -9 })); return startBattle(B); }
   /* Én mot én med det samme laget: s1 = slik kampskjermen er i dag, s5 = din Pokémon som i Black/White. */
-  if (kind === 's1' || kind === 's5' || kind === 's3') { const B = mkBattle(me, foe, T, Object.assign(x, { tag: kind === 's3' ? 'Single · C3 camera' : kind === 's5' ? 'Single · Gen 5 size' : 'Single · today', s5: kind === 's1' ? 0 : 1, cam: kind === 's3' ? 1 : 0 })); return startBattle(B); }
+  if (kind === 's1' || kind === 's5' || kind === 's3' || kind === 's4') { const B = mkBattle(me, foe, T, Object.assign(x, { tag: kind === 's4' ? 'Single · C4' : kind === 's3' ? 'Single · C3 camera' : kind === 's5' ? 'Single · Gen 5 size' : 'Single · today', s5: kind === 's1' ? 0 : 1, cam: kind === 's3' || kind === 's4' ? 1 : 0, s4: kind === 's4' ? 1 : 0 })); return startBattle(B); }
   return dblRun(dblNew(me, foe, T, x));
 }
