@@ -311,7 +311,7 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
     const kile = new T.LatheGeometry([[0.001, 0], [1, 0], [0.86, 0.5], [0.42, 0.87], [0.001, 1]].map(q => new T.Vector2(q[0], q[1])), 5);
     { const L = []; for (let i = 0; L.length < 190 && i < 900; i++) { const a = rnd(i, 101) * TAU, f = Math.pow(rnd(i, 102), 0.8), r = 4.6 + 44 * f, dx = cos(a), dz = sin(a), x = GLC[0] + dx * r, z = GLC[1] + dz * r;
         const dTr = Math.hypot(x - TRSPOT[0], z - TRSPOT[1]), dFi = Math.hypot(x, z), cdx = CAMW[0] - GLC[0], cdz = CAMW[2] - GLC[1], cl = Math.hypot(cdx, cdz), toC = (dx * cdx + dz * cdz) / cl;
-        if (dTr < 3.4 || dFi < 2.6 || Math.hypot(x - CAMW[0], z - CAMW[2]) < 6) continue;
+        if (dTr < 3.4 || dFi < 2.6 || Math.hypot(x - CAMW[0], z - CAMW[2]) < 6) continue; if ((toC < -0.35 && r < 30) || (toC > 0.55 && r > 7)) continue;   /* åpent rett bak ham sett fra kampens kamera (Jazz 8.12: ingenting bak som konkurrerer) */
         let h = mix(2.4, 13.5, sm5((r - 5) / 12)) * mix(1, 0.5, sm5((r - 24) / 22)) * (0.55 + 0.75 * rnd(i, 103)); if (toC > 0.15) h *= mix(1, 0.2, sm5((toC - 0.15) / 0.5)); if (dFi < 6) h = min(h, 1.5); if (r < 8.5) h *= 1.5;
         const tl = (0.22 + 0.34 * rnd(i, 104)) * (r < 8.5 ? 1.5 : 1); L.push([x, z, h, rnd(i, 105), dx * tl, dz * tl, 0.03 + r / 36 + 0.1 * rnd(i, 106), rnd(i, 107) * TAU]); }
       const n = L.length, A = new Float32Array(n * 4), D = new Float32Array(n * 4); L.forEach((q, i) => { A.set(q.slice(0, 4), i * 4); D.set(q.slice(4, 8), i * 4); });
@@ -480,6 +480,19 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
       const o = blend({ tall: 1 }), hw = [5.5, 0, -24], psi = -0.2, c = cos(psi), sn = sin(psi), ft = sd => ({ p: [hw[0] + sd * 2.2 * c - 1.4 * sn, 0, hw[2] - sd * 2.2 * sn - 1.4 * c] }); setBody(S, o, hw, psi, [ft(1), ft(-1)], { yaw: [-2, -3, -3, -3, -3, -3], nk: [0, 0, 4, 6, 6, 4] });
       if (S.br) { S.br.root.position.set(-2.2, 0, 2.4); S.br.root.rotation.set(0, 2.9, 0); S.br.root.scale.setScalar(S.brs); S.br.add({ '*ArmA': [0, 0, -1.25], Head: [0, 0.35, 0], Neck: [0, 0.15, 0] }, 1); S.BL.uPl.value.set(-1.0, 4.4, -11.8, 0.5); } S.dbc = [-3.4, 1.25, 8.6, 2.6, 6.4, -13, 54]; }
     S.mth = headPt(S, 0, -0.3, 1.2); S.eyeP = [headPt(S, 0.285, 0.33, 0.68), headPt(S, -0.285, 0.33, 0.68)]; S.rw = 0; S.I = 0; S.db = n; };
+  /* ---------- Lydene: lydsengen (verdens lyder: bålet, vinden, stegene, isen, sub under brølet) ligger i pakken (work/raids3d/kyurem/lyd/bed.py) og følger filmens klokke.
+     Uten den går plassholderne (CUES) av pakkens egne lyder. Tekstlinja har korte blipp i appens knappetone. ---------- */
+  const BED = 'sfx/natur/kyurem_intro.mp3', iPakken = f => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !!(m && m.sfx) && Object.values(m.sfx).indexOf(f) >= 0; } catch (_) { return false; } };
+  const LINE = 'It comes at night, with the cold.', CPS = 22, LT0 = 1.1, LOUT = 4.0;
+  const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
+  X.snd.kytekst = () => { if (hasT()) { let k = 0; for (let i = 0; i < LINE.length; i++) { if (LINE[i] === ' ') continue; if (k++ % 2 === 0) tone(i % 5 === 0 ? 880 : 784, i / CPS, 0.042, 0.07, 'square'); } } return []; };
+  X.snd.kysteg = k => { pks('Rock Slide', 0.2 + 0.1 * (k || 0), { rate: 0.5, len: 1.4, fade: 0.9 }); if (hasT()) tone(44, 0, 0.9, 0.12 + 0.04 * (k || 0), 'sine', 30); return [40 + 25 * (k || 0)]; };
+  X.snd.kykast = () => { pks('Icy Wind', 0.4, { rate: 0.7, len: 3, fade: 2 }); return [30, 20, 30]; };
+  X.snd.kyfrys = () => { pks('Ice Shard', 0.4, { rate: 0.8, len: 1, fade: 0.6 }); return [20]; };
+  X.snd.kyut = () => { pks('Blizzard', 0.35, { rate: 0.6, len: 3, fade: 2 }); return [20, 20, 20]; };
+  X.snd.kyglac = () => { pks('Glaciate', 0.6, { rate: 0.7, len: 3, fade: 2 }); pks('Avalanche', 0.4, { rate: 0.6, len: 3, fade: 2 }); if (hasT()) tone(36, 0, 2.4, 0.24, 'sine', 22); return [200, 40, 160]; };
+  X.sfx.push('Rock Slide', 'Icy Wind', 'Ice Shard', 'Blizzard', 'Glaciate', 'Avalanche');
+  const CUES = [[Q.STING, 'kykast'], [Q.STEP[0], 'kysteg', 0], [Q.STEP[1], 'kysteg', 1], [Q.STEP[2], 'kysteg', 2], [Q.FOOT, 'kysteg', 3], [Q.FOOT2, 'kysteg', 2], [Q.FREEZE, 'kyfrys'], [Q.LEAK, 'kyut'], [Q.ROAR, 'kyglac'], [Q.ROAR, 'cry']];
   const hasBr = () => { if (/nobr/.test(alt())) return false; try { return BRok || (typeof PACK !== 'undefined' && !!PACK.man && PACK.man['3d'].f.indexOf('brendan.glb') >= 0); } catch (_) { return false; } };
   let BRok = false; try { if (G3D.src) Promise.resolve(G3D.src('brendan.glb')).then(u => { BRok = !!u; }, () => {}); } catch (_) {}   /* verktøysidene har ikke PACK: der spør vi motorens kilde når fila lastes */
   const ENV = { rim: '#6fd0b8', glow: '#000000', fog: '#04070d', glowH: 1, ink: '#02040a' };
@@ -487,13 +500,13 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
     const f = K.figure(gl, { map: { Jaw: 'Head' } }); S.scene.add(f.root); S.figs.push(f); S.f = f; S.G = mkBody(T, f); S.KL = figPatch(T, f);
     const gb = K.model('brendan'); if (gb) { const fb = K.figure(gb, { id: 240 }); fb.clear(); fb.apply(); const bx = new T.Box3().setFromObject(fb.root), h = bx.max.y - bx.min.y; S.brs = 1.75 / (h > 0.1 ? h : 3.1); fb.root.scale.setScalar(S.brs); S.scene.add(fb.root); S.figs.push(fb); S.br = fb; S.BL = figPatch(T, fb, '.72'); } };
 
-  G3D.def('c3:646', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, fig: 2, get models() { return hasBr() ? ['kyurem', 'brendan'] : ['kyurem']; }, edge: null, env: ENV,
+  G3D.def('c3:646', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, mus: { get bed() { return iPakken(BED) ? BED : ''; } }, fig: 2, get models() { return hasBr() ? ['kyurem', 'brendan'] : ['kyurem']; }, edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T, dum: new T.Object3D(), rt: new T.Vector3() }; place(T, S); mkFig(K, T, S); mkShards(T, S); return S; },
     act(S, t, o) { const W = dbg(), f = S.f, db = /db(\d)/.exec(alt()); S.wall.visible = false; S.trees.visible = true; S.db = 0; if (db) return dbStill(S, +db[1]); stage(S, t, 0);
       if (W.KYP) { const kp = W.KYP, po = Object.assign(blend(kp.W || { stand: 1 }), kp.o || {}), hw = kp.hw || [7, 0, -6], psi = kp.psi || 0, c = cos(psi), s = sin(psi), ft = sd => ({ p: [hw[0] + sd * 2.2 * c - 1.4 * s, 0, hw[2] - sd * 2.2 * s - 1.4 * c] }); setBody(S, po, hw, psi, kp.F || [ft(1), ft(-1)], kp.e); }
       else setKy(S, t);
       trAct(S, t);
-      const a = t - Q.LEAK, I = S.I; f.set('uMul', [0.56, 0.6, 0.66]); S.KL.uPl.value.set(0, 1.0 + 4 * S.dk, 0, I * (1 + 0.9 * S.dk)); S.KL.uAuC.value.set(0.06 * S.au[0] / 0.42, 0.2 * S.au[0] / 0.42, 0.18 * S.au[0] / 0.42); if (S.BL) S.BL.uAuC.value.set(0.03, 0.1, 0.09); S.KL.uRi.value.w = a < 0 ? 0 : 10.5 * sm5(a / 2.5); S.KL.uRiK.value.set(a < 0 ? 0 : 1, 0); f.set('uKf', nrm([-0.45, 0.75, 0.48]));
+      const a = t - Q.LEAK, I = S.I; f.set('uMul', [0.56, 0.6, 0.66]); S.KL.uPl.value.set(0, 1.0 + 4 * S.dk, 0, I * (1 + 0.9 * S.dk)); { const ak = (0.3 + 0.7 * sm5((t - Q.LEAK) / 1.6)) * S.au[0] / 0.42; S.KL.uAuC.value.set(0.06 * ak, 0.17 * ak, 0.19 * ak); } if (S.BL) S.BL.uAuC.value.set(0.03, 0.1, 0.09); S.KL.uRi.value.w = a < 0 ? 0 : 10.5 * sm5(a / 2.5); S.KL.uRiK.value.set(a < 0 ? 0 : 1, 0); f.set('uKf', nrm([-0.45, 0.75, 0.48]));
       if (S.br) { S.br.set('uMul', [0.5, 0.5, 0.54]); S.BL.uPl.value.set(0, 0.8, 0, I * 0.5); }
       /* øynene: de fanger bållyset (svake i mørket, tydelige når flammen kommer seg etter kastet), og lyser av seg selv når kulda slår ut */
       S.eyeK = max(0.05, 0.95 * sm5((t - Q.EYES + 0.12) / 0.3) * (0.55 + 0.45 * min(1, I * 1.3 + (t >= Q.FREEZE ? 1 : 0)))); f.eye(0, 0, 0.3 + 0.65 * S.eyeK);
@@ -502,12 +515,11 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
 
   /* ---------- Filmen i CINE: lyset, det som tegnes oppå, navnet og lydene ---------- */
   const SKIN = { bg: '#060d16', top: '#9fd6ee', bot: '#1c4a66', cap: '#c8ecff', grad: ['#f4fbff', '#a6dcf4', '#4a9cc8'], lv: '#e2f4ff', ink: [4, 10, 18] };
-  const EXPO = 1.55;   /* lyset måles mot referansene (lys_film.py): natta skal ligge under rundt 12 % snittlys i median */
-  const LINE = 'It comes at night, with the cold.', CPS = 22, LT0 = 1.1, LOUT = 4.0;
+  const EXPO = 1.08;   /* lyset måles mot referansene (lys_film.py): natta skal ligge under rundt 12 % snittlys i median */
   const lineDraw = (x, t) => { const a = t - LT0; if (a < 0 || t > LOUT + 0.4) return; const f = C.fontN(), n = min(LINE.length, floor(a * CPS) + 1), n0 = t > LOUT ? floor((t - LOUT) / 0.4 * LINE.length) : 0; if (n0 >= n) return;
     x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `${f[1]}12px ${f[0]}`; const ws = [...LINE].map(c => x.measureText(c).width + 1), Wd = ws.reduce((p, q) => p + q, 0) - 1; let xx = Math.round(128 - Wd / 2);
     x.fillStyle = '#dcecf6'; for (let i = 0; i < n; i++) { if (i >= n0) x.fillText(LINE[i], xx, 176); xx += ws[i]; } };
-  const REG = { spid: 646, skin: SKIN, cues: [[Q.ROAR, 'cry']], roar: () => Q.ROAR,
+  const REG = { spid: 646, skin: SKIN, get cues() { return (iPakken(BED) ? [[Q.ROAR, 'cry']] : CUES).concat([[LT0, 'kytekst']]); }, roar: () => Q.ROAR,
     look(S, t, P, q) { P.bloom = 0.3; P.bloomT = 0.6; P.vig = (q.vig == null ? 0.5 : q.vig) * 0.6; P.vigc = '#010308'; P.grain = 0.035; P.grade = { tint: '#e4ecff', sat: 0.97, con: 0.98, lift: '#04060b', exp: EXPO }; },
     over: (x, t, o) => { if (/db\d/.test(alt())) return; lineDraw(x, t); return X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Kyurem', skin: SKIN })); },
     fx(S, t, P, q) { const cp = K.camPos(), zf = 0.5 / Math.tan((S.fov || 50) * RAD / 2);
@@ -519,4 +531,30 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
       /* brølet i det vide bildet: linsebulen og de minste ringene klemmer hodet sammen (lærdom fra c3/384.js) */
       if (P.bulge && t >= Q.ROAR) P.bulge.a = 0; if (P.shock && t >= Q.ROAR) P.shock = P.shock.filter(e => e.r >= 60); } };
   X.reg('c3:646', REG);
+
+  /* ---------- Arenaen i kampen ('c3:646a'): lysningen slik filmen sluttet. Natt og nordlys bak ham, ringen av is rundt (åpen mot oss, så ingenting står rett bak bildet av ham
+     og konkurrerer med det), frosten over hele bakken, og den frosne flammen i forgrunnen der din Pokémon står. Han er Gen 5-bildet lyst av stedet: kaldt fra nordlyset bak.
+     Når stedet slår til, går et gufs over lysningen og isen glimter. I raseriet blåser snøen hardt på tvers, nordlyset flammer opp og isen puster.
+     En fusjon (Black eller White etter laget, Jazz 1.12, steg 7) kan legges på raseriet: stedet har alt det trenger (uAu styrer himmelen, uFl isen), og bare lyset på bildet byttes. ---------- */
+  const AHOME = [GLC[0], 0, GLC[1]], ACAM = [-0.5, 2.6, 17.2, 2.6, 6.4, -6, 40];
+  if (typeof ARENA !== 'undefined') ARENA.def(646, { yh: 196, use: [], pose: { cz: 1, k: 1.35, km: 1.9 },
+    scene: S => { const g = C.g, gr = g.createLinearGradient(0, 0, 0, 240); gr.addColorStop(0, '#02040a'); gr.addColorStop(0.62, '#06141a'); gr.addColorStop(0.8, '#0d3a34'); gr.addColorStop(1, '#070d16'); g.fillStyle = gr; g.fillRect(0, 0, 512, 244);
+      for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(206,222,255,${(0.2 + 0.5 * rnd(i, 5)).toFixed(2)})`; g.fillRect(floor(512 * rnd(i, 1)), floor(150 * rnd(i, 2)), 1, 1); }
+      const gf = g.createLinearGradient(0, 236, 0, 384); gf.addColorStop(0, '#16202e'); gf.addColorStop(1, '#0c121c'); g.fillStyle = gf; g.fillRect(0, 236, 512, 148); },
+    ev: { enter: { len: 0.6, cues: [[0, 'tick']] }, field: { len: 1.6, cues: [[0, 'rumble'], [0.45, 'hit'], [0.45, 'sfx', 'Icy Wind']] }, rage: { len: 1.5, cues: [[0, 'rumble'], [0.5, 'cry']] } } });
+  X.arena(646, { home: AHOME, foe: [377, 198], me: [190, 372], models: [], edge: null, env: ENV,
+    cam: f => ({ fv: ACAM[6], cp: ACAM.slice(0, 3), kq: 0.02, tg: ACAM.slice(3, 6) }),
+    place(K, T, fig) { const S = { scene: new T.Scene(), figs: [], T, dum: new T.Object3D(), rt: new T.Vector3() }; place(T, S); S.thread.visible = false; S.wall.visible = false; return S; },
+    dress(S, K, T, fig, m) { S.meG = [m.x, 0, m.z]; },
+    state(S, t, o, st) { const { p2, fT } = st, rg = sm5(p2), fa = fT < 98 ? fT : -1, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 2) : 0, fh = o.fh == null ? 99 : o.fh, fk = fh < 3 ? Math.exp(-fh * 2.6) : 0, pu = 0.5 + 0.5 * sin(TAU * t / 6.4);
+      stage(S, Q.LEN + 6, 1); S.flame.visible = false; S.embers.visible = false; S.thread.visible = false; S.sky.position.set(S.cp[0], S.cp[1], S.cp[2]);
+      const au = 0.62 + 0.1 * pu + 0.45 * rg + 0.35 * zap; S.LU.uAur.value = au; S.SKY.uAu.value.set(au, 0.4 * rg + zap, 0, 0); K.U().uKeyC.value.setRGB(0.06 * au / 0.42, 0.125 * au / 0.42, 0.125 * au / 0.42);
+      S.SN.uOff.value.set(t * (0.25 - 5 * rg) - 6 * zap, -0.55 * t, t * (0.1 + 1.2 * rg)); S.SN.uSn.value.set(0.5 + 0.25 * rg, 1, 150, 0);
+      S.TU.uWd.value.set(-0.9, 0.3, 0.02 + 0.12 * rg + 0.3 * zap, 0); S.IU.uFl.value = 0.12 + 0.1 * pu + 0.5 * fk + 0.8 * zap + 0.25 * rg * pu; S.FU.uFl.value = 0.2 + 0.2 * pu + 0.8 * zap;
+      S.GU.uGl.value.set(GLC[0], GLC[1], fa >= 0.45 ? 4 + 60 * (1 - Math.exp(-(fa - 0.45) / 0.5)) : 400, fa >= 0.45 ? 0.2 + 2 * zap : 0.2); S.zap = zap; S.fk = fk; S.rg = rg; S.pu = pu; },
+    scene(As, S3, sn, q) { const P = q.P, zap = S3.zap || 0, fk = S3.fk || 0, rg = S3.rg || 0, pu = S3.pu || 0;
+      C.lightSet({ amb: C.blend('#7f9cc0', '#8fb4d0', rg), sat: 0.96, lift: '#04080f', lights: [{ col: '#bfe6ff', a: 0.14 + 0.2 * zap, h: 0.5 }, { col: '#7fe0c0', a: 0.1 + 0.08 * pu + 0.14 * rg, h: 0.3 }], rim: [{ col: '#9fe8d4', dx: 0.3, dy: -1, a: 0.7 + 0.2 * rg }, { col: '#cfe8ff', dx: -0.6, dy: -0.4, a: 0.3 + 0.4 * fk }],
+        me: { amb: '#8098bc', sat: 0.96, lights: [{ col: '#bfe6ff', a: 0.16 + 0.3 * zap, h: 0.6, top: 1 }], rim: [{ col: '#9fe8d4', dx: 0.4, dy: -1, a: 0.55 }] } });
+      C.contact(As.foe[0] + 4, As.foe[1] + 30, 46 * As.fk, { a: 0.34, col: '#03060b', sy: 0.16 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.42, col: '#03060b', sy: 0.2 });
+      P.bloom = 0.26 + 0.2 * zap; P.bloomT = 0.6; P.vig = 0.3 + 0.1 * rg; P.vigc = '#010308'; P.grain = 0.03; P.grade = { tint: '#e4ecff', sat: 0.97, con: 0.98, lift: '#04060b', exp: EXPO * 1.12 }; if (zap > 0.5) P.sh = (P.sh || 0) + 1.2 * zap; } });
 })();
