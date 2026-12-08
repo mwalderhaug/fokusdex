@@ -2508,7 +2508,7 @@ const fbP = m => facRate(m).p;
 const fbBest = l => l.reduce((b, m, i) => fbP(m) > fbP(l[b]) ? i : b, 0), fbWeak = l => l.reduce((b, m, i) => fbP(m) < fbP(l[b]) ? i : b, 0);
 function fbDuel(a, b, o = {}) {
   const A = fvals(a), Bv = fvals(b), pa = fbP(a), pb = fbP(b), mx = A.bm ? 180 : 220;
-  const side = (m, p, win, s, lab) => `<div class="fbd-s ${s}${win ? ' w' : ''}" style="--tc:var(--t${mTypes(m)[0]})"><small>${esc(lab)}</small><div class="fbd-sp">${o.step ? `<button type="button" class="fbd-ar" data-a="swstep" data-s="${s}" data-d="-1" aria-label="Previous">‹</button>` : ''}${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh, ani: 1, s: '64px' })}${o.step ? `<button type="button" class="fbd-ar" data-a="swstep" data-s="${s}" data-d="1" aria-label="Next">›</button>` : ''}</div><b class="fbd-n">${esc(mName(m))}</b><span class="fbd-r sm">${esc(facRate(m).role)}</span><b class="fbd-p tn">${p}</b>${rateEl(m, { sm: 1 })}</div>`;
+  const side = (m, p, win, s, lab) => `<div class="fbd-s ${s}${win ? ' w' : ''}" style="--tc:var(--t${mTypes(m)[0]})"><small>${esc(lab)}</small><div class="fbd-sp">${o.step ? `<button type="button" class="fbd-ar" data-a="${o.step}" data-s="${s}" data-d="-1" aria-label="Previous">‹</button>` : ''}${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh, ani: 1, s: '64px' })}${o.step ? `<button type="button" class="fbd-ar" data-a="${o.step}" data-s="${s}" data-d="1" aria-label="Next">›</button>` : ''}</div><b class="fbd-n">${esc(mName(m))}</b><span class="fbd-r sm">${esc(facRate(m).role)}</span><b class="fbd-p tn">${p}</b>${rateEl(m, { sm: 1 })}</div>`;
   const rows = STN6.map((n, i) => { const x = A.v[i], y = Bv.v[i], w = x > y ? 'l' : y > x ? 'r' : ''; return `<div class="fbd-row ${w}"><em class="tn">${x}</em><i class="l"><b style="width:${Math.min(100, x / mx * 100).toFixed(0)}%"></b></i><span>${n}</span><i class="r"><b style="width:${Math.min(100, y / mx * 100).toFixed(0)}%"></b></i><em class="tn">${y}</em></div>`; }).join('');
   const mv = m => `<div class="fbd-ml">${m.mv.map(x => { const mi = mvInfo(x, m), own = mi.cls > 0 && mTypes(m).includes(mi.ty); return `<span class="fbd-m${own ? ' own' : ''}" style="--c:var(--t${mi.ty})"><b>${esc(mi.n)}</b><small class="tn">${mi.cls ? (mi.pw || '–') : 'status'}</small></span>`; }).join('')}</div>`;
   const d = pa - pb, say = Math.abs(d) < 4 ? 'About even. Look at the moves and the types.' : d > 0 ? `${mName(a)} rates ${d} higher than ${mName(b)}.` : `${mName(b)} rates ${-d} higher than ${mName(a)}.`;
@@ -2535,9 +2535,9 @@ function facSwapScreen() {
     <div class="swg"><div class="swl th"><span>${esc(who(B.tr))}</span><b>Their team</b></div><div class="swr th">${thRow.map((m, i) => card(m, 'th', i)).join('')}</div>
       <div class="swmid" aria-hidden="true"><i></i><span>${done ? 'swapped' : 'swap'}</span><i></i></div>
       <div class="swl my"><span>Lv ${FACLV} rentals</span><b>Your team</b></div><div class="swr my">${myRow.map((m, i) => card(m, 'my', i)).join('')}</div></div>
-    <div class="acts">${done ? '<button type="button" class="btn nf" data-a="swundo">Undo</button>' : ''}<button type="button" class="btn gold" data-a="swnext">${done ? 'Next · lock this team' : 'Next · keep my four'}</button></div>
     ${facViewCtl()}${BT.fcmp ? facTable(thRow.map((m, i) => ({ m, a: 'swview', s: 'th', k: i, sel: W.a === i, g: i ? '' : 'Their team' })).concat(myRow.map((m, i) => ({ m, a: 'swview', s: 'my', k: i, sel: W.b === i, g: i ? '' : 'Your team' })))) : (() => { if (done) return vm ? sumCard(vm, 0, { ref: vref, cap: vcap }) : ''; const ai = v && v[0] === 'th' ? v[1] : W.a != null ? W.a : bt, bi = v && v[0] === 'my' ? v[1] : W.b != null ? W.b : wk; W.da = ai; W.db = bi;
-      return fbDuel(theirs[ai], mine[bi], { step: 1, la: 'Theirs', lb: 'Yours' }) + (W.full && vm ? sumCard(vm, 0, { ref: vref, cap: vcap }) : vm ? `<button type="button" class="btn wide nf" data-a="swfull">Full card of ${esc(mName(vm))}</button>` : ''); })()}`, 'tint', 'var(--t8)');
+      return fbDuel(theirs[ai], mine[bi], { step: 'swstep', la: 'Theirs', lb: 'Yours' }) + (W.full && vm ? sumCard(vm, 0, { ref: vref, cap: vcap }) : vm ? `<button type="button" class="btn wide nf" data-a="swfull">Full card of ${esc(mName(vm))}</button>` : ''); })()}
+    <div class="acts fbstick">${done ? '<button type="button" class="btn nf" data-a="swundo">Undo</button>' : ''}<button type="button" class="btn gold" data-a="swnext">${done ? 'Next · lock this team' : 'Next · keep my four'}</button></div>`, 'tint', 'var(--t8)');
 }
 
 /* ---------- Battle Frontier: leie-Pokémonene på skjermen (steg 1c.3 og 1c.4) ----------
@@ -2669,6 +2669,10 @@ function facDraw(R) {
     : `<span class="ft shut b-${facBallK(m)}${i === n && !rev ? ' next' : ''}${n === 0 ? ' drop' : ''}${rev && rev.i === i ? ' gone' : ''}" style="--i:${i}">${ballEl(facBallImg(m))}</span>`;
   const head = n === 0 ? ['Seven Poké Balls.', 'Open them one at a time. The ball tells you a little: a Great Ball holds a better Pokémon than a Poké Ball, and an Ultra Ball the best. A ball that looks different holds something rare.']
     : !all ? [`Pokémon ${rev ? rev.i + 1 : Math.min(n, vi + 1)} of 7`, n >= 7 ? 'The last one.' : 'Look it over, then open the next ball.'] : ['Pick 4 of 7.', 'Tap one to look at it, and tap it again to pick it. The first one you pick leads.'];
+  /* fb2: den du ser på, mot en annen: den svakeste du har valgt, ellers den beste av de andre (BT.fvs = valgt med pilene). */
+  let duel = '';
+  if (all && cur && !BT.fcmp) { const oth = R.offer.map((m, i) => i).filter(i => i !== vi), pk = sel.filter(i => i !== vi); let vs = BT.fvs != null && BT.fvs !== vi && BT.fvs < 7 ? BT.fvs : pk.length ? pk.reduce((b, i) => fbP(R.offer[i]) < fbP(R.offer[b]) ? i : b, pk[0]) : oth.reduce((b, i) => fbP(R.offer[i]) > fbP(R.offer[b]) ? i : b, oth[0]);
+    BT.fvsNow = vs; duel = fbDuel(cur, R.offer[vs], { step: 'fstep', la: sel.includes(vi) ? 'Looking at · picked' : 'Looking at', lb: sel.includes(vs) ? 'Against · picked' : 'Against' }); }
   const cmp = !rev && n >= 2 && BT.fcmp, card = rev ? facStage(R.offer[rev.i]) : cmp ? facTable(opened.map((m, i) => ({ m, a: 'fcrow', k: i, sel: sel.includes(i) }))) : cur ? sumCard(cur, fresh, { ref: opened, cap: opened.length > 2 ? 'against the other rentals here' : '', pick: all ? { i: vi, on: sel.includes(vi), full: sel.length >= 4 } : null }) : '<div class="fsum empty"><p class="mut">Nothing opened yet.</p></div>';
   /* Et heldig løp (R.gx, gitt i lagringen: facGx i league.js) får en liten, rolig linje under overskriften. */
   const gx = R.gx ? `<p class="sm" style="margin-top:4px">${esc(tl('Lucky run: stronger rentals and more rare balls this run.'))}</p>` : '';
@@ -2677,7 +2681,7 @@ function facDraw(R) {
     <div class="fts">${R.offer.map(tile).join('')}<button type="button" class="ft luck${lk >= FACLUCKN ? ' full' : ''}" data-a="fluck"><b>Luck</b>${luckBar(lk)}<small class="tn">${lk >= FACLUCKN ? 'full' : `${lk} / ${FACLUCKN}`}</small></button></div>
     ${all && sel.length >= 2 ? `<p class="sm" style="text-align:center">${teamWeak(sel.map(i => R.offer[i]))}</p>` : ''}
     <div class="acts fact">${!all ? `<button type="button" class="btn gold" data-a="fopen">${rev ? 'Skip' : nx && (facRare(nx) || nx.mega) ? `Open the ${nx.mega ? 'Mega' : 'rare'} ball` : n === 0 ? 'Open the first ball' : n === 6 ? 'Open the last ball' : 'Open the next ball'} · ${n}/7</button>` : `<button type="button" class="btn gold" data-a="fpick"${sel.length === 4 ? '' : ' disabled'}>${sel.length === 4 ? 'Take these four' : `Pick ${4 - sel.length} more`}</button>`}</div>
-    ${!rev && n >= 2 ? facViewCtl() : ''}${card}`, 'tint', 'var(--t8)');
+    ${!rev && n >= 2 ? facViewCtl() : ''}${duel}${card}`, 'tint', 'var(--t8)');
 }
 function facReveal(i) {
   const R = S.fac.run, m = R && R.offer && R.offer[i], st = $('#fstage'), T = BT.frev; if (!m || !st || !T) return facRevealEnd();
@@ -2810,7 +2814,7 @@ const BA = {
   fbv: el => { U.fbv = +el.dataset.k ? 1 : 0; try { localStorage.setItem(FBVK, String(U.fbv)); } catch (_) {} sfx.tap(); if ($('#ov .swg')) facSwapScreen(); else facScreen(); },
   fcmp: () => { BT.fcmp = !BT.fcmp; sfx.tap(); if ($('#ov .swg')) facSwapScreen(); else facScreen(); },
   fcrow: el => { BT.fview = +el.dataset.k; BT.fcmp = false; sfx.tap(); facScreen(); const c = $('#ov .fsum'); if (c) c.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); },
-  swview: el => { const W = BT.sw; if (!W) return; W.view = [el.dataset.s, +el.dataset.k]; BT.fcmp = false; sfx.tap(); facSwapScreen(); const c = $('#ov .fsum'); if (c) c.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); },
+  swview: el => { const W = BT.sw; if (!W) return; W.view = [el.dataset.s, +el.dataset.k]; W.full = 1; BT.fcmp = false; sfx.tap(); facSwapScreen(); const c = $('#ov .fsum'); if (c) c.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); },
   swtap: el => {
     const W = BT.sw, side = el.dataset.s, k = +el.dataset.k; if (!W) return;
     W.view = [side, k];
@@ -2832,6 +2836,8 @@ const BA = {
   swstep: el => { const W = BT.sw, res = BT.res, R = S.fac.run; if (!W || !res || !res.swap || !R) return; const s = el.dataset.s, l = s === 'th' ? res.swap : R.team, cur = s === 'th' ? W.da | 0 : W.db | 0, k = (cur + (+el.dataset.d) + l.length) % l.length;
     const y = window.scrollY, o = $('#ov'), st = o ? o.scrollTop : 0; W.view = [s, k]; if (s === 'th' && W.a != null) W.a = k; if (s === 'my' && W.b != null) W.b = k; sfx.tap(); facSwapScreen(); if (o) o.scrollTop = st; },
   swbest: () => { const W = BT.sw, res = BT.res, R = S.fac.run; if (!W || !res || !res.swap || !R) return; W.a = null; W.b = fbWeak(R.team); const k = fbBest(res.swap); facSwapScreen(); const el = $('#sw-th-' + k); if (el) BA.swtap(el); },
+  fstep: el => { const R = S.fac.run; if (!R || !R.offer) return; const d = +el.dataset.d, o = $('#ov'), st = o ? o.scrollTop : 0, nx = (i, skip) => { let k = i; do { k = (k + d + 7) % 7; } while (k === skip); return k; };
+    if (el.dataset.s === 'th') { BT.fview = nx(BT.fview == null ? 6 : BT.fview, BT.fvsNow); } else BT.fvs = nx(BT.fvsNow | 0, BT.fview == null ? 6 : BT.fview); sfx.tap(); facScreen(); if (o) o.scrollTop = st; },
   swfull: () => { const W = BT.sw; if (!W) return; W.full = !W.full; sfx.tap(); const o = $('#ov'), st = o ? o.scrollTop : 0; facSwapScreen(); if (o) o.scrollTop = st; },
   swback: () => { BT.sw = null; overview(); },
   /* Next låser laget: byttet gjennomføres (hvis det er gjort), og neste kamp venter. */
