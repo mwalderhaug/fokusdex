@@ -61,8 +61,60 @@ const dblTag = (ev, n0, p) => { for (let i = n0; i < ev.length; i++) { ev[i].pm 
 /* Målet som gjelder: det valgte, eller den andre motstanderen når det valgte er borte. -1 når ingen står. */
 const dblAim = (B, s, j) => { const o = opp(s); return dblAt(B, o, j) ? j : dblAt(B, o, 1 - j) ? 1 - j : -1; };
 
-/* Motstanderens valg, per plass: aiAct mot hver av dine to, og målet der det beste angrepet tar mest av HP-en. */
+/* HJERNEN I DOBLE (økt 3, Jazz 8.12): motstanderen velger for begge plassene samlet, som en god spiller.
+   - Angrep mot ett mål: verdien er andelen av HP-en som er igjen etter det partneren alt har tenkt å gjøre (ikke to på samme mål når ett holder), og
+     +35 for et slag som slår ut.
+   - Spredning: summen over begge dine (×0,75). Earthquake og de andre som treffer partneren, trekker fra skaden på partneren (ingenting når den svever).
+   - Follow Me og Rage Powder: når partneren er truet og brukeren tåler mer. Helping Hand: når partnerens beste angrep blir et slag som slår ut med ×1,5,
+     ellers en del av verdien. Protect: når begge dine kan slå den ut, ikke to ganger på rad.
+   - Statusangrep: motorens egen vurdering (aiStatus) mot hvert mål.
+   - Partneren til en som bruker Helping Hand, regner med ×1,5 når den velger mål.
+   - Ferdighet (B.tr.skill): med sannsynlighet skill det beste, ellers et vektet trekk blant de gode, som aiAct.
+   Den gamle (aiAct mot hver av dine to) står som dblFoeActs0, til målingen (B.dblai0). */
 function dblFoeActs(B) {
+  if (B.dblai0) return dblFoeActs0(B);
+  const out = [], mine = [0, 1].map(j => dblAt(B, 'me', j)), sk = B.tr.skill == null ? 0.6 : B.tr.skill, iq = aiIq(B), planned = new Map(), helped = new Set();
+  const left = t => Math.max(1, t.hp - (planned.get(t) || 0));
+  const val = (d, t) => { if (!t || d <= 0) return 0; const l = left(t); return planned.get(t) >= t.hp ? 4 : Math.min(1, d / l) * 100 + (d >= l ? 35 : 0); };
+  const ok = (u, x, k) => { const V = u.v, m = MOVES[x.i]; return x.pp > 0 && !(V.dis && V.dis.k === k) && !(V.enc && V.enc.k !== k) && !(V.torm && V.last === k && u.mv.length > 1) && !(V.taunt && m[4] === 0); };
+  /* Hvor hardt dine to kan treffe b (andel av HP, den sterkeste av dine). */
+  const threat = b => Math.max(0, ...mine.filter(Boolean).map(t => bestDmg(B, t, b) / Math.max(1, b.hp)));
+  /* Den beste verdien et angrep fra u kan få (til Helping Hand): [verdi, skade, mål]. */
+  const bestOf = u => { let best = [0, 0, null]; u.mv.forEach((x, k) => { const m = MOVES[x.i]; if (!ok(u, x, k) || m[4] <= 0) return; for (const t of mine) if (t) { const d = estDmg(B, u, t, m) * (dblSpread(m) ? DBLSPR : 1); if (val(d, t) > best[0]) best = [val(d, t), d, t]; } }); return best; };
+  for (let i = 0; i < 2; i++) {
+    const u = dblAt(B, 'foe', i); if (!u) continue;
+    const pa = dblAt(B, 'foe', 1 - i), V = u.v;
+    if (V.rech || V.lock) { out.push({ s: 'foe', i, k: V.lock ? V.lock.k : 0, tg: u.dtg == null ? 0 : u.dtg, u }); continue; }
+    const opts = [];
+    u.mv.forEach((x, k) => {
+      if (!ok(u, x, k)) return;
+      const m = MOVES[x.i], sp = dblSpread(m), n = m[0];
+      if (n === 'Follow Me' || n === 'Rage Powder') { if (!pa) return; const tp = threat(pa), tu = threat(u); opts.push({ k, tg: 0, sc: tp >= 0.5 && tu < 0.75 ? 45 + 50 * (tp - tu) : 3 }); return; }
+      if (n === 'Helping Hand') { if (!pa) return; const [bv, bd, bt] = bestOf(pa); opts.push({ k, tg: 0, sc: bt && bd < left(bt) && bd * 1.5 >= left(bt) ? 70 : bv * 0.4 }); return; }
+      if (n === 'Protect' || n === 'Detect') { const tu = threat(u); opts.push({ k, tg: 0, sc: !V.lastProt && tu >= 0.9 ? 50 + 20 * Math.min(1, tu - 0.9) : 2 }); return; }
+      if (m[4] > 0) {
+        if (sp) {
+          let sc = mine.reduce((a, t) => a + (t ? val(estDmg(B, u, t, m) * DBLSPR, t) : 0), 0);
+          if (sp === 'a3' && pa) { const e = effX(B, u, pa, m[1]), air = m[1] === 4 && !grounded(pa); if (e > 0 && !air) sc -= Math.min(1, estDmg(B, u, pa, m) * DBLSPR / Math.max(1, pa.hp)) * 120; }
+          opts.push({ k, tg: 0, sc, sp: 1 });
+        } else for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; const d = estDmg(B, u, t, m) * (helped.has(u) ? 1.5 : 1); opts.push({ k, tg: j, sc: val(d, t), d, t }); }
+      } else {
+        for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; dblPt(B, 'foe', i, j); opts.push({ k, tg: j, sc: DEADMV.has(x.i) ? 0 : aiStatus(B, u, t, m, iq) }); }
+      }
+    });
+    if (!opts.length) { out.push({ s: 'foe', i, k: -1, tg: mine[0] ? 0 : 1, u }); continue; }
+    opts.forEach(o => { o.r = o.sc * (0.92 + Math.random() * 0.16); });
+    opts.sort((a, b) => b.r - a.r);
+    let pick = opts[0];
+    if (Math.random() >= sk && opts.length > 1) { const pool = opts.filter(o => o.sc > 0), tot = pool.reduce((a, o) => a + o.sc * o.sc + 1, 0); let r = Math.random() * tot; for (const o of pool) { r -= o.sc * o.sc + 1; if (r <= 0) { pick = o; break; } } }
+    if (pick.t && pick.d) planned.set(pick.t, (planned.get(pick.t) || 0) + pick.d);
+    if (pa && pick.k >= 0 && MOVES[u.mv[pick.k].i][0] === 'Helping Hand') helped.add(pa);   /* partneren ser hjelpen når den velger mål */
+    out.push({ s: 'foe', i, k: pick.k, tg: pick.tg, u });
+  }
+  return out;
+}
+/* Den gamle: aiAct mot hver av dine to, og målet der det beste angrepet tar mest av HP-en (til målingen av hjernen). */
+function dblFoeActs0(B) {
   const out = [];
   for (let i = 0; i < 2; i++) {
     const u = dblAt(B, 'foe', i); if (!u) continue;
