@@ -3376,3 +3376,14 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .eend-team{display:flex;gap:6px;margin-top:8px}
 .eend-team button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:14px;padding:6px 0;background:var(--card2);box-shadow:0 0 0 1px var(--line);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.etf i,.etf-m,.etf::after{animation:none!important}}
+/* Steg 7 (område 7, Jazz 8.12): trenerkampene som i Black/White (klassen g5 på #arena, se drawBattle og seat i bui.js). Din Pokémon i dobbel størrelse nede til
+   venstre, kuttet av kanten og tekstboksen; kameraet under angrepene (bcamStart) med HP-boksene som glir ut; og en tett tekstboks. */
+#arena.g5 .bs.me{left:25%;top:106.25%}
+.arena.g5~.btext{background:linear-gradient(rgba(20,28,50,.93),rgba(8,12,26,.97))}
+.arena.g5.camon{transform-origin:0 0!important}
+.arena.g5 .hpb{transition:transform .26s cubic-bezier(.4,0,.2,1)}
+.arena.g5.camoff .hpb.foe{transform:translateX(-112%)}
+.arena.g5.camoff .hpb.me{transform:translateX(112%)}
+/* Den slanke boksen din i trenerkampene (hudSlim i bui.js, C5): 110 × 31 med kantene, lavere til høyre. */
+#arena.g5 .hpb.pk.me canvas{width:calc(var(--u,1.5px)*110)}
+#arena.g5 .hpb.pk.me{right:calc(var(--u,1.5px)*-3);bottom:auto;top:calc(var(--u,1.5px)*116)}

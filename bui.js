@@ -966,8 +966,36 @@ function ringFor(H) {
   x.globalCompositeOperation = 'destination-out'; x.drawImage(H.im, r[0], r[1], r[2], r[3], HUDM, HUDM, r[2], r[3]);
   goldRing = { im: H.im, cv: c }; return c;
 }
+/* Den slanke boksen for din Pokémon i trenerkampene (g5, steg 7, C5): som i Black/White navn og HP-tall over en tynn HP-linje (platen til motstanderens
+   boks) og en tynn EXP-linje under (104 × 25 mot 113 × 27 med den store platen). Nivået står ikke der, for det er ikke plass ved siden av tallene. */
+function hudSlim(cv) {
+  const H = PACK.hud, B = BT.B, v = BT.v.me, b = B.me[v.i]; if (!H || !b) return false;
+  const M = HUDM, W = 104 + 2 * M, HH = 25 + 2 * M, R = H.r, py = 9 + M, hp = v.sh != null ? v.sh : v.hp;
+  if (cv.width !== W || cv.height !== HH) { cv.width = W; cv.height = HH; }
+  const g = cv.getContext('2d'), put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
+  g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, HH); put('foe', 0, py);
+  const bx = 38 + M, f = Math.max(0, Math.min(1, hp / b.max)), wf = hp > 0 ? Math.max(1, v.sh != null ? 48 * f : Math.round(48 * f)) : 0, w = Math.floor(wf);
+  let r = R.hp_empty; g.drawImage(H.im, r[0] + 1, r[1] + 1, 48, 3, bx, py + 2, 48, 3);
+  if (v.gh != null && v.gh > hp) { const gw = Math.min(48, Math.ceil(48 * v.gh / b.max)); if (gw > w) { g.globalAlpha = 0.92; g.fillStyle = '#fff'; g.fillRect(bx + w, py + 2, gw - w, 3); g.globalAlpha = 1; } }
+  r = R[f > 0.5 ? 'hp_green' : f > 0.2 ? 'hp_yellow' : 'hp_red']; if (w) g.drawImage(H.im, r[0] + 1, r[1] + 1, w, 3, bx, py + 2, w, 3);
+  if (wf - w > 0.03 && w < 48) { g.globalAlpha = wf - w; g.drawImage(H.im, r[0] + 1 + Math.min(w, 46), r[1] + 1, 1, 3, bx + w, py + 2, 1, 3); g.globalAlpha = 1; }
+  /* HP-tallene: sifrene fra navnebokstavene og en skråstrek i samme stil, høyrestilt mot enden av boksen. */
+  const dg = c => R['n' + c] ? 'n' + c : 'l' + c, wd = c => R[dg(c)] ? (R[dg(c)][4] || R[dg(c)][2]) : 5, s1 = String(Math.max(0, Math.round(hp))), s2 = String(b.max);
+  const xe = 101 - ([...s1].reduce((a, c) => a + wd(c), 0) + 5 + [...s2].reduce((a, c) => a + wd(c), 0));
+  let x = xe; for (const c of s1) x += put(dg(c), x, py - 9);
+  for (const [col, d] of [['#18181c', 1], ['#f8f8f8', 0]]) { g.fillStyle = col; for (const [dx, dy] of [[3, 1], [3, 2], [2, 3], [2, 4], [2, 5], [1, 6], [1, 7]]) g.fillRect(x + M + dx - d, py - 9 + dy - d, 1 + 2 * d, 1 + 2 * d); }
+  x += 5; for (const c of s2) x += put(dg(c), x, py - 9);
+  const gl = [...(b.short || b.name)].map(ch => ch === ' ' ? 4 : R['n' + ch] ? 'n' + ch : 2), wid = gl.reduce((a, q) => a + (q > 0 ? q : R[q][4]), 0), tight = wid > xe - 17 ? 1 : 0;
+  x = 14; for (const q of gl) x += q > 0 ? q : put(q, x, py - 9) - tight;
+  if (b.g < 2 && !((b.id === 29 || b.id === 32) && !b.src.nn) && x + 9 <= xe - 1) put(b.g ? 'female' : 'male', Math.min(x + 1, xe - 8), py - 10);
+  if (v.st && R['st_' + v.st]) put('st_' + v.st, 4, py + 3);
+  if (R.xp_empty) { const xa = xpAt(b.lv), xb = xpAt(b.lv + 1), xw = b.src.u && b.src.xp != null && (B.mode === 'league' || B.mode === 'wk') ? Math.round(80 * Math.max(0, Math.min(1, (b.src.xp - xa) / (xb - xa)))) : 0;
+    r = R.xp_empty; g.drawImage(H.im, r[0], r[1], r[2], r[3], 22 + M, py + 13, r[2], r[3]); r = R.xp; if (xw && r) g.drawImage(H.im, r[0], r[1], 1 + xw, 4, 22 + M, py + 13, 1 + xw, 4); }
+  return true;
+}
 function hudDraw(side) {
   const H = PACK.hud, cv = document.querySelector('#b-' + side + ' canvas'); if (!H || !cv) return false;
+  { const ar = $('#arena'); if (side === 'me' && ar && ar.classList.contains('g5')) return hudSlim(cv); }
   const B = BT.B, v = BT.v[side], team = teamOf(side), b = team[v.i], me = side === 'me', g = cv.getContext('2d'), R = H.r, M = HUDM, py = 9 + M, hp = v.sh != null ? v.sh : v.hp, bw = me ? 113 : 104, bh = me ? 18 : 12;
   const put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
@@ -1219,6 +1247,8 @@ function seat(side) {
   const set = () => {
     if (!img.naturalHeight || !img.isConnected) return;
     const me = side === 'me', cz = parseFloat(ar.style.getPropertyValue('--cz')) || 1.1, k0 = parseFloat(el.dataset.k) || (me ? 1.9 : 1);
+    /* g5: to spillpiksler per bildepiksel, som baksidene i Black/White, og høyst 176 høy. Ingen løft: kanten og tekstboksen kutter den. */
+    if (me && ar.classList.contains('g5')) { el.style.setProperty('--k', Math.min(2.5 / cz, 176 / (img.naturalHeight * 0.8 * cz)).toFixed(3)); el.style.setProperty('--ly', '0%'); return; }
     /* De aller største holdes innenfor skjermen: bredden og høyden har et tak. Motstanderen står nær høyre kant og øverst i bildet,
        så taket hennes regnes fra der føttene faktisk står: hun skal aldri kuttes av kanten eller toppen. */
     const u = ar.clientWidth / 256, fx = u ? el.offsetLeft / u : 190, fy = u ? el.offsetTop / u : 95;
@@ -1357,6 +1387,9 @@ function drawBattle() {
     </div><button type="button" class="btext" id="btext" data-a="btap" aria-live="polite"><span id="btx"></span><i></i></button></div>
     <div id="bmenu" class="bmenu"></div>`, 'battle k-' + tier, `var(--t${tr.ty})`);
   FX.attach($('#fxc')); FX.speed = spdF();
+  /* Steg 7 (område 7, Jazz 8.12): trenerkampene vises som i Black/White (klassen g5): din Pokémon stor nede til venstre, kameraet under angrepene og en tett
+     tekstboks. Raidene har egne arenaer og står som før, og doble (B.dbl) har sitt eget oppsett. */
+  $('#arena').classList.toggle('g5', !tr.wild && !B.dbl);
   EBXP.attach($('#arena'));
   BT.sh = null; BT.atk = null;
   FX.hooks.shake = (ms, amp, kind) => shake(ms, amp == null ? 3 : amp, kind);
@@ -1700,7 +1733,38 @@ async function ebxPlay(key, side, o, until) {
   return pl;
 }
 /* Et angrep: oppladning, selve angrepet og fram til det treffer. Treffet (lyd, stopp, risting og HP-linja) hører til hendelsen som kommer etter. */
+/* KAMERAET UNDER ANGREPENE (steg 7, område 7, Jazz 8.12: «En forbedring er moveanimation … De fjerner healthbarene»), som i Black/White: inn mot den som
+   angriper, glir mot målet mens angrepet går, står på målet i det det treffer, og går tilbake ved neste hendelse mens HP-en tappes. HP-boksene glir ut så lenge.
+   Hele banen forstørres med scale og translate (shake bruker transform, så ristingen legges oppå), rundt øvre venstre hjørne og holdt innenfor rammen;
+   .bscreen skjærer bort resten. Effektene ligger på lerreter inne i banen og følger med. Bare trenerkampene (g5), og ikke med redusert bevegelse. */
+const BC = { on: 0, tm: 0, b: null };
+const bcamOk = () => { const a = $('#arena'); return !!a && a.classList.contains('g5') && !calm() && !(BT.B && BT.B.cam); };
+function bcamSet(fx, fy, s, ms) {
+  const ar = $('#arena'); if (!ar) return;
+  const W = ar.clientWidth, H = ar.clientHeight, u = W / 256, px = fx * u, py = fy * u, Tx = px + (W * 0.5 - px) * 0.55, Ty = py + (H * 0.42 - py) * 0.55;
+  const tx = Math.min(0, Math.max(W - W * s, Tx - px * s)), ty = Math.min(0, Math.max(H - H * s, Ty - py * s));
+  ar.classList.add('camon'); ar.style.transition = `scale ${Math.round(ms)}ms cubic-bezier(.3,.6,.2,1),translate ${Math.round(ms)}ms cubic-bezier(.3,.6,.2,1)`;
+  ar.style.scale = s.toFixed(3); ar.style.translate = `${tx.toFixed(1)}px ${ty.toFixed(1)}px`;
+}
+function bcamStart(B, e) {
+  const ar = $('#arena'); if (!ar) return;
+  clearTimeout(BC.tm); BC.on = 1; ar.classList.add('camoff');
+  const f = spdF(), a = fxPos(e.side), b = e.self ? a : fxPos(opp(e.side));
+  BC.b = b; bcamSet(a.x, a.y, 1.32, 360 / f);
+  if (!e.self) BC.tm = setTimeout(() => { if (BC.on) bcamSet((a.x + b.x) / 2, (a.y + b.y) / 2, 1.2, 650 / f); }, 520 / f);
+}
+function bcamHit() { if (!BC.on || !BC.b) return; clearTimeout(BC.tm); bcamSet(BC.b.x, BC.b.y, 1.34, 220 / spdF()); }
+function bcamEnd(delay) {
+  if (!BC.on) return; BC.on = 0; clearTimeout(BC.tm);
+  const f = spdF();
+  BC.tm = setTimeout(() => { const ar = $('#arena'); if (!ar) return; bcamSet(128, 96, 1, 420 / f); ar.classList.remove('camoff');
+    setTimeout(() => { if (!BC.on && ar.isConnected) { ar.style.scale = ''; ar.style.translate = ''; ar.style.transition = ''; ar.classList.remove('camon'); } }, 450 / f + 40); }, (delay || 0) / f);
+}
 async function playAnim(B, e) {
+  if (!bcamOk()) return playAnim0(B, e);
+  bcamStart(B, e); const r = await playAnim0(B, e); if (!e.self && !e.charge) bcamHit(); return r;
+}
+async function playAnim0(B, e) {
   const side = e.side, sp = $('#s-' + side), m0 = e.mi >= 0 ? MOVES[e.mi] : STRUGGLE, m = e.ty != null && e.ty !== m0[1] ? Object.assign(m0.slice(), { 1: e.ty }) : m0, self = !!e.self, a = fxPos(side), b = self ? a : fxPos(opp(side)), kind = FX.kindOf(m), tier = mvTier(m, e), d = vec(a, b);
   BT.ty = m[1];
   const K = BT.atk = { side, m, kind, tier, self, n: 0, style: styleOf(m, kind, self), back: null, done: null };
@@ -1748,6 +1812,7 @@ function abBanner(side, name) {
 }
 /* Spiller av én hendelse fra motoren. */
 async function playOne(B, e) {
+  if (BC.on && e.t !== 'anim') bcamEnd(e.t === 'hit' && !e.quiet ? 170 : 0);   /* kameraet går tilbake (se bcamStart) */
   const side = e.side, sp = side ? $('#s-' + side) : null, v = side ? BT.v[side] : null;
   if (e.t === 'msg') { if (e.sigq != null) { const fo = $('#s-foe'); if (fo) fo.classList.toggle('sigq', !!e.sigq); } if (B.dkf === 1 && / fainted!$/.test(e.s || '')) { B.dkf = 2; return; } return say(e.s, e.hold); }   /* sm6e: filmen viser fallet (dkFallTo); sigq: steg 7.0, signaturen samles */   /* sm6e: filmen viser fallet (dkFallTo) */
   if (e.t === 'god') return godLight(B);
