@@ -301,23 +301,43 @@ const weakN = ids => { let w = 0; for (let t = 0; t < 18; t++) { let n = 0; for 
 /* Laget en Champion eller Supreme Boss stiller med denne gangen: esset først, så resten i den rekkefølgen de står i d[4]. De faste (fx[0]) er alltid med;
    resten trekkes blant de øvrige i standardlaget og de som kan komme inn (fx[1]). Laget skal ikke bli skjevere enn standardlaget: ikke flere med samme
    svakhet (tre tillates alltid), høyst to nye med samme hovedtype (treneren egen type er unntatt), og høyst fx[2] legendariske blant de nye. */
-function drawTeam(d) {
-  const fx = (d[6] || {}).fx; if (!fx) return d[4];
-  const F = divFull, core = d[4].slice(0, fx[0]), pool = d[4].slice(fx[0]).concat(fx[1]).filter((id, i, a) => a.findIndex(x => F(x) === F(id)) === i && !core.some(x => F(x) === F(id))), need = d[4].length - core.length, lim = Math.max(3, weakN(d[4])), legs = fx[2] == null ? 9 : fx[2];
-  const mg = id => megaOpts(id).length > 0, wantM = !!(d[6] || {}).sp && !core.some(mg) && pool.some(mg);   /* lag1c/lag1d: de to i Champions Edition (sp) er laget for én Mega: helst en art med Mega-form når kjernen ikke har det (de andre mesterne som før) */
+/* lag1e (koordinatoren 9.12: utvalgene gjelder bare ligaen): lg = ligaen, som trekker med kjernen og utvalget fra lag1 (fx.lfx, drawLg). Uten lg
+   (Frontier, cupen, ukemodusen, laben, og den som kaller drawTeam(d)) trekkes det som før lag1. */
+function drawTeam(d, lg) {
+  const o = d[6] || {}, fx = o.fx; if (!fx) return d[4];
+  if (lg && o.lfx) return drawLg(d, o.lfx);
+  const core = d[4].slice(0, fx[0]), pool = d[4].slice(fx[0]).concat(fx[1]).filter((id, i, a) => a.indexOf(id) === i && !core.includes(id)), need = d[4].length - core.length, lim = Math.max(3, weakN(d[4])), legs = fx[2] == null ? 9 : fx[2];
   let best = null, bw = 99;
-  for (let k = 0; k < 200; k++) {   /* lag1c: 200 forsøk (før 60): med fire å trekke fant Wallace av og til ikke et lag innen grensen */
+  for (let k = 0; k < 60; k++) {
     const p = pool.slice(), pick = [], ty = {}; let lg = 0;
     for (let i = p.length - 1; i > 0; i--) { const j = rnd(i + 1), x = p[i]; p[i] = p[j]; p[j] = x; }
     for (const id of p) { if (pick.length >= need) break; const t1 = D(id)[1], L = isLeg(id) ? 1 : 0; if (lg + L > legs || (t1 !== d[3] && (ty[t1] || 0) >= 2)) continue; ty[t1] = (ty[t1] || 0) + 1; lg += L; pick.push(id); }
     if (pick.length < need) continue;
     /* De nye står i samme rekkefølge som i lista over de som kan velges, så et lag ser likt ut uansett hvilken rekkefølge de ble trukket i. */
     pick.sort((a, b) => pool.indexOf(a) - pool.indexOf(b));
+    const team = core.concat(pick), w = weakN(team);
+    if (w <= lim) return team;
+    if (w < bw) { bw = w; best = team; }
+  }
+  return best || d[4];
+}
+/* Ligaen (lag1–lag1d): kjernen (esset og signaturen) står fast, resten trekkes fra laget og utvalget, aldri to fra samme utviklingsrekke (lag1b), 200
+   forsøk (lag1c), og de to i Champions Edition (sp) helst med en art med Mega-form (lag1d). lf = [kjernen, utvalget, høyst så mange legendariske]. */
+function drawLg(d, lf) {
+  const F = divFull, core = lf[0], rest = d[4].filter(id => !core.includes(id)), pool = rest.concat(lf[1]).filter((id, i, a) => a.findIndex(x => F(x) === F(id)) === i && !core.some(x => F(x) === F(id))), need = d[4].length - core.length, lim = Math.max(3, weakN(d[4])), legs = lf[2] == null ? 9 : lf[2];
+  const mg = id => megaOpts(id).length > 0, wantM = !!(d[6] || {}).sp && !core.some(mg) && pool.some(mg);
+  let best = null, bw = 99;
+  for (let k = 0; k < 200; k++) {
+    const p = pool.slice(), pick = [], ty = {}; let lg = 0;
+    for (let i = p.length - 1; i > 0; i--) { const j = rnd(i + 1), x = p[i]; p[i] = p[j]; p[j] = x; }
+    for (const id of p) { if (pick.length >= need) break; const t1 = D(id)[1], L = isLeg(id) ? 1 : 0; if (lg + L > legs || (t1 !== d[3] && (ty[t1] || 0) >= 2)) continue; ty[t1] = (ty[t1] || 0) + 1; lg += L; pick.push(id); }
+    if (pick.length < need) continue;
+    pick.sort((a, b) => pool.indexOf(a) - pool.indexOf(b));
     const team = core.concat(pick), w = weakN(team), okM = !wantM || pick.some(mg), sc = w + (okM ? 0 : 0.5);
     if (w <= lim && okM) return team;
     if (sc < bw) { bw = sc; best = team; }
   }
-  return best || d[4];
+  return best || core.concat(rest);
 }
 /* ---------- Bossene i divisjonene (steg 7, F3; Jazz: «ikke samme som i main games … de kan modifiseres og bli bedre, men at det passer de») ----------
    DVPL = poolen til hver av de 31 bossene i Elite Four, rivalene og lederne (navnet er nøkkelen): arter fra alle regioner, ferdig utviklet, i typen og stilen deres.
@@ -342,7 +362,7 @@ const DVLG = { Lorelei: 144, Bruno: 639, Agatha: 487, Will: 380, Karen: 491, Sid
 const divFull = id => { for (let g = 0, nx = EVO[id]; nx && nx.length && g < 3; nx = EVO[id], g++) id = nx[0]; return id; };
 function divTeam(d, dv) {
   const pl = DVPL[d[0]]; if (!pl) return d[4];
-  const F = divFull, nc = DVCORE.get(d) || DVCORE.get(d[0]) || 3, core = d[4].slice(0, nc), cand = d[4].slice(nc).concat(pl).filter((id, i, a) => a.findIndex(x => F(x) === F(id)) === i && !core.some(x => F(x) === F(id))), v = rnd(8);   /* lag1: kjernen 1–2, og åtte varianter per divisjon (før tre); lag1b: aldri to fra samme utviklingsrekke */
+  const F = divFull, core = DVCORE.get(d) || d[4].slice(0, 3), cand = d[4].filter(id => !core.includes(id)).concat(pl).filter((id, i, a) => a.findIndex(x => F(x) === F(id)) === i && !core.some(x => F(x) === F(id))), v = rnd(8);   /* lag1: kjernen 1–2, og åtte varianter per divisjon (før tre); lag1b: aldri to fra samme utviklingsrekke */
   let s = 7; for (const ch of d[0] + '|' + dv + '|' + v) s = (Math.imul(s, 31) + ch.charCodeAt(0)) >>> 0;
   const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   /* lag1: vektet stokking (nøkkel r^(1/w)): artene av egen type som er lagt til (LAGW), kommer halvparten så ofte som de med kilde. */
@@ -454,20 +474,21 @@ const LAGP = {
   "Zinzolin": [[615], [615, 461, 584, 614, 478, 473, 215], []],
   "Shadow Triad": [[625], [625, 359, 354, 617, 461, 430, 624], []]
 };
-const LAGMIN = 12, LAGMAX = 14, LAGW = {}, DVCORE = new Map();   /* DVCORE: oppføringen i POOL → kjernen (1–2), og navnet for kopier (lag1c: ukemodusen) */
+const LAGMIN = 12, LAGMAX = 14, LAGW = {}, DVCORE = new Map();   /* DVCORE: oppføringen i POOL → kjernen i ligaen (en liste med 1–2 arter; lag1e) */
 (function () {
   const uniq = a => a.filter((x, i) => x && a.indexOf(x) === i);
   for (const k of Object.keys(POOL)) for (const d of POOL[k]) {
     const g = LAGP[d[0]]; if (!g) continue;
-    /* lag1b: esset står først, og den første andre signaturarten som er i laget, rett etter (aldri esset to ganger) */
-    const c = g[0].filter(id => d[4].includes(id)), ace = d[4][0], c2 = c.find(id => id !== ace);
-    if (c2 != null && d[4][1] !== c2) d[4] = [ace, c2].concat(d[4].filter(id => id !== ace && id !== c2));
-    DVCORE.set(d, c2 != null ? 2 : 1).set(d[0], c2 != null ? 2 : 1);
+    /* lag1b: kjernen er esset og den første andre signaturarten som er i laget (aldri esset to ganger). lag1e: laget (d[4]) står som før, så det som
+       ikke er ligaen, er urørt; kjernen står i DVCORE. */
+    const c = g[0].filter(id => d[4].includes(id)), ace = d[4][0], c2 = c.find(id => id !== ace), core = c2 != null ? [ace, c2] : [ace];
+    DVCORE.set(d, core);
     const own = uniq(g[1].filter(id => !isLeg(id)).map(divFull)).filter(id => !c.map(divFull).includes(id));   /* ferdig utviklet, og ingen andre utgave av kjernen */
-    const cf = d[4].slice(0, DVCORE.get(d)).map(divFull);
+    const cf = core.map(divFull);
     DVPL[d[0]] = uniq((DVPL[d[0]] || []).concat(own)).filter(id => !cf.includes(divFull(id)));
-    /* lag1b: mesterne med fx har høyst to faste (esset og signaturen); resten trekkes fra utvalget */
-    const o = d[6] || {}; if (o.fx) { o.fx[0] = Math.min(o.fx[0], 2); o.fx[1] = uniq(o.fx[1].concat(own.filter(id => !d[4].includes(id)))); }
+    /* lag1b: mesterne med fx har i ligaen høyst to faste (esset og signaturen), og resten trekkes fra utvalget. lag1e: det står i fx.lfx, og fx står
+       som før for resten av spillet. */
+    const o = d[6] || {}; if (o.fx) { const n = Math.min(o.fx[0], 2); o.lfx = [c2 != null ? core.slice(0, n) : d[4].slice(0, n), uniq(o.fx[1].concat(own.filter(id => !d[4].includes(id)))), o.fx[2]]; }
     if (g[2].length) DVLG[d[0]] = uniq([].concat(DVLG[d[0]] || [], g[2]));
     /* Typespesialistene: arter av egen type, fullt utviklet, ikke legendariske, med BST i spennet til laget (±40), nærmest snittet først. */
     if ((k === 'gym' || k === 'e4') && d[3] != null) {
@@ -959,8 +980,10 @@ function regTeam(theme, n, base, st, flat) {
 }
 /* Boss: de n − 1 første fra laget, og esset til slutt på høyeste nivå. flat = alle på samme nivå (Battle Frontier). pre = laget som alt er trukket
    (ligaen lagrer det sammen med treneren som venter); ellers trekkes det nå. late = så mange av de faste som sendes ut rett før esset. */
+/* lag1e: utvalgene gjelder bare ligaen: divisjonene (st.dv) og Rookie (st.lg fra leaguePlan). */
+const lgSt = st => !!(st && (st.dv || st.lg));
 function bossTeam(d, n, base, st, flat, pre) {
-  const src = divSrc(d, st, pre && pre.length ? pre : !(d[6] || {}).fx ? divTeam(d, (st && st.dv) || 1) : drawTeam(d)).slice(0, Math.max(2, n)), lt = Math.min((d[6] || {}).late || 0, src.length - 2), ids = src.slice(1 + lt).concat(src.slice(1, 1 + lt), src[0]);
+  const src = divSrc(d, st, pre && pre.length ? pre : !(d[6] || {}).fx ? (lgSt(st) ? divTeam(d, st.dv || 1) : d[4]) : drawTeam(d, lgSt(st))).slice(0, Math.max(2, n)), lt = Math.min((d[6] || {}).late || 0, src.length - 2), ids = src.slice(1 + lt).concat(src.slice(1, 1 + lt), src[0]);
   /* st.tut (steg 1b.8) = så mange som har vært hos lærerne: esset, og så de som sendes ut rett før det. De får q = 3 i foeMoves.
      Bare når du selv har lærerne (tutOn): en ny spiller møter dem ikke før studiedag 9 på reisen. */
   const tn = tutOn() ? st.tut || 0 : 0, tq = tn ? Object.assign({}, st, { q: 3 }) : st;
@@ -1064,7 +1087,7 @@ function chlLoot(B, res, give) {
    hvem det er, kommer fram i introen som ellers. Valget kan gjøres om til kampen starter. Velger du ikke (simuleringen), blir det den
    runden ville gitt. S.lad.fork = { n, lap, o: [lav, høy], d: plassen til den vanlige, s: valgt plass eller -1 }; S.lad.next er alltid den valgte. */
 const FORKN = [2, 4, 6], FORKMIN = 6;
-const mkNext = (k, i) => { const L = S.lad, t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((POOL[k][i][6] || {}).fx) t.v = drawTeam(POOL[k][i]); return t; };
+const mkNext = (k, i) => { const L = S.lad, t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((POOL[k][i][6] || {}).fx) t.v = drawTeam(POOL[k][i], true); return t; };
 function forkNow() {
   const L = S.lad; if (!FORKN.includes(L.n) || (L.won || 0) < FORKMIN) return null;
   const t = nextTrainer(); if (t.ch || t.fail) return null;
@@ -1088,15 +1111,15 @@ function nextTrainer() {
   const L = S.lad, old = L.next && L.next.n === L.n && L.next.lap === L.lap && POOL[L.next.k] && POOL[L.next.k][L.next.i] ? L.next : null;
   /* Den som venter, blir stående til du har møtt den – også til omkampen når du har et forsøk igjen (Easy eller Second Wind). Taper du uten
      forsøk igjen, er runden over, og L.next er nullet (ladLose). v = laget en Champion eller Supreme Boss stiller med denne gangen. */
-  if (old) { if (!old.v && (POOL[old.k][old.i][6] || {}).fx) old.v = drawTeam(POOL[old.k][old.i]); return old; }
+  if (old) { if (!old.v && (POOL[old.k][old.i][6] || {}).fx) old.v = drawTeam(POOL[old.k][old.i], true); return old; }
   if (chlRoll()) { L.next = chlMake(); return L.next; }
   /* Steg 7: runden som kan gi den tredje stjernen, har divisjonens mester i finalen (i Legend: tittelforsvaret). */
   /* ur1: navnet blant de som er igjen i supreme, ellers blant mesterne (Blue); kampene betaler som supreme som før (lk). */
   if (L.g4 && L.n < DVG4.length) { const nm = DVG4[L.n], si = POOL.supreme.findIndex(x => x[0] === nm && !(x[6] || {}).off), k = si >= 0 ? 'supreme' : 'champ', i = si >= 0 ? si : POOL.champ.findIndex(x => x[0] === nm);
-    if (i >= 0) { const t = { n: L.n, lap: L.lap, k, i, sup: 0, g4: L.n + 1, lk: 'supreme' }; if ((POOL[k][i][6] || {}).fx) t.v = drawTeam(POOL[k][i]); L.next = t; return t; } }
-  if (L.n >= LAPN - 1 && divPromo()) { const c = divChamp(); if (c) { const t = { n: L.n, lap: L.lap, k: c.k, i: c.i, sup: 0, dch: 1 }; if (c.lk) t.lk = c.lk; if ((POOL[c.k][c.i][6] || {}).fx) t.v = drawTeam(POOL[c.k][c.i]); L.next = t; return t; } }
+    if (i >= 0) { const t = { n: L.n, lap: L.lap, k, i, sup: 0, g4: L.n + 1, lk: 'supreme' }; if ((POOL[k][i][6] || {}).fx) t.v = drawTeam(POOL[k][i], true); L.next = t; return t; } }
+  if (L.n >= LAPN - 1 && divPromo()) { const c = divChamp(); if (c) { const t = { n: L.n, lap: L.lap, k: c.k, i: c.i, sup: 0, dch: 1 }; if (c.lk) t.lk = c.lk; if ((POOL[c.k][c.i][6] || {}).fx) t.v = drawTeam(POOL[c.k][c.i], true); L.next = t; return t; } }
   const k = L.n >= LAPN - 1 ? (Math.random() < (ladGx() ? Math.max(LGXSUP, SUPP(L.lap)) : SUPP(L.lap)) ? 'supreme' : 'champ') : ORDER[climb(L.n, L.c || 0) - 1];
-  const pool = POOL[k], all = poolLive(k), mk = i => { const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((pool[i][6] || {}).fx) t.v = drawTeam(pool[i]); return t; };
+  const pool = POOL[k], all = poolLive(k), mk = i => { const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((pool[i][6] || {}).fx) t.v = drawTeam(pool[i], true); return t; };
   let c = all.filter(i => !(L.seen || []).includes(k + i));
   if (!c.length) c = all;
   /* Blant de aller største kommer de to spesielle oftest (SPW ganger så ofte som de andre), og ikke den samme to ganger på rad. */
@@ -1110,6 +1133,7 @@ function leaguePlan(t) {
   const ri = rungInfo(t.n, t.lap), x = ((POOL[t.k] || [])[t.i] || [])[6] || {}, D0 = divOf(), rook = D0.i <= 1 && !t.dch;
   let st = (rook ? diffSt : divSt)(t.ch ? CHLST : t.k === 'trainer' ? trainerCls(ri.rd) : (t.dch || t.g4) ? Object.assign({}, TCL.supreme, { i: TCL[t.k].i }) : TCL[t.k]);
   /* De spesielle kan stå litt over klassen sin (st: rel = tillegg i nivå, ev = ganger i trening). */
+  st = Object.assign({}, st, { lg: 1 });   /* lag1e: ligaen (bossTeam trekker fra utvalgene bare her) */
   if (x.st) st = Object.assign({}, st, { rel: st.rel + (x.st.rel || 0), ev: Math.round(st.ev * (x.st.ev || 1)) });
   /* Rookie (steg 7): ligaen slik en ny spiller hadde den, uten tillegget for rundene, og aldri over toppen av divisjonen. */
   if (rook) { const r0 = rungInfo(t.n, 0); return { ri, st, lv: Math.min(D0.hi, rungLv(r0, 0, st)), n: teamSize(st, 0) }; }
@@ -1772,7 +1796,7 @@ function facFoe() {
     /* R.top: toppboss hver gang (bare fra sandkassa). Et løp fra før steg 1b.6 har ingen Brain ennå: den trekkes her. */
     const r = Math.max(1, Math.min(FACEND, R.round)), T = facBossOf(r), up = dayBoost().mode === 'factory' ? 1.5 : 1, ultra = !!R.top || (!T.brain && Math.random() < facTopP(r, up));
     if (R.brain == null || !POOL.brain[R.brain]) R.brain = rnd(POOL.brain.length);
-    const k = ultra ? pickUltra(r - 1) : T.brain ? 'brain' : T.k[rnd(T.k.length)], i = k === 'brain' ? R.brain : (l => l[rnd(l.length)])(poolLive(k)), u = ultra ? TCL[k].i - 6 : 0;
+    const k = ultra ? pickUltra(r - 1) : T.brain ? 'brain' : T.k[rnd(T.k.length)], i = k === 'brain' ? R.brain : rnd(POOL[k].length), u = ultra ? TCL[k].i - 6 : 0;
     /* De sjeldne (u = 1 til 3 for klasse 7 til 9) ligger alltid et hakk eller mer over rundens boss, så de sjeldneste er vanskeligst også her. */
     const st = { iv: Math.min(31, T.iv + (u ? 4 + 4 * u : 0)), ev: T.ev + 8 * u, q: u ? 2 : T.q, slack: u >= 3 ? 99 : Math.max(T.slack, u ? [6, 14, 99][u - 1] : 0), mg: TCL[k].i >= 8 };
     const dd = diff(); st.iv = Math.round(st.iv * dd.iv); st.ev = Math.round(st.ev * dd.ev);

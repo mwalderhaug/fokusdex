@@ -355,7 +355,7 @@ function sbxDay(only) {
   if (SBX) SBX.cup = null;
 }
 /* Ferdige oppsett: finalen mot en bestemt, Frontier fra en bestemt runde, en bestemt cup. */
-function sbxFinal(k, i) { const L = S.lad; L.n = LAPN - 1; L.c = CLIMBTOP; L.seen = []; const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((POOL[k][i][6] || {}).fx) t.v = drawTeam(POOL[k][i]); L.next = t; }
+function sbxFinal(k, i) { const L = S.lad; L.n = LAPN - 1; L.c = CLIMBTOP; L.seen = []; const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((POOL[k][i][6] || {}).fx) t.v = drawTeam(POOL[k][i], true); L.next = t; }
 /* o (valgene i sandkassa): boss = løpet starter ved bossen i runden, mega = en Mega blant de første sju, top = toppboss til slutt i hver runde. */
 function sbxFac(r, o) {
   o = o || {}; const w = o.boss ? FACN - 1 : 0; if (o.rare === 'luck') S.fac.luck = FACLUCKN;
