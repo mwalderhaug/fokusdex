@@ -1023,6 +1023,7 @@ const LNO = {
   'Size and training are easier to read on a Pokémon\'s card.': 'Størrelse og trening er lettere å lese på kortet til en Pokémon.',
   'Bug fixes.': 'Feilrettinger.',
   'New legendaries can be caught from here.': 'Nye legendariske kan fanges herfra.',
+  'After a title in {d}: four battles in a row, the hardest in the League': 'Etter en tittel i {d}: fire kamper på rad, de hardeste i ligaen',
   'new legendaries to catch': 'nye legendariske å fange',
   'the strongest legendaries come more often': 'de sterkeste legendariske kommer oftere',
   'some steps on the League ladder open new legendaries': 'noen trinn på stigen åpner nye legendariske',

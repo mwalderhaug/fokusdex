@@ -258,7 +258,7 @@ function divLadder() {
     const lv = D0.lo === D0.hi ? `Lv ${D0.lo}` : `Lv ${D0.lo}–${D0.hi}`, here = i === cur ? '<i class="dvl-t">You are here</i>' : i === cur + 1 ? `<i class="dvl-t nx">Next · promotion prize ${nb(Math.round(DVPROMO * DVPURSE * divRef(i)))}</i>` : '';
     rows.push(`<div class="dvl${i === cur ? ' cur' : ''}${i === cur + 1 ? ' nxt' : ''}${i > best ? ' lk' : ''}" style="--dc:${D0.c}">${divBadge(i)}<span class="sp"><b>${D0.n}</b><span class="sm tn">${lv}${D0.xl ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''} · ${DVNEW[i]}${opens ? ` · ${tl('new legendaries to catch')}` : ''}</span>${here}</span><span class="dvl-p tn">${nb(purse)}</span></div>`);
   }
-  const g4 = `<div class="dvl g4"><span class="dvbg" style="--dc:#fff3c4" aria-hidden="true">4</span><span class="sp"><b>The Final Four</b><span class="sm tn">After a title in ${DIVS[DIVN].n}: ${DVG4.join(', ')} in a row · Grandmaster${S.lad.g4w ? ` ×${S.lad.g4w}` : ''}</span></span></div>`;
+  const g4 = `<div class="dvl g4"><span class="dvbg" style="--dc:#fff3c4" aria-hidden="true">4</span><span class="sp"><b>The Final Four</b><span class="sm tn">${tl('After a title in {d}: four battles in a row, the hardest in the League', { d: DIVS[DIVN].n })} · Grandmaster${S.lad.g4w ? ` ×${S.lad.g4w}` : ''}</span></span></div>`;
   openSheet(`<h2 class="h" style="margin:0">The League ladder</h2><p class="sm">Up to ${DIVS[DVUPD].n}, a won lap moves you up. From ${DIVS[DVUPD + 1].n}, win a lap for a star, and three stars move you up. Every step up pays more every night.</p>
     <div class="dvls">${g4}${rows.join('')}</div><p class="sm tn">Coins: tonight's prize in each division with your focus today (×${sm}).</p><button type="button" class="btn wide" data-a="close">Close</button>`);
 }
