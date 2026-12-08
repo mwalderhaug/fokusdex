@@ -3652,6 +3652,39 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .fbd-m b{font-size:12px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbd-m small{font-size:11px;color:var(--ink2);flex:none}
 .fbd-m.own small{color:var(--gold);font-weight:800}
 .fbd-say{text-align:center;color:var(--ink2)}
+/* fb9: kveldshimmelen over arenaen (lys modus: morgenhimmel), med to lyskastere som sveiper sakte. */
+.ov.fbbg{--fs1:#1b1b4d;--fs2:#5a2a78;--fs3:#c24b63;--fs4:#f0935a;--fbm:rgba(255,226,170,.13)}
+:root[data-theme="light"] .ov.fbbg{--fs1:#a9c4ff;--fs2:#d7c2f2;--fs3:#ffc9c0;--fs4:#ffd9a8;--fbm:rgba(255,255,255,.5)}
+.ov.fbbg::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(70% 16% at 50% 52%,color-mix(in srgb,var(--fs4) 75%,transparent),transparent 100%),linear-gradient(180deg,var(--fs1) 0,var(--fs2) 22%,var(--fs3) 40%,color-mix(in srgb,var(--fs4) 60%,transparent) 50%,transparent 62%);opacity:.92}
+.ov.fbbg::after{content:"";position:fixed;left:-30%;right:-30%;top:-10%;height:75%;pointer-events:none;z-index:0;background:conic-gradient(from 150deg at 30% 100%,transparent 0 12deg,var(--fbm) 12deg 19deg,transparent 19deg 360deg),conic-gradient(from 184deg at 70% 100%,transparent 0 12deg,var(--fbm) 12deg 19deg,transparent 19deg 360deg);-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent 92%);mask-image:linear-gradient(180deg,#000 30%,transparent 92%);animation:fbbeam 9s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes fbbeam{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.ov.fbbg .ovin{z-index:1}
+:root[data-theme="light"] .ov.fbbg .big,:root[data-theme="light"] .ov.fbbg .mut{text-shadow:0 1px 0 rgba(255,255,255,.5)}
+/* fb9: scenen og hylla i åpningen */
+.fbstg{display:flex}
+.fbhero{position:relative;flex:1;height:260px;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 0 12px;color:#f4f1ea;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--tc,#8a7fd6) 42%,#1d1a26),#0d0c12 76%);box-shadow:0 0 0 1px var(--line)}
+.fbh-g{position:absolute;left:50%;top:-10%;width:74%;height:92%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,244,214,.34),transparent 86%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);pointer-events:none}
+.fbhero .sprb{--s:132px;position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 10px rgba(0,0,0,.5))}
+.fbhero.in .sprb{animation:fbhin .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes fbhin{from{transform:translate(-50%,-38%) scale(.6);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.fbh-i{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px}
+.fbh-n{font-size:21px;font-weight:750;line-height:1.1}.fbh-r{font-size:12.5px;color:#cfc9bd}
+.fbh-p{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 10px;border-radius:14px;background:rgba(10,9,14,.6);box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.fbh-p b{font-size:30px;font-weight:800;line-height:1;color:var(--gold)}.fbhero.in .fbh-p b{animation:fbpop .55s cubic-bezier(.2,1.6,.4,1) .2s both}
+.fbhero.q4 .fbh-p,.fbhero.q5 .fbh-p{box-shadow:0 0 0 1.5px var(--gold),0 0 18px color-mix(in srgb,var(--gold) 40%,transparent)}
+.fbhero.zero{justify-content:center;padding:0 24px;text-align:center}.fbhero.zero p{position:relative;font-size:17px;font-weight:650}
+.fts.shelf{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.fts.shelf .ft:not(.luck){min-height:60px;padding:3px 1px 4px;gap:0;background:none;box-shadow:none;border-radius:10px 10px 3px 3px;border-bottom:5px solid color-mix(in srgb,var(--gold) 55%,#5a4326);justify-content:flex-end}
+.fts.shelf .ft.open>*:not(.sprb):not(.fbn):not(.ord){display:none}
+.fts.shelf .ft.open .sprb{--s:38px}.fts.shelf .ft .fbn{font-size:12.5px!important}
+.fts.shelf .ft.shut .ball{--s:34px;width:34px}
+.fts.shelf .ft.on{background:color-mix(in srgb,var(--tc) 30%,transparent);box-shadow:0 0 0 1.5px var(--ink2)}
+.fts.shelf .ft.shut.next{box-shadow:none;background:color-mix(in srgb,var(--gold) 16%,transparent)}
+.fts.shelf .ft.luck{grid-column:1/-1;min-height:0;flex-direction:row;gap:10px;padding:7px 12px;border-radius:12px}
+.fts.shelf .ft.luck .flk{flex:1}
+.lineup.march button{animation:fbmarch .45s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(.12s + var(--i,0)*.13s)}
+@keyframes fbmarch{from{transform:translateX(-46px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.ov.fbbg::after,.fbhero.in .sprb,.fbhero.in .fbh-p b,.lineup.march button{animation:none!important}}
 .eint-a.fb1,.eint-a.fb2,.eint-a.fb3{background:var(--card2);box-shadow:inset 0 0 0 1px var(--line)}
 .eint-a.fb1{flex-direction:column;gap:5px}.eint-a.fb1 b{font-size:26px;font-weight:800;line-height:1;color:var(--gold);animation:fbpop 2.4s cubic-bezier(.2,1.6,.4,1) infinite}
 .eint-a.fb2{display:grid;grid-template-columns:1fr 1fr;gap:7px 6px;padding:0 10px;align-content:center}

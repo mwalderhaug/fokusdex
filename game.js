@@ -873,6 +873,7 @@ const LNO = {
   'The grass is quiet.': 'Det er stille i gresset.',
   'The number is the rating: how well it does against the field.': 'Tallet er vurderingen: hvor godt den gjør det mot feltet.',
   'Swap them': 'Bytt dem',
+  'Seven balls on the shelf. What is inside?': 'Sju baller på hylla. Hva er inni?',
   'The numbers in Battle Frontier': 'Tallene i Battle Frontier',
   'The number is the rating': 'Tallet er vurderingen',
   'From 0 to 100: how well this Pokémon does against the field with its moves. Higher is better. The squares show the same in five steps.': 'Fra 0 til 100: hvor godt denne Pokémonen gjør det mot feltet med angrepene sine. Høyere er bedre. Rutene viser det samme i fem trinn.',
