@@ -1169,14 +1169,12 @@ function migrate19() {
   S.r3d = w ? -R.id : typeof r3dPick === 'function' ? r3dPick() : 0;
   S.mig = 19;
 }
-/* v1xx (steg 7, område 2): ligaen i divisjoner. Laget plasseres etter snittet av de tre sterkeste på laget (leagueLv): 100 gir Champion, ellers den høyeste
-   divisjonen der toppen står minst MIGM nivåer under snittet (DIVS[i].hi; med 0 havnet et lag på 70 i Diamond og vant 0–5 %). Én stjerne og ett skjold, den høyeste divisjonen er denne (taket og gulvet), og «forrige runde
-   vunnet» er det siste utfallet før overgangen. Ingen mister et nivå: taket stopper bare nye nivåer. */
-const MIGM = 10;
+/* v1xx (steg 7, område 2): ligaen i divisjoner. Alle starter i Rookie (Jazz 8.12: «Følge divisjonen, men alle starter på bunn»), med én stjerne og ett skjold, og den
+   høyeste divisjonen er Rookie (taket og raidportene). «Forrige runde vunnet» er det siste utfallet før overgangen, så et lag som vant sist, klatrer fra første runde.
+   Ingen mister et nivå: taket stopper bare nye nivåer, XP-en spares og kommer ved opprykk, og den som står over taket, blir stående der. */
 function migrate20() {
-  const L = S.lad; let dv = 1;
-  try { const lv = leagueLv(); if (lv >= 100) dv = 8; else for (let i = 1; i < DIVS.length; i++) if (DIVS[i].lo < 100 && DIVS[i].hi <= lv - MIGM) dv = i; } catch (_) {}
-  L.dv = dv; L.ds = 1; L.dsh = 1; L.dvb = dv; L.dw = L.lapd && L.lapd > (L.lost || '') ? 1 : 0; L.td = 0; L.dr = 0; L.dwk = null;
+  const L = S.lad;
+  L.dv = 1; L.ds = 1; L.dsh = 1; L.dvb = 1; L.dw = L.lapd && L.lapd > (L.lost || '') ? 1 : 0; L.td = 0; L.dr = 0; L.dwk = null;
   S.mig = 20;
 }
 function adopt(o) {
