@@ -27,7 +27,10 @@ const dblPos = B => B && B.dblv === 'c' ? DBLPOSC : DBLPOS, dblDk = B => B && B.
    Karrablast (din høyre) ved x ≈ 107; Liepard og Duosion med føttene på plattformens midtlinje (≈ 92). Begge på hver side står på samme linje (Jazz). */
 const DBLC2 = { foe: [[214, 95], [156, 95]], me: [[10, 206], [112, 206]] };
 /* C og C2 (C2 = C med figurene i størrelsen fra generasjon 5, Jazz 8.12 kl. 15.5x). */
-const dblIsC = B => !!B && (B.dblv === 'c' || B.dblv === 'c2');
+const dblIsC = B => !!B && (B.dblv === 'c' || B.dblv === 'c2' || B.dblv === 'c3');
+/* C2 og C3 har størrelsene fra generasjon 5; C3 har i tillegg kameraet under angrepene og motstanderen 4 px lenger fram (Jazz 8.12 kl. 16.1x). */
+const dblIs2 = B => !!B && (B.dblv === 'c2' || B.dblv === 'c3');
+const dblFoeY = B => B && B.dblv === 'c3' ? 99 : 95;
 const DBLCSS = `
 .arena.dbl .cam{transform:none}
 .arena.dbl .bs .spr{transform:translateX(-50%) scale(calc(var(--z)*var(--k,1)*var(--dk,1)))}
@@ -132,6 +135,14 @@ ${['foe', 'me'].map(s => DBLPOSC[s].map(([x, y], p) => `.arena.dbl.dblc .bs.${s}
 .arena.dbl.dblc.dblc2 .bs.me[data-p="0"]{left:${(DBLC2.me[0][0] / 2.56).toFixed(2)}%;top:${(DBLC2.me[0][1] / 1.92).toFixed(2)}%}
 .arena.dbl.dblc.dblc2 .bs.me[data-p="1"]{left:${(DBLC2.me[1][0] / 2.56).toFixed(2)}%;top:${(DBLC2.me[1][1] / 1.92).toFixed(2)}%}
 #arena.s5 .bs.me{left:25%;top:${(204 / 1.92).toFixed(2)}%;transition:none}
+.arena.dbl.dblc.dblc2.dblc3 .bs.foe[data-p]{top:${(99 / 1.92).toFixed(2)}%}
+/* C3: kameraet under angrepene (som i Black/White): hele banen forstørres og flyttes med scale og translate (shake bruker transform, så de legges oppå
+   hverandre), og rammen rundt (.bscreen) skjærer bort det som havner utenfor. HP-boksene glir ut mens kameraet står, og inn igjen når HP-en tappes. */
+.arena.c3{transform-origin:0 0!important}
+.arena.c3 .hpb{transition:transform .26s cubic-bezier(.4,0,.2,1)}
+.arena.c3.camoff .hpb.foe{transform:translateX(-112%)}
+.arena.c3.camoff .hpb.me{transform:translateX(112%)}
+.arena.c3.camoff .dbl-line{opacity:0}
 `;
 function dblCss() { if (document.getElementById('dblcss')) return; const st = document.createElement('style'); st.id = 'dblcss'; st.textContent = DBLCSS; document.head.append(st); }
 
@@ -141,10 +152,16 @@ function dblHook() {
   DBLO.drawMenu = drawMenu; DBLO.hudDraw = hudDraw; DBLO.playOne = playOne; DBLO.bmove = BA.bmove;
   drawMenu = function () { const B = BT.B; if (B && B.dbl && BT.menu !== 'pause' && BT.menu !== 'types') return dblMenu(); if (B && B.tagp && BT.menu === 'tag') return tagPanel(); DBLO.drawMenu.apply(this, arguments); if (B && B.tagp) tagUI(); if (B && B.s5) s5Mark(); };
   hudDraw = function (side) { const B = BT.B; return B && B.dbl ? dblHud(side) : DBLO.hudDraw.apply(this, arguments); };
-  playOne = function (B, e) { return B && B.tagp ? tagOne(B, e) : DBLO.playOne.apply(this, arguments); };
+  playOne = function (B, e) { if (B && B.cam && CAM.on && e.t !== 'anim') camEnd(e.t === 'hit' && !e.quiet ? 170 : 0); return B && B.tagp ? tagOne(B, e) : DBLO.playOne.apply(this, arguments); };
+  /* C3: kameraet følger angrepet (camStart), står på målet i det det treffer (camHit), og går tilbake ved neste hendelse (camEnd i playOne over). */
+  DBLO.playAnim = playAnim;
+  playAnim = async function (B, e) {
+    if (!(B && B.cam) || calm()) return DBLO.playAnim.apply(this, arguments);
+    camStart(B, e); const r = await DBLO.playAnim.apply(this, arguments); if (!e.self && !e.charge) camHit(); return r;
+  };
   /* C2 og én mot én «Gen 5»: størrelsen settes i det figuren tegnes (før den dukker opp). */
   DBLO.paintSprite = paintSprite;
-  paintSprite = function (side) { const r = DBLO.paintSprite.apply(this, arguments), B = BT.B; if (B && B.dblv === 'c2') dblSeatAll(); else if (B && B.s5 && side === 'me') { const el = $('#s-me'); if (el) dblSeat(el, 'me', 0, 204); } return r; };
+  paintSprite = function (side) { const r = DBLO.paintSprite.apply(this, arguments), B = BT.B; if (dblIs2(B)) dblSeatAll(); else if (B && B.s5 && side === 'me') { const el = $('#s-me'); if (el) dblSeat(el, 'me', 0, 204); } return r; };
   BA.bmove = (el, use) => { const B = BT.B; if (B && B.tagp && BT.tagq && !BT.busy && !B.over && !(BT.info && use !== true)) return tagGo(+el.dataset.k); return DBLO.bmove(el, use); };
   Object.assign(BA, DBA);
 }
@@ -199,7 +216,7 @@ function dblAimTo(p, q) {
 const dblSync = () => { if (DB && DB.el) for (const s of ['me', 'foe']) DB.v[s][DB.aim[s]] = BT.v[s]; };
 /* De to nye figurene og boksene settes inn ved siden av de vanlige (som blir plass 0). Motstanderens plass 1 står bak plass 0, og din plass 1 foran. */
 function dblDom() {
-  const ar = $('#arena'); if (!ar) return; ar.classList.add('dbl'); ar.classList.toggle('dblc', dblIsC(BT.B)); ar.classList.toggle('dblc2', !!(BT.B && BT.B.dblv === 'c2'));
+  const ar = $('#arena'); if (!ar) return; ar.classList.add('dbl'); ar.classList.toggle('dblc', dblIsC(BT.B)); ar.classList.toggle('dblc2', dblIs2(BT.B)); ar.classList.toggle('dblc3', !!(BT.B && BT.B.dblv === 'c3'));
   /* Ballen ved utsendelse flyr til den vanlige plassen (74 % og 24 % av bredden, style.css): her forskyves den til plassen den skal til. */
   const fx = $('#fx'); if (fx && typeof MutationObserver !== 'undefined') new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('pball')) {
     const sd = n.classList.contains('foe') ? 'foe' : 'me', el = $('#s-' + sd); if (el && ar.clientWidth) n.style.translate = (el.offsetLeft - ar.clientWidth * (sd === 'foe' ? 0.74 : 0.24)).toFixed(1) + 'px 0'; } }).observe(fx, { childList: true });
@@ -207,7 +224,7 @@ function dblDom() {
   const mk = (cls, s, p, hid) => { const d = document.createElement('div'); d.className = cls; d.id = s + 'x' + p; d.dataset.p = p; if (hid) d.hidden = true; return d; };
   [sf, sm, bf, bm].forEach(e => { e.dataset.p = '0'; });
   const sf1 = mk('bs foe gone', 's-foe', 1), sm1 = mk('bs me gone', 's-me', 1), bf1 = mk('hpb foe', 'b-foe', 1, 1), bm1 = mk('hpb me', 'b-me', 1, 1);
-  sf.before(sf1); if (BT.B && BT.B.dblv === 'c2') sm.before(sm1); else sm.after(sm1); bf.after(bf1); bm.after(bm1);
+  sf.before(sf1); if (dblIs2(BT.B)) sm.before(sm1); else sm.after(sm1); bf.after(bf1); bm.after(bm1);
   DB.el = { me: [sm, sm1], foe: [sf, sf1] }; DB.bx = { me: [bm, bm1], foe: [bf, bf1] }; DB.aim = { me: 0, foe: 0 };
 }
 /* Dine to står lavt, bak tekstboksen. En liten løftes så langt at godt over halve kroppen synes. */
@@ -217,16 +234,17 @@ function dblSeat(el, side, x, feet) {
   const im = el && el.querySelector('img.spr'); if (!im) return;
   const go = () => { if (!im.naturalWidth || !im.isConnected) return; const w = im.naturalWidth * 0.8, h = im.naturalHeight * 0.8;
     const k = side === 'me' ? Math.min(2.5, 176 / h) : Math.min(1.25, (2 * (256 - x) - 4) / w, (feet - 4) / h);
-    el.style.setProperty('--s5', k.toFixed(3)); };
+    el.style.setProperty('--s5', k.toFixed(3));
+    const ar = $('#arena'), cz = ar ? parseFloat(ar.style.getPropertyValue('--cz')) || 1.1 : 1.1; el.style.setProperty('--k', (k / cz).toFixed(3)); };
   if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true });
 }
 function dblSeatAll() {
-  const B = BT.B; if (!B || B.dblv !== 'c2' || !DB || !DB.el) return;
-  DB.el.foe.forEach((el, p) => dblSeat(el, 'foe', DBLC2.foe[p][0], DBLC2.foe[p][1])); DB.el.me.forEach((el, p) => { el.style.setProperty('--dly', '0%'); dblSeat(el, 'me', 0, DBLC2.me[p][1]); });
+  const B = BT.B; if (!dblIs2(B) || !DB || !DB.el) return;
+  DB.el.foe.forEach((el, p) => dblSeat(el, 'foe', DBLC2.foe[p][0], dblFoeY(B))); DB.el.me.forEach((el, p) => { el.style.setProperty('--dly', '0%'); dblSeat(el, 'me', 0, DBLC2.me[p][1]); });
 }
 function dblLift() {
   if (!DB || !DB.el) return;
-  if (BT.B && BT.B.dblv === 'c2') return dblSeatAll();
+  if (dblIs2(BT.B)) return dblSeatAll();
   const B = BT.B, P = dblPos(B), K = dblDk(B), c = !!(B && B.dblv === 'c'), up = DB.el.me.map((el, p) => {
     const im = el.querySelector('img.spr'); if (!im || !im.naturalHeight || !dblAt(B, 'me', p)) return 0;
     const k = parseFloat(el.style.getPropertyValue('--k')) || 1.9, H = im.naturalHeight * 0.8 * k * K.me, hide = Math.max(0, P.me[p][1] - 144);
@@ -487,6 +505,39 @@ async function tagOne(B, e) {
   } else { tg.classList.add('tagout'); await bwait(380); tg.className = 'bs me gone'; }
 }
 
+/* ---------- C3: kameraet under angrepene (Jazz 8.12 kl. 16.1x: «En forbedring er moveanimation … De fjerner healthbarene») ----------
+   Som i Black/White: kameraet går inn mot den som angriper, glir mot målet mens angrepet går, står på målet i det det treffer, og går tilbake mens HP-en
+   tappes. HP-boksene glir ut så lenge. Hele banen (#arena) forstørres med scale og translate rundt øvre venstre hjørne, holdt innenfor rammen, og .bscreen
+   skjærer bort resten. Effektene (bfx, pakken, EBDX) ligger på lerreter inne i banen og følger med. Med redusert bevegelse står kameraet stille. */
+const CAM = { on: 0, tm: 0, b: null };
+function camSet(fx, fy, s, ms) {
+  const ar = $('#arena'); if (!ar) return;
+  const W = ar.clientWidth, H = ar.clientHeight, u = W / 256, px = fx * u, py = fy * u, Tx = px + (W * 0.5 - px) * 0.55, Ty = py + (H * 0.42 - py) * 0.55;
+  const tx = Math.min(0, Math.max(W - W * s, Tx - px * s)), ty = Math.min(0, Math.max(H - H * s, Ty - py * s));
+  ar.style.transition = `scale ${Math.round(ms)}ms cubic-bezier(.3,.6,.2,1),translate ${Math.round(ms)}ms cubic-bezier(.3,.6,.2,1)`;
+  ar.style.scale = s.toFixed(3); ar.style.translate = `${tx.toFixed(1)}px ${ty.toFixed(1)}px`;
+}
+/* Midten av dem som står på en side (et spredningsangrep i doble ser på begge). */
+function camMid(side) {
+  const ar = $('#arena'), A = ar.getBoundingClientRect(), k = 256 / A.width;
+  const pts = [...ar.querySelectorAll('.bs.' + side + ':not(.gone):not(.faint) img.spr')].map(i => { const r = i.getBoundingClientRect(); return { x: (r.left + r.width / 2 - A.left) * k, y: (r.top + r.height * 0.55 - A.top) * k }; });
+  return pts.length ? { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length } : fxPos(side);
+}
+function camStart(B, e) {
+  const ar = $('#arena'); if (!ar) return;
+  clearTimeout(CAM.tm); CAM.on = 1; ar.classList.add('c3', 'camoff');
+  const f = spdF(), a = fxPos(e.side), sp = B.dbl && e.mi >= 0 && MOVES[e.mi] && dblSpread(MOVES[e.mi]), b = e.self ? a : sp ? camMid(opp(e.side)) : fxPos(opp(e.side));
+  CAM.b = b; camSet(a.x, a.y, 1.32, 360 / f);
+  if (!e.self) CAM.tm = setTimeout(() => { if (CAM.on) camSet((a.x + b.x) / 2, (a.y + b.y) / 2, 1.2, 650 / f); }, 520 / f);
+}
+function camHit() { if (!CAM.on || !CAM.b) return; clearTimeout(CAM.tm); camSet(CAM.b.x, CAM.b.y, 1.34, 220 / spdF()); }
+function camEnd(delay) {
+  if (!CAM.on) return; CAM.on = 0; clearTimeout(CAM.tm);
+  const f = spdF();
+  CAM.tm = setTimeout(() => { const ar = $('#arena'); if (!ar) return; camSet(128, 96, 1, 420 / f); ar.classList.remove('camoff');
+    setTimeout(() => { if (!CAM.on && ar.isConnected) { ar.style.scale = ''; ar.style.translate = ''; ar.style.transition = ''; } }, 450 / f + 40); }, (delay || 0) / f);
+}
+
 /* ---------- Én mot én «Gen 5» (prøve): din Pokémon som i Black/White ---------- */
 /* Arenaen får klassen s5, og din figur får størrelsen sin når den er tegnet. Motstanderen står som i dag. */
 function s5Mark() { const ar = $('#arena'); if (ar && !ar.classList.contains('s5')) ar.classList.add('s5'); }
@@ -509,10 +560,10 @@ function dblTest(kind, o = {}) {
   dblCss(); dblHook();
   const me = dblTeamOf(o.me || DBLDEMO.me), foe = dblTeamOf(o.foe || DBLDEMO.foe), pi = POOL.trainer.findIndex(d => d[1] === 'acetrainer');
   if (o.lead > 0 && me[o.lead]) me.unshift(me.splice(o.lead, 1)[0]);   /* o.lead: hvem som går først (sammenligningen i én mot én) */
-  const T = trainerOf('trainer', pi >= 0 ? pi : 0, { skill: 0.75 }), x = { mode: 'lab', st: TCL.trainer, k: 'trainer', rd: 0, n: 0, lap: 0, ti: 0, bag: 0, xm: 1, sm: 1, boost: { mode: '', m: 1, xp: 1 }, tag: kind === 'b' ? 'Screen test B · Partner' : kind === 'c' ? 'Screen test C · Like the games' : kind === 'c2' ? 'Screen test C2 · Gen 5 size' : 'Screen test A · Doubles', dblv: kind === 'c' || kind === 'c2' ? kind : '' };
+  const T = trainerOf('trainer', pi >= 0 ? pi : 0, { skill: 0.75 }), x = { mode: 'lab', st: TCL.trainer, k: 'trainer', rd: 0, n: 0, lap: 0, ti: 0, bag: 0, xm: 1, sm: 1, boost: { mode: '', m: 1, xp: 1 }, tag: kind === 'b' ? 'Screen test B · Partner' : kind === 'c' ? 'Screen test C · Like the games' : kind === 'c2' ? 'Screen test C2 · Gen 5 size' : kind === 'c3' ? 'Screen test C3 · Camera' : 'Screen test A · Doubles', dblv: kind === 'c' || kind === 'c2' || kind === 'c3' ? kind : '', cam: kind === 'c3' ? 1 : 0 };
   closeSheet(); closeOv(); BT.B = null; BT.busy = false; BT.tagq = null; DB = null;
   if (kind === 'b') { const B = mkBattle(me, foe, T, Object.assign(x, { tagp: 1, tagt: -9 })); return startBattle(B); }
   /* Én mot én med det samme laget: s1 = slik kampskjermen er i dag, s5 = din Pokémon som i Black/White. */
-  if (kind === 's1' || kind === 's5') { const B = mkBattle(me, foe, T, Object.assign(x, { tag: kind === 's5' ? 'Single · Gen 5 size' : 'Single · today', s5: kind === 's5' ? 1 : 0 })); return startBattle(B); }
+  if (kind === 's1' || kind === 's5' || kind === 's3') { const B = mkBattle(me, foe, T, Object.assign(x, { tag: kind === 's3' ? 'Single · C3 camera' : kind === 's5' ? 'Single · Gen 5 size' : 'Single · today', s5: kind === 's1' ? 0 : 1, cam: kind === 's3' ? 1 : 0 })); return startBattle(B); }
   return dblRun(dblNew(me, foe, T, x));
 }
