@@ -1683,7 +1683,11 @@ const RAIDGATE = [0, 35, 25, 45, 45];
 /* Nivået den ville hatt uten tak: laget ditt + RAIDOFF nivåer, eller + RAIDREL i andel (det som er høyest, så den står like langt over et sterkt lag som
    over et svakt). Taket er artens toppnivå (RAIDLV, tre nivåer høyere for hver runde du har vunnet, høyst 100). Mangler den nivåer på grunn av taket,
    får den RAIDCAPHP mer HP for hvert av dem (raidHx, lagres i S.raid.hx). */
-const raidWant = t => { const l = leagueLv(); return Math.round(Math.max(l + RAIDOFF[t - 1], l * (1 + RAIDREL[t - 1]))); };
+/* LAGET RAIDET MÅLER SEG MOT (rlv1): snittet av de tre sterkeste på laget, men aldri mer enn RLVGAP under den sterkeste. En enslig høy Pokémon kan ikke bære raidet
+   alene: den løfter raidet til omtrent sitt eget nivå, så laget må jevnes ut. Et jevnt lag får det samme som før. */
+const RLVGAP = 4;
+const raidBase = () => { const p = S.party.map(monBy).filter(Boolean).map(m => m.lv).sort((a, b) => b - a); if (!p.length) return 5; const a3 = p.slice(0, 3).reduce((a, b) => a + b, 0) / Math.min(3, p.length); return Math.max(a3, p[0] - RLVGAP); };
+const raidWant = t => { const l = raidBase(); return Math.round(Math.max(l + RAIDOFF[t - 1], l * (1 + RAIDREL[t - 1]))); };
 const raidCap = t => Math.min(100, RAIDLV[t - 1] + 3 * Math.min(5, S.lad.lap || 0));
 const raidLvFor = t => Math.max(15, Math.min(raidCap(t), raidWant(t)));
 /* GULVET (v90, Jazz 24.11: «mitt lag er nivå 100, da skal ingen legendaries være mindre enn nivå 100»): i kampen står den legendariske aldri under laget ditt,
@@ -1692,7 +1696,7 @@ const raidLvFor = t => Math.max(15, Math.min(raidCap(t), raidWant(t)));
    som nivået ellers, så trening før neste forsøk hjelper; et raid fra før v90 får det etter laget slik det er nå. HP-en (raidHx) er som før, så raidene blir
    tøffere for lag på 90–100, og det er meningen (perleg Hard, T3@100: de største 88 → 74 %). Taket selv tas i 7.0 (MONDAY.md, «Nivåtaket»). */
 const RAIDFLOOR = 3;
-const raidFloor = () => Math.min(100, Math.round(leagueLv()) + RAIDFLOOR);
+const raidFloor = () => Math.min(100, Math.round(raidBase()) + RAIDFLOOR);
 /* Nivået i kampen: raidnivået (R.lv) etter vanskelighetsgraden og arten, aldri under gulvet. Gaven (R.ev) står på 100.
    Dark Mewtwo står DKLV nivåer over det (S2, 30.11; Jazz: den skal være den vanskeligste): Hard 102 → 107, Normal 100 → 105. Raidkortet viser R.lv som før.
    Målt 30.11 på Macen (m1b raid, laget til Jazz, n = 1 000): Hard V 40 → 30 %, F 72 → 62 %; Normal F 97 → 88 %. +8 og +10 ga F 55 og 53 %:
@@ -1717,7 +1721,10 @@ const DARK = { id: 150, t: 5, mre: 'X & Y - Mewtwo>>Mewtwo', sc: 'cave', th: 'ev
 const hasDark = () => S.mons.some(m => m.id === 150 && m.sh === 2);
 const raidInfo = R => R && R.dk ? DARK : R ? LEG[R.id] : null;
 /* Det raidkortet viser før kampen. */
-const raidShow = R => ({ L: raidInfo(R), n: R.dk ? DARK.n : D(R.id)[0], sh: R.dk ? 2 : R.sh ? 1 : 0, lv: R.lv });
+/* Raidet slik det står mot laget som går inn nå (rlv1): nivå, gulv og HP-tillegg aldri lavere enn da det viste seg, men høyere hvis laget er sterkere eller
+   skjevere nå. Gaven (ev) står på 100 som før. */
+const raidNow = R => { const t = R && !R.ev ? (raidInfo(R) || {}).t : 0; return !t ? R : Object.assign({}, R, { lv: Math.max(R.lv || 0, raidLvFor(t)), fl: Math.max(R.fl || 0, raidFloor()), hx: R.dk ? R.hx : Math.max(R.hx || 1, +raidHx(t).toFixed(2)) }); };
+const raidShow = R => ({ L: raidInfo(R), n: R.dk ? DARK.n : D(R.id)[0], sh: R.dk ? 2 : R.sh ? 1 : 0, lv: raidNow(R).lv });
 const raidTitle = (id, dk) => dk ? DARK.title : id === 493 ? 'The Original One' : LEG[id].t === 3 || id === 386 ? 'Mythical Pokémon' : 'Legendary Pokémon';
 const legOwn = id => S.mons.some(m => m.id === id) || (S.pend || []).some(e => e.id === id);
 /* HVEM SOM KOMMER, følger samlingen din (legN = antall legendariske arter du eier):
@@ -2257,7 +2264,7 @@ function raidBattle(lead, demo, R0) {
   /* Hvem som venter, er hemmelig til filmen har gått: fra første forsøk er den kjent (R.seen), og kortet viser den. */
   if (!demo && !R0 && S.raid && !S.raid.seen) { S.raid.seen = 1; save(); }
   /* Vanskelighetsgraden senker nivået og HP-en til den legendariske (Hard = som før), men nivået står aldri under laget (raidFoeLv, gulvet fra v90). */
-  const dd = diff(), lv = raidFoeLv(R), e = Math.round((R.dk ? 85 : 60) * dd.ev), foe = { id: R.id, lv, sh: R.dk ? 2 : R.sh ? 1 : 0, g: rollG(R.id), mega: R.id === DEOXYS ? DEOXA : defForm(R.id), ms: raidMega(R), iv: [31, 31, 31, 31, 31, 31].map(v => Math.round(v * (0.5 + dd.iv / 2))), ev: [e, e, e, e, e, e], nat: 0, mv: null, drive: R.id === 649 ? driveFor(party) : null };
+  const RN = demo ? R : raidNow(R), dd = diff(), lv = raidFoeLv(RN), e = Math.round((R.dk ? 85 : 60) * dd.ev), foe = { id: R.id, lv, sh: R.dk ? 2 : R.sh ? 1 : 0, g: rollG(R.id), mega: R.id === DEOXYS ? DEOXA : defForm(R.id), ms: raidMega(R), iv: [31, 31, 31, 31, 31, 31].map(v => Math.round(v * (0.5 + dd.iv / 2))), ev: [e, e, e, e, e, e], nat: 0, mv: null, drive: R.id === 649 ? driveFor(party) : null };
   foe.mv = demo === 150 ? legLevelMoves(150, lv) : raidMoves(R.id, lv, R.dk, party, foe);
   const B = mkBattle(demo ? party : party.map(evSrc), [foe], legTr(R.id, R.dk), { mode: demo ? 'lab' : 'raid', raid: 1, st: TCL.supreme, k: 'legend', rd: 0, n: 0, lap: 0, ti: 0, bag: bagN(), xm: 3 * dd.xp, sm: 1, dc: dd.coin, boost: { mode: '', m: 1, xp: 1 } });
   B.tr.skill = dd.sk; if (demo) labMega(B); else evApply(B);
@@ -2265,7 +2272,7 @@ function raidBattle(lead, demo, R0) {
   { const rs = demo === 150 ? null : raidSetOf(R.id, R.dk); if (rs) B.tr.sigm = rs.fx[0]; B.rage2 = RAGE2 && (S.diff == null ? 2 : S.diff) === 2 ? 1 : 0; }
   if (R0) { B.pkr = R0.k; if (R0.by) B.pkb = R0.by; }
   /* I demoen har Mewtwo vanlig HP (ikke raid-HP), så en kommer fram til forvandlingen: det er den demoen er til for. */
-  const f = B.foe[0], big = demo === 150 ? 1 : RAIDHP[L.t - 1] * (R.ev ? 1 : R.dk ? dd.rdk : dd.rhp) * (R.dk ? 1 : (R.hx || 1) * raidX(R.id)[0]); f.max = f.hp = Math.round(f.max * big); f.big = big; if (R.dk) f.short = 'S.Mewtwo';   /* sm24: Shadow Mewtwo i HP-boksen (åtte tegn som før) */
+  const f = B.foe[0], big = demo === 150 ? 1 : RAIDHP[L.t - 1] * (R.ev ? 1 : R.dk ? dd.rdk : dd.rhp) * (R.dk ? 1 : (RN.hx || 1) * raidX(R.id)[0]); f.max = f.hp = Math.round(f.max * big); f.big = big; if (R.dk) f.short = 'S.Mewtwo';   /* sm24: Shadow Mewtwo i HP-boksen (åtte tegn som før) */
   return B;
 }
 function finishRaid(B) {
