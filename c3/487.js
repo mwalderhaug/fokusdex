@@ -630,7 +630,7 @@ void main(){ float a = uA; if (uSoft > .5) { float r = length(vUv * 2. - 1.); a 
     [Q.HIT + 1.15, (S, u, a, t) => { const g = aimB(S), r = sm5(seg(t, Q.HIT + 1.15, Q.ROAR - 0.55)), d = 0.86 + 0.14 * r; setCam(S, dcam([g[0] + (CB[0] - g[0]) * d, g[1] + (CB[1] - g[1]) * d, g[2] + (CB[2] - g[2]) * d, g[0], g[1], g[2], CBF], t, 19, 'stativ', 2 * (1 - r)), t);
       S.post.sh = X.hk(S, t, Q.ROAR, 1.5, 1.7, 'b', HOME) + X.hk(S, t, Q.BANG, 0.4, 0.9, 's'); if (S.gr) X.mouth(S, S.gr, Q.ROAR, t, 1.4); S.post.spd *= 0.14; S.post.spc = '#ffb070'; post(S, t); }]
   ];
-  G3D.def('c3:487', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -(PRE + SONG), mus: { seq: [['Interference', PRE, [PRE + SONG, PRE + SONG + 0.7], [[Q.CRASH - 0.5, Q.CRASH - 0.01, 10, 0.12], [Q.HIT - 0.3, Q.HIT - 0.005, 9, 0.06]]]] },   /* hullene i miksen: mens oppspillet holdes, før stupet og før slaget */
+  G3D.def('c3:487', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -(PRE + SONG), mus: { seq: [['Interference', PRE, [PRE + SONG, PRE + SONG + 0.7], [[Q.CRASH - 0.5, Q.CRASH - 0.01, 10, 0.12]]]] },   /* hullet i miksen: mens oppspillet holdes, før stupet (hullet før slaget er tatt bort, del 7d: Jazz hørte låta dukkes og komme tilbake) */
     fig: 2, get models() { return hasBr() ? [MODEL, 'brendan'] : [MODEL]; }, edge: null, env: { rim: '#aab8e0', glow: '#000000', fog: '#050308', glowH: 1, ink: '#020207' }, make: (K, T) => build(K, T), act, shots });
 
   /* ---------- 2D oppå 3D-bildet ---------- */
