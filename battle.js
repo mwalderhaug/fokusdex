@@ -1273,7 +1273,7 @@ function bigAgain(B, ev) {
   if (!B.rage2 || !B.rage || B.over || !f || !f.big || f.hp <= 0 || !b || b.hp <= 0 || f.v.rech || f.v.away || (f.v.lock && f.v.lock.kind === 'charge')) return;
   B.nosig = 1; const a = aiAct(B); B.nosig = 0;
   if (a.t !== 'move') return;
-  ev.push({ t: 'msg', s: `${nmOf('foe', f)} moves again in its fury!` });
+  ev.push({ t: 'fury', side: 'foe' }, { t: 'msg', s: `${nmOf('foe', f)} moves again in its fury!` });   /* div11b: 'fury' viser den andre handlingen */
   useMove(B, 'foe', a.k, ev, 1); settle(B, ev);
 }
 /* ---------- Runden ---------- */

@@ -117,7 +117,7 @@ const HELP = [
     ${hRow(hSym('!', 'var(--gold)'), 'As a surprise', 'It shows itself when the day\'s battles are done: played, simulated or skipped. Until then you cannot know that one is waiting.')}
     ${hRow(hSym('◎', 'var(--sage)'), 'You reach your daily goal', 'One more draw that day.')}
     ${hRow('<span class="ficon hfi">L</span>', 'You win a League lap or a Frontier round', 'One more draw.')}
-    ${hRow(hSym('★', 'var(--gold)'), 'New ones first', 'A legendary you already own never comes again while there is one you lack, so nearly every raid is someone new.')}
+    ${hRow(hSym('★', 'var(--gold)'), 'New ones first', 'One you already own comes half as often, so most raids bring someone new.')}
     ${hRow(hSym('▲', 'var(--sage)'), 'It grows with your collection', 'The more legendaries you own, the more often the great ones and Arceus show themselves, and the less often the common and the mythical ones. Your very first raid is far above you. It is meant to be.')}
     ${hH('The fight')}
     ${hP(`It is one Pokémon with ${RAIDHP[0]} to ${RAIDHP[3]} times the HP of a normal one, against your whole team, and you may use the Bag. Its place fights too: something happens on the field every third turn, and below half HP it becomes enraged. ${primTxt()}`)}

@@ -230,8 +230,10 @@ function divRow() {
     <button type="button" class="btn sm2 dvlb" data-a="dladder">The League ladder</button>
     ${pro ? `<p class="sm dvpro">${D0.i >= DIVN ? `Title defense round · the final is ${esc(divChampN())}` : `Promotion round · the final is the ${D0.n} champion`}</p>` : ''}`;
 }
-const RAIDN = ['', 'Legendary raids', 'Raids of the great ones', 'Mythical raids', 'Mewtwo and Arceus raids', 'Shadow Mewtwo'];
-const divOpens = d => { const D0 = divOf(d), l = []; if (D0.raid > 1) l.push(RAIDN[D0.raid]); if (D0.pack) l.push('the League Pack in the Shop'); return l.length ? `<p class="sm">Now open: ${l.join(' and ')}.</p>` : ''; };
+/* div11a: hvilke legendariske som åpnes hvor, er en hemmelighet (Jazz 8.12): et trinn der en ny raidklasse, Arceus eller den første sjansen for skyggen
+   kommer til, sier bare at nye legendariske kan fanges herfra. */
+const divLegNew = d => { const D0 = divOf(d), P = divOf(Math.max(1, (D0.i || 1) - 1)); return (D0.raid || 0) > 1 || !!D0.arc || ((D0.sh || 0) > 0 && !((P.sh || 0) > 0)); };
+const divOpens = d => divLegNew(d) ? `<p class="sm">${tl('New legendaries can be caught from here.')}</p>` : '';
 function divResEl(res) {
   const o = res && res.div; if (!o) return '';
   const D1 = divOf(o.dv), pz = o.prize ? `<p class="sm au">${o.td ? 'Title prize' : 'Promotion prize'}: ${nb(o.prize.coins)} coins, ${o.prize.candy} Rare Candy${o.prize.pk ? ' and ' + aN(PACKS[o.prize.pk].n) : ''}.</p>` : '';
@@ -249,13 +251,12 @@ const divChestCard = () => { const C = S.lad.chest; return C && C.b ? `<div clas
 const DVNEW = ['', 'Trainers at your level', 'Evolved teams', 'Better training', 'A berry on the ace', 'Better training', 'Natures and two items', 'The first at Lv 100',
   'Full training, stronger species', 'Tutor moves and smarter tactics', 'Mega on every boss team', 'Two Megas a team', 'Shiny Megas and a legendary', 'Two legendaries, true strength',
   'More true strength', 'Three legendaries'];
-const DVRAID = ['', 'Legendary raids', 'The great legendaries', 'Mythical raids', 'Mewtwo'];
 function divLadder() {
   const cur = divN(), best = divBest(), sm = smFor('league'), rows = [];
   for (let i = DIVN; i >= 1; i--) {
-    const D0 = DIVS[i], purse = Math.round(DVPURSE * divRef(i) * sm), opens = [D0.raid ? DVRAID[D0.raid] : '', D0.arc ? 'Arceus' : '', D0.pack ? 'the League Pack' : ''].filter(Boolean);
+    const D0 = DIVS[i], purse = Math.round(DVPURSE * divRef(i) * sm), opens = divLegNew(i);
     const lv = D0.lo === D0.hi ? `Lv ${D0.lo}` : `Lv ${D0.lo}–${D0.hi}`, here = i === cur ? '<i class="dvl-t">You are here</i>' : i === cur + 1 ? `<i class="dvl-t nx">Next · promotion prize ${nb(Math.round(DVPROMO * DVPURSE * divRef(i)))}</i>` : '';
-    rows.push(`<div class="dvl${i === cur ? ' cur' : ''}${i === cur + 1 ? ' nxt' : ''}${i > best ? ' lk' : ''}" style="--dc:${D0.c}">${divBadge(i)}<span class="sp"><b>${D0.n}</b><span class="sm tn">${lv}${D0.xl ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''} · ${DVNEW[i]}${opens.length ? ` · opens ${opens.join(', ')}` : ''}</span>${here}</span><span class="dvl-p tn">${nb(purse)}</span></div>`);
+    rows.push(`<div class="dvl${i === cur ? ' cur' : ''}${i === cur + 1 ? ' nxt' : ''}${i > best ? ' lk' : ''}" style="--dc:${D0.c}">${divBadge(i)}<span class="sp"><b>${D0.n}</b><span class="sm tn">${lv}${D0.xl ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''} · ${DVNEW[i]}${opens ? ` · ${tl('new legendaries to catch')}` : ''}</span>${here}</span><span class="dvl-p tn">${nb(purse)}</span></div>`);
   }
   const g4 = `<div class="dvl g4"><span class="dvbg" style="--dc:#fff3c4" aria-hidden="true">4</span><span class="sp"><b>The Final Four</b><span class="sm tn">After a title in ${DIVS[DIVN].n}: ${DVG4.join(', ')} in a row · Grandmaster${S.lad.g4w ? ` ×${S.lad.g4w}` : ''}</span></span></div>`;
   openSheet(`<h2 class="h" style="margin:0">The League ladder</h2><p class="sm">Up to ${DIVS[DVUPD].n}, a won lap moves you up. From ${DIVS[DVUPD + 1].n}, win a lap for a star, and three stars move you up. Every step up pays more every night.</p>
@@ -1425,9 +1426,13 @@ async function typeOut(s) {
   while (i < s.length && !skip) { i = Math.min(s.length, i + (bFast() ? 4 : 1)); el.textContent = s.slice(0, i); await new Promise(r => setTimeout(r, 17)); if (BT.B !== B || !el.isConnected) return; }
   el.textContent = s; BT.tap = null;
 }
-async function say(s, hold) {
+/* div11b: viktige meldinger står etter lengden, 1,3–2,6 s (0,8 av det i rask kamp); de andre som før. */
+const BIGMSG = /is enraged!|fury wiped out|moves again in its fury|is gathering its power|unleashes the power it gathered|restored its strength|primal power|Mega Evolved|reverted to its primal/;
+const bigReadMs = s => Math.min(2600, Math.max(1300, 42 * String(s || '').length)) * (bFast() ? 0.8 : 1);
+async function say(s, hold, big) {
   await typeOut(s);
   const b = $('#btext'); if (!b) return;
+  if (big) { b.classList.add('big'); await new Promise(r => { const id = setTimeout(r, bigReadMs(s)); BT.tap = () => { clearTimeout(id); r(); }; }); BT.tap = null; b.classList.remove('big'); return; }
   if (hold) { await new Promise(r => { const id = setTimeout(r, hold / spdF()); BT.tap = () => { clearTimeout(id); r(); }; }); BT.tap = null; return; }
   b.classList.add('wait');
   await new Promise(r => { const id = setTimeout(r, (bFast() ? 320 : 760)); BT.tap = () => { clearTimeout(id); r(); }; });
@@ -1814,7 +1819,14 @@ function abBanner(side, name) {
 async function playOne(B, e) {
   if (BC.on && e.t !== 'anim') bcamEnd(e.t === 'hit' && !e.quiet ? 170 : 0);   /* kameraet går tilbake (se bcamStart) */
   const side = e.side, sp = side ? $('#s-' + side) : null, v = side ? BT.v[side] : null;
-  if (e.t === 'msg') { if (e.sigq != null) { const fo = $('#s-foe'); if (fo) fo.classList.toggle('sigq', !!e.sigq); } if (B.dkf === 1 && / fainted!$/.test(e.s || '')) { B.dkf = 2; return; } return say(e.s, e.hold); }   /* sm6e: filmen viser fallet (dkFallTo); sigq: steg 7.0, signaturen samles */   /* sm6e: filmen viser fallet (dkFallTo) */
+  if (e.t === 'msg') { if (e.sigq != null) { const fo = $('#s-foe'); if (fo) fo.classList.toggle('sigq', !!e.sigq); } if (B.dkf === 1 && / fainted!$/.test(e.s || '')) { B.dkf = 2; return; } return say(e.s, e.hold, e.big); }
+  if (e.t === 'fury') {   /* div11b: bossen handler to ganger (bigAgain): blink, glød, «×2» og en kort pause før det andre angrepet */
+    const ar = $('#arena'); if (ar && !calm()) { const o = document.createElement('div'); o.className = 'furyov'; ar.appendChild(o); setTimeout(() => o.remove(), 1000); }
+    if (sp) { sp.classList.add('furyp'); setTimeout(() => sp.classList.remove('furyp'), 2600); }
+    if (typeof abBanner === 'function') abBanner('foe', 'Fury ×2');   /* banneret som når en evne slår til: «Zapdos's Fury ×2» */
+    if (!PACK.sfx('Stat Rise Up')) BSFX.up(); buzz([30, 50, 30]);
+    return bwait(560);
+  }   /* sm6e: filmen viser fallet (dkFallTo); sigq: steg 7.0, signaturen samles */   /* sm6e: filmen viser fallet (dkFallTo) */
   if (e.t === 'god') return godLight(B);
   if (e.t === 'held') { abBanner(e.side, e.n); if (!PACK.sfx('In-Battle Held Item Activate', 0.9)) BSFX.up(); buzz(15); return bwait(380); }
   if (e.t === 'env') return envFx(B, e);
@@ -1910,7 +1922,8 @@ async function playEv(ev) {
     /* Første runde av et to-runders angrep: teksten («… flew up high!») kommer før animasjonen, så den gamle teksten ikke blir stående. */
     if (e.t === 'anim' && e.charge && !e.sw && ev[i + 1] && ev[i + 1].t === 'msg') { const m2 = ev[i + 1]; m2.hold = 200; e.sw = 1; ev[i + 1] = e; ev[i] = m2; i--; continue; }
     /* Teksten «… used …!» står bare et øyeblikk: animasjonen er det som skal ha tiden. */
-    if (e.t === 'msg' && ev[i + 1] && ev[i + 1].t === 'anim') e.hold = 260;
+    if (e.t === 'msg' && BIGMSG.test(e.s || '')) e.big = 1;   /* div11b: viktige meldinger får tid til å leses */
+    if (e.t === 'msg' && !e.big && ev[i + 1] && ev[i + 1].t === 'anim') e.hold = 260;
     await playOne(B, e);
   }
   await stageOff();
@@ -2420,15 +2433,15 @@ function rulesSheet() {
       ${row('It appears', 'more often the higher your League division<br>nearly twice as often on Hard<br>likelier the longer since the last one')}
       ${row('Healing', `Bag: ${DIFF.map(x => x.n + ' ' + x.bag).join(' · ')} items a battle<br>Revive half HP · Max Revive full HP<br>Sacred Ash: every fainted one back at half HP`)}
       ${row('Boss rules', 'Counter, Mirror Coat, Metal Burst do nothing<br>its rage wipes your stat boosts<br>its signature move is announced a turn before<br>its level follows your strongest Pokémon')}
-      ${row('It shows itself', 'when the day\'s battles are played, simulated or skipped')}${row('Repeats', 'one you own comes half as often<br>a repeat gets 31 in its three best stats<br>and three times the shiny odds')}${row('Higher up', 'the great ones, Mewtwo and Arceus<br>come more often')}${row('Your first raid', 'one of the very strongest:<br>it shows how far there is to go')}
+      ${row('It shows itself', 'when the day\'s battles are played, simulated or skipped')}${row('Repeats', 'one you own comes half as often<br>a repeat gets 31 in its three best stats<br>and three times the shiny odds')}${row('Higher up', tl('the strongest legendaries come more often'))}${row('Your first raid', 'one of the very strongest:<br>it shows how far there is to go')}
       ${row('One more draw', 'reaching your daily goal<br>winning a League lap or a Frontier round')}
-      ${row('League division needed', `mythical ${divOf(RAIDDV[3]).n} · the great ones ${divOf(RAIDDV[2]).n} · Mewtwo ${divOf(RAIDDV[4]).n} · Arceus ${divOf(ARCDV).n}`)}
+      ${row('League divisions', tl('some steps on the League ladder open new legendaries'))}
       ${row('Its place fights too', `an event every ${RAIDEV}rd turn<br>enraged below half HP`)}
       ${row('Coins', RAIDCOIN.map(nb).join(' · '))}${row('Rare Candy', RAIDCANDY.join(' · '))}
       ${row('Shiny', `1 in ${nb(SHINYN)} · 1 in ${Math.round(1 / PRISMP)} with a Prism Lure`)}${row('Sacred Ash', 'once in a raid: every fainted Pokémon is back at half HP')}
       <p class="sm">The five steps are: legendary, the great ones, mythical, Arceus, and Shadow Mewtwo. Mewtwo and Deoxys stand among the great ones. A win also gives a lot of XP, and the legendary is yours.</p>
       <p class="sm"><b>Arceus</b> and <b>Shadow Mewtwo</b> are in a class of their own. Next come <b>Rayquaza</b>, <b>Giratina</b> and <b>Mewtwo</b>. In a raid every legendary has six moves: three it always has, two it picks against your team when the battle starts, and one that punishes switching and stat boosts. None of them runs out of PP. After every ${ORDW[SIGEV]} turn it gathers power for its signature move and says so: the next turn that move hits half again as hard and cannot miss, so switch, protect, or strike first. When it is enraged it shakes off every condition and wipes out your Pokémon's stat boosts${RAGE2 ? ', and on Hard it moves twice every turn from then on' : ''}. <b>Arceus</b> changes plate every ${ARCEV}rd turn: it takes a type that resists what you last hit it with, and Judgment follows, so you have to vary your attacks. <b>Deoxys</b> changes shape: it opens in Attack Forme, turns to Defense Forme after ${DEOXT} turns, and goes back to Attack Forme when it is enraged. ${primTxt(1)}</p>
-      <p class="sm"><b>Shadow Mewtwo</b> has no raid of its own. Beat Mewtwo and it is yours, and its shadow always rises as Shadow Mewtwo, until you own it. You keep what Mewtwo gave, your team is restored, and you fight once more, right away, with ${RAIDTRIES} attempts. Win, and Shadow Mewtwo takes the place of your Mewtwo, with perfect IVs, a Timid nature and full training (a shiny Mewtwo is never taken: then Shadow Mewtwo joins you as its own). Lose, and you still have Mewtwo. Partway through that fight it is provoked and restores its strength. With <b>Arceus</b> on your team and still standing at that moment, it cannot: the light holds the darkness back.</p></div>
+      <p class="sm"><b>Shadow Mewtwo</b> has no raid of its own. Beat Mewtwo and it is yours, and now and then its shadow rises as Shadow Mewtwo. You keep what Mewtwo gave, your team is restored, and you fight once more, right away, with ${RAIDTRIES} attempts. Win, and Shadow Mewtwo takes the place of your Mewtwo, with perfect IVs, a Timid nature and full training (a shiny Mewtwo is never taken: then Shadow Mewtwo joins you as its own). Lose, and you still have Mewtwo. Partway through that fight it is provoked and restores its strength. With <b>Arceus</b> on your team and still standing at that moment, it cannot: the light holds the darkness back.</p></div>
     <div class="card stack"><b>Items to hold</b><p class="sm">Each Pokémon can hold one item, given from its card. It works by itself in the League, the tournament and raids. The rentals in the Battle Frontier hold nothing, and neither do your opponents.</p>
       ${row('Berries · used up', 'Sitrus: a quarter of its HP back at half HP<br>Lum: cures a status condition<br>one against each type: halves one super effective hit')}${row('Plates · they last', `one type hits ${Math.round((PLATEX - 1) * 100)} % harder`)}
       ${row('Gear · it lasts', 'Leftovers: 1/16 HP every turn · Shell Bell: 1/8 of the damage dealt<br>Life Orb: ×1.3, costs 1/10 HP per attack · Expert Belt: ×1.2 when super effective<br>Muscle Band and Wise Glasses: ×1.1 · Scope Lens: more critical hits<br>Rocky Helmet: contact costs the attacker 1/6 HP · Eviolite: Def and Sp. Def ×1.5 for one that can still evolve')}

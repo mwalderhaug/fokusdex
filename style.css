@@ -1284,6 +1284,12 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
   padding:calc(var(--u)*8) calc(var(--u)*20) calc(var(--u)*6) calc(var(--u)*9);color:#fff;font-family:var(--dsf);font-weight:var(--fw);font-size:calc(var(--u)*14*var(--fz));line-height:calc(var(--u)*16);
   text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 rgba(0,0,0,.8);transition:opacity .14s;-webkit-tap-highlight-color:transparent}
 .btext.hid{opacity:0}
+/* div11b: en viktig melding (gullstripe), og bossen som handler to ganger (blink over banen og glød; banneret er abBanner). */
+.btext.big{box-shadow:inset calc(var(--u,1.5px)*3) 0 0 var(--gold),0 -2px 18px -6px color-mix(in srgb,var(--gold) 70%,transparent)}
+.furyov{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at 68% 34%,rgba(255,64,40,.5),rgba(255,64,40,.12) 45%,transparent 70%);animation:furyov .95s ease-out both}
+@keyframes furyov{0%{opacity:0}16%{opacity:1}100%{opacity:0}}
+.furyp{filter:drop-shadow(0 0 8px #ff4b2b) drop-shadow(0 0 20px rgba(255,75,43,.65))!important;transition:filter .25s}
+
 .btext i{position:absolute;right:calc(var(--u)*8);bottom:calc(var(--u)*6);width:0;height:0;border:calc(var(--u)*4) solid transparent;border-top:calc(var(--u)*5) solid #fff;opacity:0;filter:drop-shadow(calc(var(--u)*1) calc(var(--u)*1) 0 rgba(0,0,0,.8))}
 @keyframes bob{50%{transform:translateY(calc(var(--u)*2))}}
 .btext.wait i{opacity:1;animation:bob .6s ease-in-out infinite}
