@@ -27,10 +27,13 @@ const dblPos = B => B && B.dblv === 'c' ? DBLPOSC : DBLPOS, dblDk = B => B && B.
    Karrablast (din høyre) ved x ≈ 107; Liepard og Duosion med føttene på plattformens midtlinje (≈ 92). Begge på hver side står på samme linje (Jazz). */
 const DBLC2 = { foe: [[214, 95], [156, 95]], me: [[10, 206], [112, 206]] };
 /* C og C2 (C2 = C med figurene i størrelsen fra generasjon 5, Jazz 8.12 kl. 15.5x). */
-const dblIsC = B => !!B && (B.dblv === 'c' || B.dblv === 'c2' || B.dblv === 'c3' || B.dblv === 'c4');
+const dblIsC = B => !!B && (B.dblv === 'c' || B.dblv === 'c2' || B.dblv === 'c3' || B.dblv === 'c4' || B.dblv === 'c5');
 /* C2 og C3 har størrelsene fra generasjon 5; C3 har i tillegg kameraet under angrepene og motstanderen 4 px lenger fram (Jazz 8.12 kl. 16.1x). */
-const dblIs2 = B => !!B && (B.dblv === 'c2' || B.dblv === 'c3' || B.dblv === 'c4');
-const dblFoeY = B => B && (B.dblv === 'c3' || B.dblv === 'c4') ? 99 : 95;
+const dblIs2 = B => !!B && (B.dblv === 'c2' || B.dblv === 'c3' || B.dblv === 'c4' || B.dblv === 'c5');
+const dblFoeY = B => B && (B.dblv === 'c3' || B.dblv === 'c4' || B.dblv === 'c5') ? 99 : 95;
+/* C5 (Jazz 8.12 kl. 16.5x: «health baren tar for mye plass … Charizard i dette eksempelet er for mye dekt»): dine bokser slanke, som i BW-bildene: navn og
+   HP-tall over en tynn HP-linje og en tynn EXP-linje under (104 × 24 mot 113 × 27 med den tunge platen), lavere til høyre. Det samme i én mot én (s6). */
+const dblSlim = B => !!B && (B.dblv === 'c5' || !!B.s6);
 /* C4 (Jazz 8.12 kl. 16.3x: «pokemon til høyre (mine) skal stå bittelitt på skrå … dekke litt av motsatt pokemon der de koliderer»): målt på BW-bildet med
    Toxicroak og Amoonguss står din høyre ≈ 16 spillpiksler lavere (nærmere kameraet) enn den venstre, og foran den der de møtes. */
 const DBLC4 = { me: [[8, 212], [116, 228]] };
@@ -154,6 +157,11 @@ ${['foe', 'me'].map(s => DBLPOSC[s].map(([x, y], p) => `.arena.dbl.dblc .bs.${s}
 .arena.dbl.dblc.dblc2.dblc4 .hpb.pk.foe[data-p="0"]{top:calc(var(--u,1.5px)*12)}
 .arena.dbl.dblc.dblc2.dblc4 .hpb.pk.foe[data-p="1"]{top:calc(var(--u,1.5px)*36)}
 .arena.c4t~.btext{background:linear-gradient(rgba(20,28,50,.93),rgba(8,12,26,.97))}
+/* C5: dine slanke bokser (110 × 31 med kantene), lavere til høyre, og i én mot én (c5s) på samme sted som den nederste. */
+.arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me canvas,#arena.c5s .hpb.pk.me canvas{width:calc(var(--u,1.5px)*110)}
+.arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me[data-p="0"]{top:calc(var(--u,1.5px)*92)}
+.arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me[data-p="1"]{top:calc(var(--u,1.5px)*117)}
+#arena.c5s .hpb.pk.me{right:calc(var(--u,1.5px)*-3);bottom:auto;top:calc(var(--u,1.5px)*116)}
 `;
 function dblCss() { if (document.getElementById('dblcss')) return; const st = document.createElement('style'); st.id = 'dblcss'; st.textContent = DBLCSS; document.head.append(st); }
 
@@ -162,7 +170,7 @@ function dblHook() {
   if (DBLO.on) return; DBLO.on = 1;
   DBLO.drawMenu = drawMenu; DBLO.hudDraw = hudDraw; DBLO.playOne = playOne; DBLO.bmove = BA.bmove;
   drawMenu = function () { const B = BT.B; if (B && B.dbl && BT.menu !== 'pause' && BT.menu !== 'types') return dblMenu(); if (B && B.tagp && BT.menu === 'tag') return tagPanel(); DBLO.drawMenu.apply(this, arguments); if (B && B.tagp) tagUI(); if (B && B.s5) s5Mark(); };
-  hudDraw = function (side) { const B = BT.B; return B && B.dbl ? dblHud(side) : DBLO.hudDraw.apply(this, arguments); };
+  hudDraw = function (side) { const B = BT.B; return B && (B.dbl || (B.s6 && side === 'me')) ? dblHud(side) : DBLO.hudDraw.apply(this, arguments); };
   playOne = function (B, e) { if (B && B.cam && CAM.on && e.t !== 'anim') camEnd(e.t === 'hit' && !e.quiet ? 170 : 0); return B && B.tagp ? tagOne(B, e) : DBLO.playOne.apply(this, arguments); };
   /* C3: kameraet følger angrepet (camStart), står på målet i det det treffer (camHit), og går tilbake ved neste hendelse (camEnd i playOne over). */
   DBLO.playAnim = playAnim;
@@ -183,8 +191,8 @@ function dblHud(side) {
   const H = PACK.hud, cv = document.querySelector('#b-' + side + ' canvas'); if (!H || !cv) return false;
   const B = BT.B, v = BT.v[side], b = teamOf(side)[v.i]; if (!b) return false;
   /* C: din boks er den vanlige (navn, nivå, HP med tall, EXP), uten kulene under. */
-  if (dblIsC(B) && side === 'me') { if (cv.width !== 119 || cv.height !== 39) { cv.width = 119; cv.height = 39; } const ok = DBLO.hudDraw.call(this, side); cv.getContext('2d').clearRect(0, 31, 119, 8); return ok; }
-  const me = side === 'me', M = HUDM, W = 104 + 2 * M, HH = 21 + 2 * M, R = H.r, py = 9 + M, hp = v.sh != null ? v.sh : v.hp;
+  if (dblIsC(B) && side === 'me' && !dblSlim(B)) { if (cv.width !== 119 || cv.height !== 39) { cv.width = 119; cv.height = 39; } const ok = DBLO.hudDraw.call(this, side); cv.getContext('2d').clearRect(0, 31, 119, 8); return ok; }
+  const me = side === 'me', M = HUDM, W = 104 + 2 * M, HH = (me && dblSlim(B) ? 25 : 21) + 2 * M, R = H.r, py = 9 + M, hp = v.sh != null ? v.sh : v.hp;
   if (cv.width !== W || cv.height !== HH) { cv.width = W; cv.height = HH; }
   const g = cv.getContext('2d'), put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, HH);
@@ -209,6 +217,9 @@ function dblHud(side) {
   if (b.g < 2 && !((b.id === 29 || b.id === 32) && !b.src.nn) && x + 9 <= (me ? xe - 1 : 78)) put(b.g ? 'female' : 'male', Math.min(x + 1, (me ? xe : 78) - 8), py - 10);
   if (!me) { put('lv', 78, py - 7); x = 86; for (const ch of String(b.lv)) x += put('l' + ch, x, py - 9); }
   if (v.st && R['st_' + v.st]) put('st_' + v.st, 4, py + 3);
+  /* C5: en tynn EXP-linje under HP-linja, som i BW (fylt bare i ligaen og ekspedisjonen, som den vanlige). */
+  if (me && dblSlim(B) && R.xp_empty) { const xa = xpAt(b.lv), xb = xpAt(b.lv + 1), xw = b.src.u && b.src.xp != null && (B.mode === 'league' || B.mode === 'wk') ? Math.round(80 * Math.max(0, Math.min(1, (b.src.xp - xa) / (xb - xa)))) : 0;
+    r = R.xp_empty; g.drawImage(H.im, r[0], r[1], r[2], r[3], 22 + M, py + 13, r[2], r[3]); r = R.xp; if (xw && r) g.drawImage(H.im, r[0], r[1], 1 + xw, 4, 22 + M, py + 13, 1 + xw, 4); }
   return true;
 }
 
@@ -227,7 +238,7 @@ function dblAimTo(p, q) {
 const dblSync = () => { if (DB && DB.el) for (const s of ['me', 'foe']) DB.v[s][DB.aim[s]] = BT.v[s]; };
 /* De to nye figurene og boksene settes inn ved siden av de vanlige (som blir plass 0). Motstanderens plass 1 står bak plass 0, og din plass 1 foran. */
 function dblDom() {
-  const ar = $('#arena'); if (!ar) return; ar.classList.add('dbl'); ar.classList.toggle('dblc', dblIsC(BT.B)); ar.classList.toggle('dblc2', dblIs2(BT.B)); ar.classList.toggle('dblc3', !!(BT.B && (BT.B.dblv === 'c3' || BT.B.dblv === 'c4'))); ar.classList.toggle('dblc4', !!(BT.B && BT.B.dblv === 'c4')); ar.classList.toggle('c4t', !!(BT.B && BT.B.dblv === 'c4'));
+  const ar = $('#arena'); if (!ar) return; ar.classList.add('dbl'); ar.classList.toggle('dblc', dblIsC(BT.B)); ar.classList.toggle('dblc2', dblIs2(BT.B)); ar.classList.toggle('dblc3', !!(BT.B && ['c3', 'c4', 'c5'].includes(BT.B.dblv))); ar.classList.toggle('dblc4', !!(BT.B && (BT.B.dblv === 'c4' || BT.B.dblv === 'c5'))); ar.classList.toggle('c4t', !!(BT.B && (BT.B.dblv === 'c4' || BT.B.dblv === 'c5'))); ar.classList.toggle('dblc5', !!(BT.B && BT.B.dblv === 'c5'));
   /* Ballen ved utsendelse flyr til den vanlige plassen (74 % og 24 % av bredden, style.css): her forskyves den til plassen den skal til. */
   const fx = $('#fx'); if (fx && typeof MutationObserver !== 'undefined') new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('pball')) {
     const sd = n.classList.contains('foe') ? 'foe' : 'me', el = $('#s-' + sd); if (el && ar.clientWidth) n.style.translate = (el.offsetLeft - ar.clientWidth * (sd === 'foe' ? 0.74 : 0.24)).toFixed(1) + 'px 0'; } }).observe(fx, { childList: true });
@@ -235,7 +246,7 @@ function dblDom() {
   const mk = (cls, s, p, hid) => { const d = document.createElement('div'); d.className = cls; d.id = s + 'x' + p; d.dataset.p = p; if (hid) d.hidden = true; return d; };
   [sf, sm, bf, bm].forEach(e => { e.dataset.p = '0'; });
   const sf1 = mk('bs foe gone', 's-foe', 1), sm1 = mk('bs me gone', 's-me', 1), bf1 = mk('hpb foe', 'b-foe', 1, 1), bm1 = mk('hpb me', 'b-me', 1, 1);
-  sf.before(sf1); if (dblIs2(BT.B) && BT.B.dblv !== 'c4') sm.before(sm1); else sm.after(sm1);   /* C4: din høyre foran den venstre */ bf.after(bf1); bm.after(bm1);
+  sf.before(sf1); if (dblIs2(BT.B) && BT.B.dblv !== 'c4' && BT.B.dblv !== 'c5') sm.before(sm1); else sm.after(sm1);   /* C4: din høyre foran den venstre */ bf.after(bf1); bm.after(bm1);
   DB.el = { me: [sm, sm1], foe: [sf, sf1] }; DB.bx = { me: [bm, bm1], foe: [bf, bf1] }; DB.aim = { me: 0, foe: 0 };
 }
 /* Dine to står lavt, bak tekstboksen. En liten løftes så langt at godt over halve kroppen synes. */
@@ -551,7 +562,7 @@ function camEnd(delay) {
 
 /* ---------- Én mot én «Gen 5» (prøve): din Pokémon som i Black/White ---------- */
 /* Arenaen får klassen s5, og din figur får størrelsen sin når den er tegnet. Motstanderen står som i dag. */
-function s5Mark() { const ar = $('#arena'); if (ar && !ar.classList.contains('s5')) ar.classList.add('s5'); if (ar && BT.B && BT.B.s4) ar.classList.add('c4t'); }
+function s5Mark() { const ar = $('#arena'); if (ar && !ar.classList.contains('s5')) ar.classList.add('s5'); if (ar && BT.B && BT.B.s4) ar.classList.add('c4t'); if (ar && BT.B && BT.B.s6) ar.classList.add('c5s'); }
 
 /* ---------- Inngangen fra Sandbox ---------- */
 /* Lagene i prøven (nivå 50): dine fire mot fire som er laget så både spredning og to som besvimer samtidig kan vises. o.me / o.foe = [[id, lv, [angrep]], …]. */
@@ -571,10 +582,10 @@ function dblTest(kind, o = {}) {
   dblCss(); dblHook();
   const me = dblTeamOf(o.me || DBLDEMO.me), foe = dblTeamOf(o.foe || DBLDEMO.foe), pi = POOL.trainer.findIndex(d => d[1] === 'acetrainer');
   if (o.lead > 0 && me[o.lead]) me.unshift(me.splice(o.lead, 1)[0]);   /* o.lead: hvem som går først (sammenligningen i én mot én) */
-  const T = trainerOf('trainer', pi >= 0 ? pi : 0, { skill: 0.75 }), x = { mode: 'lab', st: TCL.trainer, k: 'trainer', rd: 0, n: 0, lap: 0, ti: 0, bag: 0, xm: 1, sm: 1, boost: { mode: '', m: 1, xp: 1 }, tag: kind === 'b' ? 'Screen test B · Partner' : kind === 'c' ? 'Screen test C · Like the games' : kind === 'c2' ? 'Screen test C2 · Gen 5 size' : kind === 'c3' ? 'Screen test C3 · Camera' : kind === 'c4' ? 'Screen test C4' : 'Screen test A · Doubles', dblv: ['c', 'c2', 'c3', 'c4'].includes(kind) ? kind : '', cam: kind === 'c3' || kind === 'c4' ? 1 : 0 };
+  const T = trainerOf('trainer', pi >= 0 ? pi : 0, { skill: 0.75 }), x = { mode: 'lab', st: TCL.trainer, k: 'trainer', rd: 0, n: 0, lap: 0, ti: 0, bag: 0, xm: 1, sm: 1, boost: { mode: '', m: 1, xp: 1 }, tag: kind === 'b' ? 'Screen test B · Partner' : kind === 'c' ? 'Screen test C · Like the games' : kind === 'c2' ? 'Screen test C2 · Gen 5 size' : kind === 'c3' ? 'Screen test C3 · Camera' : kind === 'c4' ? 'Screen test C4' : kind === 'c5' ? 'Screen test C5' : 'Screen test A · Doubles', dblv: ['c', 'c2', 'c3', 'c4', 'c5'].includes(kind) ? kind : '', cam: ['c3', 'c4', 'c5'].includes(kind) ? 1 : 0 };
   closeSheet(); closeOv(); BT.B = null; BT.busy = false; BT.tagq = null; DB = null;
   if (kind === 'b') { const B = mkBattle(me, foe, T, Object.assign(x, { tagp: 1, tagt: -9 })); return startBattle(B); }
   /* Én mot én med det samme laget: s1 = slik kampskjermen er i dag, s5 = din Pokémon som i Black/White. */
-  if (kind === 's1' || kind === 's5' || kind === 's3' || kind === 's4') { const B = mkBattle(me, foe, T, Object.assign(x, { tag: kind === 's4' ? 'Single · C4' : kind === 's3' ? 'Single · C3 camera' : kind === 's5' ? 'Single · Gen 5 size' : 'Single · today', s5: kind === 's1' ? 0 : 1, cam: kind === 's3' || kind === 's4' ? 1 : 0, s4: kind === 's4' ? 1 : 0 })); return startBattle(B); }
+  if (kind === 's1' || kind === 's5' || kind === 's3' || kind === 's4' || kind === 's6') { const B = mkBattle(me, foe, T, Object.assign(x, { tag: kind === 's6' ? 'Single · C5' : kind === 's4' ? 'Single · C4' : kind === 's3' ? 'Single · C3 camera' : kind === 's5' ? 'Single · Gen 5 size' : 'Single · today', s5: kind === 's1' ? 0 : 1, cam: kind === 's3' || kind === 's4' || kind === 's6' ? 1 : 0, s4: kind === 's4' || kind === 's6' ? 1 : 0, s6: kind === 's6' ? 1 : 0 })); return startBattle(B); }
   return dblRun(dblNew(me, foe, T, x));
 }
