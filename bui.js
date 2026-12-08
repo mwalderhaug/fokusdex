@@ -2492,10 +2492,12 @@ function facScreen() {
   if (R.offer) return facDraw(R);
   const f = facFoe(), tr = facInfo(f), tier = TIER(tr.kind);
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Round ${R.round} · battle ${R.w + 1} of ${FACN}</span></div>
-    <div class="card k-${tier}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? (tr.ultra ? `${esc(RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1))} · ${esc(tr.cn)} · extra rewards` : `Boss · ${esc(tr.cn)} · ${f.sym ? FACSYM[f.sym] + ' Symbol at stake' : 'last battle of the round'}`) : 'Battle Frontier'}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV}</div></div></div></div>
+    ${f.boss && f.sym ? `<div class="fbbr-h s${f.sym}"><span>${f.k === 'brain' ? 'FRONTIER BRAIN' : 'ROUND BOSS'}</span><b><i class="fbm-d" aria-hidden="true"></i>${FACSYM[f.sym]} Symbol at stake</b></div>` : ''}
+    <div class="card k-${tier}${f.boss && f.sym ? ' fbbr s' + f.sym : ''}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? (tr.ultra ? `${esc(RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1))} · ${esc(tr.cn)} · extra rewards` : `Boss · ${esc(tr.cn)} · ${f.sym ? FACSYM[f.sym] + ' Symbol at stake' : 'last battle of the round'}`) : 'Battle Frontier'}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV}</div></div></div></div>
     <div><div class="lab">Your rentals · tap the one that leads</div><div class="lineup${BT.fmarch ? ' march' : ''}">${R.team.map((m, i) => `<button type="button" data-a="flead" data-k="${i}" style="--i:${i}" class="${i ? '' : 'lead'}">${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh })}<span class="sp"><b>${esc(mName(m))}</b> ${rateEl(m, { sm: 1, num: 1 })}<br><span class="sm tn">${m.mv.map(x => esc(MOVES[x][0])).join(', ')}</span></span>${i ? '' : '<span class="pill">Leads</span>'}</button>`).join('')}</div></div>
     <button type="button" class="btn wide nf" data-a="fstats">Stats and moves of your four</button>
     <div class="acts"><button type="button" class="btn gold" data-a="fgo">Start battle</button></div>`, 'tint fbbg', 'var(--t8)');
+  if (f.boss && f.sym && BT.fbrSeen !== R.round + ':' + R.w) { BT.fbrSeen = R.round + ':' + R.w; try { tone(73, 0, 0.5, 0.08, 'sawtooth', 55); tone(110, 0.12, 0.4, 0.06, 'triangle'); tone(147, 0.45, 0.5, 0.05, 'triangle', 220); noise(0, 0.5, 0.03, 300, 1800); buzz([60, 60, 160]); } catch (_) {} }
   if (BT.fmarch) { BT.fmarch = 0; if (!calm()) [0, 1, 2, 3].forEach(i => setTimeout(() => { if ($('#ov .lineup.march')) { tone(330 * Math.pow(2, i * 4 / 12), 0, 0.1, 0.045, 'triangle'); buzz(12); } }, 140 + i * 130)); }
 }
 /* Typene minst to på laget er svake mot. */
@@ -2537,7 +2539,10 @@ function fbHero(m, fresh) { const r = facRate(m), kind = m.mega ? 'mega' : facRa
 /* fb4: seiersrekka på resultatkortet. res.streak = seire på rad i løpet, res.w = vunnet i runden (FACN i en runde), S.fac.rb = det beste før dette løpet. */
 function fbStreak(res) {
   const n = res.streak | 0, best = S.fac.rb | 0, w = res.roundDone ? FACN : res.w | 0, rec = best > 0 && n > best;
-  return `<div class="fbsk${n >= 6 ? ' fire' : n >= 3 ? ' hot' : ''}${rec ? ' rec' : ''}" role="img" aria-label="${n} wins in a row, ${w} of ${FACN} in round ${res.round}"><b class="tn fbsk-n">${n}</b><span class="sp"><b>${n === 1 ? tl('First win of the run') : tl('{n} wins in a row', { n })}${rec ? ` · <u>${tl('new record')}</u>` : best > n ? ` <small class="tn">· ${tl('best')} ${best}</small>` : ''}</b><span class="fbsk-p">${Array.from({ length: FACN }, (_, i) => `<i class="${i < w ? 'on' : ''}${i === w - 1 ? ' new' : ''}"></i>`).join('')}<small class="tn">${tl('Round')} ${res.round}</small></span></span></div>`;
+  const bo = res.roundDone && typeof facBossOf === 'function' ? facBossOf(res.round) : null, sy = bo ? bo.sym | 0 : 0;
+  const medal = !sy ? '' : `<div class="fbmedal s${sy}${res.sym ? ' new' : ''}"><i class="fbm-d" aria-hidden="true"></i><span class="sp"><b>${FACSYM[sy]} Symbol</b><span class="sm">${bo.brain ? tl('Frontier Brain defeated') : tl('Round boss defeated')}${res.sym ? ' · ' + tl('yours for the first time') : ''}</span></span></div>`;
+  if (sy && !res._fbm) { res._fbm = 1; setTimeout(() => { const el = $('#ov .fbmedal .fbm-d'); if (!el) return; fbSparks(el, 18, 'var(--mc)'); try { seq(sy >= 3 ? [523, 659, 784, 1047, 1319, 1568] : [523, 659, 784, 1047], 0.09, 0.2, 0.05, 'triangle'); tone(sy >= 3 ? 2093 : 1568, 0.55, 0.6, 0.035, 'triangle'); buzz([40, 40, 40, 40, 200]); } catch (_) {} }, 650); }
+  return medal + `<div class="fbsk${n >= 6 ? ' fire' : n >= 3 ? ' hot' : ''}${rec ? ' rec' : ''}" role="img" aria-label="${n} wins in a row, ${w} of ${FACN} in round ${res.round}"><b class="tn fbsk-n">${n}</b><span class="sp"><b>${n === 1 ? tl('First win of the run') : tl('{n} wins in a row', { n })}${rec ? ` · <u>${tl('new record')}</u>` : best > n ? ` <small class="tn">· ${tl('best')} ${best}</small>` : ''}</b><span class="fbsk-p">${Array.from({ length: FACN }, (_, i) => `<i class="${i < w ? 'on' : ''}${i === w - 1 ? ' new' : ''}"></i>`).join('')}<small class="tn">${tl('Round')} ${res.round}</small></span></span></div>`;
 }
 /* ---------- Byttet etter en seier i Battle Frontier ----------
    Begge lag vises hver for seg og med navn. Ett trykk velger og viser sammendraget (verdier og angrep) nederst. Når én fra hvert lag er valgt,
@@ -2726,7 +2731,7 @@ function facReveal(i) {
   const kind = m.mega ? 'mega' : facRare(m), big = !!kind, n = facRate(m).n, wobs = big ? 3 : n >= 4 ? 2 : 1, gap = big ? 430 : 250; let t = big ? 380 : 140;
   T.tm = []; const at = (ms, f) => T.tm.push(setTimeout(() => { if (BT.frev === T && $('#fstage')) f(); }, ms));
   preSpr(m.id, { ani: 1, sh: m.sh, mega: m.mega });
-  if (big) { st.classList.add('grand'); sfx.frise(); buzz(20); }
+  if (big) { st.classList.add('grand'); sfx.frise(); buzz(20); const o = $('#ov'); if (o) o.classList.add('fbgrand'); }
   for (let k = 0; k < wobs; k++) { at(t, () => { const s = $('#fstage'); s.classList.remove('wob'); void s.offsetWidth; s.classList.add('wob'); sfx.wob(k + (big ? 2 : 0)); buzz(big ? 25 + 15 * k : 14); }); t += gap; }
   if (big) t += 260;
   fbRoll(t);
@@ -2741,6 +2746,7 @@ function fbSparks(host, n, col) { if (!host || calm()) return; const el = docume
   el.innerHTML = Array.from({ length: n }, (_, k) => { const a = k / n * 6.283 + Math.random() * 0.4, d = 70 + Math.random() * 90; return `<i style="--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d * 0.8)}px;--dl:${(k % 5) * 0.03}s${col ? ';--c:' + col : ''}"></i>`; }).join('');
   host.appendChild(el); setTimeout(() => el.remove(), 1300); }
 function fbBurst(st, n, kind) { try {
+  if (kind) fbSparks(st, 26, 'var(--rc,#ffd75e)');
   if (n >= 4) { fbSparks(st, n >= 5 ? 22 : 14); if (!kind) { const c = st.querySelector('.fst-c'); if (c) { c.textContent = n >= 5 ? 'TOP PICK!' : 'STRONG!'; c.classList.add('fbcall'); } seq(n >= 5 ? [784, 988, 1175, 1568, 1976] : [784, 988, 1175, 1568], 0.075, 0.16, 0.045, 'triangle'); tone(n >= 5 ? 2637 : 2093, 0.4, 0.4, 0.03, 'triangle'); buzz(n >= 5 ? [40, 30, 40, 30, 160] : [40, 30, 90]); } }
   else if (n <= 2 && !kind) tone(150, 0.02, 0.18, 0.05, 'triangle', 90);
 } catch (_) {} }
