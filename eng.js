@@ -62,11 +62,11 @@ function engBalls() {
 const engLeft = () => `${S.pend.length} left`;
 function engDraw() {
   const X = U.eng, G = engDay(), tufts = Array.from({ length: ENGMAX }, (_, i) => engTuft(i)).join('');
-  const marks = ENGSTEP.map((n, j) => `<i class="m${G.m & (1 << j) ? ' on' : ''}" style="left:${(j + 1) / 3 * 100}%" title="${['Combo 10: a bonus patch', 'Combo 20: shiny odds ×3 today', 'Combo 30: a golden patch'][j]}">${['＋', '✦', '★'][j]}</i>`).join('');
+  const marks = ENGSTEP.map((n, j) => `<i class="m${G.m & (1 << j) ? ' on' : ''}" style="left:${n / ENGSTEP[2] * 100}%" title="Combo ${n}: ${['a bonus patch', 'shiny odds ×3 today', 'a golden patch'][j]}">${['＋', '✦', '★'][j]}</i>`).join('');
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="elater">Save for later</button><span class="pill tn" id="eg-left">${engLeft()}</span></div>
     <div id="eg-chn">${engChainRow()}</div>
     <div class="eng-field" id="eg-f">${tufts}<div class="ering" id="eg-ring" hidden><span class="ering-g" id="eg-rg"></span><span class="ering-a" id="eg-ra"></span><span class="ering-m" id="eg-rm"></span></div><div class="eng-fx" id="eg-fx" aria-hidden="true"></div><div class="eng-ban" id="eg-ban" role="status" aria-live="polite"></div></div>
-    <div class="ecombo"><div class="ecombo-n" id="eg-kw"><b class="tn" id="eg-k">${G.k}</b><span class="sm">combo</span></div><div class="ecombo-bar" role="img" aria-label="Combo ${G.k}. Marks at 10, 20 and 30."><span class="f" id="eg-bar" style="width:${Math.min(100, G.k / ENGSTEP[2] * 100)}%"></span>${marks}</div><div class="epotx" title="Shared XP: pour it into anyone from their card"><span class="sm">Shared XP</span><b class="tn" id="eg-x">${nb(fxp())}</b></div></div>
+    <div class="ecombo"><div class="ecombo-n" id="eg-kw"><b class="tn" id="eg-k">${G.k}</b><span class="sm">combo</span></div><div class="ecombo-bar" role="img" aria-label="Combo ${G.k}. Marks at ${ENGSTEP.join(', ')}."><span class="f" id="eg-bar" style="width:${Math.min(100, G.k / ENGSTEP[2] * 100)}%"></span>${marks}</div><div class="epotx" title="Shared XP: pour it into anyone from their card"><span class="sm">Shared XP</span><b class="tn" id="eg-x">${nb(fxp())}</b></div></div>
     <p class="sm tn eng-how" id="eg-how">${tl('Hold a patch and let go when the ring is in the green. A tap opens the marked ones.')}</p>
     <div id="eg-b" style="display:flex;flex-direction:column;gap:12px">${engBalls()}</div>`, 'tint eng', 'var(--r1)');
 }
@@ -150,7 +150,7 @@ function engFx(i, e, r, zone, ball) {
     const t = el(); if (t) { t.classList.remove('miss'); void t.offsetWidth; t.classList.add('miss'); }
     try { b.animate([{ transform: 'translate(0,0) scale(.8)', opacity: 1 }, { transform: `translate(${x < f.clientWidth / 2 ? 46 : -46}px,-52px) scale(.7)`, opacity: 1, offset: 0.5 }, { transform: `translate(${x < f.clientWidth / 2 ? 80 : -80}px,40px) scale(.6)`, opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'both' }); } catch (_) {}
     tone(150, 0, 0.16, 0.06, 'triangle', 80); noise(0, 0.1, 0.04, 900, 300); buzz([40, 30, 40]);
-    engFlash(i, `<b>${r.k0 >= 3 ? `Combo ${r.k0} broken` : 'Missed'}</b>`, 'bad', 800);
+    engFlash(i, `<b>${r.k0 >= 2 ? `Combo ${r.k0} → ${r.k}` : 'Missed'}</b>`, 'bad', 800);
     if (r.chb) toast(`Your chain of ${r.chb} ended.`);
     setTimeout(done, 430);
   };
@@ -159,7 +159,7 @@ function engFx(i, e, r, zone, ball) {
     if (r.kind < 2) return r.ok ? got() : miss();
     /* En epic du har: ballen ligger i tua og vingler, og terningen avgjør som før. */
     const wobs = r.crit ? 1 : r.ok ? 2 : 1 + (Math.random() < r.p ? 1 : 0), t = el(); let n = 0;
-    if (!hit) { tone(150, 0, 0.12, 0.05, 'triangle', 80); if (r.k0 >= 3) engFlash(i, `<b>Combo ${r.k0} broken</b>`, 'bad', 800); }
+    if (!hit) { tone(150, 0, 0.12, 0.05, 'triangle', 80); if (r.k0 >= 2) engFlash(i, `<b>Combo ${r.k0} → ${r.k}</b>`, 'bad', 800); }
     if (t) t.classList.add('held');
     const step = () => {
       if (U.eng !== X || !$('#eg-f')) { X.busy.delete(e); X.lock.delete(i); return; }
@@ -180,7 +180,7 @@ function engAfter(r) {
 }
 function engStepFx(step) {
   const ban = $('#eg-ban'), f = $('#eg-f'); if (!ban || !f) return;
-  const l = []; if (step & 1) l.push(['Combo 10', 'A bonus patch appeared.']); if (step & 2) l.push(['Combo 20', 'Shiny odds ×3 for the rest of today.']); if (step & 4) l.push(['Combo 30', 'A golden patch appeared.']);
+  const l = []; if (step & 1) l.push([`Combo ${ENGSTEP[0]}`, 'A bonus patch appeared.']); if (step & 2) l.push([`Combo ${ENGSTEP[1]}`, 'Shiny odds ×3 for the rest of today.']); if (step & 4) l.push([`Combo ${ENGSTEP[2]}`, 'A golden patch appeared.']);
   ban.innerHTML = l.map(x => `<div class="eban${step & 4 ? ' g' : step & 2 ? ' s' : ''}"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   setTimeout(() => { if (ban.isConnected) ban.innerHTML = ''; }, 2300);
   sfx.found(); setTimeout(() => sfx.ok(), 180); buzz([40, 40, 40, 40, 120]);

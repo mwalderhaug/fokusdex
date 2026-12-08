@@ -1651,8 +1651,8 @@ function throwBall(e, ball, zone) {
    HVA ET MØTE ER (engKind): 3 = hele scenen som før, og bare for det som er nytt eller stort for akkurat denne spilleren: en art du ikke har, shiny og
      Shadow, legendariske, løpets egne premier (bonustua og gulltua) og et premiemøte født med kjent potensial (e.iv). 2 = en epic du har: den fanges i enga,
      med terningen som før. 1 = en rare du har og 0 = en common eller uncommon du har: ett grep i enga uten terning.
-   KASTET (engThrow): for 0 og 1 fanger et kast i sonen uten terning. En bom bruker ballen og nuller komboen, og møtet står igjen. For 2 og 3, og for alt som
-     kastes i hele scenen (full), er det throwBall som før, men komboen følger kastet og ikke terningen: i sonen +1, utenfor 0, også når den bryter seg løs.
+   KASTET (engThrow): for 0 og 1 fanger et kast i sonen uten terning. En bom bruker ballen og halverer komboen (nedover), og møtet står igjen. For 2 og 3, og for alt som
+     kastes i hele scenen (full), er det throwBall som før, men komboen følger kastet og ikke terningen: i sonen +1, utenfor halvert, også når den bryter seg løs.
    KOMBOEN (S.eng.k) gjelder hele dagen. Ringen går fortere jo høyere den er (engSpeed: 1 + ENGK[0] per trinn, til ENGK[1]). S.cst følger komboen, så
      myntene for rekka (STREAKC) kommer av den. S.eng.st teller kast og treff per kombobånd, så treffprosenten kan leses av lagringen etter slippet.
    TRINNENE (engStep, én gang hver per dag): ved ENGSTEP[0] kommer en bonustue (minst rare, og en art du mangler når det finnes en), ved [1] får de vanlige
@@ -1661,7 +1661,7 @@ function throwBall(e, ball, zone) {
    KJEDEN: i enga bryter bare kjedetua selv kjeden: en bom der, eller at den stikker av. Å fange i en annen tue bryter den ikke lenger.
    POTTEN: hver fangst gir felles-XP (S.fxp): FXPC × klassen (FXPT) × (1 + komboen/30, til 30), og FXPPF for et perfekt kast. fxpPour heller den i en i boksen.
    Under ENGMIN arter står det gamle møtet urørt (engOn; samme grense som radaren hadde, RADMIN i ui.js). */
-const ENGMIN = 6, ENGK = [0.05, 20], ENGSTEP = [10, 20, 30], ENGSH = 3, ENGMAX = 42, FXPC = 50, FXPT = [1, 1.5, 2, 4, 4], FXPPF = 1.5;
+const ENGMIN = 6, ENGK = [0.05, 20], ENGSTEP = [10, 20, 26], ENGSH = 3, ENGMAX = 42, FXPC = 50, FXPT = [1, 1.5, 2, 4, 4], FXPPF = 1.5;
 const engOn = () => Object.keys(S.caught).length >= ENGMIN;
 function engDay() {
   const d = dayKey(); let G = S.eng;
@@ -1715,7 +1715,7 @@ function engStep() {
 function engThrow(e, ball, zone, full) {
   if (!e || !(S.items[ball] > 0)) return null;
   if (!engOn()) return throwBall(e, ball, zone);
-  const G = engDay(), kind = engKind(e), k0 = G.k, bd = engBand(k0), hit = zone > 0, k1 = hit ? k0 + 1 : 0, ch = e.ch != null;
+  const G = engDay(), kind = engKind(e), k0 = G.k, bd = engBand(k0), hit = zone > 0, k1 = hit ? k0 + 1 : Math.floor(k0 / 2), ch = e.ch != null;
   let r;
   if (full || kind >= 2) {
     if (e.tr <= 0) return null;
