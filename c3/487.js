@@ -630,7 +630,7 @@ void main(){ float a = uA; if (uSoft > .5) { float r = length(vUv * 2. - 1.); a 
     [Q.HIT + 1.15, (S, u, a, t) => { const g = aimB(S), r = sm5(seg(t, Q.HIT + 1.15, Q.ROAR - 0.55)), d = 0.86 + 0.14 * r; setCam(S, dcam([g[0] + (CB[0] - g[0]) * d, g[1] + (CB[1] - g[1]) * d, g[2] + (CB[2] - g[2]) * d, g[0], g[1], g[2], CBF], t, 19, 'stativ', 2 * (1 - r)), t);
       S.post.sh = X.hk(S, t, Q.ROAR, 1.5, 1.7, 'b', HOME) + X.hk(S, t, Q.BANG, 0.4, 0.9, 's'); if (S.gr) X.mouth(S, S.gr, Q.ROAR, t, 1.4); S.post.spd *= 0.14; S.post.spc = '#ffb070'; post(S, t); }]
   ];
-  G3D.def('c3:487', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -(PRE + SONG), mus: { seq: [['Interference', PRE, [PRE + SONG, PRE + SONG + 0.7], [[Q.CRASH - 0.5, Q.CRASH - 0.01, 10, 0.12]]]] },   /* hullet i miksen: mens oppspillet holdes, før stupet (hullet før slaget er tatt bort, del 7d: Jazz hørte låta dukkes og komme tilbake) */
+  G3D.def('c3:487', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -(PRE + SONG), mus: { seq: [['Interference', PRE, [PRE + SONG, PRE + SONG + 0.7]]] },   /* låta går jevnt hele filmen: hullene i miksen før stupet og før slaget er tatt bort (del 7d og 7e: Jazz hørte låta dukkes og komme tilbake) */
     fig: 2, get models() { return hasBr() ? [MODEL, 'brendan'] : [MODEL]; }, edge: null, env: { rim: '#aab8e0', glow: '#000000', fog: '#050308', glowH: 1, ink: '#020207' }, make: (K, T) => build(K, T), act, shots });
 
   /* ---------- 2D oppå 3D-bildet ---------- */
@@ -680,7 +680,7 @@ void main(){ float a = uA; if (uSoft > .5) { float r = length(vUv * 2. - 1.); a 
   X.snd.g6ned = () => { pks('Giratina Rumble', 0.45, { off: 0.2, rate: 0.7, len: 6.5, fade: 3 }); if (hasT()) tone(36, 0, 6.5, 0.06, 'sine', 48); return [20, 200, 30]; };   /* masken senkes: en dyp rumling */
   X.snd.g6vik = () => { pks('Giratina Gravel', 0.22, { off: 0.55, rate: 1.0, len: 0.6, fade: 0.3 }); return [10]; };   /* treneren viker, og grus skrangler under føttene hans */
   X.snd.g6hjerte = () => { pks('Giratina Heart', 0.55, { off: 0.15, rate: 1.0, len: 2.6, fade: 0.25 }); return [30, 300, 30, 300, 30]; };   /* øynene åpnes: trenerens hjerte, fortere, inn i stillheten før stupet */
-  X.snd.g6spenn = () => { [[0.1, 0], [3.35, 0.18], [6.4, 0.36]].forEach(([o, a]) => pks('Giratina Whoosh', 0.26, { off: o, rate: 0.9, len: 0.8, fade: 0.3, at: a })); return [10, 30, 10, 30, 10]; };   /* klørne lukker seg rundt ham: tre sus */
+  X.snd.g6spenn = () => { [[0.1, 0], [3.35, 0.18], [6.4, 0.36]].forEach(([o, a]) => pks('Giratina Whoosh', 0.26, { off: o, rate: 0.9, len: 0.8, fade: 0.3, at: a })); if (typeof swellN === 'function') swellN(0.2, 1.10, 0.45, 150, 1200); return [10, 30, 10, 30, 10]; };   /* klørne lukker seg rundt ham: tre sus */
   X.snd.g6stup = () => { pks('Giratina Slam', 0.8, { off: 6.2, rate: 0.6, len: 2.0, fade: 1.0 }); pks('Giratina Rockfall', 0.6, { off: 1.4, rate: 0.7, len: 3.0, fade: 1.4 }); pks('Giratina Boom', 0.7, { rate: 0.85, len: 3.0, fade: 1.5 });
     if (hasT()) { noise(0, 0.6, 0.18, 700, 60); tone(64, 0, 1.3, 0.26, 'sine', 26); } return [220, 40, 320]; };   /* han stuper gjennom hella: steinen knuses, steiner ruller, et dypt bom */
   X.snd.g6under = () => { pks('Giratina Rumble', 0.5, { off: 3.9, rate: 0.65, len: 2.8, fade: 1.3 }); pks('Giratina Crush', 0.3, { off: 0.5, rate: 0.8, len: 2.6, fade: 1.2 }); if (hasT()) tone(40, 0, 2.8, 0.1, 'sine', 33); return [20, 60, 20, 60, 20, 60, 20]; };   /* han er under oss: rumling som flytter seg */
