@@ -185,10 +185,10 @@ function pkMoment(el, e, last) {
     if (!alive()) return;
     if (bk) { el.classList.remove('bk'); el.classList.add('on'); el.removeAttribute('data-st'); el.setAttribute('aria-label', pkLab(e)); }
     if (l <= 0) { if (e.t >= 2) { sfx.got(); buzz(30); cry(e.id, 160, 0.3); } else sfx.pkflip(X.j); return done(bk ? 300 : 0, false); }
-    if (l === 1) { el.classList.add('pop1'); pksSnd.pop(Math.min(9, 2 + c)); buzz(18); if (!e.myst) cry(e.id, 140, 0.25); return done(PKB.lv[1], false); }
-    if (l === 2) { el.classList.add('burst', 'pop2'); pksSnd.pop2(c); buzz([40, 30, 50]); pkHero(el, e, el.parentElement, 1); if (!cm) pkSparks(el, e, t, 12); if (!e.myst) cry(e.id, 200, 0.3); return done(PKB.lv[2], true); }
+    if (l === 1) { el.classList.add('pop1'); pksSnd.pop(Math.min(9, 2 + c)); buzz(18); if (!cm) pkSparks(el, e, 0, 6); if (!e.myst) cry(e.id, 140, 0.25); return done(PKB.lv[1], false); }
+    if (l === 2) { el.classList.add('burst', 'pop2'); pksSnd.pop2(c); buzz([40, 30, 50]); pkHero(el, e, el.parentElement, 1); if (!cm) { pkSparks(el, e, t, 14); pkWave(el, pkOc(e), 1); } if (!e.myst) cry(e.id, 200, 0.3); return done(PKB.lv[2], true); }
     el.classList.add('burst'); sfx.pkhit(c, e.sh ? 1 : 0, Math.min(3, t)); buzz([70, 40, 70, 40, 260]); pkHero(el, e, el.parentElement);
-    if (!cm) { pkFlash(pkOc(e)); pkSparks(el, e, t); pkQuake(2); }
+    if (!cm) { pkFlash(pkOc(e)); pkSparks(el, e, t); pkQuake(2); pkWave(el, pkOc(e)); pkConf(pkOc(e)); }
     if (!e.myst) cry(e.id, 280, 0.35); if (!X.demo) pkStat('l3');
     done(cm ? 700 : 1500, true);
   };
@@ -258,15 +258,19 @@ function pkTiltOn() {
   else go();
 }
 /* Gnister ut fra kortet i klassens farge (shiny: gull): flere jo bedre kortet og jo dyrere pakken. n = et fast antall (de mindre øyeblikkene). */
-function pkSparks(el, e, t, n) {
+function pkSparks(el, e, t, n, col) {
   const o = $('#pko'); if (!o) return; const a = o.getBoundingClientRect(), b = el.getBoundingClientRect(), c = pkCls(e); n = n || 8 + c * 4 + t * 3 + (e.sh ? 6 : 0);
-  const w = document.createElement('div'); w.className = 'pk-spk'; w.style.cssText = `left:${Math.round(b.left - a.left + b.width / 2)}px;top:${Math.round(b.top - a.top + b.height / 2)}px;--sc:${e.sh ? 'var(--gold)' : `var(--r${c})`}`;
+  const w = document.createElement('div'); w.className = 'pk-spk'; w.style.cssText = `left:${Math.round(b.left - a.left + b.width / 2)}px;top:${Math.round(b.top - a.top + b.height / 2)}px;--sc:${col || (e.sh ? 'var(--gold)' : `var(--r${c})`)}`;
   w.innerHTML = Array.from({ length: n }, (_, k) => { const g = k / n * 6.283 + Math.random() * 0.4, d = 70 + Math.random() * (60 + t * 22); return `<i style="--dx:${Math.round(Math.cos(g) * d)}px;--dy:${Math.round(Math.sin(g) * d)}px;--z:${(0.6 + Math.random() * 0.9).toFixed(2)};animation-delay:${(Math.random() * 0.08).toFixed(2)}s"></i>`; }).join('');
   o.appendChild(w); setTimeout(() => w.remove(), 1400);
 }
 function pkQuake(k) { const o = $('#pko'); if (!o) return; o.classList.remove('quake', 'quake2'); void o.offsetWidth; o.classList.add(k > 1 ? 'quake2' : 'quake'); setTimeout(() => { if (o.isConnected) o.classList.remove('quake', 'quake2'); }, 760); }
 /* Lyset når noe rives opp eller smeller: et blink og stråler i fargen c. */
 function pkFlash(c) { const o = $('#pko'); if (!o) return; const f = document.createElement('i'); f.className = 'pk-flash'; f.style.setProperty('--fc', c); o.appendChild(f); setTimeout(() => f.remove(), 950); }
+/* Sjokkbølgen ut fra et kort (sm = den lille, for det mellomstore), konfettien over scenen og rykket i scenen: bare i de største øyeblikkene. */
+function pkWave(el, col, sm) { const o = $('#pko'); if (!o || calm()) return; const a = o.getBoundingClientRect(), b = el.getBoundingClientRect(), w = document.createElement('i'); w.className = 'pk-wave' + (sm ? ' sm' : ''); w.style.cssText = `left:${Math.round(b.left - a.left + b.width / 2)}px;top:${Math.round(b.top - a.top + b.height / 2)}px;--wc:${col}`; o.appendChild(w); setTimeout(() => w.remove(), 900); }
+function pkConf(col) { const o = $('#pko'); if (!o || calm()) return; const w = document.createElement('div'); w.className = 'pk-conf'; w.innerHTML = Array.from({ length: 30 }, (_, k) => `<i style="left:${(4 + Math.random() * 92).toFixed(1)}%;--d:${(Math.random() * 0.45).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg;--x:${Math.round(Math.random() * 90 - 45)}px;--c:${k % 3 ? col : '#fff'};--z:${(0.6 + Math.random() * 0.8).toFixed(2)}"></i>`).join(''); o.appendChild(w); setTimeout(() => w.remove(), 2500); }
+function pkPunch() { const s = $('#pkst'); if (!s || calm()) return; s.classList.remove('punch'); void s.offsetWidth; s.classList.add('punch'); setTimeout(() => { if (s.isConnected) s.classList.remove('punch'); }, 520); }
 /* Et treff i bunken: lyset samler seg i klassens farge, kortet løftes fram, og ordet står over bunken (w). soft = det mellomstore: ordet uten strålene. */
 function pkHero(el, e, w, soft) {
   const o = $('#pko'), b = $('#pkbig'); if (!o || !b) return;
@@ -292,12 +296,13 @@ function pksTear(X, el) {
   if (!el || el.classList.contains('rip') || X.i >= X.packs.length) return 0;
   const i = X.i++, p = X.packs[i], n = X.packs.length, gold = pkIsGold(p, X.k), cm = calm(), t = pkTier(X), st = $('#pkst'), cnt = $('#pkscnt');
   X.ph = 'rip'; el.classList.add('rip'); pksSnd.rip(i, t); buzz(i === n - 1 ? [20, 30, 40] : 10); $('#pkt').textContent = '';
+  if (!cm) pkSparks(el, { t: 0 }, 0, gold ? 16 : 6, gold ? 'var(--gold)' : 'var(--pc)');
   if (gold) { el.classList.add('gold'); sfx.pkgold(); buzz([20, 50, 20, 50, 60]); if (!cm) pkFlash('var(--gold)'); pksWord('Golden pack', 'var(--gold)', 0.3); pksChip('gd', 'Golden pack'); if (!X.demo) pkStat('l3'); }
   if (st && cnt && !cm) { const a = st.getBoundingClientRect(), b = el.getBoundingClientRect(), c = cnt.getBoundingClientRect(), x = b.left - a.left + b.width / 2 - 8, y = b.top - a.top + b.height / 2 - 11;
     for (let k = 0; k < 3; k++) { const s = document.createElement('i'); s.className = 'pks-c' + (gold ? ' gd' : ''); s.style.cssText = `left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--dx:${(c.left - a.left + c.width / 2 - 8 - x).toFixed(0)}px;--dy:${(c.top - a.top + 20 - y).toFixed(0)}px;--r:${(k - 1) * 40}deg;--k:${k}`; st.appendChild(s); setTimeout(() => s.remove(), 700); } }
   X.tm.push(setTimeout(() => { if (U.pk !== X) return; X.cn += p.length; const b = $('#pkscn'); if (b) { b.textContent = X.cn; if (cnt) { cnt.classList.remove('tick'); void cnt.offsetWidth; cnt.classList.add('tick'); } } pksSnd.tick(i * 3); }, cm ? 0 : 260));
   const hold = gold && !cm ? PKB.gold : 0;
-  if (X.i >= n) { if (!cm && t >= 2) pkFlash('var(--pc)'); sfx.pkrip(Math.min(4, t)); X.tm.push(setTimeout(() => { if (U.pk === X) pksCount(X); }, (cm ? 120 : 520) + hold)); }
+  if (X.i >= n) { if (!cm) pkQuake(1); if (!cm && t >= 2) pkFlash('var(--pc)'); sfx.pkrip(Math.min(4, t)); X.tm.push(setTimeout(() => { if (U.pk === X) pksCount(X); }, (cm ? 120 : 520) + hold)); }
   return hold;
 }
 /* Fingeren gikk fra x0 til x1 over vifta: pakkene den krysset, rives. */
@@ -367,13 +372,14 @@ async function pksReveal(X, h, el, j, last, dead) {
   for (let s = 0; s < h.st; s++) { el.dataset.st = s; pksSnd.step(s); buzz(10); await pkWait(X, cm ? PKB.step / 2 : PKB.step); if (dead()) return; }
   if (big) { const up = cm ? 150 : 1300; if (o) { o.style.setProperty('--hc', pkOc(e)); o.classList.add('chg'); } el.classList.add('rise'); if (!cm) { pkRiseOn(up / 1000 + 0.1, Math.min(4, t + 1)); pksSnd.heart(up); }
     await pkWait(X, up, 1); pkRiseOff(0.08); el.classList.remove('rise'); if (o) o.classList.remove('chg'); if (dead()) return; }
+  if (big && !cm) { el.classList.add('hs'); await pkWait(X, 90); el.classList.remove('hs'); if (dead()) return; }   /* et kort frys før smellet */
   el.classList.add('on'); el.removeAttribute('data-st');
   let hold = PKB.hit + PKB.lv[h.l];
-  if (h.l === 1) { el.classList.add('pop1'); pksSnd.pop(j); buzz(15); }
-  else if (h.l === 2) { el.classList.add('pop2'); el.insertAdjacentHTML('beforeend', `<b class="pks-lw" aria-hidden="true">${pkWord(e)}</b>`); pksSnd.pop2(c); buzz([30, 30, 40]); if (!cm) pkSparks(el, e, 0, 10); if (!e.myst) cry(e.id, 120, 0.22); }
-  else { sfx.pkhit(c, e.sh ? 1 : 0, Math.min(3, t)); buzz([70, 40, 70, 40, 260]); if (!cm) { pkFlash(pkOc(e)); pkQuake(2); pkSparks(el, e, t); if (o) { o.style.setProperty('--hc', pkOc(e)); o.classList.remove('bigr'); void o.offsetWidth; o.classList.add('bigr'); setTimeout(() => { if (o.isConnected) o.classList.remove('bigr'); }, 1700); } }
+  if (h.l === 1) { el.classList.add('pop1'); pksSnd.pop(j); buzz(15); if (!cm) pkSparks(el, e, 0, 5); }
+  else if (h.l === 2) { el.classList.add('pop2'); el.insertAdjacentHTML('beforeend', `<b class="pks-lw" aria-hidden="true">${pkWord(e)}</b>`); pksSnd.pop2(c); buzz([30, 30, 40]); if (!cm) { pkSparks(el, e, 0, 12); pkWave(el, pkOc(e), 1); } if (!e.myst) cry(e.id, 120, 0.22); }
+  else { sfx.pkhit(c, e.sh ? 1 : 0, Math.min(3, t)); buzz([70, 40, 70, 40, 260]); if (!cm) { pkFlash(pkOc(e)); pkQuake(2); pkSparks(el, e, t); pkWave(el, pkOc(e)); pkConf(pkOc(e)); pkPunch(); if (o) { o.style.setProperty('--hc', pkOc(e)); o.classList.remove('bigr'); void o.offsetWidth; o.classList.add('bigr'); setTimeout(() => { if (o.isConnected) o.classList.remove('bigr'); }, 1700); } }
     pksWord(pkWord(e), pkOc(e), 0.06); if (e.sh === 1) shinyFx(el); if (!e.myst) cry(e.id, 280, 0.35); if (!X.demo) pkStat('l3');
-    $('#pkt').textContent = e.myst ? 'A legendary! It waits for you in a pack raid.' : e.sh ? 'A shiny!' : ''; hold = cm ? 900 : hold - 1300 - 260 - 300; }
+    $('#pkt').textContent = e.myst ? 'A legendary! It waits for you in a pack raid.' : e.sh ? 'A shiny!' : ''; hold = cm ? 900 : hold - 1300 - 260 - 300 - 90; }
   await pkWait(X, hold, 1); if (dead()) return;
   if (lift) { el.classList.remove('lift'); g.classList.remove('pksd'); el.classList.remove('cur'); await pkWait(X, big ? 300 : 200); }
   if (big && !last) $('#pkt').textContent = 'Tap to hurry';

@@ -3353,3 +3353,30 @@ button.wkch .wkcb{animation:wkbob 2.4s ease-in-out infinite}
 @keyframes pksTrem{0%,100%{translate:0 0}25%{translate:-1px .6px}50%{translate:1px -.6px}75%{translate:-.6px 0}}
 @keyframes pksLw{0%{opacity:0;translate:-50% -60%}18%{opacity:1;translate:-50% -100%}75%{opacity:1}100%{opacity:0;translate:-50% -130%}}
 @media (prefers-reduced-motion:reduce){.pks-p,.pks-h,.pks-c,.pks-chip,.pks-aft>span,.pk-perf::after,.pk-pile .pk-card.bk,.pk-pile .pk-card.pop1,.pk-pile .pk-card.pop2,.pk-pile .pk-card.top.on .pk-front .sprb,.pks-h.on .pk-front .sprb,[data-st] .pk-back{animation:none!important}.pks-h,.pks-ring .fg{transition:none}.pk-pile .pk-card.top{transform:none}}
+
+/* PAKKESHOWET, runde 2 (pks3; Jazz 8.12: «tenk dopamin i grafikk og animasjoner»): sjokkbølgen, konfettien, rykket og fryset i de største øyeblikkene,
+   lyssveipet over hvert kort som kommer fram, krympekantene på pakkene, rammen på baksidene og strålene som dreier mens lyset samler seg. */
+.pko>.pk-wave{position:absolute;width:0;height:0;z-index:5;pointer-events:none}
+.pk-wave::before{content:"";position:absolute;left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;border:3px solid var(--wc);box-shadow:0 0 26px 5px var(--wc),inset 0 0 26px 5px var(--wc);animation:pksWave .75s cubic-bezier(.1,.7,.3,1) forwards}
+.pk-wave.sm::before{left:-50px;top:-50px;width:100px;height:100px;border-width:2px;animation-duration:.55s}
+.pko>.pk-conf{position:absolute;inset:0;z-index:6;pointer-events:none}
+.pk-conf i{position:absolute;top:16%;width:7px;height:11px;border-radius:2px;background:var(--c);opacity:0;scale:var(--z);animation:pksConf 1.8s cubic-bezier(.2,.6,.4,1) var(--d) forwards}
+.pk-stage.punch{animation:pksPunch .5s cubic-bezier(.2,.8,.3,1)}
+.pks-h.hs{filter:brightness(2.6) saturate(.4)}.pks-h.hs .pk-back{box-shadow:0 0 0 3px #fff,0 0 50px 18px #fff}
+.pks-grid{position:relative;z-index:1}
+.pk-stage.hits::after{content:"";position:absolute;left:50%;top:50%;width:560px;aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .5s ease;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--hc,var(--pc)) 36%,transparent) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 60%);mask:radial-gradient(circle,#000 0,transparent 60%);animation:pkTurnR 9s linear infinite}
+.pko.chg .pk-stage.hits::after{opacity:.9}
+.pks-h.on .pk-front::before,.pk-pile .pk-card.top.on .pk-front::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.8) 50%,transparent 65%);background-size:300% 100%;animation:pksSweep .55s ease-out .08s both}
+.pk-ic.big::before,.pk-ic.big::after,.pks-p .pk-ic::before,.pks-p .pk-ic::after{content:"";position:absolute;left:0;right:0;height:7%;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,.36) 0 3px,rgba(0,0,0,.18) 3px 6px)}
+.pk-ic.big::before,.pks-p .pk-ic::before{top:0;box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.pk-ic.big::after,.pks-p .pk-ic::after{bottom:0;box-shadow:0 -1px 0 rgba(0,0,0,.28)}
+.pk-ic.big{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3),inset 0 0 30px rgba(255,255,255,.16),0 6px 18px rgba(0,0,0,.45)}
+.pks-h .pk-back::after,.pk-pile .pk-card .pk-back::after{content:"";position:absolute;inset:5%;border-radius:inherit;pointer-events:none;background:none!important;animation:none!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3)}
+.pk-pack.t5 .pk-foil,.pks-p.t5 .pk-foil{mix-blend-mode:soft-light;opacity:.95}
+.pk-stage.sum .pk-sum{animation:pksSumIn .38s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes pksWave{0%{scale:.2;opacity:1}100%{scale:3.4;opacity:0}}
+@keyframes pksConf{0%{opacity:1;transform:translate(0,-70px) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),380px) rotate(var(--r))}}
+@keyframes pksPunch{0%{scale:1.07}100%{scale:1}}
+@keyframes pksSweep{0%{background-position:130% 0;opacity:1}100%{background-position:-50% 0;opacity:0}}
+@keyframes pksSumIn{from{scale:.94;opacity:0}}
+@media (prefers-reduced-motion:reduce){.pk-stage.hits::after,.pk-stage.sum .pk-sum,.pks-h.on .pk-front::before,.pk-pile .pk-card.top.on .pk-front::before{animation:none!important}.pks-h.on .pk-front::before,.pk-pile .pk-card.top.on .pk-front::before{display:none}}
