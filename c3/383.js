@@ -25,8 +25,9 @@
    uten og med 3D-figuren; etter Primal brenner himmelen der også). */
 (() => {
   const K = G3D.K, C = CINE.kit, X = G3C, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, back, hit, rnd, hex } = K, kf = C.kf, { lerpC, col3, sq } = X;
-  /* NØKLENE i G3D.alt[383] (runde 8.12, Opus max etter gjennomgangen 8.12; work/raids3d/groudon/fable.md, «Runde 8.12»). Det NYE ligger bak nøklene til Jazz har sett det, så
-     filmen spillerne har, står uendret uten dem (Groudon er standarden for motoren). 'r8' gir alle:
+  /* NØKLENE i G3D.alt[383] (runde 8.12, Opus max etter gjennomgangen 8.12; work/raids3d/groudon/fable.md, «Runde 8.12»). Godkjent av Jazz 8.12 («Arceus, groudon og shadow
+     mewtwo er godkjent»): det nye er standard, og det gamle (v108) ligger bak nøklene. 'g8' (eller 'gammel') gir hele det gamle, og g + navnet uten n det gamle for én del
+     ('gknus', 'gsub', 'gprimal', 'garena', 'gstatue', 'gfont'). Delene, med det nye:
        'nknus'   knuset: skjelvet som vandrer gjennom kroppen (før sju frosne bilder), det vide bildet som står mens brølet virker, og jorda som svarer (støvveggen, bølgen fra
                  brølet, steinflak som slår ned i sjøen, ringene i lavaen, fjellet, røyken og lynet), så kranen inn til kampens bilde
        'nsub'    brølet under 60 Hz (introen og Primal) og bassen i knuset
@@ -34,8 +35,8 @@
        'narena'  arenaen i lyset fra slutten av introen (lavaen, krystallene og fargetonen)
        'nstatue' statuen mørk med kantlys fra vulkanen, og aske og stein som drysser i det vide bildet før lavaen
        'nfont'   fontenene på vulkanen i oransje og rødt, uten hvit kjerne
-     Live: &gammel=r8 (eller ett ord); gjennomgangssiden: &alt=r8; verktøyene: PRE='G3D.alt={383:"r8"}', i pw/v_mob.py PREB='G3D.alt={383:"r8"}' (ny under gammel). */
-  const altv = () => String((G3D.alt && G3D.alt[383]) || ''), ord = w => new RegExp('(^|[^a-z0-9])' + w + '([^a-z0-9]|$)').test(altv()), NY = w => ord('r8') || ord(w);
+     Live: &gammel=1 (hele det gamle) eller &gammel=gknus; verktøyene: PRE='G3D.alt={383:"g8"}' (i pw/v_mob.py PREA, gammel over ny). */
+  const altv = () => String((G3D.alt && G3D.alt[383]) || ''), ord = w => new RegExp('(^|[^a-z0-9])' + w + '([^a-z0-9]|$)').test(altv()), NY = w => !(ord('g8') || ord('gammel') || ord('g' + w.slice(1)));
   /* MODELLENE (pakken, 3d/): 'groudon' er Jazz sin nedlasting fra Omega Ruby. 'groudon_primal' er Switch-modellen fra det åpne arkivet, lagt i pakken: Jazz valgte
      den 18.11 («likte endringen på Groudon så behold den. Rad 3», raids3d/2b1_primal_pakke_arkiv.jpg). Den har samme skjelett og samme poser som 3DS-modellen, men
      årene er egne flater (BodyBInc00) med en matt, lys tekstur i stedet for en linjemaske: de lyser selv i årenes farge (veins), kroppen farges ned til en mørkere
@@ -602,7 +603,7 @@ void main(){ float y = vUv.y, x = vUv.x * 6.2832; vec2 c = vec2(cos(x), sin(x));
       const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at + ((typeof window !== 'undefined' && window.C3SH) || 0), th = t + atk + hold, te = t + d;   /* C3SH: lydsporverktøyet (g3d/scripts/lydspor.js); appen setter den aldri */ o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, te);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + atk); g.gain.setValueAtTime(v, th); g.gain.exponentialRampToValueAtTime(0.0001, te); o.connect(g); g.connect(m); o.start(t); o.stop(te + 0.02); } catch (_) {} };
   X.snd.grasp = (k, sh) => { if (typeof cry === 'function') cry(383, (sh || 0) * 1000, 0.35 * (k || 1), 0);
-    if (NY('nsub')) { subT(50, 37, 0, 2.3, 0.34, 0.1, 1.0); subT(100, 74, 0, 1.9, 0.12, 0.08, 0.8); subT(150, 111, 0.02, 1.6, 0.035, 0.08, 0.6, 'triangle'); pks('Magnitude', 0.3, { rate: 0.72, at: 0.45, len: 2.6, fade: 1.4 }); return [140, 40, 380]; }
+    if (NY('nsub')) { subT(50, 37, 0, 2.3, 0.27, 0.1, 1.0); subT(100, 74, 0, 1.9, 0.1, 0.08, 0.8); subT(150, 111, 0.02, 1.6, 0.035, 0.08, 0.6, 'triangle'); pks('Magnitude', 0.3, { rate: 0.72, at: 0.45, len: 2.6, fade: 1.4 }); return [140, 40, 380]; }
     return []; };
   X.snd.gknus = () => { if (!NY('nsub')) return []; subT(64, 30, 0, 1.25, 0.36, 0.006, 0.06); subT(128, 60, 0, 0.55, 0.07, 0.006, 0.04); return [120, 40, 220]; };   /* knuset: stampet er bass, på samme bilde som steinen sprenges (prinsipp 9) */
   X.snd.ggather = d => { d = d || 1.75; if (!pks('Power Gem', 0.65, { at: Math.max(0, d - 1.66) }) && typeof C3SND !== 'undefined' && C3SND.gather) return C3SND.gather(d); return [40]; };   /* gb20: 2,3 dB lavere enn C3SND.gather */
