@@ -224,7 +224,7 @@ void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 lit = mix
     add1(G, new T.BoxGeometry(0.055, 0.1, 0.065), RED, 0.128, 0.4, 0.01); add1(G, new T.BoxGeometry(0.048, 0.055, 0.13), SKIN, 0.128, 0.345, 0.07);   /* høyre arm holder lykta fram */
     add1(G, new T.SphereGeometry(0.085, 10, 8), SKIN, 0, 0.555, 0.005); add1(G, new T.BoxGeometry(0.15, 0.09, 0.07), BLK, 0, 0.535, -0.055);
     add1(G, new T.SphereGeometry(0.096, 10, 8, 0, TAU, 0, PI * 0.55), WHT, 0, 0.575, 0); add1(G, new T.CylinderGeometry(0.097, 0.097, 0.028, 12), RED, 0, 0.577, 0);
-    G.lamp = add1(G, new T.BoxGeometry(0.055, 0.07, 0.055), mat('#ffc060', 202, 1), 0.128, 0.3, 0.15); add1(G, new T.BoxGeometry(0.02, 0.05, 0.02), BLK, 0.128, 0.345, 0.15);
+    G.lamp = add1(G, new T.BoxGeometry(0.055, 0.07, 0.055), mat('#ffc060', 202, 1), 0.128, 0.3, 0.15); G.lampH = add1(G, new T.BoxGeometry(0.02, 0.05, 0.02), BLK, 0.128, 0.345, 0.15);
     G.u = u; S.scene.add(G); return G; };
 
   /* ---------- Ringene på kroppen (piksler, lagt oppå figuren): gullet som lyser. Linjemasken er figurens egen (K.figure, o.glow), men lyset styres langs kroppen:
@@ -350,7 +350,7 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
 
   /* Stedet på tiden t: lyset, været og det stille rommet. Rene funksjoner av tiden. ar = arenaen (1) eller raseriet (2). */
   const stage = (S, t, ar, rg) => { rg = rg || 0; const U = K.U(), sk = S.SKY, fl = ar ? [S.arF || 0, nrm(S.arD || [0.3, 0.2, -0.9]), 0] : flashAt(t), F = fl[0], fd = fl[1], a = ar ? 60 : t - Q.LIFT, post = a >= 0, dm = ar ? [PCX, 0, PCZ, 900] : post ? [PCX, 0, PCZ, 900] : domeAt(t);
-    const up = ar ? 0 : sm5((t - Q.UP) / 0.01) * (1 - sm5((t - Q.LIFT + 0.34) / 0.01)), grn = post && !ar ? Math.exp(-a / 0.42) : 0, stm = post && !ar ? sm5(a / 0.5) * (1 - sm5((a - 1.6) / 4.4)) : 0, stm1 = post && !ar ? sm5(a / 0.6) * (1 - sm5((a - 2.0) / 2.6)) : 0, mo = post ? sm5((a - 0.5) / 2.6) : 0, rbl = ar ? 1 : sm5((t - Q.ROAR - 0.04) / 1.25), clr = ar ? 0.84 : post ? 0.58 * sm5((a - 0.6) / 5.5) + 0.26 * rbl : 0, arr = !ar && t >= Q.BACK ? 1 - c01((t - Q.BACK - 0.15) / 2.8) : 0;   /* rbl: brølet blåser bort det siste av skydekket · arr: støvet står tett når kameraet kommer tilbake */
+    const up = ar ? 0 : sm5((t - Q.UP) / 0.01) * (1 - sm5((t - Q.LIFT + 0.34) / 0.01)), grn = post && !ar ? Math.exp(-a / 0.42) : 0, stm = post && !ar ? sm5(a / 0.5) * (1 - sm5((a - 1.6) / 4.4)) : 0, stm1 = post && !ar ? sm5(a / 0.6) * (1 - sm5((a - 2.0) / 2.6)) : 0, mo = post ? sm5((a - 0.5) / 2.6) : 0, rbl = ar ? 1 : sm5((t - Q.ROAR - 0.04) / 1.25), clr = ar ? 0.84 : post ? 0.58 * sm5((a - 0.6) / 5.5) + 0.26 * rbl : 0, arr = !ar && t >= Q.BACK - 1e-6 ? 1 - c01((t - Q.BACK - 0.15) / 2.8) : 0;   /* rbl: brølet blåser bort det siste av skydekket · arr: støvet står tett når kameraet kommer tilbake */
     K.far(6000); U.uGlow.value = 0;
     if (up || rg > 0.5) { U.uFog.value.set(900, 6000, 0.3); U.uDisB.value = 1 - max(up, rg); } else U.uFog.value.set(mix(mix(mix(40, 60, mo), 5, stm), 1.5, stm1), mix(mix(mix(380, 700, mo), 44, stm), 17, stm1), mix(0.9, 0.97, stm));
     if (arr > 0) { U.uFogC.value.multiplyScalar(1 - 0.6 * sm5(arr * 1.3));   /* støvet er mørkt (natt): første forsøk målte 34 % snittlys i ankomsten, mot 23 % i forrige utgave */ U.uFog.value.x = mix(U.uFog.value.x, 3, sm5(arr * 1.6)); U.uFog.value.y = min(U.uFog.value.y, 25 * Math.exp(2.0 * (1 - arr) * (1 - arr) + 0.9 * (1 - arr))); }   /* tåkas ytterkant vokser jevnt fra 25 enheter (han står 23 unna) */
@@ -373,11 +373,21 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
   /* Vandreren og lykta */
   const wander = (S, t) => { const G = S.wn, w = wnAt(t), bob = 0.016 * sin(t * 6.6) * c01(w.v * 2), dd = len(sub([w.p[0], 0.4, w.p[2]], S.dm.slice(0, 3))), a = t - Q.LIFT, wd = S.post1 ? Math.exp(-max(0, a - 1.3) / 1.2) * sm5(a / 0.12) : 1 - sm5((S.dm[3] - dd + 0.6) / 1.6);
     const lookUp = sm5((t - Q.HERO) / 1.2) * (1 - sm5((t - Q.LIFT + 0.1) / 0.2)), rhit = hit(t, Q.ROAR + 0.3, 1.5) * sm5((t - Q.ROAR - 0.3) / 0.12), brace = S.post1 ? max(sm5(a / 0.15) * (1 - 0.6 * sm5((a - 3.5) / 3)), 0.4 + 0.5 * rhit) : 0;
-    G.visible = !S.up; G.position.set(w.p[0], bob - 0.05 * brace, w.p[2]); G.rotation.set(0.06 * c01(w.v * 2) + 0.05 * wd - 0.16 * lookUp + 0.34 * brace, Math.atan2(w.d[0], w.d[2]), 0); G.scale.set(WSC, WSC * (1 - 0.14 * brace), WSC);
+    G.visible = !S.up; const yaw = Math.atan2(w.d[0], w.d[2]);
+    if (S.br) { /* Brendan (runde 11): går med bein og venstre arm, holder lykta fram i høyre hånd, ser opp når han reiser seg og etter nedslaget, og kryper sammen med armen foran ansiktet i trykket og brølet */
+      const f = S.br, k = c01(w.v * 2.5), ph = WSH(t) * TAU / 0.78, sw = sin(ph), up2 = S.post1 ? sm5((a - 2.5) / 1.1) * (1 - 0.8 * rhit) : 0, lu = max(lookUp, 0.85 * up2), br = brace * (S.post1 ? 1 - 0.8 * sm5((a - 2.2) / 1.2) * (1 - rhit) : 1),   /* han retter seg opp og ser opp mot ham før kameraet går tilbake (44,5–45,9) */ wv = 0.03 * X.noise(t, 61, 0.7);
+      f.root.visible = !S.up; f.root.position.set(w.p[0], 0.018 * abs(sw) * k - 0.05 * br * BRS, w.p[2]); f.root.rotation.set(0, yaw, 0); f.root.scale.setScalar(BRS);
+      f.add({ '*ArmA': [0, 0, -1.25], RThigh: [0, -0.5 * sw * k - 0.5 * br, 0], LThigh: [0, 0.5 * sw * k - 0.5 * br, 0], RLeg: [0, 0.6 * c01(0.5 + 0.5 * cos(ph + 0.6)) * k + 0.9 * br, 0], LLeg: [0, 0.6 * c01(0.5 - 0.5 * cos(ph + 0.6)) * k + 0.9 * br, 0],
+        RArmA: [0, -0.35 - 0.25 * br + wv, 0], RForeArm: [0, -1.15 - 0.3 * br, 0], LArmA: [0, -0.35 * sw * k - 1.0 * br, 0.1], LForeArm: [0, -0.25 * k - 1.5 * br, 0],
+        Spine1: [0, -0.1 * wd - 0.3 * br + 0.06 * lu, 0], Spine2: [0, -0.2 * br + 0.1 * lu, 0], Neck: [0, 0.2 * lu - 0.1 * br, 0], Head: [0, 0.42 * lu - 0.12 * wd * (1 - lu) - 0.25 * br, 0] }, 1); f.apply();
+      const hp = f.at('RHand'), cy = cos(yaw), sy = sin(yaw), ox = 0.128 * LSC, oy = 0.375 * LSC, oz = 0.15 * LSC; G.rotation.set(0, yaw, 0); G.scale.setScalar(LSC); G.position.set(hp.x - (ox * cy + oz * sy), hp.y - oy - 0.01, hp.z - (-ox * sy + oz * cy));
+      for (const c of G.children) c.visible = c === G.lamp || c === G.lampH;
+      f.set('uMul', [0.5, 0.52, 0.56]);   /* mørk også i måneskinnet etter nedslaget: silhuett og lyskant mot dampen */ f.set('uKf', S.post1 ? MOON : S.F > 0.05 ? S.fd : nrm([-0.3, 0.8, 0.5])); }
+    else { G.position.set(w.p[0], bob - 0.05 * brace, w.p[2]); G.rotation.set(0.06 * c01(w.v * 2) + 0.05 * wd - 0.16 * lookUp + 0.34 * brace, yaw, 0); G.scale.set(WSC, WSC * (1 - 0.14 * brace), WSC); }
     G.u.uWd.value.set(0.11, 0, S.post1 ? 0.16 : 0.05, 0.35 + 1.0 * wd + 0.9 * (S.rw || 0) + 1.2 * rhit); { const ph = WSH(t) * TAU / 0.52, k = c01(w.v * 2.5); G.legs[0].rotation.x = 0.55 * sin(ph) * k; G.legs[1].rotation.x = -0.55 * sin(ph) * k; G.arm.rotation.x = 0.45 * sin(ph) * k; }
     G.updateMatrix(); const lp = new S.T.Vector3(0.128, 0.3, 0.15).applyMatrix4(G.matrix);
     const out = S.post1 ? 0.12 + 0.88 * Math.exp(-max(0, t - Q.LIFT - 2.3) / 0.12) : 1, fk = (0.8 + 0.2 * X.noise(t, 5, 1.3) - wd * 0.3 * (0.5 + 0.5 * X.noise(t, 9, 7))) * out; S.lp = [lp.x, lp.y, lp.z]; S.lk = fk; G.u.uLp.value.copy(lp); G.u.uLc.value.set(1.5 * fk, 0.95 * fk, 0.45 * fk);
-    for (const m of S.st) { m.uniforms.uFlP.value.copy(lp); m.uniforms.uFlK.value = 0.62 * fk; } if (S.FL) S.FL.uPl.value.set(lp.x, lp.y, lp.z, 1.0 * fk); S.wd = wd; S.wp = w.p; };
+    for (const m of S.st) { m.uniforms.uFlP.value.copy(lp); m.uniforms.uFlK.value = 0.62 * fk; } if (S.FL) S.FL.uPl.value.set(lp.x, lp.y, lp.z, 1.0 * fk); if (S.BL) S.BL.uPl.value.set(lp.x, lp.y, lp.z, 0.2 * fk);   /* lykta lyser bare det som vender mot den, i ett trinn: med full styrke ble hele figuren oransje */ S.wd = wd; S.wp = w.p; };
 
   /* ---------- Skuespillet: målene er rene trinn i tiden med en grunn hver, og fjærene (X.follow) lager bevegelsen. Hodet leder, nakken følger. ---------- */
   const TGT = { lift: t => stp(t, Q.B[0]), lean: t => stp(t, Q.SETTLE + 0.25, Q.ROAR - 1.6), pre: t => stp(t, Q.ROAR - 1.6, Q.ROAR - 0.04), roar: t => t >= Q.ROAR ? (t < Q.NAME + 0.4 ? 1 : 0.7) : 0,
@@ -465,6 +475,11 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     if (i === 8) P.sh = X.rk(S, 0.5 * (1 - sm5((t - Q.LIFT - 1.56) / 1.6)), 2.0);
     if (i === 9) { P.sh = X.hk(S, t, Q.ROAR, 1.3, 1.1, 'b', S.sn.J[0]) + X.hk(S, t, Q.SETTLE, 0.5, 0.3, 'f'); X.mouth(S, S.f, Q.ROAR, t); P.spd *= 0.4; P.spc = '#c8ffd8'; } }]);   /* brølet rister lite: kameraet står, og det er verden som svarer */
 
+  /* Personen er Brendan (ORAS-treneren, pack/3d/brendan.glb: 70 ledd uten animasjoner, i T-stilling) når pakken har ham; ellers figuren som er bygget i motoren (mkWanderer).
+     BRS: høyden i filmen (1,12 enheter; den bygde figuren var 0,87) delt på modellens høyde (settes i make). LSC: lyktas størrelse. Aksene er målt med akser.js: ArmA z senker armen (speilet),
+     y− fører arm, underarm og lår fram, y+ bøyer kneet, og y+ på rygg, nakke og hode bøyer bakover (ser opp). */
+  let BRS = 0.32; const BRH = 1.12, LSC = 1.3, hasBr = () => { if (/nobr/.test(alt())) return false; try { return BRok || (typeof PACK !== 'undefined' && !!PACK.man && PACK.man['3d'].f.indexOf('brendan.glb') >= 0); } catch (_) { return false; } };
+  let BRok = false; try { if (G3D.src) Promise.resolve(G3D.src('brendan.glb')).then(u => { BRok = !!u; }, () => {}); } catch (_) {}   /* verktøysidene har ikke PACK: der spør vi motorens kilde når fila lastes */
   const YEL = (r, g, b) => r > 0.62 && g > 0.52 && b < 0.5 && r > b * 1.5 && g > b * 1.3;
   /* Lydsengen (verdens lyder: regnet, vinden, tordenen, nedslaget) ligger i pakken. Uten den går plassholderne (CUES) av pakkens egne lyder. */
   const hasSong = () => { try { return typeof PACK !== 'undefined' && !!PACK.special(/Sky Pillar/); } catch (_) { return false; } };
@@ -488,10 +503,13 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
   G3D.def('c3:384', {
     len: Q.LEN, hold: 1, R: Q.ROAR, at: 0, mus: { get song() { return hasSong() ? 'Sky Pillar' : undefined; }, get bed() { return iPakken(BED) ? BED : ''; }, auto: 57.4, next: { fade: 0.6, gap: 0.3, at: 2.7, hit: 5.2 } },   /* introlåta «Sky Pillar» på filmens klokke, og kamplåta etter Continue (inn på 2,7 s, smellet 5,20 avslutter virvelen) */
       /* lydsengen følger filmens klokke (work/raids3d/rayquaza/lyd/bed.py) */
-    fig: 2, models: ['rayquaza'], edge: null, env: { rim: '#9fb8ff', glow: '#000000', fog: '#0d1018', glowH: 1, ink: '#020406' },
+    fig: 2, get models() { return hasBr() ? ['rayquaza', 'brendan'] : ['rayquaza']; }, edge: null, env: { rim: '#9fb8ff', glow: '#000000', fog: '#0d1018', glowH: 1, ink: '#020406' },
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); fxPlace(T, S);
       const gl = K.model('rayquaza'); if (!gl) throw new Error('rayquaza.glb mangler i pakken');
       const f = K.figure(gl, { glow: [[/BodyA1|BodyB1/, YEL]] }); f.root.scale.setScalar(SC); S.scene.add(f.root); S.figs.push(f); S.f = f; S.sn = mkSnake(T, f, null, SC); S.RG = mkRings(T, f); S.FL = figLights(T, f); f.set('uKf', nrm([-0.3, 0.8, 0.5]));
+      { const gb = K.model('brendan'); if (gb) { const fb = K.figure(gb, { id: 240 }); fb.clear(); fb.apply(); const bx = new T.Box3().setFromObject(fb.root), h = bx.max.y - bx.min.y; BRS = BRH / (h > 0.1 ? h : 3.1); fb.root.scale.setScalar(BRS); S.scene.add(fb.root); S.figs.push(fb); S.br = fb; S.BL = figLights(T, fb);
+        /* en smal lyskant: på en liten figur dekket motorens kantlys (terskel 0,56) nesten hele kroppen, så fargene forsvant i måneskinnet */
+        for (const k in fb.mats) { const m = fb.mats[k], a1 = 'float rim = step(.56, ', a2 = 'rim * uRimK * (1. - .3 * st)'; if (m.fragmentShader.indexOf(a1) < 0 || m.fragmentShader.indexOf(a2) < 0) continue; m.fragmentShader = m.fragmentShader.replace(a1, 'float rim = step(.74, ').replace(a2, 'rim * uRimK * .8 * (1. - .3 * st)'); m.needsUpdate = true; } } }
       return S; },
     act(S, t, o) { const db = /db(\d)/.exec(alt()); if (db) return dbStill(S, +db[1]); const f = S.f, a = t - Q.LIFT;
       S.rw = 0; S.gly = t < Q.SMELL ? 0 : t < Q.LIFT ? 0.35 * hit(t, Q.SMELL, 2.5) + 0.12 : 0.45 + 0.6 * sm5((t - Q.SETTLE) / 1.5) + 0.5 * hit(t, Q.ROAR, 1.6) + 1.2 * Math.exp(-a / 0.8);
