@@ -1661,7 +1661,7 @@ function throwBall(e, ball, zone) {
    KJEDEN: i enga bryter bare kjedetua selv kjeden: en bom der, eller at den stikker av. Å fange i en annen tue bryter den ikke lenger.
    POTTEN: hver fangst gir felles-XP (S.fxp): FXPC × klassen (FXPT) × (1 + komboen/30, til 30), og FXPPF for et perfekt kast. fxpPour heller den i en i boksen.
    Under ENGMIN arter står det gamle møtet urørt (engOn; samme grense som radaren hadde, RADMIN i ui.js). */
-const ENGMIN = 6, ENGK = [0.05, 20], ENGSTEP = [10, 20, 26], ENGSH = 3, ENGMAX = 42, FXPC = 50, FXPT = [1, 1.5, 2, 4, 4], FXPPF = 1.5;
+const ENGMIN = 6, ENGK = [0.05, 20], ENGSTEP = [10, 20, 26], ENGSH = 3, ENGMAX = 42, FXPC = 25, FXPT = [1, 1.5, 2, 4, 4], FXPPF = 1.5;
 const engOn = () => Object.keys(S.caught).length >= ENGMIN;
 function engDay() {
   const d = dayKey(); let G = S.eng;
