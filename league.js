@@ -336,10 +336,11 @@ const DVLG = { Lorelei: 144, Bruno: 639, Agatha: 487, Will: 380, Karen: 491, Sid
 const divFull = id => { for (let g = 0, nx = EVO[id]; nx && nx.length && g < 3; nx = EVO[id], g++) id = nx[0]; return id; };
 function divTeam(d, dv) {
   const pl = DVPL[d[0]]; if (!pl) return d[4];
-  const core = d[4].slice(0, 3), cand = d[4].slice(3).concat(pl).filter((id, i, a) => a.indexOf(id) === i && !core.includes(id)), v = rnd(3);
+  const nc = DVCORE[d[0]] || 3, core = d[4].slice(0, nc), cand = d[4].slice(nc).concat(pl).filter((id, i, a) => a.indexOf(id) === i && !core.includes(id)), v = rnd(8);   /* lag1: kjernen 1–2, og åtte varianter per divisjon (før tre) */
   let s = 7; for (const ch of d[0] + '|' + dv + '|' + v) s = (Math.imul(s, 31) + ch.charCodeAt(0)) >>> 0;
   const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), x = cand[i]; cand[i] = cand[j]; cand[j] = x; }
+  /* lag1: vektet stokking (nøkkel r^(1/w)): artene av egen type som er lagt til (LAGW), kommer halvparten så ofte som de med kilde. */
+  { const key = new Map(cand.map(id => [id, Math.pow(r(), 1 / (LAGW[d[0] + ':' + id] || 1))])); cand.sort((a, b) => key.get(b) - key.get(a)); }
   const lim = Math.max(3, weakN(d[4])), team = core.slice();
   for (const id of cand) { if (team.length >= d[4].length) break; if (weakN(team.concat(id)) <= lim) team.push(id); }
   for (const id of cand) { if (team.length >= d[4].length) break; if (!team.includes(id)) team.push(id); }
@@ -347,11 +348,134 @@ function divTeam(d, dv) {
 }
 /* Laget i divisjonen: alle ferdig utviklet, og i Legend den legendariske som passer i stedet for den sist trukne (aldri esset eller signaturene). */
 const DVLX = [384, 487, 483, 484, 643, 644, 646, 249, 250, 382, 383, 150, 485, 486, 491, 638, 639, 640];
+/* LAGENE (lag1; Jazz 8.12): hver figur trekker laget fra mange arter som er logiske for den (researchen i dev/steg7/liga/lag/, med kilder). LAGP[navn] =
+   [kjernen (1–2 signaturarter, esset først), utvalget med kilde, de legendariske fra Masters]. Inn i DVPL (divTeam) og fx[1] (drawTeam), DVLG som liste
+   (divSrc), og typespesialister under LAGMIN arter får arter av egen type med vekt ½ (LAGW). DVCORE = kjernen i divTeam (1–2). */
+const LAGP = {
+  "Brock": [[95], [95, 76, 141, 139, 112, 142, 74, 75, 111, 409, 369, 248], []],
+  "Misty": [[121], [121, 55, 119, 134, 131, 130, 120, 54, 80, 9, 195, 171, 419, 350], []],
+  "Lt. Surge": [[26], [26, 101, 82, 125, 135, 181, 100, 25, 462, 466, 310, 417], []],
+  "Erika": [[45], [45, 114, 71, 182, 103, 189, 465, 275, 407, 3, 44, 70], []],
+  "Koga": [[110], [110, 89, 49, 168, 73, 169, 109, 205, 435, 454, 317, 42, 48], []],
+  "Sabrina": [[65], [65, 122, 97, 124, 80, 196, 64, 63, 49, 199, 202, 475, 93], []],
+  "Blaine": [[59], [59, 78, 126, 38, 219, 136, 58, 77, 467, 324, 323, 229, 6], []],
+  "Falkner": [[18], [18, 164, 22, 85, 227, 169, 16, 17, 430, 178, 277, 398, 279], []],
+  "Bugsy": [[212], [212, 214, 127, 469, 168, 205, 11, 14, 123, 292, 416, 213, 15, 402], []],
+  "Whitney": [[241], [241, 36, 40, 162, 203, 115, 35, 400, 463, 301, 128, 424, 217, 586], []],
+  "Morty": [[94], [94, 429, 426, 354, 477, 200, 93, 92, 302, 478], [250]],
+  "Chuck": [[62], [62, 57, 107, 68, 308, 286, 106, 237], []],
+  "Jasmine": [[208], [208, 82, 227, 437, 306, 462, 81, 395, 376, 303, 205, 181], []],
+  "Pryce": [[473], [473, 87, 221, 131, 362, 91, 86, 460, 478, 365, 124, 461], []],
+  "Clair": [[230], [230, 148, 334, 130, 142, 149, 147, 6, 373, 621, 445], []],
+  "Roxanne": [[476], [476, 76, 142, 139, 141, 208, 299, 74, 75, 348, 346, 306, 369], []],
+  "Brawly": [[297], [297, 68, 308, 286, 237, 448, 296, 66, 307, 214], []],
+  "Wattson": [[310], [310, 82, 101, 181, 135, 466, 309, 100, 81, 311, 312, 26, 462], []],
+  "Flannery": [[324], [324, 323, 219, 78, 38, 229, 322, 218, 257, 467, 77, 58, 59, 228], []],
+  "Norman": [[289], [289, 335, 264, 327, 128, 115, 288, 352, 351, 294, 113, 242], []],
+  "Winona": [[334], [334, 227, 279, 277, 357, 169, 333, 430], []],
+  "Tate & Liza": [[338, 337], [338, 337, 344, 178, 282, 376, 358, 326, 475], [385]],
+  "Juan": [[230], [230, 370, 340, 365, 342, 350, 364, 367, 368], []],
+  "Roark": [[409], [409, 95, 76, 185, 142, 348, 74, 476, 369, 248, 408], []],
+  "Gardenia": [[407], [407, 421, 389, 465, 357, 189, 182, 387, 455, 470], []],
+  "Maylene": [[448], [448, 308, 68, 107, 106, 214, 237, 286, 307, 67, 392, 454, 475], []],
+  "Crasher Wake": [[419], [419, 130, 195, 272, 319, 367, 395, 457, 423], []],
+  "Fantina": [[429], [429, 426, 94, 354, 442, 477, 355, 93, 479], []],
+  "Byron": [[411], [411, 208, 437, 462, 227, 306, 82, 205], []],
+  "Candice": [[478], [478, 460, 461, 473, 124, 362, 215, 221, 471], []],
+  "Volkner": [[405], [405, 466, 26, 135, 181, 462, 101, 171, 479], []],
+  "Cilan": [[512], [512, 591, 549, 556, 598, 465, 189, 547], []],
+  "Chili": [[514], [514, 555, 609, 631, 59, 467, 323], []],
+  "Cress": [[516], [516, 537, 565, 594, 581, 593, 55, 419, 184, 199, 550], []],
+  "Lenora": [[505], [505, 508, 531, 573, 626, 115, 36, 586, 206], []],
+  "Burgh": [[542], [542, 545, 558, 589, 617, 212, 416, 632], []],
+  "Elesa": [[523], [523, 587, 596, 604, 181, 310, 618], []],
+  "Clay": [[530], [530, 553, 537, 623, 450, 232, 344, 473, 28], []],
+  "Skyla": [[581], [581, 521, 528, 561, 567, 630, 628, 227], []],
+  "Brycen": [[614], [614, 615, 584, 461, 473, 362, 87, 365], []],
+  "Drayden": [[612], [612, 621, 611, 334, 373, 149, 635, 330], []],
+  "Roxie": [[545], [545, 569, 110, 169, 452, 544, 336, 591, 109], []],
+  "Marlon": [[593], [593, 565, 594, 537, 130, 73, 121, 226, 321], []],
+  "Lorelei": [[131, 87], [131, 87, 91, 124, 80, 473, 221], []],
+  "Bruno": [[68, 106], [68, 106, 107, 95, 237, 448, 208, 297, 62], []],
+  "Agatha": [[94], [94, 93, 169, 24, 429, 42, 200], []],
+  "Will": [[178], [178, 103, 124, 80, 196, 282, 437, 326], []],
+  "Karen": [[197, 229], [197, 229, 94, 45, 461, 430, 198, 442, 359], []],
+  "Sidney": [[359], [359, 262, 275, 332, 342, 319], []],
+  "Phoebe": [[477], [477, 354, 302, 429, 94, 442, 356], []],
+  "Glacia": [[365], [365, 362, 478, 91, 131, 473, 364], []],
+  "Drake": [[373], [373, 334, 330, 230, 149, 612, 372], []],
+  "Aaron": [[452], [452, 469, 416, 214, 212, 402, 269, 267], []],
+  "Bertha": [[450], [450, 340, 76, 472, 464, 195, 185], []],
+  "Flint": [[392], [392, 467, 78, 229, 136, 59, 208, 426, 428], []],
+  "Lucian": [[437], [437, 65, 122, 196, 203, 308, 475], []],
+  "Shauntal": [[609], [609, 623, 563, 593, 426, 354, 429, 478], []],
+  "Grimsley": [[625], [625, 560, 510, 553, 461, 430, 229], []],
+  "Caitlin": [[576], [576, 579, 518, 561, 475, 376], []],
+  "Marshal": [[534], [534, 620, 538, 539, 448, 68, 308], []],
+  "Blue": [[65, 18], [65, 18, 112, 130, 59, 103, 464, 68, 142, 214, 248, 9, 3, 6, 76, 123, 82, 28, 38, 91, 134, 135, 136], [145]],
+  "Lance": [[149, 130], [149, 130, 6, 142, 230, 373, 445, 334, 612, 330, 148, 147], []],
+  "Zinnia": [[373, 334], [373, 334, 330, 612, 149, 230, 621, 445, 337], [384]],
+  "Steven": [[376, 227], [376, 227, 306, 344, 346, 348, 530, 567, 142, 28, 508], [386, 384]],
+  "Wallace": [[350, 321], [350, 321, 272, 130, 73, 340, 121, 260, 365, 319, 370, 119, 364], []],
+  "Alder": [[637, 617], [637, 617, 626, 621, 589, 584, 534, 579, 553, 609, 628, 636], []],
+  "Red": [[6, 25], [6, 25, 3, 9, 143, 131, 196, 68, 59, 62, 142, 130, 133, 18], [144]],
+  "Cynthia": [[445, 442], [445, 442, 448, 350, 407, 468, 423, 471, 604, 628, 444], [487]],
+  "Iris": [[612, 635], [612, 635, 621, 567, 306, 131, 373, 587, 149, 530, 443, 611], []],
+  "Colress": [[601, 462], [601, 462, 606, 376, 479, 474, 466, 604, 82, 375], []],
+  "Ghetsis": [[635], [635, 248, 94, 609, 625, 604, 461, 553, 563, 452, 454, 537, 626], [646, 649, 491]],
+  "Silver": [[160, 215], [160, 215, 169, 82, 94, 65, 154, 157, 64, 93, 42, 81, 248], [250]],
+  "Barry": [[395, 398], [395, 398, 214, 78, 407, 143, 389, 392, 419], []],
+  "Wally": [[282, 334], [282, 334, 301, 315, 82, 475, 184, 280, 281, 407, 462, 445], []],
+  "Hugh": [[500, 521], [500, 521, 512, 626, 330, 604, 497, 503, 514, 516, 499], []],
+  "Cheren": [[508, 521], [508, 521, 510, 512, 573, 628, 497, 500, 503, 514, 516, 526, 612], [641]],
+  "Bianca": [[518, 508], [518, 508, 516, 609, 591, 500, 497, 503, 521, 620, 514, 512], [640]],
+  "N": [[571, 565], [571, 565, 567, 584, 601, 530, 561], [643, 644, 646, 645]],
+  "Giovanni": [[34, 31], [34, 31, 464, 53, 115, 51, 112, 111, 33], [150]],
+  "Cyrus": [[461], [461, 430, 169, 130, 229, 462], [484, 491]],
+  "Archie": [[319, 262], [319, 262, 169, 89, 342, 321, 42], [382]],
+  "Maxie": [[323, 262], [323, 262, 169, 110, 324, 229, 42], [383]],
+  "Archer": [[229], [229, 110, 169, 24, 20, 215], []],
+  "Ariana": [[24], [24, 45, 430, 110, 73, 169, 44], []],
+  "Petrel": [[110], [110, 20, 169, 89, 101, 49], []],
+  "Proton": [[169], [169, 110, 20, 24, 89, 229, 42], []],
+  "Mars": [[432], [432, 437, 169, 430, 229, 461, 42, 436], []],
+  "Jupiter": [[435], [435, 437, 169, 452, 407, 430, 42, 436], []],
+  "Saturn": [[454], [454, 437, 169, 65, 472, 474, 64, 436], []],
+  "Shelly": [[319], [319, 262, 73, 342, 130, 272], []],
+  "Matt": [[319], [319, 89, 169, 262, 342, 68], []],
+  "Tabitha": [[323], [323, 262, 110, 169, 219, 229], []],
+  "Courtney": [[323], [323, 262, 38, 169, 324, 229], []],
+  "Zinzolin": [[615], [615, 461, 584, 614, 478, 473, 215], []],
+  "Shadow Triad": [[625], [625, 359, 354, 617, 461, 430, 624], []]
+};
+const LAGMIN = 12, LAGMAX = 14, LAGW = {}, DVCORE = {};
+(function () {
+  const uniq = a => a.filter((x, i) => x && a.indexOf(x) === i);
+  for (const k of Object.keys(POOL)) for (const d of POOL[k]) {
+    const g = LAGP[d[0]]; if (!g) continue;
+    const c = g[0].filter(id => d[4].includes(id)); if (c.length > 1 && d[4][1] !== c[1]) { d[4] = [d[4][0], c[1]].concat(d[4].filter(id => id !== d[4][0] && id !== c[1])); }
+    DVCORE[d[0]] = c.length > 1 && d[4][1] === c[1] ? 2 : 1;
+    const own = uniq(g[1].filter(id => !isLeg(id)).map(divFull)).filter(id => !c.map(divFull).includes(id));   /* ferdig utviklet, og ingen andre utgave av kjernen */
+    DVPL[d[0]] = uniq((DVPL[d[0]] || []).concat(own)).filter(id => !d[4].slice(0, DVCORE[d[0]]).includes(id));
+    const o = d[6] || {}; if (o.fx) o.fx[1] = uniq(o.fx[1].concat(own.filter(id => !d[4].includes(id))));
+    if (g[2].length) DVLG[d[0]] = uniq([].concat(DVLG[d[0]] || [], g[2]));
+    /* Typespesialistene: arter av egen type, fullt utviklet, ikke legendariske, med BST i spennet til laget (±40), nærmest snittet først. */
+    if ((k === 'gym' || k === 'e4') && d[3] != null) {
+      const have = uniq(d[4].concat(DVPL[d[0]])); if (have.length >= LAGMIN) continue;
+      const bs = d[4].map(bstSum), lo = Math.min(...bs) - 40, hi = Math.max(...bs) + 40, av = bs.reduce((a, b) => a + b, 0) / bs.length;
+      const add = [];
+      for (let id = 1; id <= 649; id++) { const t = D(id); if (!t || (t[1] !== d[3] && t[2] !== d[3]) || isLeg(id) || divFull(id) !== id || have.includes(id)) continue; const b = bstSum(id); if (b >= lo && b <= hi) add.push([Math.abs(b - av), id]); }
+      add.sort((a, b) => a[0] - b[0]);
+      for (const [, id] of add.slice(0, LAGMAX - have.length)) { DVPL[d[0]].push(id); LAGW[d[0] + ':' + id] = 0.5; }
+    }
+  }
+})();
 function divSrc(d, st, src) {
   if (!st || !st.dv) return src;
   const t = src.map(divFull), D0 = DIVS[st.dv], o = d[6] || {}, pl = (DVPL[d[0]] || (o.fx ? o.fx[1] : [])).map(divFull);
   if (st.bst) for (let k = 3; k < t.length; k++) if (bstSum(t[k]) < st.bst) { const r = pl.filter(id => !t.includes(id) && bstSum(id) >= st.bst && !isLeg(id)).sort((a, b) => bstSum(b) - bstSum(a))[0]; if (r) t[k] = r; }
-  const legs = [DVLG[d[0]]].concat(DVLX).filter((id, i, a) => id && a.indexOf(id) === i && !t.includes(id));
+  const own = [].concat(DVLG[d[0]] || []); for (let i = own.length - 1; i > 0; i--) { const j = rnd(i + 1), x = own[i]; own[i] = own[j]; own[j] = x; }   /* lag1: DVLG kan være en liste */
+  const legs = own.concat(DVLX).filter((id, i, a) => id && a.indexOf(id) === i && !t.includes(id));
   for (let n = Math.min(D0.leg | 0, Math.max(0, t.length - 3)), k = t.length - 1; n > 0 && legs.length; n--, k--) if (!isLeg(t[k])) t[k] = legs.shift();
   return t;
 }
@@ -826,7 +950,7 @@ function regTeam(theme, n, base, st, flat) {
 /* Boss: de n − 1 første fra laget, og esset til slutt på høyeste nivå. flat = alle på samme nivå (Battle Frontier). pre = laget som alt er trukket
    (ligaen lagrer det sammen med treneren som venter); ellers trekkes det nå. late = så mange av de faste som sendes ut rett før esset. */
 function bossTeam(d, n, base, st, flat, pre) {
-  const src = divSrc(d, st, pre && pre.length ? pre : st && st.dv && !(d[6] || {}).fx ? divTeam(d, st.dv) : drawTeam(d)).slice(0, Math.max(2, n)), lt = Math.min((d[6] || {}).late || 0, src.length - 2), ids = src.slice(1 + lt).concat(src.slice(1, 1 + lt), src[0]);
+  const src = divSrc(d, st, pre && pre.length ? pre : !(d[6] || {}).fx ? divTeam(d, (st && st.dv) || 1) : drawTeam(d)).slice(0, Math.max(2, n)), lt = Math.min((d[6] || {}).late || 0, src.length - 2), ids = src.slice(1 + lt).concat(src.slice(1, 1 + lt), src[0]);
   /* st.tut (steg 1b.8) = så mange som har vært hos lærerne: esset, og så de som sendes ut rett før det. De får q = 3 i foeMoves.
      Bare når du selv har lærerne (tutOn): en ny spiller møter dem ikke før studiedag 9 på reisen. */
   const tn = tutOn() ? st.tut || 0 : 0, tq = tn ? Object.assign({}, st, { q: 3 }) : st;
