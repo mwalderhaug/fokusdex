@@ -448,6 +448,7 @@ function dayBoost() {
   const d = S.lad.day || dayKey(), q = d.split('-').map(Number); let n = Math.round(Date.UTC(q[0], q[1] - 1, q[2]) / 864e5);
   /* S.dbx = { d: kampdagen, k: modus }: bonusen er byttet for den ene dagen i denne lagringen (gis for hånd, som fac.xb). */
   if (S.dbx && S.dbx.d === d && MODES.includes(S.dbx.k)) return { mode: S.dbx.k, m: 1.5, xp: 1.3, c: DAYCOIN };
+  if (d === LGDAY) return { mode: 'league', m: 1.5, xp: 1.3, c: DAYCOIN };   /* lg9: ligadagen */
   if (!isFinite(n)) { n = 7; for (let i = 0; i < d.length; i++) n = (n * 31 + d.charCodeAt(i)) >>> 0; }
   let h = Math.imul(Math.floor(n / 3) + 0x9e3779b9, 0x85ebca6b) >>> 0; h = (h ^ (h >>> 15)) >>> 0; h = Math.imul(h, 0xc2b2ae35) >>> 0; h = (h ^ (h >>> 13)) >>> 0;
   const perm = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]][h % 6];
@@ -458,8 +459,12 @@ function dayBoost() {
    S.mode = { day, ks } gjelder kampdagen day. Valget kan ikke gjøres om, heller ikke ved å starte en ny økt og åpne kampene igjen samme dag.
    Dagens special event trekkes i det første modus velges, blant dem som gir noe i den modusen (EVMODE). */
 const MODESN = 1;
+/* LIGADAGEN (lg9, Jazz 8.12 kl. 23.2x: «Sett sånn at alle får liga på neste dag nå.»): v131 kom først kl. 23.12 den 8.12, da datoen ga ligaen. Kampdagen LGDAY
+   gir ligaen som dagens bonus (dayBoost), og ligaen er åpen for alle den dagen i tillegg til modusen de velger (modeOn, som gaven lg2), uten lg1 sine ekstra
+   premier. S.dbx går foran. Velgeren og «Today» viser det (lgOpen). */
+const LGDAY = '2026-12-09', lgOpen = () => !!S.lad.day && S.lad.day === LGDAY;
 const modeSt = () => { const d = S.lad.day; if (d && (!S.mode || S.mode.day !== d)) S.mode = { day: d, ks: [] }; return S.mode && S.mode.day === d ? S.mode : { day: d, ks: [] }; };
-const modeOn = k => !!S.lad.day && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'league' && ladGx()));   /* lg2: gaven åpner ligaen */
+const modeOn = k => !!S.lad.day && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'league' && (ladGx() || lgOpen())));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* lg2: gaven åpner ligaen */
 const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : Math.max(0, MODESN - modeSt().ks.length);
 function modePick(k) {
   /* Ekspedisjonen (week.js) er et fjerde valg på dager den står åpen. Den har ingen special event: uka er lik for alle. */
