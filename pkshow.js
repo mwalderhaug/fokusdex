@@ -46,9 +46,9 @@ const pkCls = e => e.myst || e.lg ? 4 : e.t;
 /* Fargen på lyset rundt et treff: klassens, og gull for shiny. */
 const pkOc = e => e.sh && !e.myst ? 'var(--gold)' : `var(--r${pkCls(e)})`;
 /* Forsiden av et kort. Rare og bedre, og alle treff, har folie som følger helningen (pk-holo). */
-function pkFront(e) {
+function pkFront(e, st) {   /* st = stille sprite: rutenettet med treff (pks16, lettere for iPhone) */
   if (e.myst) return '<span class="pk-front pkq"><span class="pkq-o" aria-hidden="true"><i>?</i></span><b>? ? ?</b><span class="tier r4">Legendary</span><span class="sm">Who is it? Face it in a pack raid</span><s class="pk-holo" aria-hidden="true"></s></span>';
-  return `<span class="pk-front">${pkNew(e) ? '<i class="pk-new">NEW</i>' : ''}${spr(e.id, { ani: 1, sh: e.sh, mega: defForm(e.id) })}<b>${esc(D(e.id)[0])}${gs(e)}</b><span class="tier r${e.t}">${e.sh ? 'Shiny · ' : ''}${TIERS[e.t]}</span><span class="pk-m tn">Lv ${e.lv}${potOn() && e.iv ? starRow(e) : ''}</span>${szOn() && e.sz != null && e.sz !== 1 ? `<span class="szt sz${e.sz}">${SZN[e.sz]}</span>` : ''}${e.t >= 2 || e.sh || pkLv(e) ? '<s class="pk-holo" aria-hidden="true"></s>' : ''}</span>`;
+  return `<span class="pk-front">${pkNew(e) ? '<i class="pk-new">NEW</i>' : ''}${spr(e.id, { ani: st ? 0 : 1, sh: e.sh, mega: defForm(e.id) })}<b>${esc(D(e.id)[0])}${gs(e)}</b><span class="tier r${e.t}">${e.sh ? 'Shiny · ' : ''}${TIERS[e.t]}</span><span class="pk-m tn">Lv ${e.lv}${potOn() && e.iv ? starRow(e) : ''}</span>${szOn() && e.sz != null && e.sz !== 1 ? `<span class="szt sz${e.sz}">${SZN[e.sz]}</span>` : ''}${e.t >= 2 || e.sh || pkLv(e) ? '<s class="pk-holo" aria-hidden="true"></s>' : ''}</span>`;
 }
 /* Et lite kort (raden øverst og sammendraget). o.act = knapp (trykk bytter mellom å beholde og å slippe), o.rel = slippes, o.in = kommer inn i raden,
    o.wild = venter i gresset (står «catch» under), o.raid = venter som pakke-raid («raid»). */
@@ -116,14 +116,16 @@ const pksSnd = {
 const pkWait = (X, ms, tap) => new Promise(res => { const done = () => { clearTimeout(t); if (X.w === done) X.w = null; res(); }, t = setTimeout(done, Math.max(0, ms)); X.tm.push(t); X.w = tap ? done : null; });
 
 /* ---------- Åpningen starter ---------- */
-function packShow(k, packs, demo) {
+function packShow(k, packs, demo, re) {   /* re = et avbrutt show spilles av på nytt (pkresume, pks16) */
   const cw = packs.cw || null, nc = packs.nc || 0;
   if (packs.length && !Array.isArray(packs[0])) packs = [packs];
   packs = packs.map(p => p.slice().sort((a, b) => pkQ(a) - pkQ(b)));
   if (packs.length > 1) { const top = p => pkQ(p[p.length - 1]); let bi = 0; packs.forEach((p, i) => { if (top(p) > top(packs[bi])) bi = i; }); packs.push(packs.splice(bi, 1)[0]); }
   const P = PACKS[k], n = packs.length, slots = packs.reduce((a, p) => a + p.length, 0), plan = pkPlan(packs, k, { cw: cw || S.caught, calm: calm() });
   U.pk = { k, packs, plan, lv: new Map(plan.hits.map(h => [h.e, h.l])), i: 0, j: 0, demo: demo ? k : '', rel: null, auto: null, fin: 0, cw, nc, ph: 'pack', tm: [], w: null }; U.pkDemo = demo ? k : '';
-  if (!demo) pkStat(n > 1 ? 'o10' : 'o1');
+  if (!demo && !re) { pkStat(n > 1 ? 'o10' : 'o1');
+    /* AVSLØRINGEN SOM VENTER (pks16): trekket står i S.pkv til showet er sett (pkEnd), så et avbrutt show kan spilles av igjen. nw = artene som var nye. */
+    const nw = {}; packs.forEach(p => p.forEach(e => { if (cw && !e.myst && !cw[e.id]) nw[e.id] = 1; })); S.pkv = { k, packs, nc, nw: Object.keys(nw).map(Number), at: dayKey() }; save(true); }
   ov(`<div class="pko${n > 1 ? ' shw' : ''}" id="pko" style="--pc:${P.c}">
     <div class="pk-top"${n > 1 ? '' : ' hidden'}><span class="pill tn" id="pkn"></span><button type="button" class="btn sm2 nf" data-a="pkskip">Skip to the end</button></div>
     <div class="pk-tray" id="pktray" style="--tc:${Math.min(12, slots)}" aria-hidden="true"${n > 1 ? ' hidden' : ''}>${n > 1 ? '' : '<span class="pkm e"></span>'.repeat(slots)}</div>
@@ -147,7 +149,7 @@ function pkStage() {
     st.className = 'pk-stage fan'; st.innerHTML = `<button type="button" class="pks-fan" id="pksfan" data-a="pkopen" style="--n:${n}" aria-label="Tear the ${n} packs open">${X.packs.map((_, i) => `<span class="pks-p t${t}${X.plan.sig[i] ? ' s' + X.plan.sig[i] : ''}" data-i="${i}" style="left:calc((100% - 64px)*${(n > 1 ? i / (n - 1) : 0).toFixed(4)});--a:${((i - mid) * sp).toFixed(1)}deg;--y:${Math.round(Math.pow(Math.abs(i - mid), 1.7) * 2.2)}px;--i:${i}">${ic('')}</span>`).join('')}</button>
       <div class="pks-cnt" id="pkscnt"><b class="tn" id="pkscn">0</b><span>cards</span></div><div class="pks-chips" id="pkschips"></div>`;
     $('#pkt').textContent = 'Swipe to tear'; $('#pka').innerHTML = '';
-    X.plan.hits.forEach(h => { if (!h.e.myst) preSpr(h.e.id, { ani: 1, sh: h.e.sh, mega: defForm(h.e.id) }); });
+    X.plan.hits.forEach(h => { if (!h.e.myst) preSpr(h.e.id, { ani: h.l >= 3 ? 1 : 0, sh: h.e.sh, mega: defForm(h.e.id) }); });
     const sg = Math.max(0, ...X.plan.sig); if (sg) X.tm.push(setTimeout(() => { if (U.pk === X && X.ph === 'fan') pksSnd.sig(sg); }, calm() ? 0 : 420));
     return;
   }
@@ -398,7 +400,7 @@ function pksHits(X) {
   if (!H.length) { X.ph = 'hits'; return void pkWait(X, calm() ? 100 : X.plan.t.end, 1).then(() => { if (U.pk === X && X.ph === 'hits') pkEnd(); }); }
   const c = H.length <= 4 ? H.length : H.length <= 10 ? 5 : H.length <= 18 ? 6 : 7;
   X.ph = 'hits'; st.className = 'pk-stage hits';
-  st.innerHTML = `<div class="pks-grid" id="pksg" style="--c:${c}">${H.map((h, j) => `<span class="pks-h r${h.e.t}${h.e.sh ? ' shy' : ''} l${h.l}" style="--j:${j}"><span class="pk-in"><span class="pk-back"><i></i></span>${pkFront(h.e)}</span></span>`).join('')}</div>`;
+  st.innerHTML = `<div class="pks-grid" id="pksg" style="--c:${c}">${H.map((h, j) => `<span class="pks-h r${h.e.t}${h.e.sh ? ' shy' : ''} l${h.l}" style="--j:${j}"><span class="pk-in"><span class="pk-back"><i></i></span>${pkFront(h.e, 1)}</span></span>`).join('')}</div>`;
   $('#pkt').textContent = 'Tap to hurry';
   pksRun(X);
 }
@@ -415,10 +417,11 @@ async function pksReveal(X, h, el, j, last, dead) {
   const e = h.e, cm = calm(), c = pkCls(e), t = pkTier(X), o = $('#pko'), g = el.parentElement, st = $('#pkst');
   if (h.fast) { el.classList.add('on'); pksSnd.tick(j); return pkWait(X, PKB.fast); }
   const big = h.l >= 3, lift = !cm && (big || h.st > 0);
+  if (big && !e.myst) { const f = el.querySelector('.pk-front'); if (f) f.outerHTML = pkFront(e); }   /* hele showet får den levende spriten (pks16) */
   if (lift) { const a = st.getBoundingClientRect(), b = el.getBoundingClientRect(); el.style.setProperty('--tx', `${(a.left + a.width / 2 - b.left - b.width / 2).toFixed(1)}px`); el.style.setProperty('--ty', `${(a.top + a.height / 2 - b.top - b.height / 2).toFixed(1)}px`); el.style.setProperty('--sc', ((big ? 178 : 132) / Math.max(1, b.width)).toFixed(3));
     g.classList.add('pksd'); el.classList.add('cur', 'lift'); await pkWait(X, 260); if (dead()) return; }
   for (let s = 0; s < h.st; s++) { el.dataset.st = s; pksSnd.step(s); buzz(10); await pkWait(X, cm ? PKB.step / 2 : PKB.step); if (dead()) return; }
-  if (big) { const up = cm ? 150 : 1300; if (o) { o.style.setProperty('--hc', pkOc(e)); o.classList.add('chg'); } el.classList.add('rise'); if (!cm) { pkRise(up / 1000 + 0.1, Math.min(4, t + 1), 0.5); pksSnd.heart(up); }
+  if (big) { const up = cm ? 150 : X.b3 ? 700 : 1300; X.b3 = 1;   /* fra det andre hele showet i samme åpning: kortere (pks16) */ if (o) { o.style.setProperty('--hc', pkOc(e)); o.classList.add('chg'); } el.classList.add('rise'); if (!cm) { pkRise(up / 1000 + 0.1, Math.min(4, t + 1), 0.5); pksSnd.heart(up); }
     await pkWait(X, up, 1); pkRiseOff(0.08); el.classList.remove('rise'); if (o) o.classList.remove('chg'); if (dead()) return; }
   if (big && !cm) { el.classList.add('hs'); await pkWait(X, 90); el.classList.remove('hs'); if (dead()) return; }   /* et kort frys før smellet */
   el.classList.add('on'); el.removeAttribute('data-st');
@@ -453,6 +456,7 @@ function pkAfter(X) {
    første; resten står på forsiden). X.nc = myntene for nye arter (openPacks). */
 function pkEnd() {
   const X = U.pk, st = $('#pkst'); if (!X || !st) return; pkStop(X); X.ph = 'done'; { const o = $('#pko'); if (o) o.classList.remove('chg', 'bigr'); }
+  if (!X.demo && S.pkv) { delete S.pkv; save(true); }   /* showet er sett (pks16) */
   const all = X.packs.reduce((a, p) => a.concat(p), []), n = X.packs.length;
   const tray = $('#pktray'), top = $('#pko .pk-top'), sum = n > 1 || !!X.pick; if (tray && sum) tray.hidden = true; if (top) top.hidden = true;
   if (sum && !pkPickOn()) X.fin = 1;
@@ -565,3 +569,15 @@ actReg({
   pkbopen: () => { const X = U.pkb; if (!X || X.ph !== 'idle' || X.n < 1) return; const out = openPacks(X.k, X.n); U.pkb = null; if (!out) { closeOv(); render(); return toast('Catch some waiting encounters first. The packs are saved.'); } sfx.coin(); packShow(X.k, out); },
   pkbdone: () => { const X = U.pkb; U.pkb = null; closeOv(); render(); if (X && X.n > 0 && X.ph !== 'lost') toast(X.n === 1 ? 'Saved as a free pack.' : `${X.n} free packs saved.`); }
 }, { own: ['pkbet', 'pkbflip', 'pkbopen'] });
+/* ---------- Avsløringen som venter (pks16) ---------- */
+/* Kortet i butikken og på Focus når et show ble avbrutt (S.pkv). Et trykk spiller showet av det lagrede trekket: kortene er de samme som i S.pend (samme
+   innhold, så det som venter i gresset, telles riktig), og NEW står på artene som var nye da pakkene ble åpnet. Telleren (o1, o10) telles ikke igjen. */
+function pkvCard() {
+  const v = S.pkv, P = v && PACKS[v.k]; if (!P || !Array.isArray(v.packs) || !v.packs.length) return ''; const n = v.packs.length;
+  return `<button type="button" class="card pkv" data-a="pkresume" style="--pc:${P.c}"><span class="pk-ic pt${P.tr || 0}"><i></i></span><span class="sp"><b>Packs to reveal</b><span class="sm tn">${n} ${P.n}${n > 1 ? 's' : ''} · tap to open</span></span></button>`;
+}
+actReg({
+  pkresume: () => { const v = S.pkv; if (!v || !PACKS[v.k] || !Array.isArray(v.packs) || !v.packs.length) { delete S.pkv; save(true); return render(); }
+    const pj = new Map(S.pend.map(x => [JSON.stringify(x), x])), cw = Object.assign({}, S.caught); (v.nw || []).forEach(id => { delete cw[id]; });
+    const packs = v.packs.map(p => p.map(e => pj.get(JSON.stringify(e)) || e)); packs.cw = cw; packs.nc = v.nc || 0; sfx.coin(); packShow(v.k, packs, false, 1); }
+}, { own: ['pkresume'] });

@@ -797,11 +797,11 @@ VIEW.fokus = () => {
   /* En vanlig dag ligger kampene nederst. På en eventdag står eventet og kampene øverst, og det som har med studeringen å gjøre, under. */
   const CL = clockLock(); if (CL) top += clockCard(CL);
   const fpk = S.fpk && Object.keys(S.fpk).length ? `<button type="button" class="btn wide gold" data-a="fpk">${icn('gift')}Open your free packs</button>` : '';
-  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + fpk + ses + workRow() + xmasRow() + today + studyFoot() + admRow();
+  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + ses + workRow() + xmasRow() + today + studyFoot() + admRow();
   /* Etter «Done for today»: økta er foldet sammen til én rad («Study more») til den åpnes. */
   const sesRow = U.sopen ? ses : `<button type="button" class="card sesrow" data-a="sopen" aria-expanded="false">${icn('clock')}<span class="sp"><b>Study more</b><span class="sm tn">${esc(F(fag).n)}<i class="sep"></i>${min} min</span></span>${icn('chev')}</button>`;
   const battles = S.party.length ? (has('battles') ? raidCard() + ladderCard() : lockCard('battles')) : '';
-  return top + hero + newsEl() + journeyCard() + praidCards() + fpk + battles + wkStrip() + xmasRow() + today + sesRow + workRow() + admRow();
+  return top + hero + newsEl() + journeyCard() + praidCards() + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + battles + wkStrip() + xmasRow() + today + sesRow + workRow() + admRow();
 };
 
 /* ---------- Laget, Box og Duplicates ---------- */
@@ -1242,7 +1242,7 @@ function packSheet(k) {
 VIEW.butikk = () => {
   const tabs = tutOn() ? SHOPTABS.concat([['tutors', 'Tutors']]) : SHOPTABS, tab = tabs.some(t => t[0] === U.shop) ? U.shop : 'packs', l = tlv(), full = S.pend.length > PACKMAX;
   let body = '';
-  if (tab === 'packs') body = `<div class="packs">${Object.keys(PACKS).filter(k => !PACKS[k].dv || divBest() >= PACKS[k].dv).map(k => { const P = PACKS[k], free = !!(S.fpk && S.fpk[k] > 0), lock = !free && ((P.lv && l < P.lv) || (P.dv && divBest() < P.dv)), can = (free || S.coins >= P.p) && !lock && !full;
+  if (tab === 'packs') body = (typeof pkvCard === 'function' ? pkvCard() : '') + `<div class="packs">${Object.keys(PACKS).filter(k => !PACKS[k].dv || divBest() >= PACKS[k].dv).map(k => { const P = PACKS[k], free = !!(S.fpk && S.fpk[k] > 0), lock = !free && ((P.lv && l < P.lv) || (P.dv && divBest() < P.dv)), can = (free || S.coins >= P.p) && !lock && !full;
       const ep = pkPct(packOdds(k).epic);
       return `<div class="pkb${can ? '' : ' off'}${free ? ' free' : ''}" style="--pc:${P.c}"><button type="button" class="pkb-m" data-a="pinfo" data-k="${k}" aria-label="${P.n}, ${free ? 'free' : lock ? 'opens at trainer level ' + P.lv : nb(P.p) + ' coins'}. ${ep} chance of an epic. See what is inside"><span class="pk-ic pt${P.tr || 0}"><i></i></span><b>${P.n}</b><span class="pk-p tn">${free ? `${icn('gift')}Free` : lock ? `${icn('lock')}Level ${P.lv}` : coinEl(P.p)}</span><span class="pk-o tn"><b>${ep}</b> epic</span></button></div>`; }).join('')}</div>
     <p class="sm" style="text-align:center">${full ? tl('Catch some waiting encounters first.') : tl('Tap a pack for the odds.')}</p>`;

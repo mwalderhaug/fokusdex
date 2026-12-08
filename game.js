@@ -148,7 +148,8 @@ const shopFull = k => k === 'egg' ? S.eggs.length >= 3 : k === 'incense' ? !!S.i
    har fra før. Vekten per art (PKLEGW, etter sjeldenhet): vanlige 1, mytiske 1,3, de største 0,25 (også Mewtwo og Deoxys), Arceus 0,1 – så de
    mytiske kommer litt oftere, og de aller største er sjeldne her og kommer heller i raid. Oddsene er faste: hvor mange du eier, endrer dem ikke
    (legEnc). Rundt 40 % sjeldnere fra pa1 (Jazz 24.11: «Legendaries kan være litt mer sjelden her?»): Poké 0,2 → 0,1 %, Great 0,5 → 0,3 %,
-   Ultra 1,2 → 0,7 %, Master 5 → 3 % per pakke. Kortet viser ikke hvem det er (myst = 1): en legendarisk fra en pakke er et PAKKE-RAID (praidAdd),
+   Ultra 1,2 → 0,7 %, Master 5 → 3 % per pakke. Og ×0,75 i alle butikkpakkene fra pks17 (Jazz 8.12: «juster sånn at legendaries er litt mer sjelden»):
+   Poké 0,075 %, Great 0,225 %, Ultra 0,525 %, Master 2,25 %, Luxury 11,25 %, Crown 33,75 %; ligapakken og vernet (PKPITY) står, utenom Crown Pack: 3 → 4 pakker (pks18), så den gir rundt 42 % med vernet. Kortet viser ikke hvem det er (myst = 1): en legendarisk fra en pakke er et PAKKE-RAID (praidAdd),
    og hvem det er, ser du i introen. */
 const PKLEGW = [0, 1, 0.25, 1.3, 0.1];
 /* Et legendarisk møte utenom raid (pakker, økter, merker, bosser og ekspedisjonen): samme trekning overalt, et lodd med faste odds. Hver legendarisk i
@@ -164,17 +165,17 @@ function legEnc(shm) {
   return Object.assign(genEnc({ ids: [id], shm }), { myst: 1 });
 }
 const PACKS = {
-  poke: { n: 'Poké Pack', p: 250, c: '#d98f7e', d: 'Three Pokémon. One is uncommon or better.', slots: [{ luck: 0 }, { luck: 0.5 }, { min: 1, luck: 0.1, leg: 0.001 }], shm: 1, evo: 0.1, god: 0.005, tr: 0 },
-  great: { n: 'Great Pack', p: 700, c: '#7fa8e6', d: 'Four Pokémon. One is rare or better, and one uncommon or better.', slots: [{ luck: 0, f: 1 }, { luck: 0.5 }, { min: 1, luck: 0.5 }, { min: 2, luck: 0.6, ep: 0.015, leg: 0.003 }], shm: 1.2, lv: 3, evo: 0.25, god: 0.01, tr: 1 },
-  ultra: { n: 'Ultra Pack', p: 1800, c: '#e3c577', d: 'Five Pokémon. Two are rare or better, and the last one is sometimes epic. Shiny odds ×1.5.', slots: [{ luck: 0, f: 1 }, { luck: 0, f: 1 }, { min: 1, luck: 1.5 }, { min: 2, luck: 1.5 }, { min: 2, luck: 2, ep: 0.18, leg: 0.007 }], shm: 1.5, lv: 5, evo: 0.5, god: 0.015, tr: 2 },
-  master: { n: 'Master Pack', p: 6000, c: '#b295e6', d: 'Six Pokémon. Three are rare or better, the last one is often epic, and now and then legendary. Shiny odds ×2.', slots: [{ luck: 0, f: 1 }, { luck: 0, f: 1 }, { luck: 0, f: 1 }, { min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, ep: 0.47, leg: 0.03 }], shm: 2, lv: 8, evo: 0.55, god: 0.02, tr: 3 },
+  poke: { n: 'Poké Pack', p: 250, c: '#d98f7e', d: 'Three Pokémon. One is uncommon or better.', slots: [{ luck: 0 }, { luck: 0.5 }, { min: 1, luck: 0.1, leg: 0.00075 }], shm: 1, evo: 0.1, god: 0.005, tr: 0 },
+  great: { n: 'Great Pack', p: 700, c: '#7fa8e6', d: 'Four Pokémon. One is rare or better, and one uncommon or better.', slots: [{ luck: 0, f: 1 }, { luck: 0.5 }, { min: 1, luck: 0.5 }, { min: 2, luck: 0.6, ep: 0.015, leg: 0.00225 }], shm: 1.2, lv: 3, evo: 0.25, god: 0.01, tr: 1 },
+  ultra: { n: 'Ultra Pack', p: 1800, c: '#e3c577', d: 'Five Pokémon. Two are rare or better, and the last one is sometimes epic. Shiny odds ×1.5.', slots: [{ luck: 0, f: 1 }, { luck: 0, f: 1 }, { min: 1, luck: 1.5 }, { min: 2, luck: 1.5 }, { min: 2, luck: 2, ep: 0.18, leg: 0.00525 }], shm: 1.5, lv: 5, evo: 0.5, god: 0.015, tr: 2 },
+  master: { n: 'Master Pack', p: 6000, c: '#b295e6', d: 'Six Pokémon. Three are rare or better, the last one is often epic, and now and then legendary. Shiny odds ×2.', slots: [{ luck: 0, f: 1 }, { luck: 0, f: 1 }, { luck: 0, f: 1 }, { min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, ep: 0.47, leg: 0.0225 }], shm: 2, lv: 8, evo: 0.55, god: 0.02, tr: 3 },
   /* Ligapakken (steg 7, område 2): følger divisjonen (bel1: PACKS.div er en getter i league.js; denne raden holder plassen etter Master). */
   div: { n: 'League Pack', p: 9000, c: '#ff9a4a', d: 'Six Pokémon from the top of the League. Every one is rare or better, two are often epic, and the last one is now and then legendary. Shiny odds ×2.', slots: [{ min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, ep: 0.5 }, { min: 2, luck: 2.5, ep: 0.7, leg: 0.06 }], shm: 2, lv: 8, dv: 7, evo: 0.6, god: 0.025, tr: 3 },
   /* DE DYRE PAKKENE (steg 7, område 4a; Jazz 8.12: «bedre og mer spennende pakker som koster mer»). Færre åpninger per kveld med mer i hver: alle kortene er
      rare eller bedre, nw = en art du ikke har fanget (så lenge det finnes en i områdene dine; ellers plassens vanlige trekk), st = minst så mange stjerner,
      og begge har vern (PKPITY). Per mynt gir de en legendarisk litt oftere enn Master Pack (sim/t_pkshow.js skriver tallet). */
-  lux: { n: 'Luxury Pack', p: 20000, c: '#ec7fb2', d: 'Seven Pokémon, all rare or better. One is always a species you have not caught, while any are left. One always has four stars or more, three are often epic, and the last one is now and then legendary. Shiny odds ×4.', slots: [{ min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, st: 4 }, { min: 2, luck: 2.5, ep: 0.5 }, { min: 2, luck: 2.5, ep: 0.6 }, { min: 3, luck: 2.5, nw: 1 }, { min: 2, luck: 3, ep: 0.8, leg: 0.15 }], shm: 4, lv: 10, evo: 0.65, god: 0.03, tr: 4 },
-  crown: { n: 'Crown Pack', p: 60000, c: '#56b9e6', d: 'Eight Pokémon, all rare or better. Two are always species you have not caught, while any are left. Two always have four stars or more, four are often epic, and the last one is legendary almost every other time. Shiny odds ×8.', slots: [{ min: 2, luck: 2.5 }, { min: 2, luck: 2.5, st: 4 }, { min: 2, luck: 3, ep: 0.6 }, { min: 2, luck: 3, ep: 0.7, st: 4 }, { min: 3, luck: 3, nw: 1 }, { min: 3, luck: 3, nw: 1 }, { min: 3, luck: 3 }, { min: 3, luck: 3.5, leg: 0.45 }], shm: 8, lv: 12, evo: 0.75, god: 0.04, tr: 5 }
+  lux: { n: 'Luxury Pack', p: 20000, c: '#ec7fb2', d: 'Seven Pokémon, all rare or better. One is always a species you have not caught, while any are left. One always has four stars or more, three are often epic, and the last one is now and then legendary. Shiny odds ×4.', slots: [{ min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, st: 4 }, { min: 2, luck: 2.5, ep: 0.5 }, { min: 2, luck: 2.5, ep: 0.6 }, { min: 3, luck: 2.5, nw: 1 }, { min: 2, luck: 3, ep: 0.8, leg: 0.1125 }], shm: 4, lv: 10, evo: 0.65, god: 0.03, tr: 4 },
+  crown: { n: 'Crown Pack', p: 60000, c: '#56b9e6', d: 'Eight Pokémon, all rare or better. Two are always species you have not caught, while any are left. Two always have four stars or more, four are often epic, and the last one is legendary about one time in three. Shiny odds ×8.', slots: [{ min: 2, luck: 2.5 }, { min: 2, luck: 2.5, st: 4 }, { min: 2, luck: 3, ep: 0.6 }, { min: 2, luck: 3, ep: 0.7, st: 4 }, { min: 3, luck: 3, nw: 1 }, { min: 3, luck: 3, nw: 1 }, { min: 3, luck: 3 }, { min: 3, luck: 3.5, leg: 0.3375 }], shm: 8, lv: 12, evo: 0.75, god: 0.04, tr: 5 }
 };
 /* Pakken i korte fakta (steg 7, 4a; Jazz 8.12: «Mindre tekst og mer konkret»): arket og Sandbox viser dem som brikker. Garantiene telles fra plassene:
    rare+ og epic+ er plassene med minst den klassen (ikke dem for en ny art, som kan bli hva som helst), ellers uncommon+. */
@@ -224,7 +225,7 @@ const pkCatch = e => !!(e && e.myst && !e.pr);
    siden sist) teller over alle kjøp, også gratispakker og ti om gangen, og nullstilles av en pakke som har en. Den legendariske tar plassen til
    pakkens svakeste kort, og shiny blir et tilfeldig av de andre, så vernet tar aldri noe fra deg. Oddsene i Shop (packOdds) er uten vernet; hvor
    mange pakker det er igjen (pityOf), står på arket (packSheet i ui.js). */
-const PKPITY = { master: { leg: 40, sh: 30 }, lux: { leg: 10, sh: 15 }, crown: { leg: 3, sh: 6 } };
+const PKPITY = { master: { leg: 40, sh: 30 }, lux: { leg: 10, sh: 15 }, crown: { leg: 4, sh: 6 } };   /* Crown 3 → 4 pakker (pks18) */
 const pityOf = k => { const c = PKPITY[k]; if (!c) return null; const s = (S.pity && S.pity[k]) || {}; return { leg: Math.max(1, c.leg - (s.leg || 0)), sh: Math.max(1, c.sh - (s.sh || 0)) }; };
 function pkPity(k, out) {
   const c = PKPITY[k]; if (!c) return;
@@ -316,6 +317,8 @@ function pkPlan(packs, k, o) {
 }
 /* TELLEREN (S.pkst): o1 og o10 = åpninger av én og av flere pakker, s1 = «Open all» i én pakke, s10 = «Skip to the end», l3 = hele show som er vist.
    Hopper man over, er det kjedelig: tallet «Skip» per åpning skal ned etter det nye showet. Ingen migrering: adopt fyller feltet fra fresh(). */
+/* Pakkene som kan kjøpes nå (ligapakken bare fra divisjonen den krever, som i butikken): regelkortet (pks16). */
+const PKBUY = () => Object.keys(PACKS).filter(k => !PACKS[k].dv || (typeof divBest === 'function' && divBest() >= PACKS[k].dv));
 function pkStat(f, n) { if (!S.pkst || typeof S.pkst !== 'object' || Array.isArray(S.pkst)) S.pkst = { o1: 0, s1: 0, o10: 0, s10: 0, l3: 0 }; S.pkst[f] = (S.pkst[f] || 0) + (n == null ? 1 : n); }
 /* ---------- DOUBLE OR NOTHING (steg 7, 4a; Jazz 8.12: «noe gambling (ikke ekte penger) men som gjør det litt spennende») ----------
    Du satser en uåpnet pakke på et myntkast: kron, og du har to; mynt, og den er borte. Vinner du, kan du åpne dem eller satse alle igjen: 2 → 4 → 8 → 16

@@ -3620,3 +3620,14 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .etf.peek{transform:translate(var(--jx,0),var(--jy,0)) scale(1.25);z-index:3;filter:drop-shadow(0 0 10px #fff6c9)}
 .epop.big b{font-size:15px;padding:4px 10px;color:#fff6c9;box-shadow:0 0 14px rgba(255,236,170,.6)}
 @media (prefers-reduced-motion:reduce){.eint-a *{animation:none!important}}
+/* pks16: lettere for iPhone. Tegnene i vifta (s1–s3) får en glød som tones med opacity i et eget lag, i stedet for skygger og filtre som males på nytt
+   hver ramme, og folien står stille når vifta har fem pakker eller flere. Og kortet «Packs to reveal» (pkvCard) i butikken og på Focus. */
+.pks-p.s1,.pks-p.s2,.pks-p.s3{filter:none}
+.pks-p.s1 .pk-ic,.pks-p.s2 .pk-ic,.pks-p.s3 .pk-ic{animation:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--sgc) 70%,#fff)}
+.pks-p.s1::before,.pks-p.s2::before,.pks-p.s3::before{content:"";position:absolute;left:0;top:0;width:64px;height:86px;border-radius:11px;box-shadow:0 0 24px 8px var(--sgc);pointer-events:none;z-index:-1;animation:pkvGlow 1.6s ease-in-out infinite}
+.pks-p.s1::before{animation-duration:2.4s;box-shadow:0 0 14px 3px var(--sgc)}.pks-p.s3::before{animation-duration:.9s;box-shadow:0 0 44px 14px var(--sgc)}
+@keyframes pkvGlow{0%,100%{opacity:.4}50%{opacity:1}}
+.pks-fan:has(> .pks-p ~ .pks-p ~ .pks-p ~ .pks-p ~ .pks-p) .pk-foil{animation:none}
+@media (prefers-reduced-motion:reduce){.pks-p.s1::before,.pks-p.s2::before,.pks-p.s3::before{animation:none;opacity:.8}}
+.pkv{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:12px;text-align:left;box-shadow:inset 0 0 0 1.5px var(--gold),0 0 24px -8px var(--gold)}
+.pkv .pk-ic{width:34px;height:44px;flex:none}.pkv .sp{display:flex;flex-direction:column;gap:2px;min-width:0}
