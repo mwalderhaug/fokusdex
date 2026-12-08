@@ -77,8 +77,9 @@
     tall: { hipH: 8.6, tor: -46, sp2: -8, pel: -12, n: [-26, 6, 22, 26, 20, 10], ny: [0, 0, 0, 0, 0, 0], w: [30, 20, -10], arm: [35, 40, 30], t: [-16, -10] },
     /* bøyd ned mot bålet: ryggen vannrett, halen opp som motvekt, halsen i en krok ned og til høyre */
     bow: { hipH: 6.8, tor: 2, sp2: 4, pel: 6, n: [-66, 20, 40, 50, 28, 6], ny: [-8, -9, -9, -9, -8, -7], w: [24, 32, -8], arm: [30, 50, 35], t: [2, 4] },
-    /* reist opp: brystet opp, halsen i en S med hodet kastet bakover, vingene opp og ut, klørne spredt. Silhuetten er størst her */
-    rear: { hipH: 8.4, tor: -58, sp2: -10, pel: -16, n: [-25, -15, 15, 35, 30, -20], ny: [5, 7, 6, 2, -9, -14], w: [54, -4, -24], arm: [28, 34, 62], t: [-18, -12] },
+    /* kulda slår ut: han trekker seg sammen som en kobra før hogget (fromsoft.md 7). Halsen i en S bakover med hodet over skuldrene, vingene slått ut til sidene, klørne åpne.
+       Silhuetten er bredest her, og den holdes */
+    rear: { hipH: 7.8, tor: -42, sp2: -8, pel: -10, n: [-40, -28, 20, 48, 40, 14], ny: [6, 8, 6, 0, -10, -14], w: [20, -18, -28], arm: [12, 24, 70], t: [6, 10] },
     /* brølet: kastet fram og ned mot treneren, halsen strukket, vingene fram og ut */
     roar: { hipH: 7.4, tor: -24, sp2: -2, pel: -2, n: [-14, -2, 10, 14, 12, 4], ny: [-2, -3, -3, -3, -3, -2], w: [36, -12, 4], arm: [-6, 24, 34], t: [-2, 2] },
     /* til slutt: som stand, men hodet vendt ned mot treneren til venstre i bildet */
@@ -149,7 +150,7 @@ void main(){ vec3 d = normalize(vW - cameraPosition); float h = d.y, az = atan(d
 
   /* Bakken: snøskare i skygge (mørk blågrå), bar jord der bålet har tint en ring, og frosten hans: en stjerne av rim som brer seg fra hvert steg (uFr: x, z, radius, styrke),
      med en tynn, lys kant bare mens den vokser, og Glaciate (uGl) som tar alt. Bålet er et punktlys (uFire: plass og styrke). */
-  const GRF = `varying vec3 vW; uniform vec4 uFr[6]; uniform vec4 uFire, uGl; uniform vec3 uFireC; uniform float uAur;
+  const GRF = `varying vec3 vW; uniform vec4 uFr[6]; uniform vec4 uFire, uGl, uFt, uFtK; uniform vec3 uFireC; uniform float uAur;
 ${CO}
 float star(vec2 dv, float R, float sd, out float edge){ float L = length(dv), an = atan(dv.y, dv.x);
   float arms = pow(abs(sin(an * 3.5 + vn(vec2(L * .3, an * 1.3 + sd)) * 3.1)), 5.), reach = R * (.58 + .42 * arms) * (.8 + .4 * vn(dv * .45 + sd));
@@ -171,6 +172,7 @@ void main(){ vec2 w = vW.xz; float d0 = length(w - uFire.xz), dc = length(camera
   col += alb * uFireC * lf * (1. + .35 * fe * fr);
   col += vec3(.45, .7, .9) * eg * .3;
   col += vec3(.1, .5, .38) * uAur * .012 * smoothstep(.55, .9, fr * fe + fl * fr * .5);
+  { vec2 a = (w - uFt.xy) * vec2(1., .55), b = (w - uFt.zw) * vec2(1., .55); col *= 1. - .62 * max(uFtK.x * exp(-dot(a, a) / 5.5), uFtK.y * exp(-dot(b, b) / 5.5)) - .3 * uFtK.z * exp(-dot(w - uFtK.zw * 0. - .5 * (uFt.xy + uFt.zw), w - .5 * (uFt.xy + uFt.zw)) / 70.); }
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
 
   /* Trærne: frosne graner. Hver gran sin plass, høyde og dreining (aP: x, z, høyde, frø). Snø på det som vender opp, og rimet som kommer med kulda (uRm: fronten i z, bredde,
@@ -287,7 +289,7 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
     /* himmelen */
     S.SKY = { uAu: K.uv(V4(0.5, 0, 0, 0)) }; S.sky = addM(new T.SphereGeometry(300, 40, 24), sh(VSD, SKYF, S.SKY, { side: T.BackSide, depthTest: false, depthWrite: false })); S.sky.renderOrder = -10;
     /* bakken */
-    S.GU = { uFr: K.uv([0, 1, 2, 3, 4, 5].map(() => V4(0, 0, 0, 0))), uGl: K.uv(V4(GLC[0], GLC[1], 0, 0)) }; S.gnd = addM(new T.PlaneGeometry(900, 900).rotateX(-PI / 2), sh(VSD, GRF, S.GU));
+    S.GU = { uFr: K.uv([0, 1, 2, 3, 4, 5].map(() => V4(0, 0, 0, 0))), uGl: K.uv(V4(GLC[0], GLC[1], 0, 0)), uFt: K.uv(V4(0, 0, 0, 0)), uFtK: K.uv(V4(0, 0, 0, 0)) }; S.gnd = addM(new T.PlaneGeometry(900, 900).rotateX(-PI / 2), sh(VSD, GRF, S.GU));
     /* trærne: stamme og seks skjørt som henger */
     { const parts = [[new T.CylinderGeometry(0.012, 0.03, 1, 5).translate(0, 0.5, 0), 0]]; for (let i = 0; i < 6; i++) { const y0 = 0.2 + i * 0.128, r = 0.21 * (1 - i / 7.2), h = 0.27; parts.push([new T.ConeGeometry(r, h, 7, 1, true).translate(0, y0 + h / 2, 0), 1]); }
       const g0 = merge(T, parts), n = TREES.length, A = new Float32Array(n * 4); TREES.forEach((q, i) => A.set(q, i * 4));
@@ -378,13 +380,13 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
   const stepK = (a, b) => t => t >= a && t < b ? 1 : 0;
   const WSLOW = X.follow(t => [t < 9.9 ? 1 : 0, t >= 9.9 && t < 16.5 ? 1 : 0, t >= 16.5 && t < Q.FOOT + 0.2 ? 1 : 0, t >= Q.FOOT + 0.2 && t < Q.FOOT2 + 0.05 ? 1 : 0, t >= Q.FOOT2 + 0.05 && t < Q.ROAR + 2.5 ? 1 : 0, t >= Q.ROAR + 2.5 ? 1 : 0], { f: 0.55, z: 1, t0: 0 });   /* walk · tall · walk · stand · bow · last */
   const WREAR = X.follow(stepK(Q.LEAK, Q.ROAR - 0.1), { f: 1.25, z: 0.72, t0: Q.LEAK - 0.2 }), WROAR = X.follow(stepK(Q.ROAR - 0.1, Q.ROAR + 2.5), { f: 2.3, z: 0.78, t0: Q.ROAR - 0.3 }), WFLN = X.follow(stepK(Q.FREEZE, Q.LEAK + 0.3), { f: 3.2, z: 0.6, t0: Q.FREEZE - 0.1 });
-  const LOOKW = X.follow(t => [t >= 10.6 && t < 16.6 ? 1 : 0, t >= Q.FOOT + 0.3 && t < Q.FREEZE ? 1 : 0, t >= Q.ROAR - 0.1 ? 1 : 0], { f: 0.6, z: 1, t0: 0 });   /* mot bålet fra skogkanten · mot bålet tett på · mot treneren */
+  const LOOKW = X.follow(t => [t >= 10.6 && t < 16.6 ? 1 : 0, t >= Q.FOOT + 0.3 && t < Q.FREEZE ? 1 : 0, t >= Q.LEAK + 0.7 ? 1 : 0], { f: 0.6, z: 1, t0: 0 });   /* mot bålet fra skogkanten · mot bålet tett på · mot treneren */
   const kyPose = (S, t) => { const ws = WSLOW(t), rr = c01(WREAR(t)), ro = max(0, WROAR(t)), fl = WFLN(t);
     let W = { walk: max(0, ws[0] + ws[2]), tall: max(0, ws[1]), stand: max(0, ws[3]), bow: max(0, ws[4]), last: max(0, ws[5]) }; const o0 = blend(W), o1 = blend({ rear: 1 }), o2 = blend({ roar: 1 }), o = {};
     for (const q of PKEY) o[q] = mix(mix(o0[q], o1[q], rr), o2[q], ro); for (const q in PARR) o[q] = o0[q].map((v, i) => mix(mix(v, o1[q][i], rr), o2[q][i], ro));
     const F = [footAt(0, t), footAt(1, t)], hp = HIP(t), psi = psiAt(t), br = sin(TAU * 0.17 * t), tr = (rr * (1 - ro)) * X.noise(t, 21, 2.3);
     /* pusten, vekten over på foten som står, og skjelvet i holdet */
-    const rq = rr * (1 - ro), e = { lean: 2.6 * (F[1].sw - F[0].sw) * (1 - rr) + 0.8 * tr + 5 * rq, twist: 3 * (F[0].sw - F[1].sw) * (1 - rr) + 26 * rq - 8 * ro, wu: [1.5 * br + 3 * tr + 5 * F[0].sw * (1 - rr) + 12 * rq, 1.5 * br - 3 * tr + 5 * F[1].sw * (1 - rr) - 12 * rq], tl: [-1.2 * br + 4 * fl, -1.6 * br + 6 * fl], ty: [5 * (F[0].sw - F[1].sw) + 2 * sin(TAU * 0.11 * t), 7 * (F[0].sw - F[1].sw) + 3 * sin(TAU * 0.11 * t - 0.8)], roll: 2 * tr };
+    const rq = rr * (1 - ro), e = { lean: 2.6 * (F[1].sw - F[0].sw) * (1 - rr) + 0.8 * tr + 5 * rq, twist: 3 * (F[0].sw - F[1].sw) * (1 - rr) + 20 * rq - 8 * ro, wu: [1.5 * br + 3 * tr + 5 * F[0].sw * (1 - rr) + 12 * rq, 1.5 * br - 3 * tr + 5 * F[1].sw * (1 - rr) - 12 * rq], tl: [-1.2 * br + 4 * fl, -1.6 * br + 6 * fl], ty: [5 * (F[0].sw - F[1].sw) + 2 * sin(TAU * 0.11 * t), 7 * (F[0].sw - F[1].sw) + 3 * sin(TAU * 0.11 * t - 0.8)], roll: 2 * tr };
     o.sp2 += 1.1 * br; o.n = o.n.map((v, i) => v + (i === 0 ? -0.9 * br : i === 3 ? 0.9 * br : 0) + (i > 2 ? -5 * fl : 0)); o.tor -= 3 * fl;   /* et rykk bakover når flammen fryser foran ansiktet */
     return { o, hw: [hp[0], bobAt(t) + 0.3 * rr, hp[2]], psi, F, e }; };
   const TRK = [[0, -1.5, 1.2], [10.9, -1.5, 1.2], [12.3, -1.9, 1.9], [13.35, -1.9, 1.9], [14.4, -2.3, 2.7], [17.5, -2.3, 2.7], [21.6, -2.9, 3.6], [22.1, -2.9, 3.6], [23.6, -3.3, 4.7], [29.1, -3.4, 5.2], [31.0, TRSPOT[0], TRSPOT[1]], [60, TRSPOT[0], TRSPOT[1]]];
@@ -436,6 +438,7 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
     /* snøen */
     { const o = SNT(t), still = (t > 12.6 && t < Q.STING) || (t >= Q.FREEZE && t < Q.LEAK) ? 0 : 1; S.SN.uOff.value.set(o[0], o[1], o[2]); S.SN.uSn.value.set(0.5, still, 150, 0); }
     if (/lys/.test(alt())) { U.uShC.value.setRGB(0.5, 0.52, 0.58); U.uKeyC.value.setRGB(0.5, 0.5, 0.5); U.uFog.value.set(200, 900, 0.5); }
+    if (ar) S.GU.uFtK.value.set(0, 0, 0, 0); else { const a = footAt(0, t), b = footAt(1, t); S.GU.uFt.value.set(a.p[0], a.p[2] + 1.2, b.p[0], b.p[2] + 1.2); S.GU.uFtK.value.set(max(0, 1 - a.p[1] / 2.5), max(0, 1 - b.p[1] / 2.5), 1, 0); }
     S.I = I; S.dk = dk; S.au = au; };
 
   /* ---------- Kameraene: der et menneske kunne stått, lavt, på stativ. Sju bilder på trettisju sekunder. ---------- */
