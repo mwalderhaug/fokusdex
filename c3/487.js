@@ -308,7 +308,7 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
     S.soil = K.pts(520, i => { const a = rnd(i, 31) * TAU, r = 2 + 21 * Math.pow(rnd(i, 32), 0.8); return { p: [HOME[0] + cos(a) * r, 0.05, HOME[2] + 2 + sin(a) * r], v: [-cos(a) * 0.25, 1.6 + 3.4 * rnd(i, 33), -sin(a) * 0.25], b: 26 * rnd(i, 34), l: 7 + 5 * rnd(i, 35), z: 0.6 + 1.1 * rnd(i, 36) }; },
       { t0: Q.S4 + 0.6, g: -0.5, px: 60, min: 1.6, c: ['#8f9ab4', '#7a859e', '#5c6680'], fade: 0.75, a: 0.8 }); S.scene.add(S.soil);
     S.dust = K.pts(46, i => { const a = rnd(i, 41) * TAU, r = 3 + 17 * rnd(i, 42); return { p: [HOME[0] + cos(a) * r, 1 + 7 * rnd(i, 43), HOME[2] + 2 + sin(a) * r], v: [cos(a) * 1.1, 0.5 + 0.9 * rnd(i, 44), sin(a) * 1.1], b: 0.5 * rnd(i, 45), l: 13 + 5 * rnd(i, 46), z: 7 + 8 * rnd(i, 47) }; },
-      { t0: Q.CRASH - 1.1, drag: 1.5, px: 420, c: ['#3b3f52', '#30323f', '#222330'], fade: 0.35, a: 0.13, sz0: 0.5, sz1: 1.25, near: 12 }); S.scene.add(S.dust);
+      { t0: Q.CRASH - 1.1, drag: 1.5, px: 420, c: ['#6f7a9c', '#565f7e', '#3c425a'], fade: 0.35, a: 0.2, sz0: 0.5, sz1: 1.25, near: 12 }); S.scene.add(S.dust);
     if (ar) { S.scene.remove(S.soil); S.soil = K.pts(420, i => { const a = rnd(i, 31) * TAU, r = 2 + 60 * Math.pow(rnd(i, 32), 0.8); return { p: [HOME[0] + cos(a) * r, 0.05, HOME[2] + 12 + sin(a) * r], v: [0, 0.9 + 1.6 * rnd(i, 33), 0], b: 14 * rnd(i, 34), l: 9 + 5 * rnd(i, 35), z: 0.6 + 1.1 * rnd(i, 36) }; },
       { loop: 1, px: 60, min: 1.6, c: ['#b08a7a', '#8a6a66', '#5c4a50'], fade: 0.75, a: 0.7 }); S.scene.add(S.soil); }
     /* figuren */
@@ -338,6 +338,7 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
     vec3 dk = mix(uBodA, uBodB, tn) * (.55 + .95 * lum); dk = mix(dk, dk * .5, tt); dk = mix(dk, uRimC * (.5 + .5 * lum), rim * uRimK);
     float ln = max(eg, rim * .8), ig = step(.5, uIg * ln), on = step(.5, uIg);
     vec3 bz = mix(vec3(.022, .015, .007), vec3(.085, .058, .018), tn); bz = mix(bz, mix(vec3(.1, .058, .014), vec3(.5, .32, .085), tn) * (.55 + .7 * lum), on); bz = mix(bz, uRimC * vec3(.9, .7, .34), rim * uRimK * (1. - on));
+    bz += vec3(.62, .37, .08) * floor(clamp(uIg - 1., 0., 1.) * 3. + .5) / 3. * (.5 + .5 * tn);
     vec3 go = mix(bz, mix(vec3(.86, .52, .13), vec3(1., .82, .42), step(1.3, uIg * (ln + .3))), ig);
     float pu = .5 + .5 * sin(vAl * 30. - uTime * 2.2), eh = uEmb * (.55 + .65 * mix(1., pu, tt)), el = max(er, tt);
     vec3 em = mix(vec3(.07, .008, .012) * (1. + 1.4 * uEmb), mix(vec3(.5, .045, .04), vec3(1., .27, .1), step(.62, eh)), step(.22, eh) * el);
@@ -398,7 +399,7 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
       setPil(S, t < Q.HIT ? 0 : 0.6 * (1 - Math.exp(-0.5 * max(0, t - Q.HIT - 0.3))), t); }
     { const a = t - Q.CRASH + 1, k = aft ? 1 - Math.exp(-1.2 * a) : 0; for (const m of S.slb) { const b = m.B; m.visible = aft || S.ar; if (!m.visible) continue; const h = S.ar ? 0.5 + 0.1 * b.h + 1.6 * p2 * rnd(b.i, 66) : b.h * k + 0.2 * (a - 1); m.position.set(CR[0] + cos(b.a) * (b.r + 0.5 * a * (S.ar ? 0 : 1)), h + 0.3 * sin(t * 0.4 + b.i), CR[1] + sin(b.a) * b.r); m.rotation.set(0.3 * b.i + 0.05 * t * (b.i % 3 - 1), b.i, 0.2 * sin(b.i * 3) + 0.04 * t); }
       const mk = aft || S.ar ? (S.ar ? 1 : k) : 0; S.monB.position.set(MON[0] + 0.1 - (S.ar ? 9 : 1.4) * mk, 6.25 + (S.ar ? 1.5 : 4.6) * mk + (mk ? 0.25 * sin(t * 0.45) + 0.12 * (a - 1) * (S.ar ? 0 : 1) : 0), MON[2]); S.monB.rotation.set(0.02 + 0.1 * mk, 0.9 + 0.3 * mk, -0.05 + 0.3 * mk); S.monA.rotation.z = -0.06 * mk; }
-    G.uPool.value.set(HOME[0], HOME[2] + 1.5, S.ar ? 9 : mix(5.5, 11, sm5(seg(t, Q.S4, Q.BLK))), S.ar ? 1 : sm5(seg(t, Q.BASS[1], Q.BASS[2] + 0.5)) * (1 - rv));
+    G.uPool.value.set(HOME[0], HOME[2] + 1.5, S.ar ? 9 : mix(5.5, 11, sm5(seg(t, Q.S4, Q.BLK))) + Q.ROLL.reduce((v, b, i) => v + (1 + 0.35 * i) * hit(t, b, 0.19), 0), S.ar ? 1 : sm5(seg(t, Q.BASS[1], Q.BASS[2] + 0.5)) * (1 - rv));
     G.uTide.value.set(HOME[0], HOME[2], S.ar ? 4000 : tr, S.ar || t > Q.HIT ? 1 : 0);
     if (!S.ar) { const ra = t - Q.ROAR; G.uRing.value.set(HOME[0], HOME[2], ra > 0 ? 6 + 62 * ra : 0, ra > 0 && ra < 2.6 ? min(1, (2.6 - ra) * 1.5) : 0); }
     S.GB.visible = rv > 0.01; if (S.GB.visible) S.isl.forEach((m, i) => { const p = ISL[i]; m.position.y = p[1] - 130 * (1 - rv) + 1.5 * sin(t * 0.17 + i * 1.3); m.rotation.y = p[5] + t * 0.004 * (i % 2 ? 1 : -1); });
@@ -429,7 +430,7 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
       place(g, T, o, p, mix(FYAW, FYB, rv), HP.root - 0.05 * wind + 0.12 * lunge + 0.04 * gat - 0.07 * rk); if (rv > 0.5) U.uRim.value.set(HDB[0], HDB[1] + 0.25, HDB[2]).normalize();
       const open = t >= Q.EYE - 0.03; g.eye(0, open ? 0 : 0.5, open ? 1 : 0); S.eyeK = open ? 1 : 0; vis = true;
       g.set('uKf', [sin(FYAW) * 0.82, -0.3, cos(FYAW) * 0.82]);   /* nøkkellyset på ham er hans eget: glørne, forfra og nedenfra */
-      F.uBlk.value = 0; F.uIg.value = 1 + 0.9 * Math.exp(-2.6 * a) + 0.5 * wind + 0.8 * hit(t, Q.HIT, 0.5) + 0.5 * rk; F.uEmb.value = 0.5 * sm5(seg(a, 0, 0.2)) + 0.25 * sin(TAU * t / SV.per) * 0.3 + 0.6 * wind + 0.7 * hit(t, Q.HIT, 0.7) + 0.5 * rk;
+      F.uBlk.value = 0; F.uIg.value = 1 + 0.9 * Math.exp(-2.6 * a) + 0.5 * wind + 0.8 * hit(t, Q.HIT, 0.5) + 0.5 * rk; F.uEmb.value = 0.5 * sm5(seg(a, 0, 0.2)) + 1.3 * Math.exp(-3.2 * a) + 0.25 * sin(TAU * t / SV.per) * 0.3 + 0.6 * wind + 0.7 * hit(t, Q.HIT, 0.7) + 0.5 * rk;
       /* kanten: kransens lys bak ham (kaldt før, rust etter at skyggen tok stedet) */
       const rc = [mix(0.42, 0.95, rv), mix(0.5, 0.5, rv), mix(0.7, 0.22, rv)], rk0 = glowK * (0.55 + 0.45 * rv); U.uRimC.value.setRGB(rc[0] * rk0, rc[1] * rk0, rc[2] * rk0); U.uRimK.value = 0.9;
       lc(F.uBodA, '#040509', '#07040a', rv); lc(F.uBodB, '#141722', '#1c1018', rv);
@@ -496,13 +497,13 @@ void main(){ gl_FragColor = vec4(uC, 1.); }`;
   X.snd.g4tak = k => { pks('Shadow Sneak', 0.24 + 0.05 * (k || 0), { rate: 0.6, len: 0.9, fade: 0.5 }); if (hasT()) tone(52 - 4 * (k || 0), 0, 0.5, 0.12, 'sine', 32); return [40 + 15 * (k || 0)]; };
   X.snd.g4bank = k => { if (hasT()) tone(46, 0, 0.16, 0.1 + 0.02 * (k || 0), 'sine', 34); return [14]; };
   X.snd.g4stig = () => { pks('Dark Pulse', 0.3, { rate: 0.45, len: 8.6, fade: 2.5 }); if (hasT()) tone(38, 0, 8.4, 0.07, 'sine', 54); return [20, 200, 30, 200, 40]; };
-  X.snd.g4riv = () => { pks('Rock Slide', 0.5, { rate: 0.55, len: 1.4, fade: 0.5 }); pks('Earthquake', 0.4, { rate: 0.7, len: 1.4, fade: 0.6 }); return [160, 30, 160]; };
+  X.snd.g4riv = () => { pks('Rock Slide', 0.42, { rate: 0.55, len: 0.8, fade: 0.3 }); pks('Earthquake', 0.3, { rate: 0.7, len: 0.8, fade: 0.3 }); return [160, 30, 160]; };   /* den ene lyden i det svarte: etter hullet, som et sug inn i krasjet */
   X.snd.g4gull = () => { pks('Hex', 0.36, { rate: 0.8, len: 1.4, fade: 0.9 }); if (hasT()) { tone(74, 0, 1.2, 0.2, 'sine', 30); tone(1480, 0, 0.9, 0.025, 'sine', 740); } return [120, 40, 300]; };
   X.snd.g4oye = () => { pks('Spite', 0.3, { rate: 0.8, len: 1.0, fade: 0.6 }); return [50, 30, 90]; };
-  X.snd.g4spenn = () => { pks('Gravity', 0.3, { rate: 0.8, len: 1.6, fade: 0.3 }); return [10, 30, 10, 30, 20, 30, 40]; };
+  X.snd.g4spenn = () => { pks('Gravity', 0.3, { rate: 0.8, len: 1.2, fade: 0.25 }); return [10, 30, 10, 30, 20, 30, 40]; };   /* slutter før hullet rett før slaget */
   X.snd.g4slag = () => { pks('Shadow Force', 0.6, { len: 1.8, fade: 0.8 }); if (hasT()) { noise(0, 0.7, 0.2, 600, 50); tone(62, 0, 1.2, 0.26, 'sine', 26); } return [200, 40, 320]; };
   X.sfx.push('Ominous Wind', 'Night Shade', 'Gravity', 'Shadow Sneak', 'Dark Pulse', 'Rock Slide', 'Earthquake', 'Hex', 'Spite', 'Shadow Force');
-  const CUES = [[0.4, 'g4vind'], [Q.UP[0], 'g4loft'], [Q.LAN, 'g4lykt']].concat(Q.BASS.map((b, i) => [b, 'g4tak', i]), Q.ROLL.map((b, i) => [b, 'g4bank', i]), [[Q.S4, 'g4stig'], [Q.BLK + 0.08, 'g4riv'], [Q.CRASH, 'g4gull'], [Q.EYE, 'g4oye'], [Q.ACC, 'g4spenn'], [Q.HIT, 'g4slag'], [Q.ROAR, 'cry']]);
+  const CUES = [[0.4, 'g4vind'], [Q.UP[0], 'g4loft'], [Q.LAN, 'g4lykt']].concat(Q.BASS.map((b, i) => [b, 'g4tak', i]), Q.ROLL.map((b, i) => [b, 'g4bank', i]), [[Q.S4, 'g4stig'], [Q.BLK + 0.38, 'g4riv'], [Q.CRASH, 'g4gull'], [Q.EYE, 'g4oye'], [Q.ACC, 'g4spenn'], [Q.HIT, 'g4slag'], [Q.ROAR, 'cry']]);
   const SKIN = { bg: '#07050b', top: '#e8b050', bot: '#5a1810', cap: '#e07a50', grad: ['#fff0c8', '#f0b848', '#c8402a'], lv: '#ffe2b8', ink: [10, 6, 12] };
   const REG = { spid: 10007, skin: SKIN, cues: CUES, roar: () => Q.ROAR, back: () => { const g = C.g; g.fillStyle = '#010207'; g.fillRect(0, 0, 512, 384); return null; },
     look(S, t, P, p) { const rv = revK(t); P.bloom = 0.16 + 0.04 * rv; P.bloomT = 0.78; P.grade = { con: 1.06, sat: mix(0.92, 1.12, rv) }; P.vig = 0.36; P.vigc = rv > 0.5 ? '#050108' : '#000104'; P.grain = 0.014; },
