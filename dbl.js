@@ -27,6 +27,14 @@ const DBLSPR = 0.75;
 const dblAtFoe = m => !!m && (m[4] > 0 || m[0] === 'Heal Pulse' || (m[17] !== 1 && ![3, 10, 11].includes(m[6]) && (m[6] !== 13 || FOEU.has(m[0])) && !UM_SELF.has(m[0])));
 const dblSpread = m => (m && DBLT[m[0]]) || '';
 
+/* MOTORREGLENE (økt 2–3, Jazz 8.12): Follow Me og Rage Powder trekker angrep mot ett mål til brukeren ut runden (B.dfm), Helping Hand gjør partnerens angrep
+   ×1,5 denne runden (B.dhh), «alle ved siden av» (Earthquake, Surf …) treffer også partneren (×0,75, ikke den som svever), og Intimidate treffer begge. */
+const DBLSUP = new Set(['Follow Me', 'Rage Powder', 'Helping Hand']);
+/* Intimidate fra den på side s, plass i, mot den andre motstanderen (abEntry i motoren tok den i paret, plass j). */
+function dblIntim(B, s, i, j, ev) {
+  const b = dblAt(B, s, i), o = opp(s), k = 1 - j; if (!b || ab(b) !== 'intimidate' || !dblAt(B, o, k) || B.over) return;
+  const p = dblPt(B, s, i, k), n0 = ev.length; changeStats(B, o, [[2, -1]], ev, true); dblTag(ev, n0, p);
+}
 /* En ny dobbeltkamp: som mkBattle, med to inne på hver side. Motstanderen bytter ikke selv (aiSwitch og aiCover handler om én mot én). */
 function dblNew(me, foe, tr, x) {
   const B = mkBattle(me, foe, tr, x);
@@ -90,12 +98,24 @@ function dblMove(B, x, ev, q) {
   const s = x.s, o = opp(s), u = x.u, slot = x.k >= 0 ? u.mv[x.k] : null, m = slot ? MOVES[u.v.enc ? u.mv[u.v.enc.k].i : slot.i] : null, sp = dblSpread(m);
   const live = [0, 1].filter(j => dblAt(B, o, j));
   if (!live.length) return;
-  const tgs = sp ? live : [dblAim(B, s, x.tg == null ? live[0] : x.tg)];
+  /* Follow Me, Rage Powder og Helping Hand: regnet her (motoren har dem ikke). */
+  if (m && DBLSUP.has(m[0])) {
+    const p = dblPt(B, s, x.i, live[0]), g = [], N = nmOf(s, u); if (slot) slot.pp = Math.max(0, slot.pp - 1);
+    g.push({ t: 'msg', s: `${N} used ${m[0]}!` }, { t: 'anim', side: s, mi: slot.i, self: 1 });
+    if (m[0] === 'Helping Hand') { const pa = dblAt(B, s, 1 - x.i), py = pa && q.find(z => z.u === pa); if (pa && !(py && py.done)) { B.dhh.add(pa); g.push({ t: 'msg', s: `${N} is ready to help ${nmOf(s, pa)}!` }); } else g.push({ t: 'msg', s: 'But it failed!' }); }
+    else { B.dfm[s] = u; g.push({ t: 'msg', s: `${N} became the center of attention!` }); }
+    dblTag(g, 0, p); ev.push(...g); x.done = 1; return;
+  }
+  /* Follow Me hos motstanderen: et angrep mot ett mål går til den. */
+  let tg0 = x.tg == null ? live[0] : x.tg; const fm = B.dfm && B.dfm[o];
+  if (!sp && fm && fm.hp > 0 && dblAtFoe(m) && dblSlot(B, o, fm) >= 0) tg0 = dblSlot(B, o, fm);
+  const tgs = sp ? live : [dblAim(B, s, tg0)];
+  const hh = B.dhh && B.dhh.has(u) && m && m[4] > 0;
   const groups = [];
   for (let n = 0; n < tgs.length; n++) {
     const j = tgs[n], t = dblAt(B, o, j); if (!t || u.hp <= 0 || B.over) continue;
     const p = dblPt(B, s, x.i, j), ord = dblIntent(B, x, t, q), g = [], pp = slot ? slot.pp : 0, d0 = dmgOf, a0 = B.a, b0 = B.b;
-    if (tgs.length > 1) dmgOf = (...a) => Math.max(1, Math.floor(d0(...a) * DBLSPR));
+    if (tgs.length > 1 || hh) dmgOf = (...a) => Math.max(1, Math.floor(d0(...a) * (tgs.length > 1 || sp === 'a3' ? DBLSPR : 1) * (hh ? 1.5 : 1)));
     const f0 = forceOut; forceOut = dblForce;
     try { useMove(B, s, x.k, g, ord); } finally { dmgOf = d0; forceOut = f0; }
     if (n > 0 && slot) slot.pp = pp;
@@ -104,13 +124,24 @@ function dblMove(B, x, ev, q) {
     settle(B, g); dblTag(g, 0, p); groups.push({ g, t });
   }
   x.done = 1;
+  /* «Alle ved siden av» treffer også partneren (ikke den som svever mot et Ground-angrep, og ikke den som beskytter seg). */
+  const pa = sp === 'a3' ? dblAt(B, s, 1 - x.i) : null;
+  if (pa && u.hp > 0 && !B.over && groups.length) {
+    const p = s === 'me' ? [1 - x.i, groups[0].g.length && groups[0].g[0].pf != null ? groups[0].g[0].pf : 0] : [groups[0].g.length && groups[0].g[0].pm != null ? groups[0].g[0].pm : 0, 1 - x.i], g = [], PN = nmOf(s, pa);
+    const e = effX(B, u, pa, m[1]), air = m[1] === 4 && !grounded(pa);
+    if (pa.v.prot) g.push({ t: 'msg', s: `${PN} protected itself!` });
+    else if (e === 0 || air) g.push({ t: 'msg', s: `It doesn't affect ${lc(PN)}…` });
+    else { const d = Math.min(pa.hp, Math.max(1, Math.floor(dmgOf(B, u, pa, m, powOf(B, u, pa, m, 0), false, true) * DBLSPR * (hh ? 1.5 : 1)))); pa.hp -= d; g.push({ t: 'hit', side: s, hp: pa.hp, e }); if (e > 1) g.push({ t: 'msg', s: `It's super effective on ${lc(PN)}!` }); else if (e < 1) g.push({ t: 'msg', s: `It's not very effective on ${lc(PN)}…` }); }
+    if (s === 'me') { B.a = B.sl.me[1 - x.i]; } else { B.b = B.sl.foe[1 - x.i]; }
+    settle(B, g); dblTag(g, 0, p); groups.push({ g, t: pa, own: 1 });
+  }
   if (groups.length < 2) { for (const G of groups) ev.push(...G.g); return; }
   /* Spredningen satt sammen: [«used» + animasjon + treff 1] [treff 2 …] [resten av 1] [resten av 2 …]. */
   const cut = G => { const h = G.g.findIndex(e => e.t === 'hit'); return h < 0 ? [G.g, [], []] : [G.g.slice(0, h), [G.g[h]], G.g.slice(h + 1)]; };
   const parts = groups.map(cut);
   parts.forEach(([pre, hit, post], n) => {
     if (n > 0) for (let i = pre.length - 1; i >= 0; i--) if (pre[i].t === 'anim' || (pre[i].t === 'msg' && / used /.test(pre[i].s))) pre.splice(i, 1);
-    const nm = nmOf(o, groups[n].t);
+    const nm = nmOf(groups[n].own ? s : o, groups[n].t);
     post.forEach(e => { if (e.t === 'msg' && /^It's (super|not very) effective/.test(e.s)) e.s = e.s.replace(/[!…]$/, '') + ` on ${lc(nm)}${/super/.test(e.s) ? '!' : '…'}`; });
   });
   parts.forEach(([pre, hit]) => ev.push(...pre, ...hit));
@@ -154,7 +185,7 @@ function dblFoeIn(B, ev) {
     const val = n => mine.reduce((a, t) => a + bestDmg(B, B.foe[n], t) / Math.max(1, t.hp), 0) + Math.random() * 0.2;
     const n = pool.reduce((a, b) => val(b) > val(a) ? b : a, pool[0]);
     B.sl.foe[i] = n; const p = dblPt(B, 'foe', i, dblAt(B, 'me', 0) ? 0 : 1), n0 = ev.length;
-    sendOut(B, 'foe', n, ev); dblTag(ev, n0, p);
+    sendOut(B, 'foe', n, ev); dblTag(ev, n0, p); dblIntim(B, 'foe', i, p[0], ev);
   }
 }
 /* Dine tomme plasser som kan fylles (noen på benken lever), og hvem som kan sendes inn. */
@@ -164,14 +195,14 @@ const dblNeed = B => B.over ? [] : [0, 1].filter(i => !dblAt(B, 'me', i)).slice(
 function dblSend(B, i, n) {
   const ev = []; if (!B.me[n] || B.me[n].hp <= 0) return ev;
   B.sl.me[i] = n; const p = dblPt(B, 'me', i, dblAt(B, 'foe', 0) ? 0 : 1);
-  sendOut(B, 'me', n, ev); dblTag(ev, 0, p); return ev;
+  sendOut(B, 'me', n, ev); dblTag(ev, 0, p); dblIntim(B, 'me', i, p[1], ev); return ev;
 }
 /* Evnene ved inngangen (Intimidate, Drizzle, Pressure …), for alle fire i fartsrekkefølge. I prøven treffer Intimidate bare motstanderen i paret. */
 function dblStartAb(B) {
   const ev = []; GRAV = B.grav || 0; WILD = !!B.tr.wild;
   const all = []; for (const s of ['me', 'foe']) for (let i = 0; i < 2; i++) { const b = dblAt(B, s, i); if (b) all.push({ s, i, b }); }
   all.sort((a, b) => spdB(B, b.b) - spdB(B, a.b));
-  for (const x of all) { if (B.over) break; const p = dblPt(B, x.s, x.i, x.i), n0 = ev.length; abEntry(B, x.s, ev); settle(B, ev); dblTag(ev, n0, p); }
+  for (const x of all) { if (B.over) break; const p = dblPt(B, x.s, x.i, dblAt(B, opp(x.s), x.i) ? x.i : 1 - x.i), n0 = ev.length; abEntry(B, x.s, ev); settle(B, ev); dblTag(ev, n0, p); dblIntim(B, x.s, x.i, x.s === 'me' ? p[1] : p[0], ev); }
   return ev;
 }
 /* Det en av dine må gjøre uten å velge (lading, Outrage, hvile): som autoAct, for plass i. */
@@ -181,7 +212,7 @@ function dblForced(B, i) {
 }
 /* Én runde. acts = valgene for dine to plasser: { t: 'move', k, tg } (tg = motstanderens plass) eller { t: 'switch', i } (lagets indeks). */
 function dblTurn(B, acts) {
-  const ev = []; B.turn++; GRAV = B.grav || 0; WILD = !!B.tr.wild;
+  const ev = []; B.turn++; GRAV = B.grav || 0; WILD = !!B.tr.wild; B.dfm = { me: null, foe: null }; B.dhh = new Set();
   for (let i = 0; i < 2; i++) { const b = dblAt(B, 'me', i); if (b) b.seen = 1; }
   /* Byttene dine først, i plassrekkefølge. */
   acts.forEach((a, i) => {
