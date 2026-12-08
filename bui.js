@@ -919,8 +919,36 @@ function ringFor(H) {
   x.globalCompositeOperation = 'destination-out'; x.drawImage(H.im, r[0], r[1], r[2], r[3], HUDM, HUDM, r[2], r[3]);
   goldRing = { im: H.im, cv: c }; return c;
 }
+/* Den slanke boksen for din Pokémon i trenerkampene (g5, steg 7, C5): som i Black/White navn og HP-tall over en tynn HP-linje (platen til motstanderens
+   boks) og en tynn EXP-linje under (104 × 25 mot 113 × 27 med den store platen). Nivået står ikke der, for det er ikke plass ved siden av tallene. */
+function hudSlim(cv) {
+  const H = PACK.hud, B = BT.B, v = BT.v.me, b = B.me[v.i]; if (!H || !b) return false;
+  const M = HUDM, W = 104 + 2 * M, HH = 25 + 2 * M, R = H.r, py = 9 + M, hp = v.sh != null ? v.sh : v.hp;
+  if (cv.width !== W || cv.height !== HH) { cv.width = W; cv.height = HH; }
+  const g = cv.getContext('2d'), put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
+  g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, HH); put('foe', 0, py);
+  const bx = 38 + M, f = Math.max(0, Math.min(1, hp / b.max)), wf = hp > 0 ? Math.max(1, v.sh != null ? 48 * f : Math.round(48 * f)) : 0, w = Math.floor(wf);
+  let r = R.hp_empty; g.drawImage(H.im, r[0] + 1, r[1] + 1, 48, 3, bx, py + 2, 48, 3);
+  if (v.gh != null && v.gh > hp) { const gw = Math.min(48, Math.ceil(48 * v.gh / b.max)); if (gw > w) { g.globalAlpha = 0.92; g.fillStyle = '#fff'; g.fillRect(bx + w, py + 2, gw - w, 3); g.globalAlpha = 1; } }
+  r = R[f > 0.5 ? 'hp_green' : f > 0.2 ? 'hp_yellow' : 'hp_red']; if (w) g.drawImage(H.im, r[0] + 1, r[1] + 1, w, 3, bx, py + 2, w, 3);
+  if (wf - w > 0.03 && w < 48) { g.globalAlpha = wf - w; g.drawImage(H.im, r[0] + 1 + Math.min(w, 46), r[1] + 1, 1, 3, bx + w, py + 2, 1, 3); g.globalAlpha = 1; }
+  /* HP-tallene: sifrene fra navnebokstavene og en skråstrek i samme stil, høyrestilt mot enden av boksen. */
+  const dg = c => R['n' + c] ? 'n' + c : 'l' + c, wd = c => R[dg(c)] ? (R[dg(c)][4] || R[dg(c)][2]) : 5, s1 = String(Math.max(0, Math.round(hp))), s2 = String(b.max);
+  const xe = 101 - ([...s1].reduce((a, c) => a + wd(c), 0) + 5 + [...s2].reduce((a, c) => a + wd(c), 0));
+  let x = xe; for (const c of s1) x += put(dg(c), x, py - 9);
+  for (const [col, d] of [['#18181c', 1], ['#f8f8f8', 0]]) { g.fillStyle = col; for (const [dx, dy] of [[3, 1], [3, 2], [2, 3], [2, 4], [2, 5], [1, 6], [1, 7]]) g.fillRect(x + M + dx - d, py - 9 + dy - d, 1 + 2 * d, 1 + 2 * d); }
+  x += 5; for (const c of s2) x += put(dg(c), x, py - 9);
+  const gl = [...(b.short || b.name)].map(ch => ch === ' ' ? 4 : R['n' + ch] ? 'n' + ch : 2), wid = gl.reduce((a, q) => a + (q > 0 ? q : R[q][4]), 0), tight = wid > xe - 17 ? 1 : 0;
+  x = 14; for (const q of gl) x += q > 0 ? q : put(q, x, py - 9) - tight;
+  if (b.g < 2 && !((b.id === 29 || b.id === 32) && !b.src.nn) && x + 9 <= xe - 1) put(b.g ? 'female' : 'male', Math.min(x + 1, xe - 8), py - 10);
+  if (v.st && R['st_' + v.st]) put('st_' + v.st, 4, py + 3);
+  if (R.xp_empty) { const xa = xpAt(b.lv), xb = xpAt(b.lv + 1), xw = b.src.u && b.src.xp != null && (B.mode === 'league' || B.mode === 'wk') ? Math.round(80 * Math.max(0, Math.min(1, (b.src.xp - xa) / (xb - xa)))) : 0;
+    r = R.xp_empty; g.drawImage(H.im, r[0], r[1], r[2], r[3], 22 + M, py + 13, r[2], r[3]); r = R.xp; if (xw && r) g.drawImage(H.im, r[0], r[1], 1 + xw, 4, 22 + M, py + 13, 1 + xw, 4); }
+  return true;
+}
 function hudDraw(side) {
   const H = PACK.hud, cv = document.querySelector('#b-' + side + ' canvas'); if (!H || !cv) return false;
+  { const ar = $('#arena'); if (side === 'me' && ar && ar.classList.contains('g5')) return hudSlim(cv); }
   const B = BT.B, v = BT.v[side], team = teamOf(side), b = team[v.i], me = side === 'me', g = cv.getContext('2d'), R = H.r, M = HUDM, py = 9 + M, hp = v.sh != null ? v.sh : v.hp, bw = me ? 113 : 104, bh = me ? 18 : 12;
   const put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);

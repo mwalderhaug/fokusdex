@@ -3232,3 +3232,6 @@ button.wkch .wkcb{animation:wkbob 2.4s ease-in-out infinite}
 .arena.g5 .hpb{transition:transform .26s cubic-bezier(.4,0,.2,1)}
 .arena.g5.camoff .hpb.foe{transform:translateX(-112%)}
 .arena.g5.camoff .hpb.me{transform:translateX(112%)}
+/* Den slanke boksen din i trenerkampene (hudSlim i bui.js, C5): 110 × 31 med kantene, lavere til høyre. */
+#arena.g5 .hpb.pk.me canvas{width:calc(var(--u,1.5px)*110)}
+#arena.g5 .hpb.pk.me{right:calc(var(--u,1.5px)*-3);bottom:auto;top:calc(var(--u,1.5px)*116)}
