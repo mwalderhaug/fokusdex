@@ -298,7 +298,7 @@ const weakN = ids => { let w = 0; for (let t = 0; t < 18; t++) { let n = 0; for 
    svakhet (tre tillates alltid), høyst to nye med samme hovedtype (treneren egen type er unntatt), og høyst fx[2] legendariske blant de nye. */
 function drawTeam(d) {
   const fx = (d[6] || {}).fx; if (!fx) return d[4];
-  const core = d[4].slice(0, fx[0]), pool = d[4].slice(fx[0]).concat(fx[1]).filter((id, i, a) => a.indexOf(id) === i && !core.includes(id)), need = d[4].length - core.length, lim = Math.max(3, weakN(d[4])), legs = fx[2] == null ? 9 : fx[2];
+  const F = divFull, core = d[4].slice(0, fx[0]), pool = d[4].slice(fx[0]).concat(fx[1]).filter((id, i, a) => a.findIndex(x => F(x) === F(id)) === i && !core.some(x => F(x) === F(id))), need = d[4].length - core.length, lim = Math.max(3, weakN(d[4])), legs = fx[2] == null ? 9 : fx[2];
   let best = null, bw = 99;
   for (let k = 0; k < 60; k++) {
     const p = pool.slice(), pick = [], ty = {}; let lg = 0;
@@ -315,8 +315,8 @@ function drawTeam(d) {
 }
 /* ---------- Bossene i divisjonene (steg 7, F3; Jazz: «ikke samme som i main games … de kan modifiseres og bli bedre, men at det passer de») ----------
    DVPL = poolen til hver av de 31 bossene i Elite Four, rivalene og lederne (navnet er nøkkelen): arter fra alle regioner, ferdig utviklet, i typen og stilen deres.
-   Esset og de to signaturene (de tre første i laget) er alltid med; resten trekkes blant de andre i laget og poolen (divTeam), i tre faste varianter per divisjon,
-   så samme boss i samme divisjon stiller ett av tre lag. Champion og Supreme Boss trekker fra fx som før. DVLG = den legendariske som passer, i Legend. */
+   Esset og 1–2 signaturer (DVCORE, lag1) er alltid med; resten trekkes blant de andre i laget og poolen (divTeam), i åtte faste varianter per divisjon,
+   så samme boss i samme divisjon stiller ett av åtte lag. Champion og Supreme Boss trekker fra fx som før. DVLG = den legendariske som passer, i Legend. */
 const DVPL = {
   Lorelei: [365, 461, 478, 471, 460, 614, 615, 362, 584], Bruno: [208, 534, 297, 475, 286, 620, 539, 538, 214], Agatha: [477, 609, 354, 426, 563, 442, 89, 110, 302],
   Will: [65, 576, 579, 518, 475, 199, 337, 344, 121], Karen: [248, 635, 359, 553, 625, 560, 452, 510, 571], Sidney: [248, 461, 430, 553, 625, 635, 560, 197, 229],
@@ -336,7 +336,7 @@ const DVLG = { Lorelei: 144, Bruno: 639, Agatha: 487, Will: 380, Karen: 491, Sid
 const divFull = id => { for (let g = 0, nx = EVO[id]; nx && nx.length && g < 3; nx = EVO[id], g++) id = nx[0]; return id; };
 function divTeam(d, dv) {
   const pl = DVPL[d[0]]; if (!pl) return d[4];
-  const nc = DVCORE[d[0]] || 3, core = d[4].slice(0, nc), cand = d[4].slice(nc).concat(pl).filter((id, i, a) => a.indexOf(id) === i && !core.includes(id)), v = rnd(8);   /* lag1: kjernen 1–2, og åtte varianter per divisjon (før tre) */
+  const F = divFull, nc = DVCORE.get(d) || 3, core = d[4].slice(0, nc), cand = d[4].slice(nc).concat(pl).filter((id, i, a) => a.findIndex(x => F(x) === F(id)) === i && !core.some(x => F(x) === F(id))), v = rnd(8);   /* lag1: kjernen 1–2, og åtte varianter per divisjon (før tre); lag1b: aldri to fra samme utviklingsrekke */
   let s = 7; for (const ch of d[0] + '|' + dv + '|' + v) s = (Math.imul(s, 31) + ch.charCodeAt(0)) >>> 0;
   const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   /* lag1: vektet stokking (nøkkel r^(1/w)): artene av egen type som er lagt til (LAGW), kommer halvparten så ofte som de med kilde. */
@@ -448,16 +448,20 @@ const LAGP = {
   "Zinzolin": [[615], [615, 461, 584, 614, 478, 473, 215], []],
   "Shadow Triad": [[625], [625, 359, 354, 617, 461, 430, 624], []]
 };
-const LAGMIN = 12, LAGMAX = 14, LAGW = {}, DVCORE = {};
+const LAGMIN = 12, LAGMAX = 14, LAGW = {}, DVCORE = new Map();   /* DVCORE: oppføringen i POOL → kjernen (1–2) */
 (function () {
   const uniq = a => a.filter((x, i) => x && a.indexOf(x) === i);
   for (const k of Object.keys(POOL)) for (const d of POOL[k]) {
     const g = LAGP[d[0]]; if (!g) continue;
-    const c = g[0].filter(id => d[4].includes(id)); if (c.length > 1 && d[4][1] !== c[1]) { d[4] = [d[4][0], c[1]].concat(d[4].filter(id => id !== d[4][0] && id !== c[1])); }
-    DVCORE[d[0]] = c.length > 1 && d[4][1] === c[1] ? 2 : 1;
+    /* lag1b: esset står først, og den første andre signaturarten som er i laget, rett etter (aldri esset to ganger) */
+    const c = g[0].filter(id => d[4].includes(id)), ace = d[4][0], c2 = c.find(id => id !== ace);
+    if (c2 != null && d[4][1] !== c2) d[4] = [ace, c2].concat(d[4].filter(id => id !== ace && id !== c2));
+    DVCORE.set(d, c2 != null ? 2 : 1);
     const own = uniq(g[1].filter(id => !isLeg(id)).map(divFull)).filter(id => !c.map(divFull).includes(id));   /* ferdig utviklet, og ingen andre utgave av kjernen */
-    DVPL[d[0]] = uniq((DVPL[d[0]] || []).concat(own)).filter(id => !d[4].slice(0, DVCORE[d[0]]).includes(id));
-    const o = d[6] || {}; if (o.fx) o.fx[1] = uniq(o.fx[1].concat(own.filter(id => !d[4].includes(id))));
+    const cf = d[4].slice(0, DVCORE.get(d)).map(divFull);
+    DVPL[d[0]] = uniq((DVPL[d[0]] || []).concat(own)).filter(id => !cf.includes(divFull(id)));
+    /* lag1b: mesterne med fx har høyst to faste (esset og signaturen); resten trekkes fra utvalget */
+    const o = d[6] || {}; if (o.fx) { o.fx[0] = Math.min(o.fx[0], 2); o.fx[1] = uniq(o.fx[1].concat(own.filter(id => !d[4].includes(id)))); }
     if (g[2].length) DVLG[d[0]] = uniq([].concat(DVLG[d[0]] || [], g[2]));
     /* Typespesialistene: arter av egen type, fullt utviklet, ikke legendariske, med BST i spennet til laget (±40), nærmest snittet først. */
     if ((k === 'gym' || k === 'e4') && d[3] != null) {
