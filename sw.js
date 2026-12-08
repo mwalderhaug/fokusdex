@@ -33,3 +33,5 @@ self.addEventListener('fetch', e => {
     return hit || net;
   })));
 });
+/* Filene i c3/ som flere arter deler, og som G3C.DEPS henter foran artens egen fil: Brendan, personen i introene (c3/br.js; Rayquaza del 3). */
+FILES.push('./c3/br.js');
