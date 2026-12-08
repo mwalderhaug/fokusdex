@@ -305,7 +305,7 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
      løfter tåa rett før den lander, og settes ned flatt. I trappa ligger sålen langs trinnkantene. Ingen del av foten går gjennom bakken (loQ).
      GANGEN er en ren funksjon av tiden: kroppen går jevnt, vekten flyttes over foten som står (XB), hoftene og skuldrene dreier mot hverandre, og kroppen synker ned i
      hvert bein som lander og retter seg langsomt opp (sinkS). Halsen, halen, armene og fingrene henger etter (forsinkelser og fjærer). ---------- */
-  const ST = G3D.pz484 = { hy: 5.8, ln: 0.32, s1: 0.07, s2: 0.06, nk: -0.3, n2: -0.1, hp: 1.2, fx: 1.55, kx: 0.05, tail: 0.18, curl: 0.07, ax: 2.1, ay: 7.0, az: 2.9, px: 0.4, py: -1, pz: -0.5,
+  const ST = G3D.pz484 = { hy: 5.8, ln: 0.32, s1: 0.07, s2: 0.06, nk: -0.35, arc: 0.38, hp: 0.15, fx: 1.55, kx: 0.05, tail: 0.18, curl: 0.07, ax: 2.1, ay: 7.0, az: 2.9, px: 0.4, py: -1, pz: -0.5,
     wp: -0.9, wy: 0.5, wr: 0, spr: 0.7, cu: 0, fin: 0.14, sx: 1.6, sb: 1.3 };
   /* kvaternioner som tall [x, y, z, w] (fotens dreining regnes uten three, så den kan brukes før figuren finnes) */
   const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
@@ -386,9 +386,9 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
     for (let i = 0; i <= n; i++) a[i] = min(a[i] - 0.03, raw[i]); return t => { const x = c01((t - GT0) / (n * GDT)) * n, i = min(n - 1, floor(x)); return mix(a[i], a[i + 1], x - i); }; };
   const WH = t => (WHF || (WHF = mkWH()))(t);
   /* kroppen synker ned i beinet som lander, og retter seg langsomt opp (etter slaget, aldri før) */
-  const SINK = a => { if (a <= 0) return 0; const u = 1 - Math.exp(-a / 0.09); return u * u * u * Math.exp(-a / 0.5) * 1.99; }, sinkS = (t, d) => { let s = 0; for (const e of STEPS) { const a = t - e.t - (d || 0); if (a > 0 && a < 3) s += (e.dk || 0.2) * SINK(a); } return s; };
+  const SINK = a => { if (a <= 0) return 0; const u = 1 - Math.exp(-a / 0.11); return u * u * u * Math.exp(-a / 0.5) * 2.2; }, sinkS = (t, d) => { let s = 0; for (const e of STEPS) { const a = t - e.t - (d || 0); if (a > 0 && a < 3) s += (e.dk || 0.2) * SINK(a); } return s; };
   const dipS = (t, d) => sinkS(t, d) / 0.3;
-  const zMod = t => { let s = 0; for (const e of STEPS) { const a = t - e.t + 0.1; if (a > 0 && a < 4) s -= (e.hold ? 0.1 : 0.22 * (e.k == null ? 1 : e.k)) * (a / 0.35) * Math.exp(1 - a / 0.35); } return s * walkK(t); };   /* bremsen i hvert steg (null til sammen) */   /* det samme som et tall rundt 1 (til halsen, halen og armene) */
+  const zMod = t => { let s = 0; for (const e of STEPS) { const a = t - e.t + 0.1; if (a > 0 && a < 4) s -= (e.hold ? 0.1 : 0.22 * (e.k == null ? 1 : e.k)) * (a / 0.35) * (a / 0.35) * Math.exp(2 * (1 - a / 0.35)); } return s * walkK(t); };   /* bremsen i hvert steg (null til sammen) */   /* det samme som et tall rundt 1 (til halsen, halen og armene) */
   /* armenes sving i gangen: armen går fram med foten på motsatt side, litt etter (en fjær) */
   const ASW = X.follow(t => { const k = walkK(t); if (k < 0.01 || !FD.ok) return [0, 0]; const zb = ZB(t), l = footS('L', t, 1).A[2] - zb, r = footS('R', t, 1).A[2] - zb; return [k * r * 0.13, k * l * 0.13]; }, { f: 1.1, z: 0.55, t0: -2 }), AWD = X.follow(t => ASW(t), { f: 1.3, z: 0.6, t0: -2 });   /* AWD: håndleddet henger etter armsvingen */
 
@@ -403,7 +403,7 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
   const wuJ = (t, k) => wuK(t) * (1 - slK(t, WD[k], SK[k])), slJ = (t, k) => slK(t, WD[k], SK[k]) * (1 - recK(t));   /* oppspillet og slaget for ett ledd (med leddets forsinkelse) */
   /* hendene på døra: høyden de tar i, når de kommer gjennom sprekken, og når de slipper */
   const DH_ = { R: [7.3, Q.RH, 5.5], L: [8.2, Q.LH, 6.5] }, wDoor = (sd, t) => sm3((t - DH_[sd][2]) / 0.9) * (1 - sm3((t - (Q.GO + 0.04)) / 0.22)), thru = (sd, t) => sm3((t - (DH_[sd][1] - 0.3)) / 0.32), fling = t => sm3((t - Q.GO - 0.04) / 0.18) * (1 - sm3((t - Q.GO - 0.3) / 0.75));
-  const pushK = t => { let s = 0; for (const k of [Q.H1, Q.EYE, Q.S4]) s += hit(t, k - 0.12, 0.7); return s; };   /* han legger vekten i døra på hvert av de tre store støtene */
+  const pushK = t => { let s = 0; for (const k of [Q.H1, Q.EYE, Q.S4]) { const a = t - k + 0.3; if (a > 0) s += sm3(a / 0.3) * Math.exp(-max(0, a - 0.3) / 0.7); } return s; };   /* han legger vekten i døra på hvert av de tre store støtene (myk start, toppen på slaget) */   /* han legger vekten i døra på hvert av de tre store støtene */
   /* venstre hånd: strekkes fram (rch), åpnes, griper (grp), vrir (TWH: hånda går litt foran verden) og slipper (REL) */
   const rch = t => sm5((t - 24.3) / 1.5) * (1 - sm5((t - (Q.REL + 0.05)) / 1.0)), grp = t => sm3((t - 26.3) / 0.28) * (1 - sm3((t - Q.REL) / 0.22));
   const TWH = X.follow(t => t < Q.TW - 0.45 ? 0 : t < Q.TW ? -0.12 * sm3((t - Q.TW + 0.45) / 0.4) : t < Q.REL ? 1 : 0, { f: 2.3, z: 0.5, t0: Q.TW - 1 });
@@ -414,13 +414,13 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
   const rArm = t => { const w = wuK(t), s = slK(t, WD.arm, SK.arm), r = recK(t), up = bez(R0, RW1, RU, min(1, w)); return s > 0 ? lerp3(bez3(up, RC1, RC2, RD, s), R0, r) : up; };
   const TAIL = ['Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Tail6'], FNG = [['A', -1], ['B', -0.5], ['C', 0], ['D', 0.5], ['E', 1]];
   /* halen svinger mot hoften (motvekt) og får skjelvet fra stegene, stampet, vridningen og slaget; tuppen kommer sist */
-  const tailD = t => { const w = wuJ(t, 'tail'), s = slJ(t, 'tail'), st = 1 - walkK(t), fk = hit(t, Q.S9 + 0.05, 0.9) - hit(t, Q.NAME + 0.05, 0.9); return [0.07 * dipS(t, 0.05) - 0.1 * w + 0.16 * s + 0.16 * dip(t, 0.1) + 0.06 * relK(t) + 0.05 * st * sin(TAU * t / 5.2 + 1), -1.5 * YAW(t) + 0.04 * sin(TAU * t / 7.3) + 0.09 * st * sin(TAU * t / 6.1) + 0.22 * fk + 0.38 * w - 0.62 * s + 0.22 * TWS(t) - 0.1 * effort(t), 0]; };
+  const tailD = t => { const w = wuJ(t, 'tail'), s = slJ(t, 'tail'), st = 1 - walkK(t), pz = (t0, d) => { const a = t - t0; return a <= 0 ? 0 : sm3(a / 0.15) * Math.exp(-max(0, a - 0.15) / d); }, fk = pz(Q.S9, 0.5) - pz(Q.NAME, 0.5); return [0.07 * dipS(t, 0.05) - 0.1 * w + 0.16 * s + 0.16 * dip(t, 0.1) + 0.06 * relK(t) + 0.05 * st * sin(TAU * t / 5.2 + 1), -1.5 * YAW(t) + 0.04 * sin(TAU * t / 7.3) + 0.09 * st * sin(TAU * t / 6.1) + 0.22 * fk + 0.38 * w - 0.62 * s + 0.22 * TWS(t) - 0.1 * effort(t), 0]; };
   const TCH = X.chain({ bones: TAIL, drive: tailD, f: 0.8, fo: 0.84, z: 0.4, lim: 0.6, t0: -1 }), SHY = X.follow(t => -0.75 * YAW(t), { f: 0.9, z: 0.7, t0: -1 });   /* skuldrene dreier mot hoften, litt etter */
   /* halsen og hodet: hodet holder blikket, halsen henger etter kroppen (nikker med hvert steg og hvert slag); blikket følger det han gjør */
-  const NECK = spl([[0, 0.02], [Q.S2, 0.02], [Q.S3 + 0.4, 0.1], [Q.S4, 0.08], [Q.BACK + 0.2, -0.1], [Q.GO + 0.15, 0.08], [15.7, -0.1], [Q.S7, -0.06], [29.0, -0.06], [HOLD, -0.16]]);
+  const NECK = spl([[0, 0.02], [Q.S2, 0.02], [Q.S3 + 0.4, 0.1], [Q.S4, 0.08], [Q.BACK + 0.2, -0.1], [Q.GO + 0.15, 0.08], [15.7, -0.06], [Q.S7, -0.03], [29.0, -0.04], [HOLD, -0.16], [Q.REND + 0.4, -0.04], [Q.REND + 2.6, 0.0]]);   /* halsens base: reist i holdet før slaget, og tilbake i buen etterpå */
   const headT = t => t < Q.S2 ? [-0.07, 0] : t < Q.S3 ? [0, 0.1] : t < Q.S4 ? [0.2, 0.03] : t < Q.GO ? [0.03, 0] : t < 15.6 ? [-0.22, 0] : t < 16.1 ? [-0.07, 0.3] : t < 16.5 ? [0, -0.25] : t < Q.W1 ? [0.3, 0] : t < Q.W3 ? [0.1, 0] : t < Q.S7 ? [0.3, 0.03] : t < Q.S8 ? [0.18, 0.1] : t < SL ? [-0.12, -0.18] : t < Q.REND + 1.8 ? [0.3, 0.06] : t < 34.9 ? [0.05, 0] : t < 37.0 ? [-0.3, 0.3] : t < Q.NAME - 0.3 ? [0.06, 0.42] : [0.1, -0.04];
   const HSP = X.follow(headT, { f: 0.7, z: 0.72, t0: 0 }), JSP = X.follow(t => t >= SL + 0.07 ? (t < Q.REND + 1.9 ? 1 : 0.06) : t >= Q.GO && t < Q.GO + 0.9 ? 0.35 : 0, { f: 5, z: 0.8, t0: Q.GO - 0.5 });
-  const NCH = X.chain({ bones: ['Neck1', 'Neck2', 'Neck3', 'Head'], drive: t => [0.35 * dipS(t, 0.04) + 0.25 * (slJ(t, 's2') - slJ(t, 'head')) + 0.15 * dip(t, 0.06) + 0.08 * relK(t), -0.45 * (YAW(t) - YAW(t - 0.12)), 0], f: 0.9, fo: 0.9, z: 0.6, lim: 0.18, t0: -1 });
+  const NCH = X.chain({ bones: ['Neck1', 'Neck2', 'Neck3', 'Head'], drive: t => [0.16 * dipS(t, 0.07) + 0.25 * (slJ(t, 's2') - slJ(t, 'head')) + 0.15 * dip(t, 0.06) + 0.08 * relK(t), -0.45 * (YAW(t) - YAW(t - 0.12)), 0], f: 0.9, fo: 0.9, z: 0.6, lim: 0.18, t0: -1 });
   /* fingrene: hver finger følger hånda litt etter den forrige (en bølge fra A til E), og klørne spennes og slappes langsomt når hånda hviler */
   const FLX = (t, i, sd) => 0.08 * sin(TAU * t / 2.3 + i * 1.1 + (sd === 'L' ? 0 : 2.1)) + 0.04 * sin(TAU * t / 0.93 + i * 2.3 + (sd === 'L' ? 1 : 0)) - 0.12 * dipS(t, 0.04 + 0.02 * i);
   const handK = (sd, t) => { const sg = sd === 'L' ? 1 : -1, w = wuJ(t, 'fing'), s = slJ(t, 'fing'), fg = fling(t), wd = wDoor(sd, t), th = thru(sd, t), pk = pushK(t);
@@ -439,15 +439,18 @@ void main(){ float lay = layOf(vC); if (uSide > 0. ? lay > -.5 : abs(lay + uSide
     const zb = test ? z.zb : ZB(t) + zMod(t), xb = test ? 0 : XB(t) + 0.09 * (1 - walkK(t)) * sin(TAU * t / 4.3), base = test ? z.hy + gnd(z.zb) : WH(t), wy = base - 5.393 + 0.04 * b - (test ? 0 : sinkS(t)) + 0.38 * wH - 0.55 * sD + 0.22 * up + 0.12 * d0 + 0.07 * bh + 0.05 * ab + (test ? 0 : 0.2 * sin(PI * recK(t))) - 0.14 * rc - 0.08 * ef + 0.08 * rl - 0.06 * pk; S.root.set(0, 0, zb);
     /* hoften: vekten over støttefoten, giringen, hellingen; i slaget først bak og over på høyre fot, så fram og over på venstre i et dypt utfall */
     const ln = test ? z.ln : lnT(t) + 0.03 * ds - 0.2 * wH + 0.14 * sH + 0.06 * d0 + 0.04 * pk + 0.025 * bh + 0.03 * ab;
-    rg.move('Waist', xb - 0.42 * wH + 0.5 * sH + 0.1 * rc, wy, -0.3 * wH + 0.55 * sH + 0.18 * rc - 0.12 * max(tw, 0)).rot('Waist', AX.Y, yw - 0.26 * wH + 0.42 * sH + 0.06 * d0 - 0.05 * rc + 0.08 * ef).rot('Waist', AX.X, ln).rot('Waist', AX.Z, -0.05 * xb - 0.04 * wH + 0.05 * sH);
+    rg.move('Waist', xb - 0.42 * wH + 0.5 * sH + 0.1 * rc, wy, -0.3 * wH + 0.55 * sH + 0.18 * rc - 0.12 * max(tw, 0)).rot('Waist', AX.Y, yw + (test ? 0 : 0.035 * (1 - walkK(t)) * sin(TAU * t / 4.3 + 1.2)) - 0.26 * wH + 0.42 * sH + 0.06 * d0 - 0.05 * rc + 0.08 * ef).rot('Waist', AX.X, ln).rot('Waist', AX.Z, -0.05 * xb - 0.04 * wH + 0.05 * sH + (test ? 0 : 0.025 * (1 - walkK(t)) * sin(TAU * t / 4.3)));
     /* ryggen og brystet: skuldrene dreier mot hoften i gangen; oppspillet bøyer brystet bakover og bort, slaget kaster det fram og rundt, et ledd etter hofta */
     const yS = 0.5 * sy - 0.22 * w1 + 0.26 * s1 - 0.1 * rc - 0.12 * ef + 0.05 * d1, yS2 = 0.5 * sy - 0.24 * w2 + 0.3 * s2 - 0.1 * rc - 0.1 * ef + 0.08 * d1;
     rg.rot('Spine1', AX.Y, yS + 0.012 * tr).rot('Spine1', AX.X, z.s1 - 0.025 * b - 0.035 * bh - 0.04 * ab - 0.15 * w1 + 0.08 * s1 + 0.05 * rc).rot('Spine2', AX.Y, yS2).rot('Spine2', AX.X, z.s2 - 0.012 * b - 0.03 * bh - 0.035 * ab + 0.03 * (test ? 0 : dipS(t, 0.06)) - 0.17 * w2 + 0.1 * s2 + 0.05 * dip(t, 0.05) + 0.04 * rc + 0.03 * pk).rot('Spine2', AX.Z, 0.05 * xb - 0.06 * w2 + 0.06 * s2 - 0.06 * tw + 0.018 * ef * sin(TAU * t * 3.7));
     rg.rot('RShoulder', AX.Z, -0.26 * wS + 0.12 * sS + 0.03 * b).rot('LShoulder', AX.Z, -0.08 * wS + 0.14 * rc - 0.03 * b);
-    /* halsen og hodet: halsen reist fra den lente kroppen og hodet vannrett; blikket følger det han gjør, og halsen henger etter kroppen (kjeden NCH) */
-    const pit = z.hp + h[0] + 0.02 * b + 0.04 * ef * sin(TAU * t * 2.1) + 0.06 * tw + 0.12 * (test ? 0 : JSP(t)) * 0.4 + 0.1 * d1 + hl * (0.025 * sin(TAU * t / 0.93) + 0.015 * sin(TAU * t / 0.41)), yaH = h[1] - yw - sy + 0.17 * w2 - 0.2 * s2 + 0.18 * rc, nk = test ? z.nk : z.nk + NECK(t);
-    rg.rot('Neck1', AX.X, nk + nl[0][0]).rot('Neck2', AX.X, z.n2 + 0.6 * (nk - z.nk) + nl[1][0]).rot('Neck1', AX.Y, 0.3 * yaH + nl[0][1]).rot('Neck2', AX.Y, 0.3 * yaH + nl[1][1]).rot('Neck3', AX.Y, 0.2 * yaH + nl[2][1]).rot('Neck3', AX.X, 0.4 * pit + nl[2][0])
-      .rot('Head', AX.Y, 0.2 * yaH + 0.5 * nl[3][1]).rot('Head', AX.X, 0.6 * pit - 0.6 * (nl[0][0] + nl[1][0] + nl[2][0]) + 0.5 * nl[3][0]);
+    /* halsen og hodet (runde 3, Jazz 8.12: «Ligner ikke nok på slik palkia er med hele nakken mer bøyd frem, ikke bare øverste del»): halsen går opp fra brystet og
+       bøyer seg fram i én jevn bue over alle leddene, som på det offisielle bildet (arc på hvert ledd), og hodet er vannrett. Blikket (pa) fordeles på alle leddene, så hele
+       halsen bøyer seg når han ser opp eller ned, aldri bare toppen. Halsen henger etter kroppen (kjeden NCH), og hodet tar opp det meste av det, så blikket holder. */
+    const pa = h[0] + 0.02 * b + 0.1 * d1 + hl * (0.025 * sin(TAU * t / 0.93) + 0.015 * sin(TAU * t / 0.41)) + 0.04 * ef * sin(TAU * t * 2.1) + 0.06 * tw,
+      yaH = h[1] - yw - sy + 0.17 * w2 - 0.2 * s2 + 0.18 * rc, nk = test ? z.nk : z.nk + NECK(t), nc = nl[0][0] + nl[1][0] + nl[2][0];
+    rg.rot('Neck1', AX.X, nk + 0.12 * pa + nl[0][0]).rot('Neck2', AX.X, z.arc + 0.6 * (nk - z.nk) + 0.22 * pa + nl[1][0]).rot('Neck1', AX.Y, 0.3 * yaH + nl[0][1]).rot('Neck2', AX.Y, 0.3 * yaH + nl[1][1])
+      .rot('Neck3', AX.Y, 0.2 * yaH + nl[2][1]).rot('Neck3', AX.X, z.arc + 0.28 * pa + nl[2][0]).rot('Head', AX.Y, 0.2 * yaH + 0.5 * nl[3][1]).rot('Head', AX.X, z.hp + 0.38 * pa - 0.6 * nc + 0.5 * nl[3][0]);
     rg.rot('Jaw', AX.X, 0.5 * max(0, test ? 0 : JSP(t)) + 0.01 * (1 + b) + 0.025 * (1 + bh) * hl + 0.04 * (1 + ab) * (test ? 0 : sm3((t - Q.REND - 1.9) / 0.4)));
     /* halen: ut bak som motvekt og opp mot tuppen; den svinger mot hoften, og tuppen kommer sist */
     rg.rot('Tail1', AX.X, z.tail + tl[0][0]).rot('Tail1', AX.Y, tl[0][1]); for (let i = 1; i < 6; i++) rg.rot(TAIL[i], AX.X, z.curl + tl[i][0]).rot(TAIL[i], AX.Y, tl[i][1]);
