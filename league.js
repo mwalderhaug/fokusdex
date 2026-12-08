@@ -88,7 +88,9 @@ const divPromo = () => { const L = S.lad; return ((L.ds | 0) + (L.dw ? 2 : 1)) >
 /* Nivået på motstanderne i kamp n (0-basert) i divisjon d: fra lo i første kamp til hi i finalen. Rookie følger laget (som før), høyst hi. */
 /* To enheter (kontroll.md «På tvers»): stjernene, skjoldet, divisjonene og titlene følger lagringen med flest rundeutfall (dr), uansett hvem som vinner synken
    (mergeReg, k0). Ellers kunne en runde tapt på telefonen bli visket ut av en lagring med høyere rev fra et nettbrett. */
-const DIVK = ['dv', 'ds', 'dsh', 'dvb', 'dw', 'td', 'dr', 'dwk', 'chest', 'chw'];
+const DIVK = ['dv', 'ds', 'dsh', 'dvb', 'dw', 'td', 'dr', 'dwk', 'chest', 'chw', 'g4', 'g4w'];
+/* De fire (div9c): kampene på rad etter Zenith, i denne rekkefølgen. */
+const DVG4 = ['Red', 'Cynthia', 'Ghetsis', 'Blue'];
 mergeReg(o => { const a = o && o.lad; if (!a || !((a.dr | 0) > (S.lad.dr | 0))) return false; for (const k of DIVK) if (a[k] !== undefined) S.lad[k] = a[k] && typeof a[k] === 'object' ? JSON.parse(JSON.stringify(a[k])) : a[k]; return true; });
 /* Vanskelighetsgraden i divisjonene (fra Bronze): bare taktikken (sk) og angrepene (q, lærerne), og veska (bagN). Nivået, laget og treningen er like. */
 const divSt = st => { const d = diff(); return d.rel === 0 ? st : Object.assign({}, st, { sk: st.sk * d.sk, q: Math.min(st.q, d.q), tut: Math.max(0, (st.tut || 0) + (d.tut || 0)) }); };
@@ -157,10 +159,17 @@ carryReg(p => { if (p.lad && p.lad.pd && (p.lad.pd || '') > (S.lad.pd || '')) S.
 function divRound(won, res) {
   const L = S.lad, dv0 = divN(), o = { dv0, ds0: L.ds | 0, won: won ? 1 : 0, d: 0 };
   L.dr = (L.dr | 0) + 1; o.purse = divPurse(res); divWeek(dv0);
+  /* De fire (div9c): alle fire slått gir tittelen og premien; et tap avslutter forsøket med én stjerne igjen i Zenith. */
+  if (L.g4) {
+    L.g4 = 0; L.dw = 0; L.ds = 1;
+    if (won) { L.g4w = (L.g4w | 0) + 1; o.g4 = L.g4w; o.prize = divGive(null, Math.round(5 * DVPURSE * divRef(DIVN)), 10, 'div'); S.items.master = (S.items.master || 0) + 1; try { const e = legEnc(); e.sh = 1; praidAdd(e, '', 'The Final Four'); } catch (_) {} }
+    else o.g4lost = 1;
+    o.dv = divN(); o.ds = L.ds; o.dsh = L.dsh ? 1 : 0; if (res) res.div = o; return o;
+  }
   if (won) {
     const inc = L.dw ? 2 : 1; o.d = inc; L.dw = 1; L.ds = (L.ds | 0) + inc;
     if (L.ds >= 3) {
-      if (dv0 >= DIVN) { L.td = (L.td | 0) + 1; L.ds = 1; L.dw = 0; o.td = L.td; o.prize = divGive(null, Math.round(DVTD * DVPURSE * divRef(DIVN)), 3, ''); }
+      if (dv0 >= DIVN) { L.td = (L.td | 0) + 1; L.ds = 1; L.dw = 0; o.td = L.td; L.g4 = 1; o.g4open = 1; o.prize = divGive(null, Math.round(DVTD * DVPURSE * divRef(DIVN)), 3, ''); }
       else { L.dv = dv0 + 1; L.ds = 1; L.dsh = 1; o.up = 1; if (L.dv > (L.dvb | 0)) { L.dvb = L.dv; o.first = 1; o.cap = lvCap(); o.lvs = divCapUp(); o.prize = divGive(null, Math.round(DVPROMO * DVPURSE * divRef(L.dv)), 2 * L.dv, divPack(L.dv)); } divWeek(L.dv); }
     }
   } else {
@@ -899,6 +908,7 @@ function nextTrainer() {
   if (old) { if (!old.v && (POOL[old.k][old.i][6] || {}).fx) old.v = drawTeam(POOL[old.k][old.i]); return old; }
   if (chlRoll()) { L.next = chlMake(); return L.next; }
   /* Steg 7: runden som kan gi den tredje stjernen, har divisjonens mester i finalen (i Legend: tittelforsvaret). */
+  if (L.g4 && L.n < DVG4.length) { const i = POOL.supreme.findIndex(x => x[0] === DVG4[L.n]); if (i >= 0) { const t = { n: L.n, lap: L.lap, k: 'supreme', i, sup: 0, g4: L.n + 1 }; if ((POOL.supreme[i][6] || {}).fx) t.v = drawTeam(POOL.supreme[i]); L.next = t; return t; } }
   if (L.n >= LAPN - 1 && divPromo()) { const c = divChamp(); if (c) { const t = { n: L.n, lap: L.lap, k: c.k, i: c.i, sup: 0, dch: 1 }; if ((POOL[c.k][c.i][6] || {}).fx) t.v = drawTeam(POOL[c.k][c.i]); L.next = t; return t; } }
   const k = L.n >= LAPN - 1 ? (Math.random() < (ladGx() ? Math.max(LGXSUP, SUPP(L.lap)) : SUPP(L.lap)) ? 'supreme' : 'champ') : ORDER[climb(L.n, L.c || 0) - 1];
   const pool = POOL[k], all = pool.map((_, i) => i), mk = i => { const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((pool[i][6] || {}).fx) t.v = drawTeam(pool[i]); return t; };
@@ -909,11 +919,11 @@ function nextTrainer() {
   L.next = mk(c[rnd(c.length)]);
   return L.next;
 }
-const trainerInfo = t => trainerOf(t.k, t.i, t.ch ? { n: t.ch.nm, title: 'Wanderer', cn: 'Challenger', ty: D(t.ch.a)[1], int: 4, cc: '#b99cff', chl: 1 } : t.dch ? { dch: divN(), cn: divN() >= DIVN ? 'Title defense' : divOf().n + ' Champion' } : null);
+const trainerInfo = t => t.g4 ? trainerOf(t.k, t.i, { cn: `The Final Four · ${t.g4}/${DVG4.length}`, g4: t.g4 }) : trainerOf(t.k, t.i, t.ch ? { n: t.ch.nm, title: 'Wanderer', cn: 'Challenger', ty: D(t.ch.a)[1], int: 4, cc: '#b99cff', chl: 1 } : t.dch ? { dch: divN(), cn: divN() >= DIVN ? 'Title defense' : divOf().n + ' Champion' } : null);
 /* Klassen, nivået og antallet for treneren som venter (brukes også på oppstillingen før kampen). */
 function leaguePlan(t) {
   const ri = rungInfo(t.n, t.lap), x = ((POOL[t.k] || [])[t.i] || [])[6] || {}, D0 = divOf(), rook = D0.i <= 1 && !t.dch;
-  let st = (rook ? diffSt : divSt)(t.ch ? CHLST : t.k === 'trainer' ? trainerCls(ri.rd) : t.dch ? Object.assign({}, TCL.supreme, { i: TCL[t.k].i }) : TCL[t.k]);
+  let st = (rook ? diffSt : divSt)(t.ch ? CHLST : t.k === 'trainer' ? trainerCls(ri.rd) : (t.dch || t.g4) ? Object.assign({}, TCL.supreme, { i: TCL[t.k].i }) : TCL[t.k]);
   /* De spesielle kan stå litt over klassen sin (st: rel = tillegg i nivå, ev = ganger i trening). */
   if (x.st) st = Object.assign({}, st, { rel: st.rel + (x.st.rel || 0), ev: Math.round(st.ev * (x.st.ev || 1)) });
   /* Rookie (steg 7): ligaen slik en ny spiller hadde den, uten tillegget for rundene, og aldri over toppen av divisjonen. */
@@ -921,7 +931,7 @@ function leaguePlan(t) {
   /* Fra Bronze: nivået fra divisjonen (stiger gjennom runden), treningen fra divisjonen, og ett eller to flere på laget enn klassen.
      Opprykksfinalen (t.dch): divisjonens mester på toppnivået og med treningen i divisjonen over, så bare et lag som kan vinne der, rykker opp (div4b). */
   const Dg = t.dch && D0.i < DIVN ? divOf(D0.i + 1) : D0;
-  st = divTrain(st, Dg, t.n);
+  st = divTrain(st, Dg, t.n); if (t.g4) st = Object.assign({}, st, { xl: 15 + t.g4 });
   return { ri, st, lv: t.dch ? Dg.hi : divLv(t.n), n: Math.min(6, st.mons + (Dg.i >= 4 ? 2 : 1)) };
 }
 /* Myntene en seier gir akkurat nå: klassens sats × vanskelighetsgrad × studiebonus × runde, og dobbelt for dagens første seier. */
@@ -1028,7 +1038,7 @@ function finishLeague(B) {
     L.best = (L.best || 0) + 1; (L.seen = L.seen || []).push(k + B.ti); L.next = null; L.fork = null; if (!B.ch) L.c = Math.min(CLIMBTOP, clsI(k)); L.won = (L.won || 0) + 1;
     if (clsI(k) >= 8) achInit().ch++;
     /* Runden er vunnet: ligaen er ferdig for i dag (én runde per ligadag), og en legendarisk kan vise seg (RAIDWIN). */
-    if (++L.n >= LAPN) { L.lap++; L.n = 0; L.seen = []; L.c = 0; L.lapd = L.day || dayKey(); res.lapDone = true; divRound(true, res); raidRoll(RAIDWIN); raidUnhide(); }
+    if (++L.n >= (L.g4 ? DVG4.length : LAPN)) { L.lap++; L.n = 0; L.seen = []; L.c = 0; L.lapd = L.day || dayKey(); res.lapDone = true; divRound(true, res); raidRoll(RAIDWIN); raidUnhide(); }
   } else {
     /* Et tap avslutter runden, uansett hvem det var mot (ladLose). res.at = kampen du røk ut i (0-basert), res.left = forsøk igjen i dag. */
     /* Utfordreren koster ingenting: runden går videre til neste kamp, og ingen forsøk er brukt. */
