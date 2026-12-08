@@ -23,7 +23,8 @@
              stein med lyset i årene, figuren lyst fra siden med dypere skygge)
      gform   formbyttene som i runde 4: 38,23 / 39,08 / 40,68, det siste byttet på 0,26 s (ny, del 5: på låtas aksenter, hodet bytter på bildene 1147 / 1177 / 1222)
      glyd    lydene fra Epidemic slik Fable la dem inn i runde 3 (ny, del 5: mastret etter KORT §6, med overtoner for telefon; work/raids3d/deoxys/lyd/lyder.py)
-     kampmork  AV SOM STANDARD (Jazz godkjente den lyse 8.12): kampvinkelen fra klippet 40,7 og arenaen med månens egen albedo, så det lyse er figuren, jorda og kantene
+     kamplys den lyse kampvinkelen og arenaen fra runde 4 (ny, del 5, standard etter Jazz 8.12: «Ønsker den mørke versjonen heller.»: fra klippet 40,7 og i arenaen
+             har bakken månens egen albedo, så det lyse er figuren, jorda og kantene)
      laas    AV SOM STANDARD (ikke hørt): en lav radartone når sporingen låser seg på steinen (1,5) og kursen slår om (4,0)
      gkall   runde 2 sin trekant: tonen slår den i bakken og holder den der, og den letter først på kvitteret (ny, runde 4: ETT hopp per kall, som det første i
              runde 1: den letter der tonen kommer, snurrer i lufta mens tonen holdes, og lander der 5,2 kHz nås)
@@ -414,7 +415,8 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
     /* steinene (figurens piksler: de kaster skygge og løftes av kraften) */
     S.rocks = K.shards(ROCKS.length, i => ({ p: [0, 0, 0], v: [0, 0, 0], r: [0, 0, 0], s: rnd(i, 3), z: 1 }), { c: '#8f8b86', grey: 0.9, sy: 0.72, id: 202, seed: 4 }); S.scene.add(S.rocks); S.rockC = S.rocks.material.uniforms.uC.value.clone(); S.dm = new T.Object3D();
     return S; };
-  /* Kampvinkelen (del 5, Opus 8.12): månens egen albedo på bakken og steinene (rundt 0,4 av det filmen ellers har), og jordas kant sterkere på ham. AV SOM STANDARD: nøkkelen kampmork slår den på (Jazz godkjente den lyse 8.12). */
+  /* Kampvinkelen (del 5, Opus 8.12): månens egen albedo på bakken og steinene (rundt 0,4 av det filmen ellers har), og jordas kant sterkere på ham. Standard (Jazz 8.12: «Ønsker den mørke versjonen heller.»); nøkkelen kamplys gir den lyse. */
+  const MORK = () => !ord('kamplys') && !ord('gammel');
   const KAMPA = 0.42, kampLys = (S, on) => { S.GU.uAlb.value = on ? KAMPA : 1; S.rocks.material.uniforms.uC.value.copy(S.rockC).multiplyScalar(on ? KAMPA : 1); };
   const setRocks = (S, fn) => { const d = S.dm; ROCKS.forEach((q, i) => { const o = fn ? fn(q, i) : null, p = o ? o.p : q.p, a = o ? o.a : 0; d.position.set(p[0], p[1], p[2]); d.rotation.set(q.r[0] + q.sp[0] * a, q.r[1] + q.sp[1] * a, q.r[2] + q.sp[2] * a); d.scale.setScalar(q.s); d.updateMatrix(); S.rocks.setMatrixAt(i, d.matrix); }); S.rocks.instanceMatrix.needsUpdate = true; };
   /* Skyggene: omrisset av alt i figurens piksler sett fra sola (K.snap, som Darkrais skygge i dørlyset). Kalles fra kameraet, når benene er satt. */
@@ -530,7 +532,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
       const tp = triPos(t), hot = triHot(t), triOn = !orb && t < Q.BURST; S.tri.visible = triOn; S.tri.position.set(tp[0], tp[1], tp[2]); S.tri.rotation.set(tp.length > 6 ? tp[6] : tp[4] * 0.6, tp[3], tp.length > 6 ? tp[7] : tp[4]); S.tri.scale.setScalar(1 + 0.05 * hot * seg(t, Q.TEN[0], Q.BURST));
       S.triM.uniforms.uHot.value = hot; S.tri.material = lys ? S.triM2 : S.triM; const tsh = triOn ? inSh(tp) : 0; S.triM.uniforms.uLitK.value = 1 - 0.9 * tsh; S.triSh = tsh;
       /* lyspølene på bakken: det røde under trekanten, og det fiolette fra krystallen */
-      const G = S.GU; G.uShOn.value = orb ? 0 : 1; G.uRay.value = 1; const kamp = ord('kampmork') && t >= Q.FORM[2]; kampLys(S, kamp);
+      const G = S.GU; G.uShOn.value = orb ? 0 : 1; G.uRay.value = 1; const kamp = MORK() && t >= Q.FORM[2]; kampLys(S, kamp);
       const gyT = gh(tp[0], tp[2]); G.uL1.value.set(tp[0], gyT, tp[2], 2.4 + 1.6 * hot); G.uL1c.value.w = triOn ? 1.5 * hot * Math.exp(-max(0, tp[1] - gyT - TRY) / 2.2) : 0;
       /* figurene */
       const F = S.F, fm = formAt(t), r = rootAt(t), figOn = !orb && t >= Q.TEN[0] - 0.02;
@@ -589,7 +591,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
       /* 9 Formene: Defense og Normal på aksentene; han synker mot bakken */
       [Q.FORM[0] - 0.4, (S, u, a, t) => { camS(S, C9(t), S.focus); S.starK = 0.5; S.post.vig = 0.45; S.post.sh = X.hk(S, t, QF()[0], 0.3, 0.6, 's') + X.hk(S, t, QF()[1], 0.3, 0.75, 's'); S.post.fl = 0.3 * seg(t, Q.FORM[2] - 0.06, Q.FORM[2]); S.post.flc = '#f0e4ff'; }],
       /* 10 Kampens vinkel: Attack lander og brøler, vendt mot din Pokémon; navnet */
-      [Q.FORM[2], (S, u, a, t) => { camS(S, C10(t), S.focus); S.starK = 0.5; S.post.vig = ord('kampmork') ? 0.52 : 0.45; S.post.fl = 0.3 * hit(t, Q.FORM[2], 0.1); S.post.flc = '#f0e4ff';   /* brølet har ikke eget blink i bildet: lyset er krystallens, ringen i støvet og figurens (høyst tre blink i sekundet per felt) */
+      [Q.FORM[2], (S, u, a, t) => { camS(S, C10(t), S.focus); S.starK = 0.5; S.post.vig = MORK() ? 0.52 : 0.45; S.post.fl = 0.3 * hit(t, Q.FORM[2], 0.1); S.post.flc = '#f0e4ff';   /* brølet har ikke eget blink i bildet: lyset er krystallens, ringen i støvet og figurens (høyst tre blink i sekundet per felt) */
         S.post.sh = X.hk(S, t, Q.FORM[2], 0.3, 0.9, 's') + X.hk(S, t, Q.ROAR, 1.3, 2.0, 'b', HOME);
         const c = S.F.a.cry(), m = K.proj(c.x, c.y, c.z); S.mouth = m; S.post.spx = m.x / 2; S.post.spy = m.y / 2; S.post.spr = 0.1; S.post.spd = 0.85 * S.rw * hit(t, Q.ROAR, 2.2); S.post.spc = '#cfa8ff'; }]
     ] });
@@ -669,7 +671,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
     back: (S, t) => sky(S, t),
     state(S, t, o, st) { const U = K.U(), G = S.GU, E = S.EU, { p2, fT, rT } = st, cp = S.cp || CB, pu = 0.5 + 0.5 * sin(TAU * t / 4.2), fa = fT < 98 ? fT : -1, chg = fa >= 0 && fa < 0.45 ? fa / 0.45 : 0, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 2.4) : 0;
       const h = o.hit, hk = h && h[2] >= 0 && h[2] < 3 ? Math.exp(-h[2] * 1.6) : 0, fh = o.fh == null ? 99 : o.fh, fk = fh < 3 ? Math.exp(-fh * 2.4) : 0;
-      K.far(4500); U.uFog.value.set(400, 900, 0); U.uDisB.value = 0; U.uGlow.value = 0; U.uKey.value.set(SUN[0], SUN[1], SUN[2]); U.uKeyC.value.setRGB(1.08, 1.04, 0.98); U.uShC.value.setRGB(0.12, 0.13, 0.19); kampLys(S, ord('kampmork'));
+      K.far(4500); U.uFog.value.set(400, 900, 0); U.uDisB.value = 0; U.uGlow.value = 0; U.uKey.value.set(SUN[0], SUN[1], SUN[2]); U.uKeyC.value.setRGB(1.08, 1.04, 0.98); U.uShC.value.setRGB(0.12, 0.13, 0.19); kampLys(S, MORK());
       S.fov = CBF; S.starK = 0.5; S.sky.position.set(cp[0], cp[1], cp[2]); S.earth.position.set(EDA[0] * SKYR, EDA[1] * SKYR, EDA[2] * SKYR); S.earth.scale.setScalar(SKYR * Math.tan(ER));
       /* nordlyset svarer: et rop i hans puls, og sterkere når han blir truffet, når stedet slår til og når han blir rasende */
       const n = floor(t / 4.2), cs = [[n * 4.2, 0.4 + n * 2.1, 5, 0.7 + 0.5 * p2], [fa >= 0 ? t - fa + 0.45 : -1, -1.0, 9, 2.4], [fh < 98 ? t - fh : -1, 1.3, 8, 1.4], [rT < 98 ? t - rT : -1, 0.2, 12, 3]];
@@ -690,5 +692,5 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
       C.lightSet({ amb: '#8a8c98', sat: 1, lift: '#06060c', lights: [{ col: '#fff4e4', a: 0.5, h: 0.55 }, { col: vio, a: 0.1 + 0.12 * pu + 0.35 * fk + 0.3 * zap, h: 0.35 }], rim: [{ col: '#fff2e0', dx: -1, dy: -0.35, a: 0.75 }, { col: '#86b4ff', dx: 0.4, dy: -1, a: 0.3 }],
         me: { amb: '#8a8c98', sat: 1, lights: [{ col: '#fff4e4', a: 0.45, h: 0.6, top: 1 }, { col: vio, a: 0.5 * zap + 0.2 * chg, h: 0.4 }], rim: [{ col: '#fff2e0', dx: -1, dy: -0.4, a: 0.7 }] } });
       C.contact(As.foe[0] + 16, As.foe[1] + 8, 54 * As.fk, { a: 0.6, col: '#000000', sy: 0.14 }); C.contact(As.me[0] + 22, As.me[1] - 3, 60 * As.mk, { a: 0.6, col: '#000000', sy: 0.18 });
-      P.bloom = 0.42 + 0.15 * fk + 0.25 * zap; P.bloomT = 0.66; P.vig = ord('kampmork') ? 0.5 : 0.42; P.vigc = '#020206'; P.grain = 0; if (zap > 0.5) P.sh = (P.sh || 0) + 1.4 * zap; } });
+      P.bloom = 0.42 + 0.15 * fk + 0.25 * zap; P.bloomT = 0.66; P.vig = MORK() ? 0.5 : 0.42; P.vigc = '#020206'; P.grain = 0; if (zap > 0.5) P.sh = (P.sh || 0) + 1.4 * zap; } });
 })();
