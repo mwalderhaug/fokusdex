@@ -102,7 +102,8 @@ function bmon(src) {
    enorme HP-streken hver runde som av en vanlig, og det gjorde raidene til et spørsmål om Toxic. Angrep som slår ut med ett slag, virker ikke på den,
    og heller ikke Super Fang, Endeavor, Pain Split, Destiny Bond, Perish Song og Grudge. Senkede verdier virker som ellers, og tilstandene i RAIDST runder. */
 const mx = b => b.big ? b.max / b.big : b.max;
-const BIGNO = new Set(['Super Fang', 'Endeavor']);
+/* Steg 7.0: Counter, Mirror Coat og Metal Burst også (dev/forslag_boss.md §5.8): med statusen, oppsettet og helingen stengt var de den beste billige strategien igjen. */
+const BIGNO = new Set(['Super Fang', 'Endeavor', 'Counter', 'Mirror Coat', 'Metal Burst']);
 /* ALT SPILLEREN LEGGER PÅ RAIDBOSSEN, VARER HØYST RAIDST AV DENS RUNDER (bossb 1.12, dev/forslag_boss.md §3.1; Jazz 30.11: «kun kan være paralyzed i et
    par runder», og «se på andre "chease"-metoder»: Toxic, Leech Seed og Curse som varte hele kampen, var den store osten). Bare raidbossen (b.big: raidet,
    pakke-raidene, Dark Mewtwo, Sandbox), aldri laget ditt eller en legendarisk hos en trener. Erstatter RAIDPAR (raid-par, v106: bossen kunne ikke lammes).
