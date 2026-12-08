@@ -18,6 +18,20 @@ function engOpen() {
   const X = U.eng; X.hold = null; X.lock.clear(); X.busy.clear();
   engSync(); engDraw();
   if (first) sfx.rustle();
+  if (!(S.tip && S.tip.engi)) setTimeout(() => { if (U.eng && $('#eg-f') && $('#sheet').hidden) engIntro(); }, first ? 450 : 0);
+}
+/* FORKLARINGEN (Jazz 8.12: «Må også forklare som pop up på skjermen hvordan det fungerer første gang»): tre steg, hvert med en liten animasjon.
+   Kommer første gang enga åpnes, og etterpå bare fra «?» i enga. «Got it» setter S.tip.engi. */
+function engIntro() {
+  const C = S.chain;
+  openSheet(`<h2 class="h" style="margin-top:0">${tl('The grass, as one run')}</h2>
+    <div class="eint">
+      <div class="eint-r"><span class="eint-a a1" aria-hidden="true"><span class="etf sg0">${engBl}</span><u class="g"></u><u class="m"></u></span><span class="sp"><b>${tl('Hold a patch, let go in the green')}</b><span class="sm">${tl('The ring closes in. Let go when it is in the green band. Gold is perfect.')}</span></span></div>
+      <div class="eint-r"><span class="eint-a a2" aria-hidden="true"><b class="tn">0</b><span class="bar"><i></i></span></span><span class="sp"><b>${tl('Catch in a row')}</b><span class="sm">${tl(`A bonus patch at ${ENGSTEP[0]}, more shinies at ${ENGSTEP[1]}, a golden patch at ${ENGSTEP[2]}. A miss halves the combo.`)}</span></span></div>
+      <div class="eint-r"><span class="eint-a a3" aria-hidden="true"><span class="etf new">${engBl}<b class="etf-m">!</b></span><span class="etf shy">${engBl}<b class="etf-m sp">✦</b></span></span><span class="sp"><b>${tl('New ones get the full encounter')}</b><span class="sm">${tl('Tap a patch with ! or a sparkle to meet a new species or a shiny the old way.')}</span></span></div>
+    </div>
+    <p class="sm tn" style="text-align:center;margin-top:4px">${tl('You set the pace. Nothing in the grass moves on without you.')}</p>
+    <div class="acts"><button type="button" class="btn gold" data-a="engintro">${tl('Got it')}</button></div>`);
 }
 /* Plassene: hvert møte som synes, beholder plassen sin så lenge enga står. Gir plassene som fikk en ny tue. */
 function engSync() {
@@ -63,7 +77,7 @@ const engLeft = () => `${S.pend.length} left`;
 function engDraw() {
   const X = U.eng, G = engDay(), tufts = Array.from({ length: ENGMAX }, (_, i) => engTuft(i)).join('');
   const marks = ENGSTEP.map((n, j) => `<i class="m${G.m & (1 << j) ? ' on' : ''}" style="left:${n / ENGSTEP[2] * 100}%" title="Combo ${n}: ${['a bonus patch', 'shiny odds ×3 today', 'a golden patch'][j]}">${['＋', '✦', '★'][j]}</i>`).join('');
-  ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="elater">Save for later</button><span class="pill tn" id="eg-left">${engLeft()}</span></div>
+  ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="elater">Save for later</button><span class="row" style="gap:8px"><span class="pill tn" id="eg-left">${engLeft()}</span><button type="button" class="btn sm2 engq" data-a="engq" aria-label="How the grass works">?</button></span></div>
     <div id="eg-chn">${engChainRow()}</div>
     <div class="eng-field" id="eg-f">${tufts}<div class="ering" id="eg-ring" hidden><span class="ering-g" id="eg-rg"></span><span class="ering-a" id="eg-ra"></span><span class="ering-m" id="eg-rm"></span></div><div class="eng-fx" id="eg-fx" aria-hidden="true"></div><div class="eng-ban" id="eg-ban" role="status" aria-live="polite"></div></div>
     <div class="ecombo"><div class="ecombo-n" id="eg-kw"><b class="tn" id="eg-k">${G.k}</b><span class="sm">combo</span></div><div class="ecombo-bar" role="img" aria-label="Combo ${G.k}. Marks at ${ENGSTEP.join(', ')}."><span class="f" id="eg-bar" style="width:${Math.min(100, G.k / ENGSTEP[2] * 100)}%"></span>${marks}</div><div class="epotx" title="Shared XP: pour it into anyone from their card"><span class="sm">Shared XP</span><b class="tn" id="eg-x">${nb(fxp())}</b></div></div>
@@ -202,7 +216,6 @@ function engEnd() {
 function engBack(e, ok) {
   const ctl = $('#e-ctl'); if (!ctl) return;
   ctl.innerHTML = `<div class="acts"><button type="button" class="btn gold" data-a="hunt">${S.pend.length ? `Back to the grass · ${S.pend.length} left` : 'Finish'}</button></div>`;
-  setTimeout(() => { if (E.e === e && E.done && $('#e-ctl') && !$('#ov').hidden && $('#sheet').hidden) hunt(); }, ok ? ENGBACK : 1300);
 }
 /* POTTEN PÅ KORTET (monSheet i ui.js, under Rare Candy): «+1 level» og «Pour all». Reglene: fxpPour i game.js. Raden vises når enga er i bruk eller potten har noe. */
 function fxpRow(m) {
@@ -213,10 +226,16 @@ function fxpRow(m) {
 actReg({
   fxpour: el => { const m = monBy(+el.dataset.u), r = m ? fxpPour(m, el.dataset.all === '1') : null; if (!r) return; sfx.coin(); buzz(20); if ($('#ov').hidden) render(); const x = $('#eend-x'); if (x) x.textContent = nb(fxp()); monSheet(m, 1); toast(`${mName(m)}: +${nb(r.x)} XP${r.l1 > r.l0 ? `, Lv ${r.l0} → ${r.l1}` : ''}.`); },
   /* Tuene: de store åpnes med et trykk. De andre fanges med grepet (pekerne under), så et klikk gjør ingenting der. */
-  etuft: el => { const X = U.eng, e = X && X.at[+el.dataset.i]; if (!e || X.hold || X.busy.has(e) || !S.pend.includes(e) || engKind(e) !== 3) return; buzz(20); meet(e); },
+  etuft: el => { const X = U.eng, i = +el.dataset.i, e = X && X.at[i]; if (!e || X.hold || X.busy.has(e) || !S.pend.includes(e) || engKind(e) !== 3) return;
+    X.busy.add(e); X.lock.add(i); el.classList.add('peek'); buzz([20, 40, 20]); sfx.found();
+    const [lk] = engLook(e), say = e.sh ? 'Shiny!' : lk === 'gold' ? 'Golden patch!' : lk === 'bonus' ? 'Bonus patch!' : lk === 'new' ? 'New species!' : isLeg(e.id) || e.myst ? 'Something big…' : 'A prize!';
+    engFlash(i, `<b>${tl(say)}</b>`, 'big', 900); if (e.sh) shinyFx(el, { quiet: 1 });
+    setTimeout(() => { X.busy.delete(e); X.lock.delete(i); if (U.eng === X && S.pend.includes(e) && $('#eg-f')) meet(e); }, 650); },
+  engintro: () => { (S.tip || (S.tip = {})).engi = 1; save(true); closeSheet(); },
+  engq: () => engIntro(),
   eball: el => { E.ball = el.dataset.k; engHud(); sfx.tap && sfx.tap(); },
   elater: () => { const k = engDay().k; engDrop(); U.eng = null; closeOv(); render(); if (k >= 3) toast(`Your combo of ${k} stays until midnight.`); }
-}, { own: ['etuft', 'eball', 'fxpour'], lock: ['fxpour'] });
+}, { own: ['etuft', 'eball', 'fxpour', 'engintro'], lock: ['fxpour'] });
 /* Pekerne: trykk og hold starter ringen, slipp kaster. Mus, finger og penn går samme vei. Tastaturet: hold mellomrom eller Enter på en tue. */
 document.addEventListener('pointerdown', ev => { if (!U.eng || ev.button > 0) return; const el = ev.target.closest && ev.target.closest('button.etf'); if (el && engDown(el)) ev.preventDefault(); });
 document.addEventListener('pointerup', () => { if (U.eng && U.eng.hold) engUp(); });

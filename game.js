@@ -732,6 +732,14 @@ const LNO = {
   'Catch the same Pokémon again and again, and the odds of a shiny climb with the chain.': 'Fang den samme Pokémonen igjen og igjen, så stiger sjansen for en shiny med kjeden.',
   'Hold a patch and let go when the ring is in the green. A tap opens the marked ones.': 'Hold på en tue og slipp når ringen er i det grønne. Et trykk åpner de merkede.',
   'The grass is quiet.': 'Det er stille i gresset.',
+  'The grass, as one run': 'Gresset som ett løp',
+  'Hold a patch, let go in the green': 'Hold på en tue, slipp i det grønne',
+  'The ring closes in. Let go when it is in the green band. Gold is perfect.': 'Ringen lukker seg. Slipp når den er i det grønne båndet. Gull er perfekt.',
+  'Catch in a row': 'Fang på rad',
+  'New ones get the full encounter': 'Nye får hele møtet',
+  'Tap a patch with ! or a sparkle to meet a new species or a shiny the old way.': 'Trykk på en tue med ! eller glitter for å møte en ny art eller en shiny som før.',
+  'You set the pace. Nothing in the grass moves on without you.': 'Du bestemmer farten. Ingenting i gresset går videre uten deg.',
+  'Got it': 'Skjønner',
   'Pour it into anyone in your box from their card.': 'Hell den i hvem som helst i boksen fra kortet deres.',
   // Steg 1c.5: utfordreren, veiskillet, den ukjente og premieballene
   'A team built around a shiny. Win, and its kind waits in your grass as a shiny, with double coins. Lose, and the lap simply goes on.': 'Et lag bygget rundt en shiny. Vinner du, venter arten som shiny i gresset, med doble mynter. Taper du, går runden bare videre.',
@@ -1671,7 +1679,7 @@ function engDay() {
   const d = dayKey(); let G = S.eng;
   if (!G || typeof G !== 'object') G = S.eng = fresh().eng;
   if (!G.st || !G.st.t || !G.st.h) G.st = { t: [0, 0, 0], h: [0, 0, 0] };
-  if (G.d !== d) { G.d = d; G.k = 0; G.kb = 0; G.n = 0; G.m = 0; G.sh = 0; G.x = 0; }
+  if (G.d !== d) { G.d = d; G.k = 0; G.kb = 0; G.n = 0; G.m = 0; G.sh = 0; G.x = 0; G.p = 0; }
   return G;
 }
 function engKind(e) {
@@ -1679,7 +1687,10 @@ function engKind(e) {
   if (e.bn || e.sh || e.myst || e.sure || e.iv || isLeg(e.id) || !S.caught[e.id]) return 3;
   return e.t >= 3 ? 2 : e.t === 2 ? 1 : 0;
 }
-const engSpeed = k => 1 + ENGK[0] * Math.min(k == null ? engDay().k : k, ENGK[1]);
+/* ROLIG START: de første ENGEASE dagene med løpet (S.eng.dn = dager med minst ett kast) løfter komboen farten halvparten så mye, og ringen lukker seg ENGEASET saktere. */
+const ENGEASE = 3, ENGEASET = 1.2;
+const engEase = () => ((S.eng && S.eng.dn) || 0) <= ENGEASE;
+const engSpeed = k => 1 + ENGK[0] * (engEase() ? 0.5 : 1) * Math.min(k == null ? engDay().k : k, ENGK[1]);
 const engBand = k => k >= ENGSTEP[1] ? 2 : k >= ENGSTEP[0] ? 1 : 0;
 const engXp = (t, k, zone) => Math.round(FXPC * FXPT[Math.min(4, t || 0)] * (1 + Math.min(k, 30) / 30) * (zone === 2 ? FXPPF : 1));
 /* Bonustua: minst rare. Mangler du en art som kan komme (i regionene du har åpnet, på nivået ditt), er det en av dem. */
@@ -1719,7 +1730,8 @@ function engStep() {
 function engThrow(e, ball, zone, full) {
   if (!e || !(S.items[ball] > 0)) return null;
   if (!engOn()) return throwBall(e, ball, zone);
-  const G = engDay(), kind = engKind(e), k0 = G.k, bd = engBand(k0), hit = zone > 0, k1 = hit ? k0 + 1 : Math.floor(k0 / 2), ch = e.ch != null;
+  const G = engDay(); if (!G.p) { G.p = 1; G.dn = (G.dn || 0) + 1; }
+  const kind = engKind(e), k0 = G.k, bd = engBand(k0), hit = zone > 0, k1 = hit ? k0 + 1 : Math.floor(k0 / 2), ch = e.ch != null;
   let r;
   if (full || kind >= 2) {
     if (e.tr <= 0) return null;
@@ -1759,7 +1771,7 @@ function engThrow(e, ball, zone, full) {
    er da, og engRingZone = sonen kastet får (0 bom, 1 grønn, 2 gull). */
 const ENGV = 95, ENGT = 0.62, ENGP = 1.5;
 function engRing(e, ball, k) {
-  const z = zones(e, ball), f = engSpeed(k), T = ENGT * Math.sqrt(0.9 / z.sp) / Math.sqrt(f), w = 1 / (ENGV * z.sp * f * T);
+  const z = zones(e, ball), f = engSpeed(k), T = ENGT * Math.sqrt(0.9 / z.sp) / Math.sqrt(f) * (engEase() ? ENGEASET : 1), w = 1 / (ENGV * z.sp * f * T);
   return { T, g: z.g * w, au: z.au * w, jit: z.jit ? 1 : 0, drift: z.drift ? 1 : 0, P: ENGP * T };
 }
 const engRingU = (R, s) => { const x = (s % R.P) / R.T; return R.jit ? x + 0.07 * Math.sin(x * 9.4) : x; };
