@@ -374,143 +374,29 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     S.pil.visible = !post; S.stump.visible = post && !ar;   /* i kampen står ikke stumpen bak ham (Jazz 8.12: «fjern pilaren bak») */ S.stm = stm; S.F = F; S.fd = fd; S.dm = dm; S.post1 = post; S.up = up; S.grn = grn; S.mo = mo; S.arr = arr; };
 
 
-  /* ---------- Brendan: gangen og skuespillet (del 3, Opus 8.12) ----------
-     Jazz 8.12: «Ta en runde med opus som fikser på bevegelsene og brendan sine animasjoner slik at gangen og alt blir bedre.» og «Det må være mening i bevegelser og hendelser.»
-     Modellen står i T-stilling uten klipp, så alt lages her med X.rig (dreiningene i figurens ramme: X venstre, Y opp, Z fram; modellens enheter, 3,1 høy):
-     · fotavtrykkene planlegges én gang: en fot løftes når den andre har båret en stund, og settes ned foran hofta der hofta er når den lander, så føttene står fast fra hælen
-       treffer til tåa slipper. Steglengden og takten følger farten (1,8 steg i sekundet ved 0,72 enheter/s, kortere og langsommere steg når han går sakte).
-     · foten ruller over hælen (tåa 14° opp når den treffer), står flat, og løfter hælen over tåballen til tåa slipper (34°); tærne ligger flate mens hælen er oppe. Beina er IK, kneet mot foten.
-     · hofta synker når beina står langt fra hverandre (de rekker ikke lenger), går til siden over foten som bærer, vrir seg med beinet som svinger og synker på svingsiden;
-       brystet vrir mot hofta, og venstre arm (den uten lykt) svinger mot høyre bein, litt etter det.
-     · hodet ser dit han går og etter det som skjer, og holder blikket stødig mens kroppen går under; lykta henger som en pendel fra hånda (den svinger av hånda som akselererer).
-     Skuespillet, en grunn for hver bevegelse: skynder seg i regnet med hodet ned · går roligere og retter seg opp når regnet stopper · ser bort på halen han går forbi · går saktere og
-     løfter lykta når han ser hodet · stopper og snur seg mot det · rykker til og tar et skritt bak når ringene tennes · stivner når øyet åpnes · rygger mens hodet reises over ham og
-     holder armen opp · følger ham med blikket opp i himmelen · snur ansiktet bort og dekker det i smellet, og trykket dytter ham et skritt bak · senker armen og ser opp mot ham ·
-     kryper sammen og tar et skritt bak når brølet treffer. */
-  const BRW = { v0: 0.72, d0: 0.39, w: 0.05, toe: 6 * RAD, lead: 0.45, clr: 0.05, hs: 14 * RAD, lo: 34 * RAD };
-  /* stegene etter at han har stoppet: [fot (0 venstre, 1 høyre), løft, ned, kroppens retning fra stoppet (grader, minus = til høyre), fram, ut (fra stoppunktet, i kroppens ramme), hælen
-     (grader ned i landingen: + tåa opp, − tåa først), hælen opp ved løftet (grader)]. De to første er vendingen mot hodet, og tidene deres flyttes til etter det siste skrittet i gangen. */
-  /* hendelsene han svarer på (Q): ringene tennes, øyet åpnes, hodet reises, han er borte, nedslaget, trykket når ham, lykta dør, kameraet er tilbake, brølet når ham, og navnet */
+  /* ---------- Brendan (del 3, Opus 8.12): standarden i c3/br.js (G3C.br, hentet med G3C.DEPS) med Rayquazas sti og tider. Jazz 8.12: «Ta en runde med opus som fikser på bevegelsene og
+     brendan sine animasjoner slik at gangen og alt blir bedre.» og «Det må være mening i bevegelser og hendelser.» Hva han gjør og hvorfor: work/raids3d/rayquaza/bevegelse.md.
+     Skynder seg i regnet med hodet ned · går roligere når regnet stopper · ser bort på halen han går forbi · går saktere og løfter lykta når han ser hodet · stopper og snur seg mot det ·
+     rykker til og tar et skritt bak når ringene tennes · stivner når øyet åpnes · rygger mens hodet reises over ham og holder armen opp · følger ham med blikket opp i himmelen · snur
+     ansiktet bort og dekker det i smellet, og trykket dytter ham et skritt bak · senker armen og ser opp mot ham · kryper sammen og tar et skritt bak når brølet treffer.
+     Tidene henger på hendelsene i Q (BRE: ringene, øyet, hodet, han er borte, nedslaget, trykket, lykta dør, kameraet er tilbake, brølet, navnet), så de flytter seg med dem. ---------- */
   const BRE = { rg: Q.SMELL + 0.12, ey: Q.EYE + 0.04, up: Q.B[0] + 0.42, gone: Q.B[2] + 0.3, sky: Q.B[2] + 1.0, hit: Q.LIFT + 0.03, push: Q.HIT2 + 0.02, calm: Q.LIFT + 2.39, back: Q.BACK - 0.39, roar: Q.ROAR + 0.3, roar2: Q.ROAR + 1.9, name: Q.NAME + 0.5 };
-  const BSTEP = [[1, 13.44, 13.86, -36, 0.02, 0.055, 4, 8], [0, 13.9, 14.34, -70, 0.05, 0.06, 6, 10], [1, BRE.rg + 0.04, BRE.rg + 0.32, -70, -0.15, 0.065, -6, 6], [0, BRE.up + 0.03, BRE.up + 0.53, -70, -0.17, 0.065, 8, 12],
-    [1, BRE.push + 0.02, BRE.push + 0.28, -70, -0.29, 0.07, -6, 6], [0, BRE.roar + 0.03, BRE.roar + 0.3, -70, -0.35, 0.07, -6, 6]];
-  const BTURN = -70 * RAD, BSH = [[BRE.rg, 0.42, -0.08], [BRE.up, 0.62, -0.08], [BRE.push, 0.36, -0.08], [BRE.roar, 0.34, -0.07]];   /* hodet ligger 70° til høyre for stien når han stopper · hofta flyttes bakover med stegene (tid, varighet, enheter) */
-  const mkBrendan = (T, f) => {
-    const RG = X.rig(f), BB = RG.B, P0 = n => [BB[n].p.x, BB[n].p.y, BB[n].p.z];
-    const LEG = [['LThigh', 'LLeg', 'LFoot', 'LToe'], ['RThigh', 'RLeg', 'RFoot', 'RToe']], ARM = [['LShoulder', 'LArmA', 'LForeArm', 'LHand'], ['RShoulder', 'RArmA', 'RForeArm', 'RHand']], FING = [['LFingerB', 'LFingerC', 'LFingerD'], ['RFingerB', 'RFingerC', 'RFingerD']];
-    const PH = P0('Hips'), PS = ['Spine1', 'Spine2', 'Spine3'].map(P0), PN = P0('Neck'), PD = P0('Head');
-    const TH = LEG.map(l => P0(l[0])), KN = LEG.map(l => P0(l[1])), AN = LEG.map(l => P0(l[2])), LA = len(sub(KN[0], TH[0])), LB = len(sub(AN[0], KN[0])), AY = AN[0][1];
-    const CL = ARM.map(l => P0(l[0])), SHO = ARM.map(l => P0(l[1])), UA = len(sub(P0('LForeArm'), SHO[0])), FA = len(sub(P0('LHand'), P0('LForeArm')));
-    const HEEL = -0.11 - AN[0][2], BALL = 0.21 - AN[0][2];   /* hælen og tåballen fra ankelen langs foten (målt på flaten: hælen −0,14, tåballen 0,21, tåspissen 0,38) */
-    /* kvaternionene: frame() er dreiningen som tar to retninger i hvile (a0, og b0 vinkelrett på den) til to nye; put() skriver benets egen dreining når forelderens samlede er Dp */
-    const Qn = () => new T.Quaternion(), va = new T.Vector3(), vb = new T.Vector3(), vc = new T.Vector3(), M0 = new T.Matrix4(), M1 = new T.Matrix4(), I0 = new T.Quaternion();
-    const qAx = (ax, an) => Qn().setFromAxisAngle(va.set(ax[0], ax[1], ax[2]).normalize(), an), rv = (q, a) => { va.set(a[0], a[1], a[2]).applyQuaternion(q); return [va.x, va.y, va.z]; };
-    const frame = (a0, b0, a1, b1) => { b0 = nrm(perp(b0, a0)); b1 = nrm(perp(b1, a1)); const c0 = cross(a0, b0), c1 = cross(a1, b1);
-      M0.makeBasis(va.set(a0[0], a0[1], a0[2]), vb.set(b0[0], b0[1], b0[2]), vc.set(c0[0], c0[1], c0[2])); M1.makeBasis(va.set(a1[0], a1[1], a1[2]), vb.set(b1[0], b1[1], b1[2]), vc.set(c1[0], c1[1], c1[2]));
-      return Qn().setFromRotationMatrix(M1.multiply(M0.transpose())); };
-    const put = (n, Dp, Db) => { if (BB[n]) BB[n].d = Dp ? Dp.clone().invert().multiply(Db) : Db.clone(); };
-    /* to ledd (lår og legg, overarm og underarm) til et mål, med kneet eller albuen mot pole; utenfor rekkevidde strekkes leddet mot målet */
-    const ik = (H, A, pole, a, b) => { let d = sub(A, H), c = len(d); const cm = (a + b) * 0.9995; if (c > cm) { d = mul(d, cm / c); c = cm; } c = max(c, abs(a - b) + 1e-3);
-      const u = nrm(d), ca = (a * a + c * c - b * b) / (2 * a * c), sa = Math.sqrt(max(0, 1 - ca * ca)), w = nrm(perp(pole, u)); return { K: add(H, add(mul(u, a * ca), mul(w, a * sa))), W: add(H, mul(u, c)), w }; };
-    /* ---- planen: fotavtrykkene langs stien (i verden), regnet én gang ---- */
-    const vAt = t => (WSH(t + 0.004) - WSH(t - 0.004)) / 0.008, stepL = v => BRW.d0 * Math.pow(max(v, 0.02) / BRW.v0, 0.55);
-    const yawS = s => { const d = WP.dir(min(s, WSL - 0.4), 0.4); return Math.atan2(d[0], d[2]); };
-    const fpAt = (x, z, y, sd, fw, ut) => { const g = sd ? -1 : 1; return { x: x + sin(y) * fw + cos(y) * ut * g, z: z + cos(y) * fw - sin(y) * ut * g, y: y + g * BRW.toe }; };
-    const E = [[], []], C0 = WP.at(WSL), Y0 = yawS(WSL), Y1 = Y0 + BTURN, ST = BSTEP.map(b => b.slice());
-    { const pl = [null, null], tp = [0, 0], T0 = -3, DT = 1 / 240; let sw = null;
-      { const v = vAt(T0), d = stepL(v), s = WSH(T0); [[0, BRW.lead * d, T0], [1, BRW.lead * d - d, T0 - 0.28]].forEach(([sd, ds, tl]) => { const p = WP.at(s + ds), q = fpAt(p[0], p[2], yawS(s + ds), sd, 0, BRW.w); q.s = s + ds; pl[sd] = q; tp[sd] = tl; E[sd].push({ t0: tl - 1, t1: tl, fr: q, to: q, hs: BRW.hs, lo: BRW.lo }); }); }
-      for (let t = T0; t < 13.6; t += DT) {
-        if (sw) { if (t < sw.t1) continue; pl[sw.sd] = sw.to; tp[sw.sd] = sw.t1; sw = null; }
-        const v = vAt(t); if (v < 0.07) continue;
-        const j = pl[0].s <= pl[1].s ? 0 : 1, d = stepL(v), per = d / max(v, 0.2), tsw = min(0.5, max(0.36, 0.78 * per)), tds = max(0.07, per - tsw);
-        if (t - tp[1 - j] < tds) continue;
-        const t1 = t + tsw, s1 = WSH(t1) + BRW.lead * stepL(vAt(t1)), p = WP.at(s1), q = fpAt(p[0], p[2], yawS(s1), j, 0, BRW.w); q.s = s1;
-        sw = { sd: j, t0: t, t1, fr: pl[j], to: q, hs: BRW.hs * c01(v / 0.35), lo: BRW.lo * c01(0.25 + v / BRW.v0) }; E[j].push(sw); pl[j] = null; }
-      /* vendingen starter når det siste skrittet har landet (og den foten har stått litt) */
-      const last = [E[0][E[0].length - 1].t1, E[1][E[1].length - 1].t1], a0 = max(ST[0][1], last[1] + 0.22, max(last[0], last[1]) + 0.1), b0 = max(ST[1][1], a0 + 0.46);
-      ST[0][2] += a0 - ST[0][1]; ST[0][1] = a0; ST[1][2] += b0 - ST[1][1]; ST[1][1] = b0; }
-    for (const b of ST) E[b[0]].push({ t0: b[1], t1: b[2], to: fpAt(C0[0], C0[2], Y0 + b[3] * RAD, b[0], b[4], b[5]), hs: b[6] * RAD, lo: b[7] * RAD });
-    for (const e of E) { e.sort((p, q) => p.t0 - q.t0); for (let k = 1; k < e.length; k++) e[k].fr = e[k - 1].to; }
-    const HS = []; E.forEach((e, sd) => e.forEach(s => HS.push([s.t1, sd]))); HS.sort((p, q) => p[0] - q[0]);
-    const TURN = [ST[0][1] - 0.08, ST[1][2] - ST[0][1] + 0.12];   /* kroppen dreies mens føttene setter seg */
-    /* ---- foten på tiden t: ankelen i verden, retningen, foten (θ: + tåa opp) og tærne ---- */
-    const angMix = (a, b, k) => a + Math.atan2(sin(b - a), cos(b - a)) * k;
-    const ankW = (q, th) => { const pv = th >= 0 ? HEEL : BALL, fw = (-pv * cos(th) - AY * sin(th) + pv) * BRS, up = (-pv * sin(th) + AY * cos(th)) * BRS; return [q.x + sin(q.y) * fw, up, q.z + cos(q.y) * fw]; };
-    const footAt = (sd, t) => { const e = E[sd]; let k = 0; while (k + 1 < e.length && e[k + 1].t0 <= t) k++; const s = e[k], n = e[k + 1];
-      if (t < s.t1) { const u = c01((t - s.t0) / (s.t1 - s.t0)), a0 = ankW(s.fr, -s.lo), a1 = ankW(s.to, s.hs), h = sm5(u), th = mix(-s.lo, s.hs, sm5((u - 0.1) / 0.8)), cl = BRW.clr * min(1, (s.t1 - s.t0) / 0.32) * sin(PI * Math.pow(u, 0.8));
-        return { p: [mix(a0[0], a1[0], h), mix(a0[1], a1[1], h) + cl, mix(a0[2], a1[2], h)], y: angMix(s.fr.y, s.to.y, h), th, toe: th, sw: 1 }; }
-      const tl = t - s.t1, rl = s.hs * (1 - sm5(tl / (s.hs >= 0 ? 0.12 : 0.09))), hr = n ? max(s.t1 + 0.55 * (n.t0 - s.t1), n.t0 - 0.3) : 1e9, up = n && t > hr ? n.lo * Math.pow(c01((t - hr) / (n.t0 - hr)), 1.5) : 0, th = rl - up;
-      return { p: ankW(s.to, th), y: s.to.y, th, toe: max(0, th), sw: 0 }; };
-    /* ---- hofta: stedet (stien, så stoppunktet med stegene bakover), retningen og gangens fase (u fra en landing til den neste, og hvilken fot som bærer) ---- */
-    const shiftAt = t => BSH.reduce((n, k) => n + k[2] * sm5((t - k[0]) / k[1]), 0);
-    const center = t => { const p = WP.at(WSH(t)), sh = shiftAt(t); return [p[0] + sin(Y1) * sh, p[2] + cos(Y1) * sh]; };
-    const bodyYaw = t => yawS(WSH(t)) + BTURN * sm5((t - TURN[0]) / TURN[1]);
-    const gaitAt = t => { let i = 0; while (i + 1 < HS.length && HS[i + 1][0] <= t) i++; const a = HS[i], b = HS[i + 1]; return { u: b ? c01((t - a[0]) / max(0.05, b[0] - a[0])) : 1, sd: a[1] }; };
-    /* ---- skuespillet: målene er trinn i tiden med en grunn hver (over), og fjærene gir bevegelsen ---- */
-    const crouch = X.follow(t => 0.3 * stp(t, BRE.rg, BRE.ey) + 0.14 * stp(t, BRE.ey, BRE.sky) + 0.05 * stp(t, BRE.sky, BRE.hit) + 0.5 * stp(t, BRE.hit, BRE.push) + 0.78 * stp(t, BRE.push, BRE.calm) + 0.24 * stp(t, BRE.calm, BRE.back) + 0.12 * stp(t, BRE.back, BRE.roar) + 0.62 * stp(t, BRE.roar, BRE.roar2) + 0.42 * stp(t, BRE.roar2, 99), { f: 1.5, z: 0.75, t0: 12 });
-    const flinch = X.follow(t => [BRE.rg, BRE.hit, BRE.push, BRE.roar].reduce((n, q) => n + stp(t, q, q + 0.2), 0), { f: 3.4, z: 0.5, t0: 12 });
-    const guard = X.follow(t => 0.4 * stp(t, BRE.up, BRE.gone) + stp(t, BRE.hit + 0.04, BRE.calm) + stp(t, BRE.roar + 0.02, 99) * (1 - 0.3 * stp(t, BRE.name, 99)), { f: 2.0, z: 0.8, t0: 12 });
-    const lu = X.follow(t => 0.6 * stp(t, 11.0, BRE.rg), { f: 1.2, z: 0.85, t0: 9 }), li = X.follow(t => 0.8 * stp(t, BRE.rg, BRE.rg + 0.94) + 0.45 * stp(t, BRE.rg + 0.94, BRE.gone) + stp(t, BRE.hit, BRE.calm) + 0.8 * stp(t, BRE.roar, 99), { f: 2.4, z: 0.7, t0: 12 });
-    const ll = X.follow(t => 0.75 * stp(t, BRE.gone, BRE.hit) + 0.9 * stp(t, BRE.calm, BRE.roar), { f: 0.9, z: 0.9, t0: 18 });
-    /* blikket: et punkt i verden, og en fjær som lar hodet finne det (blikket leder, brystet følger en tredel) */
-    const TAIL = [8.6, 1.0, 6.4], SCAN = [PCX - 1, 6, PCZ + 3], RING = [PCX + 4, 2, PCZ + 7], RQH = t => t < Q.LIFT ? neckAt(0, t) : RHEAD;
-    const gaze = X.follow(t => { const a = WP.at(min(WSL + 1, WSH(t) + 1.9)), c = center(t); let g = [a[0], 0.5, a[2]];
-      g = mix3(g, TAIL, 0.8 * sm5((t - 8.3) / 0.5) * (1 - sm5((t - 9.4) / 0.5)));
-      g = mix3(g, RQH(t), sm5((t - 10.4) / 0.9) * (1 - sm5((t - BRE.hit + 0.02) / 0.1)) + sm5((t - BRE.calm + 0.02) / 0.5) * (1 - sm5((t - BRE.roar) / 0.1)) + 0.6 * sm5((t - BRE.name) / 0.6));
-      g = mix3(g, SCAN, 0.7 * sm5((t - 13.95) / 0.45) * (1 - sm5((t - 14.85) / 0.5)));
-      g = mix3(g, RING, 0.6 * sm5((t - BRE.rg + 0.06) / 0.15) * (1 - sm5((t - BRE.rg - 0.39) / 0.3)));
-      const away = [c[0] + cos(Y1) * 1.3 + sin(Y1) * 0.4, 0.15, c[1] - sin(Y1) * 1.3 + cos(Y1) * 0.4];   /* bort og ned, til venstre for ham, når smellet og brølet kommer */
-      return mix3(g, away, max(sm5((t - BRE.hit + 0.02) / 0.12) * (1 - sm5((t - BRE.calm + 0.02) / 0.5)), sm5((t - BRE.roar) / 0.12) * (1 - sm5((t - BRE.name) / 0.6)))); }, { f: 2.0, z: 0.9, t0: -2 });
-    /* lykta: en fjær på hånda med målets fart (så den henger rett i jevn fart) gir pendelen: utslaget = −akselerasjonen · ℓ / g */
-    const handAp = t => { const c = center(t), y = bodyYaw(t), g = gaitAt(t), sw = (g.sd ? -1 : 1) * 0.012 * min(1.3, vAt(t) / BRW.v0) * sin(PI * g.u), L = lu(t), Li = li(t), fo = 0.11 + 0.12 * L - 0.05 * Li, ut = -0.07 + sw;
-      return [c[0] + sin(y) * fo + cos(y) * ut, 0.56 + 0.17 * L - 0.05 * ll(t), c[1] + cos(y) * fo - sin(y) * ut]; };
-    const lamp = X.follow(handAp, { f: 1.0, z: 0.18, t0: -2, mf: 1 });
-    const act = (S, t, o) => {
-      RG.reset(); const v = vAt(t), gk = min(1.3, v / BRW.v0), g = gaitAt(t), sg = g.sd ? -1 : 1, pu = PI * g.u, g2 = gaitAt(t - 0.08), aw = -(g2.sd ? -1 : 1) * cos(PI * g2.u) * gk, wd = o.wd || 0;   /* aw: venstre arm fram (+) når høyre bein er fram, litt etter */
-      const al = -sg * 5.5 * RAD * gk * cos(pu), be = sg * 3.2 * RAD * gk * sin(pu), sway = sg * 0.012 * gk * sin(pu);   /* hofta: vrir med beinet som svinger, synker på svingsiden og går mot foten som bærer */
-      const cr = c01(crouch(t)), fl = flinch(t), gd = c01(guard(t)), psi = bodyYaw(t), c = center(t), cy = cos(psi), sy = sin(psi), rx = c[0] + cy * sway, rz = c[1] - sy * sway;
-      const Dh = qAx([0, 1, 0], al).multiply(qAx([0, 0, 1], be)).multiply(qAx([1, 0, 0], (3 + 12 * cr) * RAD)), HJ = TH.map(h => add(PH, rv(Dh, sub(h, PH))));
-      /* hoftas høyde: stående med litt bøyde knær (lavere når han kryper sammen), men aldri høyere enn beina rekker til føttene (en myk minste verdi): da synker hofta i dobbeltstøtten */
-      const F = [footAt(0, t), footAt(1, t)], Lm = 0.993 * (LA + LB) * BRS, cs = [-(0.01 + 0.006 * min(1, gk) + 0.15 * cr) * BRS];
-      for (let i = 0; i < 2; i++) { const h = HJ[i], hx = rx + (h[0] * cy + h[2] * sy) * BRS, hz = rz + (-h[0] * sy + h[2] * cy) * BRS, a = F[i].p, dx = Math.hypot(a[0] - hx, a[2] - hz); cs.push(a[1] + Math.sqrt(max(0, Lm * Lm - dx * dx)) - h[1] * BRS); }
-      const mn = min(...cs), ry = mn - 0.004 * Math.log(cs.reduce((n, x) => n + Math.exp(-(x - mn) / 0.004), 0));
-      f.root.position.set(rx, ry, rz); f.root.rotation.set(0, psi, 0); f.root.scale.setScalar(BRS);
-      const loc = a => { const x = (a[0] - rx) / BRS, y = (a[1] - ry) / BRS, z = (a[2] - rz) / BRS; return [x * cy - z * sy, y, x * sy + z * cy]; };
-      for (let i = 0; i < 2; i++) { const n = LEG[i], ft = F[i], yr = ft.y - psi, r = ik(HJ[i], loc(ft.p), [sin(yr) + (i ? -0.12 : 0.12), 0, cos(yr)], LA, LB);
-        const Dt = frame(nrm(sub(KN[i], TH[i])), [0, 0, 1], nrm(sub(r.K, HJ[i])), r.w), Dl = frame(nrm(sub(AN[i], KN[i])), [0, 0, 1], nrm(sub(r.W, r.K)), r.w);
-        const Df = qAx([0, 1, 0], yr).multiply(qAx([1, 0, 0], -ft.th)), Dtt = qAx([0, 1, 0], yr).multiply(qAx([1, 0, 0], -ft.toe)); put(n[0], Dh, Dt); put(n[1], Dt, Dl); put(n[2], Dl, Df); put(n[3], Df, Dtt); }
-      put('Hips', null, Dh);
-      /* blikket (i figurens ramme): dreiningen og høyden, mykt begrenset; hodet ned i regnet, når han kryper sammen og når han rykker til */
-      const gz = loc(gaze(t)), gl = nrm(sub(gz, PD)); let gy = Math.atan2(gl[0], gl[2]), gp = Math.atan2(gl[1], Math.hypot(gl[0], gl[2])); gy = 1.7 * Math.tanh(gy / 1.7); gp = 1.05 * Math.tanh(gp / 1.05) - (12 * wd + 14 * cr + 10 * fl) * RAD * (1 - 0.6 * gd);
-      const ty = -0.55 * al + 0.3 * gy, tx = (3 + 2 * min(1, gk) + 10 * wd + 22 * cr + 8 * fl) * RAD - 0.25 * max(0, gp - 0.35), tz = -0.45 * be;   /* brystet: mot hofta, en tredel etter blikket, fram i regnet og når han kryper sammen, bakover når han ser høyt opp */
-      const Ds = qAx([0, 1, 0], ty).multiply(qAx([1, 0, 0], tx)).multiply(qAx([0, 0, 1], tz)), Ds1 = I0.clone().slerp(Ds, 0.35), Ds2 = I0.clone().slerp(Ds, 0.7), Ds3 = Ds;
-      put('Spine1', null, Ds1); put('Spine2', Ds1, Ds2); put('Spine3', Ds2, Ds3);
-      const gd3 = [cos(gp) * sin(gy), sin(gp), cos(gp) * cos(gy)], Dhd = frame([0, 0, 1], [0, 1, 0], gd3, nrm(mix3([0, 1, 0], rv(Ds3, [0, 1, 0]), 0.5))), Dn = Ds3.clone().slerp(Dhd, 0.42); put('Neck', Ds3, Dn); put('Head', Dn, Dhd);
-      /* armene: skuldrene trekkes opp i regnet og når han rykker til; venstre svinger eller holdes opp foran ansiktet, høyre holder lykta (fram, løftet, inntil kroppen eller nede) */
-      const p2 = add(PS[0], rv(Ds1, sub(PS[1], PS[0]))), p3 = add(p2, rv(Ds2, sub(PS[2], PS[1]))), hd = add(add(p3, rv(Ds3, sub(PN, PS[2]))), rv(Dn, sub(PD, PN))), shr = 0.06 + 0.1 * wd + 0.28 * fl + 0.12 * gd;
-      for (let i = 0; i < 2; i++) { const n = ARM[i], gs = i ? -1 : 1, Dc = Ds3.clone().multiply(qAx([0, 0, 1], gs * shr)), sh = add(add(p3, rv(Ds3, sub(CL[i], PS[2]))), rv(Dc, sub(SHO[i], CL[i]))); let W, pole, curl;
-        if (!i) { const ph = 20 * RAD * aw, ab = 9 * RAD, ua = [sin(ab), -cos(ab) * cos(ph), cos(ab) * sin(ph)], ep = (10 + 16 * max(0, aw)) * RAD, fa = add(mul(ua, cos(ep)), mul(nrm(perp([0, 0, 1], ua)), sin(ep)));
-          const Wsw = add(sh, rv(Ds3, add(mul(ua, UA), mul(fa, FA)))), Whf = add(sh, rv(Ds3, [-0.1, -0.36, 0.36])), Wgd = add(hd, rv(Ds3, [-0.05, -0.06, 0.3]));
-          W = gd < 0.5 ? mix3(Wsw, Whf, gd * 2) : mix3(Whf, Wgd, gd * 2 - 1); pole = rv(Ds3, nrm(mix3([0.3, 0, -1], [1, -0.5, -0.15], c01(gd * 1.5)))); curl = mix(0.22, 0.12, gd); }
-        else { const L = max(0, lu(t)), Li = max(0, li(t)), Ll = max(0, ll(t)), wb = max(0, 1 - L - Li - Ll), sm = wb + L + Li + Ll, sw2 = -0.03 * aw, ws = [wb / sm, L / sm, Li / sm, Ll / sm];
-          const PT = [[0.02, -0.64, 0.3 + sw2], [0.04, -0.18, 0.66], [0.08, -0.5, 0.18], [-0.06, -0.76, 0.12]], PP = [[-0.7, -0.25, -0.65], [-0.6, -0.7, -0.3], [-0.8, -0.4, -0.4], [-0.3, 0, -1]];
-          W = add(sh, rv(Ds3, PT.reduce((s, q, k) => add(s, mul(q, ws[k])), [0, 0, 0]))); pole = rv(Ds3, nrm(PP.reduce((s, q, k) => add(s, mul(q, ws[k])), [0, 0, 0]))); curl = 0.9; }
-        const r = ik(sh, W, pole, UA, FA), Du = frame([gs, 0, 0], [0, 0, -1], nrm(sub(r.K, sh)), r.w), Dfo = frame([gs, 0, 0], [0, 0, -1], nrm(sub(r.W, r.K)), r.w), Dw = Dfo.clone().multiply(qAx([0, 0, 1], -gs * 0.25));
-        put(n[0], Ds3, Dc); put(n[1], Dc, Du); put(n[2], Du, Dfo); put(n[3], Dfo, Dw);
-        for (const fn of FING[i]) { let Dp = Dw, a = 0; for (let k = 1; k <= 3; k++) { a += curl * [0.9, 1.1, 0.7][k - 1]; const Dk = Dw.clone().multiply(qAx([0, 0, 1], -gs * a)); put(fn + k, Dp, Dk); Dp = Dk; } } }
-      f.apply();
-      /* lykta henger fra knokene: pendelen (lamp) dreier den om hanken, og hanken står i hånda */
-      const G = o.G, hp = f.at(BB.RFingerB1 ? 'RFingerB1' : 'RHand'), e = sub(lamp(t), handAp(t)), pq = Qn().setFromUnitVectors(va.set(0, -1, 0), vb.set(e[0], -0.0975, e[2]).normalize()), gq = pq.multiply(qAx([0, 1, 0], psi));
-      G.quaternion.copy(gq); G.scale.setScalar(LSC); vc.set(0.128 * LSC, 0.375 * LSC, 0.15 * LSC).applyQuaternion(gq); G.position.set(hp.x - vc.x, hp.y - vc.y, hp.z - vc.z);
-      return { psi, plan: E }; };
-    return { act, E, HS, TURN, footAt }; };   /* E, HS, footAt: til verktøyene (raids3d/rayquaza/verktoy/brgang.js) */
-
+  const mkBrendan = (T, f, S) => { const TAIL = [8.6, 1.0, 6.4], SCAN = [PCX - 1, 6, PCZ + 3], RING = [PCX + 4, 2, PCZ + 7], RQH = t => t < Q.LIFT ? neckAt(0, t) : RHEAD;   /* halen, kveilen opp mot søylen, ringene og hodet hans */
+    return X.br.make(T, f, { path: WP, s: WSH, height: BRH, turn: -70 * RAD,   /* hodet ligger 70° til høyre for stien når han stopper */
+      steps: [[1, BRE.rg + 0.04, BRE.rg + 0.32, -0.15, 0.065, -6, 6], [0, BRE.up + 0.03, BRE.up + 0.53, -0.17, 0.065, 8, 12], [1, BRE.push + 0.02, BRE.push + 0.28, -0.29, 0.07, -6, 6], [0, BRE.roar + 0.03, BRE.roar + 0.3, -0.35, 0.07, -6, 6]],
+      shift: [[BRE.rg, 0.42, -0.08], [BRE.up, 0.62, -0.08], [BRE.push, 0.36, -0.08], [BRE.roar, 0.34, -0.07]],
+      act: { crouch: [[BRE.rg, 0.3], [BRE.ey, 0.14], [BRE.sky, 0.05], [BRE.hit, 0.5], [BRE.push, 0.78], [BRE.calm, 0.24], [BRE.back, 0.12], [BRE.roar, 0.62], [BRE.roar2, 0.42]],
+        guard: [[BRE.up, 0.4], [BRE.gone, 0], [BRE.hit + 0.04, 1], [BRE.calm, 0], [BRE.roar + 0.02, 1], [BRE.name, 0.7]], flinch: [BRE.rg, BRE.hit, BRE.push, BRE.roar],
+        lampUp: [[11.0, 0.6], [BRE.rg, 0]], lampIn: [[BRE.rg, 0.8], [BRE.rg + 0.94, 0.45], [BRE.gone, 0], [BRE.hit, 1], [BRE.calm, 0], [BRE.roar, 0.8]], lampLow: [[BRE.gone, 0.75], [BRE.hit, 0], [BRE.calm, 0.9], [BRE.roar, 0]] },
+      gaze: [[-99, 'fram'], [8.3, TAIL, 0.5, 0.8], [9.4, 'fram', 0.5], [10.4, RQH, 0.9], [13.95, SCAN, 0.45, 0.7], [14.85, RQH, 0.5], [BRE.rg - 0.06, RING, 0.15, 0.6], [BRE.rg + 0.39, RQH, 0.3],
+        [BRE.hit - 0.02, 'bort', 0.12], [BRE.calm - 0.02, RQH, 0.5], [BRE.roar, 'bort', 0.12], [BRE.name, RQH, 0.6, 0.6]],
+      lamp: { G: S.wn, at: [0.128, 0.375, 0.15], scale: LSC, len: 0.0975 } }); };
   /* Vandreren og lykta */
   const wander = (S, t) => { const G = S.wn, w = wnAt(t), bob = 0.016 * sin(t * 6.6) * c01(w.v * 2), dd = len(sub([w.p[0], 0.4, w.p[2]], S.dm.slice(0, 3))), a = t - Q.LIFT, wd = S.post1 ? Math.exp(-max(0, a - 1.3) / 1.2) * sm5(a / 0.12) : 1 - sm5((S.dm[3] - dd + 0.6) / 1.6);
     const lookUp = sm5((t - Q.HERO) / 1.2) * (1 - sm5((t - Q.LIFT + 0.1) / 0.2)), rhit = hit(t, Q.ROAR + 0.3, 1.5) * sm5((t - Q.ROAR - 0.3) / 0.12), brace = S.post1 ? max(sm5(a / 0.15) * (1 - 0.6 * sm5((a - 3.5) / 3)), 0.4 + 0.5 * rhit) : 0;
     G.visible = !S.up; const yaw = Math.atan2(w.d[0], w.d[2]);
     if (S.br) { /* Brendan (del 3): gangen og skuespillet i mkBrendan (over); her bare lykta og fargene */
-      const f = S.br; f.root.visible = !S.up; S.bk.act(S, t, { G, wd, a });
+      const f = S.br; f.root.visible = !S.up; S.bk.act(S, t, { wet: wd });
       for (const c of G.children) c.visible = c === G.lamp || c === G.lampH;
       f.set('uMul', [0.5, 0.52, 0.56]);   /* mørk også i måneskinnet etter nedslaget: silhuett og lyskant mot dampen */ f.set('uKf', S.post1 ? MOON : S.F > 0.05 ? S.fd : nrm([-0.3, 0.8, 0.5])); }
     else { G.position.set(w.p[0], bob - 0.05 * brace, w.p[2]); G.rotation.set(0.06 * c01(w.v * 2) + 0.05 * wd - 0.16 * lookUp + 0.34 * brace, yaw, 0); G.scale.set(WSC, WSC * (1 - 0.14 * brace), WSC); }
@@ -618,8 +504,7 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
   /* Personen er Brendan (ORAS-treneren, pack/3d/brendan.glb: 70 ledd uten animasjoner, i T-stilling) når pakken har ham; ellers figuren som er bygget i motoren (mkWanderer).
      BRS: høyden i filmen (1,12 enheter; den bygde figuren var 0,87) delt på modellens høyde (settes i make). LSC: lyktas størrelse. Aksene er målt med akser.js: ArmA z senker armen (speilet),
      y− fører arm, underarm og lår fram, y+ bøyer kneet, og y+ på rygg, nakke og hode bøyer bakover (ser opp). */
-  let BRS = 0.32; const BRH = 1.12, LSC = 1.3, hasBr = () => { if (/nobr/.test(alt())) return false; try { return BRok || (typeof PACK !== 'undefined' && !!PACK.man && PACK.man['3d'].f.indexOf('brendan.glb') >= 0); } catch (_) { return false; } };
-  let BRok = false; try { if (G3D.src) Promise.resolve(G3D.src('brendan.glb')).then(u => { BRok = !!u; }, () => {}); } catch (_) {}   /* verktøysidene har ikke PACK: der spør vi motorens kilde når fila lastes */
+  let BRS = 0.32; const BRH = 1.12, LSC = 1.3, hasBr = () => !/nobr/.test(alt()) && !!X.br && X.br.has();   /* Brendan og bevegelsen hans: c3/br.js (G3C.br, hentet med G3C.DEPS); uten den, eller med nøkkelen 'nobr': den bygde figuren */
   const YEL = (r, g, b) => r > 0.62 && g > 0.52 && b < 0.5 && r > b * 1.5 && g > b * 1.3;
   /* Lydsengen (verdens lyder: regnet, vinden, tordenen, nedslaget) ligger i pakken. Uten den går plassholderne (CUES) av pakkens egne lyder. */
   const hasSong = () => { try { return typeof PACK !== 'undefined' && !!PACK.special(/Sky Pillar/); } catch (_) { return false; } };
@@ -647,10 +532,8 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); fxPlace(T, S);
       const gl = K.model('rayquaza'); if (!gl) throw new Error('rayquaza.glb mangler i pakken');
       const f = K.figure(gl, { glow: [[/BodyA1|BodyB1/, YEL]] }); f.root.scale.setScalar(SC); S.scene.add(f.root); S.figs.push(f); S.f = f; S.sn = mkSnake(T, f, null, SC); S.RG = mkRings(T, f); S.FL = figLights(T, f); f.set('uKf', nrm([-0.3, 0.8, 0.5]));
-      { const gb = K.model('brendan'); if (gb) { const fb = K.figure(gb, { id: 240 }); fb.clear(); fb.apply(); const bx = new T.Box3().setFromObject(fb.root), h = bx.max.y - bx.min.y; BRS = BRH / (h > 0.1 ? h : 3.1); fb.root.scale.setScalar(BRS); S.scene.add(fb.root); S.figs.push(fb); S.br = fb; S.BL = figLights(T, fb);
-        /* en smal lyskant: på en liten figur dekket motorens kantlys (terskel 0,56) nesten hele kroppen, så fargene forsvant i måneskinnet */
-        for (const k in fb.mats) { const m = fb.mats[k], a1 = 'float rim = step(.56, ', a2 = 'rim * uRimK * (1. - .3 * st)'; if (m.fragmentShader.indexOf(a1) < 0 || m.fragmentShader.indexOf(a2) < 0) continue; m.fragmentShader = m.fragmentShader.replace(a1, 'float rim = step(.74, ').replace(a2, 'rim * uRimK * .8 * (1. - .3 * st)'); m.needsUpdate = true; }
-        try { S.bk = mkBrendan(T, fb); } catch (e) { S.scene.remove(fb.root); S.figs.pop(); S.br = null; S.BL = null; } } }   /* gangen og skuespillet (del 3); uten den: den bygde figuren */
+      { const fb = hasBr() && X.br.figure(K, T, S, { height: BRH, id: 240 }); if (fb) { BRS = fb.brs; S.br = fb; S.BL = figLights(T, fb);   /* Brendan i figurstilen, mørk med en smal lyskant (c3/br.js) */
+        try { S.bk = mkBrendan(T, fb, S); } catch (e) { S.scene.remove(fb.root); S.figs.pop(); S.br = null; S.BL = null; } } }   /* gangen og skuespillet (del 3); uten den: den bygde figuren */
       return S; },
     act(S, t, o) { const db = /db(\d)/.exec(alt()); if (db) return dbStill(S, +db[1]); const f = S.f, a = t - Q.LIFT;
       S.rw = 0; S.gly = t < Q.SMELL ? 0 : t < Q.LIFT ? 0.35 * hit(t, Q.SMELL, 2.5) + 0.12 : 0.45 + 0.6 * sm5((t - Q.SETTLE) / 1.5) + 0.5 * hit(t, Q.ROAR, 1.6) + 1.2 * Math.exp(-a / 0.8);
