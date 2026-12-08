@@ -199,7 +199,7 @@ carryReg(p => { if (p.lad && p.lad.pd && (p.lad.pd || '') > (S.lad.pd || '')) S.
    d = stjerner inn eller ut, up/down = opprykk og nedrykk, first = første gang i divisjonen, sh = skjoldet tok tapet, floor = gulvet holdt, td = titler forsvart. */
 function divRound(won, res) {
   const L = S.lad, dv0 = divN(), o = { dv0, ds0: L.ds | 0, won: won ? 1 : 0, d: 0 };
-  L.dr = (L.dr | 0) + 1; o.purse = divPurse(res); divWeek(dv0);
+  L.dr = (L.dr | 0) + 1; o.purse = divPurse(res); if (o.purse) recCheck('purse', o.purse, res); divWeek(dv0);
   /* De fire (div9c): alle fire slått gir tittelen og premien; et tap avslutter forsøket med én stjerne igjen i Zenith. */
   if (L.g4) {
     L.g4 = 0; L.dw = 0; L.ds = 1;
@@ -1006,6 +1006,23 @@ function grantXp(B, res) {
   });
 }
 const pushEnc = (res, e) => { S.pend.push(e); res.encs.push(e); };
+/* PERSONLIGE REKORDER (bel6): purse = den største kveldspremien, fac = den lengste rekka i Frontier (S.fac.best), raid:<id> = det raskeste raidet per art
+   (færrest runder; <id>d for Shadow Mewtwo), combo = den beste komboen i gresset (kalles fra gresset). S.rec = { nøkkel: verdi }. Den første verdien settes
+   stille; en ny rekord gir RECP Rare Candy og en linje i res.rec { k, n, v, old, c, id } til resultatskjermen («NEW RECORD»). low = lavere er bedre. */
+const RECP = { purse: 2, fac: 2, raid: 1, combo: 1 }, RECN = { purse: 'Biggest evening prize', fac: 'Longest Frontier streak', raid: 'Fastest raid', combo: 'Best combo' };
+function recNew(k, v, old, res, id) {
+  const c = RECP[k] || 1; S.items.candy = (S.items.candy || 0) + c;
+  if (res) { (res.rec = res.rec || []).push({ k, n: RECN[k] || k, v, old, c, id: id || 0 }); if (Array.isArray(res.items)) res.items.push(`${c} × Rare Candy`); }
+  return true;
+}
+function recCheck(k, v, res, low) {
+  if (!(v > 0)) return false; const R = S.rec || (S.rec = {}), old = R[k];
+  if (old == null) { R[k] = v; return false; }
+  if (low ? v >= old : v <= old) return false;
+  R[k] = v; return recNew(k.split(':')[0], v, old, res, parseInt(k.split(':')[1], 10) || 0);
+}
+mergeReg(o => { const a = o && o.rec; if (!a || typeof a !== 'object') return false; const R = S.rec || (S.rec = {}); let ch = false;
+  for (const k of Object.keys(a)) { const lo = k.startsWith('raid:'); if (a[k] > 0 && (R[k] == null || (lo ? a[k] < R[k] : a[k] > R[k]))) { R[k] = a[k]; ch = true; } } return ch; });
 /* MESTERENS ESS (bel2): første seier over divisjonsmesteren (B.tr.dch = divisjonen) gir esset hans, slik det sto i kampen, fullt trent og på taket ditt.
    S.lad.ace = divisjonene der esset er gitt, S.lad.acs = artene hver mester har gitt (navn → id-er), så en mester i flere divisjoner gir en ny. res.ace til
    resultatskjermen: { id, sh, lv, item, by, u } (u = Pokémonen), eller raid: 1 når den legendariske venter som raid. */
@@ -1606,7 +1623,8 @@ function finishFactory(B) {
   if (!win) { const d = S.lad.day || dayKey(), n = facFails() + 1; S.fac.best = Math.max(S.fac.best || 0, R.streak); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; res.sc = facSecond(d, R.round); res.left = Math.max(0, facLives() - n); S.fac.run = null; raidUnhide(); save(); return res; }
   const sm = B.sm, bm = B.boost.mode === 'factory' ? B.boost.m : 1, r = R.round, roll = p => Math.random() < p * bm;
   const give = (it, n) => { if (it === 'candy') n = candyRoll(n); if (n > 0) { S.items[it] = (S.items[it] || 0) + n; res.items.push(`${n} × ${SHOP[it].n}`); } };
-  R.w++; R.streak++; res.w = R.w; res.streak = R.streak; S.fac.best = Math.max(S.fac.best || 0, R.streak);
+  const fb0 = S.fac.best || 0; R.w++; R.streak++; res.w = R.w; res.streak = R.streak; S.fac.best = Math.max(fb0, R.streak);
+  if (R.streak > fb0 && fb0 > 0 && !R.rec) { R.rec = 1; recNew('fac', R.streak, fb0, res); }   /* bel6: rekorden én gang per løp */
   res.coins = Math.round(FACCOIN * (30 + 12 * R.w + 15 * Math.min(3, r - 1)) * sm * (B.dc || 1) * purseM() * facDv()) + B.pay; S.coins += res.coins; evPerk(res);
   modeXp(res, 4, FACXP * (R.w >= FACN ? 1.5 : 1) * (1 + 0.08 * Math.min(4, r - 1)), xpMult() * diff().xp * (B.boost.mode === 'factory' ? B.boost.xp : 1));
   if (roll(0.4)) give(r >= 3 ? 'ultra' : r >= 2 ? 'great' : 'poke', r >= 2 ? 1 : 2);
@@ -2557,7 +2575,7 @@ function raidBattle(lead, demo, R0) {
 function finishRaid(B) {
   const win = B.over === 'win', id = B.tr.leg, R = S.raid, nm = B.tr.n, t = B.tr.lt, res = { mode: 'raid', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: 'legend', leg: id };
   if (win) {
-    grantXp(B, res); achInit().rw++;
+    grantXp(B, res); achInit().rw++; recCheck('raid:' + id + (B.tr.dk ? 'd' : ''), B.turn, res, 1);
     res.coins = Math.round(RAIDCOIN[t - 1] * (B.dc || 1) * evCoin()); S.coins += res.coins; evPerk(res);
     const c = RAIDCANDY[t - 1]; S.items.candy = (S.items.candy || 0) + c; res.items.push(`${c} × Rare Candy`);
     if (t >= 2) { const n = t >= 4 ? 3 : 1; S.items.ultra = (S.items.ultra || 0) + n + 1; res.items.push(`${n + 1} × Ultra Ball`); }
@@ -2613,7 +2631,7 @@ function praidUse(B) {
 function finishPraid(B) {
   const win = B.over === 'win', id = B.tr.leg, P = B.pkd || praidBy(B.pkr) || {}, nm = B.tr.n, by = P.by || B.pkb || '', res = { mode: 'raid', pkr: 1, pkb: by, win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: 'legend', leg: id };
   const i = (S.praid || []).findIndex(r => r.k === B.pkr); if (i >= 0) S.praid.splice(i, 1);
-  if (win) { grantXp(B, res); raidCatch(id, 0, res, P.sh != null ? P.sh : B.foe[0] && B.foe[0].sh === 1 ? 1 : 0); res.note = `${nm} is yours.`; }
+  if (win) { grantXp(B, res); recCheck('raid:' + id, B.turn, res, 1); raidCatch(id, 0, res, P.sh != null ? P.sh : B.foe[0] && B.foe[0].sh === 1 ? 1 : 0); res.note = `${nm} is yours.`; }
   else res.note = by ? `${nm} is gone. A legendary from beating ${by} gives you one chance.` : `${nm} is gone. A legendary from a pack gives you one chance.`;
   save(); return res;
 }

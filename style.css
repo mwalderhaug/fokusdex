@@ -2436,6 +2436,11 @@ button.pkm{cursor:pointer}
 .spw-r{display:flex;align-items:center;gap:12px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}
 .spw-r:first-of-type{border-top:0}
 .spw-r .sp{display:flex;flex-direction:column;gap:1px}
+.recb{display:flex;align-items:center;gap:14px;box-shadow:0 0 0 1.5px var(--gold),0 0 24px -8px var(--gold);background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 16%,transparent),transparent 70%),var(--card)}
+.recb .sp{display:flex;flex-direction:column;gap:1px}
+.recb-h{flex:none;font-size:13px;letter-spacing:.12em;background:linear-gradient(90deg,var(--gold),#fff6c8,var(--gold));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:recsh 2.4s linear infinite}
+@keyframes recsh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.recb-h{animation:none}}
 .spw-i{flex:none;width:40px;height:40px;display:grid;place-items:center}
 .spw-i .raid-sp.qm{width:34px;height:34px;font-size:15px}
 
