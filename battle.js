@@ -219,13 +219,13 @@ function battleRestore(o) {
 /* Mega Evolution: den som står inne, bytter til Mega-formen sin (b.mg) før angrepene i runden. Nye basestats (HP-en er den samme), nye typer og
    nytt bilde; det den har av økte og senkede verdier, følger med. Én per side per kamp, og formen varer kampen ut, også om den byttes ut og inn.
    how = 'rage' når en legendarisk forvandles i raseri i et raid. */
-const canMega = (B, s) => { const b = act(B, s); return !!b && !!b.mg && !b.mega && !b.tf && b.hp > 0 && !(B.megaUsed && B.megaUsed[s]); };
+const canMega = (B, s) => { const b = act(B, s); return !!b && !!b.mg && !b.mega && !b.tf && b.hp > 0 && !(B.megaUsed && (B.megaUsed[s] || 0) >= (s === 'foe' && B.megaN ? B.megaN : 1)); };
 function megaEvolve(B, s, ev, how) {
   if (!canMega(B, s)) return false;
   const b = act(B, s), k = b.mg, g = MEGA[k - 1], src2 = Object.assign({}, b.src, { mega: k }), st = statsOf(src2), N = how === 'rage' ? b.name : nmOf(s, b), to = megaName(k), primal = g[1] === 'Primal';
   const put = o => { o.st = [o.st[0]].concat(evKeep(b, st.slice(1))); o.ty = [g[2], g[3]]; };
   put(b); if (b.orig) put(b.orig);
-  b.mega = k; b.name = b.src.nn || to; (B.megaUsed || (B.megaUsed = {}))[s] = 1;
+  b.mega = k; b.name = b.src.nn || to; { const MU = B.megaUsed || (B.megaUsed = {}); MU[s] = (MU[s] || 0) + 1; }
   ev.push({ t: 'mega', side: s, id: b.id, mega: k, sh: b.sh, primal, txt: primal ? `${N}'s Primal Reversion!` : how === 'rage' ? `${N} is surrounded by a blinding light!` : s === 'me' ? `${N} is reacting to your Mega Ring!` : `${N} is reacting to ${B.tr.n}'s Mega Ring!` },
     { t: 'msg', s: primal ? `It reverted to its primal form: ${to}!` : `${N} has Mega Evolved into ${to}!` });
   /* En ny egenskap som virker i det den kommer (Drought, Intimidate, Mold Breaker), slår inn nå. */

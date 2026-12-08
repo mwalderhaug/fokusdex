@@ -274,10 +274,13 @@ function cryMob(a, src, buf, g, at, norm) {
 /* Filmens nivå på mobil (lyd.md 24): introene lå på −18,6 til −21,6 LUFS mot −16 ±2. Låta bærer nivået og skal ikke endres, og sengene skal ligge under den, så hele
    filmen (låta, sengen, lydene og brølet) løftes like mye i summen, med taket i den myke klipperen på −1,2 dBFS mens filmen går (sann topp høyst −1,2 dBTP i appen; etter AAC i en video kan den bli −0,4, så videoene legger lyden 1 dB ned). dB per film,
    målt med audio/mobil.py (tallene: NOTES 26.11 natt, «Lyden på mobil»). Filmer som ikke står her, er urørt. */
-const FILMDB = { 'c3:383': 2.2, 'c3:383p': 0, 'c3:382': 3.5, 'c3:382p': 0.8, 'c3:144': 4.6, 'c3:493': 4.6, 'c3:493p': 1.5, 'c3:dk150': 4.8, 'c3:dk150p': 2.6, 'c3:491': 6, 'c3:386': 5, 'c3:384': 3.3 }, FILMTAK = 0.87, FILMFALL = 0.2;   /* Deoxys 8.12 (Opus, dx7: −22,1 LUFS uten); Rayquaza 8.12 (del 5) */   /* Shadow Mewtwo: mandag 1.12 (sm10); Darkrai 1.12 (Opus, dr7: −24,0 LUFS uten) */
+const FILMDB = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c3:144': 4.6, 'c3:493': 4.6, 'c3:493p': 1.5, 'c3:dk150': 4.8, 'c3:dk150p': 2.6, 'c3:491': 4.3, 'c3:386': 5, 'c3:384': 3.3, 'c3:249': 7.1, 'c3:250': 3.2, 'c3:487': 3.0, 'c3:483': 3.9, 'c3:484': 3.3, 'c3:646': 6.3 }, FILMTAK = 0.87, FILMFALL = 0.2;   /* Deoxys 8.12 (Opus, dx7: −22,1 LUFS uten); Rayquaza 8.12 (del 5); Kyurem 8.12 (del 5 og lydnivået: sengen under låta, −17,0 LUFS med +6,3); Dialga og Palkia 8.12 (del 5); Giratina 8.12 (runde 2, den nye: 3,0; den gamle «Speilvendt» bak nøkkelen lå på 3,9) */   /* Shadow Mewtwo: mandag 1.12 (sm10); Darkrai 1.12 (Opus, dr7: −24,0 LUFS uten) */
+/* LYDNIVÅET 8.12 (lyd1, Jazz: «musikken er litt lav til tider»): Lugia, Ho-Oh og Giratina fikk løft (lå 3–7 dB under de andre), og Groudon, Kyogre og Darkrai er regnet på nytt
+   etter at sengene ble lagt under låta (bedmaster.py) og Born Sinister fikk riktig nivå i manifestet. Alle introene ligger nå på −17,0 ±0,6 LUFS (målingene: NOTES 8.12). */
 /* Ned igjen etter filmen (kontrollen av «Lyden på mobil», lm3): kampen fortsetter ofte på filmens låt (Kyogre, Articuno, Arceus), og et fall på 3–5 dB over 2 s hørtes
    midt i låta. Nå glir nivået ned lineært i dB med høyst FILMFALL dB/s (4,6 dB over 23 s), så langsomt at det ikke høres som et fall; eller over dur sekunder i stillheten
-   mellom to låter (Groudon: introlåta tones ut, stillhet, så kamplåta: legendIntro, leave), så kamplåta starter på dagens nivå. */
+   mellom to låter (Groudon: introlåta tones ut, stillhet, så kamplåta: legendIntro, leave), så kamplåta starter på dagens nivå. Fra lyd2 (8.12) glir det også over en ny
+   kamplåt (leave kaller filmLvl(id, 0)): på dagens nivå startet kamplåta rundt 10 dB under slutten av introen. dur brukes ikke lenger, men står. */
 /* KNITRINGEN (knitr1, Jazz 2.12: «Groudon musikken … knitrere en del»): FILMDB er målt med musikkvolumet på 70 (standard). Står det høyere (Jazz: 100), kom låta og sengen
    opptil 4 dB sterkere inn i den myke klipperen i tillegg til løftet, og sengens drønn (mye under 80 Hz) ble klippet til forvrengning i 1–5 kHz, der telefonen spiller
    (Groudon på 100: klipperen drevet til 1,85 mot kneet 0,86, forvrengningen over 3 kHz opp i −7 dB mot diskanten). I en film med løft holdes musikkbussen derfor på
@@ -1035,7 +1038,7 @@ function monSheet(m, re) {
       <div class="sp"><div class="sm tn">No. ${m.id} · ${REG[regOf(m.id)].n} · Level ${m.lv}${capTag(m) ? ` · cap${m.xp > xpAt(m.lv) ? `, ${nb(m.xp - xpAt(m.lv))} XP saved` : ''}` : ''}</div>
         ${ed ? `<div class="nkrow"><input class="nkin" id="nkin" maxlength="12" value="${esc(m.nn || '')}" placeholder="${esc(d[0])}" autocomplete="off" autocapitalize="words" aria-label="Nickname"><button type="button" class="btn sm2 pri" data-a="nicksave" data-u="${m.u}">Save</button></div>` : `<div class="pn">${esc(mName(m))}${gs(m)}<button type="button" class="nkb" data-a="nick" data-u="${m.u}" aria-label="Give a nickname">✎</button></div>`}
         ${m.nn && !ed ? `<div class="sm">${esc(spName(m))}</div>` : ''}
-        <div class="mc-t">${mTyChips(m)}${tierEl(m.id)}${m.sh === 2 ? '<span class="pill dkp">Shadow</span>' : m.sh ? '<span class="pill au">Shiny</span>' : ''}${fn ? `<span class="pill">${fn} Forme</span>` : ''}${szTag(m, 1)}</div></div>
+        <div class="mc-t">${mTyChips(m)}${tierEl(m.id)}${m.sh === 2 ? '<span class="pill dkp">Shadow</span>' : m.sh ? '<span class="pill au">Shiny</span>' : ''}${fn ? `<span class="pill">${fn} Forme</span>` : ''}${szTag(m, 1)}${m.from ? `<span class="pill au">From ${esc(m.from)}</span>` : ''}</div></div>
       <button type="button" class="mc-f${m.fav ? ' on' : ''}" data-a="fav" data-u="${m.u}" aria-pressed="${!!m.fav}" aria-label="${m.fav ? 'Favourite: on' : 'Mark as favourite'}">${icn('heart')}</button></div>
     ${lockEl()}${cardTip(m)}<div class="card2 mc-s" style="--tc:var(--t${ty[0]})">
       <button type="button" class="mc-pw" data-a="mstat" data-u="${m.u}" aria-label="Power ${pwOf(m)}. See the numbers"><span class="pw tn"><b>${nb(pwOf(m))}</b><small>power</small></span><span class="sp">${potOn() ? `${starRow(m, 'lg')}<small>${now > born ? `Born ${JT[born - 1].toLowerCase()} · trained to ${now} stars` : `Born ${JT[born - 1].toLowerCase()}`}</small>` : ''}
@@ -1052,6 +1055,7 @@ function monSheet(m, re) {
     <div class="mc-l">
       ${has('train') ? `<button type="button" class="crow" data-a="train" data-u="${m.u}"><span class="ic">${icn('gym')}</span><span class="sp"><b>Train</b><small>${evSum(m)} of ${EVTOT} EVs placed</small></span>${icn('chev')}</button>` : ''}
       <div class="crow cnd"><span class="ic">${ballEl('candy', '26px')}</span><span class="sp"><b>Rare Candy</b><small class="tn">${capOf(m) ? `Lv ${m.lv} is your cap · a higher division raises it` : cd ? cd + ' in the bag · 2,500 XP each' : 'None in the bag'}</small></span><button type="button" class="btn sm2" data-a="candy" data-u="${m.u}" data-n="1"${cd > 0 && !capOf(m) ? '' : ' disabled'}>+1</button><button type="button" class="btn sm2" data-a="candy" data-u="${m.u}" data-n="10"${cd > 1 && !capOf(m) ? '' : ' disabled'}>+${Math.min(10, Math.max(2, cd))}</button></div>
+      ${typeof fxpRow === 'function' ? fxpRow(m) : ''}
       ${has('held') ? heldRow(m) : ''}</div>
     ${evoLine(m.id, m.id)}
     ${ev.length ? `<div class="stack">${ev.map(o => `<button type="button" class="btn ${o.ok ? 'gold' : ''} wide" data-a="evolve" data-u="${m.u}" data-k="${o.to}"${o.ok ? '' : ' disabled'}>${o.ok ? 'Evolve into ' + esc(D(o.to)[0]) : 'Evolves ' + o.why}</button>`).join('')}</div>` : ''}
@@ -1228,11 +1232,11 @@ function itemSheet(k) {
 /* Arket til en pakke: hva som er i den (sjansene), og kjøpet. */
 function packSheet(k) {
   const P = PACKS[k]; if (!P) return; const od = packOdds(k), pt = pityOf(k);
-  const nf = (S.fpk && S.fpk[k]) || 0, free = nf > 0, lock = !free && ((P.lv && tlv() < P.lv) || (P.dv && divBest() < P.dv)), full = S.pend.length > PACKMAX, can = (free || S.coins >= P.p) && !lock && !full, p10 = P.p * Math.max(0, 10 - nf), can10 = !full && !(P.lv && tlv() < P.lv) && S.coins >= p10;
+  const nf = (S.fpk && S.fpk[k]) || 0, free = nf > 0, lock = !free && P.lv && tlv() < P.lv, full = S.pend.length > PACKMAX, can = (free || S.coins >= P.p) && !lock && !full, p10 = P.p * Math.max(0, 10 - nf), can10 = !full && !(P.lv && tlv() < P.lv) && S.coins >= p10;
   openSheet(`<div class="shead it" style="--pc:${P.c}"><span class="pk-ic pt${P.tr || 0}"><i></i></span><div class="sp"><div class="pn">${P.n}</div><div class="pkfx">${pkFacts(P).map(x => `<span>${x}</span>`).join('')}</div></div>${coinEl(S.coins)}</div>
     <div class="pkod" id="pkod"><div class="lab" style="margin:0">${tl('Odds per pack')}</div><div class="pkod-r">${[['r2', 'Rare or better', od.rare], ['r3', 'Epic', od.epic], ['r4', 'Legendary', od.leg], ['sh', 'Shiny', od.shiny]].map(([c, n, v]) => `<span class="pkod-c ${c}"><b class="tn">${pkPct(v)}</b><small>${n}</small></span>`).join('')}</div>
       ${pt ? `<div class="pkpity"><div class="lab" style="margin:0">${tl('Guaranteed within')}</div><div class="pkod-r two">${[['r4', pt.leg, 'packs to a legendary'], ['sh', pt.sh, 'packs to a shiny']].map(([c, v, n]) => `<span class="pkod-c ${c}"><b class="tn">${v}</b><small>${tl(n)}</small></span>`).join('')}</div></div>` : ''}</div>
-    ${lock ? `<p class="sm au">${P.dv && divBest() < P.dv ? `Opens in the ${divOf(P.dv).n} division of the League.` : `Opens at trainer level ${P.lv}. You are level ${tlv()}.`}</p>` : full ? `<p class="sm au">${tl('Catch some waiting encounters first.')}</p>` : ''}
+    ${lock ? `<p class="sm au">Opens at trainer level ${P.lv}. You are level ${tlv()}.</p>` : full ? `<p class="sm au">${tl('Catch some waiting encounters first.')}</p>` : ''}
     <div class="acts pka"><button type="button" class="btn gold" data-a="pack" data-k="${k}"${can ? '' : ' disabled'}>${free ? 'Open · free' : `Open · ${nb(P.p)}`}</button><button type="button" class="btn" data-a="pack" data-k="${k}" data-n="10"${can10 ? '' : ' disabled'}>Open 10 · ${nb(p10)}</button>${pkBetOn() ? `<button type="button" class="btn nf pkb-b" data-a="pkbet" data-k="${k}"${pkBetWhy(k) ? ' disabled' : ''} aria-label="Double or nothing: a coin flip with a 50 % chance. Heads doubles the pack, tails takes it">Double or nothing · 50 %</button>` : ''}<button type="button" class="btn nf" data-a="close">Close</button></div>`);
 }
 VIEW.butikk = () => {
@@ -1802,8 +1806,10 @@ function radarScreen() {
     <div class="rfield">${field}</div>
     ${tipEl('rad', tl('Catch the same Pokémon again and again, and the odds of a shiny climb with the chain.'), 2)}`, 'tint', 'var(--r1)');
 }
-function hunt() {
+function hunt(from) {
   encQuiet(); U.rad = null;
+  /* Steg 7, område 4b: med ENGMIN arter er gresset ett løp i enga (eng.js). Under det står møtet som før. */
+  if (engOn() && typeof engOpen === 'function' && !(from === 'pk' && S.pend[0] && S.pend[0].myst)) return engOpen();
   if (!S.pend.length) { closeOv(); return render(); }
   /* Radaren bare når valget betyr noe (v92): kjedetua (chainFuel), eller glitter fordi en shiny er blant de tre første. Ellers rett i møtet. */
   if (radarOn() && (chainFuel() || (S.pend.length >= 2 && S.pend.slice(0, 3).some(e => e.sh === 1)))) return radarOpen();
@@ -1872,7 +1878,7 @@ function letGoAsk() {
     <div class="acts"><button type="button" class="btn gold" data-a="close">Keep trying</button><button type="button" class="btn nf" data-a="skip" data-ok="1">Let it go</button></div>`);
 }
 /* Slipper møtet som står (det «Let it go» gjorde før advarselen): rekka nullstilles, og en kjede fra kjedetua ender. */
-function letGo() { cancelAnimationFrame(E.raf); if (E.e && E.e.ch != null && S.chain) { toast(`Your chain of ${S.chain.n} ended.`); S.chain = null; } dropPend(E.e); S.cst = 0; save(); hunt(); }
+function letGo() { cancelAnimationFrame(E.raf); if (E.e && E.e.ch != null && S.chain) { toast(`Your chain of ${S.chain.n} ended.`); S.chain = null; } dropPend(E.e); S.cst = 0; if (engOn()) engDay().k = 0; save(); hunt(); }
 /* Hvor god sjansen er med ballen som er valgt (i den grønne sonen). */
 const oddsEl = e => { const o = oddsOf(e, E.ball); return `Catch odds: <b class="od${o}">${['tough', 'even', 'good'][o]}</b>`; };
 /* Det du ser når fangsten sitter: potensialet avsløres stjerne for stjerne, og så det fangsten ga. */
@@ -1881,6 +1887,7 @@ function catchCard(r, e) {
   return `<div class="ecard"><div class="row" style="justify-content:center;gap:8px"><b class="ecard-h">${r.took ? 'It is yours.' : 'Caught!'}</b>${r.crit ? '<span class="pill ecrit">Critical capture</span>' : ''}</div>
     ${potOn() ? `<div class="epot" role="img" aria-label="Born with ${st} of 5 stars: ${j.t}"><span class="sm">Born with</span><span class="epot-s">${Array.from({ length: 5 }, (_, i) => `<i class="${i < st ? 'on' : ''}" style="animation-delay:${0.25 + i * 0.16}s"></i>`).join('')}</span><b class="epot-t" style="animation-delay:${0.3 + st * 0.16}s">${j.t}</b></div>
     <div class="sm tn ecard-n">${NAT[m.nat]} nature · best stat ${SN[j.best]}${szTag(m)}</div>` : szOn() && szOf(m) !== 1 ? `<div class="sm tn ecard-n">${szTag(m)}</div>` : ''}
+    ${r.xp ? `<div class="sm tn exp1">+${nb(r.xp)} shared XP${r.k >= 2 ? ` · combo ${r.k}` : ''}</div>` : ''}
     ${r.bonus.c ? `<div class="ecoin"><b>+${coinEl(r.bonus.c)}</b><span class="sm">${esc(r.bonus.why.join(' · '))}</span></div>` : ''}
     ${r.chain && (r.chain.n >= 2 || radarOn()) ? `<div class="echn"><b>Chain ${r.chain.n}</b><span class="sm tn">${r.chain.start ? 'meet it again to build the chain' : `next one shiny 1 in ${Math.max(1, Math.round(1 / chainOdds(r.chain.n)))}`}${r.chain.egg >= 0 ? ' · it knows ' + esc(MOVES[r.chain.egg][0]) : ''}</span></div>` : ''}
     <div class="sm">${r.isNew ? `<b style="color:var(--sage)">New species</b> · ${REG[reg].n} ${dexCount(reg)} of ${tot}` : r.took ? `It has taken the place of your Mewtwo: the same Pokémon at Lv ${m.lv}, now dark, with perfect IVs and full training.` : `You have ${n} now. A duplicate sells for ${nb(sellValue(m))} coins.`}</div></div>`;
@@ -1900,7 +1907,7 @@ function aim() {
 function doThrow() {
   if (E.busy || !E.e || E.done) return;
   const e = E.e, z = zones(e, E.ball), dist = Math.abs(E.pos - E.c), zone = dist <= z.au / 2 ? 2 : dist <= z.g / 2 ? 1 : 0;
-  const r = throwBall(e, E.ball, zone);
+  const r = engThrow(e, E.ball, zone, true);   /* hele scenen: terningen som før, og komboen følger kastet (game.js «ENGA») */
   if (!r) return;
   E.busy = true; cancelAnimationFrame(E.raf);
   const st = $('#e-stage'), msg = $('#e-msg'), hearts = $('#e-hearts').children;
@@ -1928,7 +1935,8 @@ function doThrow() {
     setTimeout(() => {
       E.busy = false;
       const ctl = $('#e-ctl'); if (!ctl) return;
-      if (E.done) { ctl.innerHTML = `<div class="acts">${S.pend.length ? `<button type="button" class="btn gold" data-a="hunt">Next encounter · ${S.pend.length} left</button><button type="button" class="btn nf" data-a="home">Done</button>` : '<button type="button" class="btn pri" data-a="home">Done</button>'}</div>`; }
+      if (E.done && engOn() && typeof engBack === 'function') engBack(e, E.done === 'got');
+      else if (E.done) { ctl.innerHTML = `<div class="acts">${S.pend.length ? `<button type="button" class="btn gold" data-a="hunt">Next encounter · ${S.pend.length} left</button><button type="button" class="btn nf" data-a="home">Done</button>` : '<button type="button" class="btn pri" data-a="home">Done</button>'}</div>`; }
       else { st.className = 'stage'; drawEnc(false); aim(); }
     }, r.ok ? 800 : 500);
   };

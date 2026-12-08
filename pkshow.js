@@ -509,7 +509,7 @@ actReg({
   /* «Face it now» (pa1): pakke-raidet med en gang, på raidskjermen. */
   pkraid: el => { pkStop(U.pk); U.pk = null; praidScreen(+el.dataset.k); },
   /* Fang nå (v92): de store fra pakkene står først i gresset, så de møtes før det som ventet der fra før. */
-  pkhunt: () => { const X = U.pk; pkStop(X); if (X && !X.demo) { const w = X.packs.reduce((a, p) => a.concat(p), []).filter(e => S.pend.includes(e)); if (w.length) { S.pend = w.concat(S.pend.filter(e => !w.includes(e))); save(true); } } U.pk = null; hunt(); }
+  pkhunt: () => { const X = U.pk; pkStop(X); if (X && !X.demo) { const w = X.packs.reduce((a, p) => a.concat(p), []).filter(e => S.pend.includes(e)); if (w.length) { S.pend = w.concat(S.pend.filter(e => !w.includes(e))); save(true); } } U.pk = null; hunt('pk'); }   /* steg 7, 4b: et legendarisk kort går rett til filmen, ikke til enga */
 });
 
 /* ---------- DOUBLE OR NOTHING på skjermen (pks4; reglene: pkBet i game.js) ----------
