@@ -88,7 +88,7 @@ const divPromo = () => { const L = S.lad; return ((L.ds | 0) + (L.dw ? 2 : 1)) >
 /* Nivået på motstanderne i kamp n (0-basert) i divisjon d: fra lo i første kamp til hi i finalen. Rookie følger laget (som før), høyst hi. */
 /* To enheter (kontroll.md «På tvers»): stjernene, skjoldet, divisjonene og titlene følger lagringen med flest rundeutfall (dr), uansett hvem som vinner synken
    (mergeReg, k0). Ellers kunne en runde tapt på telefonen bli visket ut av en lagring med høyere rev fra et nettbrett. */
-const DIVK = ['dv', 'ds', 'dsh', 'dvb', 'dw', 'td', 'dr', 'dwk', 'chest', 'chw', 'g4', 'g4w', 'ace', 'acs'];
+const DIVK = ['dv', 'ds', 'dsh', 'dvb', 'dw', 'td', 'dr', 'dwk', 'chest', 'chw', 'g4', 'g4w', 'ace', 'acs', 'fin'];
 /* De fire (div9c): kampene på rad etter Zenith, i denne rekkefølgen. */
 const DVG4 = ['Red', 'Cynthia', 'Ghetsis', 'Blue'];
 mergeReg(o => { const a = o && o.lad; if (!a || !((a.dr | 0) > (S.lad.dr | 0))) return false; for (const k of DIVK) if (a[k] !== undefined) S.lad[k] = a[k] && typeof a[k] === 'object' ? JSON.parse(JSON.stringify(a[k])) : a[k]; return true; });
@@ -1083,9 +1083,45 @@ function classLoot(B, res, give) {
   })[B.k]();
 }
 /* Ligakampen er over: XP til laget (også ved tap), og ved seier mynter, klassens belønning og noen ganger et byttetilbud. */
+/* SATS PÅ DEG SELV (bel4): S.bet = { k (dagen, runden og laget), s (innsatsen), m (oddsen), p, pt (laget) }, S.betq = { k, w, n, p } (sjansen, regnet én gang
+   per finale og lag), S.lad.fin = [vunnet, spilt] i finalene (minst fem før de teller). betSim spiller n kamper til BETN er nådd. */
+const BETN = 160, BETEDGE = 0.9, BETMAX = 0.85, BETMIN = 0.18, BETLOW = 0.08;
+const betSig = () => S.party.map(u => { const m = monBy(u); return m ? m.u + '.' + m.lv : '-'; }).join(',');
+const betKey = () => (S.lad.day || '') + ':' + (S.lad.lap | 0) + ':' + betSig();
+const betFinal = () => (S.lad.n | 0) === (S.lad.g4 ? DVG4.length : LAPN) - 1;
+const betCap = () => Math.round(DVPURSE * divRef());
+const betCan = () => !jOn() && !!S.lad.day && betFinal() && !ladDone() && !ladLost() && !dayShut() && S.party.length > 0;
+const betOwn = () => { const f = S.lad.fin || [0, 0]; return f[1] >= 5 ? (f[0] + 1) / (f[1] + 2) : 0; };
+const betOdds = p => p > BETMAX || p < BETLOW ? 0 : Math.min(5, Math.floor(BETEDGE / Math.max(BETMIN, p) * 20) / 20);   /* ingen odds når det er for sikkert eller for langt unna */
+function betSim(n) {
+  const k = betKey(), q = S.betq && S.betq.k === k ? S.betq : (S.betq = { k, w: 0, n: 0 });
+  if (q.p != null) return q;
+  const real = S, sr = typeof SIMRUN !== 'undefined' ? SIMRUN : 0; let w = 0, i = 0; SIMRUN = 1;
+  try { for (; i < n && q.n + i < BETN; i++) { S = JSON.parse(JSON.stringify(real)); delete S.betq; delete S.bet; const B = newBattle(S.party[0]); if (autoBattle(B)) w++; } }
+  finally { S = real; SIMRUN = sr; }
+  q.w += w; q.n += i; if (q.n >= BETN) q.p = +Math.max(q.w / q.n, betOwn()).toFixed(3);
+  return q;
+}
+function betPlace(s) {
+  if (!betCan() || (S.bet && S.bet.k === betKey())) return null; const q = S.betq;
+  if (!q || q.k !== betKey() || q.p == null) return null;
+  const m = betOdds(q.p); s = Math.floor(s); if (!m || !(s > 0) || s > betCap() || s > S.coins) return null;
+  S.coins -= s; S.bet = { k: betKey(), s, m, p: q.p, pt: betSig() }; save(); return S.bet;
+}
+/* Oppgjøret ved det første utfallet mot finalen. Et annet lag enn da du satset: innsatsen tilbake. En sats fra en annen dag eller runde: tapt. */
+function betSettle(fin, win, res) {
+  const T = S.bet; if (!T) return;
+  const day = (S.lad.day || '') + ':' + (S.lad.lap | 0) + ':';
+  if (!T.k.startsWith(day)) { S.bet = null; if (res) res.bet = { s: T.s, m: T.m, w: 0, lost: 1 }; return; }
+  if (!fin) return;
+  S.bet = null;
+  if (T.pt !== betSig()) { S.coins += T.s; if (res) res.bet = { s: T.s, m: T.m, w: T.s, back: 1 }; return; }
+  const w = win ? Math.round(T.s * T.m) : 0; S.coins += w; if (res) res.bet = { s: T.s, m: T.m, w };
+}
 function finishLeague(B) {
   const win = B.over === 'win', L = S.lad, st = B.st, k = B.k, res = { mode: 'league', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: k, lapDone: false };
   grantXp(B, res);
+  { const fin = betFinal() && !B.ch; if (fin) { const f = L.fin || (L.fin = [0, 0]); f[1]++; if (win) f[0]++; } betSettle(fin, win, res); }   /* bel4 */
   if (win) {
     /* Rare Candy fra ligaen er skåret ned (LGCANDY) og følger fokustiden og vanskelighetsgraden (candyRoll): brøkdelen som blir igjen, er sjansen for én til. */
     const bm = B.boost.mode === 'league', give = (it, n) => { if (it === 'candy') n = candyRoll(n * LGCANDY); if (n > 0) { S.items[it] = (S.items[it] || 0) + n; res.items.push(`${n} × ${SHOP[it].n}`); } };
