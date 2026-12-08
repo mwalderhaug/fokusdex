@@ -57,12 +57,12 @@ function pkMini(e, i, o) {
   return `<${tag} class="pkm r${e.t}${e.sh ? ' shy' : ''}${o.rel ? ' rel' : ''}${o.in ? ' in' : ''}${o.wild || o.raid ? ' wild' : ''}">${e.myst ? '<span class="pkm-q">?</span>' : spr(e.id, { sh: e.sh, s: '42px', mega: defForm(e.id), lazy: 1 })}${pkNew(e) ? '<i class="pkm-n" title="New species"></i>' : ''}${e.sz === 3 && szOn() ? '<i class="pkm-g" title="Giant">G</i>' : ''}${o.act ? `<small class="tn">${o.rel ? '+' + nb(encValue(e)) : e.myst ? '? ? ?' : potOn() && e.iv ? '★'.repeat(starsFor(pkIv(e))) : 'keep'}</small>` : o.raid ? '<small class="tn">raid</small>' : o.wild ? '<small class="tn">catch</small>' : ''}</${o.act ? 'button' : 'span'}>`;
 }
 /* LYDENE I SHOWET (pks6; Jazz 8.12: «Veldig gjerne fikse bedre lyder også, kun lyd fra pokemon på de mest sjeldne»). Laget i kode (tone, noise, swell
-   og swellN i ui.js), i C-dur pentaton så de klinger sammen, og to stemmer litt fra hverandre for fylde (pkT2). Skrik (cry) bare for epic, shiny og
-   legendarisk (pkCry); en legendarisk fra en pakke har ikke noe, fordi hvem det er, er hemmelig til raidet. Nivået er målt mot resten av appen
+   og swellN i ui.js), i C-dur pentaton så de klinger sammen, og to stemmer litt fra hverandre for fylde (pkT2). Skrik (cry) bare for shiny og epic Giant
+   (pkCry, Jazz 8.12: «kun shiny eller episk giant»); en legendarisk fra en pakke har ikke noe, fordi hvem det er, er hemmelig til raidet. Nivået er målt mot resten av appen
    (pw/lyd_pkshow.js): de små under systemlydene, det mellomstore som dem, og hele showet som en fanfare. PKSV skalerer alle. */
 let PKSV = 1;
 const PKSC = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637, 3136];
-const pkCry = e => !!e && !e.myst && !e.lg && (e.sh || e.t >= 3);
+const pkCry = e => !!e && !e.myst && !e.lg && (e.sh || (e.t >= 3 && e.sz === 3));   /* Jazz 8.12: «kun shiny eller episk giant» */
 const pkT = (f, at, d, v, ty, f2) => tone(f, at, d, v * PKSV, ty || 'triangle', f2 || 0);
 const pkT2 = (f, at, d, v, ty) => { pkT(f * 1.0035, at, d, v * 0.6, ty); pkT(f / 1.0035, at, d, v * 0.6, ty); };
 const pkN = (at, d, v, f1, f2) => noise(at, d, v * PKSV, f1, f2);

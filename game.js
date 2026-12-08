@@ -425,7 +425,7 @@ const stageOf = id => { if (_st[id] != null) return _st[id]; let s = 0, d = D(id
 const isLeg = id => !!(D(id)[6] & 3);
 /* Hvor ofte en art dukker opp i trekningen: fangstraten, mindre for de utviklede. Epic-linjene er alltid vanskelige å finne: fangstraten teller
    høyst som EPICCR (Magikarp 255 og Axew 75 teller som 30), så de 19 linjene deler omtrent den samme sjansen som de tolv før v88. */
-const wOf = id => (tierOf(id) === 3 ? Math.min(D(id)[3], EPICCR) : D(id)[3]) * STMULT[stageOf(id)];
+const wOf = id => (tierOf(id) === 3 ? Math.min(D(id)[3], EPICCR) : D(id)[3]) * STMULT[stageOf(id)] * TIERW[tierOf(id)];
 /* SJELDENHET (steg 1, ønske 4): hele utviklingslinja har samme klasse.
      Epic      alle linjer der den sterkeste sisteformen har samlet basisverdi EPICTOP eller mer, uansett hvor vanlig førsteformen er (v88, Jazz
                20.11: «noen pokemons kan flyttes over på epic slik at det blir mer variasjon i epic, da man får mange av de samme. Tenker f.eks
@@ -447,13 +447,34 @@ const lineRoot = id => { if (_lr[id]) return _lr[id]; let r = id; while (D(r)[4]
 const lineTop = id => { const r = lineRoot(id); if (_lt[r] == null) for (let i = 1; i <= DEX.length; i++) { const q = lineRoot(i), t = BST[i - 1].reduce((a, b) => a + b, 0); if (!(_lt[q] >= t)) _lt[q] = t; } return _lt[r]; };
 /* Poengene bak klassen: f = funn, p = styrke, s = summen (regelkortet og hjelpen viser dem). */
 const rarePts = id => { const cr = D(lineRoot(id))[3], t = lineTop(id), f = (RTYF.find(x => cr <= x[0]) || [0, 0])[1], p = (RTYP.find(x => t >= x[0]) || [0, 0])[1]; return { f, p, s: f + p, cr, top: t }; };
+/* SJELDENHETEN PER LINJE (steg 7, 4a; Jazz 8.12: «Ta en agent til å rangere de og etter hvor gode spillene legger de opp til å være, hvor sjeldne de er, og hvor
+   kule de er»). Tre agenter rangerte alle 281 linjene 1–10 på hver sin akse; samlet poeng = 0,4 × styrke + 0,2 × sjeldenhet + 0,4 × kul (styrke og kul teller mest,
+   som Jazz sa om Gyarados). Epic fra 7,6, rare fra 4,6 og uncommon fra 3,8, og en linje flyttet seg bare når den lå minst 0,4 forbi grensa. Godkjent 8.12.
+   Grunnlaget og alle endringene med grunn: dev/steg7/pakker/klasser. TIERL er rotnummeret til linja (lineRoot) per klasse; resten er Common.
+   Formelen over (rarePts) brukes ikke lenger til klassen. */
+const TIERL = {
+  3: [1, 4, 7, 58, 92, 123, 129, 131, 133, 147, 246, 255, 258, 280, 349, 371, 374, 390, 443, 446, 447, 570, 610, 633, 636],
+  2: [
+    37, 54, 63, 66, 72, 77, 79, 81, 90, 95, 102, 104, 111, 115, 116, 120, 127, 128, 137, 138, 140, 142, 152, 155, 158, 172, 173, 175, 190, 193,
+    198, 200, 207, 214, 215, 216, 220, 227, 228, 231, 236, 239, 240, 241, 252, 285, 287, 304, 318, 328, 333, 335, 345, 347, 355, 359, 387, 393, 396, 403,
+    406, 408, 410, 440, 442, 449, 451, 453, 458, 479, 495, 498, 501, 529, 532, 551, 554, 561, 564, 566, 602, 607, 619, 621, 624, 627, 629
+  ],
+  1: [
+    27, 29, 32, 41, 50, 52, 56, 60, 74, 88, 108, 109, 114, 132, 170, 174, 179, 194, 203, 204, 211, 213, 234, 235, 238, 270, 298, 299, 302, 303,
+    307, 309, 320, 324, 336, 337, 338, 341, 343, 351, 361, 363, 369, 415, 418, 425, 436, 459, 506, 524, 535, 538, 539, 540, 543, 546, 559, 562, 577, 588,
+    594, 595, 597, 613, 615, 622, 626, 632
+  ]
+};
+const _tl = {}; for (const t of [1, 2, 3]) for (const r of TIERL[t]) _tl[r] = t;
 const _tr = {};
 const tierOf = id => {
   if (_tr[id] != null) return _tr[id];
   if (isLeg(id)) return (_tr[id] = 4);
-  const q = rarePts(id);
-  return (_tr[id] = q.top >= EPICTOP ? 3 : q.s >= RTYCUT[1] ? 2 : q.s >= RTYCUT[0] ? 1 : 0);
+  return (_tr[id] = _tl[lineRoot(id)] || 0);
 };
+/* Vekten per klasse i trekningen (wOf): holder andelen av hver klasse i gresset og pakkene som med formelen før (målt på lagringen til Jazz 8.12,
+   dev/steg7/pakker/klasser/forslag.js), så det er hvilke arter som er hvor som endres, ikke hvor ofte. */
+const TIERW = [1.305, 0.619, 0.822, 0.7, 1];
 const regOf = id => id <= 151 ? 1 : id <= 251 ? 2 : id <= 386 ? 3 : id <= 493 ? 4 : 5;
 const EVO = {};
 DEX.forEach((d, i) => { if (d[4]) (EVO[d[4]] = EVO[d[4]] || []).push(i + 1); });
@@ -1324,6 +1345,8 @@ function adopt(o) {
   if (!o.mig || o.mig < 18) migrate18();
   if (!o.mig || o.mig < 19) migrate19();
   if (!o.mig || o.mig < 20) migrate20();
+  /* Steg 7, 4a: klassene følger tabellen per linje (TIERL); møtene som venter, får klassen sin på nytt hver gang (det gir det samme svaret, så ingen migrering). */
+  for (const e of S.pend || []) if (e && e.id && e.t != null) e.t = tierOf(e.id);
   /* Et forsøk kan ikke være eldre enn raidet selv (S.raid.at = dagen det kom). Et slikt merke kommer fra en eldre appversjon som flettet inn
      forsøkene fra et tidligere raid av samme art: de gjelder ikke dette. */
   if (S.raid && S.raid.at && S.raid.day && S.raid.day < S.raid.at) { S.raid.tries = 0; S.raid.day = ''; }
