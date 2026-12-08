@@ -88,7 +88,7 @@ const divPromo = () => { const L = S.lad; return ((L.ds | 0) + (L.dw ? 2 : 1)) >
 /* Nivået på motstanderne i kamp n (0-basert) i divisjon d: fra lo i første kamp til hi i finalen. Rookie følger laget (som før), høyst hi. */
 /* To enheter (kontroll.md «På tvers»): stjernene, skjoldet, divisjonene og titlene følger lagringen med flest rundeutfall (dr), uansett hvem som vinner synken
    (mergeReg, k0). Ellers kunne en runde tapt på telefonen bli visket ut av en lagring med høyere rev fra et nettbrett. */
-const DIVK = ['dv', 'ds', 'dsh', 'dvb', 'dw', 'td', 'dr', 'dwk', 'chest', 'chw', 'g4', 'g4w'];
+const DIVK = ['dv', 'ds', 'dsh', 'dvb', 'dw', 'td', 'dr', 'dwk', 'chest', 'chw', 'g4', 'g4w', 'ace', 'acs'];
 /* De fire (div9c): kampene på rad etter Zenith, i denne rekkefølgen. */
 const DVG4 = ['Red', 'Cynthia', 'Ghetsis', 'Blue'];
 mergeReg(o => { const a = o && o.lad; if (!a || !((a.dr | 0) > (S.lad.dr | 0))) return false; for (const k of DIVK) if (a[k] !== undefined) S.lad[k] = a[k] && typeof a[k] === 'object' ? JSON.parse(JSON.stringify(a[k])) : a[k]; return true; });
@@ -965,6 +965,24 @@ function grantXp(B, res) {
   });
 }
 const pushEnc = (res, e) => { S.pend.push(e); res.encs.push(e); };
+/* MESTERENS ESS (bel2): første seier over divisjonsmesteren (B.tr.dch = divisjonen) gir esset hans, slik det sto i kampen, fullt trent og på taket ditt.
+   S.lad.ace = divisjonene der esset er gitt, S.lad.acs = artene hver mester har gitt (navn → id-er), så en mester i flere divisjoner gir en ny. res.ace til
+   resultatskjermen: { id, sh, lv, item, by, u } (u = Pokémonen), eller raid: 1 når den legendariske venter som raid. */
+function divAce(B, res) {
+  const L = S.lad, d = B.tr.dch | 0, who = B.tr.n; if (!d || !who) return null;
+  const got = L.ace || (L.ace = []); if (got.includes(d)) return null;
+  const acs = L.acs || (L.acs = {}), used = acs[who] || [], f = B.foe.slice().reverse().find(x => x.src && !used.includes(x.id)) || B.foe[B.foe.length - 1];
+  if (!f || !f.src) return null;
+  got.push(d); acs[who] = used.concat(f.id);
+  const src = f.src, sh = src.sh === 1 ? 1 : 0, lv = Math.max(1, Math.min(lvCap(), f.lv || src.lv || 50));
+  if (isLeg(f.id) && praidAdd({ id: f.id, sh }, '', who)) return (res.ace = { id: f.id, sh, by: who, raid: 1 });
+  const m = addMon(f.id, lv, sh, 0, src.g);
+  m.iv = [31, 31, 31, 31, 31, 31]; if (src.nat != null) m.nat = src.nat; m.ev = divEv(f.id);
+  if (Array.isArray(src.mv) && src.mv.length) { const own = movesAt(f.id, lv); m.mv = src.mv.slice(0, 4); const tm = m.mv.filter(x => !own.includes(x)); if (tm.length) m.tm = (m.tm || []).concat(tm.filter(x => !(m.tm || []).includes(x))); }
+  if (src.item && HELD[src.item]) m.item = src.item;
+  m.from = who;
+  return (res.ace = { id: f.id, sh, lv, item: m.item || '', by: who, u: m.u });
+}
 /* De pseudo-legendariske (første form): Dratini, Larvitar, Bagon, Beldum, Gible og Deino. */
 const PSEUDO = [147, 246, 371, 374, 443, 633];
 const giveCharm = res => { S.charm = (S.charm || 0) + CHARM.n; res.perks.push(`Shiny Charm: ${CHARM.m}× shiny odds in your next ${S.charm} focus sessions.`); };
@@ -1035,6 +1053,7 @@ function finishLeague(B) {
       spw[B.tr.n] = (spw[B.tr.n] || 0) + 1;
       res.sp = { n: B.tr.n, cn: (POOL[k][B.ti][6] || {}).cn || POOL[k][B.ti][2] || '', cc: B.tr.cc || '', extra, candy: SPCANDY, sig: se ? se.id : 0, first, lr: (res.lr || []).length };
     }
+    if (B.tr.dch) divAce(B, res);   /* bel2: mesterens ess, før runden avsluttes (taket er divisjonens) */
     L.best = (L.best || 0) + 1; (L.seen = L.seen || []).push(k + B.ti); L.next = null; L.fork = null; if (!B.ch) L.c = Math.min(CLIMBTOP, clsI(k)); L.won = (L.won || 0) + 1;
     if (clsI(k) >= 8) achInit().ch++;
     /* Runden er vunnet: ligaen er ferdig for i dag (én runde per ligadag), og en legendarisk kan vise seg (RAIDWIN). */
