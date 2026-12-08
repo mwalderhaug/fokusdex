@@ -27,7 +27,10 @@
 
   /* ---------- MÅLENE ---------- */
   const SC = 2.3;                        /* figurens skala: modellens 4,6 enheter til hoftene blir rundt 7,5 m */
-  const NAT7 = { m: [-0.64, 0.74, -0.2, -0.45, 0.88, -0.2], out: 14, k: 1, h: 0 };   /* runde 7: mellomfoten og kneets akse som i modellens hvilestilling, tærne 14° ut */
+  const NAT7 = { m: [-0.64, 0.74, -0.2, -0.45, 0.88, -0.2], out: 14, k: 1, h: 0 };
+  /* runde 8: W8 = tåleddets avstand fra midtlinja i prøvekroken KYP (gangen bruker sporene fra runde 7, 4,3 m), HF8 = hvor langt hoftene (Hips) står foran tåleddene,
+     OUT8 = tærne ut (grader), SOLE8M = tåleddets høyde når sålen står flatt (m), L8E = hvor strakt (mx) og hvor sammenbøyd (mn) et bein som står kan være, som andel av hele lengden */
+  const W8 = 3.6, HF8 = 2.9, OUT8 = 10, SOLE8M = 0.591 * 2.3, L8E = { mx: 0.93, mn: 0.62 }, HY8 = 0.5;   /* HY8: hoftene høyere enn i runde 7 (m) */   /* runde 7: mellomfoten og kneets akse som i modellens hvilestilling, tærne 14° ut */
   const SOLE = 0.34, SOLE5 = 0.59, P05 = 28, KNEE6 = 10;   /* KNEE6: knærne peker 10° ut fra rett fram (modellen har 25° i hvile; runde 5 hadde mer, og de vippet ut til siden) */   /* SOLE5: tåleddets høyde når sålen står flatt (runde 5), målt fra huden */                     /* tåleddet står så høyt over sålen (modellens mål) */
 
   /* ---------- Kroppen: riggen i figurens egne akser (X venstre, Y opp, Z fram), med plass og dreining regnet for hvert ben, så beina kan stå med IK. ---------- */
@@ -45,10 +48,25 @@
       a0.normalize(); b0.normalize(); c0.normalize(); const lat = B[s + 'FeelerC'].p.clone().sub(B[s + 'FeelerA'].p).normalize(), u0 = lat.clone().cross(t0).normalize(); if (u0.y < 0) u0.negate();
       return { s, sd, L1, L2, L3, a0, b0, c0, n0: a0.clone().cross(b0).normalize(), t0, u0 }; };
     const LEGS = [mkLeg(1), mkLeg(-1)];
+    /* Runde 8 (Opus): beinet slik modellen er bygget, målt fra huden i hvilestillingen (verktoy/saale8.js). Låret, leggen og mellomfoten ligger i ett plan, mellomfoten står
+       7,7° fra låret (de følger hverandre når beinet bøyes, som hos fugler og hunder), og sålen står vinkelrett på planet. S8.n og S8.f er sålens normal og retning fram i hvile
+       (venstre fot; høyre er speilet), S8.h tåleddets høyde over sålen og S8.fr hvor langt fram sålen når (klørne), i modellens enheter. Rundene 4–7 la foten flat uten at
+       beinets plan fulgte med, så foten ble vridd opptil 37° mot leggen og kneet. */
+    const S8 = { n: [-0.5756, 0.8042, 0.148], f: [0.2883, 0.0302, 0.9571], h: 0.591, fr: 1.044 };
+    for (const L of LEGS) { L.sn = V3(S8.n[0] * L.sd, S8.n[1], S8.n[2]).normalize(); L.sf = V3(S8.f[0] * L.sd, S8.f[1], S8.f[2]).normalize(); L.dl8 = Math.atan2(L.a0.clone().cross(L.c0).dot(L.n0), L.a0.dot(L.c0));
+      L.P8 = Math.sqrt(L.L1 * L.L1 + L.L3 * L.L3 + 2 * L.L1 * L.L3 * cos(L.dl8)); L.bt8 = Math.atan2(L.L3 * sin(L.dl8), L.L1 + L.L3 * cos(L.dl8)); }
     const G = { R, B, P0, AX, Dabs, Pabs, LEGS,
       begin() { R.reset(); return G; },
       rot(n, ax, deg) { if (deg) R.rot(n, AX[ax], deg * RAD); return G; },
       /* et bein: tåleddet (ball, i figurens ramme), mellomfotens retning fra tåleddet opp til ankelen (m), dit tærne peker (toe) og dit kneet peker (pole) */
+      /* runde 8: et bein fra tåleddet (B, figurens ramme) og sålens retning fram (fw) og normal (up). Planet går gjennom hofta og tåleddet og står så nær fotens eget plan som
+         mulig; i planet er låret og mellomfoten (nesten) parallelle, så beinet løses som to ledd (lår + mellomfot, og leggen). Kneet ligger alltid foran, og ingenting vris. */
+      leg8(i, B, fw, up) { const L = LEGS[i], s = L.s, H = Pabs(s + 'Thigh'), D = B.clone().sub(H), d0 = D.length(), Dn = D.clone().divideScalar(d0 || 1);
+        const n = up.clone().cross(fw); n.addScaledVector(Dn, -n.dot(Dn)).normalize();
+        const P = L.P8, Q = L.L2, d = max(abs(P - Q) + 0.05, min((P + Q) * 0.999, d0)), al = Math.acos(max(-1, min(1, (P * P + d * d - Q * Q) / (2 * P * d))));
+        const t = Dn.clone().applyAxisAngle(n, -al - L.bt8), c = t.clone().applyAxisAngle(n, L.dl8), Bp = H.clone().addScaledVector(Dn, d), K = H.clone().addScaledVector(t, L.L1), A = Bp.clone().addScaledVector(c, -L.L3), sv = A.clone().sub(K).normalize();
+        setAbs(s + 'Thigh', basis(t, n).multiply(basis(L.a0, L.n0).invert())); setAbs(s + 'Leg', basis(sv, n).multiply(basis(L.b0, L.n0).invert()));
+        setAbs(s + 'Foot', basis(c, n).multiply(basis(L.c0, L.n0).invert())); setAbs(s + 'Toe', basis(fw, up).multiply(basis(L.sf, L.sn).invert())); G.k8 = G.k8 || []; G.k8[i] = d / (P + Q); return G; },
       leg(i, ball, m, toe, pole, up, ax) { const L = LEGS[i], s = L.s, H = Pabs(s + 'Thigh'), A = ball.clone().addScaledVector(m, L.L3), v = A.clone().sub(H); let d = v.length(); const dn = max(mix(abs(L.L1 - L.L2) + 0.02, Math.sqrt(L.L1 * L.L1 + L.L2 * L.L2 - 2 * L.L1 * L.L2 * cos(60 * RAD)), ax ? ax.sw || 0 : 0), min(L.L1 + L.L2 - 0.004, d));   /* runde 6: kneet foldes aldri under 60° (før helt sammen, 4°, høyt i svingen) */
         v.multiplyScalar(1 / (d || 1)); if (dn !== d) { A.copy(H).addScaledVector(v, dn); d = dn; }
         const ca = max(-1, min(1, (L.L1 * L.L1 + d * d - L.L2 * L.L2) / (2 * L.L1 * d))), sa = Math.sqrt(1 - ca * ca), u = ax ? v.clone().cross(ax).normalize() : pole.clone().addScaledVector(v, -pole.dot(v)).normalize();
@@ -105,6 +123,13 @@
       if (e.fg) { const g = e.fg[si]; G.rot(s + 'FingerA', 'x', 40 * g).rot(s + 'FingerB', 'x', 34 * g); } }   /* fingrene: x+ griper, x− åpner (målt 8.12) */
     if (e.raw) for (const r of e.raw) G.rot(r[0], r[1], r[2]);
     G.rot('Tail1', 'x', o.t[0] + (e.tl ? e.tl[0] : 0)).rot('Tail1', 'y', e.ty ? e.ty[0] : 0); G.rot('Tail2', 'x', o.t[1] + (e.tl ? e.tl[1] : 0)).rot('Tail2', 'y', e.ty ? e.ty[1] : 0);
+    if (e.l8) { const E8 = e.l8, legW = i => { const q = F[i], yaw = (q.yaw != null ? q.yaw : psi) - G.psi, pc = (q.pitch || 0) * RAD, cy = cos(yaw), sy = sin(yaw), cp = cos(pc), sp = sin(pc);
+        return { B: G.toFig(q.b), fw: new T.Vector3(sy * cp, -sp, cy * cp), up: new T.Vector3(sy * sp, cp, cy * sp), q }; };   /* pitch: + = tærne ned (hælen opp) */
+      for (let it = 0; it < 4; it++) { let ex = 0;   /* hofta senkes når et bein som står, er for strakt, og løftes når det er for sammenbøyd (vektet med hvor mye foten står) */
+        for (let i = 0; i < 2; i++) { const v = legW(i), L = G.LEGS[i], wq = v.q.st != null ? v.q.st : 1; if (wq <= 0) continue; const d = v.B.distanceTo(G.Pabs(L.s + 'Thigh')), R8 = L.P8 + L.L2;
+          if (d > R8 * E8.mx) ex = max(ex, (d - R8 * E8.mx) * wq); else if (d < R8 * E8.mn && ex <= 0) ex = Math.min(ex, (d - R8 * E8.mn) * wq); }
+        if (abs(ex) <= 1e-4) break; hw = [hw[0], (hw[1] || 0) - ex * SC * 1.05, hw[2]]; G.place([hw[0], o.hipH + hw[1], hw[2]], psi); }
+      for (let i = 0; i < 2; i++) { const v = legW(i); G.leg8(i, v.B, v.fw, v.up); } G.hw8 = hw; return G; }
     const legV = i => { const sd = i ? -1 : 1, q = F[i], lf = q.lift || 0, ball = G.toFig([q.p[0], q.p[1] + (e.sole != null ? e.sole : SOLE) * SC, q.p[2]]);
       const N7 = e.nat, mh = N7 ? new T.Vector3(mix(N7.m[0], N7.m[3], lf) * sd, mix(N7.m[1], N7.m[4], lf), mix(N7.m[2], N7.m[5], lf)).normalize() : new T.Vector3(-0.12 * sd, mix(0.72, 0.97, lf), mix(-0.68, -0.22, lf)).normalize(), td = ((q.toe || 0) + 9 * (1 - lf)) * RAD, toe = new T.Vector3(0.16 * sd, -sin(td), cos(td)).normalize(), pole = new T.Vector3(0.42 * sd, 0.05, 1).normalize();
       if (e.fy && q.yaw != null) { const a = q.yaw - G.psi, Y = new T.Vector3(0, 1, 0); mh.applyAxisAngle(Y, a); toe.applyAxisAngle(Y, a); pole.applyAxisAngle(Y, 0.5 * a); }   /* foten peker dit den landet, også når kroppen vris over den */
@@ -482,27 +507,46 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
     const s2 = V >= 4 ? sm5(c01((u - 0.12) / 0.78)) : sm5(min(1, u / 0.9)), h = hs * (u < 0.55 ? sm5(u / 0.55) : 1 - Math.pow((u - 0.55) / 0.45, 2.4));
     const pi = V >= 5 ? PT(u) : 0, hh = V >= 5 ? max(h, max(0, 0.68 * sin(pi * RAD) + 1.29 * cos(pi * RAD) - 1.3) * (1 - sm5((u - 0.2) / 0.15))) : h;   /* tærne står igjen på bakken mens foten vipper av dem */
     return { p: [mix(a[2], b[2], s2), hh, mix(a[3], b[3], s2)], lift: max(RO[0] * (1 - sm5(u / 0.3)), 0.95 * LM * sin(PI * min(1, u * 1.12)), KS * sm5((u - 0.75) / 0.25)), toe: TC * sin(PI * u) * (1 - 0.6 * u), sw: sin(PI * u), swu: u, yaw: mix(hdg(L, k), hdg(L, k + 1), s2), pitch: pi }; };
+  /* Runde 8 (Opus): føttene fra bunnen. Tåleddet (B) står stille i snøen med sålen flatt mens foten bærer. Før svinget løftes hælen: foten dreies om klørne (θ opp til TH8),
+     så klørne ikke glir. I svinget går foten lavt fram (løftet LH8 m, stampet høyere) og henger litt med tærne; den lander bakerst først (tærne opp, TD8) og ruller ned
+     på klørne over TL8 s, dreid om sålens bakkant. Sporene er de samme som i runde 7 (FF7), så frosten, snøen og iskrystallene står der foten treffer. */
+  const TH8 = 26, TD8 = -10, TR8 = 0.38, TL8 = 0.2, SW8 = 1.35, LH8 = 0.95, FR8 = 1.044 * SC, PSI8 = 8;
+  const ball8 = (x, z, ya, th, piv) => { const fx = sin(ya), fz = cos(ya), c = cos(th * RAD), sn = sin(th * RAD), h = SOLE8M;   /* tåleddet for en såle som står i (x, z) med retningen ya, dreid θ om klørne (piv 1) eller bakkanten (piv 0) */
+    const a = piv ? -FR8 * c + h * sn : h * sn, y = piv ? FR8 * sn + h * c : h * c, ox = piv ? FR8 : 0; return [x + ox * fx + a * fx, y, z + ox * fz + a * fz]; };
+  const footAt8 = (i, t) => { const L = FFI7[i], sd = i ? -1 : 1; let k = 0; while (k + 1 < L.length && L[k + 1][0] <= t) k++; const a = L[k], b = L[k + 1], ya = hdg(L, k) + sd * OUT8 * RAD, sa = t - a[0];
+    const land = sa >= 0 && sa < TL8 ? TD8 * (1 - sm5(sa / TL8)) : 0;   /* landingen: tærne ned på klørne */
+    const flat = th => ({ b: ball8(a[2], a[3], ya, th, 0), yaw: ya, pitch: th, st: 1, sw: 0, p: [a[2], 0, a[3]] });
+    if (!b) return flat(land);
+    const o = b[4] || {}, Ts = min(o.ts || SW8, b[0] - a[0] - TR8 - 0.12), t1 = b[0] - Ts, t0 = t1 - (o.hold ? 0.12 : TR8), yb = hdg(L, k + 1) + sd * OUT8 * RAD;
+    if (t < t0) return flat(land);
+    if (t < t1) { const th = (o.hold ? 10 : TH8) * sm5((t - t0) / (t1 - t0)); return { b: ball8(a[2], a[3], ya, th, 1), yaw: ya, pitch: th, st: 1 - 0.6 * sm5((t - t0) / (t1 - t0)), sw: 0, swu: 0, p: [a[2], 0, a[3]] }; }
+    const u = (t - t1) / Ts, B0 = ball8(a[2], a[3], ya, o.hold ? 10 : TH8, 1), B1 = ball8(b[2], b[3], yb, TD8, 0), d = Math.hypot(b[2] - a[2], b[3] - a[3]);
+    if (o.hold) { const up = sm5(u / 0.3), dn = u < 0.9 ? 0 : Math.pow((u - 0.9) / 0.1, 2), s2 = sm5(u / 0.55), lift = (o.hs ? 2.2 : 1.6) * up * (1 - dn);   /* stampet: opp, holdt i lufta, og ned på et øyeblikk */
+      const th = mix(10, 18, up) * (1 - dn) + TD8 * sm5((u - 0.86) / 0.1); return { b: [mix(B0[0], B1[0], s2), mix(B0[1], B1[1], s2) + lift, mix(B0[2], B1[2], s2)], yaw: mix(ya, yb, sm5(u)), pitch: th, st: 0, sw: 1, swu: u, hold: 1, p: [mix(a[2], b[2], s2), lift, mix(a[3], b[3], s2)] }; }
+    const s2 = sm5(c01((u - 0.05) / 0.9)), lift = (LH8 + 0.04 * d) * Math.pow(sin(PI * u), 0.85) * (1 - 0.15 * u), th = u < 0.45 ? mix(TH8, PSI8, sm5(u / 0.45)) : mix(PSI8, TD8, sm5((u - 0.45) / 0.42));
+    return { b: [mix(B0[0], B1[0], s2), mix(B0[1], B1[1], s2) + lift, mix(B0[2], B1[2], s2)], yaw: mix(ya, yb, s2), pitch: th, st: 0, sw: sin(PI * u), swu: u, p: [mix(a[2], b[2], s2), lift, mix(a[3], b[3], s2)] }; };
+  const footAtV = (i, t) => V >= 8 ? footAt8(i, t) : footAt3(i, t);
   const psiH = t => psiAt(t - 0.3), psiC = t => psiAt(t - 0.1);   /* hoftene vender sist, brystet før dem */
   /* hoftene går jevnt: snittet av føttene over et vindu på ±0,8 s (ingen bølger i farten mellom stegene) */
   const HF7 = 1.7, LAT7 = 1.25;   /* runde 7: hoftene ligger lenger foran føttene (modellens egen stilling), og vekten flyttes lenger ut over foten som står */
-  const hipRaw3 = t => { let x = 0, z = 0, n = 0; for (let j = -4; j <= 4; j++) { const tt = t + j * 0.2, a = footAt3(0, tt).p, b = footAt3(1, tt).p, w = 1 - abs(j) / 5; x += w * (a[0] + b[0]) / 2; z += w * (a[2] + b[2]) / 2; n += w; } const ps = psiH(t), hf = V >= 7 ? HF7 : 0.5; return [x / n + hf * sin(ps), 0, z / n + hf * cos(ps)]; };
+  const hipRaw3 = t => { let x = 0, z = 0, n = 0; for (let j = -4; j <= 4; j++) { const tt = t + j * 0.2, a = footAtV(0, tt).p, b = footAtV(1, tt).p, w = 1 - abs(j) / 5; x += w * (a[0] + b[0]) / 2; z += w * (a[2] + b[2]) / 2; n += w; } const ps = psiH(t), hf = V >= 8 ? HF8 : V >= 7 ? HF7 : 0.5; return [x / n + hf * sin(ps), 0, z / n + hf * cos(ps)]; };
   /* vekten over foten som står: hofta flyttes til siden litt før foten slipper, og henger litt etter */
-  const LAT = X.follow(t => (V >= 7 ? LAT7 : 0.5) * (footAt3(1, t + 0.2).sw - footAt3(0, t + 0.2).sw), { f: 0.9, z: 0.8, t0: -2 });
+  const LAT = X.follow(t => (V >= 7 ? LAT7 : 0.5) * (footAtV(1, t + 0.2).sw - footAtV(0, t + 0.2).sw), { f: 0.9, z: 0.8, t0: -2 });
   /* når foten tar vekten: kroppen synker og kommer sakte opp (1 = et vanlig steg) */
   const dipN = t => { let b = 0; for (const q of FF) { const a = t - q[0]; if (a > 0 && a < 1.6) b += (q[4] ? 1.5 : q[0] === Q.FOOT ? 1.3 : 1) * sm5(a / 0.26) * (1 - sm5((a - 0.26) / 1.1)); } return b; };
   /* skjelvet som vandrer: et dempet sving under 3 Hz fra hver tung hendelse, d sekunder senere for hver gruppe utover */
   const QK = [[Q.STEP[0], 0.3], [Q.STEP[1], 0.4], [Q.STEP[2], 0.5], [Q.FOOT, 1], [Q.FOOT2, 0.6], [Q.FREEZE, 0.6], [Q.ROAR, 1.5]];
   const wave = (t, d) => { let v = 0; for (const q of QK) { const a = t - q[0] - d; if (a > 0 && a < 2.5) v += q[1] * Math.exp(-a / 0.5) * sin(TAU * 2.6 * a) * sm5(a / 0.05); } return v; };
-  const TY1 = X.follow(t => 14 * (footAt3(0, t).sw - footAt3(1, t).sw), { f: 0.8, z: 0.45, t0: -2 }), TY2 = X.follow(t => TY1(t - 0.12), { f: 0.65, z: 0.4, t0: -2 });
-  const ARMS = X.follow(t => 14 * (footAt3(1, t).sw - footAt3(0, t).sw), { f: 0.9, z: 0.45, t0: -2 });
-  const SWF = X.follow(t => footAt3(1, t).sw - footAt3(0, t).sw, { f: 0.9, z: 0.7, t0: -2 });   /* + = høyre fot svinger, vekten på venstre */
+  const TY1 = X.follow(t => 14 * (footAtV(0, t).sw - footAtV(1, t).sw), { f: 0.8, z: 0.45, t0: -2 }), TY2 = X.follow(t => TY1(t - 0.12), { f: 0.65, z: 0.4, t0: -2 });
+  const ARMS = X.follow(t => 14 * (footAtV(1, t).sw - footAtV(0, t).sw), { f: 0.9, z: 0.45, t0: -2 });
+  const SWF = X.follow(t => footAtV(1, t).sw - footAtV(0, t).sw, { f: 0.9, z: 0.7, t0: -2 });   /* + = høyre fot svinger, vekten på venstre */
   const DRAWW = X.follow(stepK(Q.DRAW - 0.3, Q.FREEZE), { f: 0.7, z: 0.8, t0: Q.DRAW - 1 });
   /* fingrene: halvt bøyd i ro, åpne mot varmen, knyttet når den fryser, spredt i holdet og brølet, og litt bøyd til slutt */
   const gripT = t => t >= Q.ROAR + 2.6 ? 0.3 : t >= Q.LEAK + 0.3 ? -0.95 : t >= Q.FREEZE ? 1 : t >= Q.DRAW - 0.3 ? -0.7 : 0.35;
   const GRIP = [X.follow(gripT, { f: 1.6, z: 0.55, t0: 0 }), X.follow(t => gripT(t - 0.07), { f: 1.45, z: 0.5, t0: 0 })];
   const kyPose3 = (S, t) => { const P = {}; for (const k in GRP) P[k] = gpose(k, t);
     const o = { hipH: P.H.hipH, pel: P.H.pel, tor: P.T.tor, sp2: P.T.sp2, n: [P.N.n[0], P.N.n[1], P.N.n[2], P.D.n[3], P.D.n[4], P.D.n[5]], ny: [P.N.ny[0], P.N.ny[1], P.N.ny[2], P.D.ny[3], P.D.ny[4], P.D.ny[5]], w: P.W.w.slice(), arm: P.A.arm.slice(), t: P.L.t.slice() };
-    const gk = 1 - c01(P.H.rr), sf = SWF(t) * gk, F = [footAt3(0, t), footAt3(1, t)], hp = hipRaw3(t), psi = psiH(t) + 6 * RAD * sf, c = cos(psi), sn = sin(psi), lat = LAT(t), dip = dipN(t), up = V >= 4 ? 0.12 * max(F[0].hold ? 0 : F[0].sw, F[1].hold ? 0 : F[1].sw) : 0.28 * max(F[0].sw, F[1].sw), br = sin(TAU * 0.17 * t), br2 = sin(TAU * 0.17 * t - 0.7);
+    const gk = 1 - c01(P.H.rr), sf = SWF(t) * gk, F = [footAtV(0, t), footAtV(1, t)], hp = hipRaw3(t), psi = psiH(t) + 6 * RAD * sf, c = cos(psi), sn = sin(psi), lat = LAT(t), dip = dipN(t), up = V >= 4 ? 0.12 * max(F[0].hold ? 0 : F[0].sw, F[1].hold ? 0 : F[1].sw) : 0.28 * max(F[0].sw, F[1].sw), br = sin(TAU * 0.17 * t), br2 = sin(TAU * 0.17 * t - 0.7);
     const rq = c01(P.T.rr) * (1 - c01(P.T.ro)), hb = rq * sin(TAU * 0.55 * (t - Q.LEAK)), tr = rq * X.noise(t, 21, 1.2), w1 = wave(t, 0.03), w2 = wave(t, 0.07), w3 = wave(t, 0.11), w4 = wave(t, 0.09), w5 = wave(t, 0.15);
     /* ryggen, nakken og hodet: pusten, stegene (brystet fram når foten tar vekten), skjelvet utover, og rykket når flammen fryser (hodet først) */
     o.tor += 2.2 * dipN(t - 0.04) + 1.0 * w1 - 3 * P.T.fl; o.sp2 += 1.1 * br - 2.2 * hb;
@@ -513,8 +557,8 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
       tl: [-1.2 * br - 6 * dipN(t - 0.18) + 3 * w5 + 4 * P.L.fl, -1.6 * br - 7 * dipN(t - 0.26) + 3.5 * wave(t, 0.2) + 6 * P.L.fl], ty: [TY1(t) + 2 * sin(TAU * 0.11 * t), TY2(t) + 3 * sin(TAU * 0.11 * t - 0.8)], roll: 1.5 * tr, raw: [['Hips', 'z', 3 * sf]],
       ar: [[ARMS(t) + 12 * DRAWW(t) - 8 * P.A.fl, 5 * dipN(t - 0.12) - 18 * DRAWW(t) + 22 * P.A.fl, 6 + 4 * dipN(t - 0.16) - 10 * DRAWW(t)], [-ARMS(t) + 11 * DRAWW(t) - 7 * P.A.fl, 5 * dipN(t - 0.15) - 16 * DRAWW(t) + 20 * P.A.fl, 6 + 4 * dipN(t - 0.2) - 9 * DRAWW(t)]],
       fg: [GRIP[0](t) + 0.08 * dip + 0.12 * tr, GRIP[1](t) + 0.08 * dip - 0.12 * tr] };
-    if (V >= 4) { e.reach = /noreach/.test(String(G3D.dbg646 || '')) ? 0 : 0.955; e.fy = 1; } if (V >= 5) { e.flat = 1; e.sole = SOLE5; e.p0 = P05; } if (V >= 6) e.hinge = KNEE6; if (V >= 7) e.nat = NAT7;   /* G3D.dbg646: feilsøking ('nolook', 'noreach') */
-    return { o, hw: [hp[0] + lat * c, (V >= 6 ? 0.6 : 0) - 0.42 * dip + up + (V >= 4 ? -0.45 * sm5((t - Q.LEAK + 0.15) / 0.35) * (1 - sm5((t - Q.LEAK - 0.2) / 0.9)) : 0.3 * c01(P.H.rr)), hp[2] - lat * sn], psi, F, e }; };   /* runde 4: et tungt oppspill ned i hofta før reisningen, ikke et løft */
+    if (V >= 4) { e.reach = /noreach/.test(String(G3D.dbg646 || '')) ? 0 : 0.955; e.fy = 1; } if (V >= 5) { e.flat = 1; e.sole = SOLE5; e.p0 = P05; } if (V >= 6) e.hinge = KNEE6; if (V >= 7) e.nat = NAT7; if (V >= 8) e.l8 = L8E;   /* G3D.dbg646: feilsøking ('nolook', 'noreach') */
+    return { o, hw: [hp[0] + lat * c, (V >= 6 ? 0.6 : 0) + (V >= 8 ? (typeof window !== 'undefined' && window.HY8 != null ? window.HY8 : HY8) : 0) - 0.42 * dip + up + (V >= 4 ? -0.45 * sm5((t - Q.LEAK + 0.15) / 0.35) * (1 - sm5((t - Q.LEAK - 0.2) / 0.9)) : 0.3 * c01(P.H.rr)), hp[2] - lat * sn], psi, F, e }; };   /* runde 4: et tungt oppspill ned i hofta før reisningen, ikke et løft */
   const LOOK3 = X.follow(t => [t >= 10.6 && t < 16.6 ? 1 : 0, t >= Q.FOOT + 0.1 && t < Q.FREEZE ? 1 : 0, t >= Q.LEAK + 0.6 ? 1 : 0], { f: 0.36, z: 1, t0: 0 });
   const lookTgt3 = (S, t) => { const w = LOOK3(t), tp = trPos(t); return { w: /nolook/.test(String(G3D.dbg646 || '')) ? 0 : c01(w[0] * 0.55 + w[1] * 0.9 + w[2] * 0.85), p: V >= 4 ? mix3([0, 1.1, 0], [tp[0], 1.2, tp[2]], c01(w[2] / max(1e-3, w[1] + w[2]))) : w[2] > 0.5 ? [tp[0], 1.2, tp[2]] : [0, 1.1, 0] }; };   /* runde 4: blikket glir fra bålet til treneren (før hoppet målet på ett bilde, 30,4) */
   const setKy3 = (S, t) => { const q = kyPose3(S, t), lk = lookTgt3(S, t), G = S.G, T = S.T, yw = [0, 0, 0, 0, 0, 0], nk = [0, 0, 0, 0, 0, 0], DY = [0.5, 0.8, 1.1, 1.2, 1.3, 1.1], DP = [0.3, 0.6, 1.0, 1.3, 1.5, 1.3], e2 = Object.assign({}, q.e, { yaw: yw, nk });
@@ -522,8 +566,8 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
       let dy = Math.atan2(d.x, d.z) - Math.atan2(fw.x, fw.z); dy = Math.atan2(sin(dy), cos(dy)) * (V >= 4 ? sm5((Math.hypot(fw.x, fw.z) - 0.15) / 0.35) : 1); const dp = Math.asin(max(-1, min(1, fw.y))) - Math.asin(max(-1, min(1, d.y)));
       for (let i = 0; i < 6; i++) { yw[i] = max(-18, min(18, yw[i] + dy / RAD * lk.w * DY[i] / 6 * 0.8)); nk[i] = max(-18, min(18, nk[i] + dp / RAD * lk.w * DP[i] / 6 * 0.8)); } }
     setBody(S, q.o, q.hw, q.psi, q.F, e2); return q; };
-  return { setKy: setKy3, POSE3, footAt: footAt3, hip: hipRaw3 }; };
-  const MOT = { 3: mkMot(3), 4: mkMot(4), 5: mkMot(5), 6: mkMot(6), 7: mkMot(7) }, motOf = () => { const a = alt(), k = n => new RegExp('(^|[^a-z0-9])' + n + '([^a-z0-9]|$)').test(a); return MOT[k('r3') ? 3 : k('r4') ? 4 : k('r5') ? 5 : k('r6') ? 6 : 7]; };
+  return { setKy: setKy3, POSE3, footAt: footAtV, hip: hipRaw3 }; };
+  const MOT = { 3: mkMot(3), 4: mkMot(4), 5: mkMot(5), 6: mkMot(6), 7: mkMot(7), 8: mkMot(8) }, motOf = () => { const a = alt(), k = n => new RegExp('(^|[^a-z0-9])' + n + '([^a-z0-9]|$)').test(a); return MOT[k('r3') ? 3 : k('r4') ? 4 : k('r5') ? 5 : k('r6') ? 6 : k('r7') ? 7 : 8]; };
   /* punkter på hodet i verden: munnen og øynene */
   const EYE7 = [0.285, 0.275, 0.68];   /* runde 7: lyset sitter midt i modellens eget øye (før i øvre, fremre hjørne) */
   const headPt = (S, x, y, z) => { const G = S.G, p = G.Pabs('Head').add(new S.T.Vector3(x, y, z).applyQuaternion(G.Dabs('Head'))); return G.toW(p); };
@@ -571,7 +615,7 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
       let la = 9; for (const q of FF7) if (q[0] <= t) la = t - q[0]; S.FR.uT.value = t; S.FR.uFl.value = 0.1 + 0.6 * Math.exp(-la / 0.5);
       const rm = (a, b) => on ? sm5((t - a) / (b - a)) : ar && !OLD7() ? 1 : 0, R = S.rime; R.bark.uniforms.uRime.value = rm(22.6, 25.6); R.pack.uniforms.uRime.value = rm(23.6, 26.4); R.stone.uniforms.uRime.value = rm(24.5, 28.6); R.cloth.uniforms.uRime.value = rm(25.5, 29); R.wood.uniforms.uRime.value = rm(Q.FREEZE, Q.FREEZE + 0.5); }
     if (/lys/.test(alt())) { U.uShC.value.setRGB(0.5, 0.52, 0.58); U.uKeyC.value.setRGB(0.5, 0.5, 0.5); U.uFog.value.set(200, 900, 0.5); }
-    if (ar) S.GU.uFtK.value.set(0, 0, 0, 0); else { const fa = OLD7() ? footAt : MOT[7].footAt, a = fa(0, t), b = fa(1, t); S.GU.uFt.value.set(a.p[0], a.p[2] + 1.2, b.p[0], b.p[2] + 1.2); S.GU.uFtK.value.set(max(0, 1 - a.p[1] / 2.5), max(0, 1 - b.p[1] / 2.5), 1, 0); }
+    if (ar) S.GU.uFtK.value.set(0, 0, 0, 0); else { const fa = OLD7() ? footAt : motOf().footAt, a = fa(0, t), b = fa(1, t); S.GU.uFt.value.set(a.p[0], a.p[2] + 1.2, b.p[0], b.p[2] + 1.2); S.GU.uFtK.value.set(max(0, 1 - a.p[1] / 2.5), max(0, 1 - b.p[1] / 2.5), 1, 0); }
     S.I = I; S.dk = dk; S.au = au; };
 
   /* ---------- Kameraene: der et menneske kunne stått, lavt, på stativ. Sju bilder på trettisju sekunder. ---------- */
@@ -584,12 +628,12 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
     /* 3 lavt ved bålet, mot gata: tre steg i mørket, og frosten som kommer langs bakken */
     t => { const k = sm5((t - 17.1) / 4.6); return [-1.3, 0.42, mix(3.6, 3.3, k), mix(7.2, 6.6, k), mix(3.6, 4.4, k), -20, 52]; },
     /* 4 bak treneren: foten lander i lyset, og beinet forsvinner opp i mørket */
-    t => { const k = sm5((t - Q.FOOT - 0.5) / 1.6); return [-1.4, 0.85, 8.8, 1.6, mix(3.6, 4.6, k), -4.5, 58]; },
+    t => { const k = sm5((t - Q.FOOT - 0.5) / 1.6); return [-1.4, 0.85, 8.8, 1.6, mix(3.6, motOf() === MOT[8] ? 5.6 : 4.6, k), -4.5, 58]; },   /* runde 8: hodet står høyere, så kameraet vippes litt mer opp mot slutten (øynene glimter i kanten som før) */
     /* 5 fra siden, på stativ: den andre foten, hodet som kommer ned av mørket, flammen som dras opp til ham, og hele kroppen i lyset nedenfra, én gang */
     t => { const k = sm5((t - 24.25) / 4.6); return [mix(-13.6, -13.0, k), 1.1, mix(1.7, 1.4, k), 2.5, mix(5.6, 6.2, k), -2.2, mix(61, 58, k)]; },
     /* 6 kulda slår ut av ham. Kameraet står på ham, trekkes ut til det vide bildet med treneren foran, og står stille mens han brøler og Glaciate går over bildet (Jazz 8.12).
        Det ser mot −z, som kameraet i kampen, og han vender mot treneren nede til venstre */
-    t => { const z = sm5((t - Q.LEAK - 0.9) / 1.5), fv = 2 * Math.atan(Math.exp(mix(Math.log(Math.tan(17 * RAD)), Math.log(Math.tan((OLD7() ? 33 : 35) * RAD)), z))) / RAD; return [CAMW[0], CAMW[1], CAMW[2], mix(6.4, 2.6, z), mix(15.5, OLD7() ? 7.6 : 8.7, z), mix(-7.6, -6, z), fv]; }];   /* runde 7: han står bredere og litt nærmere, så det vide bildet er løftet og åpnet litt (hodet og øynene skal være i bildet i holdet) */
+    t => { const z = sm5((t - Q.LEAK - 0.9) / 1.5), fv = 2 * Math.atan(Math.exp(mix(Math.log(Math.tan(17 * RAD)), Math.log(Math.tan((OLD7() ? 33 : motOf() === MOT[8] ? 38.5 : 35) * RAD)), z))) / RAD; return [CAMW[0], CAMW[1], CAMW[2], mix(6.4, 2.6, z), mix(15.5, OLD7() ? 7.6 : motOf() === MOT[8] ? 10.2 : 8.7, z), mix(-7.6, -6, z), fv]; }];   /* runde 8: kroppen står 0,5 m høyere og nærmere, så siktepunktet er løftet 1,5 m og bildet åpnet 3,5° (hele hodet og øynene i bildet i holdet) */   /* runde 7: han står bredere og litt nærmere, så det vide bildet er løftet og åpnet litt (hodet og øynene skal være i bildet i holdet) */
   const RIG = ['kran', 'stativ', 'stativ', 'stativ', 'stativ', 'stativ'];
   const LIVE = SRC.map((f, i) => X.camLiv(f, { t0: CUT[i], rig: RIG[i], seed: 5 + 7 * i, f: i === 5 ? 5 : 1.5, z: 1, amp: i === 5 ? 0.5 : 1 }));
   const dbg = () => typeof window !== 'undefined' ? window : {};
@@ -639,7 +683,7 @@ void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) 
   G3D.def('c3:646', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, mus: { get bed() { return iPakken(BED) ? BED : ''; } }, fig: 2, get models() { return hasBr() ? ['kyurem', 'brendan'] : ['kyurem']; }, edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T, dum: new T.Object3D(), rt: new T.Vector3() }; place(T, S); mkFig(K, T, S); mkShards(T, S); return S; },
     act(S, t, o) { const W = dbg(), f = S.f, db = /db(\d)/.exec(alt()); S.wall.visible = false; S.trees.visible = true; S.db = 0; if (db) return dbStill(S, +db[1]); stage(S, t, 0);
-      if (W.KYP) { const kp = W.KYP, po = Object.assign(blend(kp.W || { stand: 1 }, STIV() ? POSE : motOf().POSE3), kp.o || {}), hw = kp.hw || [7, 0, -6], psi = kp.psi || 0, c = cos(psi), s = sin(psi), fw7 = kp.wd || (OLD7() ? 2.35 : W7), fb7 = kp.bk != null ? kp.bk : OLD7() ? 0.5 : 1.7, ft = sd => ({ p: [hw[0] + sd * fw7 * c - fb7 * s, 0, hw[2] - sd * fw7 * s - fb7 * c] }); setBody(S, po, hw, psi, kp.F || [ft(1), ft(-1)], kp.e || (OLD7() ? null : { flat: 1, sole: SOLE5, p0: P05, reach: 0.955, hinge: KNEE6, nat: NAT7 })); }
+      if (W.KYP) { const kp = W.KYP, po = Object.assign(blend(kp.W || { stand: 1 }, STIV() ? POSE : motOf().POSE3), kp.o || {}), hw = kp.hw || [7, 0, -6], psi = kp.psi || 0, c = cos(psi), s = sin(psi), V8 = motOf() === MOT[8], fw7 = kp.wd || (OLD7() ? 2.35 : V8 ? W8 : W7), fb7 = kp.bk != null ? kp.bk : OLD7() ? 0.5 : V8 ? HF8 : 1.7, ft = sd => { const x = hw[0] + sd * fw7 * c - fb7 * s, z = hw[2] - sd * fw7 * s - fb7 * c; return V8 ? { b: [x, SOLE8M, z], yaw: psi + sd * (kp.out != null ? kp.out : OUT8) * RAD, pitch: 0, st: 1 } : { p: [x, 0, z] }; }; setBody(S, po, hw, psi, kp.F || [ft(1), ft(-1)], kp.e || (OLD7() ? null : V8 ? { l8: L8E } : { flat: 1, sole: SOLE5, p0: P05, reach: 0.955, hinge: KNEE6, nat: NAT7 })); }
       else if (STIV()) setKy(S, t); else motOf().setKy(S, t);
       trAct(S, t);
       const a = t - Q.LEAK, I = S.I; f.set('uMul', [0.56, 0.6, 0.66]); S.KL.uPl.value.set(0, 1.0 + 4 * S.dk, 0, I * (1 + 0.9 * S.dk)); { const ak = (0.3 + 0.7 * sm5((t - Q.LEAK) / 1.6)) * min(1.5, S.au[0] / 0.42) * 0.8; S.KL.uAuC.value.set(0.06 * ak, 0.17 * ak, 0.19 * ak); } if (S.BL) S.BL.uAuC.value.set(0.03, 0.1, 0.09); S.KL.uRi.value.w = a < 0 ? 0 : 10.5 * sm5(a / 2.5); S.KL.uRiK.value.set(a < 0 ? 0 : 1, 0); f.set('uKf', nrm([-0.5, 0.62, -0.6]));
