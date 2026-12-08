@@ -18,6 +18,11 @@ const DBLO = {};
 const DBLPOS = { foe: [[156, 93], [215, 83]], me: [[50, 186], [126, 192]] };
 /* Størrelsen i doble, ganget med den vanlige (din egen er 1,9 i enkeltkamp, så 0,64 gir rundt 1,2). */
 const DBLDK = { foe: 0.9, me: 0.64 };
+/* C, som i Black/White (Jazz 8.12: «De må stå likt på plattformen, begge pokemonene … Ikke over, ikke bak, ikke under, ved siden av»): de to på hver side
+   står side om side med føttene i samme høyde. Motstanderens plass 0 står til høyre (speilet, som i spillet), dine to fra venstre. */
+const DBLPOSC = { foe: [[218, 86], [160, 86]], me: [[50, 194], [120, 194]] };
+const DBLDKC = { foe: 0.8, me: 0.7 };
+const dblPos = B => B && B.dblv === 'c' ? DBLPOSC : DBLPOS, dblDk = B => B && B.dblv === 'c' ? DBLDKC : DBLDK;
 const DBLCSS = `
 .arena.dbl .cam{transform:none}
 .arena.dbl .bs .spr{transform:translateX(-50%) scale(calc(var(--z)*var(--k,1)*var(--dk,1)))}
@@ -94,6 +99,25 @@ ${['foe', 'me'].map(s => DBLPOS[s].map(([x, y], p) => `.arena.dbl .bs.${s}[data-
 .arena .bs.me.tagout{animation:dblTagOut .36s ease-in both}
 @keyframes dblTagIn{from{translate:calc(var(--u,1.5px)*-90) 0;opacity:0}to{translate:0 0;opacity:1}}
 @keyframes dblTagOut{to{translate:calc(var(--u,1.5px)*-90) 0;opacity:0}}
+/* C: som i Black/White. Boksene dine i full stil (navn, nivå, HP-linje med tall og EXP), stablet ned mot tekstboksen; motstanderens oppe til venstre. */
+.arena.dbl.dblc .bs.foe{--dk:${DBLDKC.foe}}
+.arena.dbl.dblc .bs.me{--dk:${DBLDKC.me}}
+${['foe', 'me'].map(s => DBLPOSC[s].map(([x, y], p) => `.arena.dbl.dblc .bs.${s}[data-p="${p}"]{left:${(x / 2.56).toFixed(2)}%;top:calc(${(y / 1.92).toFixed(2)}% - var(--dly,0%))}`).join('\n')).join('\n')}
+.arena.dbl.dblc .hpb.pk.me canvas{width:calc(var(--u,1.5px)*119)}
+.arena.dbl.dblc .hpb.pk.foe[data-p="0"]{left:calc(var(--u,1.5px)*-3);top:calc(var(--u,1.5px)*5)}
+.arena.dbl.dblc .hpb.pk.foe[data-p="1"]{left:calc(var(--u,1.5px)*-3);top:calc(var(--u,1.5px)*31)}
+.arena.dbl.dblc .hpb.pk.me[data-p="0"]{right:calc(var(--u,1.5px)*-3);bottom:auto;top:calc(var(--u,1.5px)*86)}
+.arena.dbl.dblc .hpb.pk.me[data-p="1"]{right:calc(var(--u,1.5px)*-3);bottom:auto;top:calc(var(--u,1.5px)*114)}
+.arena.dbl.dblc .hpb.me:not(.pk)[data-p="0"]{bottom:calc(27% + 44px)}
+/* Laget som seks baller i starten (frisk, besvimt, tom), som i Black 2 og White 2: motstanderens oppe til venstre, ditt nede til høyre. */
+.arena .dbl-line{position:absolute;z-index:3;display:flex;gap:calc(var(--u,1.5px)*3);padding:calc(var(--u,1.5px)*3.5) calc(var(--u,1.5px)*8);background:linear-gradient(#34363f,#17181d);box-shadow:0 0 0 calc(var(--u,1.5px)*1) #0b0b0d,inset 0 calc(var(--u,1.5px)*1) 0 rgba(255,255,255,.16);transition:transform .4s cubic-bezier(.2,.8,.3,1)}
+.arena .dbl-line.foe{left:0;top:calc(var(--u,1.5px)*16);border-radius:0 calc(var(--u,1.5px)*9) calc(var(--u,1.5px)*9) 0;transform:translateX(-105%)}
+.arena .dbl-line.me{right:0;top:calc(var(--u,1.5px)*122);border-radius:calc(var(--u,1.5px)*9) 0 0 calc(var(--u,1.5px)*9);transform:translateX(105%)}
+.arena .dbl-line.on{transform:none}
+.dbl-line i{width:calc(var(--u,1.5px)*10);height:calc(var(--u,1.5px)*10);border-radius:50%;background:linear-gradient(#ee5540 0 43%,#1c1c20 43% 57%,#f6f6f8 57%);box-shadow:0 0 0 calc(var(--u,1.5px)*1) #0b0b0d}
+.dbl-line i.out{background:linear-gradient(#6e6e75 0 43%,#2a2a2e 43% 57%,#8a8a91 57%)}
+.dbl-line i.st{background:linear-gradient(#f0b830 0 43%,#1c1c20 43% 57%,#f6f6f8 57%)}
+.dbl-line i.no{background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 calc(var(--u,1.5px)*1.2) #55565e}
 `;
 function dblCss() { if (document.getElementById('dblcss')) return; const st = document.createElement('style'); st.id = 'dblcss'; st.textContent = DBLCSS; document.head.append(st); }
 
@@ -113,6 +137,8 @@ function dblHook() {
 function dblHud(side) {
   const H = PACK.hud, cv = document.querySelector('#b-' + side + ' canvas'); if (!H || !cv) return false;
   const B = BT.B, v = BT.v[side], b = teamOf(side)[v.i]; if (!b) return false;
+  /* C: din boks er den vanlige (navn, nivå, HP med tall, EXP), uten kulene under. */
+  if (B.dblv === 'c' && side === 'me') { if (cv.width !== 119 || cv.height !== 39) { cv.width = 119; cv.height = 39; } const ok = DBLO.hudDraw.call(this, side); cv.getContext('2d').clearRect(0, 31, 119, 8); return ok; }
   const me = side === 'me', M = HUDM, W = 104 + 2 * M, HH = 21 + 2 * M, R = H.r, py = 9 + M, hp = v.sh != null ? v.sh : v.hp;
   if (cv.width !== W || cv.height !== HH) { cv.width = W; cv.height = HH; }
   const g = cv.getContext('2d'), put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
@@ -156,7 +182,10 @@ function dblAimTo(p, q) {
 const dblSync = () => { if (DB && DB.el) for (const s of ['me', 'foe']) DB.v[s][DB.aim[s]] = BT.v[s]; };
 /* De to nye figurene og boksene settes inn ved siden av de vanlige (som blir plass 0). Motstanderens plass 1 står bak plass 0, og din plass 1 foran. */
 function dblDom() {
-  const ar = $('#arena'); if (!ar) return; ar.classList.add('dbl');
+  const ar = $('#arena'); if (!ar) return; ar.classList.add('dbl'); ar.classList.toggle('dblc', !!(BT.B && BT.B.dblv === 'c'));
+  /* Ballen ved utsendelse flyr til den vanlige plassen (74 % og 24 % av bredden, style.css): her forskyves den til plassen den skal til. */
+  const fx = $('#fx'); if (fx && typeof MutationObserver !== 'undefined') new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('pball')) {
+    const sd = n.classList.contains('foe') ? 'foe' : 'me', el = $('#s-' + sd); if (el && ar.clientWidth) n.style.translate = (el.offsetLeft - ar.clientWidth * (sd === 'foe' ? 0.74 : 0.24)).toFixed(1) + 'px 0'; } }).observe(fx, { childList: true });
   const sf = $('#s-foe'), sm = $('#s-me'), bf = $('#b-foe'), bm = $('#b-me');
   const mk = (cls, s, p, hid) => { const d = document.createElement('div'); d.className = cls; d.id = s + 'x' + p; d.dataset.p = p; if (hid) d.hidden = true; return d; };
   [sf, sm, bf, bm].forEach(e => { e.dataset.p = '0'; });
@@ -167,11 +196,22 @@ function dblDom() {
 /* Dine to står lavt, bak tekstboksen. En liten løftes så langt at godt over halve kroppen synes. */
 function dblLift() {
   if (!DB || !DB.el) return;
-  DB.el.me.forEach((el, p) => {
-    const im = el.querySelector('img.spr'); if (!im || !im.naturalHeight) return;
-    const k = parseFloat(el.style.getPropertyValue('--k')) || 1.9, H = im.naturalHeight * 0.8 * k * DBLDK.me, hide = Math.max(0, DBLPOS.me[p][1] - 144);
-    el.style.setProperty('--dly', (Math.max(0, hide - 0.4 * H) / 1.92).toFixed(2) + '%');
+  const B = BT.B, P = dblPos(B), K = dblDk(B), c = !!(B && B.dblv === 'c'), up = DB.el.me.map((el, p) => {
+    const im = el.querySelector('img.spr'); if (!im || !im.naturalHeight || !dblAt(B, 'me', p)) return 0;
+    const k = parseFloat(el.style.getPropertyValue('--k')) || 1.9, H = im.naturalHeight * 0.8 * k * K.me, hide = Math.max(0, P.me[p][1] - 144);
+    return Math.max(0, hide - (c ? 0.45 : 0.4) * H);
   });
+  /* C: begge løftes like mye, så føttene står i samme høyde (Jazz 8.12). */
+  const both = Math.max(...up);
+  DB.el.me.forEach((el, p) => el.style.setProperty('--dly', ((c ? both : up[p]) / 1.92).toFixed(2) + '%'));
+}
+/* C: laget som seks baller i starten. on = inn, ellers ut (og borte). */
+function dblLine(B, on) {
+  const ar = $('#arena'); if (!ar) return;
+  if (!on) { ar.querySelectorAll('.dbl-line').forEach(e => { e.classList.remove('on'); setTimeout(() => e.remove(), 450); }); return; }
+  const row = T => Array.from({ length: 6 }, (_, i) => { const b = T[i]; return `<i class="${!b ? 'no' : b.hp <= 0 ? 'out' : b.status ? 'st' : ''}"></i>`; }).join('');
+  ar.insertAdjacentHTML('beforeend', `<div class="dbl-line foe">${row(B.foe)}</div><div class="dbl-line me">${row(B.me)}</div>`);
+  requestAnimationFrame(() => requestAnimationFrame(() => ar.querySelectorAll('.dbl-line').forEach(e => e.classList.add('on'))));
 }
 /* Den som velger nå, hopper litt, og boksen dens lyser. -1 = ingen. */
 function dblSel(i) {
@@ -218,7 +258,7 @@ async function dblPlay(ev) {
 /* Etter en runde: tomme plasser fylles (du velger), og så velger dine to etter hverandre. */
 function dblNext(B) {
   DB.need = dblNeed(B);
-  if (DB.need.length) { DB.cur = DB.need[0]; DB.menu = 'need'; dblSel(-1); setText(`Choose a Pokémon for the ${DB.cur ? 'right' : 'left'}.`); return drawMenu(); }
+  if (DB.need.length) { DB.cur = DB.need[0]; DB.menu = 'need'; dblSel(-1); setText(B.dblv === 'c' ? 'Battle using which Pokémon?' : `Choose a Pokémon for the ${DB.cur ? 'right' : 'left'}.`); return drawMenu(); }
   DB.acts = [null, null]; dblAsk(B, 0);
 }
 function dblAsk(B, i) {
@@ -242,7 +282,7 @@ function dblMenu() {
   const i = DB.cur, u = dblAt(B, 'me', i);
   if (DB.menu === 'need') {
     const n = DB.need[0];
-    el.innerHTML = `<div class="bw bw-party bsw${pk}" style="${mim('pbg')}">${B.me.map((b, k) => partyPanel(b, k, 'dblsend', b.hp > 0 && !B.sl.me.some((x, j) => x === k && dblAt(B, 'me', j)), B.sl.me.some((x, j) => x === k && dblAt(B, 'me', j)))).join('')}<p class="bw-tip">Choose a Pokémon for the ${n ? 'right' : 'left'}.</p></div>`;
+    el.innerHTML = `<div class="bw bw-party bsw${pk}" style="${mim('pbg')}">${B.me.map((b, k) => partyPanel(b, k, 'dblsend', b.hp > 0 && !B.sl.me.some((x, j) => x === k && dblAt(B, 'me', j)), B.sl.me.some((x, j) => x === k && dblAt(B, 'me', j)))).join('')}<p class="bw-tip">${B.dblv === 'c' ? 'Battle using which Pokémon?' : `Choose a Pokémon for the ${n ? 'right' : 'left'}.`}</p></div>`;
     return;
   }
   if (!u) { el.innerHTML = `<div class="bw bw-main bw-idle${pk}" style="${mim('ball')}"></div>`; return; }
@@ -250,7 +290,7 @@ function dblMenu() {
   const myTy = `<button type="button" class="tyb bw-ty" data-a="btypes" data-s="me" aria-label="What hits your Pokémon hard">${tyBadge(u)}</button>`;
   if (DB.menu === 'team') {
     const other = DB.acts[0] && i === 1 && DB.acts[0].t === 'switch' ? DB.acts[0].i : -1;
-    el.innerHTML = `<div class="bw bw-party bsw${pk}" style="${mim('pbg')}">${B.me.map((b, k) => { const on = B.sl.me.some((x, j) => x === k && dblAt(B, 'me', j)); return partyPanel(b, k, 'dblsw', b.hp > 0 && !on && k !== other, B.sl.me[i] === k); }).join('')}<p class="bw-tip">Switch ${esc(u.name)} for which Pokémon?</p>${dblCancel('dblback')}</div>`;
+    el.innerHTML = `<div class="bw bw-party bsw${pk}" style="${mim('pbg')}">${B.me.map((b, k) => { const on = B.sl.me.some((x, j) => x === k && dblAt(B, 'me', j)); return partyPanel(b, k, 'dblsw', b.hp > 0 && !on && k !== other, B.sl.me[i] === k); }).join('')}<p class="bw-tip">${B.dblv === 'c' ? 'Battle using which Pokémon?' : `Switch ${esc(u.name)} for which Pokémon?`}</p>${dblCancel('dblback')}</div>`;
     return;
   }
   if (DB.menu === 'moves') {
@@ -264,8 +304,8 @@ function dblMenu() {
   }
   if (DB.menu === 'target') {
     const m = DB.mv >= 0 ? mvEff(B, u, MOVES[u.mv[DB.mv].i]) : STRUGGLE, sp = dblSpread(m);
-    const cell = (s, j) => {
-      const b = dblAt(B, s, j), cls = (s === 'foe' ? 'f' : 'm') + j; if (!b) return `<button type="button" class="dbl-t ${cls}" disabled>${MFR}<b>—</b></button>`;
+    const cell = (s, j, col) => {
+      const b = dblAt(B, s, j), cls = (s === 'foe' ? 'f' : 'm') + col; if (!b) return `<button type="button" class="dbl-t ${cls}" disabled>${MFR}<b>—</b></button>`;
       const f = Math.max(0, b.hp / b.max), foe = s === 'foe';
       let ok = foe, tagx = '', on = false;
       if (foe) {
@@ -276,7 +316,7 @@ function dblMenu() {
       } else if (j === i) tagx = '<span class="mfx n">Choosing</span>';
       return `<button type="button" class="dbl-t ${cls}${on ? ' on' : ''}" data-a="dbltgt" data-k="${j}"${ok ? '' : ' disabled'} aria-label="${esc(b.name)}">${MFR}<span class="ic">${dblIc(b)}</span><b>${esc(b.short || b.name)}</b><span class="hpl"><i style="width:${(f * 100).toFixed(1)}%;background:${hpCol(f)}"></i></span>${tagx}</button>`;
     };
-    el.innerHTML = `<div class="bw bw-list bsw">${MVBG2}<p class="dbl-head">${esc(u.name)} · <b>${esc(m[0])}</b>${sp ? ' · hits both foes' : ' · which one?'}</p>${cell('foe', 0)}${cell('foe', 1)}${cell('me', 0)}${cell('me', 1)}<p class="bw-tip">${sp ? 'Tap a foe to use it on both.' : 'Choose the target.'}</p>${dblCancel('dblback')}</div>`;
+    el.innerHTML = `<div class="bw bw-list bsw">${MVBG2}<p class="dbl-head">${esc(u.name)} · <b>${esc(m[0])}</b>${sp ? ' · hits both foes' : ' · which one?'}</p>${B.dblv === 'c' ? cell('foe', 1, 0) + cell('foe', 0, 1) : cell('foe', 0, 0) + cell('foe', 1, 1)}${cell('me', 0, 0)}${cell('me', 1, 1)}<p class="bw-tip">${sp ? 'Tap a foe to use it on both.' : 'Choose the target.'}</p>${dblCancel('dblback')}</div>`;
     return;
   }
   /* Hovedmenyen. For den andre står tilbake (til den første) der RUN står. */
@@ -322,8 +362,10 @@ async function dblRun(B) {
   await prep; await Promise.race([pre, new Promise(r => setTimeout(r, 2000))]);
   if (BT.B !== B) return;
   drawBattle(); dblDom(); drawMenu();
+  if (B.dblv === 'c') dblLine(B, 1);
   await bwait(350);
   await say(`${who(B.tr)} wants to battle!`); if (BT.B !== B || !$('#arena')) return;
+  if (B.dblv === 'c') { await bwait(500); dblLine(B, 0); }
   if ($('#trn')) $('#trn').classList.add('out');
   const ok = () => BT.B === B && !!$('#arena');
   const fs = first('foe'), ms = first('me');
@@ -431,7 +473,7 @@ function dblTest(kind, o = {}) {
   if (!isAdmin()) return;
   dblCss(); dblHook();
   const me = dblTeamOf(o.me || DBLDEMO.me), foe = dblTeamOf(o.foe || DBLDEMO.foe), pi = POOL.trainer.findIndex(d => d[1] === 'acetrainer');
-  const T = trainerOf('trainer', pi >= 0 ? pi : 0, { skill: 0.75 }), x = { mode: 'lab', st: TCL.trainer, k: 'trainer', rd: 0, n: 0, lap: 0, ti: 0, bag: 0, xm: 1, sm: 1, boost: { mode: '', m: 1, xp: 1 }, tag: kind === 'b' ? 'Screen test B · Partner' : 'Screen test A · Doubles' };
+  const T = trainerOf('trainer', pi >= 0 ? pi : 0, { skill: 0.75 }), x = { mode: 'lab', st: TCL.trainer, k: 'trainer', rd: 0, n: 0, lap: 0, ti: 0, bag: 0, xm: 1, sm: 1, boost: { mode: '', m: 1, xp: 1 }, tag: kind === 'b' ? 'Screen test B · Partner' : kind === 'c' ? 'Screen test C · Like the games' : 'Screen test A · Doubles', dblv: kind === 'c' ? 'c' : '' };
   closeSheet(); closeOv(); BT.B = null; BT.busy = false; BT.tagq = null; DB = null;
   if (kind === 'b') { const B = mkBattle(me, foe, T, Object.assign(x, { tagp: 1, tagt: -9 })); return startBattle(B); }
   return dblRun(dblNew(me, foe, T, x));
