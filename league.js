@@ -172,7 +172,7 @@ function divPkUp(a, b) {
 /* Mesteresset i ligapakken (fra Ultra): esset til mesteren i en divisjon du har nådd (den første på laget hans), fullt trent, på taket ditt (aldri over nivået
    han hadde), i plassen til pakkens svakeste kort. e.ace = navnet; openPacks gir det full trening og «From …» når kortet er blitt en Pokémon. */
 const DVACE = d => { const c = DVCH[d], x = c && POOL[c[0]].find(y => y[0] === c[1]); return x ? { id: x[4][0], by: c[1], d } : null; };
-{ const pd = packDraw; packDraw = function (k, demo) { const p = pd(k, demo), P = PACKS[k];
+{ const pd = packDraw; packDraw = function (k, demo, ...a) { const p = pd(k, demo, ...a), P = PACKS[k];   /* a: resten av argumentene (ex fra v130) går videre */
     if (k === 'div' && P && P.ace && !demo && Array.isArray(p) && p.length && Math.random() < P.ace) {
       const a = DVACE(1 + rnd(divBest()));
       if (a && !isLeg(a.id)) { let w = -1; p.forEach((e, i) => { if (!e.myst && (w < 0 || (e.t || 0) < (p[w].t || 0))) w = i; });
