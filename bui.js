@@ -2232,7 +2232,7 @@ actReg({
     if (x.k === 'master') sfx.pkgold(); else if (x.k === 'coins') sfx.coin(); else sfx.got(); buzz(20);
     const l = rchLeft(), h = document.querySelector('#sheet .rch-n'); if (h) h.textContent = l ? `Pick ${l === 1 ? 'one more' : l}` : 'All your picks are open';
     if (!l) setTimeout(() => { if (document.querySelector('#sheet .rch-g')) rchSheet(1); }, 900); },
-  rchdone: () => { S.rch = null; save(); closeSheet(); render(); }
+  rchdone: () => { S.rch = null; save(); closeSheet(); const b = document.querySelector('#ov .rchr [data-a="rch"]'); if (b) b.outerHTML = `<p class="sm tn" style="text-align:center">${tl('Your chests are open.')}</p>`; render(); }
 });
 /* SATS PÅ DEG SELV (bel4): knappen under kampknappen før finalen (eller satsen som står), arket med oddsene, og linja på resultatskjermen. */
 const betRow = () => { const T = S.bet; if (T && T.k === betKey()) return `<p class="sm tn au bet-on">${icn('cup')}Your bet: ${nb(T.s)} at ×${T.m} on the final</p>`; return betCan() ? `<button type="button" class="btn wide nf bet-b" data-a="bet">${icn('cup')}Bet on yourself</button>` : ''; };
