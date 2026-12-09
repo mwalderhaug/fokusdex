@@ -1768,7 +1768,7 @@ function facNat(id, mega, mv) {
   const n = NAT.findIndex((_, k) => natUp(k) === up && natDn(k) === dn); return n < 0 ? 0 : n;
 }
 /* fa5: toppesset (se patchen fa5.py). FACTOPL = [art, Mega-form ('' eller 'X', 'Y', 'Z'; null = uten Mega), vekt]. */
-const FACEXA = 0.006, FACEXS = 0.03, FACEXL = [445, 373, 376, 248, 149], FACLEGB = 0.05, FACLEGSH = 0.02;
+const FACEXA = 0.006, FACEXS = 0.03, FACEXL = [445, 373, 376, 248, 149], FACLEGB = 0.05, FACLEGSH = 0.02, FACLEGMR = 0.1;
 const FACJP12 = [[373, ''], [149, ''], [6, 'X'], [445, ''], [121, ''], [115, ''], [376, ''], [310, ''], [398, ''], [282, ''], [160, ''], [308, '']];
 const FACTOPA = 0.3, FACTOPS = 0.7, FACEARLY = 0.4, FACEARLYS = 0.6;
 const FACTOPL = [[149, null, 2], [373, null, 2], [445, null, 2], [149, '', 2], [373, '', 2], [376, '', 2], [445, '', 2], [6, 'X', 1], [26, 'Y', 1], [65, '', 1], [94, '', 1], [115, '', 1],
@@ -1804,7 +1804,10 @@ function facJackpot(used, r) {
   const c = MEGA.map((g, k) => k).filter(k => !isLeg(MEGA[k][0]) && MEGA[k][1] !== 'Primal' && !FORMS.has(MEGA[k][1]) && !used.has(MEGA[k][0])), k = c.length ? c[rnd(c.length)] : -1, g = MEGA[k]; if (!g) return null; used.add(g[0]);
   return facSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 1, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(g[0], k + 1), rr: 'jp' }, r);
 }
+/* fbn2: shiny Mega Rayquaza, den aller sjeldneste superstjernen. */
+function facRayquaza() { const k = MEGA.findIndex(g => g[0] === 384 && g[1] === ''); if (k < 0) return null; const m = { id: 384, mega: k + 1, lv: FACLV, sh: 1, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(384, k + 1), rr: 'leg', ex: 1 }; m.mv = facBestSet(m); return m; }
 function facLegend(used) {
+  if (!used.has(384) && Math.random() < FACLEGSH * FACLEGMR) { const m = facRayquaza(); if (m) { used.add(384); return m; } }
   const big = Math.random() < FACLEGB, l = Object.keys(LEG).map(Number).filter(id => id <= 649 && !used.has(id) && (big ? LEG[id].t > 1 || bstSum(id) > 600 : LEG[id].t === 1 && bstSum(id) <= 600)); if (!l.length) return null;
   const id = l[rnd(l.length)]; used.add(id);
   const m = facSet({ id, lv: FACLV, sh: 0, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(id), rr: 'leg' }); if (big) m.ex = 1; if (Math.random() < FACLEGSH) { m.sh = 1; m.ex = 1; } return m;

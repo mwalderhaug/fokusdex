@@ -847,7 +847,7 @@ const LNO = {
   "Sometimes you're unlucky": 'Noen ganger er du uheldig', 'A ball can hold a weak Pokémon, like this Parasect. Pick around it: the other balls are often better.': 'En ball kan ha en svak Pokémon, som denne Parasect. Velg rundt den: de andre ballene er ofte bedre.',
   'You can also be extremely lucky': 'Du kan også være ekstremt heldig', '…and get an insanely good Pokémon that makes it all easier. Any draft can hold one, so open every ball.': '… og få en sykt god Pokémon som gjør alt enklere. Hvert utkast kan ha en, så åpne alle ballene.',
   'The very best you can get': 'Det aller beste du kan få', 'A shiny Mega Garchomp: a SUPERSTAR. Full IVs, the best set, and one of the highest numbers in the game. Rarer than anything else.': 'En shiny Mega Garchomp: en SUPERSTAR. Full IV, det beste settet og et av de høyeste tallene i spillet. Sjeldnere enn alt annet.',
-  'Back': 'Tilbake', "Let's go": 'Kjør på',
+  'Back': 'Tilbake', "Let's go": 'Kjør på', 'A shiny Mega Rayquaza: the rarest SUPERSTAR of all. A legend on loan, with full IVs and the best set. Rarer than anything else.': 'En shiny Mega Rayquaza: den aller sjeldneste SUPERSTAR. En legendarisk på lån, med full IV og det beste settet. Sjeldnere enn alt annet.',
   'I work shifts too': 'Jeg jobber turnus også',
   'Then the Focus page gets a button for your shift. The app locks while you work.': 'Da får Focus-siden en knapp for vakta di. Appen låses mens du jobber.',
   'The app locks during your shift, so you can close it. Each hour of work adds {m} minutes to the battle bonus, and study after work counts ×{x} for it.': 'Appen låses i vakta, så du kan lukke den. Hver arbeidstime gir {m} minutter til kampbonusen, og studier etter jobb teller ×{x} for den.',

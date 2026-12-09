@@ -3840,7 +3840,10 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .fbn-mon{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0}.fbn-p{font-size:34px;font-weight:800;opacity:.75}
 .fbn-ball{position:relative;display:inline-block;margin:12px 0;filter:drop-shadow(0 0 18px #ffcf4a)}.fbn-ball .ball{animation:fbnPulse 1.4s ease-in-out infinite}.fbn-ball b{position:absolute;right:-16px;top:-10px;font-size:30px;color:var(--gold)}
 @keyframes fbnPulse{50%{transform:scale(1.1) rotate(-6deg)}}
-.fbn-star{width:100%;max-width:340px;margin:6px auto;pointer-events:none}
+.fbn-star{width:100%;max-width:340px;margin:6px auto;pointer-events:none;position:relative;box-shadow:0 0 0 2px #ffcf4a,0 0 26px 6px rgba(255,207,74,.55);animation:fbnRing 1.6s ease-in-out infinite}
+@keyframes fbnRing{50%{box-shadow:0 0 0 3px #ff4fd8,0 0 40px 12px rgba(122,92,255,.6)}}
+.fbn-pills{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0 2px}
+@media (prefers-reduced-motion:reduce){.fbn-star{animation:none}}
 .fbn-p100{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0}.fbn-p100 b{font-size:36px;color:var(--gold)}
 .fbn-st{display:grid;grid-template-columns:repeat(3,auto auto);gap:2px 8px;justify-content:center;font-size:.85em;margin:4px 0}.fbn-st b{text-align:right}
 .fbn-a{display:flex;gap:8px}.fbn-a .btn{flex:1;margin:0}
