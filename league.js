@@ -1680,7 +1680,7 @@ function facBattle() {
    Er runde FACEND klar, er løpet vunnet (res.done) og Frontier ferdig for dagen. */
 function finishFactory(B) {
   const R = S.fac.run, win = B.over === 'win', res = { mode: 'fac', win, ups: [], items: [], encs: [], coins: 0, round: R.round, w: R.w, swap: null, roundDone: false, streak: R.streak, perks: [], note: '' };
-  if (!win) { const d = S.lad.day || dayKey(), n = facFails() + 1; S.fac.best = Math.max(S.fac.best || 0, R.streak); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; res.sc = facSecond(d, R.round); res.left = Math.max(0, facLives() - n); S.fac.run = null; raidUnhide(); save(); return res; }
+  if (!win) { const d = S.lad.day || dayKey(), n = facFails() + 1; S.fac.best = Math.max(S.fac.best || 0, R.streak); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; res.sc = facSecond(d, R.round); res.left = Math.max(0, facLives() - n); if (R.streak >= FACPKT) fbPacks(res, 'fr', 0, 0, 1); S.fac.run = null; raidUnhide(); save(); return res; }
   const sm = B.sm, bm = B.boost.mode === 'factory' ? B.boost.m : 1, r = R.round, roll = p => Math.random() < p * bm;
   const give = (it, n) => { if (it === 'candy') n = candyRoll(n); if (n > 0) { S.items[it] = (S.items[it] || 0) + n; res.items.push(`${n} × ${SHOP[it].n}`); } };
   R.w++; R.streak++; res.w = R.w; res.streak = R.streak;
@@ -1688,7 +1688,10 @@ function finishFactory(B) {
   if (R.streak === 1) { S.fac.rb = S.fac.best || 0; S.fac.rd = 0; }
   if (!S.fac.rd && (S.fac.rb | 0) > 0 && R.streak > S.fac.rb) { S.fac.rd = 1; recNew('fac', R.streak, S.fac.rb, res); }
   S.fac.best = Math.max(S.fac.best || 0, R.streak);
-  res.coins = Math.round(FACCOIN * (30 + 12 * R.w + 15 * Math.min(3, r - 1)) * sm * (B.dc || 1) * purseM() * facDv()) + B.pay; S.coins += res.coins; evPerk(res);
+  /* fbp1: verdien av seieren (den gamle mynten), med rundebonusen for bossen. Det meste blir pakker (fbPacks), FACPKC blir mynter. */
+  const cv = Math.round(FACCOIN * (30 + 12 * R.w + 15 * Math.min(3, r - 1)) * sm * (B.dc || 1) * purseM() * facDv()) + (R.w >= FACN ? Math.round(FACROUND(r) * sm * (B.dc || 1) * facDv()) : 0);
+  fbPacks(res, R.w >= FACN ? (facBossOf(r).brain ? 'fbr' : 'fsym') : 'fr', cv, R.streak);
+  res.coins = Math.round(cv * FACPKC) + B.pay; S.coins += res.coins; evPerk(res);
   modeXp(res, 4, FACXP * (R.w >= FACN ? 1.5 : 1) * (1 + 0.08 * Math.min(4, r - 1)), xpMult() * diff().xp * (B.boost.mode === 'factory' ? B.boost.xp : 1));
   if (roll(0.4)) give(r >= 3 ? 'ultra' : r >= 2 ? 'great' : 'poke', r >= 2 ? 1 : 2);
   if (R.w === 2) pushEnc(res, genEnc({ min: 1, luck: 1 }));
@@ -1701,7 +1704,7 @@ function finishFactory(B) {
     if (r >= 2 && S.eggs.length < 3 && roll(0.5)) { S.eggs.push({ need: 120, got: 0 }); res.items.push('1 × Egg'); }
     if (r >= 3 && roll(0.12)) pushEnc(res, legEnc());
     /* Sjelden boss: klassens egen belønning på toppen, som i ligaen. */
-    { const bonus = Math.round(FACROUND(r) * sm * (B.dc || 1) * facDv()); res.coins += bonus; S.coins += bonus; res.perks.push(`Round ${r} cleared: ${bonus.toLocaleString('en-US')} coins on top.`); }
+    res.perks.push(`Round ${r} cleared.`);
     if (B.tr.ultra) { const c = B.tr.ci, extra = Math.round([600, 1000, 2000][c - 7] * sm * (B.dc || 1) * facDv()); res.coins += extra; S.coins += extra; rareLoot(c, res, give, [B.tr.ty], B.tr); if (res.lr) res.perks.push('A legendary raid waits for you: one attempt.'); ringAward(c, res); rarePrize(c, res); res.note = `${B.tr.cn}: extra rewards.`; }
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Symbol. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
@@ -1739,6 +1742,18 @@ const PWTN = 3, PWTCOIN = [360, 720, 1440], PWTCANDY = 2, ROUNDN = ['Quarter-fin
    mynter, Frontier 17 000–21 000 (to løp, og flere seire etter at vurderingen kom) og cupen 9 000–10 000. FACCOIN 3,9 → 2,7 og PWTCOIN
    260/520/1040 → 360/720/1440 legger dem på linje med ligaen, og PWTXP 3,2 → 3,8 fordi cupen er den korteste og ga minst XP. */
 const FACCOIN = 2.7, FACXP = 1.25, PWTXP = 3.8;
+/* fbp1: FACPKK = hvor mye verdien er verdt i pakker (stilt mot ligaen med sim/m1b.js suite=day), FACPKC = hvor mye som blir mynter, FACPKT = seirene et løp
+   må ha for trøstepakken. fbPacks legger pakkene i S.fpk og i res (items, perks og res.pk = [[nøkkel, antall]] til resultatkortet). */
+const FACPKK = 2.5, FACPKC = 0.25, FACPKT = 2, FACPKUP = { fr: 'fsym', fsym: 'fbr', fbr: 'fbr' };
+const FACPKL = { fr: ['poke', 'great', 'ultra', 'fr'], fsym: ['great', 'ultra', 'master', 'fsym'], fbr: ['ultra', 'master', 'fsym', 'fbr'] };
+function fbPacks(res, k, v, streak, comfort) {
+  if (!streak || streak % 3) {} else if (FACPKUP[k] !== k) { k = FACPKUP[k]; res.perks.push(`${streak} wins in a row: the pack is one step better.`); }
+  /* Stigen: den dyreste pakken verdien rekker (ellers den billigste i stigen), og 1–4 av den. Trøsten er alltid én Frontier Pack. */
+  if (!comfort) { const w = v * FACPKK, l = FACPKL[k].filter(q => PACKS[q]); k = l.filter(q => PACKS[q].p <= w).pop() || l[0]; }
+  const n = comfort ? 1 : Math.max(1, Math.min(4, Math.round(v * FACPKK / PACKS[k].p)));
+  S.fpk = S.fpk || {}; S.fpk[k] = (S.fpk[k] || 0) + n; (res.pk = res.pk || []).push([k, n]); res.items.push(`${n} × ${PACKS[k].n}`);
+  if (comfort) res.perks.push('A Frontier Pack for the run.');
+}
 /* FRONTIER BETALER ETTER DIVISJONEN (bel5): myntene følger divisjonen i ligaen (dvCoin) fra FACDV0 (Platinum) og opp; under den er de som før. */
 const FACDV0 = 5, facDv = () => Math.max(1, dvCoin() / dvCoin(FACDV0));
 /* XP til ditt eget lag fra Battle Frontier og cupen, der det ikke kjemper selv (leielag) eller står på lånt nivå: hver seier gir hele laget like mye
