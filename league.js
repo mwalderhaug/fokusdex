@@ -1399,7 +1399,7 @@ const facIvs = b => Array.from({ length: 6 }, () => Math.max(0, Math.min(31, b +
    ro = runden rollen til en leie-Pokémon trekkes for (trappa, ROLER1), når den er en annen enn r: et heldig løp trekker arten, IV-ene og naturen for
    runden + FACGXR, men rollen for den virkelige runden (gx7). Uten ro er det r. */
 /* a2: dp = hvor mye lettere en trener trekkes (FACFAD for de tre ved siden av esset). */
-const FACFAR = 1, FACFAD = 8, FACFA = 1;
+const FACFAR = 1, FACFAD = 8, FACFA = 1, FACFADD = [8, 3, 0];
 function facMon(r, used, w, tys, wide, ro, dp) {
   const ri = Math.max(0, Math.min(FACEND, r) - 1), foe = w != null, wi = Math.max(0, Math.min(3, w | 0)), ivb = foe ? FACIVF[ri][wi] : 8 + 3 * r;
   const c = (foe ? FACPF[ri][wi] - (dp || 0) : FACPB[ri]) - FACIVP * (Math.max(0, Math.min(31, ivb + 12.5)) - 15), h = FACPH[foe ? 1 : 0] + (wide || 0);
@@ -1851,8 +1851,8 @@ function facFoe() {
     f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u), iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : T.mons || 4, FACLV, st, true).map(m => facSet(m)), hint: POOL[k][i][3] };
   } else {
     /* a2 (9.12): tre som før (FACFAD lettere) og esset sist, trukket som en leie-Pokémon fra FACFAR runder fram. */
-    const rr = Math.max(1, Math.min(FACEND, R.round)), team = Array.from({ length: FACFA ? 3 : 4 }, () => facMon(rr, used, R.w, null, 0, 0, FACFA ? FACFAD : 0));
-    if (FACFA) { const a = facMon(Math.min(FACEND, rr + (rr > 1 ? FACFAR : 0)), used, null, null, 0, 0); a.fa = 1; team.push(a); }
+    const rr = Math.max(1, Math.min(FACEND, R.round)), dd = FACFADD[S.diff == null ? 2 : S.diff] || 0, team = Array.from({ length: FACFA ? 3 : 4 }, () => facMon(rr, used, R.w, null, 0, 0, (FACFA ? FACFAD : 0) + dd));
+    if (FACFA) { const a = facMon(Math.min(FACEND, rr + (rr > 1 && S.diff !== 0 ? FACFAR : 0)), used, null, null, 0, 0, dd); a.fa = 1; team.push(a); }
     team.forEach(m => { const t = D(m.id)[1]; cnt[t] = (cnt[t] || 0) + 1; });
     f = { ci: rnd(POOL.trainer.length), team, hint: +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] };
   }
