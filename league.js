@@ -1857,7 +1857,7 @@ function facOffer(r, o) {
   if (o.gx >= 3) { const sw = l.map((m, i) => i).filter(i => !l[i].mega && !facRare(l[i])); for (let j = 0, n = Math.min(sw.length, 5, 1 + r); j < n; j++) { const a = facAce(rg, used, tys, r); if (a) l[sw[j]] = a; } }
   /* lk0 = det måleren sto på før dette tilbudet: skjermen fyller den ball for ball (facLuckShow i bui.js). */
   if (F) F.lk0 = facLuck();
-  if (free && F) { F.luck = kind ? 0 : Math.min(FACLUCKN, facLuck() + 7); F.seen = (F.seen || []).concat(l.map(m => m.id)).slice(-FACSEENN); }
+  if (free && F) { F.lk0 = facLuck(); F.luck = kind ? 0 : Math.min(FACLUCKN, facLuck() + 7);   /* lk1 */ F.seen = (F.seen || []).concat(l.map(m => m.id)).slice(-FACSEENN); }
   return l;
 }
 /* Er et heldig løp gitt for kampdagen (facGx), brukes én gave, og løpet får R.gx = 1. Uten gaven er løpet som før (og uten feltet gx). */
