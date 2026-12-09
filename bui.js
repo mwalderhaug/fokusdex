@@ -2732,14 +2732,14 @@ const fbOpenEnd = sel => fbActOn() ? FBAE[fbAct(sel)] : 7;
 function fbBestOf(off, a, sel, n) { let b = -1; off.forEach((m, i) => { if (i < n && (a < 0 || (fbCanPick(a, i, sel) && !sel.includes(i))) && (b < 0 || fbP(m) > fbP(off[b]))) b = i; }); return b; }
 function facDraw(R) {
   const n = R.open == null ? 7 : Math.min(7, R.open), sel = BT.fsel, rev = BT.frev && BT.frev.i < n ? BT.frev : (BT.frev = null), act = fbActOn() ? fbAct(sel) : -1, all = n >= (act >= 0 ? FBAE[act] : 7) && !rev;
-  const vi = BT.fview != null && BT.fview < n ? BT.fview : n - 1, cur = vi >= 0 ? R.offer[vi] : null, fresh = !!BT.fnew && vi === n - 1, opened = R.offer.slice(0, n), nx = n < 7 ? R.offer[n] : null, lk = facLuckShow(R, rev ? n - 1 : n);
+  const vi = BT.fview != null && (BT.fview < n || BT.fview >= 7) && BT.fview < R.offer.length ? BT.fview : n - 1, cur = vi >= 0 ? R.offer[vi] : null, fresh = !!BT.fnew && vi === n - 1, opened = R.offer.slice(0, n), nx = n < 7 ? R.offer[n] : null, lk = facLuckShow(R, rev ? n - 1 : n);
   BT.fnew = false;
-  const tile = (m, i) => i < n && !(rev && rev.i === i)
+  const tile = (m, i) => (i < n || i >= 7) && !(rev && rev.i === i)
     ? `<button type="button" class="ft open${fresh && i === vi ? ' nw q' + facRate(m).n : ''}${all && act >= 0 && sel.length < 4 && !sel.includes(i) && !fbCanPick(act, i, sel) ? ' lk' : ''}${m.mega ? ' mega' : ''}${facRare(m) ? ' rr-' + facRare(m) : ''}${i === vi && !rev ? ' on' : ''}${sel.includes(i) ? ' sel' : ''}" data-a="fview" data-k="${i}" style="--tc:var(--t${mTypes(m)[0]})" aria-label="${esc(mName(m))}, rated ${facRate(m).n} of 5${sel.includes(i) ? ', picked' : ''}">${sel.includes(i) ? `<span class="ord">${sel.indexOf(i) + 1}</span>` : ''}${all && i === (act >= 0 ? fbBestOf(R.offer, act, sel, n) : fbBest(R.offer)) ? '<span class="fbt best">BEST</span>' : ''}${spr(m.id, { mega: m.mega, sh: m.sh })}<b>${esc(mName(m))}</b><b class="fbn tn">${fbNum(m)}</b>${rateEl(m, { sm: 1 })}${statMini(m)}${evPct(m)}</button>`
     : `<span class="ft shut b-${facBallK(m)}${i === n && !rev ? ' next' : ''}${n === 0 ? ' drop' : ''}${rev && rev.i === i ? ' gone' : ''}" style="--i:${i}">${ballEl(facBallImg(m))}</span>`;
   const head = n === 0 ? ['Seven Poké Balls.', 'Open them one at a time, or all at once. Then pick four. The ball tells you a little: a Great Ball holds a better Pokémon than a Poké Ball, and an Ultra Ball the best. A ball that looks different holds something rare.']
     : act >= 0 ? [`Act ${act + 1} · ${FBAT[act]}`, !all ? ['Three balls. You keep one, and it leads.', 'Three more. You keep two.', 'The last ball: your joker.'][act] : act === 0 ? 'Pick one of these three. It leads your team.' : act === 1 ? `Pick ${FBAN[1] - sel.length} of these three.` : sel.length >= 4 ? 'Your four are ready.' : 'The joker: the last ball, or one you left behind.']
-    : !all ? [`Pokémon ${rev ? rev.i + 1 : Math.min(n, vi + 1)} of 7`, n >= 7 ? 'The last one.' : 'Look it over, then open the next ball.'] : ['Pick 4 of 7.', 'Tap one to look at it, and tap it again to pick it. The first one you pick leads.'];
+    : !all ? [`Pokémon ${rev ? rev.i + 1 : Math.min(n, vi + 1)} of 7`, n >= 7 ? 'The last one.' : 'Look it over, then open the next ball.'] : [R.offer.length > 7 ? 'Pick 4 of 11: your four and seven new.' : 'Pick 4 of 7.', 'Tap one to look at it, and tap it again to pick it. The first one you pick leads.'];
   /* fb2: den du ser på, mot en annen: den svakeste du har valgt, ellers den beste av de andre (BT.fvs = valgt med pilene). */
   let duel = '';
   if (all && cur && !BT.fcmp) { const oth = R.offer.map((m, i) => i).filter(i => i !== vi), pk = sel.filter(i => i !== vi); let vs = BT.fvs != null && BT.fvs !== vi && BT.fvs < 7 ? BT.fvs : pk.length ? pk.reduce((b, i) => fbP(R.offer[i]) < fbP(R.offer[b]) ? i : b, pk[0]) : oth.reduce((b, i) => fbP(R.offer[i]) > fbP(R.offer[b]) ? i : b, oth[0]);
@@ -2905,8 +2905,8 @@ const BA = {
     BT.frev = { i }; facScreen(); facReveal(i); },
   fskip: () => facRevealEnd(),
   /* fd1: «Open all». De sjeldne legges sist blant dem som er igjen, så kaskaden ender med dem. */
-  fopenall: () => { const R = S.fac.run; if (!R || !R.offer || BT.frev || BT.fcas || (R.open | 0) >= 7) return; const o = R.open | 0, rest = R.offer.slice(o);
-    R.offer = R.offer.slice(0, o).concat(rest.filter(m => !fbBig(m)), rest.filter(fbBig)); save(); BT.fcas = 1; sfx.open(); fbCas(); },
+  fopenall: () => { const R = S.fac.run; if (!R || !R.offer || BT.frev || BT.fcas || (R.open | 0) >= 7) return; const o = R.open | 0, rest = R.offer.slice(o, 7);
+    R.offer = R.offer.slice(0, o).concat(rest.filter(m => !fbBig(m)), rest.filter(fbBig), R.offer.slice(7)); save(); BT.fcas = 1; sfx.open(); fbCas(); },
   /* En flis: første trykk viser den, et trykk til på den samme velger den (når alle sju er åpne). */
   fview: el => { const R = S.fac.run, i = +el.dataset.k; if (BT.frev) return facRevealEnd(); if (R && R.offer && R.open >= fbOpenEnd(BT.fsel) && BT.fview === i) return BA.fsel(el); BT.fview = i; facScreen(); },
   fteam: () => facScreen(),
@@ -2949,7 +2949,7 @@ const BA = {
   swstep: el => { const W = BT.sw, res = BT.res, R = S.fac.run; if (!W || !res || !res.swap || !R) return; const s = el.dataset.s, l = s === 'th' ? res.swap : R.team, cur = s === 'th' ? W.da | 0 : W.db | 0, k = (cur + (+el.dataset.d) + l.length) % l.length;
     const y = window.scrollY, o = $('#ov'), st = o ? o.scrollTop : 0; W.view = [s, k]; if (s === 'th' && W.a != null) W.a = k; if (s === 'my' && W.b != null) W.b = k; sfx.tap(); facSwapScreen(); if (o) o.scrollTop = st; },
   swbest: () => { const W = BT.sw, res = BT.res, R = S.fac.run; if (!W || !res || !res.swap || !R) return; W.a = null; W.b = fbWeak(R.team); const k = fbBest(res.swap); facSwapScreen(); const el = $('#sw-th-' + k); if (el) BA.swtap(el); },
-  fseal: () => { const R = S.fac.run; if (!R || !R.offer || (R.open | 0) > 0 || R.seal || !(S.items.fseal > 0)) return; S.items.fseal--; R.offer = facOffer(R.round, { gx: Math.max(1, R.gx | 0), seal: 1 }); R.seal = 1; BT.fsel = []; BT.fview = null; save(); facScreen();
+  fseal: () => { const R = S.fac.run; if (!R || !R.offer || (R.open | 0) > 0 || R.seal || !(S.items.fseal > 0)) return; S.items.fseal--; R.offer = (R.old && R.old.length ? facOffer2(R.round, { gx: Math.max(1, R.gx | 0), seal: 1 }, R.old) : facOffer(R.round, { gx: Math.max(1, R.gx | 0), seal: 1 })); R.seal = 1; BT.fsel = []; BT.fview = null; save(); facScreen();
     const f = $('#ov .fts'); if (f) { f.classList.add('fbsealfx'); fbSparks(f, 26, '#ffd75e'); } try { seq([523, 659, 784, 1047, 1319, 1568], 0.06, 0.18, 0.05, 'triangle'); buzz([30, 40, 30, 40, 120]); } catch (_) {} },
   fstep: el => { const R = S.fac.run; if (!R || !R.offer) return; const d = +el.dataset.d, o = $('#ov'), st = o ? o.scrollTop : 0, nx = (i, skip) => { let k = i; do { k = (k + d + 7) % 7; } while (k === skip); return k; };
     if (el.dataset.s === 'th') { BT.fview = nx(BT.fview == null ? 6 : BT.fview, BT.fvsNow); } else BT.fvs = nx(BT.fvsNow | 0, BT.fview == null ? 6 : BT.fview); sfx.tap(); facScreen(); if (o) o.scrollTop = st; },

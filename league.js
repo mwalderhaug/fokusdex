@@ -1857,6 +1857,12 @@ function facStart() {
   const gx = facGx() > 0 ? Math.max(1, S.fac.gx.k | 0) : 0; if (gx) S.fac.gx.n = facGx() - 1;   /* k = nivået (gx9) */
   S.fac.pkn = 0; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, brain: rnd(POOL.brain.length) }; if (gx) S.fac.run.gx = gx; save();
 }
+/* fd5: det andre utkastet. Sju nye der minst én er et ess, og så dine fire (old) bak dem. */
+function facOffer2(r, o, old) {
+  const l = facOffer(r, o);
+  if (!l.some(m => m.rr === 'ace')) { const i = l.findIndex(m => !m.mega && !facRare(m)), used = new Set(l.map(m => m.id).concat((old || []).map(m => m.id))), a = i >= 0 ? facAce(r, used, null, r, o && o.seal) : null; if (a) { a.early = 1; l[i] = a; } }
+  return l.concat(old || []);
+}
 function facPick(idx) { const R = S.fac.run; R.team = idx.map(i => R.offer[i]); R.offer = null; R.foe = null; save(); }
 /* Neste motstander. Den femte i hver runde er bossen (FACBOSS). */
 function facFoe() {
@@ -1930,7 +1936,7 @@ function finishFactory(B) {
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Symbol. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
     if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'Frontier conquered.'; S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
-    R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { R.team = null; R.offer = facOffer(R.round, { gx: R.gx }); R.open = 0; delete R.seal; }   /* fd4: utkast i runde 1 og 3 */
+    R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { const old = R.round > 1 ? R.team.map(x => Object.assign({}, x)) : []; R.team = null; R.offer = facOffer2(R.round, { gx: R.gx }, old); R.old = old; R.open = 0; delete R.seal; }   /* fd4: utkast i runde 1 og 3 */
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
   save();
