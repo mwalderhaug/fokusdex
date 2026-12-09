@@ -1666,7 +1666,13 @@ const facSet = (m, r) => { m.mv = rentMovesRole(m, r); return m; };
 const FACW = { k: 0.024, v: 0.694, wins: 0.321, slp: 0.13, bo: 0.055, heal: 0.036 };
 const FACABB = { intimidate: 0.07, levitate: 0.035, speedboost: 0.04, slowstart: -0.2 };
 const FACCUT = [40, 51, 62, 70];
-let _facRef = null;
+let _facRef = null, _facElite = null;
+/* fx2: elitepanelet (FACELN beste vanlige etter FACPW, som ess) og tersklene for «100+n». */
+const FACELN = 35, FACX = { raw: 95, el: 85 };
+function facElite() {
+  if (_facElite) return _facElite; const l = []; for (let id = 1; id <= 649; id++) if (facFit(id)) l.push([facPow(id), id]); l.sort((a, b) => b[0] - a[0]);
+  return (_facElite = l.slice(0, FACELN).map(([, id]) => { const m = { id, lv: FACLV, sh: 0, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(id) }; m.mv = rentMoves(m, 1); return m; }));
+}
 function facRefs() {
   if (_facRef) return _facRef;
   const l = []; for (let id = 1; id <= 649; id++) { if (isLeg(id) || (D(id)[6] & 4) || (EVO[id] && EVO[id].length) || reqLv(id) > FACLV + 12) continue; const s = bstSum(id); if (s >= 440 && s <= 600) l.push(id); }
@@ -1676,8 +1682,8 @@ function facRefs() {
 /* fr1: det beste angrepet slik duellen ser det. d = skaden per runde (FACDROP og FACHPW: snittet over duellen), rc = rekylen (andelen av skaden). */
 const FACDROP = { 'Overheat': 0.75, 'Leaf Storm': 0.75, 'Draco Meteor': 0.75, 'Psycho Boost': 0.75, 'Superpower': 0.83 }, FACHPW = { 'Water Spout': 0.75, 'Eruption': 0.75 };
 function facHit(B, u, t) { let d = 0, rc = 0; for (const x of u.mv) { if (!(x.pp > 0)) continue; const mv = MOVES[x.i], e = estDmg(B, u, t, mv) * (FACDROP[mv[0]] || FACHPW[mv[0]] || 1); if (e > d) { d = e; rc = mv[9] < 0 ? -mv[9] / 100 : 0; } } return { d, rc }; }
-function facDuel(m) {
-  const B = mkBattle([m], facRefs(), { skill: 1 }, {}), me = B.me[0]; let v = 0, out = 0, inc = 0, fast = 0, wins = 0, walled = 0;
+function facDuel(m, refs) {
+  const B = mkBattle([m], refs || facRefs(), { skill: 1 }, {}), me = B.me[0]; let v = 0, out = 0, inc = 0, fast = 0, wins = 0, walled = 0;
   const one = (o, i, f) => { const to = o > 0.02 ? Math.ceil(1 / o - 1e-9) : 50, ti = i > 0.02 ? Math.ceil(1 / i - 1e-9) : 50, win = f ? to <= ti : to < ti; return win ? [1, 0.5 + 0.5 * Math.max(0, 1 - (f ? to - 1 : to) * i)] : [0, 0.5 * Math.min(1, (f ? ti : ti - 1) * o)]; };
   for (const c of B.foe) {
     const ha = facHit(B, me, c), hb = facHit(B, c, me), o = Math.min(1, (ha.d + Math.min(hb.d, me.max) * hb.rc) / c.max), i = Math.min(1, (hb.d + Math.min(ha.d, c.max) * ha.rc) / me.max), sa = spdB(B, me), sc = spdB(B, c), a = one(o, i, true), b = one(o, i, false), w = sa > sc ? 1 : sa < sc ? 0 : 0.5;
@@ -1704,8 +1710,12 @@ function facRate(m) {
   });
   if (mvs.filter(x => x[4] > 0 && (x[2] || 0) > 0).length < 2) f.slp = 0;   /* fr2: søvn teller bare med minst to skadeangrep */
   let x = FACW.k + FACW.v * d.v + (FACABB[ab] || 0); for (const k in f) x += FACW[k] * f[k];
-  const p = Math.max(0, Math.min(100, Math.round(100 * x))), n = 1 + FACCUT.filter(c => p >= c).length;
-  const r = { p, n, why: [], d, f, role: facRole(m), ab };
+  /* fx2: «100+n» mot elitepanelet for de aller beste. */
+  const raw = 100 * x; let p = Math.max(0, Math.min(100, Math.round(raw))), xn = 0;
+  if (raw >= FACX.raw) { const de = facDuel(m, facElite()), fe = Object.assign({}, f, { wins: de.wins }); let xe = FACW.k + FACW.v * de.v + (FACABB[ab] || 0); for (const k in fe) xe += FACW[k] * fe[k];
+    if (100 * xe >= FACX.el) { p = 100; xn = Math.round(100 * xe - FACX.el); } else p = Math.min(99, p); }
+  const n = 1 + FACCUT.filter(c => p >= c).length;
+  const r = { p, x: xn, n, why: [], d, f, role: facRole(m), ab };
   facWhy(m, r);
   Object.defineProperty(m, '_fr', { value: { k: m.mv.join(), r }, enumerable: false, configurable: true, writable: true });
   return r;
@@ -1775,7 +1785,7 @@ function facNat(id, mega, mv) {
   const n = NAT.findIndex((_, k) => natUp(k) === up && natDn(k) === dn); return n < 0 ? 0 : n;
 }
 /* fa5: toppesset (se patchen fa5.py). FACTOPL = [art, Mega-form ('' eller 'X', 'Y', 'Z'; null = uten Mega), vekt]. */
-const FACEXA = 0.006, FACEXS = 0.03, FACEXL = [445, 373, 376, 248, 149], FACLEGB = 0.05, FACLEGSH = 0.02, FACLEGMR = 0.1;
+const FACEXA = 0.006, FACEXS = 0.03, FACEXL = [445, 373, 376, 149], FACLEGB = 0.05, FACLEGSH = 0.02, FACLEGMR = 0.1;
 const FACJP12 = [[373, ''], [149, ''], [6, 'X'], [445, ''], [121, ''], [115, ''], [376, ''], [310, ''], [398, ''], [282, ''], [160, ''], [308, '']];
 const FACTOPA = 0.3, FACTOPS = 0.7, FACEARLY = 0.4, FACEARLYS = 0.6;
 const FACTOPL = [[149, null, 2], [373, null, 2], [445, null, 2], [149, '', 2], [373, '', 2], [376, '', 2], [445, '', 2], [6, 'X', 1], [26, 'Y', 1], [65, '', 1], [94, '', 1], [115, '', 1],
