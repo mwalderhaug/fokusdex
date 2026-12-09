@@ -1747,15 +1747,16 @@ const FACCOIN = 2.7, FACXP = 1.25, PWTXP = 3.8;
 const FACSEALP = [0, 0.02, 0.06, 0.12, 0.25, 0.6];
 /* fbp1: FACPKK = hvor mye verdien er verdt i pakker (stilt mot ligaen med sim/m1b.js suite=day), FACPKC = hvor mye som blir mynter, FACPKT = seirene et løp
    må ha for trøstepakken. fbPacks legger pakkene i S.fpk og i res (items, perks og res.pk = [[nøkkel, antall]] til resultatkortet). */
-const FACPKK = 0.9, FACPKTY = 3.5, FACPKC = 0.12, FACPKT = 2, FACPKS = 0.05, FACPKB = 0.1, FACPKJ = 0.025, FACPKUP = { fr: 'fsym', fsym: 'fbr', fbr: 'fbr' };
+const FACPKK = 0.35, FACPKTY = 3.5, FACPKC = 0.12, FACPKT = 2, FACPKS = 0.05, FACPKB = 0.1, FACPKJ = 0.025, FACPKUP = { fr: 'fsym', fsym: 'fbr', fbr: 'fbr' };
 const FACPKL = { fr: ['poke', 'great', 'ultra', 'fr'], fsym: ['great', 'ultra', 'master', 'fsym'], fbr: ['ultra', 'master', 'fsym', 'fbr'] };
 function fbPacks(res, k, v, streak, comfort) {
-  if (!streak || streak % 3) {} else if (FACPKUP[k] !== k) { k = FACPKUP[k]; res.perks.push(`${streak} wins in a row: the pack is one step better.`); }
+  const boss = k !== 'fr', lift = !comfort && !boss && streak && !(streak % 3) ? 1 : 0; if (lift) res.perks.push(`${streak} wins in a row: one more pack.`);
   /* Stigen: den dyreste pakken verdien rekker (ellers den billigste i stigen), og 1–4 av den. Trøsten er alltid én Frontier Pack. */
   let mul = 1;
   if (!comfort) { v *= 1 + FACPKS * Math.min(20, streak || 0); const x = FACPKB > 0 ? Math.random() : 1; if (x < FACPKJ) { mul = 3; k = FACPKUP[k]; res.perks.push('Jackpot drop: three times the packs, one step better.'); res.pkx = 2; } else if (x < FACPKJ + FACPKB) { mul = 2; res.perks.push('Lucky drop: twice the packs.'); res.pkx = 1; }
     const w = v * FACPKTY, l = FACPKL[k].filter(q => PACKS[q]); k = l.filter(q => PACKS[q].p <= w).pop() || l[0]; }
-  const n = comfort ? 1 : Math.max(1, Math.min(4, Math.round(v * FACPKK / PACKS[k].p))) * mul;
+  const x = comfort ? 1 : v * FACPKK / PACKS[k].p, n0 = comfort ? 1 : boss || !(FACPKB > 0) ? Math.max(1, Math.round(x)) : Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0), n = Math.min(4, n0) * mul + lift;
+  if (n <= 0) return;
   S.fpk = S.fpk || {}; S.fpk[k] = (S.fpk[k] || 0) + n; (res.pk = res.pk || []).push([k, n]); res.items.push(`${n} × ${PACKS[k].n}`);
   if (comfort) res.perks.push('A Frontier Pack for the run.');
 }
