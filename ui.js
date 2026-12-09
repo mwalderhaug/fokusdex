@@ -823,12 +823,17 @@ function boxCell(m, so, evb) {
   const sub = so === 'pw' ? `<span class="bx-v tn">${nb(pwOf(m))}</span>` : so === 'nr' ? `<span class="bx-v tn">#${m.id}</span>` : potOn() ? starRow(m) : '';
   return `<button type="button" class="bx r${t}${S.party.includes(m.u) ? ' inp' : ''}${eb && (eb.m > 1 || eb.mega) ? ' evc' : ''}" data-a="mon" data-u="${m.u}" aria-label="${esc(mName(m))}, level ${m.lv}, ${TIERS[t]}${m.sh ? ', shiny' : ''}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, lazy: 1 })}<span class="bx-n">${esc(mName(m))}</span>${sub}<span class="bx-l tn">${m.lv}</span>${m.fav ? '<span class="bx-f">♥</span>' : ''}${sz !== 1 ? `<span class="bx-z sz${sz}" title="${SZN[sz]}">${SZN[sz][0]}</span>` : ''}${hasNews(m) ? '<span class="bang">!</span>' : ''}</button>`;
 }
+/* spot1: Spotlight-Pokémonene (eventet stars) først i en liste, og hvor mange det er. */
+const spotFirst = l => { const e = typeof evNow === 'function' ? evNow() : null, st = e && e.k === 'stars' ? e.stars || [] : []; return st.length ? l.filter(m => st.includes(m.u)).concat(l.filter(m => !st.includes(m.u))) : l; };
+const spotN = () => S.mons.filter(m => dupSpot(m)).length;
 function boxGrid() {
+  if (U.bxf === 'spot' && !spotN()) U.bxf = '';
   const so = bxSo(), q = (U.bxq || '').trim().toLowerCase(), evb = typeof evNow === 'function' ? evNow() : null;
-  let l = S.mons.slice(); if (U.bxf === 'sh') l = l.filter(m => m.sh); else if (U.bxf === 'fav') l = l.filter(m => m.fav);
+  let l = S.mons.slice(); if (U.bxf === 'sh') l = l.filter(m => m.sh); else if (U.bxf === 'fav') l = l.filter(m => m.fav); else if (U.bxf === 'spot') l = l.filter(m => dupSpot(m));
   if (q) l = l.filter(m => (mName(m) + ' ' + D(m.id)[0] + ' ' + mTypes(m).filter(t => t >= 0).map(t => TYN[t]).join(' ')).toLowerCase().includes(q));
   if (!l.length) return `<p class="sm" style="text-align:center;padding:18px 0">${q ? 'Nothing matches.' : U.bxf === 'sh' ? tl('No shiny Pokémon yet. They are rare: one may turn up in any session, pack or egg.') : 'No favourites yet. Tap the heart on a card.'}</p>`;
   l.sort(BOXSO[so][1]);
+  l = spotFirst(l);
   if (!bxGrp()) return `<div class="bxg">${l.map(m => boxCell(m, so, evb)).join('')}</div>`;
   return [1, 2, 3, 4, 5].map(r => { const x = l.filter(m => regOf(m.id) === r); return x.length ? `<section class="bxs"><h2 class="bxh"><b>${REG[r].n}</b><span class="tn">${x.length}</span></h2><div class="bxg">${x.map(m => boxCell(m, so, evb)).join('')}</div></section>` : ''; }).join('');
 }
@@ -837,7 +842,7 @@ function boxView(head) {
   return `${head}
     <div class="bxc"><input class="swq" type="search" data-q="bx" value="${esc(U.bxq || '')}" placeholder="Search name or type" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search the Box">
       <div class="chips bxso" role="group" aria-label="Sort">${Object.keys(BOXSO).map(k => `<button type="button" class="chip" data-a="sort" data-k="${k}" aria-pressed="${so === k}">${BOXSO[k][0]}</button>`).join('')}</div>
-      <div class="chips bxfl"><button type="button" class="chip" data-a="bxg" aria-pressed="${bxGrp()}">${icn('globe')}Regions</button><button type="button" class="chip" data-a="bxf" data-k="sh" aria-pressed="${U.bxf === 'sh'}"${nsh ? '' : ' disabled'}>${icn('spark')}Shiny${nsh ? ` · ${nsh}` : ''}</button><button type="button" class="chip" data-a="bxf" data-k="fav" aria-pressed="${U.bxf === 'fav'}"${nfav ? '' : ' disabled'}>${icn('heart')}Favourites${nfav ? ` · ${nfav}` : ''}</button></div></div>
+      <div class="chips bxfl"><button type="button" class="chip" data-a="bxg" aria-pressed="${bxGrp()}">${icn('globe')}Regions</button><button type="button" class="chip" data-a="bxf" data-k="sh" aria-pressed="${U.bxf === 'sh'}"${nsh ? '' : ' disabled'}>${icn('spark')}Shiny${nsh ? ` · ${nsh}` : ''}</button><button type="button" class="chip" data-a="bxf" data-k="fav" aria-pressed="${U.bxf === 'fav'}"${nfav ? '' : ' disabled'}>${icn('heart')}Favourites${nfav ? ` · ${nfav}` : ''}</button>${spotN() ? `<button type="button" class="chip" data-a="bxf" data-k="spot" aria-pressed="${U.bxf === 'spot'}">★ ${tl('Spotlight')} · ${spotN()}</button>` : ''}</div></div>
     <div id="bxl">${boxGrid()}</div>
     <p class="sm bxk"><span><i class="k-t"></i>on the team</span><span><i class="k-r r2"></i>rare</span><span><i class="k-r r3"></i>epic</span><span><i class="k-r r4"></i>legendary</span>${evb && (evb.k === 'surge' || EVSTAT[evb.k]) ? `<span>${tl('a glowing corner: gets today\'s bonus')}</span>` : ''}</p>`;
 }
@@ -984,7 +989,7 @@ function swapList() {
   const w = U.sw || {}, cur = monBy(w.u), q = (U.swq || '').trim().toLowerCase(), so = SWSO[U.sws] ? U.sws : 'pw', ref = cur ? pwOf(cur) : 0;
   let pool = w.mode === 'slot' ? S.party.map(monBy).filter(Boolean) : w.mode === 'cmp' ? S.mons.filter(m => m.u !== w.u) : S.mons.filter(m => !S.party.includes(m.u));
   if (q) pool = pool.filter(m => (mName(m) + ' ' + D(m.id)[0] + ' ' + mTypes(m).filter(t => t >= 0).map(t => TYN[t]).join(' ')).toLowerCase().includes(q));
-  const list = w.mode === 'slot' ? pool : pool.slice().sort(SWSO[so][1]);
+  const list = spotFirst(w.mode === 'slot' ? pool : pool.slice().sort(SWSO[so][1]));   /* spot1: Spotlight øverst */
   if (w.mode === 'cmp' && !q) list.sort((a, b) => S.party.includes(b.u) - S.party.includes(a.u));
   if (!list.length) return `<p class="sm" style="text-align:center;padding:14px 0">${q ? 'Nothing matches.' : w.mode === 'swap' ? tl('Everyone you have is on the team. Catch more in the grass or open a pack.') : 'Nobody else yet.'}</p>`;
   return list.slice(0, 80).map(m => monRow(m, { act: 'tswp', ref: w.mode === 'cmp' ? 0 : ref, tag: S.party.includes(m.u) && w.mode !== 'slot' ? '<span class="pill ptn">Team</span>' : '',
@@ -1974,6 +1979,7 @@ const A = {
     if (jReveal()) { U.jfrom = 'dn'; return; }
     if (has('battles') && S.party.length && openNeed() <= 0 && (!S.lad.day || (dayOld() && dayDone()))) BA.bdone(); else if (typeof raidArrive === 'function') raidArrive(); },
   lagv: el => { U.lag = el.dataset.k; U.cmp = null; render(); enter(); },
+  spotgo: () => { if (typeof closeOv === 'function') closeOv(); U.tab = 'lag'; U.lag = 'boks'; U.bxf = 'spot'; render(); },   /* spot1: fra eventkortet rett til de tre */
   fag: el => { U.fag = el.dataset.k; render(); },
   min: el => { U.min = +el.dataset.k; render(); },
   reg: el => { const r = +el.dataset.k, was = S.routes.includes(r); toggleRoute(r); if (was && S.routes.includes(r)) toast('At least one route has to stay on.'); render(); },

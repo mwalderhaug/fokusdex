@@ -832,10 +832,10 @@ const evPerk = res => { if (evIs('gold') && res.coins > 0) res.perks.push('Gold 
 const pickW = W => { const ks = Object.keys(W).filter(k => W[k] > 0); let x = Math.random() * ks.reduce((s, k) => s + W[k], 0); for (const k of ks) { x -= W[k]; if (x <= 0) return k; } return ks[ks.length - 1]; };
 /* Tre fra boksen til rampelyset: helst slike som kan brukes (ferdig utviklet eller sterke nok), og aldri to av samme art. */
 function pickStars() {
-  const out = S.mons.filter(m => !S.party.includes(m.u)), good = out.filter(m => !canEvolve(m.id) || bstSum(m.id) >= 420);
-  const pool = (good.length >= 3 ? good : out.length >= 3 ? out : S.mons).slice().sort(() => Math.random() - 0.5), seen = new Set(), res = [];
-  for (const m of pool) { if (seen.has(m.id)) continue; seen.add(m.id); res.push(m.u); if (res.length === 3) break; }
-  return res;
+  /* spot1 (v137, Jazz 9.12): de sterkeste utenfor laget (basisverdiene; de ikke-legendariske først når det finnes tre), én per art, tre tilfeldige blant de åtte beste. */
+  const out = S.mons.filter(m => !S.party.includes(m.u)), nl = out.filter(m => !isLeg(m.id)), base = nl.length >= 3 ? nl : out.length >= 3 ? out : S.mons, seen = new Set(), top = [];
+  for (const m of base.slice().sort((a, b) => bstSum(b.id) - bstSum(a.id) || b.lv - a.lv)) { if (seen.has(m.id)) continue; seen.add(m.id); top.push(m.u); if (top.length === 8) break; }
+  return top.sort(() => Math.random() - 0.5).slice(0, 3);
 }
 /* Trekker dagens event første gang kampene åpnes den dagen. Den aller første gangen er det alltid et event; siden blir sjansen større for hver
    vanlig kampdag (EVGAP), og aldri to dager på rad. Bare eventer som gir deg noe, er med i trekningen. */

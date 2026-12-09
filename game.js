@@ -1073,6 +1073,7 @@ const LNO = {
   'Battles point out where to tap to see what the foe is weak to.': 'Kampene viser hvor du trykker for å se hva motstanderen er svak mot.',
   'Size and training are easier to read on a Pokémon\'s card.': 'Størrelse og trening er lettere å lese på kortet til en Pokémon.',
   'Bug fixes.': 'Feilrettinger.',
+  'Show the Spotlight Pokémon': 'Vis Spotlight-Pokémonene',
   'Battle Frontier: open every ball before you pick, and rarer stars to find.': 'Battle Frontier: åpne alle ballene før du velger, og finn sjeldnere stjerner.',
   'Easy gives better rewards.': 'Easy gir bedre premier.',
   'You can lower the difficulty only once.': 'Du kan senke vanskelighetsgraden bare én gang.',
