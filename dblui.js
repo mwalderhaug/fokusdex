@@ -192,11 +192,10 @@ function dblHud(side) {
   const H = PACK.hud, cv = document.querySelector('#b-' + side + ' canvas'); if (!H || !cv) return false;
   const B = BT.B, v = BT.v[side], b = teamOf(side)[v.i]; if (!b) return false;
   /* C: din boks er den vanlige (navn, nivå, HP med tall, EXP), uten kulene under. */
-  if (dblIsC(B) && side === 'me' && !dblSlim(B)) { if (cv.width !== 119 || cv.height !== 39) { cv.width = 119; cv.height = 39; } const ok = DBLO.hudDraw.call(this, side); cv.getContext('2d').clearRect(0, 31, 119, 8); return ok; }
+  if (dblIsC(B) && side === 'me' && !dblSlim(B)) { const ok = DBLO.hudDraw.call(this, side); cv.getContext('2d').clearRect(0, 31, 119, 8); return ok; }
   const me = side === 'me', M = HUDM, W = 104 + 2 * M, big = false, HH = (big ? 30 : me && dblSlim(B) ? 25 : 21) + 2 * M, R = H.r, py = 9 + M, hp = v.sh != null ? v.sh : v.hp;
-  if (cv.width !== W || cv.height !== HH) { cv.width = W; cv.height = HH; }
-  const g = cv.getContext('2d'), put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
-  g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, HH);
+  const g = typeof hudFit === 'function' ? hudFit(cv, W, HH) : cv.getContext('2d'), put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
+  g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, HH);   /* skarpe bokser: hudFit i bui.js (hele multipler) */
   put('foe', 0, py);
   const bx = 38 + M, f = Math.max(0, Math.min(1, hp / b.max)), wf = hp > 0 ? Math.max(1, v.sh != null ? 48 * f : Math.round(48 * f)) : 0, w = Math.floor(wf);
   let r = R.hp_empty; g.drawImage(H.im, r[0] + 1, r[1] + 1, 48, 3, bx, py + 2, 48, 3);

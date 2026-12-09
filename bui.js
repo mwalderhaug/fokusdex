@@ -969,12 +969,19 @@ function ringFor(H) {
 }
 /* Den slanke boksen for din Pokémon i trenerkampene (g5, steg 7, C5): som i Black/White navn og HP-tall over en tynn HP-linje (platen til motstanderens
    boks) og en tynn EXP-linje under (104 × 25 mot 113 × 27 med den store platen). Nivået står ikke der, for det er ikke plass ved siden av tallene. */
+/* Skarpe bokser (steg 7, Jazz 9.12): lerretet får W·S × H·S piksler og bredden W·S/dpr i stil, og tegnes med skala S. Uten dette strekkes boksene
+   4,3 ganger (1,43 × dpr 3 på 390 px), og pikslene i bokstavene blir ujevne. Boksen blir litt mindre enn før (S rundes ned). */
+function hudFit(cv, W, H) {
+  const ar = $('#arena'), u = ar && ar.clientWidth ? ar.clientWidth / 256 : 1.5, dpr = window.devicePixelRatio || 1, S = Math.max(1, Math.floor(u * dpr + 0.01));
+  if (cv.width !== W * S || cv.height !== H * S) { cv.width = W * S; cv.height = H * S; }
+  cv.style.width = (W * S / dpr).toFixed(2) + 'px'; cv.style.height = (H * S / dpr).toFixed(2) + 'px';
+  const g = cv.getContext('2d'); g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingEnabled = false; return g;
+}
 function hudSlim(cv) {
   const H = PACK.hud, B = BT.B, v = BT.v.me, b = B.me[v.i]; if (!H || !b) return false;
   const M = HUDM, W = 104 + 2 * M, HH = 30 + 2 * M, R = H.r, py = 9 + M, hp = v.sh != null ? v.sh : v.hp;
-  if (cv.width !== W || cv.height !== HH) { cv.width = W; cv.height = HH; }
-  const g = cv.getContext('2d'), put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
-  g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, HH); put('foe', 0, py);
+  const g = hudFit(cv, W, HH), put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
+  g.clearRect(0, 0, W, HH); put('foe', 0, py);
   const bx = 38 + M, f = Math.max(0, Math.min(1, hp / b.max)), wf = hp > 0 ? Math.max(1, v.sh != null ? 48 * f : Math.round(48 * f)) : 0, w = Math.floor(wf);
   let r = R.hp_empty; g.drawImage(H.im, r[0] + 1, r[1] + 1, 48, 3, bx, py + 2, 48, 3);
   if (v.gh != null && v.gh > hp) { const gw = Math.min(48, Math.ceil(48 * v.gh / b.max)); if (gw > w) { g.globalAlpha = 0.92; g.fillStyle = '#fff'; g.fillRect(bx + w, py + 2, gw - w, 3); g.globalAlpha = 1; } }
@@ -997,7 +1004,7 @@ function hudSlim(cv) {
 function hudDraw(side) {
   const H = PACK.hud, cv = document.querySelector('#b-' + side + ' canvas'); if (!H || !cv) return false;
   { const ar = $('#arena'); if (side === 'me' && ar && ar.classList.contains('g5')) return hudSlim(cv); }
-  const B = BT.B, v = BT.v[side], team = teamOf(side), b = team[v.i], me = side === 'me', g = cv.getContext('2d'), R = H.r, M = HUDM, py = 9 + M, hp = v.sh != null ? v.sh : v.hp, bw = me ? 113 : 104, bh = me ? 18 : 12;
+  const B = BT.B, v = BT.v[side], team = teamOf(side), b = team[v.i], me = side === 'me', g = hudFit(cv, (me ? 113 : 104) + 2 * HUDM, (me ? 33 : 28) + 2 * HUDM), R = H.r, M = HUDM, py = 9 + M, hp = v.sh != null ? v.sh : v.hp, bw = me ? 113 : 104, bh = me ? 18 : 12;
   const put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
   const rk = hudRing(side);
