@@ -838,7 +838,7 @@ function migrate11() {
 /* SPRÅK: forklaringer og introduksjoner kan leses på norsk (S.lang = 'no'). Navn, typer, angrep, knapper og faner står alltid på engelsk.
    tl(tekst, verdier): den engelske teksten er nøkkelen, LNO[tekst] den norske; {navn} byttes med verdier.navn. Mangler en oversettelse, står den engelske. */
 const LNO = {
-  'My exam is done: count today as a full day': 'Eksamen er ferdig: tell i dag som en full dag', 'Exam done: today counts as a full day.': 'Eksamen ferdig: i dag teller som en full dag.', 'Today already counts as a full day.': 'I dag teller allerede som en full dag.',
+  'My exam is done: count today as a full 6-hour day': 'Eksamen er ferdig: tell i dag som en full dag på 6 timer', 'Exam done: today counts as a full 6-hour day.': 'Eksamen ferdig: i dag teller som en full dag på 6 timer.', 'Today already counts as a full day.': 'I dag teller allerede som en full dag.',
   /* fbn1 (v136): det nye i Battle Frontier */
   'Read this first': 'Les dette først', "It's short, and it helps you win.": 'Det er kort, og det hjelper deg å vinne.',
   'Battle Frontier has been rebuilt. Five quick cards show what is new. Take half a minute: it pays off in your first run.': 'Battle Frontier er bygget om. Fem korte kort viser hva som er nytt. Bruk et halvt minutt: det lønner seg i det første løpet.',
@@ -1680,8 +1680,9 @@ function examStop() { S.exam = null; for (const f in S.fag) delete S.fag[f].xs; 
 /* Er perioden over (siste eksamen var i går eller før), avsluttes den. true når det skjedde. */
 function examCheck() { if (S.exam && !examOn()) { examStop(); return true; } return false; }
 /* ex1 (9.12): eksamen ferdig teller som en full dag. examDoneQ = faget med eksamen i dag (når det ikke alt er meldt), examDone = løft dagen til dagstaket. */
+const EXDAYMIN = 360;   /* ex2: 6 timer for alle */
 function examDoneQ() { const k = dayKey(), d = S.log[k]; if (d && d.ex) return null; return Object.keys(S.fag || {}).find(id => S.fag[id].d === k) || null; }
-function examDone() { const f = examDoneQ(); if (!f) return 0; const k = dayKey(), d = S.log[k] || (S.log[k] = { m: 0, s: 0, f: {} }), add = Math.max(0, (S.cap || 360) - (d.m || 0)); d.m = (d.m || 0) + add; d.f = d.f || {}; d.f[f] = (d.f[f] || 0) + add; d.ex = f; save(true); return add; }
+function examDone() { const f = examDoneQ(); if (!f) return 0; const k = dayKey(), d = S.log[k] || (S.log[k] = { m: 0, s: 0, f: {} }), add = Math.max(0, EXDAYMIN - (d.m || 0)); d.m = (d.m || 0) + add; d.f = d.f || {}; d.f[f] = (d.f[f] || 0) + add; d.ex = f; save(true); return add; }
 /* ARBEIDSDAGER (v68): S.work = { fx: fast uke { days: [0–6, søndag = 0], s, e, br: [[fra, til]], from }, fx2: endret uke som gjelder fra i morgen,
    one: { dag: { s, e, br } } (en enkelt dag, lagt inn før den starter), early: { dag: minuttet «Done early» ble trykket }, cr: { dag: kreditt gitt } }.
    Tider er minutter fra midnatt. I arbeidstida er appen låst, utenom pausene. Når dagens arbeid er over, gir hver arbeidstime (uten pausene) WORKB
