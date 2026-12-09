@@ -405,7 +405,7 @@ function sbxPick(what) {
    Fem faner (U.sbt). Alle ligger i siden, så et trykk bare bytter hvilken som vises (sbxtab). Modes står først: Battle Frontier (runden du
    starter i, hva runden betyr og valgene å teste), ligaen, cupene og hele spillet i en kopi. Alt som starter en modus, lager kopien og går
    rett inn i skjermen for modusen (sbxIn), så du slipper å lete på forsiden. Valgene for Frontier huskes i U.sbf så lenge appen er åpen. */
-const SBXTABS = [['modes', 'Modes'], ['battles', 'Battles'], ['raids', 'Raids'], ['packs', 'Packs'], ['journey', 'Journey'], ['sound', 'Sound']];
+const SBXTABS = [['raids', 'Raids'], ['fac', 'Frontier'], ['modes', 'Modes'], ['packs', 'Packs'], ['battles', 'Battles'], ['sound', 'Sound']];
 const SBXFO = [['boss', 'Start at the boss'], ['mega', 'A Mega in the first seven'], ['top', 'A top boss at the end']];
 /* Den sjeldne ballen i de første sju (steg 1c): som i spillet, ingen, en bestemt, eller full flaksmåler (da er den garantert). */
 const SBXFR = [['', 'As in the game'], ['none', 'No rare ball'], ['sh', 'Shiny'], ['ace', 'Ace'], ['leg', 'Legend on loan'], ['luck', 'Full luck meter']];
@@ -451,7 +451,7 @@ const sbxCopyCard = () => `<div class="card stack"><b class="h">The whole game</
   <button type="button" class="btn wide" data-a="sbxopen">${SBX ? 'Back into the copy' : 'Open a copy of my save'}</button></div>`;
 const sbxNow = () => SBX && SBX.jp ? `<div class="sbxnow"><span class="sp"><b>The journey · study day ${S.jd || 0}</b><span class="sm">A fresh save as a new player · nothing is saved</span></span><button type="button" class="btn sm2 nf" data-a="sbxleave">Leave</button></div>` : SBX ? `<div class="sbxnow"><span class="sp"><b>You are in a copy of your save</b><span class="sm">Nothing in it is saved or synced</span></span><button type="button" class="btn sm2" data-a="sbxtools">Tools</button><button type="button" class="btn sm2 nf" data-a="sbxleave">Leave</button></div>` : '';
 function sbxScreen() {
-  const t = SBXTABS.some(x => x[0] === U.sbt) ? U.sbt : 'modes', rent = !!BT.labRent, sec = (h, s) => `<div class="lab">${h}</div>${s ? `<p class="sm" style="margin-top:-4px">${s}</p>` : ''}`;
+  const t = SBXTABS.some(x => x[0] === U.sbt) ? U.sbt : 'raids', rent = !!BT.labRent, sec = (h, s) => `<div class="lab">${h}</div>${s ? `<p class="sm" style="margin-top:-4px">${s}</p>` : ''}`;
   const tab = (k, h) => `<div class="stack sbxt" data-sbt="${k}"${t === k ? '' : ' hidden'}>${h}</div>`;
   const jp = SBX && SBX.jp, copy = SBX && !SBX.jp, f = sbxF();
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">${icn('back')}Back</button><span class="pill tn">Sandbox · only you</span></div>
@@ -459,11 +459,12 @@ function sbxScreen() {
     <div class="sbxq" role="group" aria-label="Quick"><button type="button" class="btn" data-a="sbxq" data-k="raid">${icn('spark')}Raid now</button><button type="button" class="btn" data-a="sbxq" data-k="fac">${icn('tower')}<span id="sbxqf">Frontier · round ${f.r}</span></button><button type="button" class="btn" data-a="sbxq" data-k="day">${icn('sun')}Next day</button><button type="button" class="btn" data-a="sbxq" data-k="ses">${icn('clock')}Give a session</button></div>
     ${PACK.ok ? '' : `<div class="sbxnow nopk"><span class="sp"><b>Built-in graphics, music and sounds</b><span class="sm">${GH && GH.ok ? `Sync is on, but your pack is not loaded${PACK.err ? ' (error ' + esc(PACK.err) + ')' : ' yet'}` : 'Sync is off on this device, so your pack is not loaded'}</span></span><button type="button" class="btn sm2" data-a="${GH && GH.ok ? 'packre' : 'sync'}">${GH && GH.ok ? 'Look again' : 'Connect Sync'}</button></div>`}
     <div class="seg sbxseg" role="tablist" aria-label="Sandbox">${SBXTABS.map(([k, n]) => `<button type="button" role="tab" data-a="sbxtab" data-k="${k}" aria-selected="${t === k}" aria-pressed="${t === k}">${n}</button>`).join('')}</div>
-    ${tab('modes', sbxWeekCard() + sbxFacCard() + sbxLeagueCard() + sbxCupCard() + sbxGrassCard() + sbxCopyCard())}
-    ${tab('battles', `${sec('Double battles · screen test', 'Step 7, not in the game yet. C5 has slim HP boxes. C4, C3, C2, C, A and B came before.')}
-      <div class="row"><button type="button" class="btn sp gold" data-a="dbltest" data-k="c5">C5</button><button type="button" class="btn sp" data-a="dbltest" data-k="c4">C4</button><button type="button" class="btn sp" data-a="dbltest" data-k="c3">C3</button><button type="button" class="btn sp" data-a="dbltest" data-k="c2">C2</button><button type="button" class="btn sp" data-a="dbltest" data-k="c">C</button><button type="button" class="btn sp" data-a="dbltest" data-k="a">A</button><button type="button" class="btn sp" data-a="dbltest" data-k="b">B</button></div>
+    ${tab('fac', sbxFacCard() + '<div class="row"><button type="button" class="btn sp" data-a="sbxfbn">Frontier intro · what is new</button></div>')}
+    ${tab('modes', sbxWeekCard() + sbxLeagueCard() + sbxCupCard() + sbxGrassCard() + sbxCopyCard())}
+    ${tab('battles', `${sec('Screen tests', 'Step 7, not in the game yet: a double battle, and a single battle as today or at Gen 5 size.')}
+      <div class="row"><button type="button" class="btn sp gold" data-a="dbltest" data-k="c5">Double battle</button></div>
       ${sec('Single battle · screen test', 'Your Pokémon as today, or bigger and lower like in the games.')}
-      <div class="row"><button type="button" class="btn sp" data-a="dbltest" data-k="s1">Today</button><button type="button" class="btn sp" data-a="dbltest" data-k="s5">Gen 5 size</button><button type="button" class="btn sp" data-a="dbltest" data-k="s3">C3</button><button type="button" class="btn sp" data-a="dbltest" data-k="s4">C4</button><button type="button" class="btn sp gold" data-a="dbltest" data-k="s6">C5</button></div>
+      <div class="row"><button type="button" class="btn sp" data-a="dbltest" data-k="s1">Today</button><button type="button" class="btn sp" data-a="dbltest" data-k="s5">Gen 5 size</button><button type="button" class="btn sp" data-a="dbltest" data-k="s4">C4</button><button type="button" class="btn sp gold" data-a="dbltest" data-k="s6">C5</button></div>
       ${sec('Single battles', 'One battle against a class, and you choose who you meet.')}
       <div class="row labm"><button type="button" class="btn sp${rent ? ' nf' : ''}" data-a="labmode" data-k="0" aria-pressed="${!rent}">My team</button><button type="button" class="btn sp${rent ? '' : ' nf'}" data-a="labmode" data-k="1" aria-pressed="${rent}">Rentals · Lv ${FACLV}</button></div>
       <div class="lablist">${ORDER.map(k => { const c = TCL[k]; return `<button type="button" data-a="${k === 'trainer' || k === 'evilteam' ? 'labgo' : 'labpick'}" data-k="${k}" class="k-${TIER(k)}"><span class="cno">${c.i}</span><span class="sp"><b>${c.n}</b><br><span class="sm">${LABD[k]}</span></span>${ULTRA.has(k) ? `<span class="pill">${RARE[k].replace(' boss', '')}</span>` : ''}</button>`; }).join('')}</div>`)}
@@ -473,7 +474,7 @@ function sbxScreen() {
       <div class="legl">${showLegs().concat([491]).map(id => `<button type="button" data-a="showfilm" data-k="leg" data-i="${id}" style="--cc:${LEG[id].cc}">${spr(id, { lazy: 1, mega: defForm(id) })}<b>${esc(D(id)[0])}</b></button>`).join('')}<button type="button" data-a="showfilm" data-k="leg" data-i="dk" style="--cc:${DARK.cc}">${spr(150, { sh: 2 })}<b>Shadow Mewtwo</b></button></div>
       <div class="row"><button type="button" class="btn sp" data-a="showplay">The trailer</button><button type="button" class="btn sp" data-a="show">The showcase</button></div></div></details>`)}
     ${tab('packs', `${sec('Packs', 'Open them for free and see what really comes out.')}<div class="row labpk">${Object.keys(PACKS).map(k => `<button type="button" class="btn sp" data-a="pkdemo" data-k="${k}" style="--pc:${PACKS[k].c}"><span class="pk-ic"><i></i></span>${PACKS[k].n.replace(' Pack', '')}</button>`).join('')}</div><button type="button" class="btn wide nf" data-a="packlab">Pack odds · open a thousand</button>`)}
-    ${tab('journey', `${sec('The journey as a new player', 'A fresh save on a given study day. Done for today shows what is new that day. Nothing is saved.')}
+    ${tab('modes', `${sec('The journey as a new player', 'A fresh save on a given study day. Done for today shows what is new that day. Nothing is saved.')}
       <div class="jdays">${JOURNEY.map(x => `<button type="button" class="btn${jp && (S.jd || 0) === x[1] ? ' pri' : ''}" data-a="jday" data-k="${x[1]}"><b>Day ${x[1]}</b><span class="sm">${x[2]}</span></button>`).join('')}<button type="button" class="btn${jp && (S.jd || 0) > JLAST ? ' pri' : ''}" data-a="jday" data-k="${JLAST + 1}"><b>Day ${JLAST + 1}</b><span class="sm">After the journey</span></button></div>
       ${jp ? '<p class="sm tn">Next day and Give a session at the top now work on this journey.</p>' : ''}`)}
     ${tab('sound', `${sec('Sounds', 'Tap one to hear it. Pack means it comes from your resource pack; the others are the built-in sounds, which is also what plays without the pack.')}
@@ -491,6 +492,7 @@ const sbxFacRe = () => { const c = $('#sbxfc'); if (c) c.outerHTML = sbxFacCard(
 /* Doble kamper (steg 7, område 7): skjermprøven er bare for admin. dbl.js og dblui.js hentes først når den startes, og står ikke i index.html. */
 const dblLoad = () => typeof dblTest === 'function' ? Promise.resolve() : ['dbl.js', 'dblui.js'].reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = no; document.head.append(s); })), Promise.resolve());
 const XA = {
+  sbxfbn: () => { if (!isAdmin()) return; sfx.open(); fbNew(0); },
   dbltest: el => { if (!isAdmin()) return; sfx.open(); dblLoad().then(() => dblTest(el.dataset.k)).catch(() => toast('The screen test could not be loaded.')); },
   rcdone: () => { if (BT.res) overview(); else { closeOv(); render(); } },
   labpick: el => { if (!isAdmin()) return; sfx.open(); labPick(el.dataset.k); },
