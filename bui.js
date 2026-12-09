@@ -2642,8 +2642,8 @@ function facTable(rows) {
 }
 /* Bryteren over kortet: verdiene eller base stats, og ett kort om gangen eller alle i en tabell. */
 const facViewCtl = () => `<div class="fvc"><div class="seg sm2" role="group" aria-label="Show"><button type="button" data-a="fbv" data-k="0" aria-pressed="${!fbv()}">Stats</button><button type="button" data-a="fbv" data-k="1" aria-pressed="${!!fbv()}">Base stats</button></div><button type="button" class="btn sm2${BT.fcmp ? ' pri' : ''}" data-a="fcmp" aria-pressed="${!!BT.fcmp}">${BT.fcmp ? 'One at a time' : 'Compare all'}</button></div>`;
-const FACCALL = { mega: 'Mega!', sh: 'Shiny!', ace: 'An ace!', leg: 'A legend on loan!', jp: 'JACKPOT!' };
-const rarePill = m => m.rr === 'jp' ? '<span class="pill frp jp">JACKPOT</span>' : m.rr === 'leg' ? '<span class="pill frp leg">LEGEND ON LOAN</span>' : m.rr === 'ace' ? '<span class="pill frp ace">ACE</span>' : m.sh ? '<span class="pill frp sh">SHINY</span>' : '';
+const FACCALL = { ex: 'SUPERSTAR!', mega: 'Mega!', sh: 'Shiny!', ace: 'An ace!', leg: 'A legend on loan!', jp: 'JACKPOT!' };
+const rarePill = m => m.ex ? '<span class="pill frp ex">SUPERSTAR</span>' : m.rr === 'jp' ? '<span class="pill frp jp">JACKPOT</span>' : m.rr === 'leg' ? '<span class="pill frp leg">LEGEND ON LOAN</span>' : m.rr === 'ace' ? '<span class="pill frp ace">ACE</span>' : m.sh ? '<span class="pill frp sh">SHINY</span>' : '';
 function facMvEl(x, m) {
   const mi = mvInfo(x, m), own = mi.cls > 0 && mTypes(m).includes(mi.ty), fit = mi.cls === 0 && MOVES[x][12].length && MOVES[x][17] === 1 && MOVES[x][12].some(s => (s[0] === 2 || s[0] === 4) && s[1] > 0);
   const head = `${TYN[mi.ty]}${mi.cls ? ` · ${mi.cls === 1 ? 'Physical' : 'Special'}${mi.pw ? ' ' + mi.pw : ''}` : ' · Status'}${mi.acc && /^\d/.test(mi.acc) && mi.acc !== '100 %' ? ' · hits ' + mi.acc : ''}`;
@@ -2697,10 +2697,10 @@ const facBallImg = m => m.rr === 'leg' || m.rr === 'jp' ? 'master' : m.rr === 'a
 /* Det måleren viser mens ballene åpnes: den fylles ball for ball i et tilbud uten en sjelden ball, og tømmes når en sjelden ball er åpnet. */
 function facLuckShow(R, n) { const F = S.fac, l0 = Math.max(0, Math.min(FACLUCKN, F.lk0 || 0)); return R.offer.some(facRare) ? (n < 7 ? l0 : facLuck()) : Math.min(FACLUCKN, l0 + n); }
 const luckBar = (v, cls) => `<span class="flk${cls ? ' ' + cls : ''}${v >= FACLUCKN ? ' full' : ''}" role="img" aria-label="Frontier luck ${v} of ${FACLUCKN}"><i style="width:${Math.round(v / FACLUCKN * 100)}%"></i></span>`;
-const facStage = m => { const kind = m.rr === 'jp' ? 'jp' : m.mega ? 'mega' : facRare(m); return `<button type="button" class="fstage k-${kind || facBall(m)}" id="fstage" data-a="fskip" style="--tc:var(--t${mTypes(m)[0]})" aria-label="Opening the ball. Tap to skip."><span class="fst-g" aria-hidden="true"></span><span class="fst-r" aria-hidden="true"></span><span class="fst-b">${ballEl(facBallImg(m), '84px')}</span><span class="fst-s">${spr(m.id, { ani: 1, mega: m.mega, sh: m.sh, s: '132px' })}</span><b class="fst-c">${kind ? FACCALL[kind] : ''}</b><small class="fst-n">${esc(mName(m))}</small><span class="fst-k">tap to skip</span></button>`; };
+const facStage = m => { const kind = m.ex ? 'ex' : m.rr === 'jp' ? 'jp' : m.mega ? 'mega' : facRare(m); return `<button type="button" class="fstage k-${kind || facBall(m)}" id="fstage" data-a="fskip" style="--tc:var(--t${mTypes(m)[0]})" aria-label="Opening the ball. Tap to skip."><span class="fst-g" aria-hidden="true"></span><span class="fst-r" aria-hidden="true"></span><span class="fst-b">${ballEl(facBallImg(m), '84px')}</span><span class="fst-s">${spr(m.id, { ani: 1, mega: m.mega, sh: m.sh, s: '132px' })}</span><b class="fst-c">${kind ? FACCALL[kind] : ''}</b><small class="fst-n">${esc(mName(m))}</small><span class="fst-k">tap to skip</span></button>`; };
 /* c: aktene. FBAE = ballene som er åpne når akten velger, FBAN = valgte etter akten, FBAT = navnet. fbAct = akten (0–2) etter hvor mange som er valgt. */
 const FBAE = [3, 6, 7], FBAN = [1, 3, 4], FBAT = ['The starter', 'The team', 'The joker'];
-const fbActOn = () => !(typeof window !== 'undefined' && window.__fbFree), fbAct = sel => sel.length < 1 ? 0 : sel.length < 3 ? 1 : 2;
+const fbActOn = () => !!(typeof window !== 'undefined' && window.__fbActs), fbAct = sel => sel.length < 1 ? 0 : sel.length < 3 ? 1 : 2;
 const fbCanPick = (a, i, sel) => a === 0 ? i < 3 : a === 1 ? i >= 3 && i < 6 : !sel.includes(i);
 const fbOpenEnd = sel => fbActOn() ? FBAE[fbAct(sel)] : 7;
 function fbBestOf(off, a, sel, n) { let b = -1; off.forEach((m, i) => { if (i < n && (a < 0 || (fbCanPick(a, i, sel) && !sel.includes(i))) && (b < 0 || fbP(m) > fbP(off[b]))) b = i; }); return b; }
@@ -2711,7 +2711,7 @@ function facDraw(R) {
   const tile = (m, i) => i < n && !(rev && rev.i === i)
     ? `<button type="button" class="ft open${fresh && i === vi ? ' nw q' + facRate(m).n : ''}${all && act >= 0 && sel.length < 4 && !sel.includes(i) && !fbCanPick(act, i, sel) ? ' lk' : ''}${m.mega ? ' mega' : ''}${facRare(m) ? ' rr-' + facRare(m) : ''}${i === vi && !rev ? ' on' : ''}${sel.includes(i) ? ' sel' : ''}" data-a="fview" data-k="${i}" style="--tc:var(--t${mTypes(m)[0]})" aria-label="${esc(mName(m))}, rated ${facRate(m).n} of 5${sel.includes(i) ? ', picked' : ''}">${sel.includes(i) ? `<span class="ord">${sel.indexOf(i) + 1}</span>` : ''}${all && i === (act >= 0 ? fbBestOf(R.offer, act, sel, n) : fbBest(R.offer)) ? '<span class="fbt best">BEST</span>' : ''}${spr(m.id, { mega: m.mega, sh: m.sh })}<b>${esc(mName(m))}</b><b class="fbn tn">${fbP(m)}</b>${rateEl(m, { sm: 1 })}${statMini(m)}${evPct(m)}</button>`
     : `<span class="ft shut b-${facBallK(m)}${i === n && !rev ? ' next' : ''}${n === 0 ? ' drop' : ''}${rev && rev.i === i ? ' gone' : ''}" style="--i:${i}">${ballEl(facBallImg(m))}</span>`;
-  const head = n === 0 ? ['Seven Poké Balls.', 'Open them one at a time. The ball tells you a little: a Great Ball holds a better Pokémon than a Poké Ball, and an Ultra Ball the best. A ball that looks different holds something rare.']
+  const head = n === 0 ? ['Seven Poké Balls.', 'Open them one at a time, or all at once. Then pick four. The ball tells you a little: a Great Ball holds a better Pokémon than a Poké Ball, and an Ultra Ball the best. A ball that looks different holds something rare.']
     : act >= 0 ? [`Act ${act + 1} · ${FBAT[act]}`, !all ? ['Three balls. You keep one, and it leads.', 'Three more. You keep two.', 'The last ball: your joker.'][act] : act === 0 ? 'Pick one of these three. It leads your team.' : act === 1 ? `Pick ${FBAN[1] - sel.length} of these three.` : sel.length >= 4 ? 'Your four are ready.' : 'The joker: the last ball, or one you left behind.']
     : !all ? [`Pokémon ${rev ? rev.i + 1 : Math.min(n, vi + 1)} of 7`, n >= 7 ? 'The last one.' : 'Look it over, then open the next ball.'] : ['Pick 4 of 7.', 'Tap one to look at it, and tap it again to pick it. The first one you pick leads.'];
   /* fb2: den du ser på, mot en annen: den svakeste du har valgt, ellers den beste av de andre (BT.fvs = valgt med pilene). */
@@ -2731,7 +2731,7 @@ function facDraw(R) {
     <div><h1 class="big">${head[0]}</h1>${!all && n > 0 ? '' : `<p class="mut" style="margin-top:6px">${head[1]}</p>`}${gx}${R.seal ? `<p class="sm fbseal-on">${tl('Fortune Seal: every ball holds a better Pokémon.')}</p>` : ''}</div>${n === 0 && !rev && !R.seal && (S.items.fseal || 0) > 0 ? `<button type="button" class="btn wide fbseal" data-a="fseal"><b>${tl('Use a Fortune Seal')} · ${S.items.fseal}</b><small>${tl('Every ball in this draft holds a better Pokémon.')}</small></button>` : ''}
     ${team}${stage}<div class="fts${all ? ' pickn' : ' shelf'}">${R.offer.map(tile).join('')}<button type="button" class="ft luck${lk >= FACLUCKN ? ' full' : ''}" data-a="fluck"><b>Luck</b>${luckBar(lk)}<small class="tn">${lk >= FACLUCKN ? 'full' : `${lk} / ${FACLUCKN}`}</small></button></div>
     ${all && sel.length >= 2 ? `<p class="sm" style="text-align:center">${teamWeak(sel.map(i => R.offer[i]))}</p>` : ''}
-    <div class="acts fact">${!all ? `<button type="button" class="btn gold" data-a="fopen">${rev ? 'Skip' : nx && (facRare(nx) || nx.mega) ? `Open the ${nx.mega ? 'Mega' : 'rare'} ball` : n === 0 ? 'Open the first ball' : n === 6 ? 'Open the last ball' : 'Open the next ball'} · ${n}/7</button>` : `<button type="button" class="btn gold" data-a="fpick"${sel.length === 4 ? '' : ' disabled'}>${sel.length === 4 ? 'Take these four' : act >= 0 ? (act === 2 ? 'Pick your joker' : `Pick ${FBAN[act] - sel.length} more`) : `Pick ${4 - sel.length} more`}</button>`}</div>
+    <div class="acts fact">${!all ? `<div class="fbopen2"><button type="button" class="btn gold" data-a="fopen">${rev ? 'Skip' : nx && (facRare(nx) || nx.mega) ? `Open the ${nx.mega ? 'Mega' : 'rare'} ball` : n === 0 ? 'Open the first ball' : n === 6 ? 'Open the last ball' : 'Open the next ball'} · ${n}/7</button>${!rev && !BT.fcas && n < 6 ? '<button type="button" class="btn" data-a="fopenall">Open all</button>' : ''}</div>` : `<button type="button" class="btn gold" data-a="fpick"${sel.length === 4 ? '' : ' disabled'}>${sel.length === 4 ? 'Take these four' : act >= 0 ? (act === 2 ? 'Pick your joker' : `Pick ${FBAN[act] - sel.length} more`) : `Pick ${4 - sel.length} more`}</button>`}</div>
     ${!rev && n >= 2 ? facViewCtl() : ''}${duel}${!all && (rev || !cur) ? '' : card}`, 'tint fbbg', 'var(--t8)');
   /* fb9: ballen flyr fra hylla til midten av scenen. */
   if (rev && !rev.fly) { rev.fly = 1; const a = $('#ov .fts .ft.gone'), b = $('#fstage .fst-b'); if (a && b && b.animate && !calm()) { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); try { b.animate([{ transform: `translate(${(ra.left + ra.width / 2 - rb.left - rb.width / 2).toFixed(0)}px,${(ra.top + ra.height / 2 - rb.top - rb.height / 2).toFixed(0)}px) scale(.4)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.3,1.2)', composite: 'add' }); } catch (_) {} } }
@@ -2743,17 +2743,26 @@ function facDraw(R) {
 }
 function facReveal(i) {
   const R = S.fac.run, m = R && R.offer && R.offer[i], st = $('#fstage'), T = BT.frev; if (!m || !st || !T) return facRevealEnd();
-  const kind = m.rr === 'jp' ? 'jp' : m.mega ? 'mega' : facRare(m), big = !!kind, n = facRate(m).n, wobs = big ? 3 : n >= 4 ? 2 : 1, gap = big ? 430 : 250; let t = big ? 380 : 140;
+  const kind = m.ex ? 'ex' : m.rr === 'jp' ? 'jp' : m.mega ? 'mega' : facRare(m), big = !!kind, ex = kind === 'ex', n = facRate(m).n, wobs = ex ? 4 : big ? 3 : n >= 4 ? 2 : 1, gap = ex ? 560 : big ? 430 : 250; let t = ex ? 700 : big ? 380 : 140;
   T.tm = []; const at = (ms, f) => T.tm.push(setTimeout(() => { if (BT.frev === T && $('#fstage')) f(); }, ms));
   preSpr(m.id, { ani: 1, sh: m.sh, mega: m.mega });
+  if (ex) st.classList.add('walk');
   if (big) { st.classList.add('grand'); sfx.frise(); buzz(20); const o = $('#ov'); if (o) o.classList.add('fbgrand'); }
   for (let k = 0; k < wobs; k++) { at(t, () => { const s = $('#fstage'); s.classList.remove('wob'); void s.offsetWidth; s.classList.add('wob'); sfx.wob(k + (big ? 2 : 0)); buzz(big ? 25 + 15 * k : 14); }); t += gap; }
   if (big) t += 260;
   fbRoll(t);
   at(t, () => { const s = $('#fstage'); s.classList.remove('wob'); s.classList.add('burst'); sfx.fpop(n, kind); fbBurst(s, n, kind); buzz(big ? [40, 30, 40, 30, 220] : 30); cry(m.id, big ? 350 : 120, 0.38); if (kind === 'sh') setTimeout(() => { if (BT.frev === T) shinyFx($('#fstage .fst-s')); }, 420); });
-  at(t + (big ? 2100 : 720), facRevealEnd);
+  if (ex) { at(t + 350, () => fbSparks($('#fstage'), 40, '#ffe27a')); at(t + 950, () => fbSparks($('#fstage'), 40, '#ffffff')); }
+  at(t + (ex ? 3600 : big ? 2100 : 720), facRevealEnd);
 }
-function facRevealEnd() { const T = BT.frev; if (T && T.tm) T.tm.forEach(clearTimeout); BT.frev = null; BT.fnew = true; facScreen(); const R = S.fac.run, m = T && R && R.offer ? R.offer[T.i] : null; if (m) fbDing(facRate(m).n); }
+function facRevealEnd() { const T = BT.frev; if (T && T.tm) T.tm.forEach(clearTimeout); BT.frev = null; BT.fnew = true; facScreen(); const R = S.fac.run, m = T && R && R.offer ? R.offer[T.i] : null; if (m) fbDing(facRate(m).n); if (BT.fcas) setTimeout(fbCas, 450); }
+/* fd1: kaskaden. fbBig = en ball med sin egen store avsløring. */
+const FBCASMS = 320, fbBig = m => !!(m && (m.rr === 'jp' || m.mega || facRare(m)));
+function fbCas() {
+  const R = S.fac.run; if (!BT.fcas || BT.frev) return; if (!R || !R.offer || (R.open | 0) >= 7 || !document.querySelector('[data-a="fopen"]')) { BT.fcas = 0; if (R && R.offer && (R.open | 0) >= 7 && document.querySelector('.ft')) facScreen(); return; }
+  const m = R.offer[R.open | 0]; if (fbBig(m) && !calm()) return BA.fopen();
+  R.open = (R.open | 0) + 1; save(); BT.fview = null; BT.fnew = true; if ((R.open | 0) >= 7) BT.fcas = 0; sfx.fpop(facRate(m).n, m.mega ? 'mega' : facRare(m)); buzz(12); facScreen(); if (BT.fcas) setTimeout(fbCas, FBCASMS);
+}
 /* fb10: SPENNINGEN OG FESTEN. fbRoll(ms) = trommevirvelen fram mot smellet: slagene kommer tettere og lysere. fbBurst = det smellet gir etter
    vurderingen: gnister og et rop for fire og fem ruter (når ballen ikke alt har sitt eget rop), en fanfare, eller et dumpt slag for en svak. */
 function fbRoll(ms) { try { const N = Math.max(4, Math.round(ms / 70)); for (let i = 0; i < N; i++) { const at = ms / 1000 * (1 - Math.pow((N - i) / N, 1.8)); tone(120 + 200 * i / N, at, 0.045, 0.02 + 0.03 * i / N, 'square'); } noise(0, ms / 1000, 0.022, 400, 5200); } catch (_) {} }
@@ -2869,6 +2878,9 @@ const BA = {
     if (calm()) { BT.fnew = true; sfx.fpop(facRate(m).n, m.mega ? 'mega' : facRare(m)); buzz(30); cry(m.id, 250, 0.35); return facScreen(); }
     BT.frev = { i }; facScreen(); facReveal(i); },
   fskip: () => facRevealEnd(),
+  /* fd1: «Open all». De sjeldne legges sist blant dem som er igjen, så kaskaden ender med dem. */
+  fopenall: () => { const R = S.fac.run; if (!R || !R.offer || BT.frev || BT.fcas || (R.open | 0) >= 7) return; const o = R.open | 0, rest = R.offer.slice(o);
+    R.offer = R.offer.slice(0, o).concat(rest.filter(m => !fbBig(m)), rest.filter(fbBig)); save(); BT.fcas = 1; sfx.open(); fbCas(); },
   /* En flis: første trykk viser den, et trykk til på den samme velger den (når alle sju er åpne). */
   fview: el => { const R = S.fac.run, i = +el.dataset.k; if (BT.frev) return facRevealEnd(); if (R && R.offer && R.open >= fbOpenEnd(BT.fsel) && BT.fview === i) return BA.fsel(el); BT.fview = i; facScreen(); },
   fteam: () => facScreen(),
@@ -2911,7 +2923,7 @@ const BA = {
   swstep: el => { const W = BT.sw, res = BT.res, R = S.fac.run; if (!W || !res || !res.swap || !R) return; const s = el.dataset.s, l = s === 'th' ? res.swap : R.team, cur = s === 'th' ? W.da | 0 : W.db | 0, k = (cur + (+el.dataset.d) + l.length) % l.length;
     const y = window.scrollY, o = $('#ov'), st = o ? o.scrollTop : 0; W.view = [s, k]; if (s === 'th' && W.a != null) W.a = k; if (s === 'my' && W.b != null) W.b = k; sfx.tap(); facSwapScreen(); if (o) o.scrollTop = st; },
   swbest: () => { const W = BT.sw, res = BT.res, R = S.fac.run; if (!W || !res || !res.swap || !R) return; W.a = null; W.b = fbWeak(R.team); const k = fbBest(res.swap); facSwapScreen(); const el = $('#sw-th-' + k); if (el) BA.swtap(el); },
-  fseal: () => { const R = S.fac.run; if (!R || !R.offer || (R.open | 0) > 0 || R.seal || !(S.items.fseal > 0)) return; S.items.fseal--; R.offer = facOffer(R.round, { gx: Math.max(1, R.gx | 0) }); R.seal = 1; BT.fsel = []; BT.fview = null; save(); facScreen();
+  fseal: () => { const R = S.fac.run; if (!R || !R.offer || (R.open | 0) > 0 || R.seal || !(S.items.fseal > 0)) return; S.items.fseal--; R.offer = facOffer(R.round, { gx: Math.max(1, R.gx | 0), seal: 1 }); R.seal = 1; BT.fsel = []; BT.fview = null; save(); facScreen();
     const f = $('#ov .fts'); if (f) { f.classList.add('fbsealfx'); fbSparks(f, 26, '#ffd75e'); } try { seq([523, 659, 784, 1047, 1319, 1568], 0.06, 0.18, 0.05, 'triangle'); buzz([30, 40, 30, 40, 120]); } catch (_) {} },
   fstep: el => { const R = S.fac.run; if (!R || !R.offer) return; const d = +el.dataset.d, o = $('#ov'), st = o ? o.scrollTop : 0, nx = (i, skip) => { let k = i; do { k = (k + d + 7) % 7; } while (k === skip); return k; };
     if (el.dataset.s === 'th') { BT.fview = nx(BT.fview == null ? 6 : BT.fview, BT.fvsNow); } else BT.fvs = nx(BT.fvsNow | 0, BT.fview == null ? 6 : BT.fview); sfx.tap(); facScreen(); if (o) o.scrollTop = st; },
