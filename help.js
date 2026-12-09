@@ -67,6 +67,10 @@ const HELP = [
     ${hRow(ballEl('dusk', '30px'), 'Dusk Ball', `Ultra Ball odds, and a third better on legendary Pokémon. From trainer level ${SHOP.dusk.lv}.`)}
     ${hRow(ballEl('master', '30px'), 'Master Ball', `Never fails. You can carry one, and it is never thrown unless you pick it. From trainer level ${SHOP.master.lv}.`)}
     ${hRow(hSym('+', 'var(--gold)'), 'Golden Razz Berry', 'Feed it to the Pokémon in front of you: one more throw, and better odds on every throw.')}
+    ${hH('The grass as one run')}
+    ${hP(`Once you have ${ENGMIN} species, everything that waits stands in the grass at once. <b>Hold</b> a patch and <b>let go</b> when the ring is in the <b style="color:var(--sage)">green</b> band. What you already have is caught right there. A patch with <b>!</b> (a new species), a sparkle (a shiny) or a star opens the full encounter with a tap.`)}
+    ${hP(`Every throw in the zone raises your <b>combo</b>, and the ring closes faster the higher it is. A miss costs the ball and half your combo, never the Pokémon. The combo lasts all day: at ${ENGSTEP[0]} a bonus patch appears, at ${ENGSTEP[1]} the odds of a shiny rise for the rest of the day, and at ${ENGSTEP[2]} a golden patch appears.`)}
+    ${hP('Every catch adds <b>shared XP</b> to a pot. Pour it into anyone in your box from their card: the more you catch, the more your team grows.')}
     ${hH('After the catch')}
     ${hRow(hStars(4), 'Potential · IVs', `The stars show how good the Pokémon was born: one star is plain, five is flawless. From Lv ${HTLV} Hyper Training can make up for low ones.`)}
     ${hRow('<span class="szt sz3">Giant</span>', 'Size', `Most Pokémon are Normal. A few are born Small, Large or Giant, which moves their HP a little: ${Math.round((SZHP[0] - 1) * 100)} % for a Small one, +${Math.round((SZHP[3] - 1) * 100)} % for a Giant. A Giant is rare.`)}
@@ -113,7 +117,7 @@ const HELP = [
     ${hRow(hSym('!', 'var(--gold)'), 'As a surprise', 'It shows itself when the day\'s battles are done: played, simulated or skipped. Until then you cannot know that one is waiting.')}
     ${hRow(hSym('◎', 'var(--sage)'), 'You reach your daily goal', 'One more draw that day.')}
     ${hRow('<span class="ficon hfi">L</span>', 'You win a League lap or a Frontier round', 'One more draw.')}
-    ${hRow(hSym('★', 'var(--gold)'), 'New ones first', 'A legendary you already own never comes again while there is one you lack, so nearly every raid is someone new.')}
+    ${hRow(hSym('★', 'var(--gold)'), 'New ones first', 'One you already own comes half as often, so most raids bring someone new.')}
     ${hRow(hSym('▲', 'var(--sage)'), 'It grows with your collection', 'The more legendaries you own, the more often the great ones and Arceus show themselves, and the less often the common and the mythical ones. Your very first raid is far above you. It is meant to be.')}
     ${hH('The fight')}
     ${hP(`It is one Pokémon with ${RAIDHP[0]} to ${RAIDHP[3]} times the HP of a normal one, against your whole team, and you may use the Bag. Its place fights too: something happens on the field every third turn, and below half HP it becomes enraged. ${primTxt()}`)}
@@ -172,10 +176,11 @@ const HELP = [
     ${hRow(hSym('+', 'var(--violet)'), 'Potions and Revives', 'Used from the Bag in League battles and raids. One Max Revive per raid battle.')}
     ${hRow(hSym('▲', 'var(--red)'), 'Training', 'The big one. It is what makes the hardest bosses possible.')}
     ${hH('Encounter packs')}
-    ${hP('A pack is three to six Pokémon, more in the dearer packs, opened like a pack of cards: they lie in a pile, and one tap or swipe takes the top card away, so the next one comes forward. They come from the most common to the rarest, so the best is last. An epic, a shiny or a legendary builds up when it comes forward, and now and then a pack is golden: every card in it is rare or better. Open all takes the rest of the pile at once. Every Pokémon goes straight into your collection, and a legendary is a pack raid of its own, with one attempt. Your own odds stand on each pack in the Shop.')}
-    ${hP(`Open ten at once and at least one is rare or better. Afterwards you see everything you got: keep what is worth keeping, and let the rest go for coins with one tap. In Master Packs bad luck has a limit: a legendary comes within ${PKPITY.master.leg} packs and a shiny within ${PKPITY.master.sh}, and the pack shows how many are left.`)}
-    <div class="hgrid packs">${['poke', 'great', 'ultra', 'master'].map(k => `<span style="--pc:${PACKS[k].c}"><b>${PACKS[k].n.replace(' Pack', '')}</b><span class="sm tn">${nb(PACKS[k].p)}</span><span class="sm tn">${pkPct(packOdds(k).leg)}</span></span>`).join('')}</div>
-    ${hP('The percentage is the chance of a <b>legendary</b> in one pack. The card does not say who it is: you find out in the pack raid.')}` },
+    ${hP('Swipe across the top to tear a pack open. The cards lie in a pile with the rarest last: tap or swipe for the next. Ten at once are one show: the packs tear in a row, the common cards are counted, and the hits are turned one by one, the best last.')}
+    ${hP(`Everything goes straight into your collection. A legendary is a pack raid with one attempt. Ten at once hold at least one rare or better. A legendary comes within ${PKPITY.master.leg} Master Packs and a shiny within ${PKPITY.master.sh}.`)}
+    ${hP('Double or nothing: stake an unopened pack on a coin flip. Heads doubles it, tails takes it. 50 %, up to 16 packs.')}
+    <div class="hgrid packs">${Object.keys(PACKS).filter(k => !PACKS[k].dv || divBest() >= PACKS[k].dv).map(k => `<span style="--pc:${PACKS[k].c}"><b>${PACKS[k].n.replace(' Pack', '')}</b><span class="sm tn">${nb(PACKS[k].p)}</span><span class="sm tn">${pkPct(packOdds(k).leg)}</span></span>`).join('')}</div>
+    ${hP('The percentage is the chance of a <b>legendary</b> in one pack.')}` },
 
   { k: 'ach', n: 'Achievements and rank', s: 'Medals, rewards and the frame around your picture', ic: () => hSym('★', 'var(--gold)'), body: () => { const R = rankOf(); return `
     ${hP('Tap <b>your picture</b> at the top of the Focus page to open your achievements.')}
@@ -206,7 +211,7 @@ const HEV = { surge: 'Three of your Pokémon that have a Mega form start every b
   gold: 'Every battle pays one and a half times the coins.', wind: 'One more attempt in the League, or one more run in the Frontier.', lucky: 'Shiny odds are five times as high, and bosses give one more encounter.', camp: 'Training costs 40 % less.' };
 /* De tre modusene, kort. (Hentes fra reglene, så teksten følger med når de endres.) */
 function helpModes() {
-  return hRow('<span class="ficon hfi">L</span>', 'Trainer League', `Your own team, ${LAPN} battles a lap. A trainer first, then the class rises as you go, and a Champion waits at the end. You never see who is next before the intro. Every win gives the whole team XP, and bosses give Rare Candy and items. One loss ends the lap, and the next lap starts from battle 1. One lap a day.`)
+  return hRow('<span class="ficon hfi">L</span>', 'Trainer League', `Your own team, ${LAPN} battles a lap. A trainer first, then the class rises as you go, and a Champion waits at the end. You never see who is next before the intro. Every win gives the whole team XP, and bosses give Rare Candy and items. One loss ends the lap, and the next lap starts from battle 1. One lap a day. In the lowest divisions a won lap moves you up; higher up, won laps give stars, lost laps take them, and three stars move you up: higher divisions have stronger trainers and much better prizes.`)
     + hRow('<span class="ficon hfi">F</span>', 'Battle Frontier', `You rent Pokémon instead of using your own, and everything is Lv ${FACLV}. ${FACN} battles a round, ${FACEND} rounds, and every trainer is stronger than the one before. The bosses hand out Symbols, and the Diamond Symbol in round ${FACEND} ends the run. You win coins, items and encounters, and your own team gets XP for every win. Each rental is rated with one to five marks for how good it really is, and now and then one of the seven balls is rare. Every rental and every trainer's Pokémon has a role, like Sweeper, Wall or Support, and the card shows the plan. Clear a round, and you keep one of your four rentals. ${FACLIVES} runs a day.`)
     + hRow('<span class="ficon hfi">W</span>', 'World Tournament', `A knockout cup, three rounds, three on three, and a new cup each weekday. You see each other's whole team, and both pick three in secret. Coins and XP for every round, and a pack of encounters for the winner.`);
 }

@@ -215,7 +215,55 @@ const stopMusic = sec => { const f = sec == null ? 0.35 : sec; PACK.music('', { 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') { dkPause(); kyPause(); stopMusic(0.05); } else if (BT.B && !BT.B.over && $('#arena')) battleMusic(BT.B); });
 
 /* ---------- Forsiden ---------- */
-const leagueTag = () => { const L = S.lad; return `${L.lap ? 'Lap ' + (L.lap + 1) + ' · ' : ''}Battle ${L.n + 1}/${LAPN}`; };
+const leagueTag = () => { const L = S.lad; return `${divOf().n} · Battle ${L.n + 1}/${LAPN}`; };
+/* ---------- Divisjonene på skjermen (steg 7, område 2) ----------
+   divBadge = merket (fargen til divisjonen og forbokstaven), divStars = de tre stjernene, divShield = skjoldet. divRow = linja på ligakortet, med opprykksrunden
+   i gull. divResEl = det resultatskjermen viser etter et rundeutfall (res.div). divOpens = det som åpnes i en ny divisjon. */
+const divBadge = (d, lg) => { const D0 = divOf(d); return `<span class="dvbg${lg ? ' lg' : ''}" style="--dc:${D0.c}" aria-hidden="true">${D0.n[0]}</span>`; };
+const divStars = (n, d) => { const k = dvUpN(d); return `<span class="dvs" role="img" aria-label="${Math.min(n, k)} of ${k} ${k > 1 ? 'stars' : 'star'}">${Array.from({ length: k }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; };   /* div10a: én plass der én runde holder */
+const divShield = () => `<span class="dvsh" role="img" aria-label="A shield: your next loss at zero stars is free"></span>`;
+const divOpp = D0 => D0.i <= 1 ? `Opponents at your level, up to Lv ${D0.hi}` : `Opponents Lv ${D0.lo === D0.hi ? D0.lo : D0.lo + '–' + D0.hi}${D0.xl ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''}`;
+const divChampN = () => { const c = divChamp(); return c ? POOL[c.k][c.i][0] : 'the champion'; };
+function divRow() {
+  const L = S.lad, D0 = divOf(), pro = divPromo();
+  return `<div class="dvrow">${divBadge(D0.i)}<span class="sp"><b>${D0.n}</b><span class="sm tn">${D0.i >= DIVN && L.td ? `${L.td} ${L.td > 1 ? 'titles' : 'title'} defended · ` : ''}${divOpp(D0)}</span></span>${divStars(L.ds | 0, D0.i)}${L.dsh ? divShield() : ''}</div>
+    <button type="button" class="btn sm2 dvlb" data-a="dladder">The League ladder</button>
+    ${pro ? `<p class="sm dvpro">${D0.i >= DIVN ? `Title defense round · the final is ${esc(divChampN())}` : `Promotion round · the final is the ${D0.n} champion`}</p>` : ''}`;
+}
+/* div11a: hvilke legendariske som åpnes hvor, er en hemmelighet (Jazz 8.12): et trinn der en ny raidklasse, Arceus eller den første sjansen for skyggen
+   kommer til, sier bare at legendariske blir mektigere herfra (txt1, Jazz 9.12). */
+const divLegNew = d => { const D0 = divOf(d), P = divOf(Math.max(1, (D0.i || 1) - 1)); return (D0.raid || 0) > 1 || !!D0.arc || ((D0.sh || 0) > 0 && !((P.sh || 0) > 0)); };
+const divOpens = d => divLegNew(d) ? `<p class="sm">${tl('You can now meet more powerful legendaries.')}</p>` : '';
+function divResEl(res) {
+  const o = res && res.div; if (!o) return '';
+  const D1 = divOf(o.dv), pz = o.prize ? `<p class="sm au">${o.td ? 'Title prize' : 'Promotion prize'}: ${nb(o.prize.coins)} coins, ${o.prize.candy} Rare Candy${o.prize.pk ? ' and ' + aN(PACKS[o.prize.pk].n) : ''}.</p>` : '';
+  const purse = o.purse ? `<p class="sm au">Tonight's ${divOf(o.dv0).n} prize: ${nb(o.purse)} coins.</p>` : '';
+  if (o.up) return `<div class="card dvres up" style="--dc:${D1.c}"><div class="dvr-h">${divBadge(o.dv, 1)}<div class="sp"><div class="sm">Promoted</div><b class="dvr-n">${D1.n}</b></div>${divStars(o.ds)}${divShield()}</div>
+    ${o.pkup ? `<p class="sm au">${esc(o.pkup)}.</p>` : ''}<p class="sm">${o.first ? `Your level cap is now Lv ${o.cap || D1.cap}.${o.lvs ? ` Saved XP gave your Pokémon ${o.lvs} ${o.lvs > 1 ? 'levels' : 'level'}.` : ''}` : 'Back up, with a new shield.'} ${divOpp(D1)}.</p>${pz}${o.first ? divOpens(o.dv) : ''}${purse}</div>`;
+  if (o.td) return `<div class="card dvres up" style="--dc:${D1.c}"><div class="dvr-h">${divBadge(o.dv, 1)}<div class="sp"><div class="sm">${D1.n}</div><b class="dvr-n">Title defended</b><span class="sm tn">${o.td} ${o.td > 1 ? 'times' : 'time'}</span></div>${divStars(o.ds)}</div>${pz}${purse}</div>`;
+  if (o.down) return `<div class="card dvres down"><div class="dvr-h">${divBadge(o.dv)}<div class="sp"><div class="sm">Back to ${D1.n}</div><b>Your cap stays at Lv ${lvCap()}</b></div>${divStars(o.ds)}</div>${purse}</div>`;
+  const msg = o.won ? `+${o.d} ${o.d > 1 ? 'stars: two laps in a row' : 'star'}` : o.sh ? 'Your shield took this loss' : o.floor ? `${D1.n} holds: you stay` : '−1 star';
+  return `<div class="card dvres${o.won ? ' win' : ''}"><div class="dvr-h">${divBadge(o.dv)}<div class="sp"><div class="sm">${D1.n}</div><b>${msg}</b></div>${divStars(o.ds)}${o.dsh ? divShield() : ''}</div>${!o.won && divPromo() ? '' : ''}${purse}</div>`;
+}
+/* Mandagskista: kortet på forsiden når den for forrige uke venter (S.lad.chest), og handlingen som åpner den. */
+const divChestCard = () => { const C = S.lad.chest; return C && C.b ? `<div class="card dvchest" style="--dc:${divOf(C.b).c}"><div class="dvrow">${divBadge(C.b)}<span class="sp"><b>Your weekly chest</b><span class="sm tn">Best division last week: ${divOf(C.b).n}</span></span><button type="button" class="btn gold sm2" data-a="dchest">Open</button></div></div>` : ''; };
+/* Stigen (div9d): alle divisjonene med det nye, kveldspremien i dag og raidene, de fire øverst. */
+const DVNEW = ['', 'Trainers at your level', 'Evolved teams', 'Better training', 'A berry on the ace', 'Better training', 'Natures and two items', 'The first at Lv 100',
+  'Full training, stronger species', 'Tutor moves and smarter tactics', 'Mega on every boss team', 'Two Megas a team', 'Shiny Megas and a legendary', 'Two legendaries, true strength',
+  'More true strength', 'Three legendaries'];
+function divLadder() {
+  const cur = divN(), best = divBest(), sm = smFor('league'), rows = [];
+  for (let i = DIVN; i >= 1; i--) {
+    const D0 = DIVS[i], purse = Math.round(DVPURSE * divRef(i) * sm), opens = divLegNew(i);
+    const lv = D0.lo === D0.hi ? `Lv ${D0.lo}` : `Lv ${D0.lo}–${D0.hi}`, here = i === cur ? '<i class="dvl-t">You are here</i>' : i === cur + 1 ? `<i class="dvl-t nx">Next · promotion prize ${nb(Math.round(DVPROMO * DVPURSE * divRef(i)))}</i>` : '';
+    rows.push(`<div class="dvl${i === cur ? ' cur' : ''}${i === cur + 1 ? ' nxt' : ''}${i > best ? ' lk' : ''}" style="--dc:${D0.c}">${divBadge(i)}<span class="sp"><b>${D0.n}</b><span class="sm tn">${lv}${D0.xl ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''} · ${DVNEW[i]}${opens ? ` · ${tl('more powerful legendaries')}` : ''}</span>${here}</span><span class="dvl-p tn">${nb(purse)}</span></div>`);
+  }
+  const g4 = `<div class="dvl g4"><span class="dvbg" style="--dc:#fff3c4" aria-hidden="true">4</span><span class="sp"><b>The Final Four</b><span class="sm tn">${tl('After a title in {d}: four battles in a row, the hardest in the League', { d: DIVS[DIVN].n })} · Grandmaster${S.lad.g4w ? ` ×${S.lad.g4w}` : ''}</span></span></div>`;
+  openSheet(`<h2 class="h" style="margin:0">The League ladder</h2><p class="sm">Up to ${DIVS[DVUPD].n}, a won lap moves you up. From ${DIVS[DVUPD + 1].n}, win a lap for a star, and three stars move you up. Every step up pays more every night.</p>
+    <div class="dvls">${g4}${rows.join('')}</div><p class="sm tn">Coins: tonight's prize in each division with your focus today (×${sm}).</p><button type="button" class="btn wide" data-a="close">Close</button>`);
+}
+actReg({ dladder: () => divLadder() });
+actReg({ dchest: () => { const c = divChest(); if (!c) return render(); save(); sfx.coin(); toast(`Weekly chest · ${c.n}: ${nb(c.coins)} coins, ${c.candy} Rare Candy${c.pk ? ' and ' + aN(PACKS[c.pk].n) : ''}.`); render(); } }, { own: ['dchest'] });
 /* Den legendariske som har vist seg. To forsøk, ett om dagen. Hvem det er, er hemmelig til du har stått foran den (R.seen settes når kampen starter og
    filmen går), og nivået sies aldri på forhånd. */
 function raidCard() {
@@ -648,7 +696,7 @@ async function legendIntro(B) {
   else if (c3 && tr.dk && t0f > 0) o.x = { j2r: t0f };   /* sm31: et nytt forsøk (fra rommet): filmen vet hvor den startet, så teksten toner inn */
   /* FLERE LÅTER I FILMEN (def.mus.seq, Arceus): låter fra «special» på filmens klokke foran kamplåta (PACK.seq). noskip: ingen Skip før filmens klokke har passert så mange sekunder (hele fløyta), og bare første gang (S.isn). */
   const cold = V && mus && mus.cold ? mus.cold : null;   /* Shadow Mewtwo i 3D: Villain's Ascent på filmens klokke, med biter av seg selv foran (pre: [filmens tid, hvor i låta, slutt]) */
-  const seq = cold ? (mus.pre || []).filter(q => q[2] - t0f > 0.02).map((q, i) => ({ f: V, at: q[0] - t0f, o: q[1], end: q[2] - t0f, xin: i ? mus.xf || 0 : 0, xout: mus.xf || 0 })) : mus && mus.seq && tk && !V ? mus.seq.map(q => ({ f: PACK.special(new RegExp(q[0])), at: q[1], out: q[2] || null })) : null;
+  const seq = cold ? (mus.pre || []).filter(q => q[2] - t0f > 0.02).map((q, i) => ({ f: V, at: q[0] - t0f, o: q[1], end: q[2] - t0f, xin: i ? mus.xf || 0 : 0, xout: mus.xf || 0 })) : mus && mus.seq && tk && !V ? mus.seq.map(q => ({ f: PACK.special(new RegExp(q[0])), at: q[1], out: q[2] || null, duck: q[3] || null })) : null;
   if (calm()) { await ready; if (gone()) return; root.classList.add('on'); await CINE.still(cv, id, Math.min(info.len - 0.6, info.R + 2), o); if (V) PACK.music(V, { loop: false, at: 0, fade: 1.2, from: 0.1 }).then(k => { if (k) music(''); }); else battleMusic(B, { fade: 1.2, from: 0.1 }); cry(f.id, 300, 0.5); await T(2600); if (gone()) return; root.classList.add('d'); await T(260); return; }
   /* Låta og filmen starter samtidig. Uten låt i pakken spilles den innebygde oppbyggingen, med drønnet i det den viser seg. */
   await ready; if (gone()) return;
@@ -676,7 +724,7 @@ async function legendIntro(B) {
   /* Ut av en film med egen låt, fra tidspunktet tb i filmen: låta og sengen tones ut, stillhet, kamplåta inn, og virvelen (0,85 s) ender i hvitt på kamplåtas første slag. */
   const leave = tb => { if (leaving || skipped) return; leaving = true; if (sk) sk.hidden = true; if (go) go.hidden = true;
     const d = (tb - now()) * 1000, fd = nx.fade == null ? 0.6 : nx.fade, gp = nx.gap == null ? 0.5 : nx.gap, lead = Math.max(0, (nx.hit || 0) - (nx.at || 0));
-    later(() => { PACK.music('', { out: fd }); PACK.stingOut(fd); if (typeof filmLvl === 'function') filmLvl(id, 0, 0, fd + gp); }, d); later(() => battleMusic(B, { at: nx.at || 0 }), d + (fd + gp) * 1000);   /* lyden på mobil (standard fra steg 0): nivået ned i uttoningen og stillheten, så kamplåta starter på dagens nivå */
+    later(() => { PACK.music('', { out: fd }); PACK.stingOut(fd); if (typeof filmLvl === 'function') filmLvl(id, 0); }, d); later(() => battleMusic(B, { at: nx.at || 0 }), d + (fd + gp) * 1000);   /* lyd2 (lydnivået 8.12): løftet glir ned med høyst FILMFALL dB/s også over den nye kamplåta, som når kampen går videre på filmens låt (før, lm3: ned i uttoningen og stillheten, så kamplåta startet rundt 10 dB under slutten av Groudon, Darkrai og Lugia) */
     later(() => { skipped = true; stop(); pl.skip(); }, d + (fd + gp + lead) * 1000 - 850); };
   /* SHADOW MEWTWO (sm9, mandag 1.12): filmen går på kamplåta (cold), og fase 2 kommer når låta er slutt, så fase 1 krympet så lenge spilleren ventet ved navnet. Continue lander
      på neste taktstrek (mus.bar: virvelen, 0,85 s, ender på den), og venter spilleren, går det videre av seg selv på mus.auto. Låta går videre inn i kampen som før. */
@@ -743,7 +791,7 @@ function lapPips() {
   return `<div class="lgp ten" role="img" aria-label="Battle ${L.n + 1} of ${LAPN} in this lap">${Array.from({ length: LAPN }, (_, n) => `<i class="${n < L.n ? 'on c' + clsI(cls[n] || 'trainer') : n === L.n ? 'cur' : ''}${n === LAPN - 1 ? ' ul' : ''}"></i>`).join('')}</div>`;
 }
 /* Hvem som venter, sies ikke: bare det reglene alltid lover (en trener først, en Champion eller noen større til slutt). */
-const nextHint = () => { const L = S.lad, n = L.n, t = L.next && L.next.n === n && L.next.lap === L.lap ? L.next : null; return t && t.ch ? 'A challenger is waiting' : n <= 0 ? 'A trainer to start with' : n >= LAPN - 1 ? 'The final: a Champion, or someone greater' : FORKN.includes(n) && (L.won || 0) >= FORKMIN && !(t && t.fail) ? 'Two trainers are waiting: you choose' : 'Who is next? You find out in the intro'; };
+const nextHint = () => { const L = S.lad, n = L.n, t = L.next && L.next.n === n && L.next.lap === L.lap ? L.next : null; return t && t.ch ? 'A challenger is waiting' : n <= 0 ? 'A trainer to start with' : n >= LAPN - 1 && divPromo() ? (divN() >= DIVN ? 'The final: defend your title' : `The final: the ${divOf().n} champion`) : n >= LAPN - 1 ? 'The final: a Champion, or someone greater' : FORKN.includes(n) && (L.won || 0) >= FORKMIN && !(t && t.fail) ? 'Two trainers are waiting: you choose' : 'Who is next? You find out in the intro'; };
 /* Det hver modus er, på valgskjermen og i teksten ellers. */
 const MODEIC = { get league() { return icn('flag'); }, get factory() { return icn('tower'); }, get pwt() { return icn('cup'); }, get ''() { return icn('sword'); } };
 const pipsEl = (n, used) => `<span class="pips" role="img" aria-label="${Math.max(0, n - used)} of ${n} attempts left today">${Array.from({ length: n }, (_, i) => `<i${i < n - used ? ' class="on"' : ''}></i>`).join('')}</span>`;
@@ -758,10 +806,10 @@ function modeSheet() {
     pwt: { s: `Today: ${wc.n}${(WR ? WR.dk : pwtDark(wc)) ? ' · mystery entrant' : ''}`, d: 'A cup, three on three', a: 'One cup · a loss ends it', n: 1, u: W.day === S.lad.day && !WR ? 1 : 0 }
   };
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Not now</button><span class="pill tn">Choose 1 of ${MODES.length + (wo ? 1 : 0)}</span></div>
-    <div><h1 class="big" style="font-size:30px">Today's mode ${hq('modes', 'What are the modes?')}</h1><p class="sm" style="margin-top:6px">${tl('Pick one way to battle today.')}</p></div>
+    <div><h1 class="big" style="font-size:30px">Today's mode ${hq('modes', 'What are the modes?')}</h1><p class="sm" style="margin-top:6px">${tl('Pick one way to battle today.')}</p>${lgOpen() ? `<p class="sm" style="margin-top:6px"><b>${tl('The Trainer League is open for everyone today, whatever you pick.')}</b></p>` : ''}</div>
     <div class="mdl">${wo ? wkModeCard(wo, sel === 'week') : ''}${MODES.map(k => `<button type="button" class="mdc${sel === k ? ' on' : ''}${bo.mode === k ? ' bo' : ''}" data-a="msel" data-k="${k}" aria-pressed="${sel === k}">
       <span class="mdc-top"><span class="ficon">${MODEIC[k]}</span><span class="sp"><b>${MODEN[k]}${k === 'league' && jOn() && !(S.jx || {}).b ? ' <i class="mdc-st">Start here</i>' : ''}</b><span class="sm tn">${esc(C[k].d ? C[k].d + ' · ' : '')}${esc(C[k].s)}</span></span>${pipsEl(C[k].n, C[k].u)}</span>
-      <span class="mdc-f"><span class="pill tn">Coins ×${smFor(k)}</span>${bo.mode === k ? `<span class="bonus">Bonus today · coins ×${DAYCOIN}</span>` : ''}<span class="sm">${esc(C[k].a)}</span></span></button>`).join('')}</div>
+      <span class="mdc-f"><span class="pill tn">Coins ×${smFor(k)}</span>${bo.mode === k ? `<span class="bonus">Bonus today · coins ×${DAYCOIN}</span>` : ''}${k === 'league' && lgOpen() ? `<span class="pill tn">${tl('Open today anyway')}</span>` : ''}<span class="sm">${esc(C[k].a)}</span></span></button>`).join('')}</div>
     <p class="sm" style="text-align:center">${tl('Coins ×{x} from your {t} of focus today.', { x: studyMult(), t: hm(ladMin()) })}</p>
     <div class="acts"><button type="button" class="btn gold" id="mgo" data-a="mgo"${sel ? '' : ' disabled'}>${sel === 'week' ? 'Set out on the Expedition' : sel ? `Play the ${MODEN[sel]} today` : 'Tap a mode to choose it'}</button></div>`, 'tint modeov', 'var(--gold)');
 }
@@ -776,7 +824,7 @@ function simCard() {
   return `<div class="card stack simc"><div class="row" style="justify-content:space-between"><b>Simulated · ${MODEN[Q.k]}</b><span class="pill tn">Waiting for you</span></div>
     <p class="sm">The game played ${Q.played} ${Q.played === 1 ? 'battle' : 'battles'} with your team and won ${Q.won}.</p>
     <div class="gain"><div><b class="tn">+${nb(Q.coins)}</b><span class="sm">coins</span></div><div><b class="tn">+${nb(xp)}</b><span class="sm">XP for the team</span></div></div>
-    <p class="sm tn">${Math.round(SIMPAY * 100)} % of what the battles paid. No Rare Candy, items, encounters, medals or lap win.</p>
+    <p class="sm tn">${Math.round(SIMPAY * 100)} % of what the battles paid. No Rare Candy, items, encounters or medals${Q.k === 'league' ? ', but the lap counts for your stars' : ''}.</p>
     <div class="row"><button type="button" class="btn sp gold" data-a="simok">Accept</button><button type="button" class="btn sp" data-a="simundo">Undo</button></div>
     <p class="sm tn">Undo, and nothing happened: the battles are yours to fight, but you cannot simulate again ${dayWord(Q.day)}.</p></div>`;
 }
@@ -793,7 +841,7 @@ function modeInfo(k) {
     pwt: `A knockout cup that changes with the day of the week: three rounds, three on three. You both see each other's whole team, and both pick three in secret. No Bag. Every round pays coins and XP for your own team, and the winner takes a trophy and ${aN(PACKS[wc.pk].n)}. Some days a mystery entrant waits in the final.`
   };
   const bonus = { league: '+30% XP and better odds for Rare Candy today.', factory: '1.5× luck on items, encounters and rare bosses today.', pwt: '' };
-  const day = L.day ? `<div><div class="lab">Coins ${hq('bonus', 'What is the battle bonus?')}</div><p class="sm tn">Coins ×${k ? smFor(k) : evSm()}${k ? ` in the ${MODEN[k]}` : ''}: ×${studyMult()} from ${hm(ladMin())} of focus${L.day !== dayKey() ? ' that day' : ' today'}${k && bo.mode === k ? `, ×${DAYCOIN} for ${old ? "that day's" : "today's"} bonus mode` : ''}${evIs('gold') ? `, ×${EVCOIN} for the Gold Rush` : ''}. Your goal of ${hm(goalMin())} gives ×${goalTop().toFixed(1)} from focus.${k === 'league' && firstWin() && modeOn('league') && !dayShut() ? ` Your first League win ${old ? 'of that day' : 'today'} pays double coins.` : ''}</p>
+  const day = L.day ? `<div><div class="lab">Coins ${hq('bonus', 'What is the battle bonus?')}</div><p class="sm tn">Coins ×${k ? smFor(k) : evSm()}${k ? ` in the ${MODEN[k]}` : ''}: ×${studyMult()} from ${hm(ladMin())} of focus${L.day !== dayKey() ? ' that day' : ' today'}${k && bo.mode === k ? `, ×${DAYCOIN} for ${old ? "that day's" : "today's"} bonus mode` : ''}${evIs('gold') ? `, ×${EVCOIN} for the Gold Rush` : ''}. Your goal of ${hm(goalMin())} gives ×${goalTop().toFixed(1)} from focus.${k === 'league' && firstWin() && modeOn('league') && !dayShut() && DVPURSE ? ` Your first League win ${old ? 'of that day' : 'today'} earns the ${divOf().n} prize, paid when the lap ends.` : ''}</p>
       <p class="sm tn" style="margin-top:6px">Difficulty: ${diff().n} · coins ×${diff().coin}, XP ×${diff().xp}. Change it under Profile.</p></div>` : '';
   const off = MODES.filter(m => !modeOn(m)).map(m => 'the ' + MODEN[m]);
   openSheet(`<h2 class="h" style="margin:0">${k ? MODEN[k] : 'Battles'} ${hq('modes', 'What are the modes?')}</h2>
@@ -813,7 +861,7 @@ function ladderCard() {
   const W = pwt(), WR = pwtRun(), wc = WR ? CUPS[WR.wd] : cupNow();
   const charm = S.charm > 0 ? `<p class="sm au" style="text-align:center">Shiny Charm: ${CHARM.m}× shiny odds for your next ${S.charm} focus session${S.charm > 1 ? 's' : ''}.</p>` : '';
   /* Ingen kampdag er åpen – eller den som står åpen, er fra en tidligere dag og ferdig: da er forsiden tilbake til vanlig, og kampene åpnes med «Done for today». */
-  if (!L.day || (dayOld() && dayDone())) return `<div class="card mode">${modeHead('', `Lap ${L.lap + 1} · Battle ${L.n + 1}/${LAPN}`)}${row}${prog}
+  if (!L.day || (dayOld() && dayDone())) return `${rchCard()}${divChestCard()}<div class="card mode">${modeHead('', leagueTag())}${divRow()}${row}${prog}
     ${openNeed() > 0 ? `<p class="sm tn au" style="text-align:center">${openNeed()} more ${openNeed() === 1 ? 'minute' : 'minutes'} of focus today opens them.</p>` : ''}<button type="button" class="btn wide${openNeed() > 0 ? '' : ' pri'}" data-a="bdone"${openNeed() > 0 ? ' disabled' : ''}>Open the battles</button></div>${charm}`;
   /* Kamper fra en tidligere dag kan tas helt til en ny økt starter. Da gjelder den dagens fokus og den dagens bonus, og det skal være tydelig. */
   const old = dayOld(), when = dayWord(L.day), oldc = old ? `<div class="card oldday"><div class="row" style="justify-content:space-between"><b>Battles from ${when.replace(/^on /, '')}</b><span class="pill tn">${dayDone() ? 'Done' : 'Not played yet'}</span></div><p class="sm" style="margin-top:4px">Coins ×${studyMult()} from ${hm(ladMin())} that day. They close when you start a session.</p></div>` : '';
@@ -828,15 +876,15 @@ function ladderCard() {
   const keepb = S.fac.keep && S.fac.keep.length ? `<button type="button" class="btn wide gold" data-a="fkeeps">${icn('gift')}Keep one of your rentals</button>` : '';
   const coins = k => `<span class="pill tn au">Coins ×${smFor(k)}</span>`;
   const cards = {
-    league: `<div class="card mode" id="mode-league">${modeHead('league', leagueTag(), `${tag('league')}${coins('league')}${pipsEl(ladLives(), ladFails())}`)}${row}${prog}
-      ${shut || (ladLost() ? `<p class="sm">The lap ended at battle ${(L.fell || 0) + 1} of ${LAPN}. A new lap starts on your next battle day.</p>` : ladDone() ? '<p class="sm">You cleared the lap today. The next one opens on your next battle day.</p>' : `<button type="button" class="go${L.n >= LAPN - 1 ? ' gold' : ''}" data-a="bpre">${S.lad.next && S.lad.next.fail ? 'Rematch' : 'Battle'}</button>${simRow()}`)}</div>`,
+    league: `<div class="card mode" id="mode-league">${modeHead('league', leagueTag(), `${tag('league')}${coins('league')}${pipsEl(ladLives(), ladFails())}`)}${divRow()}${row}${prog}
+      ${shut || (ladLost() ? `<p class="sm">The lap ended at battle ${(L.fell || 0) + 1} of ${LAPN}. A new lap starts on your next battle day.</p>` : ladDone() ? '<p class="sm">You cleared the lap today. The next one opens on your next battle day.</p>' : `<button type="button" class="go${L.n >= LAPN - 1 ? ' gold' : ''}" data-a="bpre">${S.lad.next && S.lad.next.fail ? 'Rematch' : 'Battle'}</button>${betRow()}${simRow()}`)}</div>`,
     factory: `<div class="card mode" id="mode-factory">${modeHead('factory', R ? `Round ${R.round} · ${R.w}/${FACN} wins · streak ${R.streak}` : `Rent 4 of 7 · Lv ${FACLV}${facBestTxt()}`, `${tag('factory')}${coins('factory')}${pipsEl(facLives(), facFails())}`)}
       ${facLuck() > 0 ? `<button type="button" class="flkrow flkb" data-a="fluck" aria-label="Frontier luck"><span class="sm">Frontier luck</span>${luckBar(facLuck(), 'wide')}<span class="sm tn">${facLuck() >= FACLUCKN ? 'a rare ball next' : `${facLuck()} / ${FACLUCKN}`}</span></button>` : ''}
       ${keepb}${shut || (facLost() ? '<p class="sm">Your runs for today are used. The Frontier opens again after your next day of focus.</p>' : `<button type="button" class="go" data-a="fenter">${R ? 'Continue the run' : 'Enter the Frontier'}</button>${simRow()}`)}</div>`,
     pwt: `<div class="card mode" id="mode-pwt">${modeHead('pwt', `${esc(wc.n)}${(WR ? WR.dk : pwtDark(wc)) ? ' · mystery entrant' : ''} · ${WR ? `${ROUNDN[WR.r]} · round ${WR.r + 1} of ${PWTN}` : 'three on three'} · Lv ${WR ? WR.lv : pwtLv()}${W.won ? ` · ${W.won} ${W.won === 1 ? 'trophy' : 'trophies'}${W.gold ? `, ${W.gold} gold` : ''}` : ''}`, `${tag('pwt')}${coins('pwt')}${pipsEl(1, pwtOpen() ? 0 : 1)}`)}
       ${shut || (pwtOpen() ? `<button type="button" class="go" data-a="wenter">${WR ? 'Continue the cup' : 'Enter the cup'}</button>${simRow()}` : '<p class="sm">You have played today\'s cup. A new one opens after your next day of focus.</p>')}</div>`
   };
-  return `${oldc}${simCard()}${E ? evChip(E) : ''}${modeOn('week') ? wkCard() : ''}${on.map(k => cards[k]).join('')}${charm}`;
+  return `${oldc}${rchCard()}${divChestCard()}${simCard()}${E ? evChip(E) : ''}${modeOn('week') ? wkCard() : ''}${on.map(k => cards[k]).join('')}${charm}`;
 }
 /* ---------- Steg 1c.5: utfordreren, veiskillet og premieballene på skjermen ---------- */
 /* Utfordreren står på oppstillingen i stedet for spørsmålstegnet: hvem det er, sies, men ikke hvilken art esset er. */
@@ -884,8 +932,8 @@ function preBattle() {
   if (!S.party.includes(BT.lead)) BT.lead = S.party[0];
   const F = forkNow();
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">${esc(leagueTag())}</span></div>
-    ${t.ch ? chlCard(t) : F ? forkCard(F) : `<div class="card mystc"><div class="pre-foe"><span class="tsb qmb big" aria-hidden="true"><i>?</i></span><div class="sp"><div class="sm">${L.n <= 0 ? 'Class 1 of 9 · the lap starts here' : L.n >= LAPN - 1 ? 'The final of the lap' : 'The class rises as you go'}</div><b style="font-size:19px">${nextHint()}</b>
-      <div class="sm tn" style="margin-top:4px">Around your team's level (Lv ${lv})</div><div class="sm tn" style="margin-top:4px;color:var(--gold)">Higher class, more coins${firstWin() ? ' · first win today pays double' : ''} · ${diff().n}</div></div></div>${lapPips()}</div>`}
+    ${t.ch ? chlCard(t) : F ? forkCard(F) : `<div class="card mystc"><div class="pre-foe"><span class="tsb qmb big" aria-hidden="true"><i>?</i></span><div class="sp"><div class="sm">${L.n <= 0 ? 'Class 1 of 9 · the lap starts here' : L.n >= LAPN - 1 && t.dch ? (divN() >= DIVN ? 'Title defense' : 'Division champion') : L.n >= LAPN - 1 ? 'The final of the lap' : 'The class rises as you go'}</div><b style="font-size:19px">${nextHint()}</b>
+      <div class="sm tn" style="margin-top:4px">${t.dch ? `${divOf().n} champion · Lv ${leaguePlan(t).lv} · trained for ${divOf(Math.min(DIVN, divN() + 1)).n}` : divN() <= 1 ? `Around your team's level (Lv ${Math.min(lv, divOf().hi)})` : divOpp(divOf())}</div><div class="sm tn" style="margin-top:4px;color:var(--gold)">Higher class, more coins · ${diff().n}</div></div></div>${lapPips()}</div>`}
     <div><div class="lab">Your team · tap the one that leads</div><div class="lineup">${team.map(m => `<button type="button" data-a="blead" data-u="${m.u}" class="${m.u === BT.lead ? 'lead' : ''}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega })}<span class="sp"><b>${esc(mName(m))}</b><br><span class="sm tn">Lv ${m.lv} · ${m.mv.map(x => esc(MOVES[x][0])).join(', ')}</span> ${evTag(m)}</span>${hasNews(m) ? '<span class="bang">!</span>' : ''}${m.u === BT.lead ? '<span class="pill">Leads</span>' : ''}</button>`).join('')}</div></div>
     ${tipEl('bat', tl('Tap FIGHT and pick a move. The number on a move shows how hard it hits: 2× is strong, ½ is weak.'), 0)}
     <div class="acts"><button type="button" class="btn gold" data-a="bgo"${F && F.s < 0 ? ' disabled' : ''}>${F && F.s < 0 ? 'Pick your opponent' : 'Start battle'}</button><button type="button" class="btn nf" data-a="bteam">Edit team</button></div>`, 'tint', 'var(--sage)');
@@ -900,7 +948,7 @@ const teamOf = side => side === 'me' ? BT.B.me : BT.B.foe;
 function boxEl(side) {
   const B = BT.B, v = BT.v[side], team = teamOf(side), b = team[v.i], f = v.hp / b.max;
   const xa = xpAt(b.lv), xb = xpAt(b.lv + 1), xf = b.src.xp != null ? Math.max(0, Math.min(1, (b.src.xp - xa) / (xb - xa))) : 0;
-  return `<div class="hpn"><b>${esc(b.short || b.name)}${gs(b)}</b>${v.st ? `<i class="st-${v.st}">${STAG[v.st]}</i>` : ''}<span class="blv tn"><small>Lv</small>${b.lv}</span></div>
+  return `<div class="hpn"><b>${esc(b.short || b.name)}${gs(b)}</b>${side === 'foe' && b.item && HELD[b.item] ? `<em class="hitm" title="${esc(HELD[b.item].n)}">${esc(HELD[b.item].n)}</em>` : ''}${v.st ? `<i class="st-${v.st}">${STAG[v.st]}</i>` : ''}<span class="blv tn"><small>Lv</small>${b.lv}${b.xl ? `<sup class="xl" title="${b.xl} levels of true strength above 100">+${b.xl}</sup>` : ''}</span></div>
     <div class="hpr"><em>HP</em><div class="hpbar"><b></b><i style="width:${(f * 100).toFixed(1)}%;background:${hpCol(f)}"></i></div></div>
     <div class="hpf"><span class="dots">${team.map((x, i) => `<i class="${x.out && !(i === v.i && v.hp > 0) ? 'out' : ''}"></i>`).join('')}</span>${side === 'me' ? `<span class="hpnum tn">${v.hp}/${b.max}</span>` : ''}</div>
     ${side === 'me' && (B.mode === 'league' || B.mode === 'wk') ? `<div class="xpr"><em>EXP</em><div class="xpbar"><i style="width:${Math.round(xf * 100)}%"></i></div></div>` : ''}`;
@@ -1320,9 +1368,9 @@ function fxPos(side) {
   return r.width ? { x: (r.left + r.width / 2 - A.left) * k, y: Math.min(184, (r.top + r.height * 0.55 - A.top) * k) } : def;
 }
 /* Spritene forstørres etter bredden på arenaen (spillskjermen er 256 piksler bred). */
-function fitArena() { const a = $('#arena'), m = $('#bmenu'); if (a) { const u = (a.clientWidth / 256).toFixed(3) + 'px'; a.style.setProperty('--z', (a.clientWidth / 256 * 0.8).toFixed(2)); a.style.setProperty('--u', u); a.parentNode.style.setProperty('--u', u); if (m) m.style.setProperty('--u', u); } }
+function fitArena() { if (typeof $ !== 'function') return; const a = $('#arena'), m = $('#bmenu');   /* fit1: en resize før ui.js er lastet */ if (a) { const u = (a.clientWidth / 256).toFixed(3) + 'px'; a.style.setProperty('--z', (a.clientWidth / 256 * 0.8).toFixed(2)); a.style.setProperty('--u', u); a.parentNode.style.setProperty('--u', u); if (m) m.style.setProperty('--u', u); } }
 window.addEventListener('resize', fitArena);
-function battleTag(B) { return B.tag ? B.tag : B.raid && raidDom(B.tr) ? `${B.mode === 'raid' ? (B.pkr && !B.pkb ? 'Pack raid' : 'Raid') : 'Sandbox'} · ${raidDom(B.tr).n}` : B.mode === 'raid' ? (B.pkr && !B.pkb ? 'Pack raid' : 'Legendary raid') : B.mode === 'pwt' ? `${B.cup} · ${ROUNDN[B.r]}` : B.mode === 'fac' ? `Frontier · Round ${B.round} · ${B.w + 1}/${FACN}` : B.mode === 'lab' ? `${B.exh ? 'Showcase' : 'Sandbox'} · ${B.tr.cn}` : `${B.lap ? 'Lap ' + (B.lap + 1) + ' · ' : ''}${B.n + 1}/${LAPN} · ${B.tr.cn}`; }
+function battleTag(B) { return B.tag ? B.tag : B.raid && raidDom(B.tr) ? `${B.mode === 'raid' ? (B.pkr && !B.pkb ? 'Pack raid' : 'Raid') : 'Sandbox'} · ${raidDom(B.tr).n}` : B.mode === 'raid' ? (B.pkr && !B.pkb ? 'Pack raid' : 'Legendary raid') : B.mode === 'pwt' ? `${B.cup} · ${ROUNDN[B.r]}` : B.mode === 'fac' ? `Frontier · Round ${B.round} · ${B.w + 1}/${FACN}` : B.mode === 'lab' ? `${B.exh ? 'Showcase' : 'Sandbox'} · ${B.tr.cn}` : `${B.dv ? divOf(B.dv).n + ' · ' : B.lap ? 'Lap ' + (B.lap + 1) + ' · ' : ''}${B.n + 1}/${LAPN} · ${B.tr.cn}`; }
 const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 function drawBattle() {
   const B = BT.B, tr = B.tr, tier = TIER(tr.kind);
@@ -1378,9 +1426,13 @@ async function typeOut(s) {
   while (i < s.length && !skip) { i = Math.min(s.length, i + (bFast() ? 4 : 1)); el.textContent = s.slice(0, i); await new Promise(r => setTimeout(r, 17)); if (BT.B !== B || !el.isConnected) return; }
   el.textContent = s; BT.tap = null;
 }
-async function say(s, hold) {
+/* div11b: viktige meldinger står etter lengden, 1,3–2,6 s (0,8 av det i rask kamp); de andre som før. */
+const BIGMSG = /is enraged!|fury wiped out|moves again in its fury|is gathering its power|unleashes the power it gathered|restored its strength|primal power|Mega Evolved|reverted to its primal/;
+const bigReadMs = s => Math.min(2600, Math.max(1300, 42 * String(s || '').length)) * (bFast() ? 0.8 : 1);
+async function say(s, hold, big) {
   await typeOut(s);
   const b = $('#btext'); if (!b) return;
+  if (big) { b.classList.add('big'); await new Promise(r => { const id = setTimeout(r, bigReadMs(s)); BT.tap = () => { clearTimeout(id); r(); }; }); BT.tap = null; b.classList.remove('big'); return; }
   if (hold) { await new Promise(r => { const id = setTimeout(r, hold / spdF()); BT.tap = () => { clearTimeout(id); r(); }; }); BT.tap = null; return; }
   b.classList.add('wait');
   await new Promise(r => { const id = setTimeout(r, (bFast() ? 320 : 760)); BT.tap = () => { clearTimeout(id); r(); }; });
@@ -1767,7 +1819,14 @@ function abBanner(side, name) {
 async function playOne(B, e) {
   if (BC.on && e.t !== 'anim') bcamEnd(e.t === 'hit' && !e.quiet ? 170 : 0);   /* kameraet går tilbake (se bcamStart) */
   const side = e.side, sp = side ? $('#s-' + side) : null, v = side ? BT.v[side] : null;
-  if (e.t === 'msg') { if (e.sigq != null) { const fo = $('#s-foe'); if (fo) fo.classList.toggle('sigq', !!e.sigq); } if (B.dkf === 1 && / fainted!$/.test(e.s || '')) { B.dkf = 2; return; } return say(e.s, e.hold); }   /* sm6e: filmen viser fallet (dkFallTo); sigq: steg 7.0, signaturen samles */   /* sm6e: filmen viser fallet (dkFallTo) */
+  if (e.t === 'msg') { if (e.sigq != null) { const fo = $('#s-foe'); if (fo) fo.classList.toggle('sigq', !!e.sigq); } if (B.dkf === 1 && / fainted!$/.test(e.s || '')) { B.dkf = 2; return; } return say(e.s, e.hold, e.big); }
+  if (e.t === 'fury') {   /* div11b: bossen handler to ganger (bigAgain): blink, glød, «×2» og en kort pause før det andre angrepet */
+    const ar = $('#arena'); if (ar && !calm()) { const o = document.createElement('div'); o.className = 'furyov'; ar.appendChild(o); setTimeout(() => o.remove(), 1000); }
+    if (sp) { sp.classList.add('furyp'); setTimeout(() => sp.classList.remove('furyp'), 2600); }
+    if (typeof abBanner === 'function') abBanner('foe', 'Fury ×2');   /* banneret som når en evne slår til: «Zapdos's Fury ×2» */
+    if (!PACK.sfx('Stat Rise Up')) BSFX.up(); buzz([30, 50, 30]);
+    return bwait(560);
+  }   /* sm6e: filmen viser fallet (dkFallTo); sigq: steg 7.0, signaturen samles */   /* sm6e: filmen viser fallet (dkFallTo) */
   if (e.t === 'god') return godLight(B);
   if (e.t === 'held') { abBanner(e.side, e.n); if (!PACK.sfx('In-Battle Held Item Activate', 0.9)) BSFX.up(); buzz(15); return bwait(380); }
   if (e.t === 'env') return envFx(B, e);
@@ -1863,7 +1922,8 @@ async function playEv(ev) {
     /* Første runde av et to-runders angrep: teksten («… flew up high!») kommer før animasjonen, så den gamle teksten ikke blir stående. */
     if (e.t === 'anim' && e.charge && !e.sw && ev[i + 1] && ev[i + 1].t === 'msg') { const m2 = ev[i + 1]; m2.hold = 200; e.sw = 1; ev[i + 1] = e; ev[i] = m2; i--; continue; }
     /* Teksten «… used …!» står bare et øyeblikk: animasjonen er det som skal ha tiden. */
-    if (e.t === 'msg' && ev[i + 1] && ev[i + 1].t === 'anim') e.hold = 260;
+    if (e.t === 'msg' && BIGMSG.test(e.s || '')) e.big = 1;   /* div11b: viktige meldinger får tid til å leses */
+    if (e.t === 'msg' && !e.big && ev[i + 1] && ev[i + 1].t === 'anim') e.hold = 260;
     await playOne(B, e);
   }
   await stageOff();
@@ -2175,6 +2235,9 @@ function overview() {
   const learn = want.length ? `<div class="card stack rs-learn">${want.map(m => `<button type="button" class="newmv" data-a="blearn" data-u="${m.u}">${spr(m.id, { sh: m.sh, mega: m.mega, s: '34px' })}<span class="sm sp" style="color:var(--ink)"><b>${esc(mName(m))}</b> wants to learn <b>${esc(MOVES[m.nm[0]][0])}</b>${m.nm.length > 1 ? ' +' + (m.nm.length - 1) : ''}</span><span class="bang">!</span></button>`).join('')}</div>` : '';
   const learned = rows.map(b => { const u = res.ups.find(x => x.u === b.src.u); return u && (u.learned || []).length ? `${esc(b.name)} learned ${esc(u.learned.join(', '))}` : ''; }).filter(Boolean);
   /* Cynthia og Ghetsis: det de gir, i et eget kort over resten (res.sp, se finishLeague). Det legendariske er raid med ett forsøk (P.lr = hvor mange, cg1). */
+  /* Mesterens ess (bel2): kortet over resten, som Cynthia sitt. */
+  const AC = res.ace, acec = AC ? `<div class="card spw ace" style="--cc:${tr.cc || 'var(--gold)'}"><div class="sm">${esc(tr.cn || 'Champion')}</div><b class="spw-h">${esc(AC.by)}'s ace is yours</b>
+      <div class="spw-r"><span class="spw-i">${spr(AC.id, { sh: AC.sh, ani: 1, s: '64px' })}</span><span class="sp"><b>${esc(D(AC.id)[0])}${AC.raid ? '' : ' · Lv ' + AC.lv}</b><span class="sm tn">${AC.raid ? 'a legendary raid · one attempt' : `fully trained · IVs 31${AC.item && HELD[AC.item] ? ' · ' + esc(HELD[AC.item].n) : ''}`}</span><span class="sm tn">From ${esc(AC.by)}</span></span></div></div>` : '';
   const P = res.sp, spRow = (pic, b, s) => `<div class="spw-r"><span class="spw-i">${pic}</span><span class="sp"><b>${b}</b>${s ? `<span class="sm tn">${s}</span>` : ''}</span></div>`;
   const spc = P ? `<div class="card spw" style="--cc:${P.cc || 'var(--gold)'}"><div class="sm">${esc(P.cn || 'The greatest')}</div><b class="spw-h">${esc(P.n)} is beaten</b>
       ${spRow('<span class="coin"><i></i></span>', 'Double coins', '+' + nb(P.extra) + ' on top of the win')}${P.sig ? spRow(spr(P.sig, { sh: 1, s: '40px' }), 'A shiny ' + esc(D(P.sig)[0]), 'waiting in your encounters · shinies are stronger') : ''}
@@ -2209,21 +2272,66 @@ function overview() {
   const next = wk ? (!res.win ? tl('The expedition ends here. Everything you won on the way is yours.') : res.end ? tl('That was everything your tickets opened this week.') : tl('Back to the map: choose your next room.')) : raid ? esc(res.note) : cup ? (!res.win ? esc(res.note) : res.done ? `You won the ${esc(res.cup)}. A new cup opens after your next day of focus.` : `Next: the ${ROUNDN[res.r + 1].toLowerCase()} of the ${esc(res.cup)}. Your team is healed.`) : lab ? (B.exh ? 'Showcase battle: nothing was at stake, and your progress is untouched.' : 'Sandbox battle: no XP or rewards, and your League and Frontier progress are untouched.')
     : fac ? (res.win ? (res.done ? `Frontier conquered: all ${FACEND} rounds, ${res.streak} wins in a row. It opens again after your next day of focus.` : res.roundDone ? `Round ${res.round} cleared. Round ${res.round + 1} has stronger rentals and opponents.` : `Next: battle ${R.w + 1} of ${FACN}${R.w === FACN - 1 ? ' · the boss' : ''}`) : `The run ends at a streak of ${res.streak}. ${res.sc ? 'The Frontier is tough, so you get one extra run today.' : res.left ? 'You have one more run today.' : 'The Frontier opens again after your next day of focus.'}`)
     : res.chl && !res.win ? `The challenger moves on, and so does your lap: battle ${L.n + 1} of ${LAPN} is next. No attempt was used.`
-    : res.win ? (res.lapDone ? `Lap cleared: that was today's lap. Lap ${L.lap + 1} opens on your next battle day, with stronger trainers, bigger teams and better rewards.` : 'Next: ' + esc(leagueTag()) + (L.n >= LAPN - 1 ? ' · the final' : '')) : (res.left ? `You have one more attempt: ${esc(tr.n)} is still waiting.` : `The lap ends here, at battle ${(res.at || 0) + 1} of ${LAPN}. A new lap starts from battle 1 on your next battle day, and your team keeps the XP it earned.`);
+    : res.win ? (res.lapDone ? `Lap cleared: that was today's lap. The next one opens on your next battle day.` : 'Next: ' + esc(leagueTag()) + (L.n >= LAPN - 1 ? ' · the final' : '')) : (res.left ? `You have one more attempt: ${esc(tr.n)} is still waiting.` : `The lap ends here, at battle ${(res.at || 0) + 1} of ${LAPN}. A new lap starts from battle 1 on your next battle day, and your team keeps the XP it earned.`);
   const open = lab ? true : raid ? false : cup ? !!pwtRun() : fac ? facOpen() && (!!R || !!res.left) : ladderOpen();
   /* Et tap uten XP har ingenting bak «Details»: da står det bare at ingen fikk XP. */
   const det = (any || rew ? team : '') + rew, dopen = !!BT.rdet;
   ov(`<div class="hof${res.win ? '' : ' lost'}${res.fame ? ' fame' : ''}">${res.fame && first && !calm() ? `<div class="fame-c" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${4 + (i * 37) % 92}%;--d:${(i % 7) * 0.13}s;--r:${(i * 53) % 360}deg;--k:${i % 3}"></i>`).join('')}</div>` : ''}<div class="hof-h"><span>${res.win ? (res.fame ? fameHead(res) : res.done ? 'CONQUERED' : 'VICTORY') : 'DEFEAT'}</span><span class="tn">${esc(battleTag(B))}</span></div>
       <div class="hof-stage">${B.me.map((b, i) => `<span style="--i:${i};--n:${B.me.length}" class="${b.hp <= 0 ? 'ko' : ''}">${spr(b.id, { ani: 1, sh: b.sh, mega: b.mega })}</span>`).join('')}</div>
       ${strip}<p class="hof-t">${res.win ? (res.cau ? `You beat ${nm}, and it is yours.` : `You beat ${nm}.`) : lab ? `${nm} won this time.` : cup ? `${nm} knocked you out of the cup.` : fac ? `${nm} stopped your run.` : `${nm} won this time.`}</p>${sum}</div>
-    ${spc}${learn}${extra}${res.ring ? `<div class="card mgring"><div class="row" style="gap:12px;align-items:center"><span class="gem mg" style="width:34px;height:34px;flex:none"></span><div class="sp"><div class="sm">A Champion's gift</div><b style="font-size:19px">The Mega Ring</b><p class="sm" style="margin-top:4px">Give your Mega Stone to a Pokémon that has a Mega form, on its card. It can then Mega Evolve once a battle, from the move menu.</p></div></div></div>` : ''}
+    ${recEl(res)}${betResEl(res)}${rchResEl(res)}${acec}${spc}${learn}${divResEl(res)}${extra}${res.ring ? `<div class="card mgring"><div class="row" style="gap:12px;align-items:center"><span class="gem mg" style="width:34px;height:34px;flex:none"></span><div class="sp"><div class="sm">A Champion's gift</div><b style="font-size:19px">The Mega Ring</b><p class="sm" style="margin-top:4px">Give your Mega Stone to a Pokémon that has a Mega form, on its card. It can then Mega Evolve once a battle, from the move menu.</p></div></div></div>` : ''}
     <p class="rs-next">${next}</p>
     <div class="acts">${wk ? (res.end ? '<button type="button" class="btn gold" data-a="wkend">The expedition</button>' : '<button type="button" class="btn gold" data-a="wkopen">Back to the map</button><button type="button" class="btn nf" data-a="home">Done</button>') : lab ? (B.exh ? '<button type="button" class="btn gold" data-a="show">Back to the showcase</button>' : isAdmin() ? '<button type="button" class="btn gold" data-a="lab">Back to the Sandbox</button>' : '') + '<button type="button" class="btn nf" data-a="home">Done</button>' : (res.win || res.left) && open ? `<button type="button" class="btn gold" data-a="${cup ? 'wenter' : fac ? 'fenter' : 'bpre'}">${cup ? 'Next round' : !res.win ? (fac ? 'Start a new run' : res.chl ? 'Next battle' : 'Rematch') : fac && res.roundDone ? 'Pick new rentals' : fac && res.swap ? 'Next battle · keep my four' : 'Next battle'}</button><button type="button" class="btn nf" data-a="home">Done</button>` : '<button type="button" class="btn pri" data-a="home">Done</button>'}</div>
     ${SBX && !SBX.jp && !lab ? `<div class="row sbxacts">${fac && !res.win && SBX.fr && !(res.left && open) ? `<button type="button" class="btn sp gold" data-a="sbxagain">Round ${SBX.fr.r} again</button>` : ''}<button type="button" class="btn sp nf" data-a="lab">Sandbox</button></div>` : ''}
     ${det ? `<button type="button" class="rs-more" data-a="rdet" aria-expanded="${dopen}" aria-controls="rs-det"><span>Details</span>${icn('down')}</button><div class="rs-det stack" id="rs-det"${dopen ? '' : ' hidden'}>${det}</div>` : ''}`, 'tint ovtop', res.win ? 'var(--gold)' : 'var(--red)');
   if (first && (team || sum)) setTimeout(animXp, 500);
+  if (first && (res.rec || []).length && !calm()) setTimeout(() => sfx.rank(), 700);   /* bel6: lyden til en ny rekord */
   res.shown = 1;
 }
+/* RAIDKISTENE (bel3): karakteren på resultatskjermen, arket med de ni kistene, og kortet på forsiden når det står valg igjen. */
+const RCHC = ['#9aa3ad', '#6fa8ff', '#b48cff', 'var(--gold)'];
+const rchIc = x => x.k === 'coins' ? '<span class="coin"><i></i></span>' : x.k === 'pack' ? `<span class="pk-ic" style="--pc:${PACKS.div.c}"><i></i></span>` : itPic(x.k, '30px');
+const rchTx = x => x.k === 'coins' ? `${nb(x.n)} coins` : x.k === 'candy' ? `${x.n} Rare Candy` : x.k === 'pack' ? 'League Pack' : SHOP[x.k] ? SHOP[x.k].n : x.k;
+const rchGradeEl = C => `<div class="rchh"><span class="rchg" style="--gc:${RCHC[C.g]}">${RCHL[C.g]}</span><span class="sp">${[['Won', 1], ['No one fainted', C.cr[0]], ['Nothing from the Bag', C.cr[1]], [`Under ${C.md} turns (${C.tn})`, C.cr[2]]].map(([t, v]) => `<span class="sm rchk${v ? ' on' : ''}">${icn(v ? 'check' : 'x')}${t}</span>`).join('')}</span></div>`;
+function rchResEl(res) { const C = S.rch; if (!res.rch || !C) return ''; const l = rchLeft(); return `<div class="card rchr">${rchGradeEl(C)}<button type="button" class="btn gold wide" data-a="rch">${l ? `Open ${l === 1 ? 'a chest' : l + ' chests'}` : 'Your chests'}</button></div>`; }
+const rchCard = () => { const l = rchLeft(); return l ? `<div class="card rchcd"><div class="dvrow"><span class="rchg sm" style="--gc:${RCHC[S.rch.g]}">${RCHL[S.rch.g]}</span><span class="sp"><b>Raid chests</b><span class="sm tn">${l === 1 ? 'One pick left' : l + ' picks left'}</span></span><button type="button" class="btn gold sm2" data-a="rch">Open</button></div></div>` : ''; };
+function rchSheet(re) {
+  const C = S.rch; if (!C) return; const l = rchLeft(), done = !l;
+  const html = `<div class="shead"><div class="sp"><div class="pn">Raid chests${C.id ? ' · ' + esc(D(C.id)[0]) : ''}</div><div class="sm tn rch-n">${done ? 'All your picks are open' : `Pick ${l === 1 ? 'one more' : l}`}</div></div></div>
+    ${rchGradeEl(C)}<div class="rch-g">${C.c.map((x, i) => { const op = C.o.includes(i), ms = done && !op; return `<button type="button" class="rch-c${op ? ' open' : ''}${ms ? ' miss' : ''}" data-a="rchp" data-k="${i}"${op || done ? ' disabled' : ''} aria-label="${op || ms ? rchTx(x) : 'A closed chest'}"><span class="bx"><i class="kh"></i></span><span class="ld"></span><span class="in">${op || ms ? rchIc(x) + `<b class="tn">${rchTx(x)}</b>` : ''}</span></button>`; }).join('')}</div>
+    <p class="sm">${tl('The grade decides how many you open: C one, B two, A three, S four. What is inside was set when you won.')}</p>
+    <div class="acts">${done ? '<button type="button" class="btn gold" data-a="rchdone">Done</button>' : '<button type="button" class="btn nf" data-a="close">Later</button>'}</div>`;
+  re ? reSheet(html) : openSheet(html);
+}
+actReg({
+  rch: () => rchSheet(),
+  rchp: el => { const i = +el.dataset.k, x = rchPick(i); if (!x) return;
+    const inn = el.querySelector('.in'); if (inn) inn.innerHTML = rchIc(x) + `<b class="tn">${rchTx(x)}</b>`; el.classList.add('open'); el.disabled = true; el.setAttribute('aria-label', rchTx(x));
+    if (x.k === 'master') sfx.pkgold(); else if (x.k === 'coins') sfx.coin(); else sfx.got(); buzz(20);
+    const l = rchLeft(), h = document.querySelector('#sheet .rch-n'); if (h) h.textContent = l ? `Pick ${l === 1 ? 'one more' : l}` : 'All your picks are open';
+    if (!l) setTimeout(() => { if (document.querySelector('#sheet .rch-g')) rchSheet(1); }, 900); },
+  rchdone: () => { S.rch = null; save(); closeSheet(); const b = document.querySelector('#ov .rchr [data-a="rch"]'); if (b) b.outerHTML = `<p class="sm tn" style="text-align:center">${tl('Your chests are open.')}</p>`; render(); }
+});
+/* SATS PÅ DEG SELV (bel4): knappen under kampknappen før finalen (eller satsen som står), arket med oddsene, og linja på resultatskjermen. */
+const betRow = () => { const T = S.bet; if (T && T.k === betKey()) return `<p class="sm tn au bet-on">${icn('cup')}Your bet: ${nb(T.s)} at ×${T.m} on the final</p>`; return betCan() ? `<button type="button" class="btn wide nf bet-b" data-a="bet">${icn('cup')}Bet on yourself</button>` : ''; };
+function betSheet() {
+  const cap = () => Math.min(betCap(), S.coins), q0 = S.betq && S.betq.k === betKey() ? S.betq : null;
+  const body = p => { const m = betOdds(p); if (!m) return `<div class="bet-o"><span class="bet-p"><b class="tn">${Math.round(p * 100)} %</b><small>your chance</small></span></div><p class="sm">${p > BETMAX ? tl('Too sure a thing for odds. Good luck in the final.') : tl('Too long a shot for odds. Train, and try another day.')}</p>`;
+    const st = [0.1, 0.25, 0.5, 1].map(f => Math.max(10, Math.round(cap() * f / 10) * 10)).filter((x, i, a) => a.indexOf(x) === i);
+    return `<div class="bet-o"><span class="bet-p"><b class="tn">${Math.round(p * 100)} %</b><small>your chance</small></span><span class="bet-p"><b class="tn">×${m}</b><small>pays</small></span></div>
+      <p class="sm">${tl('Played')} ${BETN} ${tl('times with your team')}${betOwn() > 0 ? ' ' + tl('and your record in finals') : ''}. ${tl('Your first try at the final counts. At most one evening prize.')}</p>
+      <div class="bet-s">${st.map(s => `<button type="button" class="btn" data-a="betgo" data-n="${s}"${s > S.coins ? ' disabled' : ''}><b class="tn">${nb(s)}</b><small>wins ${nb(Math.round(s * m))}</small></button>`).join('')}</div>`; };
+  const html = p => `<div class="shead"><div class="sp"><div class="pn">Bet on yourself</div><div class="sm tn">The final of today's lap</div></div>${coinEl(S.coins)}</div><div id="betb">${p == null ? `<p class="sm bet-wait">${tl('Playing the final for the odds…')}</p>` : body(p)}</div><div class="acts"><button type="button" class="btn nf" data-a="close">Not this time</button></div>`;
+  if (q0 && q0.p != null) return openSheet(html(q0.p));
+  openSheet(html(null));
+  const step = () => { if (!document.getElementById('betb')) return; const q = betSim(20); if (q.p != null) { save(); const b = document.getElementById('betb'); if (b) b.innerHTML = body(q.p); } else setTimeout(step, 0); };
+  setTimeout(step, 80);
+}
+const betResEl = res => { const T = res.bet; if (!T) return ''; return T.back ? `<div class="card bet-r"><b>Your bet is back</b><span class="sm tn">${nb(T.s)} coins: the final was played with another team</span></div>`
+  : T.w > 0 ? `<div class="card bet-r won"><b>Your bet paid ${nb(T.w)} coins</b><span class="sm tn">${nb(T.s)} at ×${T.m}</span></div>` : `<div class="card bet-r"><b>Your bet is lost</b><span class="sm tn">${nb(T.s)} coins at ×${T.m}${T.lost ? ', on a final that was never played' : ''}</span></div>`; };
+actReg({ bet: () => betSheet(), betgo: el => { const T = betPlace(+el.dataset.n); if (!T) return toast(tl('The bet could not be placed.')); sfx.coin(); buzz(20); closeSheet(); render(); toast(`Bet placed: ${nb(T.s)} coins at ×${T.m}.`); } });
+/* NEW RECORD (bel6): én gull-linje per ny rekord, med den gamle og premien. */
+const recEl = res => (res.rec || []).map(r => `<div class="card recb"><b class="recb-h">NEW RECORD</b><span class="sp"><b>${esc(r.n)}${r.id ? ' · ' + esc(D(r.id)[0]) : ''}</b><span class="sm tn">${r.k === 'raid' ? `${r.v} turns, was ${r.old}` : r.k === 'purse' ? `${nb(r.v)} coins, was ${nb(r.old)}` : r.k === 'fac' ? `${r.v} wins in a row, was ${r.old}` : `${r.v}, was ${r.old}`} · +${r.c} Rare Candy</span></span></div>`).join('');
 /* XP-linjene fylles (i stripa og i Details), de som går opp i nivå får ny linje og gullfarget nivå, og myntene telles opp. */
 function animXp() {
   const res = BT.res; if (!res) return;
@@ -2297,15 +2405,16 @@ function rulesSheet() {
   const d = diff(), g = hm(goalMin()), pk = k => `${PACKS[k].n} ${nb(PACKS[k].p)}`, row = (a, b) => `<div class="row" style="justify-content:space-between;gap:12px;align-items:flex-start"><span class="sm" style="color:var(--ink);flex:none">${a}</span><span class="sm tn" style="text-align:right">${b}</span></div>`;
   openSheet(`<h2 class="h" style="margin-top:0">Rules and rewards</h2><p class="sm rul-i">${tl('Every number in the game. Tap a topic to open it.')}</p>
     <div class="stack">
-    ${S.lad.day && MODESN < MODES.length && !modePicks() ? `<div class="card stack"><b>Today</b>${row('Mode', modeSt().ks.map(k => MODEN[k]).join(', '))}${row('Bonus coins today', `${MODEN[dayBoost().mode]} · ×${DAYCOIN}`)}${evNow() ? row('Special event', esc(evInfo(evNow()).n) + ' · ' + esc(evInfo(evNow()).s)) + '<button type="button" class="btn sm2 wide" data-a="evinfo">See what today\'s event does</button>' : row('Special event', 'none today')}</div>` : ''}
+    ${S.lad.day && MODESN < MODES.length && !modePicks() ? `<div class="card stack"><b>Today</b>${row('Mode', modeSt().ks.map(k => MODEN[k]).join(', '))}${lgOpen() && !modeSt().ks.includes('league') ? row(MODEN.league, tl('Open for everyone today')) : ''}${row('Bonus coins today', `${MODEN[dayBoost().mode]} · ×${DAYCOIN}`)}${evNow() ? row('Special event', esc(evInfo(evNow()).n) + ' · ' + esc(evInfo(evNow()).s)) + '<button type="button" class="btn sm2 wide" data-a="evinfo">See what today\'s event does</button>' : row('Special event', 'none today')}</div>` : ''}
     <div class="card stack"><b>Focus sessions</b><p class="sm">Your subjects count in full: 10 XP and 3 coins a minute, an encounter every 20 minutes, and every minute moves the battle bonus. Other things you log, such as job applications, music or reading, give encounters and coins the same way, but count at half value for the battle bonus and your daily goal, give a little less XP and do not train your partner. Their hours are kept apart from your subject hours. The first session of the day gives ×1.5.</p>
       ${row('Subjects', 'full value')}${row('Other things', '×' + OTHERW)}</div>
     <div class="card stack"><b>Battle bonus</b><p class="sm">Battles are where most coins come from, and every minute of focus raises today's bonus: from ×0.5 up to ×${goalTop().toFixed(1)} at your goal of ${g}. It multiplies the coins you win in the League, the Frontier and the Tournament. XP and the odds for Rare Candy grow the same way, from ×0.7 to ×1.3, in all three modes. Raid rewards are fixed.</p>
-      ${row('Right now', '×' + studyMult())}${row('Exam period', examOn() ? 'on: full bonus' : `off: bonus peak and XP ×${EXN}`)}${S.work ? row('Work days', `each hour of work +${WORKB} min<br>study after work ×${1 + AFTERB}`) : ''}${row('First League win of the day', 'double coins')}${row('Difficulty · ' + d.n, `coins ×${d.coin} · XP ×${d.xp} · Rare Candy ×${d.candy}<br>Bag ${d.bag} · raids ×${d.rf} as often`)}${row('All three', DIFF.map(x => `${x.n} ×${x.coin}`).join(' · ') + '<br>Hard pays the most of everything')}${row('Battles open', `after ${OPENMIN} minutes of focus that day`)}${row('A day of battles', `League: one lap, and one loss ends it${DIFF[0].lives > 1 ? ' (two on Easy)' : ''}<br>Frontier ${FACLIVES} runs · Tournament 1 cup · Raid 1 attempt`)}</div>
+      ${row('Right now', '×' + studyMult())}${row('Exam period', examOn() ? 'on: full bonus' : `off: bonus peak and XP ×${EXN}`)}${S.work ? row('Work days', `each hour of work +${WORKB} min<br>study after work ×${1 + AFTERB}`) : ''}${row('League prize', 'your first League win of the day earns the division prize, paid when the lap ends that day')}${row('Difficulty · ' + d.n, `coins ×${d.coin} · XP ×${d.xp} · Rare Candy ×${d.candy}<br>Bag ${d.bag} · raids ×${d.rf} as often`)}${row('All three', DIFF.map(x => `${x.n} ×${x.coin}`).join(' · ') + '<br>Hard pays the most of everything')}${row('Battles open', `after ${OPENMIN} minutes of focus that day`)}${row('A day of battles', `League: one lap, and one loss ends it${DIFF[0].lives > 1 ? ' (two on Easy)' : ''}<br>Frontier ${FACLIVES} runs · Tournament 1 cup · Raid 1 attempt`)}</div>
     ${MODESN < MODES.length ? `<div class="card stack"><b>One mode a day</b><p class="sm">When you press Done for today, you choose ${MODESN === 1 ? 'one' : MODESN} of the three modes for that battle day. The other two stay closed until your next battle day, and the choice cannot be changed. Each day one of the three pays bonus coins: which one is shown when you choose. Raids are separate: one that is waiting shows itself when the day's battles are done.</p>
       ${row('Bonus mode', `coins ×${DAYCOIN}`)}${row('League on its bonus day', '+30 % XP, better odds for Rare Candy')}${row('Frontier on its bonus day', '1.5× luck on items and encounters')}</div>` : ''}
     <div class="card stack"><b>No time to battle</b><p class="sm">Playing the battles yourself always pays best, but a day is never lost. <b>Not today</b> closes the day without battles. <b>Simulate</b> lets the game play the day's battles with your team: you see what it won before you accept, and you can undo it once (then there is no more simulating that day). You can also leave the battles until the next day: they are marked as yesterday's, pay yesterday's bonus, and stay open until you start a new session.</p>
       ${row('A simulated day', `${Math.round(SIMPAY * 100)} % of the coins and the XP`)}${row('Not included', 'Rare Candy, items, encounters and trades<br>medals, lap wins and the extra raid draw')}${row('Either way', 'a raid that was waiting shows itself')}</div>
+    <div class="card stack"><b>League divisions</b><p class="sm">The League has ${DIVN} divisions, from ${DIVS[1].n} to ${DIVS[DIVN].n}. The division sets your opponents: their level, training, items and Mega Evolution, and in ${DIVS[DIVN].n} true strength above Lv 100. From ${DIVS[1].n} to ${DIVS[DVUPD].n}, every final is the division champion, trained for the division above, and a lap you win moves you up. From ${DIVS[DVUPD + 1].n}, a lap you win gives one star, two if you also won your last lap, and a lap you lose takes one. Three stars move you up, and the lap that can give the third has the division champion in the final. At zero stars a loss moves you down, unless your shield takes it (you get one on every promotion). Once you reach ${DIVS.filter(d => d && d.fl).map(d => d.n).join(', ').replace(/, ([^,]*)$/, ' or $1')}, you never drop below it. Your Pokémon can level up to ${DIVS[1].cap} in ${DIVS[1].n} and 15 above the top of the best division you have reached; XP beyond that is saved for the next promotion. In ${DIVS[DIVN].n} the third star defends your title. A simulated day counts its lap, and every Monday a chest waits for the best division you reached last week.</p></div>
     <div class="card stack"><b>Trainer League</b><p class="sm">Your own team, ${LAPN} battles a lap. The first is always a trainer. From there the class usually rises one step for every battle, sometimes two, and sometimes it stays, so no two laps are the same. Who is waiting, you find out in the intro. The whole team gets XP after every battle, and bosses give Rare Candy and items. <b>One loss ends the lap</b>: the League closes for the day, and your next lap starts from battle 1. On Easy you can lose once and try again against the same trainer. A lap you win is the lap for that day, so the Mega Ring and the later laps are earned one clean run at a time.</p>
       ${row('Battle ' + LAPN, 'always a Champion')}${row('Or one of the greatest', `${Math.round(SUPP(0) * 100)} % in the first lap, up to ${Math.round(SUPP(99) * 100)} %`)}${row('Cynthia or Ghetsis beaten', `double coins · ${SPCANDY} Rare Candy · a Mega Stone<br>a shiny Gible or Deino · a legendary raid<br>the first time: a Master Ball`)}
       ${row('Rare prizes', `Champion ${Math.round(RAREP[0] * 100)} % · Supreme Boss ${Math.round(RAREP[1] * 100)} %, in all three modes<br>a purse: your next battle day pays ${Math.round((PURSEM - 1) * 100)} % more coins<br>a bag of coins: ${RAREGOLD} times what the battle paid<br>gear for a Pokémon to hold · a Prism Lure<br>a shiny Pokémon in the grass`)}
@@ -2315,22 +2424,24 @@ function rulesSheet() {
     <div class="card stack"><b>Battle Frontier</b><p class="sm">Rental Pokémon at Lv ${FACLV}: you open seven balls and pick four. Each one is rated with one to five marks: how well it does against the Pokémon you meet here, worked out from its stats, moves, Ability and types. ${FACN - 1} trainers and then a boss a round. After a win you may swap one of theirs for one of yours. You win coins, items and encounters, and your own team gets XP for every win. A loss ends the run, and you can start ${FACLIVES} runs a day.</p>
       <p class="sm">Every trainer is stronger than the one before, round after round, and the rentals get better with every round too. A run is ${FACEND} rounds: clear the last one and the Frontier is conquered for the day.</p>
       ${row('The bosses', 'round 2: the Bronze Symbol<br>round 3: a Frontier Brain, the Silver Symbol<br>round 4: the same Brain, stronger, the Gold Symbol<br>round 6: the Brain at full strength, the Diamond Symbol')}${row('Symbols', 'kept under Profile, Achievements, with a prize the first time')}
-      ${row('Coins per win', `${Math.round(FACCOIN * 30)} to ${Math.round(FACCOIN * (30 + 12 * (FACN - 1)))} × bonus in round 1<br>${Math.round(FACCOIN * 15)} more for every round up to round 4`)}${row('Round cleared', `${FACROUND(1)} and up × bonus<br>and you keep one of your four rentals`)}
+      ${row('Coins per win', `${Math.round(FACCOIN * 30)} to ${Math.round(FACCOIN * (30 + 12 * (FACN - 1)))} × bonus in round 1<br>${Math.round(FACCOIN * 15)} more for every round up to round 4`)}${row('Round cleared', `${FACROUND(1)} and up × bonus<br>and you keep one of your four rentals`)}${row('League division', facDv() > 1 ? `${divOf().n}: all coins ×${facDv().toFixed(1)}` : `coins grow as you climb, from ${divOf(FACDV0).n}`)}
       ${row('Rare balls', 'a shiny rental: keep it, shiny, if you clear the round<br>an ace: one of the very best, with the right nature<br>a legend on loan: it goes back after the round')}${row('How often', 'about one set of seven in four holds one<br>it is always the last ball')}${row('Frontier luck', `${FACLUCKN} balls without a rare one,<br>and the next seven hold one for sure`)}</div>
     <div class="card stack"><b>World Tournament</b><p class="sm">One cup a day, a new one each day of the week. Quarter-final, semi-final and final, three on three. Your three all play at your team's level, whatever level they really are, and the opponents stand at the same level on Hard and a little below it on Normal and Easy. Both sides see each other's whole team, and both pick three without seeing the other's choice. Their ace always comes, but never first. No Bag, and one loss ends the cup. Every round you win gives your own team XP.</p>
       ${row('Coins per round', PWTCOIN.join(' · ') + ' × cup × bonus')}${row('Leaders cups · Elite Four · Champions', CUPS.slice(1, 2).concat(CUPS[6], CUPS[0]).map(c => '×' + c.f).join(' · '))}${row('Winner', `trophy · ${PWTCANDY} Rare Candy · a pack`)}</div>
     <div class="card stack"><b>Legendary raids</b><p class="sm">Rare, and never on a fixed day. One legendary against your whole team, and who it is stays secret until you stand in front of it. You get ${RAIDTRIES} attempts, one a day: the first without knowing who is waiting, the second knowing. Then it moves on. It stands well above your team's level and has ${RAIDHP[0]} to ${RAIDHP[4]} times the HP of a normal Pokémon. Beat it and it is yours: winning is the catch. One Max Revive per raid battle.</p>
-      <p class="sm">It cannot be knocked out in one hit, and Super Fang, Endeavor, Pain Split, Destiny Bond and Perish Song do nothing to it. Poison, a burn, Leech Seed and a curse take the same HP as from any Pokémon, which is a small part of its long HP bar. ${raidStTxt()} Lowered stats work as usual.</p>
-      ${row('It appears', 'about once a week on Normal if you study every day<br>nearly twice as often on Hard, less often on Easy<br>likelier the longer since the last one')}
-      ${row('It shows itself', 'when the day\'s battles are played, simulated or skipped')}${row('New ones first', 'never one you own<br>while there is one you lack')}${row('As you collect', 'the great ones and Arceus come more often,<br>the common and the mythical less')}${row('Your first raid', 'one of the very strongest:<br>it shows how far there is to go')}
+      <p class="sm">It cannot be knocked out in one hit, and Super Fang, Endeavor, Counter, Mirror Coat, Metal Burst, Pain Split, Destiny Bond and Perish Song do nothing to it. Poison, a burn, Leech Seed and a curse take the same HP as from any Pokémon, which is a small part of its long HP bar. ${raidStTxt()} Lowered stats work as usual.</p>
+      ${row('It appears', 'more often the higher your League division<br>nearly twice as often on Hard<br>likelier the longer since the last one')}
+      ${row('Healing', `Bag: ${DIFF.map(x => x.n + ' ' + x.bag).join(' · ')} items a battle<br>Revive half HP · Max Revive full HP<br>Sacred Ash: every fainted one back at half HP`)}
+      ${row('Boss rules', 'Counter, Mirror Coat, Metal Burst do nothing<br>its rage wipes your stat boosts<br>its signature move is announced a turn before<br>its level follows your strongest Pokémon')}
+      ${row('It shows itself', 'when the day\'s battles are played, simulated or skipped')}${row('Repeats', 'one you own comes half as often<br>a repeat gets 31 in its three best stats<br>and three times the shiny odds')}${row('Higher up', tl('the strongest legendaries come more often'))}${row('Your first raid', 'one of the very strongest:<br>it shows how far there is to go')}
       ${row('One more draw', 'reaching your daily goal<br>winning a League lap or a Frontier round')}
-      ${row('Team level needed', `mythical ${RAIDGATE[2]} · the great ones ${RAIDGATE[1]} · Mewtwo, Arceus ${RAIDGATE[3]}`)}
+      ${row('League divisions', tl('some steps on the League ladder bring more powerful legendaries'))}
       ${row('Its place fights too', `an event every ${RAIDEV}rd turn<br>enraged below half HP`)}
       ${row('Coins', RAIDCOIN.map(nb).join(' · '))}${row('Rare Candy', RAIDCANDY.join(' · '))}
       ${row('Shiny', `1 in ${nb(SHINYN)} · 1 in ${Math.round(1 / PRISMP)} with a Prism Lure`)}${row('Sacred Ash', 'once in a raid: every fainted Pokémon is back at half HP')}
       <p class="sm">The five steps are: legendary, the great ones, mythical, Arceus, and Shadow Mewtwo. Mewtwo and Deoxys stand among the great ones. A win also gives a lot of XP, and the legendary is yours.</p>
       <p class="sm"><b>Arceus</b> and <b>Shadow Mewtwo</b> are in a class of their own. Next come <b>Rayquaza</b>, <b>Giratina</b> and <b>Mewtwo</b>. In a raid every legendary has six moves: three it always has, two it picks against your team when the battle starts, and one that punishes switching and stat boosts. None of them runs out of PP. After every ${ORDW[SIGEV]} turn it gathers power for its signature move and says so: the next turn that move hits half again as hard and cannot miss, so switch, protect, or strike first. When it is enraged it shakes off every condition and wipes out your Pokémon's stat boosts${RAGE2 ? ', and on Hard it moves twice every turn from then on' : ''}. <b>Arceus</b> changes plate every ${ARCEV}rd turn: it takes a type that resists what you last hit it with, and Judgment follows, so you have to vary your attacks. <b>Deoxys</b> changes shape: it opens in Attack Forme, turns to Defense Forme after ${DEOXT} turns, and goes back to Attack Forme when it is enraged. ${primTxt(1)}</p>
-      <p class="sm"><b>Shadow Mewtwo</b> has no raid of its own. Beat Mewtwo and it is yours, and its shadow always rises as Shadow Mewtwo, until you own it. You keep what Mewtwo gave, your team is restored, and you fight once more, right away, with ${RAIDTRIES} attempts. Win, and Shadow Mewtwo takes the place of your Mewtwo, with perfect IVs, a Timid nature and full training (a shiny Mewtwo is never taken: then Shadow Mewtwo joins you as its own). Lose, and you still have Mewtwo. Partway through that fight it is provoked and restores its strength. With <b>Arceus</b> on your team and still standing at that moment, it cannot: the light holds the darkness back.</p></div>
+      <p class="sm"><b>Shadow Mewtwo</b> has no raid of its own. Beat Mewtwo and it is yours, and now and then its shadow rises as Shadow Mewtwo. You keep what Mewtwo gave, your team is restored, and you fight once more, right away, with ${RAIDTRIES} attempts. Win, and Shadow Mewtwo takes the place of your Mewtwo, with perfect IVs, a Timid nature and full training (a shiny Mewtwo is never taken: then Shadow Mewtwo joins you as its own). Lose, and you still have Mewtwo. Partway through that fight it is provoked and restores its strength. With <b>Arceus</b> on your team and still standing at that moment, it cannot: the light holds the darkness back.</p></div>
     <div class="card stack"><b>Items to hold</b><p class="sm">Each Pokémon can hold one item, given from its card. It works by itself in the League, the tournament and raids. The rentals in the Battle Frontier hold nothing, and neither do your opponents.</p>
       ${row('Berries · used up', 'Sitrus: a quarter of its HP back at half HP<br>Lum: cures a status condition<br>one against each type: halves one super effective hit')}${row('Plates · they last', `one type hits ${Math.round((PLATEX - 1) * 100)} % harder`)}
       ${row('Gear · it lasts', 'Leftovers: 1/16 HP every turn · Shell Bell: 1/8 of the damage dealt<br>Life Orb: ×1.3, costs 1/10 HP per attack · Expert Belt: ×1.2 when super effective<br>Muscle Band and Wise Glasses: ×1.1 · Scope Lens: more critical hits<br>Rocky Helmet: contact costs the attacker 1/6 HP · Eviolite: Def and Sp. Def ×1.5 for one that can still evolve')}
@@ -2368,10 +2479,11 @@ function rulesSheet() {
       ${row('Badge rewards', `in an exam period: ${MSGATE / 60}, ${MSGATE / 30} and ${MSGATE / 20} h logged in the subject, ${BADGEGATE / 60} h for the legendary`)}
       ${row('Honest check', 'at night, after a very long day, or after four hours without a break')}
       <p class="sm">Nothing stops you from leaving the timer on without studying. Cheating is optional, but your integrity pays for it.</p></div>
-    <div class="card stack"><b>Encounter packs</b><p class="sm">Three encounters a pack, bought in the Shop. The dearer the pack, the better the last card. Pokémon from packs sell for ${Math.round(PKSELL * 100)} % of the usual price, and at least ${SELLMIN} coins.</p>
-      ${row('Prices', ['poke', 'great', 'ultra', 'master'].map(pk).join('<br>'))}
-      ${row('Legendary in the last card', ['poke', 'great', 'ultra', 'master'].map(k => `${PACKS[k].n.replace(' Pack', '')} ${+(PACKS[k].slots[2].leg * 100).toFixed(1)} %`).join(' · '))}
-      <p class="sm">A legendary card does not say who it is: you find out when you meet it in the grass. It can be any legendary from your areas, also one you already have: the odds stay the same however many you own. Mythical Pokémon come a little more often, and the greatest ones are rare in packs. They are more often met in raids.</p></div>
+    <div class="card stack"><b>Encounter packs</b><p class="sm">3 to 8 cards a pack, bought in the Shop. The dearer the pack, the more cards and the better they are. Pokémon from packs sell for ${Math.round(PKSELL * 100)} % of the usual price, and at least ${SELLMIN} coins.</p>
+      ${row('Prices', PKBUY().map(pk).join('<br>'))}
+      ${row('Legendary per pack', PKBUY().map(k => `${PACKS[k].n.replace(' Pack', '')} ${pkPct(packOdds(k).leg)}`).join(' · '))}
+      ${pkBetOn() ? row('Double or nothing', `stake unopened packs on a coin flip (${Math.round(PKBETP * 100)} %): heads doubles them, tails and they are gone. Up to ${PKBETMAX}.`) : ''}
+      <p class="sm">A legendary card does not say who it is: it becomes a pack raid, and you see who when the raid starts. You get one attempt. It can be any legendary from your areas, also one you already have: the odds stay the same however many you own. Mythical Pokémon come a little more often, and the greatest ones are rare in packs. They are more often met in raids.</p></div>
     </div><button type="button" class="btn wide" data-a="close" style="margin-top:12px">Close</button>`);
   rulesFold();
 }
@@ -2380,7 +2492,7 @@ function facScreen() {
   if (R.offer) return facDraw(R);
   const f = facFoe(), tr = facInfo(f), tier = TIER(tr.kind);
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Round ${R.round} · battle ${R.w + 1} of ${FACN}</span></div>
-    <div class="card k-${tier}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? (tr.ultra ? `${esc(RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1))} · ${esc(tr.cn)} · extra rewards` : `Boss · ${esc(tr.cn)} · ${f.sym ? FACSYM[f.sym] + ' Symbol at stake' : 'last battle of the round'}`) : 'Battle Frontier'}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV} · favours ${TYN[f.hint]} types${facStyle(f.team) ? ' · ' + facStyle(f.team) : ''}</div></div></div></div>
+    <div class="card k-${tier}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? (tr.ultra ? `${esc(RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1))} · ${esc(tr.cn)} · extra rewards` : `Boss · ${esc(tr.cn)} · ${f.sym ? FACSYM[f.sym] + ' Symbol at stake' : 'last battle of the round'}`) : 'Battle Frontier'}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV}</div></div></div></div>
     <div><div class="lab">Your rentals · tap the one that leads</div><div class="lineup">${R.team.map((m, i) => `<button type="button" data-a="flead" data-k="${i}" class="${i ? '' : 'lead'}">${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh })}<span class="sp"><b>${esc(mName(m))}</b> ${rateEl(m, { sm: 1 })}<br><span class="sm tn">${m.mv.map(x => esc(MOVES[x][0])).join(', ')}</span></span>${i ? '' : '<span class="pill">Leads</span>'}</button>`).join('')}</div></div>
     <button type="button" class="btn wide nf" data-a="fstats">Stats and moves of your four</button>
     <div class="acts"><button type="button" class="btn gold" data-a="fgo">Start battle</button></div>`, 'tint', 'var(--t8)');
