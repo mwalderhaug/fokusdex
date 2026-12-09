@@ -1400,7 +1400,7 @@ const facRole = m => ROLEN[roleOfSet(m.mv || [])];
    VARIASJONEN: de siste FACSEENN artene du har fått tilbud om (S.fac.seen), trekkes sjeldnere (FACSEENW), blant de sju er det aldri mer enn to
    med samme hovedtype, og den andre av en type trekkes sjeldnere enn den første. */
 const FACPB = [67, 72, 77, 81, 85, 88], FACPF = [[14, 18, 22, 26], [36, 39, 42, 45], [53, 53, 55, 56], [60, 61, 61, 61], [63, 63, 63, 64], [64, 64, 64, 64]], FACPH = [30, 18], FACPUP = 1.8;
-const FACIVF = [[-11, -9, -6, -4], [-3, -1, 1, 3], [4, 5, 6, 7], [8, 8, 8, 8], [9, 9, 9, 9], [10, 10, 10, 10]], FACIVP = 0.6, FACSEENN = 35, FACSEENW = 0.15, FACNATP = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
+const FACIVF = [[-11, -9, -6, -4], [-3, -1, 1, 3], [4, 5, 6, 7], [8, 8, 8, 8], [9, 9, 9, 9], [10, 10, 10, 10]], FACIVP = 0.6, FACSEENN = 50, FACSEENW = 0.1, FACNATP = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
 const facPow = id => +FACPW.substr((id - 1) * 2, 2) || 0;
 /* Slaking (289) er ute til Truant virker i kampmotoren (fa4, 9.12): uten ulempen er den sterkere enn den skal være. */
 const facFit = id => id !== 289 && !isLeg(id) && !(D(id)[6] & 4) && !(EVO[id] && EVO[id].length) && reqLv(id) <= FACLV + 12;
@@ -1409,19 +1409,21 @@ const facIvs = b => Array.from({ length: 6 }, () => Math.max(0, Math.min(31, b +
    ro = runden rollen til en leie-Pokémon trekkes for (trappa, ROLER1), når den er en annen enn r: et heldig løp trekker arten, IV-ene og naturen for
    runden + FACGXR, men rollen for den virkelige runden (gx7). Uten ro er det r. */
 /* a2: dp = hvor mye lettere en trener trekkes (FACFAD for de tre ved siden av esset). */
+const FACFSNN = 40, FACFSNW = 0.12;
 const FACFAR = 1, FACFAD = 8, FACFA = 1, FACFADD = [8, 3, 0], FACEZ2 = { iv: 0.5, sk: 0.75, mons: 3 };
 function facMon(r, used, w, tys, wide, ro, dp) {
   const ri = Math.max(0, Math.min(FACEND, r) - 1), foe = w != null, wi = Math.max(0, Math.min(3, w | 0)), ivb = foe ? FACIVF[ri][wi] : 8 + 3 * r;
   const c = (foe ? FACPF[ri][wi] - (dp || 0) : FACPB[ri]) - FACIVP * (Math.max(0, Math.min(31, ivb + 12.5)) - 15), h = FACPH[foe ? 1 : 0] + (wide || 0);
-  const seen = !foe && S.fac && S.fac.seen ? S.fac.seen : [], pool = []; let tot = 0;
+  /* v149: motstanderne husker artene de alt har sendt i løpet (S.fac.fsn), så samme art ikke går igjen kamp etter kamp. */
+  const seen = !foe && S.fac && S.fac.seen ? S.fac.seen : [], fsn = foe && S.fac && S.fac.fsn ? S.fac.fsn : [], pool = []; let tot = 0;
   for (let id = 1; id <= 649; id++) {
     if (!facFit(id) || used.has(id) || (tys && (tys[D(id)[1]] || 0) >= 2)) continue;
     const dist = Math.abs(facPow(id) - c); if (dist > h) continue;
-    const wg = (0.5 + 0.5 * (1 - dist / h)) * (seen.includes(id) ? FACSEENW : 1) * (tys && tys[D(id)[1]] ? 0.6 : 1) * (!foe ? Math.pow(FACPUP, (facPow(id) - c) / 10) : 1); pool.push([id, wg]); tot += wg;
+    const wg = (0.5 + 0.5 * (1 - dist / h)) * (seen.includes(id) ? FACSEENW : 1) * (fsn.includes(id) ? FACFSNW : 1) * (tys && tys[D(id)[1]] ? 0.6 : 1) * (!foe ? Math.pow(FACPUP, (facPow(id) - c) / 10) : 1); pool.push([id, wg]); tot += wg;
   }
   if (pool.length < 6) return wide > 40 ? facMon(r, used, w, null, wide, ro, dp) : facMon(r, used, w, tys, (wide || 0) + 8, ro, dp);
   let x = Math.random() * tot, id = pool[pool.length - 1][0]; for (const [i, wg] of pool) { x -= wg; if (x <= 0) { id = i; break; } }
-  used.add(id); if (tys) tys[D(id)[1]] = (tys[D(id)[1]] || 0) + 1;
+  used.add(id); if (foe && S.fac) { S.fac.fsn = (S.fac.fsn || []).concat(id).slice(-FACFSNN); } if (tys) tys[D(id)[1]] = (tys[D(id)[1]] || 0) + 1;
   return facSet({ id, lv: FACLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: !foe && Math.random() < FACNATP[ri] ? facNat(id) : rnd(25) }, foe || ro === 0 ? 0 : ro || ri + 1);
 }
 /* SETTENE I BATTLE FRONTIER (steg 1c.2). Leie-Pokémon, trenerne og bossene i Frontier kan det formene før lærte og det de tre vanlige lærerne
@@ -1513,7 +1515,8 @@ const R_AIL = [1, 2, 4, 5, 14, 18];
 const R_LAST = [], R_SEENW = 0.75;
 const rSeen = x => { let n = 0; for (const l of R_LAST) if (l.includes(x)) n++; return n; };
 /* a1 (9.12): andelen av de siste R_HN settene et angrep står i. Over R_CAP teller det (R_CAP / andelen)^R_POW så mye i trekningen. */
-const R_HIST = [], R_HN = 80, R_CAP = 0.1, R_POW = 1.6, R_RET = 0.8;
+const R_HIST = [], R_HN = 80, R_CAP = 0.07, R_POW = 2,   /* v149: 0.1 og 1.6 før (Jazz 9.12: mer variasjon i angrepene) */
+  R_RET = 0.8;
 const rFreqW = x => { if (R_HIST.length < 20) return 1; let c = 0; for (const s of R_HIST) if (s.includes(x)) c++; const f = c / R_HIST.length; return f > R_CAP ? Math.pow(R_CAP / f, R_POW) : 1; };
 /* Verktøyene fra rentMoves (samme regning: val = styrken slik den treffer, tact = poengene for det taktiske), for én Pokémon. null = poolen har
    fire eller færre angrep (da gjelder rentMoves). */
@@ -1669,7 +1672,8 @@ const facSet = (m, r) => { m.mv = rentMovesRole(m, r); return m; };
    Målt 17.11 (387 arter og Mega-former): rangkorrelasjonen med fasiten er 0,89–0,91 (samlet basisverdi: 0,77), og seier per merke er
    29, 44, 55, 64 og 79 % for den vanlige boten og 31, 47, 58, 67 og 82 % for den flinke. */
 const FACW = { k: 0.024, v: 0.694, wins: 0.321, slp: 0.13, bo: 0.055, heal: 0.036 };
-const FACABB = { intimidate: 0.07, levitate: 0.035, speedboost: 0.04, slowstart: -0.2 };
+/* v149: Sand Stream (Tyranitar, Hippowdon): sanden tærer på motstanderne hver runde, og Rock-typer får Sp. Def ×1,5. Duellen regner ikke med været. */
+const FACABB = { sandstream: 0.12, intimidate: 0.07, levitate: 0.035, speedboost: 0.04, slowstart: -0.2 };
 const FACCUT = [40, 51, 62, 70];
 let _facRef = null, _facElite = null;
 /* fx2: elitepanelet (FACELN beste vanlige etter FACPW, som ess) og tersklene for «100+n». */
@@ -1859,7 +1863,7 @@ function facOffer(r, o) {
 /* Er et heldig løp gitt for kampdagen (facGx), brukes én gave, og løpet får R.gx = 1. Uten gaven er løpet som før (og uten feltet gx). */
 function facStart() {
   const gx = facGx() > 0 ? Math.max(1, S.fac.gx.k | 0) : 0; if (gx) S.fac.gx.n = facGx() - 1;   /* k = nivået (gx9) */
-  S.fac.pkn = 0; S.fac.pkk = {}; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, brain: rnd(POOL.brain.length) }; if (gx) S.fac.run.gx = gx; save();
+  S.fac.pkn = 0; S.fac.pkk = {}; S.fac.fsn = []; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, brain: rnd(POOL.brain.length) }; if (gx) S.fac.run.gx = gx; save();
 }
 /* fd5: det andre utkastet. Sju nye der minst én er et ess, og så dine fire (old) bak dem. */
 function facOffer2(r, o, old) {
