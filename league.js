@@ -1742,7 +1742,7 @@ function megaPick(used) {
    Mega; aldri over runde FACEND), så artene er sterkere, IV-ene høyere og naturen oftere den som passer, og de sjeldne ballene kommer FACGXM ganger så
    ofte (FACRAREGX: rundt halvparten av tilbudene i stedet for ett av fem, med måleren tom). Rollene trekkes for den virkelige runden, så trappa i runde
    1–2 (ROLER1) gjelder også i et heldig løp (gx7). Flaksmåleren virker som før. */
-const FACRARE = { leg: 0.03, sh: 0.05, ace: 0.22 }, FACLUCKN = 35, FACLUCKW = { sh: 0.2, leg: 0.1, ace: 0.7 }, FACACEP = 68, FACACEIV = 8;
+const FACRARE = { leg: 0.06, sh: 0.05, ace: 0.22 }, FACLUCKN = 35, FACLUCKW = { sh: 0.2, leg: 0.1, ace: 0.7 }, FACACEP = 68, FACACEIV = 8;
 const FACGXR = 2, FACGXM = 2.5, FACRAREGX = { leg: FACRARE.leg * FACGXM, sh: FACRARE.sh * FACGXM, ace: FACRARE.ace * FACGXM };
 /* Nivå 2 (gx9, 3.12, bare eieren: S.fac.gx.k = 2): FACGX2R runder fram uten tak, og de sjeldne ballene facGxM ganger så ofte, stigende hver runde. */
 const FACGX2R = 3, facGxM = (k, r) => k >= 2 ? Math.min(5, 3 + 0.4 * (r - 1)) : FACGXM;
@@ -1759,7 +1759,29 @@ function facNat(id, mega, mv) {
   const up = b[5] >= 100 && Math.abs(atk - b[3]) < 25 ? 5 : phys ? 1 : 3, dn = phys ? 3 : 1;
   const n = NAT.findIndex((_, k) => natUp(k) === up && natDn(k) === dn); return n < 0 ? 0 : n;
 }
-function facAce(r, used, tys, ro) {
+/* fa5: toppesset (se patchen fa5.py). FACTOPL = [art, Mega-form ('' eller 'X', 'Y', 'Z'; null = uten Mega), vekt]. */
+const FACTOPA = 0.3, FACTOPS = 0.7;
+const FACTOPL = [[149, null, 2], [373, null, 2], [445, null, 2], [149, '', 2], [373, '', 2], [376, '', 2], [445, '', 2], [6, 'X', 1], [26, 'Y', 1], [65, '', 1], [94, '', 1], [115, '', 1],
+  [121, '', 1], [127, '', 1], [142, '', 1], [160, '', 1], [257, '', 1], [260, '', 1], [282, '', 1], [308, '', 1], [310, '', 1], [334, '', 1], [359, 'Z', 1], [398, '', 1], [500, '', 1], [530, '', 1], [609, '', 1]];
+const facMegaK = (id, f) => f == null ? 0 : MEGA.findIndex(g => g[0] === id && g[1] === f) + 1;
+/* Det beste settet: hver rolle bygges fast (roleBuild med fx), og en av dem som får høyest vurdering (høyst 2 under den beste) velges. */
+function facBestSet(m) {
+  const K = rentKit(m), W = K ? rentRoleFit(m).W : {}, l = [];
+  for (const ro of Object.keys(W)) { const mv = roleBuild(K, ro, 1); if (mv && mv.length === 4) l.push([facRate(Object.assign({}, m, { mv })).p, mv]); }
+  if (!l.length) return rentMoves(m);
+  const top = Math.max(...l.map(x => x[0])), c = l.filter(x => x[0] >= top - 2); return c[rnd(c.length)][1];
+}
+function facTopMon(id, mega, sh, rr) {
+  const m = { id, mega: mega || 0, lv: FACLV, sh: sh || 0, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(id, mega || 0), rr: rr || 'ace', top: 1 };
+  m.mv = facBestSet(m); return m;
+}
+function facTop(used, megaOnly) {
+  const c = FACTOPL.filter(([id, f]) => !used.has(id) && (!megaOnly || f != null) && facMegaK(id, f) >= 0); if (!c.length) return null;
+  let x = Math.random() * c.reduce((a, e) => a + e[2], 0), e = c[c.length - 1]; for (const y of c) { x -= y[2]; if (x <= 0) { e = y; break; } }
+  used.add(e[0]); return facTopMon(e[0], facMegaK(e[0], e[1]), megaOnly ? 1 : 0, megaOnly ? 'jp' : 'ace');
+}
+function facAce(r, used, tys, ro, seal) {
+  if (Math.random() < (seal ? FACTOPS : FACTOPA)) { const t = facTop(used); if (t) return t; }
   const l = []; for (let id = 1; id <= 649; id++) if (facFit(id) && !used.has(id) && (facPow(id) >= FACACEP || bstSum(id) >= 590) && bstSum(id) <= 600 && !(tys && (tys[D(id)[1]] || 0) >= 2)) l.push(id);
   if (!l.length) return null;
   const id = l[rnd(l.length)]; used.add(id); if (tys) tys[D(id)[1]] = (tys[D(id)[1]] || 0) + 1;
@@ -1767,6 +1789,7 @@ function facAce(r, used, tys, ro) {
 }
 /* a4: shiny, Mega og ess i ett: en Mega-form (megaPick), fulle IV-er og naturen som passer. */
 function facJackpot(used, r) {
+  { const t = facTop(used, 1); if (t) return t; }
   const c = MEGA.map((g, k) => k).filter(k => !isLeg(MEGA[k][0]) && MEGA[k][1] !== 'Primal' && !FORMS.has(MEGA[k][1]) && !used.has(MEGA[k][0])), k = c.length ? c[rnd(c.length)] : -1, g = MEGA[k]; if (!g) return null; used.add(g[0]);
   return facSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 1, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(g[0], k + 1), rr: 'jp' }, r);
 }
@@ -1785,7 +1808,7 @@ function facOffer(r, o) {
   let kind = o.rare || '';
   if (free) { const x = Math.random(); kind = facLuck() >= FACLUCKN ? pickW(FACLUCKW) : x < rp.leg ? 'leg' : x < rp.leg + rp.sh ? 'sh' : x < rp.leg + rp.sh + rp.ace ? 'ace' : '';
     if (FACJPP > 0 && Math.random() < (facLuck() >= FACLUCKN ? FACJPL : FACJPP)) kind = 'jp'; }
-  const rare = kind === 'leg' ? facLegend(used) : kind === 'ace' ? facAce(rg, used, tys, r) : kind === 'jp' ? facJackpot(used, r) : null, l = Array.from({ length: rare ? 6 : 7 }, () => facMon(rg, used, null, tys, 0, r));
+  const rare = kind === 'leg' ? facLegend(used) : kind === 'ace' ? facAce(rg, used, tys, r, o.seal) : kind === 'jp' ? facJackpot(used, r) : null, l = Array.from({ length: rare ? 6 : 7 }, () => facMon(rg, used, null, tys, 0, r));
   if (kind === 'sh') { const m = l.splice(rnd(l.length), 1)[0]; m.sh = 1; m.rr = 'sh'; m.iv = [31, 31, 31, 31, 31, 31]; facSet(m, r); l.push(m); } else if (rare) l.push(rare); else kind = '';   /* full IV som alle shiny (ff3) */
   if (o.mg || Math.random() < facMegaP(rg)) { const k = megaPick(used), g = MEGA[k], n = kind ? 6 : 7, i = rnd(n), old = l.splice(i, 1)[0]; l.splice(n - 1, 0, facSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 0, iv: old.iv, ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, r)); }
   /* Nivå 3 (gx10, bare eieren): 1 + r av de vanlige byttes med en ace, høyst 5. */
