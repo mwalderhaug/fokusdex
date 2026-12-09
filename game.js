@@ -45,6 +45,7 @@ const SHOP = {
   heal: { n: 'Full Heal', p: 40, d: 'Cures poison, burn, sleep and the rest', img: 'full-heal', bc: '#e3c577', bt: 1 },
   revive: { n: 'Revive', p: 120, d: 'Brings back a fainted Pokémon with half its HP', img: 'revive', bc: '#e3c577', bt: 1 },
   maxrev: { n: 'Max Revive', p: 300, d: 'Brings back a fainted Pokémon with all its HP', img: 'max-revive', bc: '#e3c577', bt: 1 },
+  fseal: { n: 'Fortune Seal', p: 0, d: 'Battle Frontier: break it before the first ball of a draft, and every ball holds a better Pokémon. Won by beating the bosses of the later rounds.', img: 'lucky-egg', bc: '#ffd75e', max: 9 },
   ash: { n: 'Sacred Ash', p: 4000, d: 'Raids only: every fainted Pokémon is back with half its HP. You can carry two · trainer level 16', lv: 16, img: 'sacred-ash', bc: '#e3c577', bt: 1, max: 2 },
   incense: { n: 'Incense', p: 80, d: 'Next session: one extra encounter and rarer finds', img: 'odd-incense', bc: '#b28fe0' },
   lure: { n: 'Lure', p: 350, d: 'One more encounter in each of your next 3 sessions · trainer level 6', lv: 6, img: 'lure', bc: '#7fa8e6' },
@@ -778,7 +779,7 @@ const KEY = 'fokusdex.v1';
 function fresh() {
   return {
     v: 1, mig: 20, rev: 0, at: '', xp: 0, coins: 0, uid: 1, started: 0,
-    items: { poke: 20, great: 0, ultra: 0, dusk: 0, master: 0, gberry: 0, candy: 0, stone: 0, mstone: 0, incense: 0, potion: 0, super: 0, hyper: 0, maxp: 0, heal: 0, revive: 0, maxrev: 0, ash: 0 }, charm: 0, ring: 0, lst: {},
+    items: { poke: 20, great: 0, ultra: 0, dusk: 0, master: 0, gberry: 0, candy: 0, stone: 0, mstone: 0, incense: 0, potion: 0, super: 0, hyper: 0, maxp: 0, heal: 0, revive: 0, maxrev: 0, ash: 0, fseal: 0 }, charm: 0, ring: 0, lst: {},
     lure: 0, slure: 0, prism: 0, shb: null,
     mons: [], party: [], seen: {}, caught: {}, regions: [1], region: 1, routes: [1], eggs: [], pend: [], praid: [], pity: {}, incOn: 0,
     log: {}, fm: {},
@@ -877,6 +878,9 @@ const LNO = {
   'The grass is quiet.': 'Det er stille i gresset.',
   'The number is the rating: how well it does against the field.': 'Tallet er vurderingen: hvor godt den gjør det mot feltet.',
   'Swap them': 'Bytt dem',
+  'Use a Fortune Seal': 'Bruk et lykkesegl',
+  'Every ball in this draft holds a better Pokémon.': 'Hver ball i dette utkastet har en bedre Pokémon.',
+  'Fortune Seal: every ball holds a better Pokémon.': 'Lykkesegl: hver ball har en bedre Pokémon.',
   'Frontier Brain defeated': 'Frontier Brain er slått',
   'Round boss defeated': 'Rundens boss er slått',
   'yours for the first time': 'din for første gang',

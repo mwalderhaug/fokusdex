@@ -1706,6 +1706,7 @@ function finishFactory(B) {
     /* Sjelden boss: klassens egen belønning på toppen, som i ligaen. */
     res.perks.push(`Round ${r} cleared.`);
     if (B.tr.ultra) { const c = B.tr.ci, extra = Math.round([600, 1000, 2000][c - 7] * sm * (B.dc || 1) * facDv()); res.coins += extra; S.coins += extra; rareLoot(c, res, give, [B.tr.ty], B.tr); if (res.lr) res.perks.push('A legendary raid waits for you: one attempt.'); ringAward(c, res); rarePrize(c, res); res.note = `${B.tr.cn}: extra rewards.`; }
+    { const sp = FACSEALP[r - 1] || 0; if (sp && Math.random() < sp) { S.items.fseal = (S.items.fseal || 0) + 1; res.items.push('1 × Fortune Seal'); res.perks.push('A Fortune Seal: break it before a draft, and every ball holds a better Pokémon.'); res.seal = 1; } }
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Symbol. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
     if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'Frontier conquered.'; S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
@@ -1742,6 +1743,8 @@ const PWTN = 3, PWTCOIN = [360, 720, 1440], PWTCANDY = 2, ROUNDN = ['Quarter-fin
    mynter, Frontier 17 000–21 000 (to løp, og flere seire etter at vurderingen kom) og cupen 9 000–10 000. FACCOIN 3,9 → 2,7 og PWTCOIN
    260/520/1040 → 360/720/1440 legger dem på linje med ligaen, og PWTXP 3,2 → 3,8 fordi cupen er den korteste og ga minst XP. */
 const FACCOIN = 2.7, FACXP = 1.25, PWTXP = 3.8;
+/* Flaksgjenstanden (fseal1): sjansen for en Fortune Seal når bossen i runde 1–6 er slått. */
+const FACSEALP = [0, 0.02, 0.06, 0.12, 0.25, 0.6];
 /* fbp1: FACPKK = hvor mye verdien er verdt i pakker (stilt mot ligaen med sim/m1b.js suite=day), FACPKC = hvor mye som blir mynter, FACPKT = seirene et løp
    må ha for trøstepakken. fbPacks legger pakkene i S.fpk og i res (items, perks og res.pk = [[nøkkel, antall]] til resultatkortet). */
 const FACPKK = 0.9, FACPKC = 0.12, FACPKT = 2, FACPKS = 0.05, FACPKB = 0.1, FACPKJ = 0.025, FACPKUP = { fr: 'fsym', fsym: 'fbr', fbr: 'fbr' };
