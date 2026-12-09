@@ -1229,7 +1229,8 @@ const facRole = m => ROLEN[roleOfSet(m.mv || [])];
 const FACPB = [67, 72, 77, 81, 85, 88], FACPF = [[14, 18, 22, 26], [36, 39, 42, 45], [53, 53, 55, 56], [60, 61, 61, 61], [63, 63, 63, 64], [64, 64, 64, 64]], FACPH = [30, 18], FACPUP = 1.8;
 const FACIVF = [[-11, -9, -6, -4], [-3, -1, 1, 3], [4, 5, 6, 7], [8, 8, 8, 8], [9, 9, 9, 9], [10, 10, 10, 10]], FACIVP = 0.6, FACSEENN = 35, FACSEENW = 0.15, FACNATP = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
 const facPow = id => +FACPW.substr((id - 1) * 2, 2) || 0;
-const facFit = id => !isLeg(id) && !(D(id)[6] & 4) && !(EVO[id] && EVO[id].length) && reqLv(id) <= FACLV + 12;
+/* Slaking (289) er ute til Truant virker i kampmotoren (fa4, 9.12): uten ulempen er den sterkere enn den skal være. */
+const facFit = id => id !== 289 && !isLeg(id) && !(D(id)[6] & 4) && !(EVO[id] && EVO[id].length) && reqLv(id) <= FACLV + 12;
 const facIvs = b => Array.from({ length: 6 }, () => Math.max(0, Math.min(31, b + 6 + rnd(14))));
 /* w = hvilken trener i runden (0–3) laget er til; uten w er det en leie-Pokémon. tys = hovedtypene som alt er trukket (bare for de sju).
    ro = runden rollen til en leie-Pokémon trekkes for (trappa, ROLER1), når den er en annen enn r: et heldig løp trekker arten, IV-ene og naturen for
@@ -1339,7 +1340,7 @@ const R_AIL = [1, 2, 4, 5, 14, 18];
 const R_LAST = [], R_SEENW = 0.75;
 const rSeen = x => { let n = 0; for (const l of R_LAST) if (l.includes(x)) n++; return n; };
 /* a1 (9.12): andelen av de siste R_HN settene et angrep står i. Over R_CAP teller det (R_CAP / andelen)^R_POW så mye i trekningen. */
-const R_HIST = [], R_HN = 80, R_CAP = 0.1, R_POW = 1.6;
+const R_HIST = [], R_HN = 80, R_CAP = 0.1, R_POW = 1.6, R_RET = 0.8;
 const rFreqW = x => { if (R_HIST.length < 20) return 1; let c = 0; for (const s of R_HIST) if (s.includes(x)) c++; const f = c / R_HIST.length; return f > R_CAP ? Math.pow(R_CAP / f, R_POW) : 1; };
 /* Verktøyene fra rentMoves (samme regning: val = styrken slik den treffer, tact = poengene for det taktiske), for én Pokémon. null = poolen har
    fire eller færre angrep (da gjelder rentMoves). */
@@ -1403,7 +1404,8 @@ function roleBuild(K, role, fx) {
   const near = (l, sc, f) => { l = l.filter(x => !pick.includes(x)); if (!l.length) return null; const b = sc(l[0]), c = l.filter(x => sc(x) >= b * f); return c[rr(c.length)]; };
   const any = l => { l = l.filter(x => !pick.includes(x)); return l.length ? l[rr(l.length)] : null; };
   const add = x => { if (x != null && !pick.includes(x) && pick.length < 4) { pick.push(x); if (MOVES[x][4] > 0) tys.add(tyOf(x)); return true; } return false; };
-  const stab = (n = 2) => { let k = 0; for (const t of own) { if (k >= n) break; if (add(near(dmg.filter(x => tyOf(x) === t && val(x) >= 45), val, 0.88))) k++; } };
+  const sv = x => val(x) * (fx ? 1 : rFreqW(x) * (MOVES[x][0] === 'Return' ? R_RET : 1));
+  const stab = (n = 2) => { let k = 0; for (const t of own) { if (k >= n) break; if (add(near(dmg.filter(x => tyOf(x) === t && val(x) >= 45).sort((a, b) => sv(b) - sv(a)), sv, 0.78))) k++; } };
   const cover = x => { const t = tyOf(x); let n = 0; for (let d = 0; d < TYN.length; d++) { const best = Math.max(0, ...[...tys].map(a => CH[a][d])); if (CH[t][d] > 1 && best <= 1) n += 1; else if (CH[t][d] >= 1 && best < 1) n += 0.5; } return n; };
   /* Dekningen: som i rentMoves, men Normal-angrep uten STAB (Return, Double-Edge) treffer aldri supereffektivt og teller litt mindre. Lagregelen (R_SEENW)
      teller bare i trekningen: med fx (rentRoleFit, huskes for hele økta) ville rollene en art kan få, ellers avhenge av hva som ble bygget før (gx7). */
