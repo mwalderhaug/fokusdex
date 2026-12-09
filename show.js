@@ -419,10 +419,11 @@ function sbxFacPeek(r) {
     <p class="sm tn">Boss: ${facBossOf(r).brain ? 'the Frontier Brain of the run' : 'a ' + facBossOf(r).k.map(k => TCL[k].n).join(', ')}${facBossOf(r).sym ? ' · ' + FACSYM[facBossOf(r).sym] + ' Symbol' : ''}. Opponents get stronger with every battle, and the run ends when round ${FACEND} is cleared.${up > 1 ? ' Frontier bonus today: top bosses 1.5× as often.' : ''}</p>`;
 }
 function sbxFacCard() {
+  if (sbxF().r > FACEND) sbxF().r = FACEND;   /* sbx1 */
   const f = sbxF(), R = SBX && !SBX.jp ? S.fac.run : null;
   return `<div class="card stack sbxfc" id="sbxfc"><div class="row" style="justify-content:space-between"><b class="h">Battle Frontier</b>${R ? `<span class="pill tn">In the copy · round ${R.round}</span>` : ''}</div>
     <p class="sm">Start in any round. The run then goes on, round after round, until you lose or round ${FACEND} is cleared.</p>
-    <div class="sbxr" role="group" aria-label="Start in round">${[1, 2, 3, 4, 5, 6].map(r => `<button type="button" data-a="sbxr" data-k="${r}" aria-pressed="${f.r === r}">${r}</button>`).join('')}</div>
+    <div class="sbxr" role="group" aria-label="Start in round">${Array.from({ length: FACEND }, (_, i) => i + 1).map(r => `<button type="button" data-a="sbxr" data-k="${r}" aria-pressed="${f.r === r}">${r}</button>`).join('')}</div>
     ${sbxFacPeek(f.r)}
     <div class="chips sbxo">${SBXFO.map(([k, n]) => `<button type="button" class="chip" data-a="sbxo" data-k="${k}" aria-pressed="${!!f[k]}">${n}</button>`).join('')}</div>
     <div class="lab">Rare ball in the first seven</div><div class="chips sbxo">${SBXFR.map(([k, n]) => `<button type="button" class="chip" data-a="sbxrare" data-k="${k}" aria-pressed="${(f.rare || '') === k}">${n}</button>`).join('')}</div>
@@ -510,7 +511,7 @@ const XA = {
     o.querySelectorAll('[data-sbt]').forEach(d => { d.hidden = d.dataset.sbt !== k; });
     o.querySelectorAll('[data-a="sbxtab"]').forEach(b => { const on = String(b.dataset.k === k); b.setAttribute('aria-pressed', on); b.setAttribute('aria-selected', on); });
     if (o.scrollTop > 0) o.scrollTop = 0; },
-  sbxr: el => { sbxF().r = Math.max(1, Math.min(8, +el.dataset.k || 1)); sbxFacRe(); },
+  sbxr: el => { sbxF().r = Math.max(1, Math.min(FACEND, +el.dataset.k || 1)); sbxFacRe(); },   /* sbx1: FACEND runder */
   sbxo: el => { const f = sbxF(), k = el.dataset.k; if (k in f && k !== 'r' && k !== 'rare') { f[k] = f[k] ? 0 : 1; sbxFacRe(); } },
   sbxrare: el => { sbxF().rare = el.dataset.k || ''; sbxFacRe(); },
   sbxfinal: el => { const k = el.dataset.k, i = +el.dataset.i; if (!POOL[k] || !POOL[k][i] || !sbxEnter()) return; sbxDay(); sbxFinal(k, i); sbxIn(`Sandbox: ${POOL[k][i][0]} is waiting in the final.`, () => BA.bpre()); },
