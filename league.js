@@ -1685,6 +1685,12 @@ function facDuel(m) {
   }
   const n = B.foe.length; return { v: v / n, out: out / n, inc: inc / n, fast: fast / n, wins: wins / n, walled: walled / n, st: me.st, max: me.max };
 }
+/* fr3: hva en oppbygging gir, i trinn (taket er 2). Statkodene i MOVES[x][12]: 2 Attack, 3 Defense, 4 Sp. Atk, 5 Sp. Def, 6 Speed, 7 treffsikkerhet. */
+function facBoV(mv, mvs) {
+  const g = i => mv[12].filter(s => s[0] === i).reduce((a, s) => a + s[1], 0), ph = mvs.some(x => x[4] === 1 && (x[2] || 0) > 0), sp = mvs.some(x => x[4] === 2 && (x[2] || 0) > 0);
+  const off = Math.max(0, ph ? g(2) : 0, sp ? g(4) : 0), df = g(3) + g(5);
+  return Math.max(0, Math.min(2, off + (off > 0 ? 0.5 * Math.max(0, g(6)) : 0) + 0.25 * Math.max(0, df) + 0.25 * Math.max(0, g(7)) + 0.25 * Math.min(0, df)));
+}
 function facRate(m) {
   if (m._fr && m._fr.k === m.mv.join()) return m._fr.r;
   const d = facDuel(m), ab = abilityOf(m.id, m.mega), mvs = m.mv.map(x => MOVES[x]), f = { wins: d.wins, slp: 0, bo: 0, heal: 0 };
@@ -1693,7 +1699,7 @@ function facRate(m) {
   mvs.forEach((mv, k) => {
     if (mv[4] !== 0) return; const up = i => Math.max(0, ...mv[12].filter(s => s[0] === i).map(s => s[1]));
     if (mv[6] === 1 && mv[7] === 2) f.slp = Math.max(f.slp, mv[3] ? mv[3] / 100 : 1);
-    if (mv[12].length && mv[17] === 1 && boostFits(m.mv[k], m.mv)) f.bo = Math.max(f.bo, Math.min(2, Math.max(up(2), up(4))) / 2 * safe);
+    if (mv[12].length && mv[17] === 1 && boostFits(m.mv[k], m.mv)) f.bo = Math.max(f.bo, facBoV(mv, mvs) / 2 * safe);
     if (mv[6] === 3 && mv[0] !== 'Swallow') f.heal = safe;
   });
   if (mvs.filter(x => x[4] > 0 && (x[2] || 0) > 0).length < 2) f.slp = 0;   /* fr2: søvn teller bare med minst to skadeangrep */
