@@ -1806,7 +1806,7 @@ function facJackpot(used, r) {
   return facSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 1, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(g[0], k + 1), rr: 'jp' }, r);
 }
 /* fbn2: shiny Mega Rayquaza, den aller sjeldneste superstjernen. */
-function facRayquaza() { const k = MEGA.findIndex(g => g[0] === 384 && g[1] === ''); if (k < 0) return null; const m = { id: 384, mega: k + 1, lv: FACLV, sh: 1, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(384, k + 1), rr: 'leg', ex: 1 }; m.mv = facBestSet(m); return m; }
+function facRayquaza() { const k = MEGA.findIndex(g => g[0] === 384 && g[1] === ''); if (k < 0) return null; const m = { id: 384, mega: k + 1, lv: FACLV, sh: 1, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(384, k + 1), rr: 'leg', ex: 1 }; return facSet(m); }
 function facLegend(used) {
   if (!used.has(384) && Math.random() < FACLEGSH * FACLEGMR) { const m = facRayquaza(); if (m) { used.add(384); return m; } }
   const big = Math.random() < FACLEGB, l = Object.keys(LEG).map(Number).filter(id => id <= 649 && !used.has(id) && (big ? LEG[id].t > 1 || bstSum(id) > 600 : LEG[id].t === 1 && bstSum(id) <= 600)); if (!l.length) return null;
