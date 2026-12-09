@@ -159,8 +159,9 @@ ${['foe', 'me'].map(s => DBLPOSC[s].map(([x, y], p) => `.arena.dbl.dblc .bs.${s}
 .arena.c4t~.btext{background:linear-gradient(rgba(20,28,50,.93),rgba(8,12,26,.97))}
 /* C5: dine slanke bokser (110 × 31 med kantene), lavere til høyre, og i én mot én (c5s) på samme sted som den nederste. */
 .arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me canvas,#arena.c5s .hpb.pk.me canvas{width:calc(var(--u,1.5px)*110)}
-.arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me[data-p="0"]{top:calc(var(--u,1.5px)*92)}
-.arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me[data-p="1"]{top:calc(var(--u,1.5px)*117)}
+.arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me[data-p="0"]{top:calc(var(--u,1.5px)*83)}
+.arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me[data-p="1"]{top:calc(var(--u,1.5px)*112)}
+.arena.dbl.dblc.dblc2.dblc4.dblc5 .bs.me[data-p="1"]{left:${(106 / 2.56).toFixed(2)}%}
 #arena.c5s .hpb.pk.me{right:calc(var(--u,1.5px)*-3);bottom:auto;top:calc(var(--u,1.5px)*116)}
 `;
 function dblCss() { if (document.getElementById('dblcss')) return; const st = document.createElement('style'); st.id = 'dblcss'; st.textContent = DBLCSS; document.head.append(st); }
@@ -192,7 +193,7 @@ function dblHud(side) {
   const B = BT.B, v = BT.v[side], b = teamOf(side)[v.i]; if (!b) return false;
   /* C: din boks er den vanlige (navn, nivå, HP med tall, EXP), uten kulene under. */
   if (dblIsC(B) && side === 'me' && !dblSlim(B)) { if (cv.width !== 119 || cv.height !== 39) { cv.width = 119; cv.height = 39; } const ok = DBLO.hudDraw.call(this, side); cv.getContext('2d').clearRect(0, 31, 119, 8); return ok; }
-  const me = side === 'me', M = HUDM, W = 104 + 2 * M, HH = (me && dblSlim(B) ? 25 : 21) + 2 * M, R = H.r, py = 9 + M, hp = v.sh != null ? v.sh : v.hp;
+  const me = side === 'me', M = HUDM, W = 104 + 2 * M, big = me && B.dblv === 'c5', HH = (big ? 30 : me && dblSlim(B) ? 25 : 21) + 2 * M, R = H.r, py = 9 + M, hp = v.sh != null ? v.sh : v.hp;
   if (cv.width !== W || cv.height !== HH) { cv.width = W; cv.height = HH; }
   const g = cv.getContext('2d'), put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, HH);
@@ -204,6 +205,20 @@ function dblHud(side) {
   if (wf - w > 0.03 && w < 48) { g.globalAlpha = wf - w; g.drawImage(H.im, r[0] + 1 + Math.min(w, 46), r[1] + 1, 1, 3, bx + w, py + 2, 1, 3); g.globalAlpha = 1; }
   /* HP-tallene (dine): sifrene fra navnebokstavene og en skråstrek tegnet i samme stil, høyrestilt mot enden av boksen. */
   let xe = 100;
+  /* C5 i doble (Jazz 9.12: «Prøv å få like synlig som bildene»): som boksen i BW, med navn, kjønn og nivå på første linje, de store HP-tallene under linja og
+     EXP-linja nederst. */
+  if (big) {
+    const s1 = String(Math.max(0, Math.round(hp))), s2 = String(b.max); let x = 101 - 8 * (s1.length + s2.length) - 6;
+    for (const c of s1) { put('h' + c, x, py + 6); x += 8; }
+    for (const [col, d] of [['#18181c', 1], ['#f8f8f8', 0]]) { g.fillStyle = col; for (const [dx, dy] of [[4, 0], [4, 1], [3, 2], [3, 3], [2, 4], [2, 5], [1, 6], [1, 7]]) g.fillRect(x + M + dx - d, py + 6 + dy - d, 1 + 2 * d, 1 + 2 * d); }
+    x += 6; for (const c of s2) { put('h' + c, x, py + 6); x += 8; }
+    const gl = [...(b.short || b.name)].map(ch => ch === ' ' ? 4 : R['n' + ch] ? 'n' + ch : 2); let xn = 14; for (const q of gl) xn += q > 0 ? q : put(q, xn, py - 9);
+    if (b.g < 2 && !((b.id === 29 || b.id === 32) && !b.src.nn)) put(b.g ? 'female' : 'male', Math.min(xn + 1, 70), py - 10);
+    put('lv', 78, py - 7); xn = 86; for (const ch of String(b.lv)) xn += put('l' + ch, xn, py - 9);
+    if (v.st && R['st_' + v.st]) put('st_' + v.st, 4, py + 3);
+    if (R.xp_empty) { r = R.xp_empty; g.drawImage(H.im, r[0], r[1], r[2], r[3], 22 + M, py + 15, r[2], r[3]); }
+    return true;
+  }
   if (me) {
     const dg = c => R['n' + c] ? 'n' + c : 'l' + c, s1 = String(Math.max(0, Math.round(hp))), s2 = String(b.max), wd = c => R[dg(c)] ? (R[dg(c)][4] || R[dg(c)][2]) : 5;
     const tot = [...s1].reduce((a, c) => a + wd(c), 0) + 5 + [...s2].reduce((a, c) => a + wd(c), 0); xe = 101 - tot;
@@ -255,7 +270,7 @@ function dblDom() {
 function dblSeat(el, side, x, feet) {
   const im = el && el.querySelector('img.spr'); if (!im) return;
   const go = () => { if (!im.naturalWidth || !im.isConnected) return; const w = im.naturalWidth * 0.8, h = im.naturalHeight * 0.8;
-    const k = side === 'me' ? Math.min(2.5, 176 / h) : Math.min(1.25, (2 * (256 - x) - 4) / w, (feet - 4) / h);
+    const c5 = BT.B && BT.B.dblv === 'c5', k = side === 'me' ? (c5 ? Math.min(2.3, 162 / h) : Math.min(2.5, 176 / h)) : Math.min(1.25, (2 * (256 - x) - 4) / w, (feet - 4) / h);   /* C5 (Jazz 9.12): dine litt mindre */
     el.style.setProperty('--s5', k.toFixed(3));
     const ar = $('#arena'), cz = ar ? parseFloat(ar.style.getPropertyValue('--cz')) || 1.1 : 1.1; el.style.setProperty('--k', (k / cz).toFixed(3)); };
   if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true });
