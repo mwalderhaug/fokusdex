@@ -1763,6 +1763,8 @@ function facNat(id, mega, mv) {
   const n = NAT.findIndex((_, k) => natUp(k) === up && natDn(k) === dn); return n < 0 ? 0 : n;
 }
 /* fa5: toppesset (se patchen fa5.py). FACTOPL = [art, Mega-form ('' eller 'X', 'Y', 'Z'; null = uten Mega), vekt]. */
+const FACEXA = 0.006, FACEXS = 0.03, FACEXL = [445, 373, 376, 248, 149], FACLEGB = 0.05, FACLEGSH = 0.02;
+const FACJP12 = [[373, ''], [149, ''], [6, 'X'], [445, ''], [121, ''], [115, ''], [376, ''], [310, ''], [398, ''], [282, ''], [160, ''], [308, '']];
 const FACTOPA = 0.3, FACTOPS = 0.7, FACEARLY = 0.4, FACEARLYS = 0.6;
 const FACTOPL = [[149, null, 2], [373, null, 2], [445, null, 2], [149, '', 2], [373, '', 2], [376, '', 2], [445, '', 2], [6, 'X', 1], [26, 'Y', 1], [65, '', 1], [94, '', 1], [115, '', 1],
   [121, '', 1], [127, '', 1], [142, '', 1], [160, '', 1], [257, '', 1], [260, '', 1], [282, '', 1], [308, '', 1], [310, '', 1], [334, '', 1], [359, 'Z', 1], [398, '', 1], [500, '', 1], [530, '', 1], [609, '', 1]];
@@ -1779,11 +1781,12 @@ function facTopMon(id, mega, sh, rr) {
   m.mv = facBestSet(m); return m;
 }
 function facTop(used, megaOnly) {
-  const c = FACTOPL.filter(([id, f]) => !used.has(id) && (!megaOnly || f != null) && facMegaK(id, f) >= 0); if (!c.length) return null;
+  const c = (megaOnly ? FACJP12.map(([id, f]) => [id, f, 1]) : FACTOPL).filter(([id, f]) => !used.has(id) && (f == null || facMegaK(id, f) > 0)); if (!c.length) return null;
   let x = Math.random() * c.reduce((a, e) => a + e[2], 0), e = c[c.length - 1]; for (const y of c) { x -= y[2]; if (x <= 0) { e = y; break; } }
   used.add(e[0]); return facTopMon(e[0], facMegaK(e[0], e[1]), megaOnly ? 1 : 0, megaOnly ? 'jp' : 'ace');
 }
 function facAce(r, used, tys, ro, seal) {
+  if (Math.random() < (seal ? FACEXS : FACEXA)) { const c = FACEXL.filter(id => !used.has(id) && facMegaK(id, '') > 0); if (c.length) { const id = c[rnd(c.length)]; used.add(id); const t = facTopMon(id, facMegaK(id, ''), 1, 'ace'); t.ex = 1; return t; } }
   if (Math.random() < (seal ? FACTOPS : FACTOPA)) { const t = facTop(used); if (t) return t; }
   const l = []; for (let id = 1; id <= 649; id++) if (facFit(id) && !used.has(id) && (facPow(id) >= FACACEP || bstSum(id) >= 590) && bstSum(id) <= 600 && !(tys && (tys[D(id)[1]] || 0) >= 2)) l.push(id);
   if (!l.length) return null;
@@ -1797,9 +1800,9 @@ function facJackpot(used, r) {
   return facSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 1, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(g[0], k + 1), rr: 'jp' }, r);
 }
 function facLegend(used) {
-  const l = Object.keys(LEG).map(Number).filter(id => LEG[id].t === 1 && bstSum(id) <= 600 && id <= 649 && !used.has(id)); if (!l.length) return null;
+  const big = Math.random() < FACLEGB, l = Object.keys(LEG).map(Number).filter(id => id <= 649 && !used.has(id) && (big ? LEG[id].t > 1 || bstSum(id) > 600 : LEG[id].t === 1 && bstSum(id) <= 600)); if (!l.length) return null;
   const id = l[rnd(l.length)]; used.add(id);
-  return facSet({ id, lv: FACLV, sh: 0, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(id), rr: 'leg' });
+  const m = facSet({ id, lv: FACLV, sh: 0, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(id), rr: 'leg' }); if (big) m.ex = 1; if (Math.random() < FACLEGSH) { m.sh = 1; m.ex = 1; } return m;
 }
 const facLuck = () => Math.max(0, Math.min(FACLUCKN, (S.fac && S.fac.luck) || 0));
 function facOffer(r, o) {
@@ -1815,7 +1818,7 @@ function facOffer(r, o) {
   if (kind === 'sh') { const m = l.splice(rnd(l.length), 1)[0]; m.sh = 1; m.rr = 'sh'; m.iv = [31, 31, 31, 31, 31, 31]; facSet(m, r); l.push(m); } else if (rare) l.push(rare); else kind = '';   /* full IV som alle shiny (ff3) */
   if (o.mg || Math.random() < facMegaP(rg)) { const k = megaPick(used), g = MEGA[k], n = kind ? 6 : 7, i = rnd(n), old = l.splice(i, 1)[0]; l.splice(n - 1, 0, facSet({ id: g[0], mega: k + 1, lv: FACLV, sh: 0, iv: old.iv, ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, r)); }
   /* fa6: det tidlige esset (se patchen fa6.py), blant de seks første og aldri Megaen eller den sjeldne ballen. */
-  if (free && Math.random() < (o.seal ? FACEARLYS : FACEARLY)) { const sw = l.map((m, i) => i).filter(i => i < 6 && !l[i].mega && !facRare(l[i])); if (sw.length) { const a = facAce(rg, used, tys, r, o.seal); if (a) { a.early = 1; l[sw[rnd(sw.length)]] = a; } } }
+  if (free && Math.random() < (o.seal ? FACEARLYS : FACEARLY)) { const sw = l.map((m, i) => i).filter(i => i < 6 && !l[i].mega && !facRare(l[i])); if (sw.length) { l.forEach(m => used.add(m.id)); const a = facAce(rg, used, tys, r, o.seal); if (a) { a.early = 1; l[sw[rnd(sw.length)]] = a; } } }
   /* Nivå 3 (gx10, bare eieren): 1 + r av de vanlige byttes med en ace, høyst 5. */
   if (o.gx >= 3) { const sw = l.map((m, i) => i).filter(i => !l[i].mega && !facRare(l[i])); for (let j = 0, n = Math.min(sw.length, 5, 1 + r); j < n; j++) { const a = facAce(rg, used, tys, r); if (a) l[sw[j]] = a; } }
   /* lk0 = det måleren sto på før dette tilbudet: skjermen fyller den ball for ball (facLuckShow i bui.js). */
@@ -1938,7 +1941,7 @@ const FACCOIN = 2.7, FACXP = 1.25, PWTXP = 3.8;
 const FACSEALP = [0.02, 0.06, 0.15, 0.5];
 /* fbp1: FACPKK = hvor mye verdien er verdt i pakker (stilt mot ligaen med sim/m1b.js suite=day), FACPKC = hvor mye som blir mynter, FACPKT = seirene et løp
    må ha for trøstepakken. fbPacks legger pakkene i S.fpk og i res (items, perks og res.pk = [[nøkkel, antall]] til resultatkortet). */
-const FACPKM = 25, FACPKK = 1.3, FACPKTY = 6, FACPKC = 0.18, FACPKT = 2, FACPKS = 0.05, FACPKB = 0.1, FACPKJ = 0.025, FACPKUP = { fr: 'fsym', fsym: 'fbr', fbr: 'fbr' };
+const FACPKM = 25, FACPKK = 1.1, FACPKTY = 6, FACPKC = 0.18, FACPKT = 2, FACPKS = 0.05, FACPKB = 0.1, FACPKJ = 0.025, FACPKUP = { fr: 'fsym', fsym: 'fbr', fbr: 'fbr' };
 const FACPKL = { fr: ['poke', 'great', 'ultra', 'fr'], fsym: ['great', 'ultra', 'master', 'fsym'], fbr: ['ultra', 'master', 'fsym', 'fbr'] };
 function fbPacks(res, k, v, streak, comfort) {
   const boss = k !== 'fr', lift = !comfort && !boss && streak && !(streak % 3) ? 1 : 0; if (lift) res.perks.push(`${streak} wins in a row: one more pack.`);

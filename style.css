@@ -2918,6 +2918,13 @@ button.pkm{cursor:pointer}
 .fst-k{position:absolute;left:0;right:0;bottom:9px;text-align:center;font-size:10.5px;color:rgba(255,255,255,.4)}
 .fstage.k-sh{--rc:#ffd75e}.fstage.k-ace{--rc:#8fd3a0}.fstage.k-leg{--rc:#b99cff}.fstage.k-mega{--rc:#f6c453}
 .fstage.grand{animation:fstDim .5s ease both}
+.fstage.walk{background:radial-gradient(circle at 50% 45%,#fff7d1 0,#ffcf4a 18%,#a24bff 52%,#14051f 80%)}
+.fstage.walk .fst-r{animation:fstRay 2.2s linear infinite;opacity:.6}
+.fstage.walk .fst-c{font-size:2.1em;color:#ffe27a;text-shadow:0 0 18px #ffb800,0 0 36px #ff4fd8;letter-spacing:.04em}
+.fstage.walk.burst .fst-s{animation:fstWalkIn .9s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes fstWalkIn{0%{transform:scale(.2);filter:brightness(4)}60%{transform:scale(1.15);filter:brightness(1.6)}100%{transform:scale(1);filter:none}}
+.pill.frp.ex{background:linear-gradient(90deg,#ffcf4a,#ff4fd8,#7a5cff);color:#1a0b00}
+@media (prefers-reduced-motion:reduce){.fstage.walk .fst-r,.fstage.walk.burst .fst-s{animation:none}}
 .fstage.grand .fst-b{animation:fstRise .45s ease both}
 .fstage.grand .fst-r{animation:fstRay 6s linear infinite;opacity:.22}
 .fstage.wob .fst-b .ball{animation:fstWob .24s ease}
