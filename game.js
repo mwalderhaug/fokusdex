@@ -331,11 +331,7 @@ function pkStat(f, n) { if (!S.pkst || typeof S.pkst !== 'object' || Array.isArr
    Bare uåpnede pakker kan satses, så ingenting er kjent på forhånd, og ikke under reisen for nye spillere (pkBetOn). INNSATSEN LIGGER SOM GRATISPAKKER
    (S.fpk): pkBetStart kjøper én hvis du ikke har en gratis fra før, og pkBet legger til eller tar bort pakkene og lagrer med en gang. Lukkes appen midt i,
    har du det du hadde etter siste kast. S.pkst.b og .bw teller kastene og de vunne. */
-/* LUCKY FLIP (pks19, Jazz 9.12): ett kast setter én pakke og gir m tilbake, med sjansen p: [m, p]. Forventet Σ m·p = 0,999, så det er spenning, ikke en
-   måte å lage pakker på. Arket og mynten viser tabellen (pkBetOdds). */
-const PKBETW = [[0, 0.52], [1, 0.2], [2, 0.17], [3, 0.065], [4, 0.03], [8, 0.012], [16, 0.003]], PKBETMAX = 16;
-const pkBetRoll = r => { let a = 0; for (const [m, p] of PKBETW) { a += p; if (r < a) return m; } return 0; };
-const pkBetOdds = () => PKBETW.map(([m, p]) => `${m ? '×' + m : '0'} ${+(p * 100).toFixed(1)} %`).join(' · ');
+const PKBETP = 0.5, PKBETMAX = 16;
 const pkBetOn = () => !jOn();
 /* Kan pakken k satses nå? '' = ja, ellers grunnen: 'off' (reisen), 'lock' (nivå eller divisjon) eller 'coins'. En gratispakke trenger verken mynter eller nivå. */
 function pkBetWhy(k) {
@@ -346,11 +342,12 @@ function pkBetWhy(k) {
 }
 function pkBetStart(k) { if (pkBetWhy(k)) return false; S.fpk = S.fpk || {}; if (!(S.fpk[k] > 0)) { S.coins -= PACKS[k].p; S.fpk[k] = 1; } save(); return true; }
 /* Ett kast med n pakker av slaget k (1, 2, 4 eller 8; du må ha dem som gratispakker). Svaret: { win, n }, der n er det du har etterpå (2n eller 0), eller null. */
-function pkBet(k) {
-  if (!PACKS[k] || !pkBetOn() || !S.fpk || !(S.fpk[k] >= 1) || S.fpk[k] >= PKBETMAX) return null;
-  const m = pkBetRoll(Math.random()); S.fpk[k] += m - 1; if (S.fpk[k] <= 0) delete S.fpk[k];   /* ett nytt tall per kast, uten minne */
-  pkStat('b'); if (m > 1) pkStat('bw'); save();
-  return { m, n: (S.fpk && S.fpk[k]) || 0 };
+function pkBet(k, n) {
+  n = Math.floor(n || 0); if (!PACKS[k] || !pkBetOn() || n < 1 || n * 2 > PKBETMAX || !S.fpk || !(S.fpk[k] >= n)) return null;
+  const win = Math.random() < PKBETP;
+  if (win) S.fpk[k] += n; else { S.fpk[k] -= n; if (S.fpk[k] <= 0) delete S.fpk[k]; }
+  pkStat('b'); if (win) pkStat('bw'); save();
+  return { win, n: win ? n * 2 : 0 };
 }
 function openPack(k) { const o = openPacks(k, 1); if (!o) return null; o[0].cw = o.cw; o[0].nc = o.nc; return o[0]; }
 /* PAKKE-RAIDET (pa1, Jazz 24.11: «Legendaries … at man får de i raid heller istedet for å fange de? da får man intro på pokemons også. Det blir da et

@@ -178,7 +178,7 @@ const HELP = [
     ${hH('Encounter packs')}
     ${hP('Swipe across the top to tear a pack open. The cards lie in a pile with the rarest last: tap or swipe for the next. Ten at once are one show: the packs tear in a row, the common cards are counted, and the hits are turned one by one, the best last.')}
     ${hP(`Everything goes straight into your collection. A legendary is a pack raid with one attempt. Ten at once hold at least one rare or better. A legendary comes within ${PKPITY.master.leg} Master Packs and a shiny within ${PKPITY.master.sh}.`)}
-    ${hP(`Lucky flip: stake one unopened pack and get 0 to 16 back: ${pkBetOdds()}. On average you get one pack back.`)}
+    ${hP('Double or nothing: stake an unopened pack on a coin flip. Heads doubles it, tails takes it. 50 %, up to 16 packs.')}
     <div class="hgrid packs">${Object.keys(PACKS).filter(k => (!PACKS[k].dv || divBest() >= PACKS[k].dv) && !PACKS[k].fr).map(k => `<span style="--pc:${PACKS[k].c}"><b>${PACKS[k].n.replace(' Pack', '')}</b><span class="sm tn">${nb(PACKS[k].p)}</span><span class="sm tn">${pkPct(packOdds(k).leg)}</span></span>`).join('')}</div>
     ${hP('The percentage is the chance of a <b>legendary</b> in one pack.')}` },
 
