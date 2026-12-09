@@ -747,6 +747,10 @@ const evSm = () => Math.round(studyMult() * evCoin() * 10) / 10;
 /* Ekstra forsøk i Frontier i dag, gitt i lagringen (S.fac.xb = { d, n }; Jazz 16.11). carry rører det ikke, så det overlever en ny lagring. */
 /* Ekstra forsøk i Frontier til alle en bestemt kampdag (Jazz 16.11: «Ett forsøk til hos begge»). Går ut av seg selv dagen etter. */
 const FACGIFT = { '2026-11-16': 1 }, facGift = () => FACGIFT[S.lad.day || dayKey()] || 0;
+/* gv1 (Jazz 9.12): på FACSEALDAY får alle én Fortune Seal når det første løpet er over (tap eller ryddet), én gang (S.fac.sg = dagen). */
+const FACSEALDAY = '2026-12-10';
+function facSealGift(res) { const d = S.lad.day || dayKey(); if (d !== FACSEALDAY || S.fac.sg === d) return; S.fac.sg = d; S.items.fseal = (S.items.fseal || 0) + 1;
+  res.items.push('1 × Fortune Seal'); res.perks.push('A gift for today: a Fortune Seal. Break it before the first ball of your next run, and every ball holds a better Pokémon.'); res.seal = 1; }
 const facXb = () => { const x = S.fac && S.fac.xb, d = S.lad.day || dayKey(); return x && x.d === d ? Math.max(0, x.n | 0) : 0; };
 /* Et heldig løp i Frontier, gitt i lagringen (S.fac.gx = { d, n }; Jazz 1.12, bare eieren; ikke S.gx, som er Electivire-gaven). Neste løp som startes den
    kampdagen, er heldig (facStart: R.gx = 1, og gaven brukes opp), og det er heldig til det er slutt, også over midnatt. Hva det gir, står ved de
@@ -1906,7 +1910,7 @@ function facBattle() {
    Er runde FACEND klar, er løpet vunnet (res.done) og Frontier ferdig for dagen. */
 function finishFactory(B) {
   const R = S.fac.run, win = B.over === 'win', res = { mode: 'fac', win, ups: [], items: [], encs: [], coins: 0, round: R.round, w: R.w, swap: null, roundDone: false, streak: R.streak, perks: [], note: '' };
-  if (!win) { const d = S.lad.day || dayKey(), n = facFails() + 1; S.fac.best = Math.max(S.fac.best || 0, R.streak); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; res.sc = facSecond(d, R.round); res.left = Math.max(0, facLives() - n); if (R.streak >= FACPKT) fbPacks(res, 'fr', 0, 0, 1); facPkEnd(res); S.fac.run = null; raidUnhide(); save(); return res; }
+  if (!win) { const d = S.lad.day || dayKey(), n = facFails() + 1; S.fac.best = Math.max(S.fac.best || 0, R.streak); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; res.sc = facSecond(d, R.round); res.left = Math.max(0, facLives() - n); if (R.streak >= FACPKT) fbPacks(res, 'fr', 0, 0, 1); facSealGift(res); facPkEnd(res); S.fac.run = null; raidUnhide(); save(); return res; }
   const sm = B.sm, bm = B.boost.mode === 'factory' ? B.boost.m : 1, r = R.round, roll = p => Math.random() < p * bm;
   const give = (it, n) => { if (it === 'candy') n = candyRoll(n); if (n > 0) { S.items[it] = (S.items[it] || 0) + n; res.items.push(`${n} × ${SHOP[it].n}`); } };
   R.w++; R.streak++; res.w = R.w; res.streak = R.streak;
@@ -1935,7 +1939,7 @@ function finishFactory(B) {
     { const sp = FACSEALP[r - 1] || 0; if (sp && Math.random() < sp) { S.items.fseal = (S.items.fseal || 0) + 1; res.items.push('1 × Fortune Seal'); res.perks.push('A Fortune Seal: break it before a draft, and every ball holds a better Pokémon.'); res.seal = 1; } }
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Symbol. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
-    if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'Frontier conquered.'; facPkEnd(res); S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
+    if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'Frontier conquered.'; facSealGift(res); facPkEnd(res); S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
     R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { const old = R.round > 1 ? R.team.map(x => Object.assign({}, x)) : []; R.team = null; R.offer = facOffer2(R.round, { gx: R.gx }, old); R.old = old; R.open = 0; delete R.seal; }   /* fd4: utkast i runde 1 og 3 */
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
