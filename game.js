@@ -838,6 +838,16 @@ function migrate11() {
 /* SPRÅK: forklaringer og introduksjoner kan leses på norsk (S.lang = 'no'). Navn, typer, angrep, knapper og faner står alltid på engelsk.
    tl(tekst, verdier): den engelske teksten er nøkkelen, LNO[tekst] den norske; {navn} byttes med verdier.navn. Mangler en oversettelse, står den engelske. */
 const LNO = {
+  /* fbn1 (v136): det nye i Battle Frontier */
+  'Read this first': 'Les dette først', "It's short, and it helps you win.": 'Det er kort, og det hjelper deg å vinne.',
+  'Battle Frontier has been rebuilt. Five quick cards show what is new. Take half a minute: it pays off in your first run.': 'Battle Frontier er bygget om. Fem korte kort viser hva som er nytt. Bruk et halvt minutt: det lønner seg i det første løpet.',
+  'Battle Frontier is new': 'Battle Frontier er ny', 'Much better, and balanced for every level.': 'Mye bedre, og balansert for alle nivåer.',
+  'Far more exciting rewards: packs for every win.': 'Mye mer spennende belønninger: pakker for hver seier.', 'Many more different Pokémon, with varied moves.': 'Mange flere ulike Pokémon, med varierte angrep.',
+  'The number': 'Tallet', 'Every Pokémon has a number from 0 to 100: how many of 100 one-on-one battles against the Frontier field it wins. Higher is better.': 'Hver Pokémon har et tall fra 0 til 100: hvor mange av 100 dueller én mot én mot feltet i Frontier den vinner. Høyere er bedre.',
+  "Sometimes you're unlucky": 'Noen ganger er du uheldig', 'A ball can hold a weak Pokémon, like this Parasect. Pick around it: the other balls are often better.': 'En ball kan ha en svak Pokémon, som denne Parasect. Velg rundt den: de andre ballene er ofte bedre.',
+  'You can also be extremely lucky': 'Du kan også være ekstremt heldig', '…and get an insanely good Pokémon that makes it all easier. Any draft can hold one, so open every ball.': '… og få en sykt god Pokémon som gjør alt enklere. Hvert utkast kan ha en, så åpne alle ballene.',
+  'The very best you can get': 'Det aller beste du kan få', 'A shiny Mega Garchomp: a SUPERSTAR. Full IVs, the best set, and one of the highest numbers in the game. Rarer than anything else.': 'En shiny Mega Garchomp: en SUPERSTAR. Full IV, det beste settet og et av de høyeste tallene i spillet. Sjeldnere enn alt annet.',
+  'Back': 'Tilbake', "Let's go": 'Kjør på',
   'I work shifts too': 'Jeg jobber turnus også',
   'Then the Focus page gets a button for your shift. The app locks while you work.': 'Da får Focus-siden en knapp for vakta di. Appen låses mens du jobber.',
   'The app locks during your shift, so you can close it. Each hour of work adds {m} minutes to the battle bonus, and study after work counts ×{x} for it.': 'Appen låses i vakta, så du kan lukke den. Hver arbeidstime gir {m} minutter til kampbonusen, og studier etter jobb teller ×{x} for den.',

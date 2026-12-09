@@ -2540,7 +2540,26 @@ function fbIntro() {
     </div>
     <div class="acts"><button type="button" class="btn gold" data-a="fbintro">${tl('Got it')}</button></div>`);
 }
-function fbIntroMaybe() { if (S.tip && S.tip.fbi) return; setTimeout(() => { if (!(S.tip && S.tip.fbi) && $('#sheet').hidden && !$('#ov').hidden && ($('#ov .fts') || $('#ov .swg'))) fbIntro(); }, 500); }
+function fbIntroMaybe() { const T = S.tip || {}; if (T.fbn && T.fbi) return; setTimeout(() => { const U = S.tip || {}; if ((U.fbn && U.fbi) || !$('#sheet').hidden || $('#ov').hidden || !($('#ov .fts') || $('#ov .swg'))) return; if (!U.fbn) fbNew(0); else fbIntro(); }, 500); }
+/* fbn1 (v136): DET NYE I BATTLE FRONTIER, første gang etter oppdateringen (S.tip.fbn). Se patchen fbn1.py. */
+const FBN = 6;
+function fbNewMon(k) {
+  if (k === 3) return facSet({ id: 47, lv: FACLV, sh: 0, iv: [12, 12, 12, 12, 12, 12], ev: [0, 0, 0, 0, 0, 0], nat: facNat(47) }, 1);
+  const t = facTopMon(445, facMegaK(445, ''), 1, 'ace'); t.ex = 1; return t;
+}
+function fbNew(k) {
+  k = Math.max(0, Math.min(FBN - 1, k | 0)); BT.fbnK = k;
+  const dots = `<div class="fbn-dots" aria-hidden="true">${Array.from({ length: FBN }, (_, i) => `<i${i === k ? ' class="on"' : ''}></i>`).join('')}</div>`;
+  let body = '';
+  if (k === 0) body = `<div class="fbn-big" aria-hidden="true">!</div><h2 class="h">${tl('Read this first')}</h2><p class="fbn-lead">${tl("It's short, and it helps you win.")}</p><p class="sm">${tl('Battle Frontier has been rebuilt. Five quick cards show what is new. Take half a minute: it pays off in your first run.')}</p>`;
+  else if (k === 1) body = `<h2 class="h">${tl('Battle Frontier is new')}</h2><ul class="fbn-l"><li>${tl('Much better, and balanced for every level.')}</li><li>${tl('Far more exciting rewards: packs for every win.')}</li><li>${tl('Many more different Pokémon, with varied moves.')}</li></ul>`;
+  else if (k === 2) body = `<h2 class="h">${tl('The number')}</h2><div class="fbn-num" aria-hidden="true"><b class="tn">64</b><span class="frt sm"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div><p class="sm">${tl('Every Pokémon has a number from 0 to 100: how many of 100 one-on-one battles against the Frontier field it wins. Higher is better.')}</p>`;
+  else if (k === 3) { const m = fbNewMon(3), r = facRate(m); body = `<h2 class="h">${tl("Sometimes you're unlucky")}</h2><div class="fbn-mon">${spr(m.id, { ani: 1, s: '96px' })}<b>${esc(mName(m))}</b><span class="fbn-p tn">${r.p}</span>${rateEl(m, { sm: 1 })}</div><p class="sm">${tl('A ball can hold a weak Pokémon, like this Parasect. Pick around it: the other balls are often better.')}</p>`; }
+  else if (k === 4) body = `<h2 class="h">${tl('You can also be extremely lucky')}</h2><div class="fbn-ball" aria-hidden="true">${ballEl('master', '84px')}<b>?</b></div><p class="sm">${tl('…and get an insanely good Pokémon that makes it all easier. Any draft can hold one, so open every ball.')}</p>`;
+  else { const m = fbNewMon(5), r = facRate(m), st = statsOf(m); body = `<h2 class="h">${tl('The very best you can get')}</h2><div class="fstage k-ex grand walk burst fbn-star" style="--tc:var(--t15)"><span class="fst-g" aria-hidden="true"></span><span class="fst-r" aria-hidden="true"></span><span class="fst-s">${spr(m.id, { ani: 1, mega: m.mega, sh: 1, s: '132px' })}</span><b class="fst-c">SUPERSTAR!</b><small class="fst-n">${esc(mName(m))}</small></div><div class="fbn-p100"><span class="pill frp ex">SUPERSTAR</span><b class="tn">${r.p}</b>${rateEl(m, { sm: 1 })}</div><div class="fbn-st">${STN6.map((s, i) => `<span>${tl(s)}</span><b class="tn">${st[i]}</b>`).join('')}</div><p class="sm">${tl('A shiny Mega Garchomp: a SUPERSTAR. Full IVs, the best set, and one of the highest numbers in the game. Rarer than anything else.')}</p>`; }
+  openSheet(`<div class="fbn k${k}">${dots}${body}<div class="acts fbn-a">${k > 0 ? `<button type="button" class="btn" data-a="fbn" data-k="${k - 1}">${tl('Back')}</button>` : ''}${k < FBN - 1 ? `<button type="button" class="btn gold" data-a="fbn" data-k="${k + 1}">${tl('Next')}</button>` : `<button type="button" class="btn gold" data-a="fbnok">${tl("Let's go")}</button>`}</div></div>`);
+  if (k === 5 && !calm()) { try { sfx.fpop(5, 'jp'); buzz([40, 30, 40, 30, 220]); } catch (_) {} setTimeout(() => fbSparks($('.fbn-star'), 40, '#ffe27a'), 300); setTimeout(() => fbSparks($('.fbn-star'), 40, '#ffffff'), 900); }
+}
 /* fb9: SCENEN I ÅPNINGEN. fbHero = den du ser på, stort i lyskjeglen med navnet, rollen og tallet (samme høyde som facStage, så siden ikke hopper). */
 function fbHero(m, fresh) { const r = facRate(m), kind = m.rr === 'jp' ? 'jp' : m.mega ? 'mega' : facRare(m);
   return `<div class="fbhero q${r.n}${fresh ? ' in' : ''}${kind ? ' k-' + kind : ''}" style="--tc:var(--t${mTypes(m)[0]})"><span class="fbh-g" aria-hidden="true"></span>${spr(m.id, { ani: 1, mega: m.mega, sh: m.sh, s: '132px' })}<div class="fbh-i"><b class="fbh-n">${esc(mName(m))}</b><span class="fbh-r">${esc(r.role)}${(ab => ab ? ' · ' + esc(ab.n) : '')(abShow(m.id, m.mega))}</span><span class="row" style="gap:4px;justify-content:center">${tyEl(m)}</span></div><div class="fbh-p"><b class="tn">${r.p}</b>${rateEl(m, { sm: 1 })}</div></div>`; }
@@ -2929,6 +2948,8 @@ const BA = {
     if (el.dataset.s === 'th') { BT.fview = nx(BT.fview == null ? 6 : BT.fview, BT.fvsNow); } else BT.fvs = nx(BT.fvsNow | 0, BT.fview == null ? 6 : BT.fview); sfx.tap(); facScreen(); if (o) o.scrollTop = st; },
   fbintro: () => { (S.tip || (S.tip = {})).fbi = 1; save(true); closeSheet(); },
   fbq: () => { sfx.open(); fbIntro(); },
+  fbn: el => { sfx.open(); fbNew(+el.dataset.k); },
+  fbnok: () => { const T = S.tip || (S.tip = {}); T.fbn = 1; T.fbi = 1; save(true); closeSheet(); },
   swfull: () => { const W = BT.sw; if (!W) return; W.full = !W.full; sfx.tap(); const o = $('#ov'), st = o ? o.scrollTop : 0; facSwapScreen(); if (o) o.scrollTop = st; },
   swback: () => { BT.sw = null; overview(); },
   /* Next låser laget: byttet gjennomføres (hvis det er gjort), og neste kamp venter. */
