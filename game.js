@@ -838,6 +838,7 @@ function migrate11() {
 /* SPRÅK: forklaringer og introduksjoner kan leses på norsk (S.lang = 'no'). Navn, typer, angrep, knapper og faner står alltid på engelsk.
    tl(tekst, verdier): den engelske teksten er nøkkelen, LNO[tekst] den norske; {navn} byttes med verdier.navn. Mangler en oversettelse, står den engelske. */
 const LNO = {
+  'See their team': 'Se laget deres', 'New rentals after battle 8': 'Nye leie-Pokémon etter kamp 8',
   'Pick 4 of 11: your four and seven new.': 'Velg 4 av 11: dine fire og sju nye.',
   'My exam is done: count today as a full 6-hour day': 'Eksamen er ferdig: tell i dag som en full dag på 6 timer', 'Exam done: today counts as a full 6-hour day.': 'Eksamen ferdig: i dag teller som en full dag på 6 timer.', 'Today already counts as a full day.': 'I dag teller allerede som en full dag.',
   /* fbn1 (v136): det nye i Battle Frontier */
