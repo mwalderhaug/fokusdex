@@ -781,7 +781,7 @@ function chainCaught(e, mon) {
 const KEY = 'fokusdex.v1';
 function fresh() {
   return {
-    v: 1, mig: 20, rev: 0, at: '', xp: 0, coins: 0, uid: 1, started: 0,
+    v: 1, mig: 21, rev: 0, at: '', xp: 0, coins: 0, uid: 1, started: 0,
     items: { poke: 20, great: 0, ultra: 0, dusk: 0, master: 0, gberry: 0, candy: 0, stone: 0, mstone: 0, incense: 0, potion: 0, super: 0, hyper: 0, maxp: 0, heal: 0, revive: 0, maxrev: 0, ash: 0, fseal: 0 }, charm: 0, ring: 0, lst: {},
     lure: 0, slure: 0, prism: 0, shb: null,
     mons: [], party: [], seen: {}, caught: {}, regions: [1], region: 1, routes: [1], eggs: [], pend: [], praid: [], pity: {}, incOn: 0,
@@ -1381,6 +1381,13 @@ function migrate19() {
 /* v1xx (steg 7, område 2): ligaen i divisjoner. Du starter i divisjonen laget ditt er rett over (div9a), med én stjerne og ett skjold, og den høyeste divisjonen
    er den (taket og raidportene). «Forrige runde vunnet» er det siste utfallet før overgangen, så et lag som vant sist, klatrer fra første runde.
    Ingen mister et nivå: taket stopper bare nye nivåer, XP-en spares og kommer ved opprykk, og den som står over taket, blir stående der. */
+/* migrate21 (v134, fbr1: Frontier i FACEND runder à FACN kamper, før 6 à 5): et løp som står i en runde over FACEND, settes i den siste runden med bossen som
+   neste, og et løp med flere seire i runden enn FACN − 1 får bossen som neste. Seirene, tilbudet og alt annet står. */
+function migrate21() {
+  const R = S.fac && S.fac.run, E = typeof FACEND === 'number' ? FACEND : 4, N = typeof FACN === 'number' ? FACN : 4;
+  if (R) { if ((R.round || 1) > E) { R.round = E; R.w = N - 1; } else if ((R.w || 0) > N - 1) R.w = N - 1; }
+  S.mig = 21;
+}
 function migrate20() {
   const L = S.lad;
   /* div9a (Jazz 8.12): du starter i divisjonen laget er rett over (den høyeste der toppen ikke er over snittet av de tre beste); et lag på 100 i den første på 100. */
@@ -1414,6 +1421,7 @@ function adopt(o) {
   if (!o.mig || o.mig < 18) migrate18();
   if (!o.mig || o.mig < 19) migrate19();
   if (!o.mig || o.mig < 20) migrate20();
+  if (!o.mig || o.mig < 21) migrate21();
   /* Steg 7, 4a: klassene følger tabellen per linje (TIERL); møtene som venter, får klassen sin på nytt hver gang (det gir det samme svaret, så ingen migrering). */
   for (const e of S.pend || []) if (e && e.id && e.t != null) e.t = tierOf(e.id);
   /* Et forsøk kan ikke være eldre enn raidet selv (S.raid.at = dagen det kom). Et slikt merke kommer fra en eldre appversjon som flettet inn
