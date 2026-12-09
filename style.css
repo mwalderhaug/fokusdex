@@ -3631,3 +3631,212 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 @media (prefers-reduced-motion:reduce){.pks-p.s1::before,.pks-p.s2::before,.pks-p.s3::before{animation:none;opacity:.8}}
 .pkv{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:12px;text-align:left;box-shadow:inset 0 0 0 1.5px var(--gold),0 0 24px -8px var(--gold)}
 .pkv .pk-ic{width:34px;height:44px;flex:none}.pkv .sp{display:flex;flex-direction:column;gap:2px;min-width:0}
+
+/* ---------- Battle Frontier fb1 (9.12): tallet på flisene, dommen og duellen ---------- */
+.fbn{font-size:15px!important;font-weight:800!important;color:var(--gold);line-height:1.1}
+.fbt{margin-top:2px;padding:1px 6px;border-radius:7px;font-size:9.5px;font-weight:800;letter-spacing:.03em;white-space:nowrap}
+.fbt.up{background:var(--good);color:#12220f}.fbt.no{color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line)}.fbt.wk{background:color-mix(in srgb,var(--red) 80%,#fff);color:#2a0f0a}
+.fbt.best{position:absolute;top:-7px;right:-4px;margin:0;background:var(--gold);color:#2a2109;box-shadow:0 0 10px color-mix(in srgb,var(--gold) 60%,transparent)}
+.ft{position:relative}
+.fbv{display:flex;align-items:center;gap:10px;border-radius:18px;padding:11px 14px;background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.fbv .sp{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.fbv b{font-size:15px;line-height:1.25}.fbv i{font-style:normal;color:var(--gold)}
+.fbv.up{background:color-mix(in srgb,var(--good) 13%,var(--card));box-shadow:0 0 0 1.5px color-mix(in srgb,var(--good) 55%,transparent)}
+.fbv .btn{flex:none;min-height:44px;padding:0 16px;border-radius:22px}
+.fbd{border-radius:22px;padding:12px;background:var(--card);box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;gap:10px}
+.fbd-h{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:6px}
+.fbd-s{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:8px 4px 9px;border-radius:16px;background:color-mix(in srgb,var(--tc) 16%,var(--card2));box-shadow:0 0 0 1px var(--line)}
+.fbd-s.th{box-shadow:0 0 0 1px color-mix(in srgb,var(--red) 35%,transparent)}.fbd-s.my{box-shadow:0 0 0 1px color-mix(in srgb,var(--sage) 35%,transparent)}
+.fbd-s.w{box-shadow:0 0 0 2px var(--gold),0 0 18px color-mix(in srgb,var(--gold) 28%,transparent)}
+.fbd-s small{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.fbd-sp{display:flex;align-items:center;justify-content:space-between;align-self:stretch}.fbd-sp .sprb{--s:64px}
+.fbd-ar{width:34px;height:44px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font-size:22px;line-height:1}
+.fbd-n{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbd-r{color:var(--ink2)}
+.fbd-p{font-size:30px;font-weight:800;line-height:1;color:var(--ink)}.fbd-s.w .fbd-p{color:var(--gold)}
+.fbd-vs{align-self:center;font-size:11px;font-weight:900;letter-spacing:.08em;color:var(--ink3)}
+.fbd-st{display:flex;flex-direction:column;gap:4px}
+.fbd-row{display:grid;grid-template-columns:30px 1fr 58px 1fr 30px;align-items:center;gap:6px;font-size:12px}
+.fbd-row span{text-align:center;color:var(--ink2)}.fbd-row em{font-style:normal;font-weight:700;color:var(--ink2)}.fbd-row em:last-child{text-align:right}
+.fbd-row i{height:7px;border-radius:4px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden;display:flex}.fbd-row i.l{justify-content:flex-end}
+.fbd-row i b{display:block;height:100%;border-radius:4px;background:var(--ink3)}
+.fbd-row.l i.l b,.fbd-row.r i.r b{background:var(--gold)}.fbd-row.l em:first-child,.fbd-row.r em:last-child{color:var(--gold)}
+.fbd-mv{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fbd-ml{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fbd-m{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:9px;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 13%,var(--card2));min-width:0}
+.fbd-m b{font-size:12px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fbd-m small{font-size:11px;color:var(--ink2);flex:none}
+.fbd-m.own small{color:var(--gold);font-weight:800}
+.fbd-say{text-align:center;color:var(--ink2)}
+/* fb12: den sjeldne ballen demper resten, Brain på kortet før kampen, og medaljen på resultatkortet. --mc = metallfargen til symbolet. */
+.ov.fbgrand .fts,.ov.fbgrand .acts,.ov.fbgrand h1,.ov.fbgrand .row{opacity:.28;transition:opacity .35s}
+.ov.fbgrand .fbstg{position:relative;z-index:2;filter:drop-shadow(0 0 26px color-mix(in srgb,var(--gold) 45%,transparent))}
+.s1{--mc:#d08a52;--mc2:#8a4f24}.s2{--mc:#d9dde6;--mc2:#8b93a3}.s3{--mc:#f2cc5b;--mc2:#a8791c}.s4{--mc:#9fe8ff;--mc2:#5a8fd6}
+.fbm-d{flex:none;display:inline-block;position:relative;width:1.25em;height:1.25em;border-radius:50%;background:conic-gradient(from 210deg,var(--mc2),var(--mc),#fff 40%,var(--mc) 55%,var(--mc2) 80%,var(--mc));box-shadow:inset 0 0 0 .12em color-mix(in srgb,var(--mc2) 70%,#000),0 0 .5em color-mix(in srgb,var(--mc) 55%,transparent);vertical-align:-.25em}
+.s4 .fbm-d,.fbm-d.s4{border-radius:18%;transform:rotate(45deg) scale(.82)}
+.fbbr-h{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;overflow:hidden;animation:fbbrin .5s ease-out both}.fbbr-h span{white-space:nowrap;animation:fbbrls .7s cubic-bezier(.2,.9,.3,1) both}
+.fbbr-h span{font-size:12px;font-weight:900;letter-spacing:.32em;color:var(--mc);text-shadow:0 0 14px color-mix(in srgb,var(--mc) 60%,transparent)}
+.fbbr-h b{display:flex;align-items:center;gap:8px;font-size:17px}
+@keyframes fbbrin{from{transform:translateY(-10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fbbrls{from{letter-spacing:.7em}to{letter-spacing:.32em}}
+.card.fbbr{position:relative;overflow:hidden;box-shadow:0 0 0 2px var(--mc),0 0 30px color-mix(in srgb,var(--mc) 35%,transparent);animation:fbbrglow 2.6s ease-in-out infinite}
+@keyframes fbbrglow{0%,100%{box-shadow:0 0 0 2px var(--mc),0 0 18px color-mix(in srgb,var(--mc) 25%,transparent)}50%{box-shadow:0 0 0 2px var(--mc),0 0 38px color-mix(in srgb,var(--mc) 50%,transparent)}}
+.card.fbbr::before{content:"";position:absolute;left:-10%;top:-40%;width:46%;height:180%;background:linear-gradient(180deg,rgba(255,244,214,.28),transparent 85%);clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);pointer-events:none}
+.card.fbbr .pre-foe>:first-child{animation:fbbrwalk .7s cubic-bezier(.2,1.2,.4,1) .15s both}
+@keyframes fbbrwalk{from{transform:translateX(-70px);opacity:0}to{transform:none;opacity:1}}
+.fbmedal{display:flex;align-items:center;gap:14px;border-radius:20px;padding:12px 16px;margin-bottom:10px;background:linear-gradient(100deg,color-mix(in srgb,var(--mc) 20%,var(--card)),var(--card) 70%);box-shadow:0 0 0 1.5px var(--mc),0 0 24px color-mix(in srgb,var(--mc) 28%,transparent);position:relative;overflow:hidden}
+.fbmedal .fbm-d{font-size:38px;animation:fbmdrop .7s cubic-bezier(.2,1.5,.4,1) .2s both}
+@keyframes fbmdrop{0%{transform:translateY(-60px) scale(1.6) rotate(-40deg);opacity:0}60%{transform:translateY(4px) scale(.92)}100%{transform:none;opacity:1}}
+.s4.fbmedal .fbm-d{animation-name:fbmdrop4}
+@keyframes fbmdrop4{0%{transform:translateY(-60px) rotate(-90deg) scale(1.4);opacity:0}100%{transform:rotate(45deg) scale(.82);opacity:1}}
+.fbmedal .sp{display:flex;flex-direction:column;gap:2px;min-width:0}.fbmedal b{font-size:18px;color:var(--mc)}
+.fbmedal::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.3) 50%,transparent 62%) 130% 0/250% 100% no-repeat;animation:fbsweep1 1.1s ease-out .8s both;pointer-events:none}
+@keyframes fbsweep1{from{background-position:130% 0}to{background-position:-60% 0}}
+:root[data-theme="light"] .fbmedal b,:root[data-theme="light"] .fbbr-h span{color:var(--mc2);text-shadow:none}
+@media (prefers-reduced-motion:reduce){.fbbr-h,.fbbr-h span,.card.fbbr,.card.fbbr .pre-foe>:first-child,.fbmedal .fbm-d,.fbmedal::after{animation:none!important}}
+/* Kortene over himmelen er tette, så teksten står rolig mot fargene. */
+.ov.fbbg{--card:color-mix(in srgb,var(--panel) 90%,transparent);--card2:color-mix(in srgb,var(--panel2) 88%,transparent)}
+.fbd-ty{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin:1px 0}.fbd-ty .ty,.fbd-ty .pill{font-size:10px;padding:1px 7px}
+.fbd-w{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;min-width:0}
+.fbd-w span{font-size:10.5px;font-weight:650;border-radius:8px;padding:2px 7px;background:var(--soft);white-space:nowrap}
+.fbd-w span.p{color:var(--good)}.fbd-w span.n{color:var(--red)}
+.fbd-w .fbd-win{flex:1 1 100%;background:none;padding:0;font-size:11.5px;color:var(--ink2);font-weight:500}.fbd-w .fbd-win b{font-size:14px;color:var(--ink)}
+.fbd-ab{display:flex;flex-direction:column;gap:2px;min-width:0;padding:7px 9px;border-radius:11px;background:var(--card2);box-shadow:0 0 0 1px var(--line)}
+.fbd-ab b{font-size:12.5px}.fbd-ab span{font-size:11.5px;line-height:1.3;color:var(--ink2)}.fbd-ab small{font-size:10.5px;color:var(--ink3);margin-top:2px}
+/* fb10: scenen som lever. --sc = scenens farge: mørk fiolett før ballen er åpnet, typens farge i smellet og når Pokémonen står der. */
+.fstage{--sc:#6d5ce0;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--sc) 46%,#191428),#0b0912 78%)}
+.fstage.burst{--sc:var(--tc);transition:background .25s}
+.fbhero{--sc:var(--tc,#6d5ce0);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--sc) 62%,#211a36),#0d0a16 80%)}
+.fstage::before,.fbhero::before{content:"";position:absolute;left:50%;top:42%;width:150%;aspect-ratio:1;transform:translate(-50%,-50%);background:repeating-conic-gradient(color-mix(in srgb,var(--sc) 55%,#fff 12%) 0 5deg,transparent 5deg 18deg);-webkit-mask:radial-gradient(circle,transparent 10%,#000 22%,transparent 62%);mask:radial-gradient(circle,transparent 10%,#000 22%,transparent 62%);opacity:.3;animation:fbrays 26s linear infinite;pointer-events:none}
+.fstage:not(.burst)::before{opacity:.2;animation-duration:7s}.fstage.grand:not(.burst)::before{animation-duration:3.5s;opacity:.3}
+.fstage.burst::before{opacity:.5;animation-duration:10s}
+@keyframes fbrays{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.fstage::after,.fbhero::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-6%;height:44%;background:radial-gradient(60% 100% at 50% 100%,color-mix(in srgb,var(--sc) 75%,#fff 10%),transparent 72%),repeating-linear-gradient(180deg,transparent 0 9px,rgba(255,255,255,.1) 9px 10px);-webkit-mask:linear-gradient(180deg,transparent,#000 55%);mask:linear-gradient(180deg,transparent,#000 55%);transform:perspective(220px) rotateX(58deg);transform-origin:50% 100%;opacity:.75;pointer-events:none}
+.fbh-g{background:linear-gradient(180deg,rgba(255,244,214,.3),transparent 80%);mix-blend-mode:screen}
+.fbh-g::before{content:"";position:absolute;left:50%;top:70%;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.7;box-shadow:-52px -30px 0 0 #fff,-28px 12px 0 -0.5px #fff,-8px -58px 0 0 #fff,22px -18px 0 0 #fff,44px 8px 0 -0.5px #fff,60px -44px 0 0 #fff,-70px 20px 0 -0.5px #fff,10px 30px 0 0 #fff;animation:fbmote 5s linear infinite}
+@keyframes fbmote{0%{transform:translateY(20px);opacity:0}20%{opacity:.7}100%{transform:translateY(-90px);opacity:0}}
+.fbhero .sprb,.fbhero .fbh-i,.fbhero .fbh-p,.fstage>*{z-index:1}
+.fbhero.in{animation:fbhflash .5s ease-out both}
+@keyframes fbhflash{0%{box-shadow:0 0 0 2px var(--sc),0 0 40px color-mix(in srgb,var(--sc) 70%,transparent)}100%{box-shadow:0 0 0 1px var(--line),0 0 0 transparent}}
+.fbhero.q4,.fbhero.q5{box-shadow:0 0 0 1.5px var(--gold),0 0 26px color-mix(in srgb,var(--gold) 26%,transparent)}
+.fbspk{position:absolute;left:50%;top:46%;width:0;height:0;z-index:3;pointer-events:none}.fbs .fbspk{top:50%}
+.fbspk i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;background:var(--c,var(--gold));clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:fbspk .9s cubic-bezier(.1,.7,.3,1) var(--dl,0s) both}
+@keyframes fbspk{0%{transform:translate(0,0) scale(.3);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.5) rotate(120deg);opacity:0}}
+.fst-c.fbcall{color:var(--gold);animation:fstCall .5s .2s cubic-bezier(.2,.9,.3,1.5) both}
+@media (prefers-reduced-motion:reduce){.fstage::before,.fbhero::before,.fbh-g::before,.fbhero.in,.fbspk i{animation:none!important}}
+/* fb9: kveldshimmelen over arenaen (lys modus: morgenhimmel), med to lyskastere som sveiper sakte. */
+.ov.fbbg{--fs1:#1b1b4d;--fs2:#5a2a78;--fs3:#c24b63;--fs4:#f0935a;--fbm:rgba(255,226,170,.13)}
+:root[data-theme="light"] .ov.fbbg{--fs1:#a9c4ff;--fs2:#d7c2f2;--fs3:#ffc9c0;--fs4:#ffd9a8;--fbm:rgba(255,255,255,.5)}
+.ov.fbbg::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(70% 16% at 50% 52%,color-mix(in srgb,var(--fs4) 75%,transparent),transparent 100%),linear-gradient(180deg,var(--fs1) 0,var(--fs2) 22%,var(--fs3) 40%,color-mix(in srgb,var(--fs4) 60%,transparent) 50%,transparent 62%);opacity:.92}
+.ov.fbbg::after{content:"";position:fixed;left:-30%;right:-30%;top:-10%;height:75%;pointer-events:none;z-index:0;background:conic-gradient(from 150deg at 30% 100%,transparent 0 12deg,var(--fbm) 12deg 19deg,transparent 19deg 360deg),conic-gradient(from 184deg at 70% 100%,transparent 0 12deg,var(--fbm) 12deg 19deg,transparent 19deg 360deg);-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent 92%);mask-image:linear-gradient(180deg,#000 30%,transparent 92%);animation:fbbeam 9s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes fbbeam{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.ov.fbbg .ovin{z-index:1}
+:root[data-theme="light"] .ov.fbbg .big,:root[data-theme="light"] .ov.fbbg .mut{text-shadow:0 1px 0 rgba(255,255,255,.5)}
+/* fb9: scenen og hylla i åpningen */
+.fbstg{display:flex}
+.fbhero{position:relative;flex:1;height:260px;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 0 12px;color:#f4f1ea;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--tc,#8a7fd6) 42%,#1d1a26),#0d0c12 76%);box-shadow:0 0 0 1px var(--line)}
+.fbh-g{position:absolute;left:50%;top:-10%;width:74%;height:92%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,244,214,.34),transparent 86%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);pointer-events:none}
+.fbhero .sprb{--s:132px;position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 10px rgba(0,0,0,.5))}
+.fbhero.in .sprb{animation:fbhin .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes fbhin{from{transform:translate(-50%,-38%) scale(.6);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.fbh-i{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px}
+.fbh-n{font-size:21px;font-weight:750;line-height:1.1}.fbh-r{font-size:12.5px;color:#cfc9bd}
+.fbh-p{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 10px;border-radius:14px;background:rgba(10,9,14,.6);box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.fbh-p b{font-size:30px;font-weight:800;line-height:1;color:var(--gold)}.fbhero.in .fbh-p b{animation:fbpop .55s cubic-bezier(.2,1.6,.4,1) .2s both}
+.fbhero.q4 .fbh-p,.fbhero.q5 .fbh-p{box-shadow:0 0 0 1.5px var(--gold),0 0 18px color-mix(in srgb,var(--gold) 40%,transparent)}
+.fbhero.zero{justify-content:center;padding:0 24px;text-align:center}.fbhero.zero p{position:relative;font-size:17px;font-weight:650}
+.fts.shelf{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.fts.shelf .ft:not(.luck){min-height:60px;padding:3px 1px 4px;gap:0;background:none;box-shadow:none;border-radius:10px 10px 3px 3px;border-bottom:5px solid color-mix(in srgb,var(--gold) 55%,#5a4326);justify-content:flex-end}
+.fts.shelf .ft.open>*:not(.sprb):not(.fbn):not(.ord){display:none}
+.fts.shelf .ft.open .sprb{--s:38px}.fts.shelf .ft .fbn{font-size:12.5px!important}
+.fts.shelf .ft.shut .ball{--s:34px;width:34px}
+.fts.shelf .ft.on{background:color-mix(in srgb,var(--tc) 30%,transparent);box-shadow:0 0 0 1.5px var(--ink2)}
+.fts.shelf .ft.shut.next{box-shadow:none;background:color-mix(in srgb,var(--gold) 16%,transparent)}
+.fts.shelf .ft.luck{grid-column:1/-1;min-height:0;flex-direction:row;gap:10px;padding:7px 12px;border-radius:12px}
+.fts.shelf .ft.luck .flk{flex:1}
+.lineup.march button{animation:fbmarch .45s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(.12s + var(--i,0)*.13s)}
+@keyframes fbmarch{from{transform:translateX(-46px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.ov.fbbg::after,.fbhero.in .sprb,.fbhero.in .fbh-p b,.lineup.march button{animation:none!important}}
+.eint-a.fb1,.eint-a.fb2,.eint-a.fb3{background:var(--card2);box-shadow:inset 0 0 0 1px var(--line)}
+.eint-a.fb1{flex-direction:column;gap:5px}.eint-a.fb1 b{font-size:26px;font-weight:800;line-height:1;color:var(--gold);animation:fbpop 2.4s cubic-bezier(.2,1.6,.4,1) infinite}
+.eint-a.fb2{display:grid;grid-template-columns:1fr 1fr;gap:7px 6px;padding:0 10px;align-content:center}
+.eint-a.fb2 u{height:8px;border-radius:4px;background:var(--ink3);animation:fbgrow 2.4s cubic-bezier(.2,.8,.2,1) infinite}
+.eint-a.fb2 u.l{transform-origin:100% 50%;justify-self:end;width:70%;background:var(--gold)}.eint-a.fb2 u.r{transform-origin:0 50%;width:45%}
+.eint-a.fb2 u.l.s{width:40%;background:var(--ink3)}.eint-a.fb2 u.r.s{width:80%;background:var(--gold)}
+.eint-a.fb3{flex-direction:column;gap:6px}.eint-a.fb3 .fbt{margin:0;font-size:11px;padding:2px 8px}
+@media (prefers-reduced-motion:reduce){.eint-a.fb1 b,.eint-a.fb2 u{animation:none!important}}
+.fbteam{display:flex;flex-direction:column;gap:10px;border-radius:22px;padding:12px;background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.fbteam.full{box-shadow:0 0 0 1.5px var(--gold),0 0 24px color-mix(in srgb,var(--gold) 22%,transparent)}
+.fbslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fbs{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:96px;padding:6px 2px;border:0;border-radius:16px;font:inherit;color:var(--ink);background:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 14%,transparent)}
+.fbs i{font-style:normal;font-size:26px;font-weight:800;color:color-mix(in srgb,var(--ink) 20%,transparent)}
+.fbs.next{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--gold) 60%,transparent);animation:fbnext 1.6s ease-in-out infinite}
+@keyframes fbnext{0%,100%{background:transparent}50%{background:color-mix(in srgb,var(--gold) 10%,transparent)}}
+.fbs.on{background:linear-gradient(color-mix(in srgb,var(--tc) 34%,var(--card2)),var(--card2));box-shadow:0 0 0 1.5px color-mix(in srgb,var(--tc) 70%,transparent);cursor:pointer}
+.fbs.on b:not(.fbn){font-size:11.5px;font-weight:750;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbs .sprb{--s:46px}
+.fbs-l{position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:1px 7px;border-radius:8px;font-size:9px;font-weight:900;letter-spacing:.06em;color:#2a2109;background:var(--gold)}
+.fbs.slam{animation:fbslam .5s cubic-bezier(.2,1.4,.4,1) both}
+.fbs.slam::after{content:"";position:absolute;inset:-3px;border-radius:19px;box-shadow:0 0 0 3px var(--tc),0 0 26px 6px var(--tc);animation:fbring .7s ease-out both;pointer-events:none}
+@keyframes fbslam{0%{transform:translateY(-26px) scale(1.5);opacity:0}55%{transform:translateY(3px) scale(.94);opacity:1}100%{transform:none}}
+.fbtp{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:10px;font-size:12.5px;color:var(--ink2)}
+.fbtp b{font-size:24px;font-weight:800;line-height:1;color:var(--gold);min-width:42px}
+.fbtp .bar{height:9px;border-radius:5px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.fbtp .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--sage),var(--gold));transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.fts.pickn .ft.sel{opacity:.55}.fts.pickn .ft.sel.on{opacity:.85}
+@media (prefers-reduced-motion:reduce){.fbs.slam,.fbs.slam::after,.fbs.next{animation:none!important}}
+.ft.nw{animation:fbland .45s cubic-bezier(.2,1.5,.4,1) both}.ft.nw .fbn{animation:fbpop .55s cubic-bezier(.2,1.6,.4,1) .2s both}
+@keyframes fbland{0%{transform:translateY(-14px) scale(1.18)}60%{transform:translateY(2px) scale(.97)}100%{transform:none}}
+.ft.nw.q4::after,.ft.nw.q5::after{content:"";position:absolute;inset:-4px;border-radius:18px;box-shadow:0 0 0 2px var(--gold),0 0 22px 4px color-mix(in srgb,var(--gold) 55%,transparent);animation:fbring .9s ease-out .2s both;pointer-events:none}
+.ft.nw.q5::after{animation-duration:1.2s;box-shadow:0 0 0 3px var(--gold),0 0 34px 10px color-mix(in srgb,var(--gold) 70%,transparent)}
+@keyframes fbring{0%{opacity:0;transform:scale(.8)}25%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
+.ft.nw.q1 .fbn,.ft.nw.q2 .fbn{color:var(--ink2)}
+@media (prefers-reduced-motion:reduce){.ft.nw,.ft.nw .fbn,.ft.nw::after{animation:none!important}}
+.fbsk{display:flex;align-items:center;gap:14px;border-radius:20px;padding:10px 16px;background:var(--card);box-shadow:0 0 0 1px var(--line);margin-bottom:10px;--fc:var(--ink)}
+.fbsk.hot{--fc:var(--gold);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--gold) 50%,transparent)}
+.fbsk.fire{--fc:#ff9d4d;box-shadow:0 0 0 1.5px #ff9d4d,0 0 22px rgba(255,140,60,.28);background:linear-gradient(100deg,color-mix(in srgb,#ff7a2e 16%,var(--card)),var(--card) 60%)}
+.fbsk-n{font-size:40px;font-weight:800;line-height:1;color:var(--fc);min-width:44px;text-align:center;animation:fbpop .6s cubic-bezier(.2,1.6,.4,1) .25s both}
+.fbsk.fire .fbsk-n{text-shadow:0 0 16px rgba(255,140,60,.7)}
+.fbsk .sp{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.fbsk .sp>b{font-size:15.5px}.fbsk u{text-decoration:none;color:var(--gold)}
+.fbsk-p{display:flex;align-items:center;gap:6px}.fbsk-p small{margin-left:6px;color:var(--ink2);font-size:11.5px}
+.fbsk-p i{width:22px;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.fbsk-p i.on{background:var(--fc)}.fbsk-p i.new{animation:fbpip .5s cubic-bezier(.2,1.6,.4,1) .55s both;box-shadow:0 0 10px var(--fc)}
+@keyframes fbpip{0%{transform:scaleX(0);opacity:0}100%{transform:scaleX(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.fbsk-n,.fbsk-p i.new{animation:none!important}}
+.acts.fbstick .btn.gold{background:color-mix(in srgb,var(--gold) 20%,var(--bg2))}.acts.fbstick .btn.nf{background:var(--panel2)}
+.fbd-row i b{animation:fbgrow .5s cubic-bezier(.2,.8,.2,1) both}.fbd-row i.l b{transform-origin:100% 50%}.fbd-row i.r b{transform-origin:0 50%}
+@keyframes fbgrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.fbd-s.w .fbd-p{animation:fbpop .55s cubic-bezier(.2,1.6,.4,1) .15s both}
+@keyframes fbpop{0%{transform:scale(.6);opacity:.3}60%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+.fbd-s .sprb{animation:fbin .35s ease-out both}
+@keyframes fbin{from{transform:translateY(8px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+.fbv.up{position:relative;overflow:hidden}
+.fbv.up::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%) 130% 0/250% 100% no-repeat;animation:fbsweep 2.6s ease-in-out 0.4s infinite;pointer-events:none}
+@keyframes fbsweep{0%{background-position:130% 0}45%,100%{background-position:-60% 0}}
+.fbt.up{animation:fbbreath 1.8s ease-in-out infinite}
+@keyframes fbbreath{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.fbt.best{animation:fbbreath 2.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.fbd-row i b,.fbd-s.w .fbd-p,.fbd-s .sprb,.fbv.up::after,.fbt.up,.fbt.best{animation:none!important}}
+.acts.fbstick{position:sticky;bottom:0;z-index:5;margin:0 -8px;padding:12px 8px calc(4px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,color-mix(in srgb,var(--bg2) 94%,transparent) 36%)}
+
+/* a4: jackpot-leien. Regnbuen på ballen, flisa, scenen og kortet. */
+.fstage.k-jp{--rc:#ffd2f4}.fstage.k-jp.burst{box-shadow:0 0 0 3px transparent,0 0 40px rgba(255,160,240,.55);background:radial-gradient(circle at 50% 46%,rgba(255,180,240,.35),#0d0c12 76%)}
+.fstage.k-jp .fst-c{background:linear-gradient(90deg,#ff7ae0,#ffe27a,#7ad7ff,#9bff9b,#ff7ae0);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:28px}
+.ft.b-jp{overflow:hidden;box-shadow:0 0 0 2px #ff9be8,0 0 20px rgba(255,155,232,.6)}.ft.b-jp .ball{opacity:1;animation:frGlow 1.2s ease-in-out infinite}
+.ft.rr-jp,.fsum.rr-jp,.fbhero.k-jp{box-shadow:0 0 0 2px transparent,0 0 22px rgba(255,155,232,.55);outline:2px solid #ff9be8;outline-offset:-2px}
+.ft.rr-jp::after{content:"";position:absolute;right:5px;top:5px;width:11px;height:11px;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);background:conic-gradient(#ff7ae0,#ffe27a,#7ad7ff,#9bff9b,#ff7ae0)}
+.pill.frp.jp{color:#2a0f24;background:linear-gradient(90deg,#ff9be8,#ffe27a,#9be8ff)}
+
+/* Flaksgjenstanden (fseal1) */
+.btn.fbseal{display:flex;flex-direction:column;gap:2px;min-height:56px;border-radius:18px;color:#2a2109;background:linear-gradient(100deg,#ffe9a8,#ffd75e 45%,#f2b84b);box-shadow:0 0 0 1px rgba(255,215,94,.6),0 0 22px rgba(255,215,94,.35);animation:fbbreath 2.4s ease-in-out infinite}
+.btn.fbseal small{font-size:11.5px;font-weight:600;opacity:.8}
+.fbseal-on{color:var(--gold);font-weight:700;margin-top:4px}
+.fts.fbsealfx{position:relative}.fts.fbsealfx::after{content:"";position:absolute;inset:-6px;border-radius:18px;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,230,150,.55) 50%,transparent 65%) 130% 0/250% 100% no-repeat;animation:fbsweep1 1s ease-out both}
+@media (prefers-reduced-motion:reduce){.btn.fbseal,.fts.fbsealfx::after{animation:none!important}}
+
+/* fbmv1: angrepene i typens farge (kortet og duellen) */
+.fsum .fs-m{position:relative;overflow:hidden;border-radius:13px;padding:8px 11px 8px 12px;background:linear-gradient(100deg,color-mix(in srgb,var(--c) 92%,#000 8%),color-mix(in srgb,var(--c) 70%,#000 22%));box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 6px rgba(0,0,0,.25);color:#fff}
+.fsum .fs-m::after{content:"";position:absolute;right:-14px;top:-20px;width:86px;height:86px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 68%);pointer-events:none}
+.fsum .fs-mh b{font-size:14px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.fsum .fs-mh span{font-size:10.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.28);border-radius:8px;padding:1px 7px}
+.fsum .fs-m p{color:rgba(255,255,255,.88);text-shadow:0 1px 1px rgba(0,0,0,.3)}.fsum .fs-m em{color:#fff;font-weight:700}
+.fbd-m{background:linear-gradient(100deg,color-mix(in srgb,var(--c) 90%,#000 8%),color-mix(in srgb,var(--c) 68%,#000 22%));border-left:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.fbd-m b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}.fbd-m small{color:rgba(255,255,255,.9)}.fbd-m.own small{color:#fff2b0}
+/* c: en flis som ikke kan velges i denne akten */
+.ft.open.lk{opacity:.38;filter:saturate(.5)}
