@@ -1696,6 +1696,7 @@ function facRate(m) {
     if (mv[12].length && mv[17] === 1 && boostFits(m.mv[k], m.mv)) f.bo = Math.max(f.bo, Math.min(2, Math.max(up(2), up(4))) / 2 * safe);
     if (mv[6] === 3 && mv[0] !== 'Swallow') f.heal = safe;
   });
+  if (mvs.filter(x => x[4] > 0 && (x[2] || 0) > 0).length < 2) f.slp = 0;   /* fr2: søvn teller bare med minst to skadeangrep */
   let x = FACW.k + FACW.v * d.v + (FACABB[ab] || 0); for (const k in f) x += FACW[k] * f[k];
   const p = Math.max(0, Math.min(100, Math.round(100 * x))), n = 1 + FACCUT.filter(c => p >= c).length;
   const r = { p, n, why: [], d, f, role: facRole(m), ab };
