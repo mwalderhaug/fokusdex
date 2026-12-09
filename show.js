@@ -359,7 +359,7 @@ function sbxDay(only) {
 function sbxFinal(k, i) { const L = S.lad; L.n = LAPN - 1; L.c = CLIMBTOP; L.seen = []; const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((POOL[k][i][6] || {}).fx) t.v = drawTeam(POOL[k][i], true); L.next = t; }
 /* o (valgene i sandkassa): boss = løpet starter ved bossen i runden, mega = en Mega blant de første sju, top = toppboss til slutt i hver runde. */
 function sbxFac(r, o) {
-  o = o || {}; const w = o.boss ? FACN - 1 : 0; if (o.rare === 'luck') S.fac.luck = FACLUCKN;
+  o = o || {}; const w = o.boss ? FACN - 1 : 0; if (o.rare === 'luck') S.fac.luck = FACLUCKN; if (o.seal) S.items.fseal = (S.items.fseal || 0) + 1;   /* sbx_seal */
   S.fac.run = { round: r, w, streak: (r - 1) * FACN + w, offer: facOffer(r, Object.assign({ mg: o.mega ? 1 : 0 }, o.rare && o.rare !== 'luck' ? { rare: o.rare === 'none' ? '' : o.rare } : {})), open: 0, team: null, foe: null };
   if (o.top) S.fac.run.top = 1;
 }
@@ -406,10 +406,10 @@ function sbxPick(what) {
    starter i, hva runden betyr og valgene å teste), ligaen, cupene og hele spillet i en kopi. Alt som starter en modus, lager kopien og går
    rett inn i skjermen for modusen (sbxIn), så du slipper å lete på forsiden. Valgene for Frontier huskes i U.sbf så lenge appen er åpen. */
 const SBXTABS = [['raids', 'Raids'], ['fac', 'Frontier'], ['modes', 'Modes'], ['packs', 'Packs'], ['battles', 'Battles'], ['sound', 'Sound']];
-const SBXFO = [['boss', 'Start at the boss'], ['mega', 'A Mega in the first seven'], ['top', 'A top boss at the end']];
+const SBXFO = [['boss', 'Start at the boss'], ['mega', 'A Mega in the first seven'], ['top', 'A top boss at the end'], ['seal', 'A Fortune Seal']];
 /* Den sjeldne ballen i de første sju (steg 1c): som i spillet, ingen, en bestemt, eller full flaksmåler (da er den garantert). */
 const SBXFR = [['', 'As in the game'], ['none', 'No rare ball'], ['sh', 'Shiny'], ['ace', 'Ace'], ['leg', 'Legend on loan'], ['luck', 'Full luck meter']];
-const sbxF = () => U.sbf || (U.sbf = { r: 1, boss: 0, mega: 0, top: 0, rare: '' });
+const sbxF = () => U.sbf || (U.sbf = { r: 1, boss: 0, mega: 0, top: 0, seal: 0, rare: '' });
 /* Hva runden betyr, regnet fra de samme tallene som spillet bruker: leiepoolen (FACPB), sjansen for toppboss (facTopP) og hvor ofte trenerne
    velger det beste angrepet (facSk, fra den første til den siste vanlige treneren i runden, ganget med vanskelighetsgraden). */
 function sbxFacPeek(r) {
@@ -527,7 +527,7 @@ const XA = {
     sbxIn(sh ? 'Sandbox: a shiny in the grass.' : 'Sandbox: the grass, with a chain of twelve.', () => hunt()); },
   sbxlgo: () => { if (!sbxEnter()) return; sbxDay(); sbxIn('Sandbox: your next League battle.', () => BA.bpre()); },
   /* Frontier fra en runde, med valgene fra kortet. SBX.fr huskes, så et nytt løp i kopien starter likt (BA.fenter og «Again»). */
-  sbxfac: el => { const f = sbxF(), r = Math.max(1, +el.dataset.k || f.r); if (!sbxEnter()) return; sbxDay(); SBX.fr = { r, boss: f.boss, mega: f.mega, top: f.top, rare: f.rare }; sbxFac(r, SBX.fr); sbxIn(`Sandbox: a Frontier run from round ${r}.`, facGo); },
+  sbxfac: el => { const f = sbxF(), r = Math.max(1, +el.dataset.k || f.r); if (!sbxEnter()) return; sbxDay(); SBX.fr = { r, boss: f.boss, mega: f.mega, top: f.top, seal: f.seal, rare: f.rare }; sbxFac(r, SBX.fr); sbxIn(`Sandbox: a Frontier run from round ${r}.`, facGo); },
   sbxagain: () => { if (!SBX || !SBX.fr) return; sbxDay(); sbxFac(SBX.fr.r, SBX.fr); sbxIn(`Sandbox: again from round ${SBX.fr.r}.`, facGo); },
   sbxcup: el => { const i = +el.dataset.k; if (!CUPS[i] || !sbxEnter()) return; sbxDay(); SBX.cup = i; SBX.dark = sbxW().dark ? 1 : 0; SBX.pz = sbxW().pz || ''; sbxIn(`Sandbox: the ${CUPS[i].n}.`, () => BA.wenter()); },
   sbxtools: () => { if (!SBX) return; sbxTools(); },
