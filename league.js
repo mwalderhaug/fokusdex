@@ -1367,6 +1367,7 @@ const FACBOSS = [
   { brain: 1, iv: 21, ev: 16, q: 2, slack: 99, sk: 0.9, iq: 0.6, sym: 3 },
   { brain: 1, iv: 24, ev: 16, q: 2, slack: 99, sk: 0.96, iq: 0.8, sym: 4 }
 ];
+const FACDRAFT = [1, 3];
 const FACSYM = ['', 'Bronze', 'Silver', 'Gold', 'Diamond'], FACTOP = [0, 0, 0, 0];
 const facBossOf = r => FACBOSS[Math.max(0, Math.min(FACEND, r) - 1)];
 /* Sjansen for at bossen i runde r er en toppboss (klasse 7–9; up = 1.5 på Frontier-bonusdagen), og hvor ofte en vanlig trener velger det beste
@@ -1854,7 +1855,7 @@ function facOffer(r, o) {
 /* Er et heldig løp gitt for kampdagen (facGx), brukes én gave, og løpet får R.gx = 1. Uten gaven er løpet som før (og uten feltet gx). */
 function facStart() {
   const gx = facGx() > 0 ? Math.max(1, S.fac.gx.k | 0) : 0; if (gx) S.fac.gx.n = facGx() - 1;   /* k = nivået (gx9) */
-  S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, brain: rnd(POOL.brain.length) }; if (gx) S.fac.run.gx = gx; save();
+  S.fac.pkn = 0; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, brain: rnd(POOL.brain.length) }; if (gx) S.fac.run.gx = gx; save();
 }
 function facPick(idx) { const R = S.fac.run; R.team = idx.map(i => R.offer[i]); R.offer = null; R.foe = null; save(); }
 /* Neste motstander. Den femte i hver runde er bossen (FACBOSS). */
@@ -1929,7 +1930,7 @@ function finishFactory(B) {
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Symbol. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
     if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'Frontier conquered.'; S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
-    R.round++; R.w = 0; R.team = null; R.offer = facOffer(R.round, { gx: R.gx }); R.open = 0; delete R.seal;
+    R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { R.team = null; R.offer = facOffer(R.round, { gx: R.gx }); R.open = 0; delete R.seal; }   /* fd4: utkast i runde 1 og 3 */
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
   save();
@@ -1976,7 +1977,7 @@ function fbPacks(res, k, v, streak, comfort) {
     const w = v * FACPKTY, l = FACPKL[k].filter(q => PACKS[q]); k = l.filter(q => PACKS[q].p <= w).pop() || l[0]; }
   const x = comfort ? 1 : v * FACPKK / PACKS[k].p, n0 = comfort ? 1 : Math.max(1, Math.round(x)), n = Math.min(4, n0) * mul + lift;
   if (n <= 0) return;
-  S.fpk = S.fpk || {}; S.fpk[k] = (S.fpk[k] || 0) + n; (res.pk = res.pk || []).push([k, n]); res.items.push(`${n} × ${PACKS[k].n}`);
+  S.fpk = S.fpk || {}; S.fpk[k] = (S.fpk[k] || 0) + n; S.fac.pkn = (S.fac.pkn || 0) + n; res.pkn = S.fac.pkn; res.perks = res.perks.filter(p => !/^Packs this run/.test(p)); res.perks.push(`Packs this run: ${S.fac.pkn}`); (res.pk = res.pk || []).push([k, n]); res.items.push(`${n} × ${PACKS[k].n}`);
   if (comfort) res.perks.push('A Frontier Pack for the run.');
 }
 /* FRONTIER BETALER ETTER DIVISJONEN (bel5): myntene følger divisjonen i ligaen (dvCoin) fra FACDV0 (Platinum) og opp; under den er de som før. */
