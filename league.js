@@ -38,7 +38,7 @@ const TCL = {
    trukket fra pausen etter et raid (RAIDCOOL), lg = sjansen for det legendariske møtet fra de aller største (rareLoot). Målt over 28 dager med tre timer
    om dagen gir Hard rundt 30 % flere mynter og seks nivåer mer enn Normal, og nesten dobbelt så mange raid. */
 const DIFF = [
-  { n: 'Easy', rel: -0.1, sk: 0.6, iv: 0.4, ev: 0, q: 1, tut: -9, mons: -1, slack: 0.5, coin: 0.87, xp: 0.9, candy: 0.87, lives: 2, bag: 5, rlv: 0.96, rhp: 0.9, rdk: 0.9, rf: 0.87, rc: 0, lg: 0.87 },   /* easy1 (v135): nær Normal (før 0,5–0,75) */
+  { n: 'Easy', rel: -0.1, sk: 0.6, iv: 0.4, ev: 0, q: 1, tut: -9, mons: -1, slack: 0.5, coin: 0.75, xp: 0.9, candy: 0.87, lives: 2, bag: 5, rlv: 0.96, rhp: 0.9, rdk: 0.9, rf: 0.87, rc: 0, lg: 0.87 },   /* easy1/easy1b (v135): nær Normal (før 0,5–0,75); myntene 0,75, så totalen er litt under Normal */
   { n: 'Normal', rel: -0.05, sk: 0.85, iv: 0.75, ev: 0.5, q: 2, tut: -1, mons: 0, slack: 0.8, coin: 1, xp: 1, candy: 1, lives: 1, bag: 4, rlv: 1, rhp: 1, rdk: 0.9, rf: 1, rc: 0, lg: 1 },
   { n: 'Hard', rel: 0, sk: 1, iv: 1, ev: 1, q: 2, tut: 0, mons: 0, slack: 1, coin: 2.3, xp: 1.5, candy: 1.7, lives: 1, bag: 3, rlv: 1.02, rhp: 1.05, rdk: 1.05, rf: 1.8, rc: -1, lg: 1 }
 ];
@@ -130,7 +130,7 @@ const divChamp = d => { const c = DVCH[d || divN()], i = c ? POOL[c[0]].findInde
    per ligadag (L.pd). Simuleringen gir SIMPAY av den som av resten. */
 /* ANKERET (Jazz 8.12: «enig i nummer 1»): Rookie som nye spillere i dag, Legend rundt fire ganger laget til Jazz per ligakveld før divisjonene. K2 ≥ 1,2 i hvert
    trinn (kontroll.md) krever at kvelden betales mest av premien: DVPURSE vunne runder (divRef), og myntene per seier er DVW av klassens sats (div6e: K2 1,20–1,31). */
-const DVCR = 1.4, LGDC = [0.87, 1, 1.3], DVREF = 3600, DVW = 0.045, DVPURSE = 19;   /* easy1: Easy 0,6 → 0,87 */
+const DVCR = 1.4, LGDC = [0.75, 1, 1.3], DVREF = 3600, DVW = 0.045, DVPURSE = 19;   /* easy1/easy1b: Easy 0,75 */
 /* ×1,4 per trinn til Master (7) og ×1,32 videre (K2 ≥ 1,2 krever rundt 1,3 når kveldspremien bærer kvelden; bygg15.md). */
 const DVCR2 = 1.32, dvCoin = d => { const i = divOf(d).i; return Math.pow(DVCR, Math.min(i, 7) - 1) * Math.pow(DVCR2, Math.max(0, i - 7)); };
 const lgDc = () => LGDC[S.diff == null ? 2 : S.diff] || 1;
