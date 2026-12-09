@@ -441,7 +441,9 @@ const facLost = () => !!S.fac.lost && S.fac.lost === (S.lad.day || dayKey()) && 
 const facOpen = () => !!S.lad.day && !dayStop() && !facLost() && modeOn('factory');
 /* Dagens bonus: datoen avgjør hvilken av de tre modusene som gir ekstra, likt for alle som spiller. Bonusen er DAYCOIN ganger mynter
    (i tillegg litt mer XP i ligaen og litt mer flaks i Frontier, som før). */
-const MODES = ['league', 'factory', 'pwt'], MODEN = { league: 'Trainer League', factory: 'Battle Frontier', pwt: 'World Tournament', week: 'Expedition' }, DAYCOIN = 1.5;
+/* pw1 (Jazz 9.12: «kun frontier og liga foreløpig»): World Tournament er av for spillerne (PWTOFF); eieren har den i Sandbox (show.js). PWTOFF = 0 slår den på. */
+const PWTOFF = 1;
+const MODES = PWTOFF ? ['league', 'factory'] : ['league', 'factory', 'pwt'], MODEN = { league: 'Trainer League', factory: 'Battle Frontier', pwt: 'World Tournament', week: 'Expedition' }, DAYCOIN = 1.5;
 function dayBoost() {
   /* Dagene går i bolker på tre, og i hver bolk har hver modus bonusen én gang, i en rekkefølge som skifter fra bolk til bolk.
      (Før fulgte den en enkel sum av datoen, og da ble bonusen stående på samme modus i opptil åtte dager.) */
@@ -450,6 +452,7 @@ function dayBoost() {
   if (S.dbx && S.dbx.d === d && MODES.includes(S.dbx.k)) return { mode: S.dbx.k, m: 1.5, xp: 1.3, c: DAYCOIN };
   if (d === LGDAY) return { mode: 'league', m: 1.5, xp: 1.3, c: DAYCOIN };   /* lg9: ligadagen */
   if (!isFinite(n)) { n = 7; for (let i = 0; i < d.length; i++) n = (n * 31 + d.charCodeAt(i)) >>> 0; }
+  if (MODES.length < 3) return { mode: MODES[((n % 2) + 2) % 2], m: 1.5, xp: 1.3, c: DAYCOIN };   /* pw1: to moduser, annenhver dag */
   let h = Math.imul(Math.floor(n / 3) + 0x9e3779b9, 0x85ebca6b) >>> 0; h = (h ^ (h >>> 15)) >>> 0; h = Math.imul(h, 0xc2b2ae35) >>> 0; h = (h ^ (h >>> 13)) >>> 0;
   const perm = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]][h % 6];
   return { mode: MODES[perm[((n % 3) + 3) % 3]], m: 1.5, xp: 1.3, c: DAYCOIN };
@@ -1782,7 +1785,7 @@ const pwtOpen = () => !!S.lad.day && !dayStop() && modeOn('pwt') && (!!pwtRun() 
 /* ---------- Kampdagen er ferdig ----------
    modeDone(k) = modusen har ikke mer å gi denne kampdagen. Når dagen er ferdig (dayDone), viser raidet seg hvis et venter (raidUnhide).
    En kampdag fra i går kan spilles helt til en ny økt starter. Er den ferdig, går forsiden tilbake til vanlig (se ladderCard). */
-const modeDone = k => k === 'week' ? wkDone() : k === 'league' ? ladLost() || ladDone() : k === 'factory' ? facLost() : pwt().day === S.lad.day && !pwtRun() && !pwtXb();
+const modeDone = k => k === 'pwt' && !MODES.includes('pwt') ? true : k === 'week' ? wkDone() : k === 'league' ? ladLost() || ladDone() : k === 'factory' ? facLost() : pwt().day === S.lad.day && !pwtRun() && !pwtXb();
 const dayDone = () => !!S.lad.day && (dayShut() || (MODESN < MODES.length ? modeSt().ks.length >= MODESN && modeSt().ks.every(modeDone) : MODES.every(modeDone)));
 const dayOld = () => !!S.lad.day && S.lad.day !== dayKey();
 /* «Not today»: ingen kamper denne kampdagen. Kan ikke gjøres om. */
