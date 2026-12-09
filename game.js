@@ -964,7 +964,11 @@ const LNO = {
   'A Pokémon can hold a berry, a plate or gear in battle. See its card in Team, or the Shop.': 'En Pokémon kan holde et bær, en plate eller utstyr i kamp. Se kortet dens under Team, eller i Shop.',
   'Your team gets to fight.': 'Laget ditt får kjempe.', 'Somewhere to spend your coins.': 'Et sted å bruke myntene.', 'Something rare in the grass.': 'Noe sjeldent i gresset.',
   'Why two of the same are not equal.': 'Hvorfor to like ikke er like.', 'A way to make your team stronger.': 'En måte å gjøre laget sterkere på.', 'Something for your team to carry.': 'Noe laget kan bære med seg.',
-  'A free {pack}: open it from the Focus page or the Shop': 'En gratis {pack}: åpne den fra Focus-siden eller i Shop',
+  'A free {pack}: find it under My packs in the Shop': 'En gratis {pack}: du finner den under My packs i Shop',
+  'My packs': 'Mine pakker', 'to open': 'å åpne', 'Now': 'Nå', 'Open all': 'Åpne alle', 'One by one': 'Én om gangen', 'Odds': 'Sjanser', 'Claim rewards': 'Hent premiene', 'pack': 'pakke', 'packs': 'pakker', 'Buy packs': 'Kjøp pakker',
+  'Weakest first. The better ones open after these.': 'De svakeste først. De bedre åpnes etter disse.', 'Your last kind of pack.': 'Den siste sorten du har.',
+  'Open all goes {n} at a time.': 'Åpne alle tar {n} om gangen.', 'Reveal the packs waiting above first.': 'Se pakkene som venter over, først.', 'Reveal the packs waiting first.': 'Se pakkene som venter, først.',
+  'Open your {n} first.': 'Åpne {n} først.', 'Open my packs': 'Åpne pakkene mine',
   '{n} Great Balls in your bag': '{n} Great Balls i bagen din',
   // Kortet på forsiden og låste kort
   'Your journey': 'Reisen din', 'Study day {d}': 'Studiedag {d}', 'Next': 'Neste',
@@ -1352,7 +1356,7 @@ function jAll() { S.ulk = S.ulk || {}; JOURNEY.forEach(f => { S.ulk[f[0]] = 1; }
 /* Gaven som hører til et steg, gitt når arket vises. Svaret er linjene til arket. */
 function jGift(k) {
   const g = JFREE[k], out = []; if (!g) return out;
-  if (g.pk && PACKS[g.pk]) { S.fpk = S.fpk || {}; S.fpk[g.pk] = (S.fpk[g.pk] || 0) + 1; out.push(tl('A free {pack}: open it from the Focus page or the Shop', { pack: PACKS[g.pk].n })); }
+  if (g.pk && PACKS[g.pk]) { S.fpk = S.fpk || {}; S.fpk[g.pk] = (S.fpk[g.pk] || 0) + 1; out.push(tl('A free {pack}: find it under My packs in the Shop', { pack: PACKS[g.pk].n })); }
   if (g.great) { S.items.great = (S.items.great || 0) + g.great; out.push(tl('{n} Great Balls in your bag', { n: g.great })); }
   return out;
 }

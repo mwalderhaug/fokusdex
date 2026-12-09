@@ -576,11 +576,41 @@ function pkvCard() {
   const v = S.pkv, P = v && PACKS[v.k]; if (!P || !Array.isArray(v.packs) || !v.packs.length) return ''; const n = v.packs.length;
   return `<button type="button" class="card pkv" data-a="pkresume" style="--pc:${P.c}"><span class="pk-ic pt${P.tr || 0}"><i></i></span><span class="sp"><b>Packs to reveal</b><span class="sm tn">${n} ${P.n}${n > 1 ? 's' : ''} · tap to open</span></span></button>`;
 }
+/* ---------- MY PACKS (v146; Jazz 9.12: «en egen plass der det står "my packs"», «man starter alltid på de dårligste pakkene først») ----------
+   Pakkene du eier (S.fpk: Frontier, gaver, double or nothing) samles øverst i Packs-fanen i butikken, i butikkens rekkefølge etter prisen (dyreste nederst).
+   Bare den billigste sorten kan åpnes: «X × pakke», med «Open all» og «One by one». Når den er tom, er neste sort klar. Et show har høyst PKGRP pakker, så
+   mange Frontier-pakker ikke legger hundrevis av kort i minnet på en gang (iPhone laster siden på nytt); resten står igjen med tallet. Showet går gjennom
+   vernet fra v144 (S.pkv settes i packShow), og venter et avbrutt show, må det ses før noe nytt åpnes. */
+const PKGRP = 10;
+const myPacks = () => Object.keys(S.fpk || {}).filter(k => PACKS[k] && S.fpk[k] > 0).sort((a, b) => PACKS[a].p - PACKS[b].p).map(k => [k, S.fpk[k]]);
+const myPacksN = () => myPacks().reduce((a, x) => a + x[1], 0);
+function myPacksCard() {
+  const L = myPacks(); if (!L.length) return '';
+  const [k, n] = L[0], P = PACKS[k], one = n > PKGRP ? PKGRP : n, wait = !!S.pkv;
+  const tiles = L.map(([q, m], i) => { const Q = PACKS[q]; return `<button type="button" class="mpk-t${i ? ' lk' : ' on'}" data-a="mptile" data-k="${q}" style="--pc:${Q.c}" aria-label="${m} × ${Q.n}${i ? ', opens after the ones before it' : ', open now'}"><span class="pk-ic pt${Q.tr || 0}"><i></i></span><b class="tn">×${m}</b><small>${Q.n.replace(/ Pack$/, '')}</small>${i ? '' : `<em>${tl('Now')}</em>`}</button>`; }).join('');
+  return `<div class="card mpk" id="mypk"><div class="row mpk-h"><h2>${tl('My packs')}</h2><span class="sm tn">${myPacksN()} ${tl('to open')}</span></div>
+    <div class="mpk-g">${tiles}</div>
+    <div class="mpk-now" style="--pc:${P.c}"><span class="pk-ic pt${P.tr || 0}"><i></i></span><div class="sp"><b class="mpk-x tn">${n} × ${P.n}</b><span class="sm">${L.length > 1 ? tl('Weakest first. The better ones open after these.') : tl('Your last kind of pack.')}${n > PKGRP ? ' ' + tl('Open all goes {n} at a time.', { n: PKGRP }) : ''}</span></div></div>
+    ${wait ? `<p class="sm au">${tl('Reveal the packs waiting above first.')}</p>` : ''}
+    <div class="acts mpk-a"><button type="button" class="btn gold" data-a="mpopen" data-k="${k}" data-n="${one}"${wait ? ' disabled' : ''}>${n > 1 ? `${tl('Open all')} · ${one}` : tl('Open')}</button>${n > 1 ? `<button type="button" class="btn" data-a="mpopen" data-k="${k}" data-n="1"${wait ? ' disabled' : ''}>${tl('One by one')}</button>` : ''}<button type="button" class="btn nf" data-a="pinfo" data-k="${k}">${tl('Odds')}</button></div></div>`;
+}
+/* Åpner de n første av den billigste sorten (A.fpk på forsiden før v146 gjør det samme). */
+function myPacksOpen(k, n) {
+  const L = myPacks(); if (!L.length) return render();
+  if (S.pkv) { snd('warn'); return toast(tl('Reveal the packs waiting first.')); }
+  if (k !== L[0][0]) { snd('warn'); return toast(tl('Open your {n} first.', { n: `${L[0][1]} × ${PACKS[L[0][0]].n}` })); }
+  n = Math.max(1, Math.min(PKGRP, +n || 1, L[0][1]));
+  const out = openPacks(k, n); if (!out) { snd('warn'); return toast(tl('Catch some of your waiting encounters first.')); }
+  sfx.coin(); render(); packShow(k, out);
+}
 actReg({
+  mpopen: el => { closeSheet(); myPacksOpen(el.dataset.k, el.dataset.n); },
+  mptile: el => { const L = myPacks(); if (L.length && el.dataset.k !== L[0][0]) { snd('warn'); toast(tl('Open your {n} first.', { n: `${L[0][1]} × ${PACKS[L[0][0]].n}` })); } },
+  claim: () => { closeOv(); closeSheet(); U.tab = 'butikk'; U.shop = 'packs'; render(); setTimeout(() => { const e = $('#mypk') || $('.pkv'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); },
   pkresume: () => { const v = S.pkv; if (!v || !PACKS[v.k] || !Array.isArray(v.packs) || !v.packs.length) { delete S.pkv; save(true); return render(); }
     const pj = new Map(S.pend.map(x => [JSON.stringify(x), x])), cw = Object.assign({}, S.caught); (v.nw || []).forEach(id => { delete cw[id]; });
     const packs = v.packs.map(p => p.map(e => pj.get(JSON.stringify(e)) || e)); packs.cw = cw; packs.nc = v.nc || 0; sfx.coin(); packShow(v.k, packs, false, 1); }
-}, { own: ['pkresume'] });
+}, { own: ['pkresume', 'mpopen', 'mptile', 'claim'] });
 /* ---------- Ferdskriveren (pks20) ---------- */
 /* Et show som går (ikke demo, ikke ferdig), skal bare ende i sammendraget. Lukker eller bytter noe annet ut overlegget, stoppes showet rent (trekket står i
    S.pkv som «Packs to reveal»), og S.pkx = { at, ph, why, st } husker hva som skjedde. r = 1: siden ble lastet på nytt midt i et show. */

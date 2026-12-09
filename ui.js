@@ -798,7 +798,7 @@ VIEW.fokus = () => {
   const today = `<div class="card today"><button type="button" class="tdb" data-a="today" aria-label="Today: ${hm(td)} of ${hm(S.cap)}. Battle bonus ×${mulAt(td + tdb).toFixed(1)}${mnx ? `, ×${mnx.x.toFixed(1)} in ${mnx.min} minutes` : ''}. Open the details">${bonusArc(td + tdb, td, sesOn ? em : 0)}<span class="tr"><span class="t tn"><b>${hm(td)}</b> of ${hm(S.cap)}</span>${mnx ? `<span class="nx tn">${icn('up')}<b>${mnx.min} min</b> to ×${mnx.x.toFixed(1)}</span>` : ''}</span></button>${examTag()}</div>`;
   /* En vanlig dag ligger kampene nederst. På en eventdag står eventet og kampene øverst, og det som har med studeringen å gjøre, under. */
   const CL = clockLock(); if (CL) top += clockCard(CL);
-  const fpk = S.fpk && Object.keys(S.fpk).length ? `<button type="button" class="btn wide gold" data-a="fpk">${icn('gift')}Open your free packs</button>` : '';
+  const nfp = typeof myPacksN === 'function' ? myPacksN() : 0, fpk = nfp ? `<button type="button" class="btn wide gold" data-a="claim">${icn('gift')}${tl('Claim rewards')} · ${nfp} ${nfp === 1 ? tl('pack') : tl('packs')}</button>` : '';
   if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + ses + workRow() + xmasRow() + today + studyFoot() + admRow();
   /* Etter «Done for today»: økta er foldet sammen til én rad («Study more») til den åpnes. */
   const sesRow = U.sopen ? ses : `<button type="button" class="card sesrow" data-a="sopen" aria-expanded="false">${icn('clock')}<span class="sp"><b>Study more</b><span class="sm tn">${esc(F(fag).n)}<i class="sep"></i>${min} min</span></span>${icn('chev')}</button>`;
@@ -1249,7 +1249,7 @@ function packSheet(k) {
 VIEW.butikk = () => {
   const tabs = tutOn() ? SHOPTABS.concat([['tutors', 'Tutors']]) : SHOPTABS, tab = tabs.some(t => t[0] === U.shop) ? U.shop : 'packs', l = tlv(), full = S.pend.length > PACKMAX;
   let body = '';
-  if (tab === 'packs') body = (typeof pkvCard === 'function' ? pkvCard() : '') + `<div class="packs">${Object.keys(PACKS).filter(k => (!PACKS[k].dv || divBest() >= PACKS[k].dv) && (!PACKS[k].fr || (S.fpk && S.fpk[k] > 0))).map(k => { const P = PACKS[k], free = !!(S.fpk && S.fpk[k] > 0), lock = !free && ((P.lv && l < P.lv) || (P.dv && divBest() < P.dv)), can = (free || S.coins >= P.p) && !lock && !full;
+  if (tab === 'packs') body = (typeof pkvCard === 'function' ? pkvCard() : '') + (typeof myPacksCard === 'function' ? myPacksCard() : '') + `${typeof myPacksN === 'function' && myPacksN() ? `<div class="lab sh">${tl('Buy packs')}</div>` : ''}<div class="packs">${Object.keys(PACKS).filter(k => (!PACKS[k].dv || divBest() >= PACKS[k].dv) && !PACKS[k].fr).map(k => { const P = PACKS[k], free = !!(S.fpk && S.fpk[k] > 0), lock = !free && ((P.lv && l < P.lv) || (P.dv && divBest() < P.dv)), can = (free || S.coins >= P.p) && !lock && !full;
       const ep = pkPct(packOdds(k).epic);
       return `<div class="pkb${can ? '' : ' off'}${free ? ' free' : ''}" style="--pc:${P.c}"><button type="button" class="pkb-m" data-a="pinfo" data-k="${k}" aria-label="${P.n}, ${free ? 'free' : lock ? 'opens at trainer level ' + P.lv : nb(P.p) + ' coins'}. ${ep} chance of an epic. See what is inside"><span class="pk-ic pt${P.tr || 0}"><i></i></span><b>${P.n}</b><span class="pk-p tn">${free ? `${icn('gift')}Free` : lock ? `${icn('lock')}Level ${P.lv}` : coinEl(P.p)}</span><span class="pk-o tn"><b>${ep}</b> epic</span></button></div>`; }).join('')}</div>
     <p class="sm" style="text-align:center">${full ? tl('Catch some waiting encounters first.') : tl('Tap a pack for the odds.')}</p>`;
@@ -1972,7 +1972,7 @@ const A = {
   boinfo: el => { const k = el.dataset.k, it = SHOP[k], st = boostState(k); if (!it) return; toast(st === 'on' ? `${it.n} is already active.` : st === 'lk' ? `${it.n} opens at trainer level ${it.lv}.` : `${it.n} costs ${nb(it.p)} coins. You have ${nb(S.coins)}.`); },
   adm: () => { if (!isAdmin()) return; U.adm = !admOn(); try { localStorage.setItem(KEY + '.adm', U.adm ? '1' : '0'); } catch (_) {} render(); setRe(); toast(U.adm ? 'Admin view is on: everything is open, and the Sandbox is here.' : 'Admin view is off: you see what everyone sees.'); },
   wnok: () => { closeSheet(); if (!giftSheet() && !jAfter() && !incSheet() && !wkDay10() && typeof raidArrive === 'function' && raidGo()) raidArrive(); },
-  fpk: () => { const k = Object.keys(S.fpk || {}).find(x => PACKS[x]); if (!k) return render(); const out = openPacks(k, Math.min(10, S.fpk[k])); if (!out) { snd('warn'); return toast('Catch some of your waiting encounters first.'); } sfx.coin(); render(); packShow(k, out); },
+  fpk: () => { const L = typeof myPacks === 'function' ? myPacks() : []; if (!L.length) return render(); myPacksOpen(L[0][0], L[0][1]); },   /* v146: den billigste sorten først (myPacksOpen) */
   newsok: el => { S.news = (S.news || []).filter(k => k !== el.dataset.k); save(true); render(); },
   /* «Done for today»: resten av appen kommer fram. Er det studert nok til kampene (og de er åpnet for deg), åpnes kampdagen med det samme. */
   dn: () => { if (typeof fairGate === 'function' && fairGate()) return; S.dn = dayKey(); stamp(); save(); sfx.open(); render(); $('#main').scrollTop = 0; enter();

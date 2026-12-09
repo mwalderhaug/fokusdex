@@ -2291,7 +2291,7 @@ function overview() {
       ${strip}<p class="hof-t">${res.win ? (res.cau ? `You beat ${nm}, and it is yours.` : `You beat ${nm}.`) : lab ? `${nm} won this time.` : cup ? `${nm} knocked you out of the cup.` : fac ? `${nm} stopped your run.` : `${nm} won this time.`}</p>${sum}</div>
     ${recEl(res)}${betResEl(res)}${rchResEl(res)}${acec}${spc}${learn}${divResEl(res)}${extra}${res.ring ? `<div class="card mgring"><div class="row" style="gap:12px;align-items:center"><span class="gem mg" style="width:34px;height:34px;flex:none"></span><div class="sp"><div class="sm">A Champion's gift</div><b style="font-size:19px">The Mega Ring</b><p class="sm" style="margin-top:4px">Give your Mega Stone to a Pokémon that has a Mega form, on its card. It can then Mega Evolve once a battle, from the move menu.</p></div></div></div>` : ''}
     <p class="rs-next">${next}</p>
-    ${fac && res.pkn ? `<div class="fbpkt"><span>${tl('Packs this run')}</span><b class="tn">${res.pkn}</b></div>` : ''}
+    ${fac && res.pkn ? fbPkBox(res) : ''}
     <div class="acts">${wk ? (res.end ? '<button type="button" class="btn gold" data-a="wkend">The expedition</button>' : '<button type="button" class="btn gold" data-a="wkopen">Back to the map</button><button type="button" class="btn nf" data-a="home">Done</button>') : lab ? (B.exh ? '<button type="button" class="btn gold" data-a="show">Back to the showcase</button>' : isAdmin() ? '<button type="button" class="btn gold" data-a="lab">Back to the Sandbox</button>' : '') + '<button type="button" class="btn nf" data-a="home">Done</button>' : (res.win || res.left) && open ? `<button type="button" class="btn gold" data-a="${cup ? 'wenter' : fac && res.win && res.swap ? 'swopen' : fac ? 'fenter' : 'bpre'}">${cup ? 'Next round' : !res.win ? (fac ? 'Start a new run' : res.chl ? 'Next battle' : 'Rematch') : fac && res.roundDone ? (S.fac.run && S.fac.run.offer ? 'Pick new rentals' : 'Next round') : fac && res.swap ? tl('See their team') : 'Next battle'}</button><button type="button" class="btn nf" data-a="home">Done</button>` : '<button type="button" class="btn pri" data-a="home">Done</button>'}</div>
     ${SBX && !SBX.jp && !lab ? `<div class="row sbxacts">${fac && !res.win && SBX.fr && !(res.left && open) ? `<button type="button" class="btn sp gold" data-a="sbxagain">Round ${SBX.fr.r} again</button>` : ''}<button type="button" class="btn sp nf" data-a="lab">Sandbox</button></div>` : ''}
     ${det ? `<button type="button" class="rs-more" data-a="rdet" aria-expanded="${dopen}" aria-controls="rs-det"><span>Details</span>${icn('down')}</button><div class="rs-det stack" id="rs-det"${dopen ? '' : ' hidden'}>${det}</div>` : ''}`, 'tint ovtop', res.win ? 'var(--gold)' : 'var(--red)');
@@ -2498,12 +2498,21 @@ function rulesSheet() {
     </div><button type="button" class="btn wide" data-a="close" style="margin-top:12px">Close</button>`);
   rulesFold();
 }
+/* v146: boksen på resultatkortet: pakkene i løpet per sort (billigste først), med +n for det denne kampen ga (res.pk). Slutten av løpet (res.pke) får en
+   knapp rett til My packs. Lagringer fra før v146 har bare totalen (res.pkn). */
+function fbPkBox(res) {
+  const kk = res.pkk || {}, now = {}; (res.pk || []).forEach(([k, n]) => { now[k] = (now[k] || 0) + n; });
+  const ks = Object.keys(kk).filter(k => PACKS[k] && kk[k] > 0).sort((a, b) => PACKS[a].p - PACKS[b].p);
+  const rows = ks.map(k => { const P = PACKS[k]; return `<span class="fbpk-k" style="--pc:${P.c}"><span class="pk-ic pt${P.tr || 0}"><i></i></span><b class="tn">${kk[k]} × ${P.n}</b>${now[k] ? `<em class="tn">+${now[k]}</em>` : ''}</span>`; }).join('');
+  return `<div class="fbpkt${ks.length ? ' kk' : ''}"><div class="fbpk-h"><span>${tl('Packs this run')}</span><b class="tn">${res.pkn}</b></div>${rows ? `<div class="fbpk-l">${rows}</div>` : ''}${res.pke ? `<button type="button" class="btn gold wide" data-a="claim">${tl('Open my packs')}</button>` : ''}</div>`;
+}
+const fbPkLine = () => { const kk = S.fac.pkk || {}, ks = Object.keys(kk).filter(k => PACKS[k] && kk[k] > 0).sort((a, b) => PACKS[a].p - PACKS[b].p); return ks.length ? ks.map(k => `${kk[k]} ${PACKS[k].n.replace(/ Pack$/, '')}`).join(' · ') : String(S.fac.pkn || 0); };
 /* fd4 (v138): stigen med premiene og telleren for pakkene i løpet. */
 function fbLadder(R) {
   const won = (R.round - 1) * FACN + R.w, st = R.streak || 0, boss = R.w === FACN - 1, br = facBossOf(R.round).brain;
   const next = boss ? (br ? 'a Brain Pack' : 'a Symbol Pack') : (st + 1) % 3 === 0 ? 'a pack, and one more for 3 in a row' : 'a pack';
   const cells = Array.from({ length: FACN * FACEND }, (_, i) => { const r = Math.floor(i / FACN) + 1, b = i % FACN === FACN - 1; return `<i class="${i < won ? 'won' : i === won ? 'nx' : ''}${b ? (facBossOf(r).brain ? ' br' : ' sy') : ''}"></i>`; }).join('');
-  return `<div class="fblad"><div class="fblad-c" aria-hidden="true">${cells}</div><p class="sm"><b>${tl('Next win')}:</b> ${tl(next)} · ${tl('Packs this run')}: <b class="tn">${S.fac.pkn || 0}</b>${R.round <= 2 ? ' · ' + tl('New rentals after battle 8') : ''}</p></div>`;
+  return `<div class="fblad"><div class="fblad-c" aria-hidden="true">${cells}</div><p class="sm"><b>${tl('Next win')}:</b> ${tl(next)} · ${tl('Packs this run')}: <b class="tn">${fbPkLine()}</b>${R.round <= 2 ? ' · ' + tl('New rentals after battle 8') : ''}</p></div>`;
 }
 function facScreen() {
   const R = S.fac.run; if (!R) return;
