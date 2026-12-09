@@ -338,12 +338,13 @@ function jPreview(n) {
 }
 const sbxBar = () => SBX && SBX.jp ? `<div class="sbxbar"><button type="button" class="sp sbxhome" data-a="lab"><b>${icn('back')}Sandbox</b><span class="sm">Journey · study day ${S.jd || 0} · nothing is saved</span></button><button type="button" class="btn sm2" data-a="jsess">Session</button><button type="button" class="btn sm2" data-a="jnext">Next day</button><button type="button" class="btn sm2 gold" data-a="sbxleave">Leave</button></div>` : SBX ? `<div class="sbxbar"><button type="button" class="sp sbxhome" data-a="lab"><b>${icn('back')}Sandbox</b><span class="sm">A copy of your save · nothing is saved</span></button><button type="button" class="btn sm2" data-a="sbxtools">Tools</button><button type="button" class="btn sm2 gold" data-a="sbxleave">Leave</button></div>` : '';
 function sbxEnter() {
+  if (PWTOFF && isAdmin() && !MODES.includes('pwt')) MODES.push('pwt');   /* pw1: eieren har World Tournament i Sandbox */
   if (!isAdmin()) return false;
   if (S.timer) { toast('Finish your focus session first.'); return false; }
   if (!SBX) { SBX = { real: S, cup: null }; S = JSON.parse(JSON.stringify(S)); delete S.live; }
   return true;
 }
-function sbxLeave() { if (!SBX) return; S = SBX.real; SBX = null; U.jfrom = ''; U.jmv = 0; BT.B = null; BT.busy = false; BT.res = null; stopMusic(); }
+function sbxLeave() { if (!SBX) return; if (PWTOFF) { const i = MODES.indexOf('pwt'); if (i >= 0) MODES.splice(i, 1); } S = SBX.real; SBX = null; U.jfrom = ''; U.jmv = 0; BT.B = null; BT.busy = false; BT.res = null; stopMusic(); }
 /* En ny kampdag i kopien: bonusen på topp, alle tre modusene åpne (eller bare én: da kan dagen også simuleres), ingen forsøk brukt. */
 function sbxDay(only) {
   const d = dayKey(), L = S.lad, lg = S.log[d] || (S.log[d] = { m: 0, s: 0, f: {} });
