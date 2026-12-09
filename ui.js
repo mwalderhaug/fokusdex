@@ -353,8 +353,10 @@ let CLK = '', SNDP = 0;
 const snd = k => { CLK = k || ''; };
 /* Handlingene låsen under et løp stopper (steg 1b.7). De som åpner et ark der noe bare kan endres (bytte, angrepsvalget), stoppes ved
    døra, så forklaringen kommer før arbeidet. Salg stoppes bare for dem som står på laget. */
-const LOCKA = new Set(['lead', 'party', 'tsw', 'tswgo', 'tswr', 'candy', 'heldgive', 'heldoff', 'mgive', 'triv', 'trev', 'trclr', 'evolve', 'form', 'mvpick', 'mvsug', 'mvsave', 'diff', 'tutteach', 'egginh']);
+const LOCKA = new Set(['lead', 'party', 'tsw', 'tswgo', 'tswr', 'candy', 'heldgive', 'heldoff', 'mgive', 'triv', 'trev', 'trclr', 'evolve', 'form', 'mvpick', 'mvsug', 'mvsave', 'diff', 'tutteach', 'egginh', 'diffdn']);
 const lockStops = (a, el) => (LOCKA.has(a) || ACTLOCK.has(a) || (a === 'sell' && S.party.includes(+el.dataset.u))) && typeof runLock === 'function' && !!runLock();
+/* easy1: etter at graden er byttet */
+const diffDone = () => { save(); render(); setRe(); toast(`Difficulty: ${diff().n}. It stays fixed from the first battle of a run until the run is over.`); };
 const lockEl = () => { const t = typeof lockMsg === 'function' ? lockMsg(1) : ''; return t ? `<div class="lockn" role="note">${icn('lock')}<p class="sm">${t}</p></div>` : ''; };
 function press(el, fn) {
   const a = el.dataset.a, arm = el.dataset.ok;
@@ -1337,7 +1339,8 @@ function setSheet(k, re) {
       <button type="button" class="btn wide rowb" data-a="exam"><span>Exam period</span><span class="sm tn">${examOn() ? 'until ' + dShort(examEnd()) : 'off'}</span></button>
       <button type="button" class="btn wide rowb" data-a="work"><span>Work</span><span class="sm tn">${WMODE[workMode()]}</span></button></div>`;
   else if (k === 'battle') { const d = S.diff == null ? 2 : S.diff;
-    h = `<div><div class="lab">Difficulty</div><div class="seg">${DIFF.map((x, i) => `<button type="button" data-a="diff" data-k="${i}" aria-pressed="${d === i}">${x.n}</button>`).join('')}</div>
+    h = `<div><div class="lab">Difficulty</div><div class="seg">${DIFF.map((x, i) => `<button type="button" data-a="diff" data-k="${i}" aria-pressed="${d === i}"${S.diffDn && i < d ? ' disabled' : ''}>${x.n}</button>`).join('')}</div>
+      ${S.diffDn ? `<p class="sm" style="margin-top:6px">${tl('You have used your one step down. The difficulty can only go up now.')}</p>` : ''}
       <p class="sm" style="margin-top:6px">${DIFFTXT[d]} Coins ×${diff().coin} and XP ×${diff().xp} from battles.</p>${lockEl()}</div>
       <div class="tgls">${tog('hfx', S.hfx !== 0, 'Move hints')}${tog('hty', S.hty !== 0, 'Type tags')}</div>
       <p class="sm">${tl('Move hints put 4×, 2×, ½, ¼ or 0× on each move. Type tags show the types by the HP boxes: tap a box to see what hits it hard. The i in the move menu tells what each move does.')}</p>
@@ -2086,7 +2089,13 @@ const A = {
   /* Lyden når et møte dukker opp under en økt (S.fsnd = 0: av). Bjella på timeren og knappen under Settings. */
   fsnd: () => { S.fsnd = S.fsnd === 0 ? 1 : 0; save(); const b = $('#t-snd'); if (b) { b.innerHTML = bellSvg(S.fsnd !== 0); b.setAttribute('aria-pressed', S.fsnd !== 0); } else { render(); setRe(); } toast(S.fsnd === 0 ? 'Encounter sound off' : 'Encounter sound on'); },
   lang: el => { S.lang = el.dataset.k === 'no' ? 'no' : 'en'; save(true); if (!S.started) intro(); else { render(); setRe(); } },
-  diff: el => { S.diff = +el.dataset.k; save(); render(); setRe(); toast(`Difficulty: ${diff().n}. It stays fixed from the first battle of a run until the run is over.`); },
+  /* easy1: senke bare én gang, med et varsel først; heve så ofte du vil. */
+  diff: el => { const k = +el.dataset.k, r = diffSet(k);
+    if (r === 'down') return openSheet(`<h2 class="h" style="margin-top:0">${tl('Lower the difficulty?')}</h2><p class="sm">${tl('You can only lower the difficulty once. Are you sure?')}</p>
+      <div class="row"><button type="button" class="btn sp nf" data-a="close">${tl('Cancel')}</button><button type="button" class="btn pri sp" data-a="diffdn" data-k="${k}">${tl('Lower to {d}', { d: DIFF[k].n })}</button></div>`);
+    if (r === 'no') return toast(tl('You have used your one step down. The difficulty can only go up now.'));
+    if (r === 'ok') diffDone(); },
+  diffdn: el => { const r = diffSet(+el.dataset.k, true); closeSheet(); if (r === 'ok') diffDone(); else render(); },
   hfx: () => { S.hfx = S.hfx === 0 ? 1 : 0; save(); render(); setRe(); },
   hty: () => { S.hty = S.hty === 0 ? 1 : 0; save(); render(); setRe(); },
   nick: el => { const m = monBy(+el.dataset.u); if (!m) return; U.nick = m.u; monSheet(m, 1); const i = $('#nkin'); if (i) { i.focus(); i.select(); } },
