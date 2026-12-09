@@ -125,7 +125,7 @@ function packShow(k, packs, demo, re) {   /* re = et avbrutt show spilles av på
   U.pk = { k, packs, plan, lv: new Map(plan.hits.map(h => [h.e, h.l])), i: 0, j: 0, demo: demo ? k : '', rel: null, auto: null, fin: 0, cw, nc, ph: 'pack', tm: [], w: null }; U.pkDemo = demo ? k : '';
   if (!demo && !re) { pkStat(n > 1 ? 'o10' : 'o1');
     /* AVSLØRINGEN SOM VENTER (pks16): trekket står i S.pkv til showet er sett (pkEnd), så et avbrutt show kan spilles av igjen. nw = artene som var nye. */
-    const nw = {}; packs.forEach(p => p.forEach(e => { if (cw && !e.myst && !cw[e.id]) nw[e.id] = 1; })); S.pkv = { k, packs, nc, nw: Object.keys(nw).map(Number), at: dayKey() }; save(true); }
+    const nw = {}; packs.forEach(p => p.forEach(e => { if (cw && !e.myst && !cw[e.id]) nw[e.id] = 1; })); S.pkv = { k, packs, nc, nw: Object.keys(nw).map(Number), at: dayKey(), at0: new Date().toISOString() }; save(true); }
   ov(`<div class="pko${n > 1 ? ' shw' : ''}" id="pko" style="--pc:${P.c}">
     <div class="pk-top"${n > 1 ? '' : ' hidden'}><span class="pill tn" id="pkn"></span><button type="button" class="btn sm2 nf" data-a="pkskip">Skip to the end</button></div>
     <div class="pk-tray" id="pktray" style="--tc:${Math.min(12, slots)}" aria-hidden="true"${n > 1 ? ' hidden' : ''}>${n > 1 ? '' : '<span class="pkm e"></span>'.repeat(slots)}</div>
@@ -133,7 +133,7 @@ function packShow(k, packs, demo, re) {   /* re = et avbrutt show spilles av på
     <div class="pk-stage" id="pkst"></div>
     <div class="pks-aft" id="pkaft" hidden></div>
     <p class="sm" id="pkt" style="text-align:center" aria-live="polite"></p>
-    <div class="acts" id="pka"></div>${demo ? '<p class="sm tn" style="text-align:center">Demo · free, and nothing is kept</p>' : ''}</div>`, 'packov', P.c);
+    <div class="acts" id="pka"></div>${demo ? '<p class="sm tn" style="text-align:center">Demo · free, and nothing is kept</p>' : ''}</div>`, 'packov', P.c, U.pkIn = 1); U.pkIn = 0;
   pkStage(); pkTiltOn();
 }
 /* Tidtakerne i åpningen stoppes (neste fase, «Open all», «Skip to the end», ut av åpningen), og lyden som bygger seg opp, tones ut. */
@@ -581,3 +581,13 @@ actReg({
     const pj = new Map(S.pend.map(x => [JSON.stringify(x), x])), cw = Object.assign({}, S.caught); (v.nw || []).forEach(id => { delete cw[id]; });
     const packs = v.packs.map(p => p.map(e => pj.get(JSON.stringify(e)) || e)); packs.cw = cw; packs.nc = v.nc || 0; sfx.coin(); packShow(v.k, packs, false, 1); }
 }, { own: ['pkresume'] });
+/* ---------- Ferdskriveren (pks20) ---------- */
+/* Et show som går (ikke demo, ikke ferdig), skal bare ende i sammendraget. Lukker eller bytter noe annet ut overlegget, stoppes showet rent (trekket står i
+   S.pkv som «Packs to reveal»), og S.pkx = { at, ph, why, st } husker hva som skjedde. r = 1: siden ble lastet på nytt midt i et show. */
+function pkGuard(why) {
+  const X = U.pk; if (!X || X.demo || X.ph === 'done' || U.pkIn) return;
+  S.pkx = { at: new Date().toISOString(), ph: X.ph, why, n: X.packs.length, k: X.k, st: (new Error().stack || '').split('\n').slice(2, 8).map(x => x.trim()).join(' | ').slice(0, 700) };
+  pkStop(X); U.pk = null; save(true);
+  setTimeout(() => toast('The pack show stopped. Your packs wait under Packs to reveal.'), 400);
+}
+setTimeout(() => { try { if (S.pkv && PACKS[S.pkv.k] && !(S.pkx && S.pkx.at > (S.pkv.at0 || ''))) { S.pkx = { at: new Date().toISOString(), r: 1, n: S.pkv.packs.length, k: S.pkv.k }; save(true); } } catch (_) {} }, 1500);

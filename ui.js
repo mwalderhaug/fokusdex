@@ -1638,8 +1638,8 @@ function teamSwap(out, inn) { if (!inn || !swapParty(out ? out.u : 0, inn.u)) re
 /* Prosent slik sjansene vises: hele tall, én desimal under ti, og 100 % først når det er sikkert. */
 const pkPct = x => x >= 0.9995 ? '100 %' : x >= 0.995 ? '99 %' : x >= 0.1 ? Math.round(x * 100) + ' %' : (x * 100).toFixed(1).replace(/\.0$/, '') + ' %';
 /* PAKKEÅPNINGEN står i pkshow.js fra steg 7 (område 4a): packShow, bunken, showet for flere pakker og handlingene (actReg). */
-function ov(html, cls, tc) { const o = $('#ov'); o.className = 'ov' + (cls ? ' ' + cls : ''); o.style.setProperty('--tc', tc || 'var(--sage)'); o.innerHTML = `<div class="ovin">${html}</div>`; o.hidden = false; }
-function closeOv() { const o = $('#ov'); o.hidden = true; o.innerHTML = ''; if (typeof wkAmbOff === 'function') wkAmbOff(); }
+function ov(html, cls, tc) { if (typeof pkGuard === 'function') pkGuard('ov'); const o = $('#ov'); o.className = 'ov' + (cls ? ' ' + cls : ''); o.style.setProperty('--tc', tc || 'var(--sage)'); o.innerHTML = `<div class="ovin">${html}</div>`; o.hidden = false; }
+function closeOv() { if (typeof pkGuard === 'function') pkGuard('closeOv'); const o = $('#ov'); o.hidden = true; o.innerHTML = ''; if (typeof wkAmbOff === 'function') wkAmbOff(); }
 
 /* ---------- STARTEN (steg 1.10, ønske 8, 10, 16 og 17) ----------
    Fem korte skjermer, én idé på hver: velkommen og løftet · hvor godt du kjenner Pokémon · hvor vanskelige kampene skal være · region og

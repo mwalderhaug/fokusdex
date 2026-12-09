@@ -2068,6 +2068,8 @@ const FAMEAT = 950;
 const fameWin = res => !!res && !!res.win && (res.mode === 'league' ? !!res.lapDone : res.mode === 'pwt' ? !!res.done : res.mode === 'fac' ? !!(res.sym || res.done) : res.mode === 'wk' ? !!res.sym : false);
 function fameSong(res) {
   const f = PACK.special(/Hall of Fame/); if (f) PACK.cue(f);
+  /* pks20 (Jazz 9.12): låta toner ut når resultatskjermen (.hof) er borte, med mindre en ny kamp har tatt over. */
+  clearInterval(fameSong.w); const w0 = Date.now(); fameSong.w = setInterval(() => { if (Date.now() - w0 < 1500) return; const nb2 = BT.B && !BT.B.over; if (nb2 || !document.querySelector('#ov .hof') || Date.now() - w0 > 90000) { clearInterval(fameSong.w); if (!nb2 && Date.now() - w0 <= 90000) stopMusic(0.8); } }, 300);
   setTimeout(() => { if (BT.res !== res || BT.B && !BT.B.over) return; if (f) PACK.music(f, { loop: false, fade: 0.5, from: 0.35, out: 0.2 }).then(ok => { if (!ok && BT.res === res) music('fame', { fade: 0.4, from: 0.3 }); }); else music('fame', { fade: 0.4, from: 0.3 }); }, FAMEAT);
 }
 const fameHead = res => res.mode === 'wk' ? (res.sym === 2 ? 'GOLD SYMBOL' : 'SILVER SYMBOL') : res.mode === 'fac' ? (res.done ? 'CONQUERED' : 'NEW SYMBOL') : 'CHAMPION';
