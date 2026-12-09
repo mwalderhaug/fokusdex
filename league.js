@@ -1710,7 +1710,7 @@ function finishFactory(B) {
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Symbol. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
     if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'Frontier conquered.'; S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
-    R.round++; R.w = 0; R.team = null; R.offer = facOffer(R.round, { gx: R.gx }); R.open = 0;
+    R.round++; R.w = 0; R.team = null; R.offer = facOffer(R.round, { gx: R.gx }); R.open = 0; delete R.seal;
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
   save();
