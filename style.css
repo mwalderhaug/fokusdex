@@ -3393,7 +3393,7 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .arena.g5.camoff .hpb.me{transform:translateX(112%)}
 /* Den slanke boksen din i trenerkampene (hudSlim i bui.js, C5): 110 × 31 med kantene, lavere til høyre. */
 #arena.g5 .hpb.pk.me canvas{width:calc(var(--u,1.5px)*110)}
-#arena.g5 .hpb.pk.me{right:calc(var(--u,1.5px)*-3);bottom:auto;top:calc(var(--u,1.5px)*116)}
+#arena.g5 .hpb.pk.me{right:calc(var(--u,1.5px)*-3);bottom:auto;top:calc(var(--u,1.5px)*108)}
 /* ---------- PAKKESHOWET (steg 7, område 4a; pkshow.js) ----------
    Én pakke: rivekanten som følger fingeren (--tp), trinnene på baksiden av det siste kortet (data-st), øyeblikkene etter nivå (pop1, pop2 og hele showet),
    folien som følger helningen (--hx, --hy) og spriten som spretter inn. Flere pakker: vifta, kaskaden, tellingen, treffene i rader og det som står igjen

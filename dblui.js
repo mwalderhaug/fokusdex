@@ -159,8 +159,8 @@ ${['foe', 'me'].map(s => DBLPOSC[s].map(([x, y], p) => `.arena.dbl.dblc .bs.${s}
 .arena.c4t~.btext{background:linear-gradient(rgba(20,28,50,.93),rgba(8,12,26,.97))}
 /* C5: dine slanke bokser (110 × 31 med kantene), lavere til høyre, og i én mot én (c5s) på samme sted som den nederste. */
 .arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me canvas,#arena.c5s .hpb.pk.me canvas{width:calc(var(--u,1.5px)*110)}
-.arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me[data-p="0"]{top:calc(var(--u,1.5px)*83)}
-.arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me[data-p="1"]{top:calc(var(--u,1.5px)*112)}
+.arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me[data-p="0"]{top:calc(var(--u,1.5px)*92)}
+.arena.dbl.dblc.dblc2.dblc4.dblc5 .hpb.pk.me[data-p="1"]{top:calc(var(--u,1.5px)*117)}
 .arena.dbl.dblc.dblc2.dblc4.dblc5 .bs.me[data-p="1"]{left:${(106 / 2.56).toFixed(2)}%}
 #arena.c5s .hpb.pk.me{right:calc(var(--u,1.5px)*-3);bottom:auto;top:calc(var(--u,1.5px)*116)}
 `;
@@ -193,7 +193,7 @@ function dblHud(side) {
   const B = BT.B, v = BT.v[side], b = teamOf(side)[v.i]; if (!b) return false;
   /* C: din boks er den vanlige (navn, nivå, HP med tall, EXP), uten kulene under. */
   if (dblIsC(B) && side === 'me' && !dblSlim(B)) { if (cv.width !== 119 || cv.height !== 39) { cv.width = 119; cv.height = 39; } const ok = DBLO.hudDraw.call(this, side); cv.getContext('2d').clearRect(0, 31, 119, 8); return ok; }
-  const me = side === 'me', M = HUDM, W = 104 + 2 * M, big = me && B.dblv === 'c5', HH = (big ? 30 : me && dblSlim(B) ? 25 : 21) + 2 * M, R = H.r, py = 9 + M, hp = v.sh != null ? v.sh : v.hp;
+  const me = side === 'me', M = HUDM, W = 104 + 2 * M, big = false, HH = (big ? 30 : me && dblSlim(B) ? 25 : 21) + 2 * M, R = H.r, py = 9 + M, hp = v.sh != null ? v.sh : v.hp;
   if (cv.width !== W || cv.height !== HH) { cv.width = W; cv.height = HH; }
   const g = cv.getContext('2d'), put = (n, x, y) => { const r = R[n]; if (!r) return 0; g.drawImage(H.im, r[0], r[1], r[2], r[3], x + M, y, r[2], r[3]); return r[4] || r[2]; };
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, HH);
@@ -205,8 +205,8 @@ function dblHud(side) {
   if (wf - w > 0.03 && w < 48) { g.globalAlpha = wf - w; g.drawImage(H.im, r[0] + 1 + Math.min(w, 46), r[1] + 1, 1, 3, bx + w, py + 2, 1, 3); g.globalAlpha = 1; }
   /* HP-tallene (dine): sifrene fra navnebokstavene og en skråstrek tegnet i samme stil, høyrestilt mot enden av boksen. */
   let xe = 100;
-  /* C5 i doble (Jazz 9.12: «Prøv å få like synlig som bildene»): som boksen i BW, med navn, kjønn og nivå på første linje, de store HP-tallene under linja og
-     EXP-linja nederst. */
+  /* (Jazz 9.12, presisert: i doble står navn, kjønn og tall på samme linje med HP-linja under, som C5; den med nivået og tallene under linja er én mot én,
+     hudSlim i bui.js. Grenen under brukes ikke lenger, big = false.) */
   if (big) {
     const s1 = String(Math.max(0, Math.round(hp))), s2 = String(b.max); let x = 101 - 8 * (s1.length + s2.length) - 6;
     for (const c of s1) { put('h' + c, x, py + 6); x += 8; }
