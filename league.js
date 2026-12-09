@@ -1194,9 +1194,9 @@ function doTrade(x, mine) {
    MYNTENE flater ut etter runde 4 (seieren og rundepremien), så et langt løp ikke gir urimelig mye. */
 const FACLV = 50, FACN = 5, FACEND = 6, FACROUND = r => 200 + 100 * Math.min(3, r - 1);
 const FACBOSS = [
-  { k: ['gym', 'eviladmin', 'rival'], mons: 3, iv: 10, ev: 0, q: 1, slack: 0, sk: 0.8, iq: 0 },
-  { k: ['gym', 'eviladmin', 'e4', 'rival'], iv: 14, ev: 4, q: 2, slack: 6, sk: 0.82, iq: 0.2, sym: 1 },
-  { brain: 1, iv: 16, ev: 12, q: 2, slack: 14, sk: 0.86, iq: 0.4, sym: 2 },
+  { k: ['gym', 'eviladmin', 'rival'], mons: 3, iv: 6, ev: 0, q: 1, slack: 0, sk: 0.72, iq: 0 },
+  { k: ['gym', 'eviladmin', 'e4', 'rival'], iv: 10, ev: 0, q: 2, slack: 6, sk: 0.78, iq: 0.15, sym: 1 },
+  { brain: 1, iv: 13, ev: 8, q: 2, slack: 14, sk: 0.82, iq: 0.3, sym: 2 },
   { brain: 1, iv: 18, ev: 14, q: 2, slack: 99, sk: 0.87, iq: 0.45, sym: 3 },
   { k: ['e4', 'rival', 'eviladmin'], iv: 24, ev: 16, q: 2, slack: 99, sk: 0.96, iq: 0.8 },
   { brain: 1, iv: 31, ev: 16, q: 2, slack: 99, sk: 1, iq: 1, sym: 4 }
@@ -1228,7 +1228,7 @@ const facRole = m => ROLEN[roleOfSet(m.mv || [])];
    (tabellen FACPW i data2.js, laget av work/tools/facpow.js), og FACIVP = hvor mye ett IV-poeng flytter vurderingen.
    VARIASJONEN: de siste FACSEENN artene du har fått tilbud om (S.fac.seen), trekkes sjeldnere (FACSEENW), blant de sju er det aldri mer enn to
    med samme hovedtype, og den andre av en type trekkes sjeldnere enn den første. */
-const FACPB = [55, 63, 70, 75, 82, 87], FACPF = [[20, 26, 31, 37], [42, 45, 48, 51], [53, 53, 55, 56], [60, 61, 61, 61], [63, 63, 63, 64], [64, 64, 64, 64]], FACPH = [20, 18];
+const FACPB = [55, 63, 70, 75, 82, 87], FACPF = [[14, 18, 22, 26], [36, 39, 42, 45], [53, 53, 55, 56], [60, 61, 61, 61], [63, 63, 63, 64], [64, 64, 64, 64]], FACPH = [20, 18];
 const FACIVF = [[-11, -9, -6, -4], [-3, -1, 1, 3], [4, 5, 6, 7], [8, 8, 8, 8], [9, 9, 9, 9], [10, 10, 10, 10]], FACIVP = 0.6, FACSEENN = 35, FACSEENW = 0.15, FACNATP = [0, 0, 0.25, 0.5, 0.75, 1];
 const facPow = id => +FACPW.substr((id - 1) * 2, 2) || 0;
 const facFit = id => !isLeg(id) && !(D(id)[6] & 4) && !(EVO[id] && EVO[id].length) && reqLv(id) <= FACLV + 12;
@@ -1658,7 +1658,7 @@ function facFoe() {
   } else {
     /* a2 (9.12): tre som før (FACFAD lettere) og esset sist, trukket som en leie-Pokémon fra FACFAR runder fram. */
     const rr = Math.max(1, Math.min(FACEND, R.round)), team = Array.from({ length: FACFA ? 3 : 4 }, () => facMon(rr, used, R.w, null, 0, 0, FACFA ? FACFAD : 0));
-    if (FACFA) { const a = facMon(Math.min(FACEND, rr + FACFAR), used, null, null, 0, 0); a.fa = 1; team.push(a); }
+    if (FACFA) { const a = facMon(Math.min(FACEND, rr + (rr > 1 ? FACFAR : 0)), used, null, null, 0, 0); a.fa = 1; team.push(a); }
     team.forEach(m => { const t = D(m.id)[1]; cnt[t] = (cnt[t] || 0) + 1; });
     f = { ci: rnd(POOL.trainer.length), team, hint: +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] };
   }
