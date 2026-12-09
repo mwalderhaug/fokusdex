@@ -1192,16 +1192,14 @@ function doTrade(x, mine) {
    runde 6 står Brain der for tredje gang, med alt, for DIAMANT. En sjelden toppboss (klasse 7–9, bedre belønning) kan ta plassen i runde 2 og 5
    (FACTOP). Symbolene (S.fac.sym: 0–4, det høyeste du har vunnet) er medaljer under Profile, med premie første gang (ACH «fsym» i game.js).
    MYNTENE flater ut etter runde 4 (seieren og rundepremien), så et langt løp ikke gir urimelig mye. */
-const FACLV = 50, FACN = 5, FACEND = 6, FACROUND = r => 200 + 100 * Math.min(3, r - 1);
+const FACLV = 50, FACN = 4, FACEND = 4, FACROUND = r => 200 + 100 * Math.min(3, r - 1);
 const FACBOSS = [
-  { k: ['gym', 'eviladmin', 'rival'], mons: 3, iv: 6, ev: 0, q: 1, slack: 0, sk: 0.72, iq: 0 },
-  { k: ['gym', 'eviladmin', 'e4', 'rival'], iv: 10, ev: 0, q: 2, slack: 6, sk: 0.78, iq: 0.15, sym: 1 },
+  { k: ['gym', 'eviladmin', 'rival'], mons: 3, iv: 8, ev: 0, q: 1, slack: 0, sk: 0.74, iq: 0, sym: 1 },
   { brain: 1, iv: 13, ev: 8, q: 2, slack: 14, sk: 0.82, iq: 0.3, sym: 2 },
   { brain: 1, iv: 18, ev: 14, q: 2, slack: 99, sk: 0.87, iq: 0.45, sym: 3 },
-  { k: ['e4', 'rival', 'eviladmin'], iv: 24, ev: 16, q: 2, slack: 99, sk: 0.96, iq: 0.8 },
-  { brain: 1, iv: 31, ev: 16, q: 2, slack: 99, sk: 1, iq: 1, sym: 4 }
+  { brain: 1, iv: 24, ev: 16, q: 2, slack: 99, sk: 0.96, iq: 0.8, sym: 4 }
 ];
-const FACSYM = ['', 'Bronze', 'Silver', 'Gold', 'Diamond'], FACTOP = [0, 0.12, 0, 0, 0.2, 0];
+const FACSYM = ['', 'Bronze', 'Silver', 'Gold', 'Diamond'], FACTOP = [0, 0, 0, 0];
 const facBossOf = r => FACBOSS[Math.max(0, Math.min(FACEND, r) - 1)];
 /* Sjansen for at bossen i runde r er en toppboss (klasse 7–9; up = 1.5 på Frontier-bonusdagen), og hvor ofte en vanlig trener velger det beste
    angrepet (w = 0–3: hvilken trener i runden). Egne navn fordi sandkassa viser dem (sbxFacPeek i show.js). */
@@ -1691,7 +1689,7 @@ function finishFactory(B) {
   /* fbp1: verdien av seieren (den gamle mynten), med rundebonusen for bossen. Det meste blir pakker (fbPacks), FACPKC blir mynter. */
   const cv = Math.round(FACCOIN * (30 + 12 * R.w + 15 * Math.min(3, r - 1)) * sm * (B.dc || 1) * purseM() * facDv()) + (R.w >= FACN ? Math.round(FACROUND(r) * sm * (B.dc || 1) * facDv()) : 0);
   fbPacks(res, R.w >= FACN ? (facBossOf(r).brain ? 'fbr' : 'fsym') : 'fr', cv, R.streak);
-  res.coins = Math.round(cv * FACPKC) + B.pay; S.coins += res.coins; evPerk(res);
+  res.coins = Math.max(FACPKM, Math.round(cv * FACPKC)) + B.pay; S.coins += res.coins; evPerk(res);
   modeXp(res, 4, FACXP * (R.w >= FACN ? 1.5 : 1) * (1 + 0.08 * Math.min(4, r - 1)), xpMult() * diff().xp * (B.boost.mode === 'factory' ? B.boost.xp : 1));
   if (roll(0.4)) give(r >= 3 ? 'ultra' : r >= 2 ? 'great' : 'poke', r >= 2 ? 1 : 2);
   if (R.w === 2) pushEnc(res, genEnc({ min: 1, luck: 1 }));
@@ -1744,10 +1742,10 @@ const PWTN = 3, PWTCOIN = [360, 720, 1440], PWTCANDY = 2, ROUNDN = ['Quarter-fin
    260/520/1040 → 360/720/1440 legger dem på linje med ligaen, og PWTXP 3,2 → 3,8 fordi cupen er den korteste og ga minst XP. */
 const FACCOIN = 2.7, FACXP = 1.25, PWTXP = 3.8;
 /* Flaksgjenstanden (fseal1): sjansen for en Fortune Seal når bossen i runde 1–6 er slått. */
-const FACSEALP = [0, 0.02, 0.06, 0.12, 0.25, 0.6];
+const FACSEALP = [0.02, 0.06, 0.15, 0.5];
 /* fbp1: FACPKK = hvor mye verdien er verdt i pakker (stilt mot ligaen med sim/m1b.js suite=day), FACPKC = hvor mye som blir mynter, FACPKT = seirene et løp
    må ha for trøstepakken. fbPacks legger pakkene i S.fpk og i res (items, perks og res.pk = [[nøkkel, antall]] til resultatkortet). */
-const FACPKK = 0.35, FACPKTY = 3.5, FACPKC = 0.12, FACPKT = 2, FACPKS = 0.05, FACPKB = 0.1, FACPKJ = 0.025, FACPKUP = { fr: 'fsym', fsym: 'fbr', fbr: 'fbr' };
+const FACPKM = 25, FACPKK = 0.35, FACPKTY = 5, FACPKC = 0.15, FACPKT = 2, FACPKS = 0.05, FACPKB = 0.1, FACPKJ = 0.025, FACPKUP = { fr: 'fsym', fsym: 'fbr', fbr: 'fbr' };
 const FACPKL = { fr: ['poke', 'great', 'ultra', 'fr'], fsym: ['great', 'ultra', 'master', 'fsym'], fbr: ['ultra', 'master', 'fsym', 'fbr'] };
 function fbPacks(res, k, v, streak, comfort) {
   const boss = k !== 'fr', lift = !comfort && !boss && streak && !(streak % 3) ? 1 : 0; if (lift) res.perks.push(`${streak} wins in a row: one more pack.`);
@@ -1755,7 +1753,7 @@ function fbPacks(res, k, v, streak, comfort) {
   let mul = 1;
   if (!comfort) { v *= 1 + FACPKS * Math.min(20, streak || 0); const x = FACPKB > 0 ? Math.random() : 1; if (x < FACPKJ) { mul = 3; k = FACPKUP[k]; res.perks.push('Jackpot drop: three times the packs, one step better.'); res.pkx = 2; } else if (x < FACPKJ + FACPKB) { mul = 2; res.perks.push('Lucky drop: twice the packs.'); res.pkx = 1; }
     const w = v * FACPKTY, l = FACPKL[k].filter(q => PACKS[q]); k = l.filter(q => PACKS[q].p <= w).pop() || l[0]; }
-  const x = comfort ? 1 : v * FACPKK / PACKS[k].p, n0 = comfort ? 1 : boss || !(FACPKB > 0) ? Math.max(1, Math.round(x)) : Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0), n = Math.min(4, n0) * mul + lift;
+  const x = comfort ? 1 : v * FACPKK / PACKS[k].p, n0 = comfort ? 1 : Math.max(1, Math.round(x)), n = Math.min(4, n0) * mul + lift;
   if (n <= 0) return;
   S.fpk = S.fpk || {}; S.fpk[k] = (S.fpk[k] || 0) + n; (res.pk = res.pk || []).push([k, n]); res.items.push(`${n} × ${PACKS[k].n}`);
   if (comfort) res.perks.push('A Frontier Pack for the run.');
