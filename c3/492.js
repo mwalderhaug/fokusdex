@@ -376,7 +376,7 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
     const dirs = pet.map(n => B[n].p.clone().sub(pc)); for (let i = 0; i < dirs.length; i++) ax.add(dirs[i].clone().cross(dirs[(i + 1) % dirs.length]));
     ax.normalize(); if (ax.dot(pc.clone().sub(new T.Vector3(0, 0.25, 0))) < 0) ax.negate();   /* midtaksen peker ut fra kroppen */
     return { c, pet, ax, hinge: dirs.map(d => ax.clone().cross(d).normalize()) }; });
-  const setFlowers = (S, open) => { const G = S.G; S.flSc = S.FLW.map((F, k) => { const o = typeof open === 'number' ? open : open[k], a = (1 - o) * 78; if (abs(a) > 0.01) F.pet.forEach((n, i) => G.rotV(n, F.hinge[i], a)); return mix(0.5, 1, c01(o)) * (o > 1 ? 1 + 0.25 * (o - 1) : 1); });
+  const setFlowers = (S, open) => { const G = S.G; S.flSc = S.FLW.map((F, k) => { const o = typeof open === 'number' ? open : open[k], a = (1 - o) * 78; if (abs(a) > 0.01) F.pet.forEach((n, i) => G.rotV(n, F.hinge[i], a)); return o <= 0.02 ? 0.001 : mix(0.3, 1, c01(o)) * (o > 1 ? 1 + 0.25 * (o - 1) : 1); });
     if (!G.R.post) G.R.post = () => { if (S.flSc) S.FLW.forEach((F, k) => { G.B[F.c].b.scale.setScalar(S.flSc[k]); }); }; };   /* skalaen settes etter dreiningene (riggens post), for posene setter bare dreining og plass */
 
   /* ---------- Bevegelsen: veien, potene og holdningene, alt som rene funksjoner av tiden ----------
@@ -432,7 +432,7 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
   const SPENT0 = Q.FLARE + 1.5;
   const TR = {   /* trinnene: [tid, verdi] */
     /* kroppen ned (modellens mål): senket i satsen, tyngre for hvert drag, flat som en knopp, spent i Seed Flare, sliten etterpå */
-    drop: t => stepK(t, [[0, 0.012], [TTO - 0.2, 0.05], [TTO - 0.02, 0.0], [TLD, 0.06], [TLD + 0.1, 0.014], [19.6, 0.022], [Q.G[0], 0.03], [Q.G[1], 0.042], [Q.G[2], 0.052], [Q.G[2] + 0.55, 0.074], [Q.FLARE, 0.0], [SPENT0, 0.04], [Q.SHAKE - 0.25, 0.02], [Q.BLOOM, 0.006], [Q.CRY - 0.2, 0.03], [Q.CRY, 0.004], [Q.CRY + 1.3, 0.012]])
+    drop: t => stepK(t, [[0, 0.02], [TTO - 0.2, 0.05], [TTO - 0.02, 0.0], [TLD, 0.06], [TLD + 0.1, 0.02], [19.6, 0.024], [Q.G[0], 0.03], [Q.G[1], 0.042], [Q.G[2], 0.052], [Q.G[2] + 0.55, 0.074], [Q.FLARE, 0.0], [SPENT0, 0.04], [Q.SHAKE - 0.25, 0.02], [Q.BLOOM, 0.01], [Q.CRY - 0.2, 0.034], [Q.CRY, 0.006], [Q.CRY + 1.3, 0.02]])
       + 0.05 * pulse(t, Q.CH[5], 0.05, 0.1) + 0.03 * (pulse(t, Q.G[0], 0.04, 0.16) + pulse(t, Q.G[1], 0.04, 0.16) + pulse(t, Q.G[2], 0.04, 0.2)),
     /* nesen ned (grader om X i hofta): bremsen, satsen, svevet og landingen, dragene, knoppen, Seed Flare, skriket */
     pitch: t => stepK(t, [[0, 2], [Q.CH[6], 0], [TTO - 0.2, 7], [TTO - 0.03, -20], [TTO + 0.2, 4], [TLD, 10], [TLD + 0.12, 0], [19.6, -3], [Q.G[2] + 0.55, 9], [Q.FLARE, -15], [SPENT0, 6], [Q.SHAKE, 0], [Q.BLOOM, -5], [Q.CRY - 0.2, 6], [Q.CRY, -9], [Q.CRY + 1.3, -2]])
@@ -443,7 +443,10 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
     fur: t => stepK(t, [[0, 0], [19.7, 0.85], [Q.G[2] + 0.5, -1], [Q.FLARE, 1.5], [SPENT0, 0.1], [Q.SHAKE, 0.5], [Q.SHAKE + 0.6, 0], [Q.CRY, 1.1], [Q.CRY + 1.3, 0.15]])
       + 0.5 * (pulse(t, Q.G[0], 0.04, 0.3) + pulse(t, Q.G[1], 0.04, 0.3) + pulse(t, Q.G[2], 0.04, 0.3)),
     /* blomstene på kroppen: halvt lukket, åpnes litt for hvert drag, knopper, og slått helt ut når landet takker */
-    open: t => stepK(t, [[0, 0.1], [T_BR, 0.22], [Q.G[0], 0.36], [Q.G[1], 0.48], [Q.G[2], 0.58], [Q.G[2] + 0.5, 0.0], [Q.FLARE, 0.2], [SPENT0, 0.08], [Q.SHAKE + 0.1, 0.2], [Q.BLOOM, 1.3], [Q.BLOOM + 0.5, 1.12]]),
+    /* de to blomstene ved hodet (dem har den alltid, bevegelseskortet): litt lukket når den er sliten, knepet igjen i knoppen, slått ut i Seed Flare */
+    open: t => stepK(t, [[0, 0.9], [T_BR, 1.05], [Q.G[2] + 0.5, 0.3], [Q.FLARE, 1.2], [SPENT0, 0.75], [Q.SHAKE + 0.1, 0.95], [Q.BLOOM, 1.2], [Q.CRY - 0.4, 0.95]]),
+    /* de fem på ryggen finnes bare i blomstringen: de springer ut på et øyeblikk når landet takker, og lukker seg igjen før skriket (som i spillene: ut på 0,2 s, igjen etter rundt 1,2 s) */
+    bloom: t => stepK(t, [[0, 0], [Q.BLOOM, 1.3], [Q.BLOOM + 0.4, 1.1], [Q.CRY - 0.36, 0]]),
     /* blikket: [gir, stup] i grader (gir + = mot dens venstre, stup + = ned) */
     look: t => [stepK(t, [[0, 0], [TB[1] + 0.05, -62], [Q.LOW + 0.75, -50], [Q.LOW + 1.15, -34], [Q.SWELL - 0.05, -8], [Q.SWELL + 0.5, 0], [TC0 - 0.25, 58], [TC0 + 0.3, 0], [TLD + 0.25, -30], [TLD + 0.42, 34], [18.95, 0], [19.5, 4],
         [SPENT0, 0], [Q.SHAKE + 0.75, -24], [Q.BLOOM - 0.1, 0], [Q.BLOOM + 0.5, 30], [Q.CRY - 0.42, 12]]),
@@ -451,7 +454,7 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
         [Q.SHAKE, 0], [Q.SHAKE + 0.75, -6], [Q.BLOOM, -14], [Q.CRY - 0.42, -2], [Q.CRY - 0.2, 16], [Q.CRY, -18], [Q.CRY + 1.3, -4]])
       + 14 * (pulse(t, Q.G[0], 0.04, 0.22) + pulse(t, Q.G[1], 0.04, 0.22)) - 12 * (t > Q.G[0] && t < Q.G[2] ? 1 - Math.exp(-((t - (t >= Q.G[1] ? Q.G[1] : Q.G[0])) / 0.9)) : 0) * (t < Q.G[2] ? 0 : 0)] };
   const SPR = { drop: X.follow(TR.drop, { f: 5.5, z: 0.5, t0: TA0 }), pitch: X.follow(TR.pitch, { f: 4.6, z: 0.55, t0: TA0 }), curl: X.follow(TR.curl, { f: 3.4, z: 0.62, t0: 18 }),
-    fur: X.follow(TR.fur, { f: 5, z: 0.4, t0: 18 }), fur2: X.follow(TR.fur, { f: 3.3, z: 0.35, t0: 18 }), open: X.follow(TR.open, { f: 4.2, z: 0.38, t0: 18 }), look: X.follow(TR.look, { f: 4.4, z: 0.68, t0: TA0 }), look2: X.follow(TR.look, { f: 2.6, z: 0.8, t0: TA0 }) };
+    fur: X.follow(TR.fur, { f: 5, z: 0.4, t0: 18 }), fur2: X.follow(TR.fur, { f: 3.3, z: 0.35, t0: 18 }), open: X.follow(TR.open, { f: 4.2, z: 0.5, t0: 18 }), bloom: X.follow(TR.bloom, { f: 5, z: 0.42, t0: Q.BLOOM - 1 }), look: X.follow(TR.look, { f: 4.4, z: 0.68, t0: TA0 }), look2: X.follow(TR.look, { f: 2.6, z: 0.8, t0: TA0 }) };
   /* ristingen: den rister seg som et vått dyr. Rullen går fra hodet og bakover, og dør ut */
   const shakeAt = (t, lag) => { const a = t - Q.SHAKE - (lag || 0); return a < 0 || a > 0.9 ? 0 : sin(TAU * 7.2 * a) * sm5(a / 0.07) * Math.exp(-a / 0.3); };
   /* skjelvet mens den holder på giften (under 3 Hz), og pusten */
@@ -462,7 +465,7 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
   const eyeAt = t => t < Q.LOW + 0.3 ? (blink(t) ? [0, 2] : [0, 0]) : t < Q.SWELL + 0.2 ? (t > Q.LOW + 1.25 ? [0, 1] : [1, 2]) : t < 19.55 ? (blink(t) ? [0, 2] : [1, 2]) : t < Q.G[0] ? [1, 0] : t < Q.G[0] + 0.5 ? [0, 3] : t < Q.G[1] ? [1, 0] : t < Q.G[1] + 0.6 ? [0, 3] : t < Q.G[2] ? [0, 1]
     : t < Q.FLARE ? [0, 3] : t < Q.FLARE + 1.3 ? [0, 3] : t < Q.SHAKE - 1.6 ? [0, 2] : t < Q.SHAKE ? [0, 1] : t < Q.SHAKE + 0.62 ? [0, 3] : t < Q.BLOOM - 0.05 ? [0, 0] : t < Q.BLOOM + 0.55 ? [1, 1] : t < Q.CRY - 0.38 ? [0, 0] : t < Q.CRY - 0.03 ? [1, 0] : t < Q.CRY + 1.0 ? [0, 3] : [1, 0];
   const mouthAt = t => t < Q.LOW + 0.3 ? [0, 0] : t < Q.SWELL ? [0, 3] : t < 19.6 ? [0, 3] : t < Q.G[0] - 0.25 ? [1, 0] : t < Q.G[0] + 0.5 ? [1, 2] : t < Q.G[1] - 0.25 ? [1, 0] : t < Q.G[1] + 0.6 ? [1, 2] : t < Q.G[2] - 0.25 ? [1, 0] : t < Q.G[2] + 0.5 ? [1, 2]
-    : t < Q.FLARE ? [0, 3] : t < Q.FLARE + 1.25 ? [0, 2] : t < Q.SHAKE - 0.1 ? [1, 0] : t < Q.BLOOM ? [0, 3] : t < Q.CRY - 0.4 ? [0, 0] : t < Q.CRY - 0.03 ? [0, 3] : t < Q.CRY + 1.05 ? [0, 2] : [0, 3];
+    : t < Q.FLARE ? [0, 3] : t < Q.FLARE + 1.25 ? [0, 2] : t < Q.SHAKE - 0.1 ? [1, 0] : t < Q.BLOOM ? [0, 3] : t < Q.BLOOM + 0.7 ? [0, 1] : t < Q.CRY - 0.4 ? [0, 0] : t < Q.CRY - 0.03 ? [0, 3] : t < Q.CRY + 1.05 ? [0, 2] : [0, 3];
 
   /* Grastustene: enkeltben i graset på ryggen (og de fire på hodet). Hver reises ut fra kroppens midtakse (fur > 0) eller legges inntil (fur < 0), og svaier i vinden. */
   const TUFT = ['FeelerG', 'FeelerH', 'L-FeelerO', 'R-FeelerO', 'FeelerI', 'FeelerJ', 'L-FeelerP', 'R-FeelerP', 'L-FeelerW', 'R-FeelerW', 'L-FeelerX', 'R-FeelerX', 'FeelerK', 'FeelerL', 'L-FeelerQ', 'R-FeelerQ', 'L-FeelerV', 'R-FeelerV', 'L-FeelerY', 'R-FeelerY', 'L-FeelerZ', 'R-FeelerZ',
@@ -476,10 +479,10 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
     for (const q of LANDS) { const a = t - q.t; if (a > 0 && a < 0.3) bob += 0.009 * sm5(a / 0.03) * Math.exp(-a / 0.06); }
     const st = strain(t), tr = st * X.noise(t, 31, 2.4), br = breath(t), sk = [shakeAt(t, 0), shakeAt(t, 0.03), shakeAt(t, 0.06)];
     return { c, psi, F, drop: SPR.drop(t) + bob + 0.0025 * br + 0.004 * st * (0.5 + 0.5 * X.noise(t, 33, 1.3)), pitch: SPR.pitch(t) + 0.8 * tr, roll: 1.6 * tr + 16 * sk[1], curl: SPR.curl(t), fur: SPR.fur(t) + 0.12 * tr + 0.5 * abs(sk[0]), fur2: SPR.fur2(t),
-      open: SPR.open(t), look: [lk[0], lk[1] - 1.2 * br * (st > 0 ? 0.3 : 1)], look2: lk2, sk, tr, br, st, eye: eyeAt(t), mouth: mouthAt(t) }; };
+      open: SPR.open(t), bloom: SPR.bloom(t), look: [lk[0], lk[1] - 1.2 * br * (st > 0 ? 0.3 : 1)], look2: lk2, sk, tr, br, st, eye: eyeAt(t), mouth: mouthAt(t) }; };
   const setSh = (S, t) => { const G = S.G, T = S.T, W = dbg(), kp = (W.SHPF ? W.SHPF(t) : W.SHP) || null, f = S.f; G.begin();
     if (kp) { const p = kp.p || [0, ROCKH, 0], psi = (kp.psi == null ? -30 : kp.psi) * RAD, drop = kp.drop == null ? 0.012 : kp.drop; G.place([p[0], p[1] - drop * SC, p[2]], psi);
-      for (const r of kp.raw || []) G.rot(r[0], r[1], r[2]); setFlowers(S, kp.open == null ? 1 : kp.open); if (kp.fur) setTufts(S, kp.fur, kp.fur, t);
+      for (const r of kp.raw || []) G.rot(r[0], r[1], r[2]); { const o1 = kp.open == null ? 1 : kp.open, o2 = kp.bloom || 0; setFlowers(S, [o1, o1, o2, o2, o2, o2, o2]); } if (kp.fur) setTufts(S, kp.fur, kp.fur, t);
       S.ext = G.LEGS.map((L, i) => { const A = L.rest.clone(); A.y += drop; return G.leg(i, A, 0); }); const e = kp.eye || [0, 0], m = kp.mouth || [0, 3]; f.eye(e[0] * 0.5, -e[1] * 0.25); setMouth(S, m); S.q = null; return; }
     const q = shAt(t); S.q = q; G.place([q.c[0], q.c[1] - q.drop * SC, q.c[2]], q.psi);
     /* kroppen: stupet og rullen i hofta, krummingen fordelt oppover ryggen, og blikket (brystet tar en tredel, hodet resten) */
@@ -487,7 +490,7 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
     G.rot('Waist', 'x', q.pitch + 5 * cp - 4 * ce).rot('Waist', 'z', q.roll); G.rot('Hips', 'x', -16 * cp + 7 * ce).rot('Hips', 'z', 9 * q.sk[2]);
     G.rot('Spine1', 'x', 12 * cp - 6 * ce).rot('Spine2', 'x', 20 * cp - 9 * ce + 0.3 * q.look2[1]).rot('Spine2', 'y', 0.32 * q.look2[0]).rot('Spine2', 'z', -8 * q.sk[1]);
     G.rot('Head', 'y', 0.68 * q.look[0] + 0.0 * q.tr).rot('Head', 'x', 30 * cp - 12 * ce + 0.7 * q.look[1]).rot('Head', 'z', 22 * q.sk[0] + 2.5 * q.tr - 0.06 * q.look[0]);
-    setFlowers(S, q.open); setTufts(S, q.fur, q.fur2, t);
+    setFlowers(S, [q.open, q.open, q.bloom, q.bloom, q.bloom, q.bloom, q.bloom]); setTufts(S, q.fur, q.fur2, t);
     /* potene */
     S.ext = G.LEGS.map((L, i) => { const ft = q.F[i], A = G.toFig([ft.p[0], ft.p[1] + HOFF[i] * SC, ft.p[2]]); if (ft.fr > 0) { const fq = freeFoot(i, ft.u); A.lerp(new T.Vector3(fq[0], fq[1], fq[2]), ft.fr); }
       return G.leg(i, A, i < 2 ? -24 * ft.sw : 30 * ft.sw); });
