@@ -13,7 +13,9 @@
      sym   = symboler per anlegg (1 sølv, 2 gull)                   last     = det forrige løpet (til resultatkortet), n = antall løp
      vault = hvelvet som venter etter løpet (wkVault)               snag     = Shadow-fangstene som renses (wkPure), so = tilbudet om å snappe
      pun   = de som nettopp er renset (til arket), rs = uka regelkortet sist ble vist
-     pt    = portalen er sett i full lengde, iw = uka ukas intro sist ble vist, d10 = arket på studiedag WKDAY er vist (weekui.js) */
+     pt    = portalen er sett i full lengde, iw = uka ukas intro sist ble vist, d10 = arket på studiedag WKDAY er vist (weekui.js)
+   STEG 7 (Opus 10.12, remaken av ekspedisjonen): full bonus uansett studiene den dagen (wkSm, wkXm, wkCandy), velsignelser i løpet (WKBL, R.bl,
+   R.bo), brennende prøver som gir flammer (nd.fl, R.got.fl) og en flammekiste per flamme i hvelvet (WKVF, vault.f), og fire nye hendelser. */
 
 /* ---------- Uka og billettene ---------- */
 const WKDAY = 10, WKMAX = 5, WKWKND = 0.05;
@@ -191,6 +193,9 @@ function wkMap(w, ty) {
     const put = (n, l) => { if (!n) return; const f = l.filter(x => !used.includes(x)); n.sh = one(f.length ? f : l); used.push(n.sh); };
     put(one(rows[0]), P[0]); put(at(4, 'ac')[0], P[1]); put(at(7, 'bs')[0], P[2]); put(at(8, 'ac')[0], P[1]); put(at(10, 'bg')[0], P[3]);
   }
+  /* Steg 7: de brennende prøvene. Én trener eller ett ess i sone 1, 2 og 4 (aldri kampen som avslutter sonen; sone 3 har ingen) brenner.
+     Egen generator (frøet til kartet), så alt annet på kartet er likt det som ble trukket før. */
+  { const fr = wkRng(wkHash(seed, 0xf1a)); [1, 2, 4].forEach(z => { const l = nodes.filter(n => n.z === z && (n.k === 'tr' || n.k === 'ac')); if (l.length) l[Math.floor(fr() * l.length)].fl = 1; }); }
   WKC = { k: key, m: { w, ty, seed, rows, nodes, hint } };
   return WKC.m;
 }
@@ -206,14 +211,16 @@ const WKFOE = {
   gt: { n: 'Gatekeeper', mons: 3, rel: 0.94, iv: 12, ev: 4, q: 2, sk: 0.92, iq: 0.5, slack: 8, xp: 1.45, coin: 480 },
   el: { n: 'Elite', mons: 4, rel: 0.98, iv: 20, ev: 20, q: 2, sk: 0.96, iq: 0.7, slack: 12, tut: 1, xp: 1.6, coin: 650 },
   bs: { n: 'Frontier Brain', mons: 5, rel: 1, iv: 20, ev: 20, q: 2, sk: 1, iq: 0.85, slack: 99, tut: 1, xp: 1.8, coin: 900 },
-  bg: { n: 'Frontier Brain', mons: 6, rel: 1, iv: 31, ev: 60, q: 2, sk: 1, iq: 1, slack: 99, tut: 2, xp: 2.1, coin: 1300 }
+  bg: { n: 'Frontier Brain', mons: 6, rel: 1, iv: 31, ev: 60, q: 2, sk: 1, iq: 1, slack: 99, tut: 2, xp: 2.1, coin: 1300 },
+  /* Steg 7: den brennende prøven (nd.fl): et ess med fem på laget, fullt oppdrett og det beste spillet. Gir en flamme. */
+  fl: { n: 'Burning trial', mons: 5, rel: 1, iv: 31, ev: 40, q: 2, sk: 1, iq: 0.9, slack: 99, tut: 1, xp: 1.9, coin: 1100 }
 };
 /* De store trenerne i de indre hallene: en leder, en av Elite Four, en rival eller en admin. */
 const WKELITE = ['gym', 'e4', 'rival', 'eviladmin'];
 /* Vanskelighetsgraden virker som i ligaen (diffSt), utenom nivået, som står i R.flv. */
 function wkFoeSt(k) {
   const st = WKFOE[k], d = diff();
-  return Object.assign({}, st, { i: k === 'bg' ? 8 : 5, mons: Math.max(2, st.mons + (d.mons || 0)), sk: st.sk * d.sk, iq: st.iq * (typeof facIqD === 'function' ? facIqD() : 1), iv: Math.round(st.iv * d.iv), ev: Math.round(st.ev * d.ev), q: Math.min(st.q, d.q), tut: Math.max(0, (st.tut || 0) + (d.tut || 0)), slack: Math.round(st.slack * d.slack), mg: 0 });
+  return Object.assign({}, st, { i: k === 'bg' ? 8 : k === 'fl' ? 7 : 5, mons: Math.max(2, st.mons + (d.mons || 0)), sk: st.sk * d.sk, iq: st.iq * (typeof facIqD === 'function' ? facIqD() : 1), iv: Math.round(st.iv * d.iv), ev: Math.round(st.ev * d.ev), q: Math.min(st.q, d.q), tut: Math.max(0, (st.tut || 0) + (d.tut || 0)), slack: Math.round(st.slack * d.slack), mg: 0 });
 }
 /* Bossen i en uke uten Frontier Brain (til 1d.4 gir de to typene sine egne): trekkes fra uka. */
 function wkBoss(M, nk) {
@@ -227,7 +234,7 @@ function wkBoss(M, nk) {
 function wkShMon(sp, lv, st) { let id = sp; for (let nx = EVO[id]; nx && nx.length; nx = EVO[id]) { const to = nx[rnd(nx.length)]; if (lv < reqLv(to)) break; id = to; } return Object.assign(rentSet(foeMon(id, lv, st)), { shd: 1 }); }
 /* Motstanderen i en node: { st, tr, team, hint }. Likt for alle samme uke (frøet til noden), på nivået flv. */
 function wkFoe(M, nd, flv) {
-  const st = wkFoeSt(nd.k); flv = Math.max(3, Math.round(flv * st.rel * ((nd.k === 'bg' && WKT[M.ty].gk) || 1)));
+  const st = wkFoeSt(nd.fl ? 'fl' : nd.k); flv = Math.max(3, Math.round(flv * st.rel * ((nd.k === 'bg' && WKT[M.ty].gk) || 1)));
   const f = wkSeeded(nd.s, () => {
     if (nd.k === 'bs' || nd.k === 'bg') {
       const [k, i] = wkBoss(M, nd.k), d0 = POOL[k][i], x = WKT[M.ty].x, d = x ? Object.assign(d0.slice(), { 4: d0[4].concat(x) }) : d0;
@@ -243,7 +250,7 @@ function wkFoe(M, nd, flv) {
     const team = regTeam(theme, st.mons, flv, st, true).map(rentSet), cnt = {};
     team.forEach(m => { const t = D(m.id)[1]; cnt[t] = (cnt[t] || 0) + 1; });
     const hint = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
-    return { st, k: 'trainer', team, hint, tr: trainerOf('trainer', ci, Object.assign({ ty: hint, skill: st.sk, iq: st.iq, fr: 1, arena: nd.k === 'tr' ? d[3] : 'hall', v: 0, int: nd.k === 'tr' ? 1 : 2, wk: nd.k }, nd.k === 'gt' ? { n: 'Gatekeeper', cn: 'Gatekeeper' } : nd.k === 'ac' ? { cn: 'Ace' } : null)) };
+    return { st, k: 'trainer', team, hint, tr: trainerOf('trainer', ci, Object.assign({ ty: hint, skill: st.sk, iq: st.iq, fr: 1, arena: nd.k === 'tr' ? d[3] : 'hall', v: 0, int: nd.fl ? 4 : nd.k === 'tr' ? 1 : 2, wk: nd.k }, nd.k === 'gt' ? { n: 'Gatekeeper', cn: 'Gatekeeper' } : nd.fl ? { cn: 'Burning Ace' } : nd.k === 'ac' ? { cn: 'Ace' } : null)) };
   });
   /* Shadow-uka: Shadow-Pokémonen tar plassen rett før esset (den siste hos en vanlig trener). */
   if (nd.sh) { const i = Math.max(0, f.team.length - (nd.k === 'bs' || nd.k === 'bg' || nd.k === 'el' ? 2 : 1)); f.team[i] = wkSeeded(wkHash(nd.s, 9), () => wkShMon(nd.sh, flv, st)); f.shi = i; }
@@ -255,7 +262,7 @@ function wkHints(M, flv) { const key = M.w + ':' + M.ty + ':' + flv; if (WKH.k !
 /* Hva du ser av et rom før du har vært der: 2 = alt · 1 = at det er et rom (en lukket dør, et omriss i mørket) · 0 = ingenting (bare Pyramid).
    Kampene som avslutter en sone, ser du alltid. Pike: hintet i raden er åpent. Pyramid: lyset når WKLIGHT rader, og én til for hver WKLIGHTW seier. */
 const WKLIGHT = 1, WKLIGHTW = 2;
-const wkLight = R => WKLIGHT + Math.floor(((R && R.got.wins) || 0) / WKLIGHTW);
+const wkLight = R => WKLIGHT + Math.floor(((R && R.got.wins) || 0) / WKLIGHTW) + (wkHas(R, 'eye') ? 1 : 0);
 function wkSees(V, nd) {
   if (WKCLOSE[nd.k] || V.path.includes(nd.id)) return 2;
   if (V.T.door) return V.M.hint[nd.r] === nd.c ? 2 : 1;
@@ -286,7 +293,7 @@ function wkView() {
   if (R && !R.x) R.x = wkX(R.ty, R.t);
   const w = R ? R.w : o.r, ty = R ? R.ty : wkType(w), t = R ? R.t : o.tix, M = wkMap(w, ty), at = R ? R.at : -1, pend = R ? R.pend || '' : '';
   const reach = pend ? [] : (at < 0 ? M.rows[0] : M.nodes[at].to.map(i => M.nodes[i])).filter(n => n.z <= t).map(n => n.id);
-  return { W, R, w, ty, T: WKT[ty], t, M, at, pend, reach, path: R ? R.path : [], stars: R ? R.st : wkStars(w) };
+  return { W, R, w, ty, T: WKT[ty], t, M, at, pend, reach, path: R ? R.path : [], stars: R ? R.st : wkStars(w), bo: R && R.bo ? R.bo : null };
 }
 /* Løpet starter i det første rommet velges: uka er brukt (W.w), og billettene med den. */
 function wkBegin() {
@@ -294,7 +301,7 @@ function wkBegin() {
   const o = wkOffer(); if (!o || !modeOn('week')) return null;
   const lv = Math.max(5, Math.round(leagueLv()));
   W.run = { w: o.r, ty: wkType(o.r), t: o.tix, st: o.sbx ? 0 : wkStars(o.r), lv, flv: Math.max(5, Math.min(100, Math.round(lv * (1 + diff().rel)))), at: -1, path: [], pend: '', hp: {}, got: { coins: 0, wins: 0, items: [], encs: 0 }, ms: 0, used: {}, d: S.lad.day || dayKey() };
-  W.run.x = wkX(W.run.ty, W.run.t); W.so = null;
+  W.run.x = wkX(W.run.ty, W.run.t); W.so = null; W.run.bl = []; wkBlOffer(W.run, 0);
   if (!o.sbx) { W.w = o.r; if (W.bw >= o.r) W.bank = 0; }
   W.n = (W.n || 0) + 1; stamp(); save();
   return W.run;
@@ -308,9 +315,11 @@ function wkEnter(id) {
 }
 /* Noden er ferdig: sonen er klar hvis det var den siste kampen i den, og løpet er over når ingenting mer er åpent med billettene dine. */
 function wkAfter(R, nd) {
-  R.pend = ''; if (WKCLOSE[nd.k]) { R.ms = Math.max(R.ms, WKCLOSE[nd.k]); const z = WKT[R.ty].zrest || WKZREST; for (const m of wkParty()) { const c = wkHp(R, m.u); c.h = Math.min(1, c.h + z); c.pp = {}; c.s = ''; } }
-  const M = wkMap(R.w, R.ty);
-  return nd.to.some(i => M.nodes[i].z <= R.t) ? null : wkEnd('won');
+  R.pend = ''; if (WKCLOSE[nd.k]) { R.ms = Math.max(R.ms, WKCLOSE[nd.k]); const z = wkHas(R, 'deep') ? 1 : WKT[R.ty].zrest || WKZREST; for (const m of wkParty()) { const c = wkHp(R, m.u); c.h = Math.min(1, c.h + z); c.pp = {}; c.s = ''; } }
+  const M = wkMap(R.w, R.ty), more = nd.to.some(i => M.nodes[i].z <= R.t);
+  /* Steg 7: en ny velsignelse når en sone med kamp er klar og løpet går videre (etter portvakten, den store og Brain i sølv). */
+  if (more && WKCLOSE[nd.k] && WKCLOSE[nd.k] <= 3 && WKFIGHT.has(nd.k)) wkBlOffer(R, WKCLOSE[nd.k]);
+  return more ? null : wkEnd('won');
 }
 /* Løpet er over: 'won' = alt billettene åpnet, er klart · 'lost' = laget ble slått ut · 'left' = du dro hjem, eller vinduet gikk ut.
    Det løpet ga underveis, er ditt uansett. Et anlegg gir sølvsymbolet når Brain er slått, og gullsymbolet etter gullkampen. */
@@ -319,15 +328,15 @@ function wkEnd(how) {
   const T = WKT[R.ty], X = R.x || {};
   /* Castle: poengene som er spart, blir mynter. */
   let cp = 0, cpc = 0; if (T.cp && X.cp > 0) { cp = X.cp; cpc = wkCoins(R, cp * WKCPC); S.coins += cpc; R.got.coins += cpc; }
-  const out = { w: R.w, ty: R.ty, t: R.t, ms: R.ms, how, wins: R.got.wins, coins: R.got.coins, steps: R.path.length, d: dayKey(), p: R.path.slice(), tm: wkParty().map(m => m.id), lv: R.flv };
+  const out = { w: R.w, ty: R.ty, t: R.t, ms: R.ms, how, wins: R.got.wins, coins: R.got.coins, steps: R.path.length, d: dayKey(), p: R.path.slice(), tm: wkParty().map(m => m.id), lv: R.flv, fl: R.got.fl || 0, bl: (R.bl || []).slice() };
   if (cp) { out.cp = cp; out.cpc = cpc; }
   if (R.got.snag) out.snag = R.got.snag.slice();
   if (T.fac && R.ms >= 3) { const s = R.ms >= 4 ? 2 : 1; out.got = s; if ((W.sym[R.ty] || 0) < s) { W.sym[R.ty] = s; out.sym = s; } }
   /* Wormhole: premien ved utgangen er trinnet du nådde. Et tap koster ett trinn. */
   if (T.deep) { const st = Math.max(0, Math.min(5, R.ms) - (how === 'lost' ? 1 : 0)); out.exit = st; if (st) { const e = wkExitEnc(st); S.pend.push(e); out.xe = { id: e.id, sh: e.sh || 0 }; } }
   /* Hvelvet: én kiste per billett, metallet etter hvor langt du kom. Står et gammelt hvelv igjen, åpnes det først. */
-  while (W.vault && W.vault.open.length < W.vault.n) if (!wkChest()) break;
-  W.vault = { w: R.w, ty: R.ty, n: R.t, m: R.ms >= 4 ? 2 : R.ms >= 3 ? 1 : 0, cm: wkCoins(R, 1000) / 1000, open: [] };
+  while (W.vault && W.vault.open.length < wkVaultN(W.vault)) if (!wkChest()) break;
+  W.vault = { w: R.w, ty: R.ty, n: R.t, f: R.got.fl || 0, m: R.ms >= 4 ? 2 : R.ms >= 3 ? 1 : 0, cm: wkCoins(R, 1000) / 1000, open: [] };
   W.last = out; W.run = null; if (typeof raidUnhide === 'function') raidUnhide(); stamp(); save();
   return out;
 }
@@ -337,7 +346,12 @@ function wkExpire() { const R = wkSt().run; if (!R || wkSbx() || S.live) return;
 const wkDone = () => !wkOffer();
 
 /* ---------- Kampene ---------- */
-const wkSm = () => smFor('week');
+/* FULL BONUS (steg 7, Jazz 10.12: «man ikke trenger å ha studert for å få maks bonus den dagen»): billettene ER studiene, så ekspedisjonen betaler
+   alltid toppen av studiebonusen, som om dagsmålet var nådd: goalTop for mynter, og toppen av xpMult for XP og Rare Candy, uansett hvor mye du har
+   studert den dagen. Dagens bonusmodus gjelder ikke her (ekspedisjonen er ikke en av de tre), og den dagen er det ingen special event. */
+const wkSm = () => Math.round(goalTop() * evCoin() * 10) / 10;
+const wkXm = () => 1.3 * exf();
+const wkCandy = x => { const y = x * wkXm() * (diff().candy || 1); return Math.floor(y) + (Math.random() < y - Math.floor(y) ? 1 : 0); };
 /* lead = den som går ut først. Laget stiller med det de har igjen: HP og PP fra R.hp, og de som er slått ut, står over. */
 function wkBattle(id, lead) {
   const V = wkView(); if (!V) return null;
@@ -346,7 +360,7 @@ function wkBattle(id, lead) {
   const arc = T.board && X.arc && X.arc.id === id ? X.arc : null, ak = arc ? arc.k : '';
   if (ak === 'berry' && !arc.u) { wkHeal(R, WKARCB); arc.u = 1; }
   party.sort((a, b) => (alive(b) - alive(a)) || ((b.u === lead) - (a.u === lead)));
-  const B = mkBattle(party, f.team, f.tr, { mode: 'wk', tag: `${T.n} · ${wkZn(R.ty, nd.z)}`, st: f.st, k: f.k, nk: nd.k, nid: nd.id, zone: nd.z, bag: 0, xm: xpMult() * diff().xp, sm: wkSm(), dc: diff().coin, boost: { mode: '', m: 1, xp: 1 }, nosw: T.nosw ? 1 : 0, cm: ak === 'coin' ? WKARCC : 1, arc: ak });
+  const B = mkBattle(party, f.team, f.tr, { mode: 'wk', tag: `${T.n} · ${nd.fl ? 'Burning trial' : wkZn(R.ty, nd.z)}`, st: f.st, k: f.k, nk: nd.k, nid: nd.id, zone: nd.z, fl: nd.fl ? 1 : 0, bag: 0, xm: wkXm() * diff().xp, sm: wkSm(), dc: diff().coin, boost: { mode: '', m: 1, xp: 1 }, nosw: T.nosw ? 1 : 0, cm: ak === 'coin' ? WKARCC : 1, arc: ak });
   for (const b of B.me) { const c = R.hp[b.src.u]; if (!c) continue; b.hp = c.h <= 0 ? 0 : Math.max(1, Math.round(b.max * c.h)); if (b.hp <= 0) b.out = 1; for (const m of b.mv) if (c.pp[m.i] != null) m.pp = Math.max(0, Math.min(m.max, c.pp[m.i])); if (T.stat && c.s && b.hp > 0) b.status = c.s; }
   B.ko0 = B.me.filter(b => b.hp <= 0).length;
   for (const b of B.foe) if (b.src.shd) b.shd = 1;
@@ -355,12 +369,14 @@ function wkBattle(id, lead) {
   if (ak === 'par') sick(fo, 'par', [12]); else if (ak === 'brn') sick(fo, 'brn', [9]); else if (ak === 'mypsn') sick(me, 'psn', [3, 8]);
   else if (ak === 'low') for (const b of B.foe) b.hp = Math.max(1, Math.round(b.max * WKARCL)); else if (ak === 'up') me.sg[5] = 1; else if (ak === 'foeup') fo.sg[5] = 1;
   else if (WXT[ak] != null) B.wx = { k: ak, n: 8 }; else if (ak === 'tr') B.troom = 6;
+  wkBlBattle(R, B);
   return B;
 }
 /* Det laget har igjen etter kampen. En som er forvandlet (Transform), har lånte angrep: da står PP-en som den var. */
 function wkKeep(B, R, win) {
   const T = WKT[R.ty];
   for (const b of B.me) { const u = b.src && b.src.u; if (!u) continue; const c = wkHp(R, u); c.h = b.hp > 0 ? Math.max(0.01, Math.min(1, b.hp / b.max)) : 0; if (!b.tf) for (const m of b.mv) if (b.src.mv.includes(m.i)) c.pp[m.i] = m.pp; if (win && c.h > 0) c.h = Math.min(1, c.h + (T.rest || WKREST)); if (T.stat) c.s = b.hp > 0 && WKSTAT[b.status] ? WKSTAT[b.status] : ''; }
+  if (win) wkBlKeep(B, R);
 }
 /* Det en seier gir (første utgave: steg 1d.5 måler og setter premiene). Mynter etter hvem det var, ganger studiebonusen og stjernene. */
 const WKLOOT = {
@@ -369,7 +385,8 @@ const WKLOOT = {
   gt: (g, e) => { g('candy', 1); g('great', 2); e({ min: 1, luck: 1.5 }); },
   el: (g, e) => { g('candy', 2); g('ultra', 2); e({ min: 2, luck: 1.5 }); },
   bs: (g, e) => { g('candy', 3); g('ultra', 2); g('stone', 1); e({ min: 3, luck: 2 }); e({ min: 2, luck: 1.5 }); },
-  bg: (g, e) => { g('candy', 4); g('maxrev', 1); g('mstone', 1); e({ ids: PSEUDO }); e({ min: 3, luck: 2 }); }
+  bg: (g, e) => { g('candy', 4); g('maxrev', 1); g('mstone', 1); e({ ids: PSEUDO }); e({ min: 3, luck: 2 }); },
+  fl: (g, e) => { g('candy', 2); g('ultra', 2); g('stone', 1); e({ min: 3, luck: 2 }); }
 };
 const wkCoins = (R, base, sm) => Math.round(base * (sm || wkSm()) * diff().coin * (1 + WKWKND * (R.st || 0)) * purseM());
 function finishWeek(B) {
@@ -378,10 +395,11 @@ function finishWeek(B) {
   const M = wkMap(R.w, R.ty), nd = M.nodes[B.nid], T = WKT[R.ty], X = R.x || (R.x = {});
   grantXp(B, res); wkKeep(B, R, win);
   if (!win) { res.at = R.path.length; res.end = wkEnd('lost'); return res; }
-  const give = (it, n) => { if (it === 'candy') n = candyRoll(n); if (n > 0 && SHOP[it]) { S.items[it] = (S.items[it] || 0) + n; res.items.push(`${n} × ${SHOP[it].n}`); } };
+  const give = (it, n) => { if (it === 'candy') n = wkCandy(n); if (n > 0 && SHOP[it]) { S.items[it] = (S.items[it] || 0) + n; res.items.push(`${n} × ${SHOP[it].n}`); } };
   const clean = B.me.filter(b => b.hp <= 0).length === (B.ko0 || 0);
-  res.coins = Math.round(wkCoins(R, B.st.coin, B.sm) * (B.cm || 1) * (T.crowd && clean ? 1 + T.crowd : 1)) + (B.pay || 0); S.coins += res.coins;
-  (WKLOOT[nd.k] || WKLOOT.tr)(give, o => pushEnc(res, genEnc(T.deep ? Object.assign({ shm: 1 + nd.z }, o) : o)));
+  res.coins = Math.round(wkCoins(R, B.st.coin, B.sm) * (B.cm || 1) * (T.crowd && clean ? 1 + T.crowd : 1) * wkBlCoin(R, clean)) + (B.pay || 0); S.coins += res.coins;
+  (WKLOOT[nd.fl ? 'fl' : nd.k] || WKLOOT.tr)(give, o => pushEnc(res, genEnc(wkEncO(R, nd, o))));
+  (B.blp || []).forEach(x => res.perks.push(x));
   if (B.cm > 1) res.perks.push('The board: this battle paid half as much again.');
   if (T.crowd && clean) res.perks.push(`A clean win. The crowd pays ${Math.round(T.crowd * 100)} % more.`);
   if (T.cp) { const l = wkTeam(R), cp = WKCPW[0] + Math.round(WKCPW[1] * l.reduce((a, x) => a + x.h, 0) / Math.max(1, l.length)) + (WKCPK[nd.k] || 0); X.cp = (X.cp || 0) + cp; res.cp = cp; res.perks.push(`You earned ${cp} Castle Points.`); }
@@ -390,6 +408,7 @@ function finishWeek(B) {
   if (nd.sh && X.balls > 0) { const sb = B.foe.find(b => b.shd); if (sb) { W.so = { id: sb.id, nid: nd.id, w: R.w }; res.snag = { id: sb.id, balls: X.balls }; } }
   if (R.st) res.perks.push(`Weekend study in exam season: ${Math.round(WKWKND * R.st * 100)} % more coins.`);
   R.got.wins++; R.got.coins += res.coins; R.got.encs += res.encs.length; res.items.forEach(x => R.got.items.push(x));
+  if (nd.fl) { R.got.fl = (R.got.fl || 0) + 1; res.flame = R.got.fl; res.perks.push('The trial is won: a flame. It lights an extra chest in the vault.'); }
   res.zone = WKCLOSE[nd.k] || 0; res.end = wkAfter(R, nd);
   if (res.end && res.end.sym) { res.sym = res.end.sym; res.perks.push(`You earned the ${res.sym === 2 ? 'Gold' : 'Silver'} Symbol of the ${WKT[res.end.ty].n}.`); }
   stamp(); save();
@@ -407,20 +426,25 @@ const WKEV = {
   shrine: { n: 'An old shrine', d: 'A small stone shrine, worn smooth. Something rare is said to answer those who give of their strength.', o: [['Make an offering', 'Everyone still standing loses a fifth of their HP. A rare Pokémon comes to your grass.', 'offer'], ['Bow and move on', 'Everyone still standing recovers a little.', 'bow']] },
   cards: { n: 'Three face-down cards', d: 'A man from the Game Corner has set up a table. “Pick one. No charge, this once.”', o: [['The left card', '', 'c0'], ['The middle card', '', 'c1'], ['The right card', '', 'c2']] },
   scout: { n: 'A scout', z: 1, d: 'She has watched the hall ahead all day and is glad to talk.', o: [['Ask who waits ahead', 'You see the team of the next trainer you must beat.', 'ask'], ['Ask for supplies', 'Potions and a Revive for your Bag at home.', 'supplies']] },
-  tutor: { n: 'A wandering tutor', z: 2, d: 'An old tutor rests by the path. “I taught a Frontier Brain once. Care to hear how?”', o: [['Listen', 'A rare move opens at the tutors in the Shop.', 'listen'], ['Thank them and go on', 'They press a few coins into your hand.', 'thanks']] }
+  tutor: { n: 'A wandering tutor', z: 2, d: 'An old tutor rests by the path. “I taught a Frontier Brain once. Care to hear how?”', o: [['Listen', 'A rare move opens at the tutors in the Shop.', 'listen'], ['Thank them and go on', 'They press a few coins into your hand.', 'thanks']] },
+  /* Steg 7: fire nye. Tre av dem kan gi en velsignelse (steinen alltid, brønnen halve gangene, kjøpmannen mot HP). */
+  lanterns: { n: 'Two lanterns', d: 'Where the path splits, two lanterns hang from an old post. One burns gold, the other a cold, clear blue.', o: [['The gold lantern', 'A pouch of coins hangs beneath it.', 'lg'], ['The blue lantern', 'Everyone still standing recovers a fifth of their HP, and poison, burns and paralysis wash away.', 'lb']] },
+  well: { n: 'A wishing well', d: 'Coins glitter at the bottom of an old well. They say it grants a wish to those it likes.', o: [['Make a wish', 'Half the time it answers with a blessing. Otherwise it keeps your wish.', 'wish'], ['Drink from it', 'Everyone still standing recovers a little.', 'drink']] },
+  stone: { n: 'A blessing stone', d: 'A stone carved with old signs hums under your hand.', o: [['Lay a hand on it', 'Choose one of two blessings.', 'touch'], ['Leave it be', 'Someone left a few coins at its foot.', 'leave']] },
+  merchant: { n: 'A strange merchant', z: 2, d: '“Rare goods for the road. I take no coins, only strength.”', o: [['Pay with strength', 'Everyone still standing loses a quarter of their HP. Choose one of three rare blessings.', 'buy'], ['Just look', 'He lets you keep a sample: a Rare Candy.', 'look']] }
 };
 function wkDo(id, i) {
   const V = wkView(); if (!V) return null;
   const pending = V.R && V.R.pend && V.R.at === id, nd = pending ? V.M.nodes[id] : wkEnter(id); if (!nd || WKFIGHT.has(nd.k)) return null;
   const R = wkSt().run, out = { nd, t: '', l: [], coins: 0, items: [], encs: [] };
-  const give = (it, n) => { if (it === 'candy') n = Math.max(1, candyRoll(n)); if (n > 0 && SHOP[it]) { S.items[it] = (S.items[it] || 0) + n; out.items.push(`${n} × ${SHOP[it].n}`); R.got.items.push(`${n} × ${SHOP[it].n}`); } };
+  const give = (it, n) => { if (it === 'candy') n = Math.max(1, wkCandy(n)); if (n > 0 && SHOP[it]) { S.items[it] = (S.items[it] || 0) + n; out.items.push(`${n} × ${SHOP[it].n}`); R.got.items.push(`${n} × ${SHOP[it].n}`); } };
   const coins = base => { const c = wkCoins(R, base); S.coins += c; out.coins += c; R.got.coins += c; };
-  const T = WKT[R.ty], enc = o => { const e = genEnc(T.deep ? Object.assign({ shm: 1 + nd.z }, o) : o); S.pend.push(e); out.encs.push(e); R.got.encs++; };
+  const T = WKT[R.ty], enc = o => { const e = genEnc(wkEncO(R, nd, o)); S.pend.push(e); out.encs.push(e); R.got.encs++; };
   const alive = wkParty().filter(m => wkHp(R, m.u).h > 0);
   if (nd.k === 'sp') { wkHeal(R, WKSPRING); out.t = 'The spring'; out.l.push(tl('Your whole team is healed, and those that had fainted are back on their feet.')); }
-  else if (nd.k === 'tz') { const z = WKTZ[nd.z] || WKTZ[1]; coins(z[0]); z.slice(1).forEach(x => give(x[0], x[1])); out.t = 'Treasure'; }
+  else if (nd.k === 'tz') { const z = WKTZ[nd.z] || WKTZ[1], h = wkHas(R, 'hunt') ? 2 : 1; coins(z[0] * h); z.slice(1).forEach(x => give(x[0], x[1] * h)); out.t = 'Treasure'; if (h > 1) out.l.push(tl('Treasure Nose: twice the treasure.')); }
   else if (nd.k === 'en') { enc({ min: nd.z >= 3 ? 3 : 2, luck: 1.5 + 0.25 * nd.z }); out.t = 'A rare encounter'; out.l.push(tl('It slips away into your grass. Meet it there after the expedition.')); }
-  else if (nd.k === 'sr') { coins(WKTZ[5][0]); WKTZ[5].slice(1).forEach(x => give(x[0], x[1])); enc({ ids: PSEUDO }); if (!T.deep && Math.random() < 0.3) { const e = legEnc(); S.pend.push(e); out.encs.push(e); R.got.encs++; } out.t = 'The sealed room'; out.l.push(tl('The seal breaks. Nobody has been in here for a very long time.')); }
+  else if (nd.k === 'sr') { coins(WKTZ[5][0]); WKTZ[5].slice(1).forEach(x => give(x[0], x[1])); enc({ ids: PSEUDO }); if (!T.deep && Math.random() < 0.3) { const e = legEnc(wkHas(R, 'lure') ? 3 : undefined); S.pend.push(e); out.encs.push(e); R.got.encs++; } out.t = 'The sealed room'; out.l.push(tl('The seal breaks. Nobody has been in here for a very long time.')); }
   else if (nd.k === 'ev') {
     const E = WKEV[nd.e] || WKEV.berry; out.t = E.n; out.ev = nd.e;
     if (i == null) return out;
@@ -429,7 +453,7 @@ function wkDo(id, i) {
     if (k === 'share') { wkHeal(R, 0.25); out.l.push(tl('Everyone still standing recovers a quarter of their HP.')); }
     else if (k === 'one') { const m = alive.slice().sort((a, b) => wkHp(R, a.u).h - wkHp(R, b.u).h)[0]; if (m) { wkHp(R, m.u).h = 1; wkHp(R, m.u).s = ''; out.l.push(tl('{n} eats until it is full of life again.', { n: mName(m) })); } }
     else if (k === 'rest') { wkHeal(R, 1 / 3); out.l.push(tl('Everyone still standing recovers a third of their HP.')); }
-    else if (k === 'train') { const res = { ups: [] }; modeXp(res, 3, 1.2, xpMult() * diff().xp); out.ups = res.ups; out.l.push(tl('Your team trains until the fire burns low. Everyone gets XP.')); }
+    else if (k === 'train') { const res = { ups: [] }; modeXp(res, 3, 1.2, wkXm() * diff().xp); out.ups = res.ups; out.l.push(tl('Your team trains until the fire burns low. Everyone gets XP.')); }
     else if (k === 'offer') { alive.forEach(m => { const c = wkHp(R, m.u); c.h = Math.max(0.01, c.h - 0.2); }); enc({ min: 3, luck: 2 }); out.l.push(tl('The shrine hums. Something rare has come to your grass.')); }
     else if (k === 'bow') { wkHeal(R, 0.1); out.l.push(tl('A calm settles over your team. Everyone recovers a little.')); }
     else if (/^c\d$/.test(k)) { const p = wkSeeded(nd.s, () => { const a = [0, 1, 2]; for (let j = 2; j > 0; j--) { const q = rnd(j + 1), t = a[j]; a[j] = a[q]; a[q] = t; } return a; })[+k[1]];
@@ -439,6 +463,15 @@ function wkDo(id, i) {
     else if (k === 'listen') { const l = Object.keys(TUTNEED).map(mvIx).filter(x => x >= 0 && !tutOpen(x)), x = l.length ? l[wkHash(nd.s, 5) % l.length] : -1;
       if (x >= 0) { tutUnlock(x); out.l.push(tl('The tutors in the Shop can now teach {mv}.', { mv: MOVES[x][0] })); } else { coins(500); out.l.push(tl('You already know every secret the tutor has. They pay you for listening anyway.')); } }
     else if (k === 'thanks') { coins(250); out.l.push(tl('They press a few coins into your hand.')); }
+    /* Steg 7: de nye hendelsene. En velsignelse fra en hendelse blir et tilbud (R.bo) som kartet viser med en gang. */
+    else if (k === 'lg') { coins(300 + 120 * nd.z); out.l.push(tl('The pouch is heavier than it looks.')); }
+    else if (k === 'lb') { for (const m of alive) { const c = wkHp(R, m.u); c.h = Math.min(1, c.h + 0.2); c.s = ''; } out.l.push(tl('Cold light washes over your team. Everyone recovers, and every poison, burn and paralysis is gone.')); }
+    else if (k === 'wish') { if (Math.random() < 0.5 && wkBlOffer(R, 'e' + nd.id, 3)) { out.bo = 1; out.l.push(tl('The water glows. The well has heard you: choose a blessing.')); } else out.l.push(tl('The coin sinks without a sound. The well keeps your wish this time.')); }
+    else if (k === 'drink') { wkHeal(R, 0.1); out.l.push(tl('The water is cold and sweet. Everyone recovers a little.')); }
+    else if (k === 'touch') { if (wkBlOffer(R, 'e' + nd.id, 2)) { out.bo = 1; out.l.push(tl('The signs light up one by one: choose a blessing.')); } else { coins(200); out.l.push(tl('The stone has nothing more to give you. A few coins lie at its foot.')); } }
+    else if (k === 'leave') { coins(200); out.l.push(tl('You pocket the coins and leave the stone in peace.')); }
+    else if (k === 'buy') { alive.forEach(m => { const c = wkHp(R, m.u); c.h = Math.max(0.01, c.h - 0.25); }); if (wkBlOffer(R, 'e' + nd.id, 3, 1)) { out.bo = 1; out.l.push(tl('He takes his price, and opens a case of rare things: choose a blessing.')); } else out.l.push(tl('He takes his price, and shrugs: you already have all he sells.')); }
+    else if (k === 'look') { give('candy', 1); out.l.push(tl('“A sample. Come back when you are stronger.”')); }
   }
   if (T.dark) { const l = []; wkFind(R, nd, l); l.forEach(x => out.l.push(tl(x))); }
   out.end = wkAfter(R, nd); stamp(); save();
@@ -542,20 +575,23 @@ const WKV = [
   { coin: [130, 210], p: { mint: 22, candy: 22, enc: 22, tutor: 14, mstone: 10, gcap: 6, stone: 4 }, sure: ['mint'] },
   { coin: [220, 340], p: { candy: 21, mint: 20, gcap: 15, tutor: 14, mstone: 12, pseudo: 10, enc: 8 }, sure: ['gcap', 'mint'] }
 ];
-const wkVaultLeft = () => { const v = S.wk && S.wk.vault; return v ? Math.max(0, v.n - v.open.length) : 0; };
+/* Steg 7: én flammekiste per flamme (vault.f), etter kistene fra billettene. Den trekkes fra WKVF: bedre enn gull, og uten pungen. */
+const WKVF = { coin: [300, 460], p: { pseudo: 20, gcap: 18, mint: 16, mstone: 14, tutor: 12, candy: 12, enc: 8 } };
+const wkVaultN = v => v ? v.n + (v.f || 0) : 0;
+const wkVaultLeft = () => { const v = S.wk && S.wk.vault; return v ? Math.max(0, wkVaultN(v) - v.open.length) : 0; };
 function wkChest() {
-  const W = wkSt(), v = W.vault; if (!v || v.open.length >= v.n) return null;
-  const C = WKV[v.m] || WKV[0], left = v.n - v.open.length, need = (C.sure || []).filter(k => !v.open.some(o => o.k === k));
-  let k = need.length >= left ? need[0] : (() => { const ks = Object.keys(C.p); let x = Math.random() * ks.reduce((a, q) => a + C.p[q], 0); for (const q of ks) { x -= C.p[q]; if (x <= 0) return q; } return ks[0]; })();
-  const o = { k, coins: Math.round((C.coin[0] + Math.random() * (C.coin[1] - C.coin[0])) * (v.cm || 1) / 10) * 10, items: [] };
+  const W = wkSt(), v = W.vault; if (!v || v.open.length >= wkVaultN(v)) return null;
+  const fl = v.open.length >= v.n, C = fl ? WKVF : WKV[v.m] || WKV[0], left = v.n - v.open.length, need = fl ? [] : (C.sure || []).filter(k => !v.open.some(o => o.k === k));
+  let k = need.length && need.length >= left ? need[0] : (() => { const ks = Object.keys(C.p); let x = Math.random() * ks.reduce((a, q) => a + C.p[q], 0); for (const q of ks) { x -= C.p[q]; if (x <= 0) return q; } return ks[0]; })();
+  const o = { k, coins: Math.round((C.coin[0] + Math.random() * (C.coin[1] - C.coin[0])) * (v.cm || 1) / 10) * 10, items: [] }; if (fl) o.fl = 1;
   if (!v.open.length) { o.coins += Math.round(WKPURSE * (v.cm || 1) / 10) * 10; o.purse = 1; }
   const give = (it, n) => { if (n > 0 && SHOP[it]) { S.items[it] = (S.items[it] || 0) + n; o.items.push(`${n} × ${SHOP[it].n}`); } };
   const enc = q => { const e = genEnc(q); S.pend.push(e); o.enc = { id: e.id, sh: e.sh || 0 }; };
   if (k === 'tutor') { const l = Object.keys(TUTNEED).map(mvIx).filter(x => x >= 0 && !tutOpen(x)); if (l.length) { const x = l[rnd(l.length)]; tutUnlock(x); o.mv = MOVES[x][0]; } else k = o.k = 'candy'; }
-  if (k === 'candy') give('candy', Math.max(1, candyRoll(WKVCANDY[v.m])));
+  if (k === 'candy') give('candy', Math.max(1, wkCandy(fl ? 3 : WKVCANDY[v.m])));
   else if (k === 'balls') give('ultra', 3); else if (k === 'stone') give('stone', 1); else if (k === 'mstone') give('mstone', 1);
   else if (k === 'mint') give('mint', 1); else if (k === 'gcap') give('gcap', 1);
-  else if (k === 'enc') enc({ min: v.m ? 3 : 2, luck: 2 }); else if (k === 'pseudo') enc({ ids: PSEUDO });
+  else if (k === 'enc') enc({ min: v.m || fl ? 3 : 2, luck: 2 }); else if (k === 'pseudo') enc({ ids: PSEUDO });
   S.coins += o.coins; v.open.push(o); stamp(); save();
   return o;
 }
@@ -564,6 +600,82 @@ function wkChest() {
 function wkMint(m, nat) { if (!m || locked() || !(S.items.mint > 0) || !(nat >= 0 && nat < NAT.length) || nat === m.nat) return false; m.nat = nat; S.items.mint--; save(); return true; }
 const wkCapOk = m => !!m && htOk(m) && [0, 1, 2, 3, 4, 5].some(i => ivOf(m, i) < 31);
 function wkCap(m) { if (!wkCapOk(m) || locked() || !(S.items.gcap > 0)) return false; m.ht = [1, 1, 1, 1, 1, 1]; S.items.gcap--; save(); return true; }
+
+/* ---------- Velsignelsene (steg 7) ----------
+   Et løp bygger seg opp: du velger én av tre velsignelser når løpet starter (før det første rommet), og én til hver gang en sone med kamp er klar og
+   løpet går videre (etter portvakten, den store og Brain i sølv). Tre av hendelsene kan også gi én. De gjelder resten av løpet (R.bl) og virker i
+   wkBattle (når kampen starter: wkBlBattle), wkKeep (etter en seier: wkBlKeep), finishWeek (myntene: wkBlCoin), wkAfter (sonehvilen), wkDo (skatten,
+   møtene: wkEncO) og wkLight (lyset i mørket). Tilbudet (R.bo = { z, ks }) trekkes fra frøet til kartet og stedet, så alle får det samme samme uke,
+   men det du alt har, er tatt ut. r = sjeldenheten: 0 vanlig (blå), 1 sjelden (lilla), 2 episk (gull). now = virker med en gang. */
+const WKBL = {
+  fury: { r: 0, n: 'Battle Fury', d: 'Your lead starts every battle with Attack and Sp. Atk one stage up.' },
+  guard: { r: 0, n: 'Stone Skin', d: 'Your lead starts every battle with Defense and Sp. Def one stage up.' },
+  swift: { r: 0, n: 'Quick Start', d: 'Your lead starts every battle with Speed one stage up.' },
+  mend: { r: 0, n: 'Second Wind', d: 'After every win, everyone still standing recovers 15 % more HP.' },
+  gold: { r: 0, n: 'Golden Touch', d: 'Every battle pays a quarter more coins.' },
+  camp: { r: 0, n: 'Field Camp', d: 'Right now: your whole team is fully healed, fainted ones too.', now: 1 },
+  eye: { r: 0, n: 'Eagle Eye', d: 'You see every team before you step in. In the dark, your light reaches one row further.' },
+  sun: { r: 0, n: 'Sunrise', d: 'Every battle starts in harsh sunlight.' },
+  rain: { r: 0, n: 'Rainmaker', d: 'Every battle starts in rain.' },
+  dread: { r: 1, n: 'Dread Aura', d: "The opponent's lead starts every battle with Attack and Sp. Atk one stage down." },
+  weary: { r: 1, n: 'Long Night', d: 'Opponents start every battle with 15 % less HP.' },
+  deep: { r: 1, n: 'Deep Rest', d: 'Every time a zone is cleared, your whole team is fully healed.' },
+  hunt: { r: 1, n: 'Treasure Nose', d: 'Treasure rooms give twice as much.' },
+  lure: { r: 1, n: 'Shiny Lure', d: 'Every Pokémon the expedition sends to your grass is three times as likely to be shiny.' },
+  phoenix: { r: 2, n: 'Ember Feather', d: 'Once: after a win, the first of your team that fainted stands up again with half its HP.' },
+  flaw: { r: 2, n: 'Flawless', d: 'A win where nobody faints heals everyone by a fifth and pays a third more.' },
+  champ: { r: 2, n: "Champion's Heart", d: 'Your lead starts every battle with Attack, Sp. Atk and Speed one stage up.' }
+};
+const WKBLR = ['Common', 'Rare', 'Epic'], WKBLC = ['#3fa9ff', '#b56cff', '#ffc53d'];
+/* Sjansene (prosent) for vanlig, sjelden og episk etter hvor langt du er kommet: z = 0 ved inngangen (og i hendelsene), 1–3 etter sonene. */
+const WKBLW = [[70, 25, 5], [60, 32, 8], [50, 38, 12], [40, 40, 20]];
+const wkHas = (R, k) => !!R && !!R.bl && R.bl.includes(k);
+/* Et tilbud: n velsignelser (tre som standard), minst sjeldenheten rmin. z er stedet: et tall for sonen, 'e<node>' for en hendelse. */
+function wkBlOffer(R, z, n, rmin) {
+  const M = wkMap(R.w, R.ty), own = R.bl || (R.bl = []), zi = typeof z === 'number' ? z : 0, W8 = WKBLW[Math.min(3, zi)];
+  const ks = wkSeeded(wkHash(M.seed, 900 + (typeof z === 'number' ? z : 50 + (parseInt(String(z).slice(1), 10) || 0))), () => {
+    const out = [];
+    for (let g = 0; g < 60 && out.length < (n || 3); g++) {
+      let x = Math.random() * 100, r = 0; for (; r < 2 && x >= W8[r]; r++) x -= W8[r]; r = Math.max(r, rmin || 0);
+      const l = Object.keys(WKBL).filter(k => WKBL[k].r === r && !own.includes(k) && !out.includes(k));
+      if (l.length) out.push(l[Math.floor(Math.random() * l.length)]);
+    }
+    return out;
+  });
+  R.bo = ks.length ? { z, ks } : null; stamp(); save();
+  return R.bo;
+}
+/* Velg k fra tilbudet. Field Camp virker med en gang. Svaret er nøkkelen, eller null. */
+function wkBless(k) {
+  const R = wkSt().run; if (!R || !R.bo || !R.bo.ks.includes(k) || !WKBL[k]) return null;
+  (R.bl = R.bl || []).push(k); R.bo = null;
+  if (k === 'camp') wkHeal(R, 1);
+  stamp(); save(); return k;
+}
+/* Når kampen starter: trinnene på den som går ut først (de forsvinner ved bytte, som ellers), motstanderens første, HP-en deres og været. */
+function wkBlBattle(R, B) {
+  if (!R || !R.bl || !R.bl.length) return;
+  const me = B.me[0], fo = B.foe[0], up = (b, i, d) => { if (b && b.hp > 0) b.sg[i] = Math.max(-6, Math.min(6, (b.sg[i] || 0) + d)); };
+  if (wkHas(R, 'fury')) { up(me, 1, 1); up(me, 3, 1); }
+  if (wkHas(R, 'guard')) { up(me, 2, 1); up(me, 4, 1); }
+  if (wkHas(R, 'swift')) up(me, 5, 1);
+  if (wkHas(R, 'champ')) { up(me, 1, 1); up(me, 3, 1); up(me, 5, 1); }
+  if (wkHas(R, 'dread')) { up(fo, 1, -1); up(fo, 3, -1); }
+  if (wkHas(R, 'weary')) for (const b of B.foe) b.hp = Math.max(1, Math.round(b.hp * 0.85));
+  if (!B.wx.k) { if (wkHas(R, 'sun')) B.wx = { k: 'sun', n: 8 }; else if (wkHas(R, 'rain')) B.wx = { k: 'rain', n: 8 }; }
+  B.bl = R.bl.slice();
+}
+/* Etter en seier (fra wkKeep): pusten, Flawless og fjæra. B.blp = linjene resultatet viser. */
+function wkBlKeep(B, R) {
+  if (!R.bl || !R.bl.length) return;
+  const l = B.blp = [], cs = wkParty().map(m => wkHp(R, m.u)), clean = B.me.filter(b => b.hp <= 0).length === (B.ko0 || 0);
+  if (wkHas(R, 'mend')) { cs.forEach(c => { if (c.h > 0) c.h = Math.min(1, c.h + 0.15); }); l.push('Second Wind: everyone still standing catches their breath.'); }
+  if (wkHas(R, 'flaw') && clean) { cs.forEach(c => { if (c.h > 0) c.h = Math.min(1, c.h + 0.2); }); l.push('Flawless: nobody fell. Everyone recovers a fifth, and the battle pays a third more.'); }
+  if (wkHas(R, 'phoenix') && !(R.x && R.x.phx)) { const m = wkParty().find(q => wkHp(R, q.u).h <= 0); if (m) { wkHp(R, m.u).h = 0.5; (R.x || (R.x = {})).phx = 1; l.push(`Ember Feather: ${mName(m)} stands up again with half its HP.`); } }
+}
+const wkBlCoin = (R, clean) => (wkHas(R, 'gold') ? 1.25 : 1) * (wkHas(R, 'flaw') && clean ? 1.33 : 1);
+/* Et møte fra ekspedisjonen: shiny-sjansen ganges opp i ormehullet (1 + sonen) og med Shiny Lure (× 3). */
+const wkEncO = (R, nd, o) => { const s = (WKT[R.ty].deep ? 1 + nd.z : 1) * (wkHas(R, 'lure') ? 3 : 1); return s > 1 ? Object.assign({}, o, { shm: (o.shm || 1) * s }) : o; };
 
 Object.assign(LNO, {
   'Your whole team is healed, and those that had fainted are back on their feet.': 'Hele laget er helet, og de som var slått ut, er på beina igjen.',
@@ -595,5 +707,43 @@ Object.assign(LNO, {
   'She tells you everything about the team that waits ahead. It shows when you get there.': 'Hun forteller alt om laget som venter foran deg. Du ser det når du kommer dit.',
   '“Take these. You cannot use them in here, but they keep.”': '«Ta disse. Du kan ikke bruke dem her inne, men de holder seg.»',
   'The tutors in the Shop can now teach {mv}.': 'Lærerne i Shop kan nå lære bort {mv}.',
-  'You already know every secret the tutor has. They pay you for listening anyway.': 'Du kan alt læreren har å fortelle. Du får betalt for å lytte likevel.'
+  'You already know every secret the tutor has. They pay you for listening anyway.': 'Du kan alt læreren har å fortelle. Du får betalt for å lytte likevel.',
+  'Treasure Nose: twice the treasure.': 'Treasure Nose: dobbelt så mye i skatten.',
+  'Where the path splits, two lanterns hang from an old post. One burns gold, the other a cold, clear blue.': 'Der stien deler seg, henger to lykter på en gammel stolpe. Den ene brenner gull, den andre kaldt og klart blått.',
+  'A pouch of coins hangs beneath it.': 'Under den henger en pung med mynter.',
+  'Everyone still standing recovers a fifth of their HP, and poison, burns and paralysis wash away.': 'Alle som står, får tilbake en femdel av HP-en, og gift, brann og lammelse skylles bort.',
+  'Coins glitter at the bottom of an old well. They say it grants a wish to those it likes.': 'Mynter glitrer på bunnen av en gammel brønn. Det sies at den oppfyller et ønske for dem den liker.',
+  'Half the time it answers with a blessing. Otherwise it keeps your wish.': 'Halve gangene svarer den med en velsignelse. Ellers beholder den ønsket ditt.',
+  'A stone carved with old signs hums under your hand.': 'En stein med gamle tegn hogd inn summer under hånda di.',
+  'Choose one of two blessings.': 'Velg én av to velsignelser.', 'Someone left a few coins at its foot.': 'Noen har lagt igjen noen mynter ved foten av den.',
+  '“Rare goods for the road. I take no coins, only strength.”': '«Sjeldne varer for veien. Jeg tar ikke mynter, bare styrke.»',
+  'Everyone still standing loses a quarter of their HP. Choose one of three rare blessings.': 'Alle som står, mister en firedel av HP-en. Velg én av tre sjeldne velsignelser.',
+  'He lets you keep a sample: a Rare Candy.': 'Han lar deg beholde en smakebit: en Rare Candy.',
+  'The pouch is heavier than it looks.': 'Pungen er tyngre enn den ser ut.',
+  'Cold light washes over your team. Everyone recovers, and every poison, burn and paralysis is gone.': 'Et kaldt lys skyller over laget. Alle kommer seg, og all gift, brann og lammelse er borte.',
+  'The water glows. The well has heard you: choose a blessing.': 'Vannet gløder. Brønnen har hørt deg: velg en velsignelse.',
+  'The coin sinks without a sound. The well keeps your wish this time.': 'Mynten synker uten en lyd. Brønnen beholder ønsket ditt denne gangen.',
+  'The water is cold and sweet. Everyone recovers a little.': 'Vannet er kaldt og søtt. Alle kommer seg litt.',
+  'The signs light up one by one: choose a blessing.': 'Tegnene lyser opp ett for ett: velg en velsignelse.',
+  'The stone has nothing more to give you. A few coins lie at its foot.': 'Steinen har ikke mer å gi deg. Noen mynter ligger ved foten av den.',
+  'You pocket the coins and leave the stone in peace.': 'Du putter myntene i lomma og lar steinen være i fred.',
+  'He takes his price, and opens a case of rare things: choose a blessing.': 'Han tar betalt, og åpner et skrin med sjeldne ting: velg en velsignelse.',
+  'He takes his price, and shrugs: you already have all he sells.': 'Han tar betalt, og trekker på skuldrene: du har alt han selger.',
+  '“A sample. Come back when you are stronger.”': '«En smakebit. Kom tilbake når du er sterkere.»',
+  'Your lead starts every battle with Attack and Sp. Atk one stage up.': 'Den som går ut først, starter hver kamp med Attack og Sp. Atk ett trinn opp.',
+  'Your lead starts every battle with Defense and Sp. Def one stage up.': 'Den som går ut først, starter hver kamp med Defense og Sp. Def ett trinn opp.',
+  'Your lead starts every battle with Speed one stage up.': 'Den som går ut først, starter hver kamp med Speed ett trinn opp.',
+  'After every win, everyone still standing recovers 15 % more HP.': 'Etter hver seier får alle som står, tilbake 15 % mer HP.',
+  'Every battle pays a quarter more coins.': 'Hver kamp gir en firedel flere mynter.',
+  'Right now: your whole team is fully healed, fainted ones too.': 'Med en gang: hele laget heles helt, også de som er slått ut.',
+  'You see every team before you step in. In the dark, your light reaches one row further.': 'Du ser hvert lag før du går inn. I mørket rekker lyset ditt én rad lenger.',
+  'Every battle starts in harsh sunlight.': 'Hver kamp starter i sterk sol.', 'Every battle starts in rain.': 'Hver kamp starter i regn.',
+  "The opponent's lead starts every battle with Attack and Sp. Atk one stage down.": 'Motstanderens første starter hver kamp med Attack og Sp. Atk ett trinn ned.',
+  'Opponents start every battle with 15 % less HP.': 'Motstanderne starter hver kamp med 15 % mindre HP.',
+  'Every time a zone is cleared, your whole team is fully healed.': 'Hver gang en sone er klar, heles hele laget helt.',
+  'Treasure rooms give twice as much.': 'Skattene gir dobbelt så mye.',
+  'Every Pokémon the expedition sends to your grass is three times as likely to be shiny.': 'Hver Pokémon ekspedisjonen sender til gresset ditt, er tre ganger så ofte shiny.',
+  'Once: after a win, the first of your team that fainted stands up again with half its HP.': 'Én gang: etter en seier reiser den første på laget som er slått ut, seg igjen med halv HP.',
+  'A win where nobody faints heals everyone by a fifth and pays a third more.': 'En seier der ingen blir slått ut, heler alle med en femdel og gir en tredel mer.',
+  'Your lead starts every battle with Attack, Sp. Atk and Speed one stage up.': 'Den som går ut først, starter hver kamp med Attack, Sp. Atk og Speed ett trinn opp.'
 });

@@ -65,7 +65,7 @@ function wkCard() {
     return `<div class="card mode wkc" id="mode-week" style="--wc:${T.c}">${head(T.c, T.n, esc(T.n))}<p class="sm">${shut && !L ? tl('No expedition this time. Your tickets stay with you.') : L ? esc(wkLastLine(L)) : ''}</p>${L && !shut ? '<button type="button" class="btn wide" data-a="wkend">See how it went</button>' : ''}</div>`;
   }
   const R = V.R, T = V.T, z = R ? Math.min(WKZN.length - 1, R.ms + 1) : 1;
-  return `<div class="card mode wkc" id="mode-week" style="--wc:${T.c}">${head(T.c, T.n, `${esc(T.n)}${R ? ` · ${esc(wkZn(V.ty, z))} · ${R.got.wins} ${R.got.wins === 1 ? 'win' : 'wins'}` : ''}`, `<span class="pill tn au">Coins ×${smFor('week')}</span>${wkLights(V.t, V.stars)}`)}
+  return `<div class="card mode wkc" id="mode-week" style="--wc:${T.c}">${head(T.c, T.n, `${esc(T.n)}${R ? ` · ${esc(wkZn(V.ty, z))} · ${R.got.wins} ${R.got.wins === 1 ? 'win' : 'wins'}` : ''}`, `<span class="pill tn au">${tl('Full bonus')} · ×${wkSm()}</span>${wkLights(V.t, V.stars)}`)}
     ${R ? wkTeamEl(R) : `<p class="sm">${tl('A map with paths you choose between. No healing between the battles, so pick your way with care.')}</p>`}
     <button type="button" class="go gold" data-a="wkisle">${R ? 'Continue the expedition' : 'Enter the portal'}</button>${R ? '' : '<button type="button" class="btn wide nf" data-a="skipday">Not today · the tickets stay</button>'}</div>`;
 }
@@ -74,7 +74,7 @@ function wkModeCard(o, sel) {
   const T = WKT[wkType(o.r)];
   return `<button type="button" class="mdc wkm${sel ? ' on' : ''}" data-a="msel" data-k="week" aria-pressed="${!!sel}" style="--wc:${T.c}">
     <span class="mdc-top">${wkEmb(T.c)}<span class="sp"><b>Expedition <i class="mdc-st">${o.run ? 'In progress' : 'This week'}</i></b><span class="sm tn">${esc(T.n)} · ${esc(T.rule)}</span></span>${wkLights(o.tix, wkStars(o.r))}</span>
-    <span class="mdc-f"><span class="pill tn">Coins ×${smFor('week')}</span><span class="sm">${o.run ? tl('Your run goes on where it was') : tl('{n} of {m} zones open · the tickets are used', { n: o.tix, m: WKMAX })}</span></span></button>`;
+    <span class="mdc-f"><span class="pill tn">${tl('Full bonus')} · coins ×${wkSm()}</span><span class="sm">${o.run ? tl('Your run goes on where it was') : tl('{n} of {m} zones open · the tickets are used', { n: o.tix, m: WKMAX })}</span></span></button>`;
 }
 const wkLastLine = L => L.how === 'won' ? tl('You cleared everything your {t} tickets opened: {n} wins.', { t: L.t, n: L.wins }) : L.how === 'lost' ? tl('The expedition ended in {z}, after {n} wins. What you won is yours.', { z: wkZn(L.ty, Math.min(5, L.ms + 1)).replace(/^The /, 'the ').replace(/^(Outer|Inner|Gold|Sealed|Ultra)/, m => 'the ' + (m === 'Ultra' ? m : m.toLowerCase())), n: L.wins }) : tl('You headed home after {n} wins. What you won is yours.', { n: L.wins });
 /* Laget i løpet: bildene med HP-strek, de som er slått ut i grått. */
@@ -91,6 +91,7 @@ function wkInfoSheet() {
     <p class="sm">${tl('Every study day of {min} minutes lights one ticket, five at most. Each ticket opens one more zone of the map and one more chest in the vault at the end. The battles are the same however many you have.', { min: OPENMIN })}</p>
     <div class="wkzl" style="--wc:${T.c}">${zs.map((z, i) => `<div class="${i < N.tix ? 'on' : ''}"><i>${i + 1}</i><span>${z}</span></div>`).join('')}</div>
     <p class="sm">${tl('Miss both days, and the tickets stay with you and fill up next week. Nothing is lost.')}</p>
+    <p class="sm" style="color:var(--gold)">${tl('On the expedition every battle pays the full focus bonus, however much you studied that day: your tickets are the study.')}</p>
     ${N.stars ? `<p class="sm" style="color:var(--gold)">${tl('Weekend study in exam season: a few more coins on the expedition.')}</p>` : ''}
     <p class="sm tn">${tl('Next week: {n}.', { n: nx.n })} ${esc(nx.rule)}.</p>
     <div class="acts"><button type="button" class="btn gold" data-a="wkisle">${tl('Visit the island')}</button><button type="button" class="btn nf" data-a="close">Close</button></div>`);
@@ -106,7 +107,7 @@ function wkRuleSheet(ty, first) {
 /* ---------- Kartet ----------
    Radene står nedenfra og opp (WKROWH per rad). Hver node er en knapp: et trykk åpner arket for rommet (wkNodeSheet).
    Tilstandene: now = der du står · open = hit kan du gå nå · done = stien du har gått · off = veier du gikk forbi · lock = soner over billettene. */
-const WKROWH = 78;
+const WKROWH = 84;
 const wkFlv = R => R ? R.flv : Math.max(5, Math.min(100, Math.round(Math.max(5, Math.round(leagueLv())) * (1 + diff().rel))));
 /* Raden under laget: det ukestypen lar deg gjøre på kartet (Castle Points, Pyramid-veska, veien ut av ormehullet, Snag Ballene). */
 function wkTray(V) {
@@ -118,36 +119,45 @@ function wkTray(V) {
   if (T.snag) return `<div class="wktr stat"><span class="wkcpi">${X.balls}</span><span class="sp"><b>${X.balls === 1 ? 'Snag Ball' : 'Snag Balls'}</b><span class="sm">${tl('Beat a trainer with a Shadow Pokémon to use one.')}</span></span></div>`;
   return '';
 }
-function wkScreen() {
+function wkScreen(quiet) {
   const V = wkView(); if (!V) return wkSt().last ? wkEndScreen() : (closeOv(), render());
-  const { M, R, t, T } = V, H = M.rows.length * WKROWH + 26, y = n => Math.round(H - 14 - (n.r + 0.5) * WKROWH + n.dy * 16), path = new Set(V.path), reach = new Set(V.reach);
+  wkCss();
+  const { M, R, t, T } = V, H = M.rows.length * WKROWH + 40, y = n => Math.round(H - 26 - (n.r + 0.5) * WKROWH + n.dy * 16), path = new Set(V.path), reach = new Set(V.reach);
   /* Det som fortsatt kan nås fra der du står, og hva du ser av hvert rom (wkSees: dørene i Pike, mørket i Pyramid). */
   const can = new Set(V.at < 0 ? M.rows[0].map(n => n.id) : [V.at]); { const q = Array.from(can); while (q.length) for (const j of M.nodes[q.pop()].to) if (!can.has(j)) { can.add(j); q.push(j); } }
   const see = M.nodes.map(n => wkSees(V, n)), hints = T.types ? wkHints(M, wkFlv(R)) : null;
   const cls = n => n.z > t ? 'lock' : n.id === V.at ? 'now' : path.has(n.id) ? 'done' : reach.has(n.id) ? 'open' : can.has(n.id) ? '' : 'off';
   const bs = wkBoss(M), bg = wkBoss(M, 'bg'), img = { bs: POOL[bs[0]][bs[1]][1], bg: POOL[bg[0]][bg[1]][1] };
-  const edges = M.nodes.map(a => a.to.map(j => { const b = M.nodes[j]; if (!see[a.id] || !see[b.id]) return ''; const walked = path.has(a.id) && path.has(b.id) && V.path.indexOf(b.id) === V.path.indexOf(a.id) + 1, open = a.id === V.at && reach.has(b.id), dead = a.z > t || b.z > t || !can.has(b.id) || !(can.has(a.id) || path.has(a.id));
-    return `<line x1="${(a.x * 100).toFixed(1)}" y1="${y(a)}" x2="${(b.x * 100).toFixed(1)}" y2="${y(b)}" class="${walked ? 'w' : open ? 'o' : dead ? 'd' : ''}"/>`; }).join('')).join('');
-  const zones = [1, 2, 3, 4, 5].map(z => { const rs = M.rows.filter(r => r[0].z === z), top = H - 14 - (rs[rs.length - 1][0].r + 1) * WKROWH, lk = z > t;
-    return `<div class="wkz${lk ? ' lock' : ''}" style="top:${top}px;height:${rs.length * WKROWH}px"><span>${lk ? wkGl('lk') : ''}${esc(wkZn(V.ty, z))}${lk ? ` · ${z} tickets` : ''}</span></div>`; }).join('');
-  const nodes = M.nodes.map(n => { const s = see[n.id]; if (!s) return ''; const c = cls(n), hid = s < 2, boss = n.k === 'bs' || n.k === 'bg', big = boss || n.k === 'sr', whisper = T.door && !hid && !WKCLOSE[n.k] && !path.has(n.id) && c !== 'lock';
+  /* Sonene (steg 7: lerretet tegner portene og sløret; her står navnene). */
+  const zl = [1, 2, 3, 4, 5].map(z => { const rs = M.rows.filter(r => r[0].z === z); return { z, top: H - 26 - (rs[rs.length - 1][0].r + 1) * WKROWH, h: rs.length * WKROWH, lock: z > t }; });
+  const zones = zl.map(Z => `<div class="wkz${Z.lock ? ' lock' : ''}" style="top:${Z.top}px;height:${Z.h}px"><span>${Z.lock ? wkGl('lk') : ''}${esc(wkZn(V.ty, Z.z))}${Z.lock ? ` · ${Z.z} tickets` : ''}</span></div>`).join('');
+  const nodes = M.nodes.map(n => { const s = see[n.id]; if (!s) return ''; const c = cls(n), hid = s < 2, boss = n.k === 'bs' || n.k === 'bg', big = boss || n.k === 'sr', whisper = T.door && !hid && !WKCLOSE[n.k] && !path.has(n.id) && c !== 'lock', fl = !!n.fl && c !== 'done';
     const name = hid ? (T.door ? 'A closed door' : 'Something in the dark') : wkNn(V.ty, n.k), ty = hints && hints[n.id] != null && c !== 'lock' && c !== 'done' ? hints[n.id] : null;
-    return `<button type="button" class="wkn k-${hid ? 'hid' : n.k} ${c}${big ? ' big' : ''}${n.sh && !hid ? ' shd' : ''}${whisper ? ' hint' : ''}" data-a="wknode" data-k="${n.id}" style="left:${(n.x * 100).toFixed(1)}%;top:${y(n)}px" aria-label="${esc(name)}${whisper ? ', the guard whispered about this one' : ''}${n.sh && !hid ? ', a Shadow Pokémon is here' : ''}${ty != null ? ', ' + TYN[ty] + ' type' : ''}${c === 'open' ? ', you can go here' : c === 'now' ? ', you are here' : c === 'lock' ? ', needs ' + n.z + ' tickets' : ''}">${hid ? wkGl(T.door ? 'dr' : 'dk') : boss && c !== 'lock' ? tsprite(img[n.k]) : wkGl(n.k)}${c === 'done' ? `<span class="wkok">${wkGl('ok')}</span>` : ''}${ty != null ? `<i class="wkty" style="background:var(--t${ty})">${TYN[ty]}</i>` : ''}</button>`; }).join('');
+    return `<button type="button" class="wkn k-${hid ? 'hid' : n.k} ${c}${big ? ' big' : ''}${n.sh && !hid ? ' shd' : ''}${whisper ? ' hint' : ''}${n.fl ? ' fl' : ''}" data-a="wknode" data-k="${n.id}" style="left:${(n.x * 100).toFixed(1)}%;top:${y(n)}px" aria-label="${esc(name)}${fl ? ', a burning trial' : ''}${whisper ? ', the guard whispered about this one' : ''}${n.sh && !hid ? ', a Shadow Pokémon is here' : ''}${ty != null ? ', ' + TYN[ty] + ' type' : ''}${c === 'open' ? ', you can go here' : c === 'now' ? ', you are here' : c === 'lock' ? ', needs ' + n.z + ' tickets' : ''}">${hid ? wkGl(T.door ? 'dr' : 'dk') : boss && c !== 'lock' ? tsprite(img[n.k]) : wkGl(n.k)}${fl ? `<span class="wkflb">${wkFlIc()}</span>` : ''}${c === 'done' ? `<span class="wkok">${wkGl('ok')}</span>` : ''}${ty != null ? `<i class="wkty" style="background:var(--t${ty})">${TYN[ty]}</i>` : ''}</button>`; }).join('');
   const me = V.at >= 0 ? M.nodes[V.at] : null, p = partner();
+  const tok = p ? `<span class="wkme" id="wkme" style="left:${me ? (me.x * 100).toFixed(1) : 50}%;top:${me ? y(me) : H - 12}px">${spr(p.id, { sh: p.sh, s: '30px' })}</span>` : '';
   const hint = V.pend ? tl('You are in the middle of this room.') : !R ? tl('Pick your first room. From there the paths decide where you can go.') : tl('Pick your next room.');
-  ov(`<div class="row wktop"><button type="button" class="btn sm2" data-a="wkhome">${icn('back')}Island</button><span class="sp wk-h"><span class="wk-k">Expedition</span><b>${esc(T.n)}</b></span>${wkLights(t, V.stars)}</div>
+  ov(`<div class="row wktop"><button type="button" class="btn sm2" data-a="wkhome">${icn('back')}Island</button><span class="sp wk-h"><span class="wk-k">Expedition</span><b>${esc(T.n)}</b><span class="wk7fb">${tl('Full bonus')} · coins ×${wkSm()}</span></span>${wkLights(t, V.stars)}</div>
     <button type="button" class="wkrc" data-a="wkrule" data-k="${V.ty}"><span class="wk-k">${tl("This week's rule")}</span><b>${esc(T.rule)}</b>${icn('chev')}</button>
-    ${wkTeamEl(R)}${wkTray(V)}
-    <div class="wkmap${T.dark ? ' dark' : ''}" id="wkmap" style="height:${H}px">${zones}<svg class="wke" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">${edges}</svg>${nodes}
-      ${me && p ? `<span class="wkme" style="left:${(me.x * 100).toFixed(1)}%;top:${y(me)}px">${spr(p.id, { sh: p.sh, s: '30px' })}</span>` : `<span class="wkgate" style="top:${H - 12}px">${tl('The gate')}</span>`}</div>
+    ${wkTeamEl(R)}${wkBlBar(V)}${wkTray(V)}
+    <div class="wkmap wkm7${T.dark ? ' dark' : ''}" id="wkmap" style="height:${H}px"><canvas class="wkcv" id="wkcv0" aria-hidden="true"></canvas><canvas class="wkcv" id="wkcv1" aria-hidden="true"></canvas>${zones}${nodes}${tok}<span class="wkgate" style="top:${H - 6}px">${tl('The gate')}</span></div>
     <div class="acts wkacts"><p class="sm">${hint}</p>${V.pend ? `<button type="button" class="btn gold" data-a="wknode" data-k="${V.at}">Continue</button>` : ''}${R && !V.pend ? '<button type="button" class="btn nf" data-a="wkleave">Head home</button>' : ''}</div>`, 'wkov', T.c);
+  WKGEO = { H, y, see, can, path, reach, zones: zl }; U.wkwalk = 0;
+  wkScene(V, WKGEO);
   const to = $('#ov .wkn.now') || $('#ov .wkn.open'); if (to && to.scrollIntoView) to.scrollIntoView({ block: 'center' });
   wkPort([img.bs, img.bg], () => document.querySelectorAll('#ov .wkn.big .tsb').forEach(x => { const b = x.closest('.wkn'); x.outerHTML = tsprite(img[b && b.classList.contains('k-bg') ? 'bg' : 'bs']); }));
-  /* Regelkortet første gang kartet åpnes en uke, og valget «dypere eller hjem» når en sone i ormehullet er klar. */
-  const W = wkSt(), sb = wkSbx();
-  if ((sb ? sb.rs : W.rs) !== V.w + ':' + V.ty) { if (sb) sb.rs = V.w + ':' + V.ty; else { W.rs = V.w + ':' + V.ty; save(); } wkRuleSheet(V.ty, 1); }
-  else if (T.deep && R && !V.pend && R.ms > (R.x.dz || 0)) { R.x.dz = R.ms; save(); wkDepthSheet(1); }
+  /* Sonene: en sone som er blitt klar siden kartet sist ble vist, feires (U.wkzs husker hvor langt løpet var kommet). */
+  let zc = 0; if (R) { const k = R.w + ':' + R.ty + ':' + R.d; if (!U.wkzs || U.wkzs.k !== k) U.wkzs = { k, ms: R.ms }; else if (R.ms > U.wkzs.ms) { zc = R.ms; U.wkzs.ms = R.ms; } }
   wkAmb(V.ty);
+  if (quiet) return;
+  /* Første gang kartet åpnes en uke: kameraet fra bossen ned til porten, så regelkortet. Ellers en sone som er klar, valget «dypere eller hjem»
+     når en sone i ormehullet er klar, og et tilbud om en velsignelse som venter. */
+  const W = wkSt(), sb = wkSbx(), rk = V.w + ':' + V.ty, deep = () => T.deep && R && !V.pend && R.ms > (R.x.dz || 0);
+  const offer = () => { const R1 = wkSt().run; if (R1 && R1.bo && $('#sheet').hidden && $('#wkmap')) wkBlSheet(); };
+  if ((sb ? sb.rs : W.rs) !== rk) { if (sb) sb.rs = rk; else { W.rs = rk; save(); } wkReveal(V, () => wkRuleSheet(V.ty, 1)); }
+  else if (zc) wkZoneFx(V, zc, () => { if (deep()) { R.x.dz = R.ms; save(); wkDepthSheet(1); } else offer(); });
+  else if (deep()) { R.x.dz = R.ms; save(); wkDepthSheet(1); }
+  else offer();
 }
 /* ---------- Et rom ----------
    Arket viser hva rommet er, og knappen går inn. For en kamp velger du hvem som går ut først (BT.lead) blant dem som står.
@@ -164,14 +174,15 @@ function wkNodeSheet(id) {
     ${can ? `<button type="button" class="go gold" data-a="wkdoor" data-k="${id}">${T.door ? 'Open the door' : 'Step into the dark'}</button>` : ''}<button type="button" class="btn wide${can ? ' nf' : ''}" data-a="close">${can ? 'Not yet' : 'Close'}</button>`);
   let body = '', go = '';
   if (fight) {
-    const lv = wkFlv(R), f = wkFoe(V.M, nd, lv), known = nd.k === 'bs' || nd.k === 'bg', seen = (R && R.sc === id) || !!T.open, X = (R && R.x) || wkX(V.ty, V.t);
+    const lv = wkFlv(R), f = wkFoe(V.M, nd, lv), known = nd.k === 'bs' || nd.k === 'bg', seen = (R && R.sc === id) || !!T.open || wkHas(R, 'eye'), X = (R && R.x) || wkX(V.ty, V.t);
     const team = wkTeam(R), alive = team.filter(x => x.h > 0);
     if (!alive.some(x => x.m.u === BT.lead)) BT.lead = alive.length ? alive[0].m.u : 0;
     const sm = nd.sh ? f.team[f.shi] : null, notes = [T.nosw ? tl('No switching in the Arena: whoever is out stays out until it faints.') : '', T.board && can ? tl('The board spins before the battle.') : '', T.stat ? tl('Poison, burns and paralysis follow your team out of the room.') : ''].filter(Boolean);
     body = `<div class="wkfoe">${known ? tsprite(f.tr.img) : nd.k === 'el' ? '<span class="tsb qmb" aria-hidden="true"><i>?</i></span>' : tsprite(f.tr.img)}<div class="sp"><b>${known ? esc(who(f.tr)) : nd.k === 'el' ? 'Who is it?' : esc(f.tr.n)}</b>
-        <span class="sm tn">${f.team.length} Pokémon · Lv ${lv} · <span class="ty" style="background:var(--t${f.hint})">${TYN[f.hint]}</span></span><span class="sm tn" style="color:var(--gold)">Coins ×${smFor('week')}${nd.k === 'ac' ? ' · a better prize' : ''}</span></div></div>
+        <span class="sm tn">${f.team.length} Pokémon · Lv ${lv} · <span class="ty" style="background:var(--t${f.hint})">${TYN[f.hint]}</span></span><span class="sm tn" style="color:var(--gold)">Coins ×${wkSm()} · ${tl('full bonus')}${nd.k === 'ac' ? ' · a better prize' : ''}</span></div></div>
+      ${nd.fl ? `<p class="sm wkflh">${wkFlIc()} ${tl('A burning trial: a tougher team, full training and the best play. Win it for a flame: an extra chest in the vault.')}</p>` : ''}
       ${sm ? `<div class="wkshl"><span class="wksh">${spr(sm.id, { s: '40px', mega: 0 })}</span><span class="sm"><b>Shadow ${esc(D(sm.id)[0])}</b><br>${X.balls > 0 ? tl('Win, and you may snag it.') : tl('You have no Snag Ball left.')}</span></div>` : ''}
-      ${seen ? `<div class="wkscout"><span class="sm">${T.open ? tl('The bracket shows the team:') : tl('The scout told you:')}</span>${f.team.map(m => spr(m.id, { s: '38px', mega: 0 })).join('')}</div>` : ''}
+      ${seen ? `<div class="wkscout"><span class="sm">${T.open ? tl('The bracket shows the team:') : R && R.sc === id ? tl('The scout told you:') : tl('Eagle Eye shows the team:')}</span>${f.team.map(m => spr(m.id, { s: '38px', mega: 0 })).join('')}</div>` : ''}
       ${can ? `<div class="lab">Your team · tap the one that leads</div><div class="wklu">${team.map(x => `<button type="button" data-a="wklead" data-u="${x.m.u}" data-k="${id}" class="${x.m.u === BT.lead ? 'lead' : ''}${x.h <= 0 ? ' ko' : ''}"${x.h <= 0 ? ' disabled' : ''} aria-pressed="${x.m.u === BT.lead}" aria-label="${esc(mName(x.m))}, ${x.h <= 0 ? 'fainted' : Math.round(x.h * 100) + ' % HP'}${x.s ? ', ' + STAG[x.s] : ''}">${spr(x.m.id, { it: x.m.item, sh: x.m.sh, mega: x.m.mega, s: '40px' })}<b>${esc(mName(x.m))}</b><i class="wkhp"><i style="width:${Math.round(x.h * 100)}%;background:${wkHpCol(x.h)}"></i></i><span class="sm tn">${x.h <= 0 ? 'fainted' : (x.m.u === BT.lead ? 'leads' : Math.round(x.h * 100) + ' %') + (x.s ? ' · ' + STAG[x.s] : '')}</span></button>`).join('')}</div>` : ''}
       ${notes.map(x => `<p class="sm tn" style="text-align:center">${x}</p>`).join('')}`;
     if (!(nd.k === 'el' && !known)) wkPort([f.tr.img], () => { const x = $('#sheet .wkfoe .tsb'); if (x && !x.classList.contains('qmb')) x.outerHTML = tsprite(f.tr.img); });
@@ -193,7 +204,7 @@ function wkResultSheet(o) {
   const chips = (o.coins ? `<span class="coin rs-coin"><i></i><b class="tn">${nb(o.coins)}</b></span>` : '') + o.items.map(x => resItem(x, o.items.length <= 2)).join('') + (o.encs.length ? `<span class="rs-it enc"><span class="rs-ic">${icn('grass')}</span><b class="tn">${o.encs.length}</b><span class="rs-nm">in the grass</span></span>` : '');
   openSheet(`<div class="wkih"><span class="wkn k-${o.nd.k} stat" aria-hidden="true">${wkGl(o.nd.k)}</span><div class="sp"><div class="wk-k">${esc(wkZn((wkSt().run || wkSt().last || {}).ty, o.nd.z))}</div><h2 class="h" style="margin:0">${esc(o.t)}</h2></div></div>
     ${o.l.map(x => `<p class="wkevd">${esc(x)}</p>`).join('')}${chips ? `<div class="rs-l wkrs">${chips}</div>` : ''}
-    <button type="button" class="btn wide gold" data-a="${o.end ? 'wkend' : 'close'}">${o.end ? 'The expedition is over' : 'Back to the map'}</button>`);
+    <button type="button" class="btn wide gold" data-a="${o.end ? 'wkend' : o.bo ? 'wkblo' : 'close'}">${o.end ? 'The expedition is over' : o.bo ? tl('Choose your blessing') : 'Back to the map'}</button>`);
 }
 /* Løpet er over: hvor langt det gikk, og hva som venter neste uke. (Hvelvet med kistene kommer i steg 1d.5.) */
 /* Det som lå i en kiste: tingen, og myntene under. Et møte røpes ikke: det venter i gresset. */
@@ -204,10 +215,10 @@ function wkChestIn(o) {
   return `${o.purse ? `<span class="wkpurse">${tl('The purse')}</span>` : ''}${main}<span class="coin${o.purse ? ' big' : ''}"><i></i><b class="tn">${nb(o.coins)}</b></span>`;
 }
 function wkVaultEl(v) {
-  const shown = U.wkrv == null ? v.open.length : Math.min(v.open.length, U.wkrv), left = v.n - shown;
-  return `<div class="wkvault m${v.m}"><div class="row" style="justify-content:space-between"><b>${tl('The vault')}</b><span class="pill tn">${WKVN[v.m]} · ${v.n} ${v.n === 1 ? 'chest' : 'chests'}</span></div>
-    <p class="sm">${left ? tl('One chest for every ticket. Tap to open.') : tl('All of it is yours.')}${v.m === 0 ? ' ' + tl('Silver when the boss of the third zone is beaten, gold after the gold battle.') : v.m === 1 ? ' ' + tl('Gold after the gold battle.') : ''}</p>
-    <div class="wkchs">${Array.from({ length: v.n }, (_, i) => i < shown ? `<div class="wkch m${v.m} open${U.wkco === i ? ' pop' : ''}${wkRare(v.open[i]) ? ' rare' : ''}">${wkChestIn(v.open[i])}</div>` : `<button type="button" class="wkch m${v.m}" data-a="wkchest" aria-label="${WKVN[v.m]} chest ${i + 1} of ${v.n}, closed"><span class="wkcb"></span></button>`).join('')}</div>
+  const N = wkVaultN(v), shown = U.wkrv == null ? v.open.length : Math.min(v.open.length, U.wkrv), left = N - shown, mc = i => i >= v.n ? 'mf' : 'm' + v.m, tag = i => i >= v.n ? `<span class="wkfltag">${wkFlIc()}</span>` : '';
+  return `<div class="wkvault m${v.m}"><div class="row" style="justify-content:space-between"><b>${tl('The vault')}</b><span class="pill tn">${WKVN[v.m]} · ${v.n} ${v.n === 1 ? 'chest' : 'chests'}${v.f ? ` · ${v.f} ${v.f === 1 ? 'flame chest' : 'flame chests'}` : ''}</span></div>
+    <p class="sm">${left ? tl('One chest for every ticket. Tap to open.') : tl('All of it is yours.')}${v.f && left ? ' ' + tl('The flame chests come last: the trials you won light them.') : ''}${v.m === 0 ? ' ' + tl('Silver when the boss of the third zone is beaten, gold after the gold battle.') : v.m === 1 ? ' ' + tl('Gold after the gold battle.') : ''}</p>
+    <div class="wkchs">${Array.from({ length: N }, (_, i) => i < shown ? `<div class="wkch ${mc(i)} open${U.wkco === i ? ' pop' : ''}${wkRare(v.open[i]) ? ' rare' : ''}">${tag(i)}${wkChestIn(v.open[i])}</div>` : `<button type="button" class="wkch ${mc(i)}" data-a="wkchest" aria-label="${i >= v.n ? 'Flame' : WKVN[v.m]} chest ${i + 1} of ${N}, closed">${tag(i)}<span class="wkcb"></span></button>`).join('')}</div>
     ${left > 1 && U.wkrv == null ? '<button type="button" class="btn wide" data-a="wkchall">Open all</button>' : ''}</div>`;
 }
 /* Løpet er over: hvor langt det gikk, hvelvet med én kiste per billett, det ukestypen ga, og hva som venter neste uke. */
@@ -220,7 +231,8 @@ function wkEndScreen() {
   ov(`<div class="row" style="justify-content:flex-end"><span class="pill tn">${esc(T.n)}</span></div>
     <div class="wkend"><div class="wk-k">Expedition</div><h1 class="big">${head}</h1><p class="mut" style="margin-top:8px">${esc(wkLastLine(L))}</p>
       <div class="wkzp" role="img" aria-label="${L.ms} of ${L.t} zones cleared">${[1, 2, 3, 4, 5].map(z => `<span class="${z <= L.ms ? 'on' : z <= L.t ? 'op' : ''}"><i>${z <= L.ms ? wkGl('ok') : z > L.t ? wkGl('lk') : ''}</i>${esc(wkZn(L.ty, z))}</span>`).join('')}</div>
-      <div class="gain"><div><b class="tn">${L.wins}</b><span class="sm">${L.wins === 1 ? 'win' : 'wins'}</span></div><div><b class="tn">+${nb(L.coins)}</b><span class="sm">coins</span></div><div><b class="tn">${L.steps}</b><span class="sm">${L.steps === 1 ? 'room' : 'rooms'}</span></div></div>
+      <div class="gain"><div><b class="tn">${L.wins}</b><span class="sm">${L.wins === 1 ? 'win' : 'wins'}</span></div><div><b class="tn wkcnt" data-v="${L.coins}">+${nb(L.coins)}</b><span class="sm">coins</span></div><div><b class="tn">${L.steps}</b><span class="sm">${L.steps === 1 ? 'room' : 'rooms'}</span></div></div>
+      ${L.fl || (L.bl || []).length ? `<div class="wkendx">${L.fl ? `<span class="wkfl on">${wkFlIc()}<b class="tn">${L.fl}</b>&nbsp;${L.fl === 1 ? tl('flame from the trials') : tl('flames from the trials')}</span>` : ''}${(L.bl || []).length ? `<span class="wkendbl" role="img" aria-label="${tl('Your blessings')}: ${L.bl.map(k => esc(WKBL[k].n)).join(', ')}">${L.bl.map(k => `<i style="--bc:${WKBLC[WKBL[k].r]}">${wkBlIc(k)}</i>`).join('')}</span>` : ''}</div>` : ''}
       ${sym}${exit}${L.cp ? `<p class="rs-hi">${tl('{n} Castle Points saved: {c} coins.', { n: L.cp, c: nb(L.cpc) })}</p>` : ''}${snag}
       ${so ? `<div class="card stack wksc"><div class="row" style="gap:12px;align-items:center"><span class="wksh">${spr(so.id, { s: '56px' })}</span><div class="sp"><b>Snag Shadow ${esc(D(so.id)[0])}?</b><div class="sm">${tl('It comes home with you, and is yours after three study days.')}</div></div></div><button type="button" class="btn wide gold" data-a="wksnag">Throw the Snag Ball</button></div>` : ''}
       ${v ? wkVaultEl(v) : ''}
@@ -228,7 +240,7 @@ function wkEndScreen() {
     <div class="wkendb"><button type="button" class="btn" data-a="wkshare">Share the result</button><button type="button" class="btn" data-a="wkhome">The island</button></div>
     <div class="acts"><button type="button" class="btn pri" data-a="wkout">Done</button></div>
     ${SBX && !SBX.jp ? '<div class="row sbxacts"><button type="button" class="btn sp nf" data-a="lab">Sandbox</button></div>' : ''}`, 'wkov', T.c);
-  U.wkco = -1; wkAmb('');
+  U.wkco = -1; wkAmb(''); wkCss(); wkCount($('#ov .wkcnt'));
 }
 /* ---------- Ukestypenes ark (steg 1d.4): brettet, Castle Points, Pyramid-veska, veien ut av ormehullet og Shadow-fangstene ---------- */
 /* Laget som knapper å velge blant (ok(x) = kan velges). */
@@ -273,7 +285,7 @@ function wkDepthSheet(auto) {
     <p class="sm">${tl('Walk out, and the prize at your depth is yours. Fall in a battle, and you get the one a step below.')}</p>
     <div class="wkzl wkex" style="--wc:${T.c}">${[1, 2, 3, 4, 5].map(z => `<div class="${z <= st ? 'on' : ''}${z === st ? ' cur' : ''}"><i>${z}</i><span>${tl(WKEXITN[z])}${z > V.t ? ` · ${z} tickets` : ''}</span></div>`).join('')}</div>
     ${more ? `<p class="sm tn">${tl('What you meet in the next zone is {n} times as likely to be shiny.', { n: st + 2 })}</p>` : ''}
-    <div class="acts">${R && !V.pend && st > 0 ? '<button type="button" class="btn nf" data-a="wkleave">Head home with it</button>' : ''}<button type="button" class="btn gold" data-a="close">${more && R ? 'Go deeper' : 'Close'}</button></div>`);
+    <div class="acts">${R && !V.pend && st > 0 ? '<button type="button" class="btn nf" data-a="wkleave">Head home with it</button>' : ''}<button type="button" class="btn gold" data-a="${more && R && R.bo ? 'wkblo' : 'close'}">${more && R ? 'Go deeper' : 'Close'}</button></div>`);
 }
 /* SHADOW: tilbudet om å snappe etter en seier (kortet i resultatet, overview i bui.js), de som renses, og de som er ferdige. */
 function wkSnagCard(res) {
@@ -373,40 +385,55 @@ const sbxWkRe = () => { const c = $('#sbxwk'); if (c) c.outerHTML = sbxWeekCard(
 const WA = {
   wkinfo: () => wkInfoSheet(),
   wkopen: () => { closeSheet(); if (!wkView()) return wkSt().last ? wkEndScreen() : (closeOv(), render()); if (!modeOn('week')) { closeOv(); return render(); } BT.B = null; BT.busy = false; wkScreen(); },
-  wknode: el => wkNodeSheet(+el.dataset.k),
+  wknode: el => { if (U.wkwalk) return; wkNodeSheet(+el.dataset.k); },
   wklead: el => { BT.lead = +el.dataset.u; wkNodeSheet(+el.dataset.k); },
+  /* Steg 7: før det første rommet starter løpet, og den første velsignelsen velges (wkStart). Så går følgeren dit (wkWalk), og kampen, brettet
+     eller rommet starter. Lyden låses opp med en gang trykket kommer (iPhone krever det i selve trykket). */
   wkgo: el => {
     const id = +el.dataset.k; if (!modeOn('week')) { closeSheet(); closeOv(); return render(); }
     if (typeof fairGate === 'function' && fairGate()) return;
-    /* Arcade: brettet spinner først. Rommet er da ditt (wkEnter), og ruta står fast når du har stoppet det. */
-    const V = wkView(), R0 = V && V.R;
-    if (V && V.T.board && !(R0 && R0.x && R0.x.arc && R0.x.arc.id === id)) {
-      const nd = R0 && R0.pend && R0.at === id ? V.M.nodes[id] : wkEnter(id); if (!nd || !WKFIGHT.has(nd.k)) { snd('warn'); return toast('You cannot go there now.'); }
-      sfx.open(); wkScreen(); return wkBoardSheet(id);
-    }
-    clearInterval(WKBD.t);
-    const B = wkBattle(id, BT.lead); if (!B) { snd('warn'); return toast('You cannot go there now.'); }
-    closeSheet(); PACK.unlock(); sfx.start(); BT.busy = false; startBattle(B);
+    if (U.wkwalk) return; PACK.unlock();
+    const go = () => {
+      const V = wkView(), R0 = V && V.R, here = !!(R0 && R0.pend && R0.at === id);
+      /* Arcade: brettet spinner først. Rommet er da ditt (wkEnter), og ruta står fast når du har stoppet det. */
+      if (V && V.T.board && !(R0 && R0.x && R0.x.arc && R0.x.arc.id === id)) {
+        const board = () => { const nd = here ? V.M.nodes[id] : wkEnter(id); if (!nd || !WKFIGHT.has(nd.k)) { snd('warn'); return toast('You cannot go there now.'); } sfx.open(); wkScreen(1); wkBoardSheet(id); };
+        if (here) return board(); closeSheet(); return wkWalk(id, board);
+      }
+      clearInterval(WKBD.t);
+      const fight = () => { const B = wkBattle(id, BT.lead); if (!B) { snd('warn'); return toast('You cannot go there now.'); } closeSheet(); sfx.start(); BT.busy = false; startBattle(B); };
+      if (here) return fight(); closeSheet(); wkWalk(id, fight);
+    };
+    if (!wkSt().run) return wkStart(go);
+    go();
   },
   wkdo: el => {
     const id = +el.dataset.k; if (!modeOn('week')) { closeSheet(); closeOv(); return render(); }
-    const o = wkDo(id); if (!o) { snd('warn'); return toast('You cannot go there now.'); }
-    if (o.ev && !o.l.length) { wkScreen(); return wkEventSheet(id); }
-    if (o.nd.k === 'sp') sfx.heal(); else if (o.coins) sfx.coin(); else sfx.found();
-    if (o.end) closeOv(); else wkScreen(); wkResultSheet(o);
+    if (U.wkwalk) return;
+    const go = () => {
+      const V = wkView(), here = !!(V && V.R && V.R.pend && V.R.at === id);
+      const act = () => { const o = wkDo(id); if (!o) { snd('warn'); return toast('You cannot go there now.'); }
+        if (o.ev && !o.l.length) { wkScreen(1); return wkEventSheet(id); }
+        wkRoomFx(o, () => { if (o.end) closeOv(); else wkScreen(1); wkResultSheet(o); }); };
+      if (here) return act(); closeSheet(); wkWalk(id, act);
+    };
+    if (!wkSt().run) return wkStart(go);
+    go();
   },
   wkpick: el => {
     const o = wkDo(+el.dataset.k, +el.dataset.i); if (!o) { snd('warn'); return; }
-    if (o.coins) sfx.coin(); else sfx.ok();
-    if (o.end) closeOv(); else wkScreen(); wkResultSheet(o);
+    if (o.bo) wkSndChime(1); else if (o.coins) sfx.coin(); else sfx.ok();
+    if (o.end) closeOv(); else wkScreen(1); wkResultSheet(o);
   },
   wkleave: el => { if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.textContent = 'Tap again: the expedition ends'; snd('warn'); return; } if (wkLeave()) { closeSheet(); wkEndScreen(); } },
   wkrule: el => wkRuleSheet(el.dataset.k || (wkView() || {}).ty),
   /* En lukket dør eller et rom i mørket: gå inn, og se hva det var. */
   wkdoor: el => {
     const id = +el.dataset.k; if (!modeOn('week')) { closeSheet(); closeOv(); return render(); }
-    if (!wkEnter(id)) { snd('warn'); return toast('You cannot go there now.'); }
-    sfx.open(); wkScreen(); wkNodeSheet(id);
+    if (U.wkwalk) return;
+    const go = () => { closeSheet(); wkWalk(id, () => { if (!wkEnter(id)) { snd('warn'); return toast('You cannot go there now.'); } sfx.open(); wkScreen(1); wkNodeSheet(id); }); };
+    if (!wkSt().run) return wkStart(go);
+    go();
   },
   wkstop: el => { clearInterval(WKBD.t); const id = +el.dataset.k, k = wkSpin(id, WKBD.i); if (!k) { snd('warn'); return; } (WKARC[k].g > 0 ? sfx.found : WKARC[k].g < 0 ? sfx.bad || sfx.tap : sfx.ok)(); buzz(14); wkBoardSheet(id); },
   wkcp: () => wkCastleSheet(), wkcps: el => wkCastleSheet(el.dataset.k),
@@ -424,6 +451,12 @@ const WA = {
   sbxwki: () => { if (!sbxEnter()) return; S.items.mint = (S.items.mint || 0) + 1; S.items.gcap = (S.items.gcap || 0) + 1; sbxIn('Sandbox: a Mint and a Gold Bottle Cap are in the copy.', () => {}); },
   sbxwkp: () => { if (!SBX) return; for (const x of (S.wk && S.wk.snag) || []) x.d = '2000-01-01'; const d = new Date(); for (let i = 1; i <= WKPURE; i++) { const k = dayKey(addDays(d, -i)); S.log[k] = S.log[k] || { m: 0, s: 0, f: {} }; S.log[k].m = Math.max(S.log[k].m || 0, OPENMIN); } wkPure(); sbxIn('Sandbox: the shadow has lifted.', () => {}); },
   wkend: () => { closeSheet(); wkEndScreen(); },
+  /* Steg 7: velsignelsene. Kortet som velges, lyser opp, de andre blekner, og arket lukkes; så det du skulle gjøre (U.wkblt). */
+  wkbl: el => { const k = el.dataset.k; if ($('#sheet .wkbls.lock') || U.wkblb) return; if (!wkBless(k)) { snd('warn'); return; }
+    U.wkblb = 1; el.classList.add('pick'); document.querySelectorAll('#sheet .wkblc').forEach(x => { if (x !== el) x.classList.add('gone'); }); wkSndChime(WKBL[k].r); buzz(18);
+    const [x, y] = wkMid(el); wkBurst(x, y, { n: 40 + 40 * WKBL[k].r, c: [WKBLC[WKBL[k].r], '#ffffff'], sp: 5 + WKBL[k].r, up: 1, life: 900, sz: 2.6, ring: 80 });
+    setTimeout(() => { U.wkblb = 0; closeSheet(); const th = U.wkblt; U.wkblt = null; if ($('#wkmap')) wkScreen(1); toast(tl('Blessing: {n}', { n: WKBL[k].n })); if (th) th(); }, calm() ? 0 : 600); },
+  wkblo: () => wkBlSheet(), wkbls: () => wkBlListSheet(),
   sbxwky: el => { if (WKT[el.dataset.k]) sbxWk().ty = el.dataset.k; sbxWkRe(); },
   sbxwkt: el => { sbxWk().t = Math.max(1, Math.min(WKMAX, +el.dataset.k || 1)); sbxWkRe(); },
   sbxwk: () => {
@@ -818,21 +851,29 @@ const wkSiteSheet = k => { if (!WKT[k]) return; if (WKT[k].fac) return wkSymShee
 const wkRare = o => !!o && (o.k === 'gcap' || o.k === 'mint' || o.k === 'pseudo' || o.k === 'tutor');
 const wkVaultRe = () => { const v = wkSt().vault, el = $('#ov .wkvault'); if (v && el) el.outerHTML = wkVaultEl(v); };
 function wkChestSnd(o, m) { if (wkRare(o)) { noise(0, 0.16, 0.05, 900, 4600); seq([659, 880, 1109, 1319, 1760], 0.07, 0.18, 0.045, 'triangle'); tone(2637, 0.42, 0.5, 0.025, 'triangle'); } else sfx.fpop(2 + m); }
+/* Steg 7: kista rister tre ganger, sterkere for hver, og gløder i fargen til det som ligger i den (signalet før innholdet: blått vanlig,
+   lilla sjeldent, gull det beste), så spretter den opp med gnister. Innholdet er trukket og lagret før noe vises. */
+const wkTier = o => wkRare(o) ? 2 : o && (o.enc || o.fl || o.k === 'mstone' || o.k === 'stone') ? 1 : 0, WKTC = ['#cfe3ff', '#c9a3ff', '#ffd27a'];
+const wkChestFx = (el, o) => { const t = wkTier(o), [x, y] = wkMid(el); wkBurst(x, y, { n: [34, 70, 130][t], c: t === 2 ? ['#ffd27a', '#fff1c2', '#ffffff'] : t === 1 ? ['#c9a3ff', '#ffffff', '#e2c8ff'] : ['#cfe3ff', '#ffffff'], sp: 4 + 2 * t, up: 2, life: 900 + 300 * t, sz: 2.4 + 0.5 * t, ring: 50 + 30 * t }); };
 function wkOpenChest() {
   const v = wkSt().vault; if (!v || U.wkbusy) return;
   const i = v.open.length, o = wkChest(); if (!o) return;
   if (calm()) { U.wkco = i; wkChestSnd(o, v.m); buzz(12); wkVaultRe(); U.wkco = -1; return; }
-  U.wkbusy = 1; U.wkrv = i; const b = document.querySelectorAll('#ov .wkchs > *')[i]; if (b) b.classList.add('shk'); sfx.wob(1); setTimeout(() => sfx.wob(2), 190); buzz(8);
-  setTimeout(() => { U.wkbusy = 0; U.wkrv = null; U.wkco = i; wkChestSnd(o, v.m); buzz(wkRare(o) ? [14, 40, 22] : 14); wkVaultRe(); U.wkco = -1; }, 520);
+  U.wkbusy = 1; U.wkrv = i; const b = () => document.querySelectorAll('#ov .wkchs > *')[i], t = wkTier(o), e0 = b(); if (e0) e0.style.setProperty('--gc', WKTC[t]);
+  [0, 260, 520].forEach((ms, j) => setTimeout(() => { const e = b(); if (!e) return; e.classList.remove('shk1', 'shk2', 'shk3'); void e.offsetWidth; e.classList.add('shk' + (j + 1)); if (j === 2) e.classList.add('glow'); tone(300 * Math.pow(1.26, j) * (t ? 1.12 : 1), 0, 0.08, 0.035, 'square'); buzz(6 + 5 * j); }, ms));
+  setTimeout(() => { U.wkbusy = 0; U.wkrv = null; U.wkco = i; wkChestSnd(o, v.m); buzz(wkRare(o) ? [14, 40, 22] : 14); wkVaultRe(); U.wkco = -1; wkChestFx(b(), o); }, 880);
 }
 function wkOpenAll() {
   const v = wkSt().vault; if (!v || U.wkbusy) return;
   const i0 = v.open.length; while (wkChest()); const n = v.open.length;
   if (calm() || n - i0 < 1) { sfx.coin(); return wkVaultRe(); }
-  U.wkbusy = 1; U.wkrv = i0; wkVaultRe(); document.querySelectorAll('#ov .wkchs > *').forEach((b, j) => { if (j >= i0) b.classList.add('shk'); });
-  const next = i => { if (!$('#ov .wkvault')) { U.wkbusy = 0; U.wkrv = null; return; } U.wkrv = i + 1; U.wkco = i; wkChestSnd(v.open[i], v.m); buzz(12); wkVaultRe(); U.wkco = -1; document.querySelectorAll('#ov .wkchs > *').forEach((b, j) => { if (j > i) b.classList.add('shk'); });
-    if (i + 1 < n) setTimeout(() => next(i + 1), 560); else { U.wkbusy = 0; U.wkrv = null; } };
-  setTimeout(() => next(i0), 480);
+  U.wkbusy = 1; U.wkrv = i0; wkVaultRe();
+  const b = i => document.querySelectorAll('#ov .wkchs > *')[i];
+  const next = i => { if (!$('#ov .wkvault')) { U.wkbusy = 0; U.wkrv = null; return; }
+    const o = v.open[i], t = wkTier(o), e = b(i); if (e) { e.style.setProperty('--gc', WKTC[t]); e.classList.add('shk3', 'glow'); } tone(300 * Math.pow(1.12, i - i0), 0, 0.08, 0.03, 'square');
+    setTimeout(() => { U.wkrv = i + 1; U.wkco = i; wkChestSnd(o, v.m); buzz(12); wkVaultRe(); U.wkco = -1; wkChestFx(b(i), o);
+      if (i + 1 < n) setTimeout(() => next(i + 1), 260); else { U.wkbusy = 0; U.wkrv = null; } }, 340); };
+  setTimeout(() => next(i0), 200);
 }
 
 /* ---------- 1d.7 Vennene: resultatkortet ----------
@@ -848,7 +889,7 @@ function wkCardText(L) {
   const T = WKT[L.ty], tr = wkTrail(L), by = [1, 2, 3, 4, 5].map(z => tr.filter(n => n.z === z).map(n => WKPL[n.k] || '·').join('')).filter(Boolean).join(' | ');
   const res = L.how === 'won' ? 'cleared everything' : L.how === 'lost' ? 'fell in ' + wkZn(L.ty, Math.min(5, L.ms + 1)) : 'headed home';
   return [`Fokusdex Expedition · ${T.n} · ${wkFriKey(L.w)}`, `Tickets ${'●'.repeat(L.t)}${'○'.repeat(WKMAX - L.t)}  Zones ${'■'.repeat(L.ms)}${'□'.repeat(WKMAX - L.ms)}`,
-    `${L.wins} ${L.wins === 1 ? 'win' : 'wins'} · ${res} · ${WKVN[wkMetal(L)]} vault${L.got ? ` · ${L.got === 2 ? 'Gold' : 'Silver'} Symbol` : ''}${L.exit ? ` · exit ${L.exit}` : ''}${(L.snag || []).length ? ` · ${L.snag.length} snagged` : ''}`,
+    `${L.wins} ${L.wins === 1 ? 'win' : 'wins'} · ${res} · ${WKVN[wkMetal(L)]} vault${L.got ? ` · ${L.got === 2 ? 'Gold' : 'Silver'} Symbol` : ''}${L.exit ? ` · exit ${L.exit}` : ''}${(L.snag || []).length ? ` · ${L.snag.length} snagged` : ''}${L.fl ? ` · ${L.fl} ${L.fl === 1 ? 'flame' : 'flames'}` : ''}`,
     by ? `Path ${by}` : '', 'Same map for everyone this week. How far do you get?'].filter(Boolean).join('\n');
 }
 function wkCardDraw(L) {
@@ -955,5 +996,496 @@ Object.assign(LNO, {
   'A ticket for every study day': 'En billett for hver studiedag', '{min} minutes of focus lights one, five at most in a week. It is about showing up, not about studying the most.': '{min} minutter med fokus tenner én, høyst fem i uka. Det handler om å møte opp, ikke om å studere mest.',
   'Friday, after Done for today': 'Fredag, etter Done for today', 'Choose the Expedition as the mode for the day. Saturday works too. A new place and a new rule every week.': 'Velg ekspedisjonen som dagens modus. Lørdag går også. Et nytt sted og en ny regel hver uke.',
   'More tickets open more': 'Flere billetter åpner mer', 'More of the map and more chests in the vault, never tougher battles. Miss a week, and the tickets stay with you.': 'Mer av kartet og flere kister i hvelvet, aldri tøffere kamper. Går du glipp av en uke, følger billettene med deg.',
-  'The purse': 'Pungen', 'Visit the island': 'Besøk øya'
+  'The purse': 'Pungen', 'Visit the island': 'Besøk øya',
+  'Full bonus': 'Full bonus', 'full bonus': 'full bonus', 'Choose a blessing': 'Velg en velsignelse', 'Choose your blessing': 'Velg velsignelsen din', 'Before you set out': 'Før du drar',
+  'Zone {n} cleared': 'Sone {n} er klar', 'A gift on the road': 'En gave på veien', 'It lasts for the rest of this expedition.': 'Den varer resten av ekspedisjonen.',
+  'Your blessings': 'Velsignelsene dine', 'No blessings yet': 'Ingen velsignelser ennå', 'none yet': 'ingen ennå', 'This expedition': 'Denne ekspedisjonen', 'Blessing: {n}': 'Velsignelse: {n}',
+  'You get one when you set out, and one more every time a zone with a battle is cleared. Some events give one too.': 'Du får én når du drar, og én til hver gang en sone med kamp er klar. Noen hendelser gir også én.',
+  'One trial burns on the map. Win it for a flame.': 'Én prøve brenner på kartet. Vinn den for en flamme.', '{n} trials burn on the map. Every one you win is a flame.': '{n} prøver brenner på kartet. Hver du vinner, er en flamme.',
+  'Tap to skip': 'Trykk for å hoppe over', 'Treasure': 'Skatt', 'A spring': 'En kilde', 'Something rare': 'Noe sjeldent',
+  'Your team catches its breath. The way to {n} is open.': 'Laget får pusten igjen. Veien til {n} er åpen.',
+  'A burning trial: a tougher team, full training and the best play. Win it for a flame: an extra chest in the vault.': 'En brennende prøve: et tøffere lag, fullt trent og med det beste spillet. Vinn den for en flamme: en ekstra kiste i hvelvet.',
+  'Eagle Eye shows the team:': 'Eagle Eye viser laget:', 'The flame chests come last: the trials you won light them.': 'Flammekistene kommer til slutt: prøvene du vant, tenner dem.',
+  'flame from the trials': 'flamme fra prøvene', 'flames from the trials': 'flammer fra prøvene',
+  'On the expedition every battle pays the full focus bonus, however much you studied that day: your tickets are the study.': 'På ekspedisjonen gir hver kamp full fokusbonus, uansett hvor mye du studerte den dagen: billettene er studiene.'
 });
+
+/* ===== STEG 7 START: ekspedisjonen 2.0 (patch/eks/kart7.js, bygges inn av patch/eks2.py) =====
+   Opus 10.12, Jazz: «Gjør alt bedre, og mer "epic" og tøft. Spesielt grafikk.» Her ligger skjermene til remaken:
+   - KARTET SOM ET STED: to lerret bak rommene (#wkcv0 det faste: himmel, silhuetter, soneporter, stiene; #wkcv1 det som rører seg: ildfluer, sand,
+     neon, gløder, skyer, lys som renner langs stiene du kan gå). Hver ukestype har sitt utseende (WKTH), tegnet i kode, ingen bilder.
+   - REISEN: følgeren din går langs stien til rommet før det starter (wkWalk), og kameraet følger med. Første gang kartet åpnes en uke, flyr
+     kameraet fra bossen øverst ned til porten (wkReveal).
+   - VELSIGNELSENE (reglene i week.js): tre kort å velge mellom, med sjeldenhetens farge (wkBlSheet), og raden over kartet (wkBlBar).
+   - SHOWENE: kista i skatten, kilden, det sjeldne møtet og seglet i det forseglede rommet (wkRoomFx), og sonen som er klar (wkZoneFx).
+   - HVELVET: kista rister tre ganger og gløder i fargen til det som ligger i den, før den åpnes (wkOpenChest), og gnistene (wkBurst).
+   Alt er pynt og flyt: reglene ligger i week.js. Med redusert bevegelse (calm) står bildet stille og showene hoppes over. */
+const wkRgba = (h, a) => { const n = parseInt(String(h).slice(1, 7), 16) || 0; return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+const WKG7 = {};
+/* En liten glød (radial) i fargen c med radius r, laget én gang og gjenbrukt. */
+function wkGlow(c, r) {
+  const k = c + r; if (WKG7[k]) return WKG7[k];
+  const s = document.createElement('canvas'), d = Math.ceil(r * 2); s.width = s.height = d;
+  const g = s.getContext('2d'), gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, wkRgba(c, 1)); gr.addColorStop(0.3, wkRgba(c, 0.45)); gr.addColorStop(1, wkRgba(c, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, d, d); return (WKG7[k] = s);
+}
+const wkRad = (g, x, y, r, c, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, wkRgba(c, a)); gr.addColorStop(1, wkRgba(c, 0)); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+/* Stien mellom to rom er en S-kurve (de samme kontrollpunktene på lerretet og når følgeren går). p = 0..1. */
+const wkBez = (ax, ay, bx, by, p) => { const c1 = ay + (by - ay) * 0.5, c2 = by - (by - ay) * 0.5, q = 1 - p; return [q * q * q * ax + 3 * q * q * p * ax + 3 * q * p * p * bx + p * p * p * bx, q * q * q * ay + 3 * q * q * p * c1 + 3 * q * p * p * c2 + p * p * p * by]; };
+
+/* ---------- Utseendet per ukestype ----------
+   g = himmelen (topp, midt, bunn), m = det som rører seg (WKMO), far = silhuettene langs kantene (WKFAR). Fargen på stiene er ukas farge (WKT.c). */
+const WKTH = {
+  pike: { g: ['#06140f', '#0c2a1d', '#050d0a'], m: 'fly', far: 'vines' },
+  arcade: { g: ['#140a22', '#26103a', '#0a0614'], m: 'neon', far: 'signs' },
+  worm: { g: ['#03020c', '#0e0b2e', '#04030d'], m: 'void', far: 'rocks' },
+  pyramid: { g: ['#0c0a1c', '#2a1b26', '#1b1209'], m: 'sand', far: 'dunes' },
+  castle: { g: ['#0a0c1e', '#161b36', '#080913'], m: 'candle', far: 'towers' },
+  shadow: { g: ['#0c0516', '#1c0b2e', '#06030b'], m: 'mist', far: 'tanks' },
+  dome: { g: ['#120e06', '#2a2010', '#0b0904'], m: 'spot', far: 'arches' },
+  hall: { g: ['#100e0c', '#221d17', '#0a0908'], m: 'dust', far: 'columns' },
+  arena: { g: ['#190707', '#2e0f0e', '#0e0505'], m: 'ember', far: 'gates' },
+  tower: { g: ['#081230', '#15254e', '#060b1c'], m: 'cloud', far: 'spire' }
+};
+/* Silhuettene: svake former langs kantene, så hver uke er et sted. (g, bredde, høyde, ukas farge) */
+const WKFAR = {
+  vines: (g, w, h) => { for (let y = 0; y < h; y += 24) for (const s of [0, 1]) { const x = s ? w - 4 : 4, r = 9 + 9 * wkIh(y, s + 3); g.fillStyle = wkIh(y, s + 9) > 0.5 ? 'rgba(14,58,36,.55)' : 'rgba(8,36,22,.6)'; g.beginPath(); g.ellipse(x + (s ? -1 : 1) * r * 0.5, y, r, r * 0.42, (s ? -1 : 1) * (0.4 + wkIh(y, s) * 0.8), 0, 7); g.fill(); } },
+  signs: (g, w, h) => { for (let y = 30; y < h; y += 168) for (const s of [0, 1]) { const bw = 24 + 14 * wkIh(y, s), bh = 96 + 50 * wkIh(y, s + 2), x = s ? w - bw : 0; g.fillStyle = 'rgba(8,4,16,.85)'; g.fillRect(x, y, bw, bh); for (let i = 0; i < 8; i++) { g.fillStyle = i % 3 ? 'rgba(79,240,255,.28)' : 'rgba(255,95,210,.4)'; g.fillRect(x + 4 + (i % 2) * 10, y + 10 + Math.floor(i / 2) * 20, 6, 4); } g.fillStyle = 'rgba(255,95,210,.55)'; g.fillRect(x + (s ? 0 : bw - 3), y + 8, 3, 26); } },
+  dunes: (g, w, h) => { for (let y = 110; y < h; y += 210) { g.fillStyle = 'rgba(90,58,34,.22)'; g.beginPath(); g.moveTo(0, y + 60); g.quadraticCurveTo(w * 0.25, y, w * 0.5, y + 48); g.quadraticCurveTo(w * 0.78, y + 92, w, y + 26); g.lineTo(w, y + 96); g.lineTo(0, y + 96); g.closePath(); g.fill(); }
+    for (let y = 50; y < h; y += 290) for (const s of [0, 1]) { const x = s ? w - 18 : 18, r = 30 + 10 * wkIh(y, s); g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.moveTo(x - r, y + r); g.lineTo(x, y); g.lineTo(x + r, y + r); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,190,110,.10)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (s ? -r : r) * 0.9, y + r); g.lineTo(x, y + r); g.closePath(); g.fill(); } },
+  towers: (g, w, h) => { for (let y = 30; y < h; y += 196) for (const s of [0, 1]) { const tw = 24, x = s ? w - tw : 0; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x, y, tw, 150); for (let i = 0; i < 4; i++) g.fillRect(x + i * 7, y - 6, 4, 6); g.fillStyle = 'rgba(255,196,110,.28)'; g.fillRect(x + 9, y + 32, 5, 9); g.fillRect(x + 9, y + 82, 5, 9); } },
+  arches: (g, w, h) => { g.strokeStyle = 'rgba(0,0,0,.42)'; g.lineWidth = 9; for (let y = 70; y < h; y += 150) { g.beginPath(); g.arc(-12, y, 48, -1.2, 1.2); g.stroke(); g.beginPath(); g.arc(w + 12, y, 48, Math.PI - 1.2, Math.PI + 1.2); g.stroke(); } },
+  columns: (g, w, h) => { g.fillStyle = 'rgba(0,0,0,.34)'; for (let y = 0; y < h; y += 236) for (const s of [0, 1]) { const x = s ? w - 22 : 6; g.fillRect(x, y + 10, 16, 200); g.fillRect(x - 4, y + 4, 24, 8); g.fillRect(x - 4, y + 208, 24, 8); } },
+  gates: (g, w, h) => { g.fillStyle = 'rgba(40,0,0,.5)'; for (let y = 60; y < h; y += 250) for (const s of [0, 1]) { const x = s ? w - 38 : 6; g.fillRect(x - 3, y - 5, 38, 5); g.fillRect(x, y + 3, 32, 5); g.fillRect(x + 4, y + 8, 5, 92); g.fillRect(x + 23, y + 8, 5, 92); } },
+  spire: (g, w, h) => { g.fillStyle = 'rgba(0,0,0,.26)'; g.beginPath(); g.moveTo(w / 2 - 46, h); g.lineTo(w / 2 - 16, 70); g.lineTo(w / 2, 6); g.lineTo(w / 2 + 16, 70); g.lineTo(w / 2 + 46, h); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,233,168,.16)'; for (let y = 90; y < h; y += 70) g.fillRect(w / 2 - 2, y, 4, 7); },
+  rocks: (g, w, h) => { for (let i = 0; i < 16; i++) { const x = (i % 2 ? w - 20 : 20) + (wkIh(i, 81) - 0.5) * 26, y = wkIh(i, 82) * h, r = 6 + 13 * wkIh(i, 83); g.fillStyle = 'rgba(40,26,80,.55)'; g.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, rr = r * (0.7 + 0.5 * wkIh(i * 7 + k, 84)); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.7); } g.closePath(); g.fill(); g.fillStyle = 'rgba(159,217,255,.12)'; g.fillRect(x - r * 0.5, y - r * 0.5, r * 0.6, 1.5); } },
+  tanks: (g, w, h) => { for (let y = 70; y < h; y += 226) for (const s of [0, 1]) { const x = s ? w - 26 : 6; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x, y, 20, 72); g.fillStyle = 'rgba(170,96,255,.2)'; g.fillRect(x + 3, y + 22, 14, 46); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x - 2, y - 4, 24, 6); g.fillRect(x - 2, y + 70, 24, 5); } }
+};
+/* Det som rører seg (30 bilder i sekundet, bare der skjermen er): P = partiklene, t = millisekunder, [v0, v1] = det synlige båndet. */
+const wkMotifInit = (m, cw, ch) => { const n = { fly: 30, sand: 70, neon: 36, void: 80, candle: 34, mist: 12, spot: 26, dust: 46, ember: 50, cloud: 10 }[m] || 30, P = []; for (let i = 0; i < n; i++) P.push({ x: wkIh(i, 61) * cw, y: wkIh(i, 62) * ch, v: 0.5 + wkIh(i, 63), ph: wkIh(i, 64) * 6.283, s: wkIh(i, 65) }); return P; };
+const WKMO = {
+  fly: (g, S, t, v0, v1) => { for (const p of S.P) { const x = p.x + Math.sin(t * 0.0005 * p.v + p.ph) * 22, y = p.y + Math.cos(t * 0.0004 * p.v + p.ph * 2) * 16; if (y < v0 || y > v1) continue; g.globalAlpha = Math.max(0, Math.sin(t * 0.0021 * p.v + p.ph)) * 0.95; g.drawImage(wkGlow('#d9ff7a', 6), x - 6, y - 6); } },
+  sand: (g, S, t, v0, v1) => { g.fillStyle = '#f0dcb4'; for (const p of S.P) { const x = ((p.x + t * 0.02 * p.v) % (S.cw + 20)) - 10, y = p.y + Math.sin(t * 0.0012 * p.v + p.ph) * 8; if (y < v0 || y > v1) continue; g.globalAlpha = 0.2 + 0.4 * p.s; g.fillRect(x, y, 1.6, 1.1); } },
+  neon: (g, S, t, v0, v1) => { for (const p of S.P) { const y = ((p.y - t * 0.024 * p.v) % S.ch + S.ch) % S.ch, x = p.x + Math.sin(t * 0.001 + p.ph) * 6; if (y < v0 || y > v1) continue; g.globalAlpha = 0.3 + 0.5 * Math.max(0, Math.sin(t * 0.004 * p.v + p.ph)); g.drawImage(wkGlow(p.s > 0.5 ? '#ff5fd2' : '#4ff0ff', 4), x - 4, y - 4); } },
+  void: (g, S, t, v0, v1) => { for (const p of S.P) { const cx = S.cw * (p.s > 0.5 ? 0.74 : 0.26), r = 18 + p.v * 46, a = t * 0.00032 * p.v + p.ph, x = cx + Math.cos(a) * r, y = p.y + Math.sin(a) * r * 0.42; if (y < v0 || y > v1) continue; g.globalAlpha = 0.3 + 0.55 * Math.abs(Math.sin(t * 0.002 + p.ph)); g.fillStyle = ['#9fd9ff', '#c9a3ff', '#ffffff'][Math.floor(p.s * 2.99)]; g.fillRect(x, y, 1.6, 1.6); } },
+  candle: (g, S, t, v0, v1) => { for (let y = 60; y < S.ch; y += 124) { if (y < v0 - 20 || y > v1 + 20) continue; for (const x of [17, S.cw - 17]) { g.globalAlpha = 0.7 + 0.3 * Math.sin(t * 0.013 + y + x) * Math.sin(t * 0.0071 + x); g.drawImage(wkGlow('#ffb347', 16), x - 16, y - 18); g.globalAlpha = 1; g.fillStyle = '#ffe9b0'; g.fillRect(x - 1, y - 3, 2, 4); g.fillStyle = 'rgba(240,230,210,.5)'; g.fillRect(x - 2, y + 1, 4, 8); } }
+    g.fillStyle = '#ffffff'; for (const p of S.P) { const y = (p.y + t * 0.006 * p.v) % S.ch, x = p.x + Math.sin(t * 0.0008 + p.ph) * 10; if (y < v0 || y > v1) continue; g.globalAlpha = 0.1 + 0.18 * p.s; g.fillRect(x, y, 1.2, 1.2); } },
+  mist: (g, S, t, v0, v1) => { for (const p of S.P) { const x = ((p.x + t * 0.009 * p.v) % (S.cw + 240)) - 120, y = p.y; if (y < v0 - 120 || y > v1 + 120) continue; g.globalAlpha = 0.2; g.drawImage(wkGlow('#7a3fb0', 110), x - 110, y - 110); }
+    for (let i = 0; i < 9; i++) { const y = 70 + i * 124, x = i % 2 ? S.cw - 12 : 12; if (y < v0 || y > v1) continue; g.globalAlpha = Math.sin(t * 0.004 + i * 1.7) > 0.55 ? 0.95 : 0.2; g.drawImage(wkGlow('#7dff9a', 6), x - 6, y - 6); } },
+  spot: (g, S, t, v0, v1) => { for (let i = 0; i < 3; i++) { const a = Math.sin(t * 0.00035 + i * 2.1) * 0.5, x0 = S.cw * (0.18 + 0.32 * i), L = Math.min(560, v1 - v0 + 80); g.save(); g.translate(x0, v0 - 30); g.rotate(a); const gr = g.createLinearGradient(0, 0, 0, L); gr.addColorStop(0, 'rgba(255,240,200,.2)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.globalAlpha = 1; g.beginPath(); g.moveTo(-5, 0); g.lineTo(5, 0); g.lineTo(64, L); g.lineTo(-64, L); g.closePath(); g.fill(); g.restore(); }
+    for (const p of S.P) { const y = p.y, x = p.x; if (y < v0 || y > v1) continue; g.globalAlpha = Math.max(0, Math.sin(t * 0.003 * p.v + p.ph)) * 0.8; g.fillStyle = ['#ffd27a', '#ffffff', '#ff9f6b'][Math.floor(p.s * 2.99)]; g.fillRect(x, y, 2, 2); } },
+  dust: (g, S, t, v0, v1) => { for (let i = 0; i < 2; i++) { const x0 = S.cw * (0.15 + 0.5 * i); g.globalAlpha = 0.07 + 0.04 * Math.sin(t * 0.0009 + i * 2); g.fillStyle = '#fff2d8'; g.beginPath(); g.moveTo(x0, v0 - 20); g.lineTo(x0 + 60, v0 - 20); g.lineTo(x0 + 150, v1 + 20); g.lineTo(x0 + 90, v1 + 20); g.closePath(); g.fill(); }
+    g.fillStyle = '#fff6e0'; for (const p of S.P) { const y = p.y + Math.sin(t * 0.0006 * p.v + p.ph) * 14, x = p.x + Math.cos(t * 0.0005 * p.v + p.ph) * 12; if (y < v0 || y > v1) continue; g.globalAlpha = 0.15 + 0.35 * p.s; g.fillRect(x, y, 1.4, 1.4); } },
+  ember: (g, S, t, v0, v1) => { for (const p of S.P) { const life = (t * 0.00022 * p.v + p.s) % 1, y = p.y - life * 240, x = p.x + Math.sin(t * 0.002 + p.ph) * 9; if (y < v0 || y > v1) continue; g.globalAlpha = Math.sin(life * Math.PI) * 0.9; g.drawImage(wkGlow(p.s > 0.6 ? '#ffd27a' : '#ff6a3d', 5), x - 5, y - 5); } },
+  cloud: (g, S, t, v0, v1) => { for (const p of S.P) { const x = ((p.x + t * 0.006 * p.v) % (S.cw + 260)) - 130, y = p.y; if (y < v0 - 100 || y > v1 + 100) continue; g.globalAlpha = 0.09; g.drawImage(wkGlow('#dfe8ff', 100), x - 100, y - 60, 200, 120); }
+    g.strokeStyle = '#ffffff'; g.lineWidth = 1; for (let i = 0; i < 12; i++) { const y = v0 + wkIh(i, 91) * (v1 - v0), x = ((wkIh(i, 92) * S.cw + t * 0.12 * (0.6 + wkIh(i, 93))) % (S.cw + 80)) - 40; g.globalAlpha = 0.12; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 26, y); g.stroke(); } }
+};
+/* Geometrien til kartet, satt av wkScreen: H, y(nd), sonene, hva du ser, og stien. wkWalk og wkReveal bruker den også. */
+let WKGEO = null, WKSC = null;
+/* Kantene som skal tegnes: { ax, ay, bx, by, st } med st = w gått · o kan gås nå · n senere · d forbi. Fra porten til første rad også. */
+function wkEdges7(V, G, cw) {
+  const M = V.M, out = [];
+  M.nodes.forEach(a => a.to.forEach(j => { const b = M.nodes[j]; if (!G.see[a.id] || !G.see[b.id]) return;
+    const walked = G.path.has(a.id) && G.path.has(b.id) && V.path.indexOf(b.id) === V.path.indexOf(a.id) + 1, open = a.id === V.at && G.reach.has(b.id), dead = a.z > V.t || b.z > V.t || !G.can.has(b.id) || !(G.can.has(a.id) || G.path.has(a.id));
+    out.push({ ax: a.x * cw, ay: G.y(a), bx: b.x * cw, by: G.y(b), st: walked ? 'w' : open ? 'o' : dead ? 'd' : 'n' }); }));
+  if (V.at < 0) M.rows[0].forEach(b => { if (G.see[b.id]) out.push({ ax: cw / 2, ay: G.H - 12, bx: b.x * cw, by: G.y(b), st: V.pend ? 'n' : G.reach.has(b.id) ? 'o' : 'n' }); });
+  else if (V.path.length) { const f = M.nodes[V.path[0]]; out.push({ ax: cw / 2, ay: G.H - 12, bx: f.x * cw, by: G.y(f), st: 'w' }); }
+  return out;
+}
+function wkScene(V, G) {
+  const map = $('#wkmap'), c0 = $('#wkcv0'), c1 = $('#wkcv1'); if (!map || !c0 || !c1) return;
+  if (WKSC && WKSC.raf) cancelAnimationFrame(WKSC.raf);
+  const cw = Math.max(200, map.clientWidth), ch = G.H, dpr = Math.min(2, window.devicePixelRatio || 1), th = WKTH[V.ty] || WKTH.pike, ac = V.T.c;
+  c0.width = Math.round(cw * dpr); c0.height = Math.round(ch * dpr);
+  const g = c0.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  /* Himmelen, stjernene og lyset fra bossen øverst og fra porten nederst. */
+  const gr = g.createLinearGradient(0, 0, 0, ch); gr.addColorStop(0, th.g[0]); gr.addColorStop(0.55, th.g[1]); gr.addColorStop(1, th.g[2]); g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
+  for (let i = 0; i < 110; i++) { const x = wkIh(i, 71) * cw, y = wkIh(i, 72) * ch, b = wkIh(i, 74) > 0.86 ? 2 : 1; g.globalAlpha = 0.12 + 0.5 * wkIh(i, 73); g.fillStyle = i % 7 ? '#dfe4ff' : '#ffe9c0'; g.fillRect(x, y, b, b); }
+  g.globalAlpha = 1; wkRad(g, cw / 2, 26, cw * 0.95, ac, 0.3); wkRad(g, cw / 2, ch + 10, cw * 0.8, '#ffd27a', 0.14);
+  (WKFAR[th.far] || (() => {}))(g, cw, ch, ac);
+  /* Soneportene: en lysende linje med en krone av en rute midt på, og et slør over sonene billettene ikke åpner. */
+  for (const Z of G.zones) {
+    if (Z.lock) { g.fillStyle = 'rgba(4,3,10,.62)'; g.fillRect(0, Z.top, cw, Z.h); }
+    if (Z.top > 4) { const lg = g.createLinearGradient(0, 0, cw, 0); lg.addColorStop(0, wkRgba(ac, 0)); lg.addColorStop(0.5, wkRgba(ac, Z.lock ? 0.2 : 0.62)); lg.addColorStop(1, wkRgba(ac, 0)); g.fillStyle = lg; g.fillRect(0, Z.top - 1, cw, 2);
+      g.save(); g.translate(cw / 2, Z.top); g.rotate(Math.PI / 4); g.fillStyle = Z.lock ? 'rgba(255,255,255,.22)' : wkRgba(ac, 0.95); g.fillRect(-5, -5, 10, 10); g.fillStyle = '#07060d'; g.fillRect(-2, -2, 4, 4); g.restore(); }
+  }
+  const vg = g.createLinearGradient(0, 0, cw, 0); vg.addColorStop(0, 'rgba(0,0,0,.5)'); vg.addColorStop(0.16, 'rgba(0,0,0,0)'); vg.addColorStop(0.84, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = vg; g.fillRect(0, 0, cw, ch);
+  /* Stiene: prikket der du kan gå senere, svake der det er forbi, i ukas farge der du kan gå nå, og gull der du har gått. */
+  const E = wkEdges7(V, G, cw), curve = e => { g.beginPath(); g.moveTo(e.ax, e.ay); g.bezierCurveTo(e.ax, e.ay + (e.by - e.ay) * 0.5, e.bx, e.by - (e.by - e.ay) * 0.5, e.bx, e.by); };
+  g.lineCap = 'round';
+  for (const e of E) if (e.st === 'd') { curve(e); g.setLineDash([1, 7]); g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 2; g.stroke(); }
+  for (const e of E) if (e.st === 'n') { curve(e); g.setLineDash([1, 6]); g.strokeStyle = 'rgba(255,255,255,.34)'; g.lineWidth = 2.4; g.stroke(); }
+  g.setLineDash([]);
+  for (const e of E) if (e.st === 'o') { curve(e); g.strokeStyle = wkRgba(ac, 0.25); g.lineWidth = 8; g.stroke(); curve(e); g.strokeStyle = wkRgba(ac, 0.95); g.lineWidth = 2.4; g.stroke(); }
+  for (const e of E) if (e.st === 'w') { curve(e); g.strokeStyle = 'rgba(255,210,122,.22)'; g.lineWidth = 10; g.stroke(); curve(e); g.strokeStyle = '#ffd27a'; g.lineWidth = 3; g.stroke(); }
+  /* Det som rører seg tegnes på det andre lerretet (i vanlig oppløsning: det er små prikker og glød). */
+  c1.width = cw; c1.height = ch;
+  WKSC = { c1, g1: c1.getContext('2d'), cw, ch, th, ac, P: wkMotifInit(th.m, cw, ch), E: E.filter(e => e.st === 'o'), lk: G.zones.filter(Z => Z.lock), t0: performance.now(), raf: 0, last: 0, pv: null };
+  if (calm()) return wkSceneFrame(WKSC, WKSC.t0 + 1500);
+  const S0 = WKSC, loop = ts => { if (!S0.c1.isConnected || WKSC !== S0) return; if (ts - S0.last >= 33) { S0.last = ts; wkSceneFrame(S0, ts); } S0.raf = requestAnimationFrame(loop); };
+  S0.raf = requestAnimationFrame(loop);
+}
+function wkSceneFrame(S, ts) {
+  const g = S.g1, t = ts - S.t0, r = S.c1.getBoundingClientRect(), vh = window.innerHeight || 800, v0 = Math.max(0, Math.floor(-r.top) - 40), v1 = Math.min(S.ch, Math.ceil(vh - r.top) + 40);
+  const a = S.pv ? Math.min(v0, S.pv[0]) : 0, b = S.pv ? Math.max(v1, S.pv[1]) : S.ch; g.clearRect(0, a, S.cw, b - a); S.pv = [v0, v1];
+  if (v1 <= v0) return;
+  (WKMO[S.th.m] || WKMO.fly)(g, S, t, v0, v1);
+  /* Lyset som renner langs stiene du kan gå nå. */
+  for (const e of S.E) for (let i = 0; i < 3; i++) { const p = (t * 0.00045 + i / 3) % 1, q = wkBez(e.ax, e.ay, e.bx, e.by, p); if (q[1] < v0 || q[1] > v1) continue; g.globalAlpha = Math.sin(p * Math.PI); g.drawImage(wkGlow(S.ac, 8), q[0] - 8, q[1] - 8); g.globalAlpha = Math.sin(p * Math.PI) * 0.9; g.drawImage(wkGlow('#ffffff', 3), q[0] - 3, q[1] - 3); }
+  /* Tåka i sonene som er stengt, glir sakte. */
+  for (const Z of S.lk) { if (Z.top + Z.h < v0 || Z.top > v1) continue; for (let i = 0; i < 5; i++) { const x = ((wkIh(i, Z.z) * S.cw + t * 0.01 * (0.5 + wkIh(i, 97))) % (S.cw + 200)) - 100, y = Z.top + wkIh(i, 98 + Z.z) * Z.h; g.globalAlpha = 0.22; g.drawImage(wkGlow('#3b3352', 80), x - 80, y - 50, 160, 100); } }
+  g.globalAlpha = 1;
+}
+
+/* ---------- Gnistene ----------
+   Et lerret over hele skjermen (#wkfxc) som lever så lenge noe faller. o: n antall, c fargene, sp fart, gr tyngde, life levetid i ms, sz størrelse, up = løft. */
+let WKFXP = null;
+function wkBurst(x, y, o) {
+  if (calm() || typeof document === 'undefined') return; o = o || {};
+  let cv = document.getElementById('wkfxc');
+  if (!cv) { cv = document.createElement('canvas'); cv.id = 'wkfxc'; cv.className = 'wkfxc'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv); }
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = window.innerWidth, H = window.innerHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const P = (WKFXP = WKFXP || { l: [], raf: 0, cv }); P.cv = cv;
+  const n = Math.min(260, o.n || 40), cs = o.c || ['#ffd27a', '#ffffff'];
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = (o.sp || 5) * (0.35 + Math.random() * 0.9); P.l.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (o.up || 1.5), g: o.gr == null ? 0.14 : o.gr, life: (o.life || 900) * (0.6 + Math.random() * 0.6), age: 0, c: cs[i % cs.length], sz: (o.sz || 3) * (0.6 + Math.random() * 0.8), ring: o.ring && i === 0 }); }
+  if (o.ring) P.l.push({ x, y, vx: 0, vy: 0, g: 0, life: 520, age: 0, c: cs[0], sz: 0, ring: 1, R: o.ring });
+  if (P.raf) return;
+  let last = performance.now();
+  const step = now => {
+    const dt = Math.min(50, now - last); last = now; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    P.l = P.l.filter(p => (p.age += dt) < p.life);
+    for (const p of P.l) { const k = p.age / p.life;
+      if (p.ring) { g.globalAlpha = (1 - k) * 0.8; g.strokeStyle = p.c; g.lineWidth = 3 * (1 - k) + 1; g.beginPath(); g.arc(p.x, p.y, (p.R || 60) * (0.2 + k), 0, 7); g.stroke(); continue; }
+      p.vy += p.g * dt / 16; p.x += p.vx * dt / 16; p.y += p.vy * dt / 16; p.vx *= 0.985;
+      g.globalAlpha = Math.min(1, (1 - k) * 1.6); g.drawImage(wkGlow(p.c, Math.max(2, p.sz * 2.2)), p.x - p.sz * 2.2, p.y - p.sz * 2.2); }
+    g.globalAlpha = 1;
+    if (P.l.length) P.raf = requestAnimationFrame(step); else { P.raf = 0; g.clearRect(0, 0, W, H); cv.remove(); WKFXP = null; }
+  };
+  P.raf = requestAnimationFrame(step);
+}
+const wkMid = el => { if (!el) return [window.innerWidth / 2, window.innerHeight / 2]; const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+/* ---------- Lydene (syntese, ingen filer) ---------- */
+const wkSndStep = i => tone(180 + 30 * (i % 2), 0, 0.05, 0.02, 'triangle', 120);
+const wkSndBoom = () => { tone(70, 0, 0.6, 0.07, 'sine', 38); noise(0, 0.45, 0.05, 420, 70); };
+const wkSndRise = n => { for (let i = 0; i < n; i++) tone(392 * Math.pow(1.122, i), i * 0.07, 0.16, 0.03, 'triangle'); };
+const wkSndChime = r => { const b = [784, 988, 1175][r] || 784; seq([b, b * 1.26, b * 1.5, b * 2], 0.07, 0.3, 0.035, 'triangle'); if (r >= 2) tone(b * 3, 0.32, 0.6, 0.02, 'sine'); };
+const wkSndFire = () => { noise(0, 0.5, 0.05, 900, 300); tone(110, 0, 0.4, 0.04, 'sawtooth', 70); };
+
+/* ---------- Følgeren går, og kameraet følger ---------- */
+const wkOvEl = () => document.getElementById('ov');
+/* Rulle #ov slik at y (i kartet) står midt på skjermen, glidende over ms. */
+function wkCam(y, ms, then) {
+  const sc = wkOvEl(), map = $('#wkmap'); if (!sc || !map) return then && then();
+  const top = map.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop, to = Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, top + y - sc.clientHeight * 0.55)), s0 = sc.scrollTop;
+  if (calm() || !ms || Math.abs(to - s0) < 2) { sc.scrollTop = to; return then && then(); }
+  const t0 = performance.now(), step = now => { const p = Math.min(1, (now - t0) / ms), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; sc.scrollTop = s0 + (to - s0) * e; if (p < 1 && sc.isConnected) requestAnimationFrame(step); else if (then) then(); };
+  requestAnimationFrame(step);
+}
+/* Gå fra der du står (eller porten) til rommet id, og så then(). Hopper rett til then() når det ikke går (redusert bevegelse, ikke en vei). */
+function wkWalk(id, then) {
+  const V = wkView(), el = $('#wkme'), map = $('#wkmap'), G = WKGEO;
+  if (!V || !el || !map || !G || calm() || !V.reach.includes(id)) return then();
+  const M = V.M, a = V.at >= 0 ? M.nodes[V.at] : null, b = M.nodes[id], cw = map.clientWidth;
+  const ax = a ? a.x * cw : cw / 2, ay = a ? G.y(a) : G.H - 12, bx = b.x * cw, by = G.y(b), D = 560, t0 = performance.now();
+  U.wkwalk = 1; let lastDust = 0, k = 0;
+  const sc = wkOvEl(), top = map.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop, s0 = sc.scrollTop;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / D), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2, q = wkBez(ax, ay, bx, by, e);
+    el.style.left = q[0] + 'px'; el.style.top = q[1] + 'px'; el.style.setProperty('--hop', (-Math.abs(Math.sin(p * Math.PI * 3)) * 7).toFixed(1) + 'px');
+    const to = Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, top + q[1] - sc.clientHeight * 0.55)); sc.scrollTop = s0 + (to - s0) * e;
+    if (now - lastDust > 95) { lastDust = now; wkSndStep(k++); const d = document.createElement('i'); d.className = 'wkdust'; d.style.left = q[0] + 'px'; d.style.top = q[1] + 'px'; map.appendChild(d); setTimeout(() => d.remove(), 600); }
+    if (p < 1 && el.isConnected) requestAnimationFrame(step); else { U.wkwalk = 0; const [x, y] = wkMid(map.querySelector(`.wkn[data-k="${id}"]`)); wkBurst(x, y, { n: 14, c: [V.T.c, '#ffffff'], sp: 3, up: 0.5, life: 500, sz: 2, ring: 40 }); then(); }
+  };
+  requestAnimationFrame(step);
+}
+/* Første gang kartet åpnes en uke: kameraet står ved bossen øverst, ukas navn og den som venter står over kartet, så glir det ned til porten. */
+function wkReveal(V, then) {
+  const sc = wkOvEl(), map = $('#wkmap'), G = WKGEO; if (!sc || !map || !G || calm()) return then();
+  const T = V.T, M = V.M, nf = M.nodes.filter(n => n.fl && n.z <= V.t).length;
+  const line = T.fac ? tl('Frontier Brain {n} waits at the end of the map.', { n: T.brain }) : T.deep ? tl('A rift has opened above the island. Nobody knows how deep it goes.') : tl('Someone out on the skerry is turning Pokémon into shadows.');
+  const el = document.createElement('div'); el.className = 'wkrev'; el.style.setProperty('--wc', T.c);
+  el.innerHTML = `<div class="wkrev-c"><span class="wk-k">${tl('This week')} · ${esc(T.rule)}</span><b>${esc(T.n)}</b><span class="sm">${line}</span>${nf ? `<span class="wkrev-f">${wkFlIc()}${nf === 1 ? tl('One trial burns on the map. Win it for a flame.') : tl('{n} trials burn on the map. Every one you win is a flame.', { n: nf })}</span>` : ''}<span class="wkrev-s">${tl('Tap to skip')}</span></div>`;
+  (sc.parentNode || document.body).appendChild(el);
+  let done = 0; const end = () => { if (done) return; done = 1; el.classList.add('gone'); setTimeout(() => el.remove(), 360); wkCam(V.at >= 0 ? G.y(M.nodes[V.at]) : G.H - 40, 0); then(); };
+  el.addEventListener('click', end);
+  wkCam(70, 0); wkSndBoom(); setTimeout(() => { if (!done) tone(1319, 0, 0.5, 0.02, 'triangle'); }, 300);
+  setTimeout(() => { if (done) return; wkCam(V.at >= 0 ? G.y(M.nodes[V.at]) : G.H - 40, 1700, () => setTimeout(end, 250)); }, 1350);
+  setTimeout(end, 4200);
+}
+
+/* ---------- Velsignelsene på skjermen ---------- */
+const WKBLI = {
+  fury: 'M5 19L17 7m0 0h-4m4 0v4M19 19L7 7m0 0h4M7 7v4', guard: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z', swift: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  mend: 'M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z', gold: 'M12 3a9 9 0 100 18 9 9 0 000-18zM14.5 9.5h-3.5a1.8 1.8 0 000 3.6h2a1.8 1.8 0 010 3.6H9.5M12 7.5v1.5m0 7v1.5',
+  camp: 'M3 20h18M5 20l7-14 7 14M12 6v14', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',
+  sun: 'M12 7a5 5 0 100 10 5 5 0 000-10zM12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1',
+  rain: 'M7 15a4 4 0 010-8 5 5 0 019.6 1.5A3.5 3.5 0 0117 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3', dread: 'M12 3a7 7 0 00-7 7c0 3 2 4 2 6h10c0-2 2-3 2-6a7 7 0 00-7-7zM9 11h.01M15 11h.01M9 19h6',
+  weary: 'M20 14A8 8 0 1110 4a7 7 0 0010 10z', deep: 'M4 8h6l-6 6h6M13 4h5l-5 5h5', hunt: 'M6 3h12l4 6-10 12L2 9zM2 9h20M9 3l3 18M15 3l-3 18',
+  lure: 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z', phoenix: 'M20 4c-8 0-14 6-14 14v2h2c8 0 12-6 12-16zM6 20L16 8',
+  flaw: 'M12 2l9 10-9 10-9-10zM8 12l3 3 5-6', champ: 'M4 18h16l1-10-5 4-4-7-4 7-5-4zM4 21h16'
+};
+const wkBlIc = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${WKBLI[k] || WKBLI.lure}"/></svg>`;
+const wkFlIc = () => `<svg class="wkfli" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/></svg>`;
+/* Raden over kartet: velsignelsene du har (trykk for listen), et tilbud som venter, og flammene. */
+function wkBlBar(V) {
+  const R = V.R; if (!R) return '';
+  const bl = R.bl || [], fl = R.got.fl || 0, nf = V.M.nodes.filter(n => n.fl && n.z <= V.t).length;
+  return `<div class="wkbb">${R.bo ? `<button type="button" class="wkbbo" data-a="wkblo">${wkBlIc('lure')}<span>${tl('Choose a blessing')}</span></button>` : ''}
+    <button type="button" class="wkbbl" data-a="wkbls" aria-label="${tl('Your blessings')}: ${bl.length ? bl.map(k => esc(WKBL[k].n)).join(', ') : tl('none yet')}">${bl.length ? bl.map(k => `<i style="--bc:${WKBLC[WKBL[k].r]}">${wkBlIc(k)}</i>`).join('') : `<span class="sm">${tl('No blessings yet')}</span>`}</button>
+    ${nf ? `<span class="wkfl${fl ? ' on' : ''}" role="img" aria-label="${fl} of ${nf} flames">${wkFlIc()}<b class="tn">${fl}/${nf}</b></span>` : ''}</div>`;
+}
+const wkBlCard = (k, i) => { const b = WKBL[k]; return `<button type="button" class="wkblc r${b.r}" data-a="wkbl" data-k="${k}" style="--i:${i};--bc:${WKBLC[b.r]}"><span class="wkbli">${wkBlIc(k)}</span><span class="sp"><span class="wkblr">${WKBLR[b.r]}</span><b>${esc(b.n)}</b><span class="sm">${tl(b.d)}</span></span></button>`; };
+/* Arket med tilbudet. then = det som skal skje etterpå (for eksempel kampen du trykket på før løpet startet). */
+function wkBlSheet(then) {
+  const R = wkSt().run; if (!R || !R.bo) return then && then();
+  wkCss(); U.wkblt = then || null;
+  const z = R.bo.z, head = z === 0 ? tl('Before you set out') : typeof z === 'number' ? tl('Zone {n} cleared', { n: z }) : tl('A gift on the road');
+  openSheet(`<div class="wkblh"><span class="wk-k">${head}</span><h2 class="h">${tl('Choose a blessing')}</h2><p class="sm">${tl('It lasts for the rest of this expedition.')}</p></div>
+    <div class="wkbls lock">${R.bo.ks.map(wkBlCard).join('')}</div>
+    ${(R.bl || []).length ? `<p class="sm tn wkblf">${tl('Your blessings')}: ${R.bl.map(k => esc(WKBL[k].n)).join(' · ')}</p>` : ''}`);
+  setTimeout(() => { const s = $('#sheet .wkbls'); if (s) s.classList.remove('lock'); }, calm() ? 0 : 520);
+  const top = Math.max(...R.bo.ks.map(k => WKBL[k].r)); wkSndRise(3 + top);
+}
+function wkBlListSheet() {
+  const R = wkSt().run; if (!R) return;
+  const bl = R.bl || [];
+  openSheet(`<div class="wkblh"><span class="wk-k">${tl('This expedition')}</span><h2 class="h">${tl('Your blessings')}</h2></div>
+    ${bl.length ? `<div class="wkbls on">${bl.map(k => `<div class="wkblc r${WKBL[k].r} stat" style="--bc:${WKBLC[WKBL[k].r]}"><span class="wkbli">${wkBlIc(k)}</span><span class="sp"><span class="wkblr">${WKBLR[WKBL[k].r]}</span><b>${esc(WKBL[k].n)}</b><span class="sm">${tl(WKBL[k].d)}</span></span></div>`).join('')}</div>` : `<p class="sm">${tl('You get one when you set out, and one more every time a zone with a battle is cleared. Some events give one too.')}</p>`}
+    ${R.bo ? `<button type="button" class="go gold" data-a="wkblo">${tl('Choose a blessing')}</button>` : ''}<button type="button" class="btn wide" data-a="close">Close</button>`);
+}
+/* Før det første rommet: løpet starter (uka er brukt), og du velger den første velsignelsen. then = rommet du trykket på. */
+function wkStart(then) {
+  const W = wkSt(); if (W.run || !wkOffer() || !modeOn('week')) return then();
+  const R = wkBegin(); if (!R) return then();
+  U.wkzs = { k: R.w + ':' + R.ty + ':' + R.d, ms: R.ms }; wkScreen(1);
+  if (R.bo) return wkBlSheet(then);
+  then();
+}
+
+/* ---------- Showene i rommene uten kamp ----------
+   Et lag over kartet (#wkfx) i noen få sekunder; et trykk hopper over. Så kommer arket med det rommet ga, som før. */
+function wkFxLayer(cls, html) {
+  wkCss(); const old = document.getElementById('wkfx'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'wkfx'; el.className = 'wkfx ' + cls; el.innerHTML = html;
+  const o = wkOvEl(); (o && o.parentNode ? o.parentNode : document.body).appendChild(el); return el;
+}
+function wkRoomFx(o, then) {
+  const k = o.nd.k, V = wkView(), col = (V && V.T.c) || '#c9a3ff';
+  if (calm() || !['tz', 'sp', 'en', 'sr'].includes(k)) { (k === 'sp' ? sfx.heal || sfx.found : o.coins ? sfx.coin : sfx.found)(); return then(); }
+  const html = k === 'tz' ? `<div class="wkfx-c"><div class="wkfx-ray"></div><div class="wkfx-ch"><i class="lid"></i><i class="bx"></i><i class="lk"></i></div><p class="wkfx-t">${tl('Treasure')}</p></div>`
+    : k === 'sp' ? `<div class="wkfx-c"><i class="wkfx-wave"></i><i class="wkfx-wave w2"></i><i class="wkfx-wave w3"></i><div class="wkfx-drop">${wkGl('sp')}</div><p class="wkfx-t">${tl('A spring')}</p></div>`
+    : k === 'en' ? `<div class="wkfx-c"><div class="wkfx-sil">${o.encs[0] ? spr(o.encs[0].id, { s: '110px' }) : ''}</div><div class="wkfx-gr"><i></i><i></i><i></i><i></i></div><b class="wkfx-ex">!</b><p class="wkfx-t">${tl('Something rare')}</p></div>`
+    : `<div class="wkfx-c"><div class="wkfx-ray"></div><div class="wkfx-seal"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="r1" cx="100" cy="100" r="92"/><circle class="r2" cx="100" cy="100" r="74"/><path class="r3" d="M100 18l71 123H29zM100 182L29 59h142z"/><circle class="r4" cx="100" cy="100" r="30"/></svg><i class="ck c1"></i><i class="ck c2"></i><i class="ck c3"></i></div><p class="wkfx-t">${tl('The sealed room')}</p></div>`;
+  const el = wkFxLayer('k-' + k, html); el.style.setProperty('--wc', col);
+  let done = 0; const T = [], at = (ms, f) => T.push(setTimeout(() => { if (!done) f(); }, ms));
+  const end = () => { if (done) return; done = 1; T.forEach(clearTimeout); el.classList.add('gone'); setTimeout(() => el.remove(), 280); then(); };
+  el.addEventListener('click', end);
+  const mid = () => wkMid(el.querySelector('.wkfx-ch, .wkfx-drop, .wkfx-sil, .wkfx-seal'));
+  if (k === 'tz') {
+    [300, 560, 820].forEach((ms, i) => at(ms, () => { el.classList.remove('s1', 's2', 's3'); void el.offsetWidth; el.classList.add('s' + (i + 1)); tone(330 * Math.pow(1.26, i), 0, 0.08, 0.04, 'square'); buzz(8 + i * 6); }));
+    at(1120, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 90, c: ['#ffd27a', '#fff1c2', '#f0a83a', '#ffffff'], sp: 7, up: 2.5, life: 1200, sz: 3.2, ring: 90 }); sfx.coin(); wkSndChime(1); buzz([20, 30, 40]); });
+    at(2300, end);
+  } else if (k === 'sp') {
+    at(420, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y + 30, { n: 60, c: ['#7fe0d6', '#d8fffb', '#4fb8e8'], sp: 5, up: 3, gr: 0.08, life: 1300, sz: 2.6, ring: 110 }); (sfx.heal || sfx.found)(); wkSndRise(5); });
+    at(1700, end);
+  } else if (k === 'en') {
+    (sfx.rustle || sfx.found)(); at(700, () => { el.classList.add('ex'); (sfx.appear || sfx.found)(); buzz(12); });
+    at(1000, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 40, c: ['#9fe08a', '#e6ffd8', '#ffffff'], sp: 5, up: 1.5, life: 900, sz: 2.4 }); });
+    at(2100, end);
+  } else {
+    [700, 1150, 1600].forEach((ms, i) => at(ms, () => { el.classList.add('h' + (i + 1)); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); wkSndBoom(); tone(220 + 70 * i, 0, 0.12, 0.05, 'square'); buzz(14 + 8 * i); const [x, y] = mid(); wkBurst(x, y, { n: 18 + 10 * i, c: ['#e2c8ff', '#ffffff'], sp: 4 + i, life: 600, sz: 2.2 }); }));
+    at(2050, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 200, c: ['#ffd27a', '#e2c8ff', '#ffffff', '#b56cff'], sp: 9, up: 1.5, life: 1600, sz: 3.4, ring: 150 }); wkSndChime(2); noise(0, 0.5, 0.06, 2600, 200); buzz([30, 40, 60]); });
+    at(3300, end);
+  }
+}
+/* En sone er klar (etter kampen som avslutter den): banneret, laget som får pusten igjen, og kameraet til neste sone. */
+function wkZoneFx(V, z, then) {
+  const R = V.R, M = V.M; if (calm()) { sfx.found(); return then(); }
+  const nx = z < 5 ? wkZn(V.ty, z + 1) : '', more = R && z < V.t;
+  const el = wkFxLayer('zone', `<div class="wkfx-c"><div class="wkfx-ray"></div><span class="wk-k">${tl('Zone {n} cleared', { n: z })}</span><h1 class="wkfx-h">${esc(wkZn(V.ty, z))}</h1>${more ? `<p class="wkfx-t">${tl('Your team catches its breath. The way to {n} is open.', { n: esc(nx) })}</p>` : ''}</div>`);
+  el.style.setProperty('--wc', V.T.c);
+  let done = 0; const end = () => { if (done) return; done = 1; el.classList.add('gone'); setTimeout(() => el.remove(), 300);
+    const t = $('#ov .wkt'); if (t) { t.classList.remove('heal'); void t.offsetWidth; t.classList.add('heal'); }
+    const nz = M.nodes.filter(n => n.z === z + 1); if (more && nz.length && WKGEO) wkCam(WKGEO.y(nz[0]), 900, then); else then(); };
+  el.addEventListener('click', end);
+  setTimeout(() => { if (done) return; el.classList.add('open'); const [x, y] = wkMid(el.querySelector('.wkfx-h')); wkBurst(x, y, { n: 120, c: [V.T.c, '#ffd27a', '#ffffff'], sp: 8, up: 2, life: 1400, sz: 3, ring: 130 }); }, 120);
+  wkSndBoom(); seq([523, 659, 784, 1047], 0.1, 0.35, 0.04, 'triangle'); buzz([20, 40, 30]);
+  setTimeout(end, 2100);
+}
+
+/* ---------- Stilen (lagt inn én gang, som dblCss i dblui.js) ---------- */
+let WKCSS7 = 0;
+function wkCss() {
+  if (WKCSS7 || typeof document === 'undefined' || !document.head) return; WKCSS7 = 1;
+  const st = document.createElement('style'); st.id = 'wkcss7'; st.textContent = `#wkmap.wkm7{background:#07060d;border-radius:24px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 22px 44px rgba(0,0,0,.5);isolation:isolate}
+#wkmap.wkm7 .wkcv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#wkmap.wkm7 .wke{display:none}
+#wkmap.wkm7 .wkz{border-top:0;z-index:1}
+#wkmap.wkm7 .wkz span{color:rgba(255,255,255,.62);text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.8);font-weight:700}
+#wkmap.wkm7 .wkz.lock span{color:rgba(255,255,255,.42)}
+#wkmap.wkm7 .wkn{--kc:#d7ddcb;z-index:2;width:52px;height:52px;margin:-26px 0 0 -26px;color:var(--kc);background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--kc) 28%,#241f38),#0b0914 74%);box-shadow:0 0 0 2px color-mix(in srgb,var(--kc) 72%,transparent),0 9px 18px rgba(0,0,0,.6),0 0 24px color-mix(in srgb,var(--kc) 30%,transparent);transition:transform .2s,opacity .35s,filter .35s}
+#wkmap.wkm7 .wkn svg{width:24px;height:24px;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--kc) 65%,transparent))}
+#wkmap.wkm7 .wkn .wkq{font-size:23px;text-shadow:0 0 8px color-mix(in srgb,var(--kc) 70%,transparent)}
+#wkmap.wkm7 .wkn.k-tr{--kc:#d7ddcb}#wkmap.wkm7 .wkn.k-ac{--kc:#f0c987}#wkmap.wkm7 .wkn.k-gt,#wkmap.wkm7 .wkn.k-el{--kc:#f6e6c0}#wkmap.wkm7 .wkn.k-ev{--kc:#c9b3ff}
+#wkmap.wkm7 .wkn.k-sp{--kc:#7fe0d6}#wkmap.wkm7 .wkn.k-tz{--kc:#f6cd6a}#wkmap.wkm7 .wkn.k-en{--kc:#a6e88f}#wkmap.wkm7 .wkn.k-sr{--kc:#e2c8ff}#wkmap.wkm7 .wkn.k-hid{--kc:#aaa4c8}
+#wkmap.wkm7 .wkn.k-gt,#wkmap.wkm7 .wkn.k-el{width:58px;height:58px;margin:-29px 0 0 -29px}
+#wkmap.wkm7 .wkn.open{animation:wk7bob 2.4s ease-in-out infinite;box-shadow:0 0 0 2.5px #fff,0 0 0 8px color-mix(in srgb,var(--tc) 34%,transparent),0 0 34px color-mix(in srgb,var(--tc) 60%,transparent),0 9px 18px rgba(0,0,0,.6)}
+#wkmap.wkm7 .wkn.now{box-shadow:0 0 0 2.5px #fff,0 0 26px rgba(255,255,255,.5),0 9px 18px rgba(0,0,0,.6)}
+#wkmap.wkm7 .wkn.done{opacity:.6;filter:saturate(.35) brightness(.85)}
+#wkmap.wkm7 .wkn.off{opacity:.2;filter:grayscale(1)}
+#wkmap.wkm7 .wkn.lock{opacity:.3;filter:grayscale(.7)}
+#wkmap.wkm7 .wkn.fl:not(.done){--kc:#ff9a4a}
+#wkmap.wkm7 .wkn.fl:not(.done)::after{content:"";position:absolute;inset:-16px -12px -8px;border-radius:50%;background:radial-gradient(ellipse at 50% 72%,rgba(255,170,70,.65),rgba(255,70,20,.3) 45%,rgba(255,60,20,0) 70%);animation:wk7fire .9s ease-in-out infinite alternate;pointer-events:none;z-index:-1}
+#wkmap.wkm7 .wkn .wkflb{position:absolute;right:-7px;top:-9px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#2a0f06;box-shadow:0 0 0 1.5px #ff9a4a,0 0 10px rgba(255,120,40,.8)}
+#wkmap.wkm7 .wkn .wkflb .wkfli{width:14px;height:14px;fill:#ffb14a;stroke:none;filter:none}
+#wkmap.wkm7 .wkn.big{width:74px;height:74px;margin:-37px 0 0 -37px;overflow:visible}
+#wkmap.wkm7 .wkn.big::before{content:"";position:absolute;inset:-10px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 10%,var(--kc) 20%,transparent 32% 60%,var(--kc) 70%,transparent 82%);-webkit-mask:radial-gradient(circle,transparent 61%,#000 63%);mask:radial-gradient(circle,transparent 61%,#000 63%);animation:wk7spin 5s linear infinite;opacity:.9;pointer-events:none}
+#wkmap.wkm7 .wkn.big .tsb{width:74px;height:74px;border-radius:50%;overflow:hidden}
+#wkmap.wkm7 .wkn.big.k-bs{--kc:#e4ebf7}#wkmap.wkm7 .wkn.big.k-bg{--kc:#ffd27a}#wkmap.wkm7 .wkn.big.k-sr{--kc:#c9a3ff}
+#wkmap.wkm7 .wkn.big.k-sr svg{width:32px;height:32px;animation:wk7spin 12s linear infinite}
+#wkmap.wkm7 .wkn .wkok{z-index:1}
+#wkmap.wkm7 .wkme{z-index:4;width:auto;height:auto;margin:0;transform:translate(-50%,calc(-100% - 22px)) translateY(var(--hop,0px));filter:drop-shadow(0 5px 6px rgba(0,0,0,.65))}
+#wkmap.wkm7 .wkme .sprb{animation:wk7hop 1.6s ease-in-out infinite}
+#wkmap.wkm7 .wkme::after{content:"";position:absolute;left:50%;bottom:1px;width:24px;height:6px;margin-left:-12px;border-radius:50%;background:rgba(0,0,0,.5);z-index:-1}
+#wkmap.wkm7 .wkgate{z-index:1;color:rgba(255,226,170,.75);text-shadow:0 0 10px rgba(255,200,110,.6);font-weight:700}
+#wkmap.wkm7 .wkdust{position:absolute;z-index:3;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(255,236,200,.55);pointer-events:none;animation:wk7dust .55s ease-out forwards}
+@keyframes wk7bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes wk7hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes wk7spin{to{transform:rotate(360deg)}}
+@keyframes wk7fire{0%{transform:scale(.9) translateY(2px);opacity:.7}100%{transform:scale(1.1) translateY(-4px);opacity:1}}
+@keyframes wk7dust{to{transform:scale(2.6) translateY(-6px);opacity:0}}
+/* Flammen (prøvene) overalt, og linja om den brennende prøven i arket */
+.wkfli{flex:none;width:16px;height:16px;fill:#ff9a4a;vertical-align:-3px}
+.wkflh{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:14px;color:#ffd9a8;background:linear-gradient(90deg,rgba(255,120,40,.16),rgba(255,120,40,.04));box-shadow:inset 0 0 0 1px rgba(255,140,60,.35)}
+.wkflh .wkfli{width:18px;height:18px;margin-top:1px;filter:drop-shadow(0 0 4px rgba(255,140,60,.8))}
+/* Full bonus */
+.wk7fb{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;color:#2a1d05;background:linear-gradient(90deg,#ffe9a8,#f0c56d);box-shadow:0 0 12px rgba(240,197,109,.45)}
+/* Raden med velsignelsene og flammene */
+.wkbb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wkbbl{display:flex;align-items:center;gap:6px;flex:1;min-width:0;min-height:40px;padding:5px 8px;border:0;border-radius:14px;background:var(--card2);color:var(--ink);font:inherit;cursor:pointer;overflow:hidden}
+.wkbbl i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--bc) 34%,#1d1930),#0d0b16 75%);box-shadow:0 0 0 1.5px var(--bc),0 0 10px color-mix(in srgb,var(--bc) 45%,transparent);animation:wk7pop .4s cubic-bezier(.2,1.5,.4,1)}
+.wkbbl i svg,.wkbli svg{width:17px;height:17px;fill:none;stroke:var(--bc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wkbbo{display:flex;align-items:center;gap:7px;padding:9px 14px;border:0;border-radius:14px;font:inherit;font-weight:700;color:#2a1d05;background:linear-gradient(90deg,#ffe9a8,#f0c56d);box-shadow:0 0 18px rgba(240,197,109,.55);animation:wk7pulse 1.6s ease-in-out infinite;cursor:pointer}
+.wkbbo svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.wkfl{display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:14px;background:var(--card2);color:var(--ink2);font-size:13px}
+.wkfl .wkfli{width:16px;height:16px;fill:#6b4a3a}.wkfl.on{color:#ffcf8a;box-shadow:0 0 0 1.5px rgba(255,140,60,.6),0 0 14px rgba(255,120,40,.35)}.wkfl.on .wkfli{fill:#ff9a4a;filter:drop-shadow(0 0 4px rgba(255,140,60,.8))}
+@keyframes wk7pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes wk7pop{0%{transform:scale(.4);opacity:0}}
+/* Velsignelsene som kort */
+.wkblh{text-align:center}.wkblh .h{margin:2px 0 2px}
+.wkbls{display:flex;flex-direction:column;gap:10px}
+.wkbls.lock .wkblc{pointer-events:none}
+.wkblc{--bc:#3fa9ff;position:relative;display:flex;align-items:center;gap:14px;width:100%;padding:14px 14px;border:0;border-radius:18px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;background:linear-gradient(135deg,color-mix(in srgb,var(--bc) 16%,var(--card2)),var(--card2) 60%);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bc) 70%,transparent),0 0 22px color-mix(in srgb,var(--bc) 22%,transparent);animation:wk7card .5s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--i,0) * 110ms);overflow:hidden}
+.wkbls.on .wkblc,.wkblc.stat{animation:none;cursor:default}
+.wkblc::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.16) 45%,transparent 60%);transform:translateX(-120%);animation:wk7shine 2.8s ease-in-out infinite;animation-delay:calc(.6s + var(--i,0) * .3s);pointer-events:none}
+.wkblc.r2{box-shadow:inset 0 0 0 2px var(--bc),0 0 30px color-mix(in srgb,var(--bc) 40%,transparent)}
+.wkblc:active{transform:scale(.98)}
+.wkblc .sp{display:flex;flex-direction:column;gap:2px;min-width:0}.wkblc b{font-size:16.5px}
+.wkblr{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--bc)}
+.wkbli{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--bc) 36%,#1d1930),#0d0b16 75%);box-shadow:0 0 0 2px var(--bc),0 0 16px color-mix(in srgb,var(--bc) 50%,transparent)}
+.wkbli svg{width:24px;height:24px}
+.wkblc.pick{animation:wk7pick .5s ease-out forwards}.wkblc.gone{animation:wk7gone .35s ease-in forwards}
+.wkblf{text-align:center}
+@keyframes wk7card{0%{transform:translateY(24px) rotateX(70deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes wk7shine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+@keyframes wk7pick{0%{transform:scale(1)}35%{transform:scale(1.05);box-shadow:inset 0 0 0 2px #fff,0 0 40px var(--bc)}100%{transform:scale(1.02);opacity:.95}}
+@keyframes wk7gone{to{transform:scale(.94);opacity:.15}}
+/* Laget får pusten igjen når en sone er klar */
+.wkt.heal>span{animation:wk7heal 1.1s ease-out}
+@keyframes wk7heal{0%{filter:brightness(2.2) drop-shadow(0 0 8px #7fe0d6)}100%{filter:none}}
+/* Showene */
+.wkfx{position:absolute;inset:0;z-index:70;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 46%,rgba(14,10,28,.45),rgba(4,3,10,.9));animation:wk7in .22s ease-out;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wkfx.gone{opacity:0;transition:opacity .28s}
+.wkfx-c{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:0 24px}
+.wkfx-t{margin:0;font-size:17px;font-weight:700;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.8);opacity:0;animation:wk7up .4s ease-out .25s forwards}
+.wkfx-h{margin:0;font-size:38px;line-height:1.05;color:#fff;text-shadow:0 0 22px var(--wc,#ffd27a),0 3px 0 rgba(0,0,0,.5);transform:scale(.6);opacity:0}
+.wkfx.open .wkfx-h{animation:wk7slam .45s cubic-bezier(.2,1.6,.4,1) forwards}
+.wkfx .wk-k{color:var(--wc,#ffd27a);opacity:0;animation:wk7up .35s ease-out .05s forwards;font-weight:700}
+.wkfx-ray{position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--wc,#ffd27a) 40%,transparent) 0 8deg,transparent 8deg 20deg);-webkit-mask:radial-gradient(circle,#000 14%,transparent 66%);mask:radial-gradient(circle,#000 14%,transparent 66%);opacity:0;transform:scale(.3);pointer-events:none}
+.wkfx.open .wkfx-ray{animation:wk7ray .7s ease-out forwards,wk7spin 10s linear infinite}
+.wkfx-ch{position:relative;width:128px;height:104px;animation:wk7drop .32s cubic-bezier(.3,1.5,.5,1)}
+.wkfx-ch .bx{position:absolute;left:0;right:0;bottom:0;height:62px;border-radius:10px;background:linear-gradient(#b0702f,#6b3f19);box-shadow:inset 0 0 0 4px #f0c56d,inset 0 -10px 0 rgba(0,0,0,.25),0 14px 24px rgba(0,0,0,.6)}
+.wkfx-ch .lid{position:absolute;left:-5px;right:-5px;top:2px;height:44px;border-radius:22px 22px 6px 6px;background:linear-gradient(#cf8a42,#8a5221);box-shadow:inset 0 0 0 4px #f0c56d;transform-origin:20% 100%;z-index:1}
+.wkfx-ch .lk{position:absolute;left:50%;top:36px;width:20px;height:24px;margin-left:-10px;border-radius:5px;background:linear-gradient(#fff1c2,#e0a93a);box-shadow:0 0 0 2px #5a3a10;z-index:2}
+.wkfx.s1 .wkfx-ch{animation:wk7shk .22s}.wkfx.s2 .wkfx-ch{animation:wk7shk2 .24s}.wkfx.s3 .wkfx-ch{animation:wk7shk3 .28s;filter:drop-shadow(0 0 18px #ffd27a)}
+.wkfx.open .wkfx-ch .lid{animation:wk7lid .5s cubic-bezier(.2,1.5,.4,1) forwards}.wkfx.open .wkfx-ch .lk{opacity:0;transition:opacity .1s}
+.wkfx.open .wkfx-ch{filter:drop-shadow(0 0 30px #ffd27a)}
+.wkfx-wave{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;border:3px solid rgba(127,224,214,.85);opacity:0;pointer-events:none}
+.wkfx.open .wkfx-wave{animation:wk7wave 1.1s ease-out forwards}.wkfx.open .wkfx-wave.w2{animation-delay:.18s}.wkfx.open .wkfx-wave.w3{animation-delay:.36s}
+.wkfx-drop{width:90px;height:90px;border-radius:50%;display:grid;place-items:center;color:#7fe0d6;background:radial-gradient(circle at 50% 35%,rgba(127,224,214,.35),rgba(10,30,40,.9) 70%);box-shadow:0 0 0 2px #7fe0d6,0 0 40px rgba(127,224,214,.6);animation:wk7fall .45s cubic-bezier(.5,0,.8,.5)}
+.wkfx-drop svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:1.8}
+.wkfx.open .wkfx-drop{animation:wk7slam .4s cubic-bezier(.2,1.6,.4,1)}
+.wkfx-sil{position:relative;opacity:0;filter:brightness(0) drop-shadow(0 0 14px rgba(166,232,143,.9));transform:translateY(40px) scale(.7)}
+.wkfx.open .wkfx-sil{animation:wk7leap .9s cubic-bezier(.2,1.2,.4,1) forwards}
+.wkfx-gr{display:flex;gap:4px;margin-top:-30px}
+.wkfx-gr i{display:block;width:34px;height:44px;background:linear-gradient(#5fbf6a,#2a6b33);clip-path:polygon(0 100%,10% 30%,22% 70%,35% 0,50% 60%,62% 10%,75% 65%,88% 25%,100% 100%);transform-origin:50% 100%;animation:wk7rustle .18s ease-in-out infinite alternate}
+.wkfx-gr i:nth-child(2){animation-delay:.06s}.wkfx-gr i:nth-child(3){animation-delay:.12s}.wkfx-gr i:nth-child(4){animation-delay:.03s}
+.wkfx.open .wkfx-gr i{animation:none}
+.wkfx-ex{position:absolute;left:50%;top:-30px;margin-left:-14px;width:28px;height:36px;border-radius:8px;display:grid;place-items:center;background:#fff;color:#d23;font-size:26px;font-weight:900;transform:scale(0)}
+.wkfx.ex .wkfx-ex{animation:wk7slam .3s cubic-bezier(.2,1.8,.4,1) forwards}.wkfx.open .wkfx-ex{opacity:0;transition:opacity .2s}
+.wkfx-seal{position:relative;width:200px;height:200px;animation:wk7in .5s ease-out}
+.wkfx-seal svg{width:200px;height:200px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wkfx-seal .r1{stroke:#c9a3ff;stroke-width:2;stroke-dasharray:4 7;transform-origin:100px 100px;animation:wk7spin 14s linear infinite}
+.wkfx-seal .r2{stroke:#ffd27a;stroke-width:1.5;stroke-dasharray:24 6;transform-origin:100px 100px;animation:wk7spin 9s linear infinite reverse}
+.wkfx-seal .r3{stroke:#e2c8ff;stroke-width:2;filter:drop-shadow(0 0 6px #b56cff)}
+.wkfx-seal .r4{stroke:#fff;stroke-width:3;filter:drop-shadow(0 0 10px #fff)}
+.wkfx-seal .ck{position:absolute;left:50%;top:50%;width:3px;height:0;margin-left:-1.5px;background:#fff;box-shadow:0 0 10px #fff,0 0 20px #c9a3ff;transform-origin:50% 0}
+.wkfx-seal .c1{transform:rotate(25deg)}.wkfx-seal .c2{transform:rotate(150deg)}.wkfx-seal .c3{transform:rotate(-95deg)}
+.wkfx.h1 .c1,.wkfx.h2 .c2,.wkfx.h3 .c3{height:96px;transition:height .12s ease-out}
+.wkfx.hit .wkfx-seal{animation:wk7shk3 .26s}
+.wkfx.open .wkfx-seal{animation:wk7shatter .55s ease-in forwards}
+.wkfx.zone{background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--wc,#ffd27a) 22%,rgba(10,8,20,.55)),rgba(4,3,10,.9))}
+.wkfxc{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:95;pointer-events:none}
+.wkrev{position:absolute;left:0;right:0;top:0;z-index:70;display:flex;justify-content:center;padding:calc(64px + env(safe-area-inset-top,0px)) 20px 0;pointer-events:auto;cursor:pointer;animation:wk7in .4s ease-out}
+.wkrev.gone{opacity:0;transition:opacity .35s}
+.wkrev-c{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:340px;padding:16px 20px;border-radius:22px;text-align:center;color:#fff;background:linear-gradient(rgba(12,9,24,.92),rgba(12,9,24,.82));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--wc) 70%,transparent),0 0 40px color-mix(in srgb,var(--wc) 35%,transparent),0 16px 40px rgba(0,0,0,.6)}
+.wkrev-c .wk-k{color:var(--wc)}.wkrev-c b{font-size:28px;line-height:1.1;text-shadow:0 0 18px var(--wc);animation:wk7slam .5s cubic-bezier(.2,1.6,.4,1) both}
+.wkrev-c .sm{color:rgba(255,255,255,.82)}
+.wkrev-f{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12.5px;color:#ffcf8a}.wkrev-f .wkfli{width:15px;height:15px;fill:#ff9a4a}
+.wkrev-s{margin-top:6px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.4)}
+@keyframes wk7in{0%{opacity:0}}
+@keyframes wk7up{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+@keyframes wk7slam{0%{transform:scale(1.8);opacity:0}60%{transform:scale(.94);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes wk7ray{0%{opacity:0;transform:scale(.3)}100%{opacity:1;transform:scale(1)}}
+@keyframes wk7drop{0%{transform:translateY(-60px);opacity:0}}
+@keyframes wk7fall{0%{transform:translateY(-120px) scale(.6);opacity:0}}
+@keyframes wk7shk{0%,100%{transform:none}25%{transform:translateX(-4px) rotate(-3deg)}75%{transform:translateX(4px) rotate(3deg)}}
+@keyframes wk7shk2{0%,100%{transform:none}20%{transform:translateX(-7px) rotate(-5deg)}60%{transform:translateX(7px) rotate(5deg)}}
+@keyframes wk7shk3{0%,100%{transform:none}15%{transform:translateX(-10px) rotate(-7deg) scale(1.04)}45%{transform:translateX(10px) rotate(7deg) scale(1.06)}75%{transform:translateX(-6px) rotate(-3deg)}}
+@keyframes wk7lid{to{transform:translateY(-38px) rotate(-24deg)}}
+@keyframes wk7wave{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(4.2)}}
+@keyframes wk7leap{0%{opacity:0;transform:translateY(40px) scale(.7)}45%{opacity:1;transform:translateY(-46px) scale(1.08)}75%{transform:translateY(-30px) scale(1)}100%{opacity:1;transform:translateY(-34px) scale(1)}}
+@keyframes wk7rustle{to{transform:rotate(6deg) scaleY(1.05)}}
+@keyframes wk7shatter{0%{transform:scale(1);opacity:1;filter:brightness(1)}40%{transform:scale(1.15);filter:brightness(3)}100%{transform:scale(1.9);opacity:0;filter:brightness(4)}}
+/* Hvelvet: kista rister tre ganger og gløder i fargen til det som ligger i den (signalet før innholdet) */
+.wkch.shk1{animation:wk7shk .24s}.wkch.shk2{animation:wk7shk2 .26s}.wkch.shk3{animation:wk7shk3 .32s;box-shadow:inset 0 0 0 2px var(--gc,#ffd27a),0 0 26px var(--gc,#ffd27a)}
+.wkch.glow .wkcb{filter:drop-shadow(0 0 10px var(--gc,#ffd27a)) brightness(1.3)}
+.wkch.mf{--m:#ff8a3d;background:radial-gradient(circle at 50% 30%,rgba(255,138,61,.2),var(--card) 70%)}
+.wkch.mf .wkcb{background:linear-gradient(#ffb14a 0 38%,#7a2a0a 38% 45%,#c2551c 45%)}
+.wkch .wkfltag{position:absolute;left:6px;top:6px;display:flex;align-items:center;gap:2px;font-size:10px;font-weight:700;color:#ffcf8a;letter-spacing:.06em}
+.wkch .wkfltag .wkfli{width:12px;height:12px;fill:#ff9a4a}
+.wkch.open.pop{animation:wk7slam .5s cubic-bezier(.2,1.6,.4,1)}
+.wkch.open.rare{box-shadow:inset 0 0 0 2px #ffd27a,0 0 26px rgba(255,210,122,.45)}
+/* Slutten */
+.wkend .gain b.wkcnt{display:inline-block}
+.wkzp span.on{animation:wk7up .4s ease-out both}
+.wkzp span:nth-child(1){animation-delay:.1s}.wkzp span:nth-child(2){animation-delay:.25s}.wkzp span:nth-child(3){animation-delay:.4s}.wkzp span:nth-child(4){animation-delay:.55s}.wkzp span:nth-child(5){animation-delay:.7s}
+.wkendx{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0}
+.wkendx .wkfl{background:rgba(255,255,255,.06)}
+.wkendbl{display:flex;justify-content:center;gap:6px}
+.wkendbl i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--bc) 34%,#1d1930),#0d0b16 75%);box-shadow:0 0 0 1.5px var(--bc)}
+.wkendbl i svg{width:17px;height:17px;fill:none;stroke:var(--bc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){#wkmap.wkm7 .wkn.open,#wkmap.wkm7 .wkn.big::before,#wkmap.wkm7 .wkme .sprb,#wkmap.wkm7 .wkn.fl::after,.wkblc,.wkblc::after,.wkbbo{animation:none}}
+`; document.head.appendChild(st);
+}
+/* Myntene på slutten telles opp, med en tone som stiger. */
+function wkCount(el) {
+  if (!el || calm()) return; const v = +el.dataset.v || 0; if (v < 10) return;
+  const t0 = performance.now(), D = Math.min(1700, 500 + 300 * Math.log10(v)); let k = 0;
+  const step = now => { const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3); el.textContent = '+' + nb(Math.round(v * e)); if (p * 18 > k) { tone(600 * Math.pow(1.045, k), 0, 0.04, 0.015, 'square'); k++; }
+    if (p < 1 && el.isConnected) requestAnimationFrame(step); else if (el.isConnected) { el.textContent = '+' + nb(v); sfx.coin(); const [x, y] = wkMid(el); wkBurst(x, y, { n: 40, c: ['#ffd27a', '#fff1c2'], sp: 4, up: 2, life: 900, sz: 2.4 }); } };
+  el.textContent = '+0'; requestAnimationFrame(step);
+}
+/* ===== STEG 7 SLUTT ===== */
