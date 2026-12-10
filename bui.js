@@ -197,7 +197,7 @@ function epicIntro(kind, T, bare, key) {
 }
 /* Hvilken innebygd låt som hører til kampen (music.js har sju: én for hver type motstander). Brukes når pakken ikke har en egen låt. */
 const MKIND = { gym: 'gym', e4: 'gym', evilteam: 'evil', eviladmin: 'evil', evilboss: 'evil', rival: 'rival', champ: 'champ', supreme: 'champ', brain: 'champ', warden: 'champ', legend: 'legend' };
-const musicKey = B => MKIND[B.tr.kind] || (B.tr.fr || B.mode === 'fac' || B.mode === 'pwt' ? 'frontier' : 'trainer');
+const musicKey = B => B.tr.nf ? (B.tr.kind === 'warden' ? 'warden' : MKIND[B.tr.kind] || 'night') : MKIND[B.tr.kind] || (B.tr.fr || B.mode === 'fac' || B.mode === 'pwt' ? 'frontier' : 'trainer');
 /* Kampmusikken: trenerens egen låt fra ressurspakken hvis den finnes, ellers den innebygde. */
 async function battleMusic(B, o) {
   if (dkOn(B) && B.dks && B.dks.ph) return dkMusic(B, o);
@@ -2628,6 +2628,16 @@ function nfEntrance(i) {
   } catch (_) {}
 }
 function nfEntEnd() { clearTimeout(BT.nfent); BT.nfent = 0; const el = $('#ov .nfent'); if (!el) return; el.classList.add('out'); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 420); }
+/* nf7: AKTKORTET, når en ny akt begynner. NFACTQ = linja under navnet. */
+const NFACTQ = ['', 'The sun goes down over the city.', 'The moon is up, and the road is long.', 'Everyone else is asleep.', 'One last climb before the sun.'];
+function nfActCard(a) {
+  const o = $('#ov'); if (!o || calm() || !FACACT[a]) return;
+  const el = document.createElement('button'); el.type = 'button'; el.className = 'nfact a' + a; el.dataset.a = 'nfactskip'; el.setAttribute('aria-label', `Act ${a}: ${FACACT[a]}. Tap to skip.`);
+  el.innerHTML = `<span class="nfact-k">${esc(FACNAME.toUpperCase())} · ACT ${['', 'I', 'II', 'III', 'IV'][a]}</span><span class="nfact-r">${['', 'I', 'II', 'III', 'IV'][a]}</span><b class="nfact-n">${esc(FACACT[a].toUpperCase())}</b><span class="nfact-q">${esc(tl(NFACTQ[a]))}</span>`;
+  o.appendChild(el); BT.nfactT = setTimeout(nfActEnd, 2300);
+  try { const f = [147, 131, 117, 196][a - 1]; tone(f, 0, 1.6, 0.05, 'sine'); tone(f * 1.5, 0.12, 1.4, 0.03, 'sine'); tone(f * 4, 0.45, 0.9, 0.03, 'triangle'); tone(f * 6, 0.62, 1.1, 0.02, 'triangle'); } catch (_) {}
+}
+function nfActEnd() { clearTimeout(BT.nfactT); BT.nfactT = 0; const el = $('#ov .nfact'); if (!el) return; el.classList.add('out'); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 380); }
 /* fd4 (v138) og nf3: «stigen» er nå kartet over natta, med linja om neste premie og pakkene i løpet under. */
 function fbLadder(R, o) {
   const st = R.streak || 0, boss = R.w === FACN - 1, hunt = !!(R.node && R.node.k === 'h');
@@ -2671,6 +2681,8 @@ function facScreen() {
   if (BT.nfwalk && !calm()) { try { tone(294, 0.55, 0.12, 0.035, 'triangle'); tone(440, 0.68, 0.2, 0.03, 'triangle'); } catch (_) {} }
   BT.nfwalk = 0;
   if (wd && BT.fbrSeen !== R.round + ':' + R.w) { BT.fbrSeen = R.round + ':' + R.w; nfEntrance(f.i); }
+  /* nf7: aktkortet første gang kartet vises i en ny akt (R.w === 0), én gang per akt i løpet. */
+  if (!wd && R.w === 0 && BT.nfact !== (R.t0 || (R.t0 = Date.now())) + ':' + act) { BT.nfact = R.t0 + ':' + act; nfActCard(act); }
   if (BT.fmarch) { BT.fmarch = 0; if (!calm()) [0, 1, 2, 3].forEach(i => setTimeout(() => { if ($('#ov .lineup.march')) { tone(330 * Math.pow(2, i * 4 / 12), 0, 0.1, 0.045, 'triangle'); buzz(12); } }, 140 + i * 130)); }
 }
 /* Typene minst to på laget er svake mot. */
@@ -3137,6 +3149,7 @@ const BA = {
 /* nf3: handlingene til Nightfall. nfentskip = hopp over vokterens entré. nfgo, nfscj, nfsci, nfsctake og nfscskip = veivalget og Scout (bare med FACFORK). */
 Object.assign(BA, {
   nfentskip: () => nfEntEnd(),
+  nfactskip: () => nfActEnd(),
   nfgo: el => { if (!S.fac.run || !facNode(el.dataset.k)) return; BT.nfsc = null; sfx.ok(); buzz(20); facScreen(); },
   nfscj: el => { const W = BT.nfsc; if (!W) return; W.j = +el.dataset.k; sfx.tap(); const o = $('#ov'), st = o ? o.scrollTop : 0; facScreen(); if (o) o.scrollTop = st; },
   nfsci: el => { const W = BT.nfsc; if (!W) return; W.i = +el.dataset.k; sfx.tap(); const o = $('#ov'), st = o ? o.scrollTop : 0; facScreen(); if (o) o.scrollTop = st; },
@@ -3149,7 +3162,8 @@ Object.assign(LNO, {
   'The night: {a}, step {n} of {m}. {s} wins in a row.': 'Natta: {a}, steg {n} av {m}. {s} seire på rad.',
   'The sun is going down. So are you.': 'Sola går ned. Det gjør du også.', 'The tide comes in at midnight.': 'Tidevannet kommer ved midnatt.',
   'Sleep, if you can. I never do.': 'Sov, om du kan. Jeg gjør det aldri.', 'You made it to morning. Now earn it.': 'Du kom deg til morgenen. Nå må du fortjene den.',
-  'tap to skip': 'trykk for å hoppe over', 'a Warden Pack': 'en Warden Pack', 'a Sigil Pack': 'en Sigil Pack', 'a better pack': 'en bedre pakke',
+  'tap to skip': 'trykk for å hoppe over', 'The sun goes down over the city.': 'Sola går ned over byen.', 'The moon is up, and the road is long.': 'Månen er oppe, og veien er lang.',
+  'Everyone else is asleep.': 'Alle andre sover.', 'One last climb before the sun.': 'En siste stigning før sola.', 'a Warden Pack': 'en Warden Pack', 'a Sigil Pack': 'en Sigil Pack', 'a better pack': 'en bedre pakke',
   'A new draft after {a}': 'Nytt utkast etter {a}', 'Choose your next stop': 'Velg neste stopp', 'Prize': 'Premie', 'no pack': 'ingen pakke',
   'Battle': 'Kamp', 'Hunter': 'Jeger', 'Scout': 'Speider', 'A trainer. The team stays hidden until the battle.': 'En trener. Laget er skjult til kampen.',
   'A stronger team, with an ace worth taking.': 'Et sterkere lag, med et ess som er verdt å ta.', 'No battle. Three new rentals: take one in, or leave them.': 'Ingen kamp. Tre nye leie-Pokémon: ta én inn, eller la dem ligge.',

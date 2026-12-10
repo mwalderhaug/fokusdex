@@ -422,13 +422,13 @@ function sbxFacCard() {
   if (sbxF().r > FACEND) sbxF().r = FACEND;   /* sbx1 */
   const f = sbxF(), R = SBX && !SBX.jp ? S.fac.run : null;
   return `<div class="card stack sbxfc" id="sbxfc"><div class="row" style="justify-content:space-between"><b class="h">${FACNAME}</b>${R ? `<span class="pill tn">In the copy · act ${R.round}</span>` : ''}</div>
-    <p class="sm">Start in any round. The run then goes on, round after round, until you lose or round ${FACEND} is cleared.</p>
-    <div class="sbxr" role="group" aria-label="Start in round">${Array.from({ length: FACEND }, (_, i) => i + 1).map(r => `<button type="button" data-a="sbxr" data-k="${r}" aria-pressed="${f.r === r}">${r}</button>`).join('')}</div>
+    <p class="sm">Start in any act. The run then goes on, act after act, until you lose or act ${FACEND} is cleared.</p>
+    <div class="sbxr" role="group" aria-label="Start in act">${Array.from({ length: FACEND }, (_, i) => i + 1).map(r => `<button type="button" data-a="sbxr" data-k="${r}" aria-pressed="${f.r === r}">${r}</button>`).join('')}</div>
     ${sbxFacPeek(f.r)}
     <div class="chips sbxo">${SBXFO.map(([k, n]) => `<button type="button" class="chip" data-a="sbxo" data-k="${k}" aria-pressed="${!!f[k]}">${n}</button>`).join('')}</div>
     <div class="lab">Rare ball in the first seven</div><div class="chips sbxo">${SBXFR.map(([k, n]) => `<button type="button" class="chip" data-a="sbxrare" data-k="${k}" aria-pressed="${(f.rare || '') === k}">${n}</button>`).join('')}</div>
-    <button type="button" class="go gold" data-a="sbxfac" data-k="${f.r}">Start in round ${f.r}</button>
-    ${R ? `<button type="button" class="btn wide" data-a="fenter">Continue · round ${R.round}, battle ${Math.min(FACN, R.w + 1)} of ${FACN}</button>` : ''}</div>`;
+    <button type="button" class="go gold" data-a="sbxfac" data-k="${f.r}">Start in act ${f.r}</button>
+    ${R ? `<button type="button" class="btn wide" data-a="fenter">Continue · ${FACACT[R.round] || ''}, battle ${Math.min(FACN, R.w + 1)} of ${FACN}</button>` : ''}</div>`;
 }
 function sbxLeagueCard() {
   const L = S.lad;
@@ -528,7 +528,7 @@ const XA = {
   sbxlgo: () => { if (!sbxEnter()) return; sbxDay(); sbxIn('Sandbox: your next League battle.', () => BA.bpre()); },
   /* Frontier fra en runde, med valgene fra kortet. SBX.fr huskes, så et nytt løp i kopien starter likt (BA.fenter og «Again»). */
   sbxfac: el => { const f = sbxF(), r = Math.max(1, +el.dataset.k || f.r); if (!sbxEnter()) return; sbxDay(); SBX.fr = { r, boss: f.boss, mega: f.mega, top: f.top, seal: f.seal, rare: f.rare }; sbxFac(r, SBX.fr); sbxIn(`Sandbox: a Nightfall run from act ${r}.`, facGo); },
-  sbxagain: () => { if (!SBX || !SBX.fr) return; sbxDay(); sbxFac(SBX.fr.r, SBX.fr); sbxIn(`Sandbox: again from round ${SBX.fr.r}.`, facGo); },
+  sbxagain: () => { if (!SBX || !SBX.fr) return; sbxDay(); sbxFac(SBX.fr.r, SBX.fr); sbxIn(`Sandbox: again from act ${SBX.fr.r}.`, facGo); },
   sbxcup: el => { const i = +el.dataset.k; if (!CUPS[i] || !sbxEnter()) return; sbxDay(); SBX.cup = i; SBX.dark = sbxW().dark ? 1 : 0; SBX.pz = sbxW().pz || ''; sbxIn(`Sandbox: the ${CUPS[i].n}.`, () => BA.wenter()); },
   sbxtools: () => { if (!SBX) return; sbxTools(); },
   /* Hurtigvalgene øverst. Alt skjer i kopien (som opprettes første gang), og ingenting lagres. */
