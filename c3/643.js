@@ -69,8 +69,10 @@
      med hodet vannrett, vingene (armene) løftet opp og bak i en V med fjærene bakover, halen vannrett bak som motvekt. Vinkler i grader.
      Bøy om X: pluss = fram og ned for det som peker fram (brystet, nakken), og opp for det som peker bak (bekkenet, halen). Om Y: pluss = mot venstre.
      hipH = hoftenes høyde over bakken (modellens mål; × SC) · lean = hele kroppens helling fram · pel = bekkenet og halen · tor = brystet · n = nakkens tre ledd og hodet ·
-     w = vingen: [løft over hvilestillingen, feid bak, vridd (forkanten ned), albuen bøyd, hånda bøyd, fjærene spredt, klørne krummet] · tp = halens ledd (opp). */
-  const STAND = { hipH: 3.0, lean: 24, pel: -19, tor: -5, n: [-18, -12, 2, 14], w: [30, 32, 4, 14, 10, 0, 20], fe: 4, tp: [3, 3, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5], hoff: 0.45, half: 1.16 };
+     w = vingen: [løft over hvilestillingen, feid bak, vridd (forkanten ned), albuen bøyd, hånda bøyd, fjærene spredt, klørne krummet] · tp = halens ledd (opp).
+     Vingene hviler lavt og bredt (w): ut til sidene og litt bak, med bøyd albue og fjærene hengende, som i GO og UNITE (Jazz 8.12: «Rashiram sine vinger kan også lengre ned.
+     Ikke rett opp hele tiden.»). De løftes opp og bak i V-en (wHi) bare når en handling ber om det (sporet wUp: vingeslaget, oppspillet til ilden, brølet, stampet). fd = fjærene henger i ro. */
+  const STAND = { hipH: 3.0, lean: 24, pel: -19, tor: -5, n: [-18, -12, 2, 14], w: [-18, 25, -32, 32, 20, 8, 14], wHi: [30, 32, 4, 14, 10, 0, 20], fd: [-9, 12], fe: 4, tp: [3, 3, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5], hoff: 0.45, half: 1.16 };
   const NECK = ['Neck1', 'Neck2', 'Neck3', 'Head'], TAIL = ['Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Tail6', 'Tail7', 'Tail8'], HAIR = [2, 3, 4, 5, 6, 7];
   const TOEOUT = 0.14, LEGK = 0.985;   /* tærne peker litt ut · beinet strekkes aldri helt (da låser kneet seg og rykker) */
 
@@ -114,7 +116,7 @@
     /* Vingeslaget (0 = bunnen av nedslaget, der lufta treffer gulvet): han synker litt og løfter vingene høyt med samlede fjær (silhuetten vokser), slår dem ned på et øyeblikk
        med strake albuer og spredte fjær, og løfter dem straks opp igjen med bøyde albuer og hender som henger etter. Vingene står aldri stille vannrett: bunnen er et øyeblikk
        de passerer. Kroppen løftes av slaget (hoftene opp, brystet opp), og halen går ned som motvekt. */
-    beat: { sink: [[-1.7, 0], [-0.51, 0.28], [0.05, -0.18, 'h'], [1.02, 0.1], [3.06, 0]], lean: [[-1.7, 0], [-0.51, -4], [0.1, 5, 'h'], [1.36, 1], [3.4, 0]], torP: [[-1.7, 0], [-0.51, -6], [0.05, 5, 'h'], [1.7, 0]],
+    beat: { wUp: [[-2.5, 0], [-0.95, 1], [1.3, 1], [3.9, 0]], sink: [[-1.7, 0], [-0.51, 0.28], [0.05, -0.18, 'h'], [1.02, 0.1], [3.06, 0]], lean: [[-1.7, 0], [-0.51, -4], [0.1, 5, 'h'], [1.36, 1], [3.4, 0]], torP: [[-1.7, 0], [-0.51, -6], [0.05, 5, 'h'], [1.7, 0]],
       n0: [[-1.53, 0], [-0.51, -4], [0.17, 4, 'h'], [2.04, 0]],
       wLift: [[-1.7, 0], [-0.51, 13], [0, -28, 'h'], [0.94, 7, 'h'], [2.04, -3], [3.74, 0]], wSweep: [[-1.7, 0], [-0.51, 6], [0, -44, 'h'], [1.02, 10], [2.72, 0]],
       wTwist: [[-1.7, 0], [-0.54, -6], [-0.05, -32, 'h'], [0.85, -10], [2.38, 0]], wElbow: [[-1.7, 0], [-0.58, 16], [-0.07, -12, 'h'], [0.77, 26], [1.87, 8], [3.74, 0]],
@@ -122,7 +124,7 @@
       fing: [[-1.7, 0], [-0.51, 22], [0, -22, 'h'], [1.36, -6], [3.4, 0]], tail: [[-1.7, 0], [-0.51, 1.2], [0.1, -2.0, 'h'], [1.19, 0.8], [3.06, 0]], sh: [[-1.7, 0], [-0.51, 6], [0, -6, 'h'], [2.04, 0]] },
     /* Brølet: han synker ned og bak, halsen trekkes inn i en S med haka mot brystet og vingene samles (holdet), og så kaster han seg fram: hofta først, brystet, halsen strekkes,
        og kjeven åpnes sist, på lyden. Vingene slår opp og ut i en større V, klørne spriker, halen løftes som motvekt. Mens brølet varer, skjelver hodet og kjeven. */
-    roar: { sink: [[-1.3, 0], [-0.52, 0.42], [0.1, 0.2, 'o'], [2.3, 0.26], [3.5, 0]], lean: [[-1.3, 0], [-0.54, -7], [0.12, 12, 'o'], [2.3, 15, 'l'], [3.7, 0]], pelP: [[-1.3, 0], [-0.54, 4], [0.12, -4, 'o'], [2.3, -4], [3.6, 0]],
+    roar: { wUp: [[-1.5, 0], [-0.5, 1], [2.5, 1], [4.4, 0]], sink: [[-1.3, 0], [-0.52, 0.42], [0.1, 0.2, 'o'], [2.3, 0.26], [3.5, 0]], lean: [[-1.3, 0], [-0.54, -7], [0.12, 12, 'o'], [2.3, 15, 'l'], [3.7, 0]], pelP: [[-1.3, 0], [-0.54, 4], [0.12, -4, 'o'], [2.3, -4], [3.6, 0]],
       torP: [[-1.25, 0], [-0.52, -9], [0.13, 5, 'o'], [2.3, 6], [3.5, 0]],
       n0: [[-1.2, 0], [-0.5, -13], [0.15, 7, 'o'], [2.3, 8], [3.3, 0]], n1: [[-1.16, 0], [-0.48, -9], [0.17, 3, 'o'], [2.3, 4], [3.35, 0]],
       n2: [[-1.12, 0], [-0.46, 12], [0.19, -7, 'o'], [2.3, -7], [3.4, 0]], n3: [[-1.1, 0], [-0.44, 18], [0.2, -22, 'o'], [2.3, -19], [3.0, 6], [3.8, 0]],
@@ -136,7 +138,7 @@
   const mkPerf = o => { const t0 = o.t0 || 0, psi0 = o.psi || 0, at = o.at || [0, 0], hf = STAND.half * SC, c0 = cos(psi0), s0 = sin(psi0);
     const TR = {}, tr = n => TR[n] || (TR[n] = mkTrack());
     for (const a of o.acts || []) { const A = ACTS[a[0]]; for (const k in A) tr(k).add(a[1], A[k], a[2]); }
-    for (const k of ['sink', 'lean', 'pelP', 'torP', 'n0', 'n1', 'n2', 'n3', 'jaw', 'shake', 'wLift', 'wSweep', 'wTwist', 'wElbow', 'wWrist', 'wSpread', 'fing', 'tail', 'sh', 'brk', 'wLiftL', 'wLiftR', 'wSweepL', 'wSweepR', 'wElbowL', 'wElbowR', 'wWristL', 'wWristR', 'fingL', 'fingR', 'blink']) tr(k);
+    for (const k of ['wUp', 'sink', 'lean', 'pelP', 'torP', 'n0', 'n1', 'n2', 'n3', 'jaw', 'shake', 'wLift', 'wSweep', 'wTwist', 'wElbow', 'wWrist', 'wSpread', 'fing', 'tail', 'sh', 'brk', 'wLiftL', 'wLiftR', 'wSweepL', 'wSweepR', 'wElbowL', 'wElbowR', 'wWristL', 'wWristR', 'fingL', 'fingR', 'blink']) tr(k);
     if (o.tracks) for (const k in o.tracks) for (const c of o.tracks[k]) tr(k).add(c[0], c[1], c[2]);
     /* føttene */
     const sg = o.stag || 0, FFI = [[{ t: -1e9, x: at[0] + hf * c0 + sg * s0, z: at[1] - hf * s0 + sg * c0, yw: psi0 }], [{ t: -1e9, x: at[0] - hf * c0 - sg * s0, z: at[1] + hf * s0 - sg * c0, yw: psi0 }]];   /* stag: venstre fot så langt foran høyre */
@@ -178,7 +180,7 @@
     const brPh = t => TAU * (t / 4.7) + 0.5 * sin(TAU * t / 23) - 1.2, breath = t => { const p = brPh(t); return sin(p + 0.4 * sin(p)); };
     /* sporene med etterslep: brystet først, så halsen, vingene, hendene og halen (og høyre vinge et bilde etter venstre, så de aldri går helt likt) */
     const WF = {}; for (const k of ['wLift', 'wSweep', 'wElbow', 'wWrist', 'wTwist', 'wSpread']) WF[k] = [0, 1].map(i => X.follow(t => tr(k)(t) + tr(k + (i ? 'R' : 'L'))(t), { f: 2.6, z: 0.62, t0 }));
-    const TAILUP = X.follow(t => tr('tail')(t), { f: 1.1, z: 0.6, t0 }), SINK = X.follow(t => tr('sink')(t), { f: 2.0, z: 0.85, t0 });
+    const WUP = X.follow(t => tr('wUp')(t), { f: 1.5, z: 0.8, t0 }), TAILUP = X.follow(t => tr('tail')(t), { f: 1.1, z: 0.6, t0 }), SINK = X.follow(t => tr('sink')(t), { f: 2.0, z: 0.85, t0 });
     /* kroppens egne vinkler (uten det som henger etter), til kjedene: [bøy, gir] i radianer for roten og for hodet */
     const rootAng = t => { const st = STRIDE(t); return [(STAND.lean + STAND.pel + tr('lean')(t) + tr('pelP')(t) + 1.6 * landS(t, 0.2)) * RAD, PSI(t) - 7 * RAD * st + 0.05 * SWAY(t), 0]; };
     const headAng = t => { const a = AIMH(t); return [-(a[1] - tr('n3')(t - 0.12)) * RAD, PSI(t) + a[0] * RAD, 0]; };
@@ -198,11 +200,11 @@
       P.hroll = 0.12 * (ah[0] - an[0]) + 1.6 * shk * nz(31, 7.5); P.aim = [ah[0] + 1.8 * shk * nz(32, 9), ah[1] - NP[3] + 1.2 * shk * nz(33, 8)];
       P.jaw = tr('jaw')(t) + 1.6 * shk * nz(34, 11) + 0.6 * max(0, -br);
       /* vingene: holdningen, handlingene gjennom en fjær (overskudd og ro), pusten, stegene (de gir etter i nedslaget), og klørne som lever */
-      const wing = i => { const L = i ? 'R' : 'L', W = STAND.w, sd = i ? -1 : 1, lg = i ? 0.05 : 0, b2 = breath(t - 0.3 - lg), lk2 = landS(t - 0.05 - lg, 0.24);
+      const wing = i => { const L = i ? 'R' : 'L', up = c01(WUP(t - (i ? 0.07 : 0))), W = STAND.w.map((v, j) => mix(v, STAND.wHi[j], up)), sd = i ? -1 : 1, lg = i ? 0.05 : 0, b2 = breath(t - 0.3 - lg), lk2 = landS(t - 0.05 - lg, 0.24);
         return [W[0] + (i ? -3 : 3) + WF.wLift[i](t - lg) + 3.6 * b2 - 4.5 * lk2 + 1.2 * nz(41 + i, 0.19) + 1.3 * shk * nz(45 + i, 6.3), W[1] + (i ? 4 : -2) + WF.wSweep[i](t - lg) + 2.5 * sd * st + 1.0 * b2, W[2] + WF.wTwist[i](t - lg), W[3] + WF.wElbow[i](t - lg) - 1.5 * b2 + 4 * lk2, W[4] + WF.wWrist[i](t - 0.06 - lg) + 2 * lk2, W[5] + WF.wSpread[i](t - 0.1 - lg) + 2.5 * shk * nz(47 + i, 7.1),
           W[6] + tr('fing')(t - 0.12 - lg) + tr('fing' + L)(t) + 5 * nz(43 + i, 0.23) + 4 * lk2]; };
       P.wl = wing(0); P.wr = wing(1); P.sh = tr('sh')(t - 0.04) + 1.6 * brL;
-      for (const i of [0, 1]) { const fv = FEA[i](t), dl = fv[0] - WF.wLift[i](t), ds = fv[1] - WF.wSweep[i](t); P[i ? 'fr' : 'fl'] = [0.7 * dl, 0.6 * ds]; } P.fs = STAND.fe;   /* fe: fjærene ligger bakover fra hånda, som på fasiten */
+      for (const i of [0, 1]) { const fv = FEA[i](t), dl = fv[0] - WF.wLift[i](t), ds = fv[1] - WF.wSweep[i](t); const up = c01(WUP(t - (i ? 0.07 : 0))); P[i ? 'fr' : 'fl'] = [0.7 * dl + STAND.fd[0] * (1 - up), 0.6 * ds + STAND.fd[1] * (1 - up)]; } P.fs = STAND.fe;   /* fe: fjærene ligger bakover fra hånda, som på fasiten */
       /* halen: holdningen, løftet fra handlingene (roten først), og kjeden som henger etter kroppen */
       const tc = TCH.at(t), tu = TAILUP(t), TW = [0.5, 0.7, 1, 1, 1, 1, 1, 1];
       P.tp = STAND.tp.map((v, i) => v + tu * TW[i] * (i < 2 ? 1.6 : 1) + TW[i] * tc[i][0] / RAD + (i < 2 ? -0.5 * brL : 0)); P.ty = TW.map((w, i) => w * tc[i][1] / RAD + (i > 1 ? 1.1 * sin(TAU * 0.13 * t - 0.5 * (i - 2)) * idle : 0));
@@ -266,12 +268,12 @@ void main(){ vec2 w = vW.xz, g = abs(fract(w / 2. + .5) - .5) * 2.; float dc = l
   const PSI0 = -1.75, PSI1 = 0.2, C0 = [-0.5, -8], C1 = [-1.0, -6.6], HF = STAND.half * SC, FW1 = [sin(PSI1), cos(PSI1)], LF1 = [cos(PSI1), -sin(PSI1)];
   const along = d => [C1[0] + FW1[0] * d, C1[1] + FW1[1] * d], ftAt = (d, sd, w) => { const c = along(d); return { x: c[0] + sd * LF1[0] * w, z: c[1] + sd * LF1[1] * w }; };
   const CAMS = { s2: [-10, 2.2, 0], s4: [-12.4, 1.3, 2.6], s6: [-14, 1.4, 27], s9: [-12.2, 1.4, 23] }, GATE = [IMP0[0], IMP0[1], ZG];
-  ACTS.flare = { wLift: [[-0.9, 0], [-0.1, 10], [0.25, 16, 'o'], [1.6, 6], [3.2, 0]], wSpread: [[-0.5, 0], [0.2, 18, 'o'], [1.8, 6], [3.2, 0]], wSweep: [[-0.9, 0], [0.2, -8, 'o'], [2.0, 0]],
+  ACTS.flare = { wUp: [[-0.9, 0], [0.1, 1, 'o'], [1.5, 1], [3.8, 0]], wLift: [[-0.9, 0], [-0.1, 10], [0.25, 16, 'o'], [1.6, 6], [3.2, 0]], wSpread: [[-0.5, 0], [0.2, 18, 'o'], [1.8, 6], [3.2, 0]], wSweep: [[-0.9, 0], [0.2, -8, 'o'], [2.0, 0]],
     wElbow: [[-0.9, 0], [-0.1, 10], [0.25, -8, 'o'], [2.2, 0]], fing: [[-0.6, 0], [0.15, -20, 'o'], [2.4, 0]], sink: [[-0.1, 0], [0.2, 0.34, 'o'], [1.3, 0.05], [2.2, 0]], lean: [[-0.5, 0], [0.2, 6, 'o'], [1.6, 0]],
     tail: [[-0.6, 0], [0.3, 1.6, 'o'], [2.5, 0]], jaw: [[-0.2, 0], [0.2, 11, 'o'], [1.2, 4], [2.0, 0]] };
   /* Ilden (0 = strålen starter): han setter seg bak på hasene og trekker pusten lenge (brystet opp, halsen inn i en S, haka ned, vingene samlet, halen løftet), og kaster så
      hodet fram med åpen kjeve. Mens strålen står, dytter den ham bakover (vingene feies bak), og hodet og kjeven skjelver. Kjeven lukkes når lyset renner ut. */
-  ACTS.fire = { sink: [[-2.2, 0], [-0.5, 0.28], [0.1, 0.15, 'o'], [2.9, 0.18], [4.2, 0]], lean: [[-2.2, 0], [-0.45, -9], [0.12, 8, 'o'], [1.0, 6], [2.9, 5], [4.3, 0]], pelP: [[-2.2, 0], [-0.45, 4], [0.12, -3, 'o'], [2.9, -3], [4.2, 0]],
+  ACTS.fire = { wUp: [[-2.3, 0], [-0.8, 1], [3.0, 1], [4.8, 0]], sink: [[-2.2, 0], [-0.5, 0.28], [0.1, 0.15, 'o'], [2.9, 0.18], [4.2, 0]], lean: [[-2.2, 0], [-0.45, -9], [0.12, 8, 'o'], [1.0, 6], [2.9, 5], [4.3, 0]], pelP: [[-2.2, 0], [-0.45, 4], [0.12, -3, 'o'], [2.9, -3], [4.2, 0]],
     torP: [[-2.2, 0], [-0.45, -11], [0.13, 3, 'o'], [2.9, 3], [4.2, 0]], n0: [[-2.1, 0], [-0.42, -12], [0.15, 10, 'o'], [2.9, 10], [4.0, 0]], n1: [[-2.05, 0], [-0.4, -10], [0.17, 6, 'o'], [2.9, 6], [4.0, 0]],
     n2: [[-2.0, 0], [-0.38, 8], [0.19, -3, 'o'], [2.9, -3], [4.0, 0]], n3: [[-2.0, 0], [-0.36, 14], [0.2, 0, 'o'], [2.9, 0], [4.0, 0]],
     jaw: [[-0.6, 0], [-0.25, 5], [0.08, 32, 'o'], [2.75, 29, 'l'], [3.1, 0, 'h']], shake: [[-0.02, 0], [0.15, 0.75], [2.6, 0.6, 'l'], [3.0, 0]],
