@@ -1306,7 +1306,8 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
      Bygget, klagene og lydene: work/raids3d/mewtwo/fable.md.
      ===================================================================================================================================================== */
   {
-    const PRE = 11.6, q = s => PRE + s, MSPM = 1 / Math.sqrt(1.25);   /* forspillet uten låt, låtas tid → filmens, og spillets klipp i filmens målestokk (× 0,89) */
+    const PRE = 11.6, q = s => PRE + floor(s * 30 + 1e-6) / 30, MSPM = 1 / Math.sqrt(1.25);   /* q legger slaget på bildet der lyden starter (30 bilder i sekundet), aldri bildet etter (Deoxys 8.12) */
+    /* (forspillet uten låt, låtas tid → filmens, og spillets klipp i filmens målestokk, × 0,89) */   /* forspillet uten låt, låtas tid → filmens, og spillets klipp i filmens målestokk (× 0,89) */
     /* Låtas slag (målt): første slag 1,41 · fire doble slag 6,97–8,93 · temaet 9,59 · store slag 13,03 og 16,78 · hullet 21,86 · det største slaget 22,01 · to slag etter 23,32 */
     const Q = { H1: q(1.41), TICK: q(5.17), EYE: q(6.97), R1: q(7.62), R2: q(8.27), R3: q(8.93), FALL: q(9.59), STOP: q(13.03), CRUSH: q(16.78), HOLE: q(21.86), STRIKE: q(22.01), NAME: q(23.32) };
     Q.LEN = Q.NAME + 3.0; Q.PEB = 4.85;   /* steinen treffer sjøen (forspillet) */
@@ -1386,7 +1387,8 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float n
   c += uTopC * smoothstep(.93, 1., vn3(vW * 5.3 + vec3(0., -uTime * .5, 0.))) * .22 * g;         /* glitter */
   c *= uLit; c += uVioC * (uPulse * (.2 + .5 * nv) + uVio * (.35 + .4 * g));                     /* pulsen: kraften hans i vannet */
   c += uRimW * (smoothstep(.45, .92, fr) * .75 + pow(max(dot(reflect(-normalize(vec3(.25, .9, .35)), N), V), 0.), 28.) * .6) * (uLit * .8 + .2 + uPulse);
-  float foam = clamp(vF * 1.6 + smoothstep(.12, .5, uFall) * (.35 + .5 * vn3(vW * 2.1 + uTime)), 0., 1.);
+  float foam = clamp(vF * 1.8 + smoothstep(.12, .5, uFall) * (.12 + .3 * vn3(vW * 2.1 + uTime)), 0., 1.);
+  if (uFall > 0.) c *= .8 + .5 * vn3(vec3(vW.x * 5.5, vW.y * .7 + uTime * 7., vW.z * 5.5)) * min(uFall * 3., 1.);
   c = mix(c, uRimW * (.3 + .3 * vn3(vW * 3.7)), foam * .5) * (1. - .55 * smoothstep(.55, 1.25, uFall));
   if (uFall > .65 && vn3(vW * 1.25 + 3.) < (uFall - .65) * 1.35) discard;
   gl_FragColor = vec4(mix(c, uFogC, fogK(vW) * .7), 1.); }`;
@@ -1508,7 +1510,7 @@ void main(){ vec3 N = normalize(vN); float d = dot(N, normalize(vec3(.15, .9, .4
         { t0: Q.CRUSH, g: 3, drag: 1.2, px: 150, add: 1, c: ['#ffffff', '#cdb4ff', '#6a4ad8'], fade: 0.4 }); S.scene.add(S.bsp); };
     /* ---------- Steinen han løfter: biter av øya som stiger, henger, dras mot ham og slynges ut ---------- */
     const CC = [0, 2.45, 0.7];   /* dit alt dras: foran brystet hans når han svever med armene ut */
-    const STN = Array.from({ length: 64 }, (_, i) => { const a = rnd(i, 701) * TAU, r = 2.7 + 6.4 * Math.sqrt(rnd(i, 702)); return { x: cos(a) * r, z: sin(a) * r + 0.5, h: 0.6 + 4.2 * rnd(i, 703) * rnd(i, 704), s: 0.14 + 0.5 * rnd(i, 705) * rnd(i, 706), b: 1.0 * rnd(i, 707), w: 0.25 + 0.6 * rnd(i, 708), sd: rnd(i, 709) }; });
+    const STN = Array.from({ length: 92 }, (_, i) => { const a = rnd(i, 701) * TAU, r = 2.7 + 6.4 * Math.sqrt(rnd(i, 702)); return { x: cos(a) * r, z: sin(a) * r + 0.5, h: 0.6 + 4.2 * rnd(i, 703) * rnd(i, 704), s: 0.14 + 0.5 * rnd(i, 705) * rnd(i, 706), b: 1.0 * rnd(i, 707), w: 0.25 + 0.6 * rnd(i, 708), sd: rnd(i, 709) }; });
     const stoneMake = (T, S) => { const mat = K.shader(`varying vec3 vN, vW; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
         `varying vec3 vN, vW; uniform vec3 uA, uB, uR; uniform float uId, uRk; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float d = dot(N, normalize(vec3(.1, .9, .3)));
   vec3 c = d > .5 ? uB : d > -.05 ? uA : uA * .5; float rim = step(.5, (1. - max(dot(N, V), 0.)) * (dot(N, normalize(vec3(-.25, -.55, -.6))) * .5 + .5) * 1.7); gl_FragColor = vec4(mix(c, uR, rim * uRk), uId / 255.); }`,
@@ -1529,6 +1531,7 @@ ${K.GLSL.COMMON}
 void main(){ float y = clamp((vW.y + .35) / max(uH, .01), 0., 1.), az = atan(vW.z, vW.x), n = fbm(vec2(az * 11., vW.y * .5 - uTime * 2.6)), n2 = fbm(vec2(az * 31. + 4., vW.y * 1.4 - uTime * 4.));
   float a = uA * smoothstep(1., .55, y + (n - .5) * .7) * (.35 + .65 * n2) * (1. - fogK(vW) * .6); vec3 c = mix(uC, uC2, clamp(y * .7 + n2 * .6 - .2, 0., 1.)); gl_FragColor = vec4(c * a, a); }`,
         { uA: K.uv(0), uH: K.uv(1), uC: K.uv(K.u3('#1c4a66')), uC2: K.uv(K.u3('#dcd0ff')) }, Object.assign(K.blend.soft(), { side: T.DoubleSide }))));
+      S.crown = add(new T.Mesh(S.wall.geometry, S.wall.material.clone())); { const u = S.crown.material.uniforms; u.uC = K.uv(K.u3('#0f3246')); u.uC2 = K.uv(K.u3('#cfeaf8')); u.uA = K.uv(0); u.uH = K.uv(1); }
       S.spr2 = add(K.pts(300, i => { const a = rnd(i, 731) * TAU, e = 0.15 + 1.2 * rnd(i, 732), v = 9 + 22 * rnd(i, 733); return { p: [cos(a) * 1.5, 0.4 + 2 * rnd(i, 734), sin(a) * 1.5 + 0.5], v: [cos(a) * cos(e) * v, sin(e) * v * 0.7, sin(a) * cos(e) * v], b: 0.12 * rnd(i, 735), l: 1.1 + 1.3 * rnd(i, 736), z: 0.12 + 0.3 * rnd(i, 737) }; },
         { t0: Q.STRIKE, g: 9.8, drag: 0.9, px: 170, sz0: 0.7, sz1: 1.9, c: ['#efe6ff', '#a9a0e0', '#3a4a7c'], fade: 0.4, a: 0.5, floor: -0.36 }));
       S.mist2 = add(K.pts(60, i => { const a = rnd(i, 741) * TAU, r = 4 + 20 * rnd(i, 742); return { p: [cos(a) * r, 0.4 + 1.5 * rnd(i, 743), sin(a) * r], v: [cos(a) * 1.6, 0.3 + 0.5 * rnd(i, 744), sin(a) * 1.6], b: 0.25 + 0.03 * r, l: 8 + 5 * rnd(i, 745), z: 1.6 + 2.2 * rnd(i, 746) }; },
@@ -1591,19 +1594,20 @@ void main(){ float y = clamp((vW.y + .35) / max(uH, .01), 0., 1.), az = atan(vW.
       const pu = t < Q.FALL ? PULS.reduce((a, b) => a + (t >= q(b) ? Math.exp(-(t - q(b)) * 5.5) : 0), 0) : 0, ey = sm3(seg(t, Q.EYE, Q.EYE + 0.12));
       tu.uPulse.value = min(1.2, 0.5 * pu) + 0.5 * ey * Math.exp(-max(0, t - Q.EYE) * 2.2); tu.uVio.value = 0.1 * ey; tu.uLit.value = 0.8 * (1 - 0.35 * sm3(seg(t, q(0.7), Q.H1)) * (t < Q.H1 ? 1 : 0)); S.pu = pu;
       { const F3 = S.cv.cr.material.uniforms.uFl3, sf = i => 1.9 * flare(t, Q.STRIKE + 0.05 * i) * (1 - 0.9 * end); if (F3) F3.value.set(f1 * fdn + sf(0), f2 * fdn + sf(1), f3 * fdn + sf(2)); }
-      const hu = S.held.material.uniforms; hu.uT.value.set(t, FRZ, SUG, Q.STRIKE); hu.uVi.value = sm3(seg(t, FRZ - 0.1, SUG + 1.5)); S.held.visible = t > Q.TICK - 0.1;
+      const hu = S.held.material.uniforms; hu.uT.value.set(t, FRZ, SUG, Q.STRIKE); hu.uVi.value = sm3(seg(t, FRZ - 0.1, SUG + 1.5)); hu.uA.value = 0.8 + 0.5 * chg; S.held.visible = t > Q.TICK - 0.1;
       S.rings.forEach((r, i) => { const a = t - Q.PEB - 0.42 * i, k = a / 5.2; r.visible = a > 0 && k < 1; if (r.visible) { r.scale.setScalar(0.25 + 5.6 * (1 - (1 - k) * (1 - k))); r.material.uniforms.uA.value = 0.42 * (1 - k) * (1 - k); } });
       S.wave.forEach((r, i) => { const a = t - Q.FALL - 0.8 - 0.55 * i, k = a / 3.4; r.visible = a > 0 && k < 1; if (r.visible) { r.position.y = -0.32; r.scale.setScalar(7.6 + 30 * k); r.material.uniforms.uA.value = 0.5 * Math.pow(1 - k, 1.5); } });
       if (S.bk) { S.bk.act(S, t, { wet: 0 }); S.br.root.position.y += LEDGE[1]; S.br.root.visible = !S.pf; S.br.set('uMul', '#59627a'); }
-      if (S.pf) { hu.uA.value = 0.8 * seg(t, P0T, P0T + 0.7); S.ledge.visible = false; }
+      if (S.pf) { hu.uA.value *= seg(t, P0T, P0T + 0.7); S.ledge.visible = false; }
       hu.uCc.value.set(CC[0], CC[1], CC[2]);
       /* ballen */
       { const B = S.pf ? null : ballAt(t), b = S.ball; b.visible = !!B; if (B) { b.position.set(B.p[0], B.p[1], B.p[2]); b.rotation.set(B.sp, 0.4, 0.2 * B.cr); b.material.uniforms.uCr.value = B.cr; b.material.uniforms.uVi.value = t >= Q.CRUSH ? 0.75 * Math.exp(-(t - Q.CRUSH) * 4) : 0.1 * seg(t, RCH[0] - 0.2, Q.CRUSH); } S.bsp.visible = t >= Q.CRUSH && t < Q.CRUSH + 1; }
       stoneSet(S, t);
       /* slaget: to skall av lys ut fra ham (det ytre fort, det indre saktere), og sjøen som presses ut til en ringvegg */
       S.shell.forEach((m, i) => { m.visible = tau > 0 && tau < 2.4; if (!m.visible) return; const R = i ? 1.5 + 30 * Math.pow(tau, 0.7) : 2 + 95 * Math.pow(tau, 0.85); m.position.set(CC[0], CC[1], CC[2]); m.scale.setScalar(R); m.material.uniforms.uA.value = (i ? 0.9 * Math.exp(-tau * 1.8) : 1.5 * Math.exp(-tau * 2.4)); });
-      { const w = S.wall; w.visible = tau > 0.02 && tau < 1.75; if (w.visible) { const R = 7.8 + 11.5 * (1 - Math.exp(-2.6 * tau)), h = 6.5 * Math.pow(sin(PI * min(tau / 1.75, 1)), 0.8); w.scale.set(R, max(h, 0.01), R); w.position.y = -0.35 + h / 2; w.material.uniforms.uH.value = h; w.material.uniforms.uA.value = 0.85 * (1 - seg(tau, 1.1, 1.75)); } }
+      { const w = S.wall; w.visible = tau > 0.02 && tau < 1.75; if (w.visible) { const R = 7.8 + 11.5 * (1 - Math.exp(-2.6 * tau)), h = 6.5 * Math.pow(sin(PI * min(tau / 1.75, 1)), 0.8); w.scale.set(R, max(h, 0.01), R); w.position.y = -0.35 + h / 2; w.material.uniforms.uH.value = h; w.material.uniforms.uA.value = (S.pf ? 0.5 : 0.85) * (1 - seg(tau, 1.1, 1.75)); } }   /* raseriet: svakere, for kameraet står nær (blinkene per felt) */
       S.roof.at(t, Q.STRIKE, { g: 14, floor: -0.35 });
+      { const w = S.crown, a = t - Q.FALL - 0.3; w.visible = a > 0 && a < 1.9 && !S.pf; if (w.visible) { const R = 1.7 + 9.5 * (1 - Math.exp(-2.1 * a)), h = 2.1 * Math.pow(sin(PI * min(a / 1.9, 1)), 0.7); w.scale.set(R, max(h, 0.01), R); w.position.y = -0.3 + h / 2; w.material.uniforms.uH.value = h; w.material.uniforms.uA.value = 0.8 * (1 - seg(a, 1.2, 1.9)); } }
       /* øynene: lyset sitter i øyet selv, i hans farge, bare når kraften er i bruk; og kanten på kroppen tar fargen */
       { const ek = eyeK(t), em = M.mats.l_eye; M.eye(0, 0, 0.35 + 0.65 * ek); if (em) { em.uniforms.uFlC.value.setRGB(0.83, 0.72, 1); em.uniforms.uFlK.value = 0.85 * ek; }
         const pw = max(0.6 * ek * (t > Q.FALL ? 1 : 0), chg, stk); U.uRimC.value.setRGB(mix(0.3, 0.72, pw), mix(0.56, 0.56, pw), mix(0.8, 1.0, pw)); U.uRimK.value += 0.5 * pw; S.pw = pw; }
