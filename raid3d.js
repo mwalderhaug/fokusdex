@@ -785,6 +785,11 @@ void main(){ float x = 1. - abs(vQ.x * 2. - 1.), a = x * x * (1. - vQ.y) * (1. -
   K.snap = (rt, scene, c, layer) => { c.layers.set(layer == null ? 1 : layer); c.updateMatrixWorld(true); const old = R.getRenderTarget(); R.setRenderTarget(rt); R.clear(); R.render(scene, c); R.setRenderTarget(old); };
   /* K.draw (4.5 Giratina): som K.snap, men med flere lag i samme bilde (speilbildet i vannet: omgivelsene, lag 0, og figurene, lag 1, sett fra et speilet kamera). */
   K.draw = (rt, scene, c, layers) => { c.layers.mask = 0; for (const l of layers || [0]) c.layers.enable(l); c.updateMatrixWorld(true); const old = R.getRenderTarget(); R.setRenderTarget(rt); R.clear(); R.render(scene, c); R.setRenderTarget(old); };
+  /* Over-laget (5.6 Keldeo, valgfritt): S.over = 1 i en cutscene → det som ligger i lag 2 i scenen, tegnes oppå det ferdige bildet (etter figuren og konturen), i
+     omgivelsenes oppløsning og med materialenes egen blanding. Til det som skal ligge FORAN figuren: sprut, slør og regn. Dybden er ikke med i det siste passet, så
+     materialene skjuler seg selv: K.over() gir uniformene tOE og tOF (dybden til omgivelsene og figuren), uONF (nær, fjern), uORes (bildets mål) og uOK (1 − virvelen ut).
+     Uten S.over tegnes ingenting, og bildet er piksel for piksel som før. */
+  let OV = null; K.over = () => OV || (OV = { tOE: uv(null), tOF: uv(null), uONF: uv(new T.Vector2(0.5, 900)), uORes: uv(new T.Vector2(512, 384)), uOK: uv(1) });
   K.far = f => { f = f || 900; if (cam.far !== f) { cam.far = f; cam.updateProjectionMatrix(); } };
   /* Den nære grensen (standarden er den kameraet ble laget med; et kamera som er øynene til en som ligger i en seng, trenger rundt 0,06). Settes tilbake for hvert bilde (poseAt). */
   let near0 = 0; K.near = n => { if (!near0) near0 = cam.near; n = n || near0; if (cam.near !== n) { cam.near = n; cam.updateProjectionMatrix(); } };
@@ -870,6 +875,7 @@ void main(){ float x = 1. - abs(vQ.x * 2. - 1.), a = x * x * (1. - vQ.y) * (1. -
       if (!sp) { cam.layers.set(1); R.setRenderTarget(RF); R.clear(); R.render(S.scene, cam); }
       else if (fnew) { spritePass(D, Pf, fs); D.fs = fs; }
       R.setRenderTarget(null); R.clear(); R.render(postScene, postCam);
+      if (S.over && OV && !sp) { OV.tOE.value = rtE.depthTexture; OV.tOF.value = RF.depthTexture; OV.uONF.value.set(cam.near, cam.far); OV.uORes.value.set(cv.width, cv.height); OV.uOK.value = 1 - c01(o.out * 1.25); cam.layers.set(2); const ac = R.autoClear; R.autoClear = false; R.render(S.scene, cam); R.autoClear = ac; }   /* over-laget (K.over) */
       G.err = ''; lastKey = key;
     } catch (e) { G.err = String(e && e.stack || e); }
     return cv;
