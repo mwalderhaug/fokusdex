@@ -344,8 +344,398 @@ const LIGSC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36];
 const ligHz = (i, o) => 196 * Math.pow(2, (LIGSC[Math.max(0, Math.min(15, i - 1))] + (o || 0)) / 12);
 const ligSnd = {
   step: (i, big) => { tone(ligHz(i), 0, big ? 0.22 : 0.09, big ? 0.035 : 0.016, 'triangle'); if (big) tone(ligHz(i, 7), 0.05, 0.3, 0.02, 'sine'); },
-  open: i => { noise(0, 0.5, 0.012, 500, 3200); [0, 4, 7].forEach((s, k) => tone(ligHz(i, s), 0.08 + k * 0.07, 0.34, 0.022, 'triangle')); }
+  open: i => { noise(0, 0.5, 0.012, 500, 3200); [0, 4, 7].forEach((s, k) => tone(ligHz(i, s), 0.08 + k * 0.07, 0.34, 0.022, 'triangle')); },
+  /* Stjernene: C6, E6 og G6 for plass 1, 2 og 3, med et lite glitter over. */
+  star: j => { const f = [1047, 1319, 1568][Math.max(0, Math.min(2, j))]; tone(f, 0, 0.2, 0.05, 'triangle'); tone(f * 2, 0.03, 0.16, 0.02, 'sine'); tone(f * 3, 0.06, 0.12, 0.012, 'sine'); },
+  inhale: () => { swellN(0, 0.26, 0.03, 3600, 500, 1); },
+  melt: () => { swellN(0, 0.5, 0.04, 260, 1700, 1); swell(74, 0, 0.5, 0.05, 'sawtooth', 150, 1); },
+  /* Slaget: ambolten synger (en grunntone og to overtoner som ikke er rene, slik stål låter), et klikk i anslaget og et dypt drønn under. Hvert slag litt
+     lysere enn det forrige; det siste er dobbelt, med lang klang. */
+  strike: (k, n, last) => { const f = 2140 + k * 96; tone(f, 0, last ? 1.1 : 0.55, 0.05, 'triangle'); tone(f * 1.52, 0, last ? 0.8 : 0.36, 0.026, 'sine'); tone(f * 2.71, 0, 0.16, 0.014, 'sine'); noise(0, 0.045, 0.1, 5600, 1700);
+    tone(last ? 68 : 86, 0, last ? 0.6 : 0.26, last ? 0.15 : 0.11, 'sine', last ? 30 : 44); noise(0.01, last ? 0.3 : 0.12, 0.05, 900, 160);
+    if (last) { tone(f * 1.26, 0.075, 1, 0.04, 'triangle'); tone(f * 1.9, 0.075, 0.7, 0.02, 'sine'); swellN(0.05, 0.7, 0.03, 5200, 1200, 0.1); } },
+  cool: () => { noise(0, 0.95, 0.04, 6400, 1000); noise(0.1, 0.7, 0.018, 9000, 3000); },
+  glint: () => { tone(3136, 0, 0.55, 0.03, 'sine'); tone(4186, 0.05, 0.6, 0.02, 'sine'); tone(6272, 0.09, 0.4, 0.01, 'sine'); },
+  /* Navnet: divisjonens akkord (grunntonen stiger med trinnet), et smell og et dypt støt. */
+  name: i => { [0, 4, 7, 12, 16].forEach((s, k) => tone(ligHz(i, s - 12), k * 0.03, 1.1 - k * 0.1, 0.045 - k * 0.004, 'triangle')); tone(ligHz(i, 12), 0.16, 0.9, 0.022, 'sine'); tone(58, 0, 0.6, 0.13, 'sine', 34); noise(0, 0.5, 0.05, 6500, 1800); },
+  row: k => { tone(1175 * Math.pow(1.059, Math.min(10, k) * 2), 0, 0.06, 0.022, 'triangle'); },
+  prize: k => { const f = [784, 988, 1175, 1568][Math.min(3, k)]; tone(f, 0, 0.09, 0.04, 'triangle'); tone(f * 1.5, 0.06, 0.16, 0.03, 'triangle'); },
+  gate: () => { noise(0, 0.24, 0.13, 520, 90); tone(66, 0, 0.45, 0.15, 'sine', 36); tone(1250, 0.03, 0.05, 0.03, 'square'); tone(940, 0.09, 0.07, 0.025, 'square'); },
+  rocket: k => { noise(0, 0.36, 0.05, 2600 + k * 300, 600); tone(1568 + k * 200, 0.02, 0.3, 0.02, 'sine', 800); },
+  drain: () => { tone(330, 0, 0.9, 0.045, 'triangle', 82); tone(165, 0.1, 0.9, 0.04, 'sine', 55); },
+  crack: k => { noise(0, 0.06, 0.11, 3400 - k * 500, 800); tone(190 - k * 24, 0, 0.09, 0.07, 'square', 84); },
+  shatter: () => { noise(0, 0.32, 0.09, 7400, 2400); [3520, 4699, 5588, 6272].forEach((f, k) => tone(f, 0.02 + k * 0.035, 0.12, 0.016, 'sine')); },
+  fall: () => { tone(160, 0, 0.46, 0.07, 'sine', 44); noise(0.44, 0.3, 0.13, 320, 60); tone(52, 0.44, 0.5, 0.15, 'sine', 30); },
+  hope: i => { [0, 7, 12].forEach((s, k) => tone(ligHz(i, s - 12), k * 0.09, 0.7, 0.03, 'sine')); },
+  heart: () => { for (const t of [0, 0.8]) { tone(62, t, 0.16, 0.14, 'sine', 40); tone(58, t + 0.14, 0.2, 0.1, 'sine', 36); } swell(98, 0, 1.5, 0.04, 'sine', 110, 1); }
 };
+
+/* ---------- SCENEN: motoren til seremoniene ----------
+   Et eget lag over alt (#ligc, mørk sone) med et lerret for bildet og vanlig DOM for teksten. Scenen har partikler (gnister, glør, damp, skår, mynter),
+   rist etter «trauma»-modellen (forskyvning = maks × trauma², faller jevnt, støy i stedet for tilfeldig), frys på treff (hold), blink med tak (høyst tre i
+   sekundet, og aldri tettere enn 300 ms: ligFlash), og en tidslinje av løfter: wait, tween og tapOr (et trykk eller en frist), så en seremoni kan skrives
+   rett ned som en fortelling. skip = spol til slutten (alt settes til sluttverdiene), still = calm(): ingen løkke, bare sluttbildet.
+   Lyden lages i kode (ligSnd under). Vibrasjon: buzz (Android); på iPhone er det trykket selv som er tikket. */
+const ligEase = { out: k => 1 - Math.pow(1 - k, 3), in: k => k * k * k, io: k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, back: k => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); }, lin: k => k };
+const ligNoise = (x, s) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return ligHash(i, s) + (ligHash(i + 1, s) - ligHash(i, s)) * u; };
+const LIGGS = {};
+const ligGlowSpr = c => { if (LIGGS[c]) return LIGGS[c]; const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, ligA(c, 1)); gr.addColorStop(0.35, ligA(c, 0.42)); gr.addColorStop(1, ligA(c, 0)); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return (LIGGS[c] = cv); };
+const ligRR = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); };
+function ligStageOpen(o = {}) {
+  ligStageClose(1);
+  const el = document.createElement('div'); el.id = 'ligc'; el.className = 'ligc dkz' + (o.cls ? ' ' + o.cls : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', o.label || 'The League');
+  el.innerHTML = '<div class="lgs-sh"><canvas class="lgs-cv" aria-hidden="true"></canvas><div class="lgs-ui"></div></div><i class="lgs-fl" aria-hidden="true"></i>';
+  document.body.appendChild(el);
+  const St = LIG.c = { el, sh: el.firstChild, cv: el.querySelector('.lgs-cv'), ui: el.querySelector('.lgs-ui'), fle: el.querySelector('.lgs-fl'), P: [], tr: 0, hold: 0, sp: 1, t: 0, fl: [], tm: [], tw: [], V: {}, scene: null, dead: 0, skip: 0, still: calm(), tapw: null, ontap: null, raf: 0 };
+  St.size = () => { const d = Math.min(2, devicePixelRatio || 1); St.W = el.clientWidth; St.H = el.clientHeight; St.dpr = d; St.cv.width = Math.round(St.W * d); St.cv.height = Math.round(St.H * d); St.g = St.cv.getContext('2d'); if (St.lay) St.lay(St); if (St.still) St.paint(); };
+  St.paint = () => { const g = St.g; g.setTransform(St.dpr, 0, 0, St.dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, St.W, St.H); if (St.scene) St.scene(St, g); ligPartsDraw(St, g); };
+  St.wait = ms => St.skip || St.still ? Promise.resolve() : new Promise(ok => St.tm.push(setTimeout(ok, ms)));
+  St.tween = (obj, key, to, ms, e) => { if (St.skip || St.still || !ms) { obj[key] = to; return Promise.resolve(); } return new Promise(ok => St.tw.push({ obj, key, a: obj[key], b: to, t: 0, ms, e: e || ligEase.out, ok })); };
+  St.tapOr = ms => St.skip || St.still ? Promise.resolve(false) : new Promise(ok => { const t = setTimeout(() => { St.tapw = null; ok(false); }, ms); St.tm.push(t); St.tapw = () => { clearTimeout(t); St.tapw = null; ok(true); }; });
+  St.shake = v => { if (!St.still && !St.skip) St.tr = Math.min(1, St.tr + v); };
+  St.freeze = ms => { if (!St.still && !St.skip) St.hold = performance.now() + ms; };
+  St.flash = (a, ms, c) => ligFlash(St, a, ms, c);
+  St.emit = (k, x, y, n, q) => ligEmit(St, k, x, y, n, q);
+  St.down = ev => { if (St.dead || ev.target.closest('[data-a]')) return; if (St.tapw) St.tapw(); else if (St.ontap) St.ontap(ev); };
+  el.addEventListener('pointerdown', St.down);
+  St.rs = () => St.size(); addEventListener('resize', St.rs);
+  St.size(); if (!St.still) ligStageRun(St);
+  return St;
+}
+function ligStageClose(quiet) {
+  const St = LIG.c; if (!St) return; LIG.c = null; St.dead = 1; cancelAnimationFrame(St.raf); St.tm.forEach(clearTimeout); removeEventListener('resize', St.rs);
+  if (quiet || calm()) return St.el.remove();
+  St.el.classList.add('out'); setTimeout(() => St.el.remove(), 260);
+}
+/* Et blink over hele skjermen. Høyst tre i sekundet og aldri tettere enn 300 ms (grensen i briefene); med calm() aldri. Gir true når det ble blinket. */
+function ligFlash(St, a, ms, c) {
+  if (St.still || St.skip || St.dead) return false; const now = performance.now(); St.fl = St.fl.filter(t => now - t < 1000);
+  if (St.fl.length >= 3 || (St.fl.length && now - St.fl[St.fl.length - 1] < 300)) return false; St.fl.push(now); LIG.fl.push(now);
+  const f = St.fle; f.style.transition = 'none'; f.style.background = c || '#fff'; f.style.opacity = a; void f.offsetWidth; f.style.transition = `opacity ${ms || 220}ms ease-out`; f.style.opacity = 0; return true;
+}
+function ligStageRun(St) {
+  let last = performance.now();
+  const step = now => {
+    if (St.dead) return; const dR = Math.min(50, now - last); last = now; const dt = now < St.hold ? 0 : dR * St.sp; St.t += dt;
+    for (let k = St.tw.length - 1; k >= 0; k--) { const w = St.tw[k]; w.t += dt; const f = Math.min(1, w.t / w.ms); w.obj[w.key] = w.a + (w.b - w.a) * w.e(f); if (f >= 1) { St.tw.splice(k, 1); w.ok(); } }
+    ligParts(St, dt / 1000);
+    St.tr = Math.max(0, St.tr - 1.7 * dR / 1000); const q = St.tr * St.tr;
+    St.sh.style.transform = q > 0.0005 ? `translate(${((ligNoise(now * 0.031, 1) * 2 - 1) * 12 * q).toFixed(2)}px,${((ligNoise(now * 0.037, 2) * 2 - 1) * 12 * q).toFixed(2)}px) rotate(${((ligNoise(now * 0.029, 3) * 2 - 1) * 2.2 * q).toFixed(3)}deg)` : '';
+    if (document.visibilityState === 'visible') St.paint();
+    St.raf = requestAnimationFrame(step);
+  };
+  St.raf = requestAnimationFrame(step);
+}
+/* Partiklene. k: 'sp' gnist (en strek i fartsretningen), 'dot' glo, 'puff' damp, 'sh' skår, 'coin' mynt, 'st' glimt. q: a0 og spread (retning og vifte, radianer),
+   v (fart), g (tyngde), dr (luftmotstand), life (sekunder), r (størrelse), c og c2 (fargen først og sist), jx/jy (spredning i startpunktet). */
+function ligEmit(St, k, x, y, n, q = {}) {
+  if (St.still || St.skip || St.dead) return;
+  for (let j = 0; j < n; j++) { const a = (q.a0 || 0) + (Math.random() - 0.5) * (q.spread != null ? q.spread : 6.283), v = (q.v != null ? q.v : 300) * (0.3 + Math.random() * 0.95);
+    St.P.push({ k, x: x + (Math.random() - 0.5) * (q.jx || 0), y: y + (Math.random() - 0.5) * (q.jy || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: q.g != null ? q.g : 900, dr: q.dr != null ? q.dr : 1.3, life: (q.life || 0.7) * (0.55 + Math.random() * 0.75), t: -(q.delay || 0) * Math.random(), r: (q.r || 1.4) * (0.6 + Math.random() * 0.8), c: q.c || '#ffe9b0', c2: q.c2 || q.c || '#ff6a1e', rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * (q.vr != null ? q.vr : 14), a: q.a != null ? q.a : 1 }); }
+  if (St.P.length > 1100) St.P.splice(0, St.P.length - 1100);
+}
+function ligParts(St, dt) {
+  if (!dt) return; const P = St.P;
+  for (let k = P.length - 1; k >= 0; k--) { const p = P[k]; p.t += dt; if (p.t < 0) continue; if (p.t >= p.life) { P.splice(k, 1); continue; } const d = Math.exp(-p.dr * dt); p.vx *= d; p.vy = p.vy * d + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; }
+}
+function ligPartsDraw(St, g) {
+  const P = St.P; if (!P.length) return; g.save(); g.lineCap = 'round';
+  for (const p of P) { if (p.t < 0) continue; const f = p.t / p.life;
+    if (p.k === 'sp') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = p.a * (1 - f * f); g.strokeStyle = f < 0.45 ? p.c : p.c2; g.lineWidth = p.r * (1 - f * 0.5); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.028, p.y - p.vy * 0.028); g.stroke(); }
+    else if (p.k === 'dot') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = p.a * (f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85); g.fillStyle = f < 0.5 ? p.c : p.c2; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.283); g.fill(); }
+    else if (p.k === 'puff') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = p.a * 0.2 * (1 - f) * Math.min(1, f * 6); const r = p.r * (1 + 3.4 * f); g.drawImage(ligGlowSpr(p.c), p.x - r, p.y - r, r * 2, r * 2); }
+    else if (p.k === 'sh') { g.globalCompositeOperation = 'source-over'; g.globalAlpha = p.a * (1 - f * f); g.fillStyle = p.c; g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.beginPath(); g.moveTo(-p.r, -p.r * 0.6); g.lineTo(p.r * 1.1, -p.r * 0.2); g.lineTo(-p.r * 0.2, p.r); g.closePath(); g.fill(); g.globalAlpha *= 0.5; g.fillStyle = p.c2; g.beginPath(); g.moveTo(-p.r, -p.r * 0.6); g.lineTo(p.r * 1.1, -p.r * 0.2); g.lineTo(p.r * 0.1, 0.1 * p.r); g.closePath(); g.fill(); g.restore(); }
+    else if (p.k === 'coin') { g.globalCompositeOperation = 'source-over'; g.globalAlpha = p.a * (f > 0.8 ? (1 - f) / 0.2 : 1); const ry = Math.max(0.12, Math.abs(Math.cos(p.rot))) * p.r; g.fillStyle = p.c2; g.beginPath(); g.ellipse(p.x, p.y + 1, p.r, ry, 0, 0, 6.283); g.fill(); g.fillStyle = p.c; g.beginPath(); g.ellipse(p.x, p.y, p.r, ry, 0, 0, 6.283); g.fill(); g.globalAlpha *= 0.7; g.fillStyle = '#fff8dc'; g.beginPath(); g.ellipse(p.x - p.r * 0.25, p.y - ry * 0.3, p.r * 0.35, ry * 0.3, 0, 0, 6.283); g.fill(); }
+    else if (p.k === 'st') { g.globalCompositeOperation = 'lighter'; const s = Math.sin(Math.PI * f) * p.r; g.globalAlpha = p.a * Math.sin(Math.PI * f); g.fillStyle = p.c; ligStar4(g, p.x, p.y, s * 3.2, s * 0.5); } }
+  g.restore();
+}
+const ligStar4 = (g, x, y, R, r) => { g.beginPath(); g.moveTo(x, y - R); g.quadraticCurveTo(x + r * 0.5, y - r * 0.5, x + R, y); g.quadraticCurveTo(x + r * 0.5, y + r * 0.5, x, y + R); g.quadraticCurveTo(x - r * 0.5, y + r * 0.5, x - R, y); g.quadraticCurveTo(x - r * 0.5, y - r * 0.5, x, y - R); g.closePath(); g.fill(); };
+/* Et tall som teller fra a til b i elementet el (myntene i premiene), med små tikk som stiger. Ferdig med en gang når scenen spoles eller står stille. */
+function ligCount(St, el, a, b, ms, pre) {
+  if (!el) return Promise.resolve(); if (St.skip || St.still || !ms) { el.textContent = (pre || '') + nb(b); return Promise.resolve(); }
+  return new Promise(ok => { const t0 = performance.now(); let lt = 0; (function f(t) { if (St.dead) return; if (St.skip) { el.textContent = (pre || '') + nb(b); return ok(); } const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = (pre || '') + nb(a + (b - a) * e); if (t - lt > 70 && k < 1) { lt = t; tone(880 + 700 * e, 0, 0.03, 0.012, 'triangle'); } if (k < 1) requestAnimationFrame(f); else ok(); })(t0); });
+}
+
+/* ---------- SMIA: scenen der merket blir til ----------
+   St.V: C = midten av merket, B = størrelsen, i0/i1 = merket som smelter og det som smis, a0/a1 (alfa), h0/h1 (glød 0–1), s0/s1 (skala), y1 (løft),
+   amb (lyset i rommet), mix (fargen fra gammel til ny divisjon), rays (strålene bak det ferdige merket), bloom + bc (gløden og fargen), anv (ambolten og
+   hammeren, 0–1), ham (slaget: 0 = løftet, 1 = nede), ring (sjokkringen etter et slag, 0–1), glint (glimtet, 0–1), gate (porten under gulvene, 0–1),
+   gray (fargene tappet, nedrykket), cr (sprekker: [[x, y] …] i merkets rutenett), dy0 (fallet), sil (stripene bak en silhuett, 0–1). */
+function ligForgeScene(St, g) {
+  const V = St.V, W = St.W, H = St.H, C = V.C, B = V.B, t = St.t, c0 = ligGlow(V.i0 || V.i1), c1 = ligGlow(V.i1), col = ligMix(c0, c1, V.mix || 0);
+  g.fillStyle = '#06050d'; g.fillRect(0, 0, W, H);
+  /* Rommet: et skjær i divisjonens farge bak merket, og mørke kanter. */
+  { const r = Math.max(W, H) * 0.8, gr = g.createRadialGradient(C.x, C.y, 0, C.x, C.y, r), a = (V.amb != null ? V.amb : 1); gr.addColorStop(0, ligA(ligGray(col, V.gray || 0), 0.34 * a)); gr.addColorStop(0.45, ligA(ligGray(col, V.gray || 0), 0.1 * a)); gr.addColorStop(1, ligA(col, 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  /* Stripene bak en silhuett (esset): loddrette lysstriper som flytter seg og flimrer. */
+  if (V.sil > 0) { g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 7; k++) { const x = ((k * 0.17 + t * 0.00042) % 1.2 - 0.1) * W, fl = Math.floor(t / 133 + k * 3) % 4 === 0 ? 0.4 : 1, w = 26 + (k % 3) * 22, gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, ligA(col, 0)); gr.addColorStop(0.5, ligA(col, 0.16 * V.sil * fl)); gr.addColorStop(1, ligA(col, 0)); g.fillStyle = gr; g.fillRect(x, 0, w, H); } g.globalCompositeOperation = 'source-over'; }
+  /* Strålene bak det ferdige merket. */
+  if (V.rays > 0) { g.save(); g.translate(C.x, C.y + (V.y1 || 0)); g.rotate(t * 0.00016); g.globalCompositeOperation = 'lighter'; const n = 14, R = Math.max(W, H) * 0.72;
+    for (let k = 0; k < n; k++) { const a = k / n * 6.283, w = (k % 2 ? 0.07 : 0.115), gr = g.createLinearGradient(0, 0, Math.cos(a) * R, Math.sin(a) * R); gr.addColorStop(0, ligA(col, 0.34 * V.rays)); gr.addColorStop(1, ligA(col, 0)); g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * R, Math.sin(a - w) * R); g.lineTo(Math.cos(a + w) * R, Math.sin(a + w) * R); g.closePath(); g.fill(); }
+    g.restore(); g.globalCompositeOperation = 'source-over'; }
+  /* Ambolten. */
+  if (V.anv > 0) { const w = B * 0.94, h = B * 0.3, ax = C.x, ay = C.y + B * 0.47; g.save(); g.globalAlpha = V.anv; g.translate(ax, ay);
+    const p = new Path2D(`M${-0.5 * w},0 L${0.42 * w},0 L${0.5 * w},${0.1 * h} L${0.2 * w},${0.36 * h} L${0.16 * w},${0.64 * h} L${0.3 * w},${0.82 * h} L${0.34 * w},${h} L${-0.34 * w},${h} L${-0.3 * w},${0.82 * h} L${-0.16 * w},${0.64 * h} L${-0.2 * w},${0.38 * h} Q${-0.38 * w},${0.34 * h} ${-0.66 * w},${0.07 * h} Q${-0.56 * w},0 ${-0.5 * w},0 Z`);
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#565c7a'); gr.addColorStop(0.16, '#2d3046'); gr.addColorStop(1, '#0e0f1c'); g.fillStyle = gr; g.fill(p); g.strokeStyle = 'rgba(160,170,210,.35)'; g.lineWidth = 1; g.stroke(p);
+    const hot = Math.max(V.h1 || 0, V.h0 || 0) * (V.a1 > 0.5 || V.a0 > 0.5 ? 1 : 0); if (hot > 0) { g.globalCompositeOperation = 'lighter'; const hg = g.createLinearGradient(0, 0, 0, h * 0.5); hg.addColorStop(0, `rgba(255,170,70,${0.75 * hot})`); hg.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = hg; g.fillRect(-0.44 * w, 0, 0.84 * w, h * 0.5); }
+    g.restore(); g.globalCompositeOperation = 'source-over'; }
+  /* Gløden. */
+  if (V.bloom > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, V.bloom); const r = B * (1.15 + 0.5 * Math.min(2, V.bloom)); g.drawImage(ligGlowSpr(V.bc || '#ffb24a'), C.x - r, C.y + (V.y1 || 0) - r, r * 2, r * 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  /* Merkene: det gamle (smelter, eller tappes for farge og sprekker) og det nye (glødende, så kaldt). */
+  if (V.a0 > 0.01 && V.i0) { const sg = 1 - 0.06 * (V.h0 || 0); ligBadgeCv(g, V.i0, C.x, C.y + (V.dy0 || 0) + B * 0.03 * (V.h0 || 0), B * (V.s0 || 1) * sg, { a: V.a0, heat: V.h0 || 0, gray: V.gray || 0, rot: V.r0 || 0 });
+    if (V.cr && V.cr.length) { const k = B * (V.s0 || 1) / 100; g.save(); g.translate(C.x, C.y + (V.dy0 || 0)); g.rotate(V.r0 || 0); g.scale(k, k); g.translate(-50, -50); g.lineJoin = 'round'; g.lineCap = 'round';
+      for (const cr of V.cr) { g.beginPath(); cr.forEach((q, j) => j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.globalAlpha = V.a0; g.strokeStyle = '#05040a'; g.lineWidth = 2.4; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 0.6; g.stroke(); } g.restore(); } }
+  if (V.a1 > 0.01) ligBadgeCv(g, V.i1, C.x, C.y + (V.y1 || 0), B * (V.s1 || 1), { a: V.a1, heat: V.h1 || 0, gray: V.g1 || 0 });
+  /* Sjokkringen etter et slag. */
+  if (V.ring > 0 && V.ring < 1) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = (1 - V.ring) * 0.9; g.strokeStyle = V.rc || '#ffe2a8'; g.lineWidth = 7 * (1 - V.ring) + 1; g.beginPath(); g.arc(C.x, C.y, B * (0.28 + 0.95 * V.ring), 0, 6.283); g.stroke(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  /* Hammeren: skaftet fra et punkt nede til høyre, hodet treffer merket ovenfra. */
+  if (V.anv > 0 && V.hamA > 0) { const L = B * 0.93, hw = L * 0.2, hh = L * 0.36, a1 = -158 * Math.PI / 180, a0 = -124 * Math.PI / 180, ix = C.x + B * 0.08, iy = C.y - B * 0.1;
+    const px = ix - (L * Math.cos(a1) + hh / 2 * Math.sin(a1)), py = iy - (L * Math.sin(a1) - hh / 2 * Math.cos(a1)), bob = Math.sin(t / 260) * 0.035 * (1 - (V.ham || 0)), an = a0 + (a1 - a0) * (V.ham || 0) + bob - (V.wind || 0) * 0.3;
+    g.save(); g.globalAlpha = V.anv * V.hamA; g.translate(px, py); g.rotate(an);
+    const hg = g.createLinearGradient(0, -L * 0.03, 0, L * 0.03); hg.addColorStop(0, '#c79a63'); hg.addColorStop(0.5, '#8d6236'); hg.addColorStop(1, '#4a2f18'); g.fillStyle = hg; ligRR(g, L * 0.1, -L * 0.03, L * 0.86, L * 0.06, L * 0.028); g.fill();
+    g.fillStyle = '#2c1c10'; for (let k = 0; k < 3; k++) g.fillRect(L * (0.14 + k * 0.05), -L * 0.03, L * 0.018, L * 0.06);
+    const mg = g.createLinearGradient(L - hw / 2, 0, L + hw / 2, 0); mg.addColorStop(0, '#59607e'); mg.addColorStop(0.35, '#e9edfb'); mg.addColorStop(0.6, '#9aa2be'); mg.addColorStop(1, '#3c415a'); g.fillStyle = mg; ligRR(g, L - hw / 2, -hh / 2, hw, hh, hw * 0.16); g.fill();
+    g.fillStyle = 'rgba(20,22,36,.55)'; g.fillRect(L - hw / 2, -hh * 0.1, hw, hh * 0.2); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(L - hw * 0.42, -hh / 2 + 1, hw * 0.84, 2);
+    g.restore(); }
+  /* Glimtet: ett firtakket glimt, alltid på samme sted. */
+  if (V.glint > 0 && V.glint < 1) { const k = Math.sin(Math.PI * V.glint), x = C.x + B * 0.2, y = C.y + (V.y1 || 0) - B * 0.22; g.globalCompositeOperation = 'lighter'; g.globalAlpha = k; g.fillStyle = '#ffffff'; g.save(); g.translate(x, y); g.rotate(V.glint * 0.7); ligStar4(g, 0, 0, B * 0.33 * k, B * 0.018); g.rotate(Math.PI / 4); g.globalAlpha = k * 0.6; ligStar4(g, 0, 0, B * 0.13 * k, B * 0.012); g.restore(); g.globalAlpha = k * 0.6; const r = B * 0.22 * k; g.drawImage(ligGlowSpr(c1), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  /* Porten under et gulv: to stålbjelker som smeller igjen, med en lås i midten. */
+  if (V.gate > 0) { const gy = V.gy || (C.y + B * 0.7), k = ligEase.in(Math.min(1, V.gate)), hw2 = W / 2, x = hw2 * (1 - k); g.save();
+    for (const sd of [-1, 1]) { const x0 = sd < 0 ? -x - 2 : hw2 + x - 2, gr = g.createLinearGradient(0, gy - 9, 0, gy + 9); gr.addColorStop(0, '#fff3c9'); gr.addColorStop(0.5, '#d9ad52'); gr.addColorStop(1, '#6b4a12'); g.fillStyle = gr; ligRR(g, x0, gy - 8, hw2 + 4, 16, 4); g.fill(); g.fillStyle = 'rgba(60,40,8,.6)'; for (let r = 0; r < 5; r++) { g.beginPath(); g.arc(x0 + (sd < 0 ? hw2 - 14 - r * 34 : 18 + r * 34), gy, 2.2, 0, 6.283); g.fill(); } }
+    if (V.gate >= 1) { g.fillStyle = '#2a1d06'; ligRR(g, hw2 - 13, gy - 14, 26, 28, 7); g.fill(); g.strokeStyle = '#ffe9a8'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(hw2, gy - 2, 4, 0, 6.283); g.fill(); g.fillRect(hw2 - 1.6, gy - 1, 3.2, 9); }
+    g.restore(); }
+}
+/* Midten og størrelsen på merket følger hullet i teksten (.lgs-hole), så lerretet og DOM er enige. */
+function ligForgeLay(St) { const h = St.ui.querySelector('.lgs-hole'), V = St.V; if (!h) return; const r = h.getBoundingClientRect(), e = St.el.getBoundingClientRect(); V.B = Math.min(r.width * 0.6, r.height * 0.84, 240); V.C = { x: r.left - e.left + r.width / 2, y: r.top - e.top + r.height * 0.5 }; }
+
+/* ---------- SEREMONIENE ----------
+   ligShow(res) velger: opprykk (ligPromo: smia), tittelforsvar i Zenith (ligTitle), «de fire» slått (ligGrand: Grandmaster) og nedrykk (ligDemote).
+   Alle bruker scenen og smia over, og samme lille oppskrift: merket øverst (hullet i teksten), navnet som slår inn, linjer som ruller inn med 160 ms
+   mellomrom, og premien til slutt. Et trykk er et hammerslag (det er trykket som gir kicket); uten trykk slår hammeren selv. «Skip» spoler til sluttbildet.
+   Lengden følger hvor sjeldent det er: tre slag til og med Diamond, fem fra Master, sju i Zenith og for Grandmaster. Mesterens ess (res.ace) avsløres som en
+   silhuett til slutt (ligAceShow). Seierslåta («Hall of Fame») holdes igjen til navnet slår inn (ligHook: fameSong), så stillheten før smellet er ekte. */
+const ligRowEl = (ic, a, b, cls) => `<div class="lgs-row${cls ? ' ' + cls : ''}"><span class="lgs-ri">${ic}</span><span class="sp">${a}</span><b class="tn">${b}</b></div>`;
+const ligChip = (ic, tx, id) => `<span class="lgs-chip">${ic}<b class="tn"${id ? ` id="${id}"` : ''}>${tx}</b></span>`;
+function ligStageUi(St, o = {}) {
+  St.ui.innerHTML = `<button type="button" class="lgs-skip" data-a="ligskip">Skip</button><div class="lgs-k" id="lgsk">${o.k || ''}</div><div class="lgs-hole"></div><div class="lgs-mid" id="lgsmid">${o.mid || ''}</div>
+    <div class="lgs-nm" id="lgsn"></div><div class="lgs-rows" id="lgsr"></div><div class="lgs-sp"></div><div class="acts lgs-end" id="lgse"></div>`;
+  St.q = x => St.ui.querySelector(x); St.lay = ligForgeLay; St.scene = ligForgeScene; ligForgeLay(St);
+  St.snd = f => { if (!St.skip && !St.still && !St.dead) f(); };
+  /* Linjer inn én og én. rows = HTML-biter; mellomrommet er 160 ms (150 i researchen), og hver har sitt lille tikk, høyere for hver. */
+  St.rows = async rows => { const box = St.q('#lgsr'); for (let k = 0; k < rows.length; k++) { if (!rows[k]) continue; box.insertAdjacentHTML('beforeend', rows[k]); St.snd(() => ligSnd.row(k)); await St.wait(160); } };
+  St.name = (small, big) => { const n = St.q('#lgsn'); n.innerHTML = `<small>${small}</small><b>${big}</b><i></i>`; n.classList.toggle('lg', String(big).replace(/<[^>]*>/g, '').length > 11); n.classList.remove('in'); void n.offsetWidth; n.classList.add('in'); };
+  /* «Continue» nederst: løftet blir ferdig når den trykkes. Skip-knappen skjules, og spolingen er over. */
+  St.gate = (label, plain) => new Promise(ok => { St.skip = 0; const sk = St.q('.lgs-skip'); if (sk) sk.hidden = true; St.q('#lgse').innerHTML = `<button type="button" class="btn${plain ? '' : ' gold'}" data-a="ligcont">${label || 'Continue'}</button>`; St.cont = () => { St.cont = null; St.q('#lgse').innerHTML = ''; ok(); }; if (St.still) St.paint(); });
+}
+/* Spol til slutten: alt som venter, blir ferdig nå, og resten av fortellingen går uten effekter til den stopper ved «Continue». */
+function ligSkip() { const St = LIG.c; if (!St || St.skip) return; St.skip = 1; St.P.length = 0; St.tr = 0; St.hold = 0; St.tm.forEach(clearTimeout); const tw = St.tw.splice(0); for (const w of tw) { w.obj[w.key] = w.b; w.ok(); } if (St.tapw) St.tapw(); if (St.flush) St.flush(); }
+/* wait og tapOr må kunne spoles: de som venter, meldes her. */
+function ligWaits(St) {
+  const pend = new Set();
+  St.wait = ms => St.skip || St.still ? Promise.resolve() : new Promise(ok => { const q = { ok }; pend.add(q); St.tm.push(setTimeout(() => { pend.delete(q); ok(); }, ms)); });
+  St.tapOr = ms => St.skip || St.still ? Promise.resolve(false) : new Promise(ok => { const q = { ok: () => ok(false) }; pend.add(q); const t = setTimeout(() => { pend.delete(q); St.tapw = null; ok(false); }, ms); St.tm.push(t); St.tapw = () => { clearTimeout(t); pend.delete(q); St.tapw = null; ok(true); }; });
+  St.flush = () => { const l = [...pend]; pend.clear(); St.tapw = null; l.forEach(q => q.ok()); };
+}
+/* SMIA (felles for opprykk og Grandmaster): stjernene fylles, det gamle merket smelter, n slag på trykk eller av seg selv, kjøling, glimt, og navnet.
+   c = { i0, i1, n (slag), k (linja øverst), ds0 og dsn (stjerner før og plassene), small og big (navnet) }. Gir scenen ferdig til linjene. */
+async function ligForge(St, c) {
+  const V = St.V, i1 = c.i1, col = ligGlow(i1), seen = !!(S.tip && S.tip.ligf);
+  Object.assign(V, { i0: c.i0, i1, a0: 1, a1: 0, h0: 0, h1: 1, s0: 0.84, s1: 1, y1: 0, amb: 0.75, mix: 0, rays: 0, bloom: 0, bc: '#ffb24a', anv: 0, ham: 0, hamA: 1, wind: 0, ring: 1, glint: 0, gate: 0 });
+  ligStageUi(St, { k: c.k, mid: c.dsn ? ligStars(c.ds0 | 0, c.i0, { lg: 1 }) : '' }); ligWaits(St); St.el.style.setProperty('--dc', col);
+  const C = () => V.C, B = () => V.B, mid = St.q('#lgsmid');
+  await St.wait(380);
+  /* 1. Stjernene som manglet, tennes én og én. */
+  if (c.dsn) { const st = [...mid.querySelectorAll('.dvs i')]; for (let j = c.ds0 | 0; j < st.length; j++) { st[j].classList.add('on', 'pop'); St.snd(() => { ligSnd.star(j); buzz(12); }); if (!St.skip && !St.still) ligBurst(st[j], 10, '#ffd27a'); await St.wait(240); } await St.wait(260); }
+  /* 2. Innpust: lyset ned og stille. Så smelter det gamle merket, og det nye ligger hvitglødende på ambolten. */
+  mid.classList.add('out'); St.q('#lgsk').style.opacity = 0; St.snd(() => ligSnd.inhale());
+  await St.tween(V, 'amb', 0.28, 260);
+  St.snd(() => ligSnd.melt()); St.tween(V, 'bloom', 0.95, 430); St.tween(V, 'anv', 1, 380); St.tween(V, 's0', 1, 430);
+  St.emit('dot', C().x, C().y + B() * 0.26, 30, { a0: Math.PI / 2, spread: 1.1, v: 150, g: 620, dr: 0.6, life: 0.62, r: 2.3, c: '#ffe9a8', c2: '#ff6a1e', jx: B() * 0.5, delay: 0.35 });
+  await St.tween(V, 'h0', 1, 430, ligEase.in);
+  St.tween(V, 'a0', 0, 230); await St.tween(V, 'a1', 1, 230);
+  /* 3. Slagene. Det første venter lengst (første gang: til du har sett «Tap to strike»); siden slår hammeren selv etter 0,6 s. */
+  mid.classList.remove('out'); mid.innerHTML = `<span class="lgs-pips">${Array.from({ length: c.n }, () => '<i></i>').join('')}</span><span class="lgs-hint on">Tap to strike</span>`;
+  const pips = [...mid.querySelectorAll('.lgs-pips i')];
+  for (let k = 0; k < c.n; k++) { const last = k === c.n - 1;
+    await St.tapOr(k === 0 ? (seen ? 1000 : 2600) : 600);
+    V.wind = 1; await St.tween(V, 'ham', 1, 78, ligEase.in); V.wind = 0;
+    const ix = C().x + B() * 0.08, iy = C().y - B() * 0.1;
+    St.freeze(last ? 120 : 60); St.shake(last ? 0.72 : 0.36); St.flash(last ? 0.9 : 0.26, last ? 420 : 140);
+    St.emit('sp', ix, iy, last ? 150 : 46, { a0: -Math.PI / 2, spread: 3.4, v: last ? 780 : 600, g: 1400, dr: 1.1, life: last ? 0.95 : 0.7, r: 1.7, c: '#fff6d8', c2: '#ff7a1e' });
+    St.emit('dot', ix, iy, last ? 26 : 8, { v: 240, g: 500, life: 0.8, r: 2, c: '#ffd27a', c2: '#ff5a1e' });
+    St.snd(() => { ligSnd.strike(k, c.n, last); buzz(last ? 80 : 30); });
+    V.ring = 0; St.tween(V, 'ring', 1, last ? 620 : 420, ligEase.out); V.bloom = last ? 1.9 : 1.35; St.tween(V, 'bloom', 0.85, 380);
+    V.h1 = 1 - 0.45 * (k + 1) / c.n; V.s1 = 0.9; St.tween(V, 's1', 1, 230, ligEase.back);
+    if (pips[k]) pips[k].classList.add('on');
+    await St.tween(V, 'ham', 0, last ? 230 : 140, ligEase.out); }
+  S.tip = Object.assign({}, S.tip, { ligf: 1 });
+  /* 4. Kjølingen: fra glødende til divisjonens farge, med damp. Rommet skifter farge med merket. */
+  mid.classList.add('out'); St.tween(V, 'hamA', 0, 260); St.tween(V, 'anv', 0, 520);
+  St.snd(() => ligSnd.cool()); V.bc = col;
+  St.emit('puff', C().x, C().y, 16, { a0: -Math.PI / 2, spread: 1.1, v: 95, g: -70, dr: 0.7, life: 1.25, r: B() * 0.13, c: '#dfe6ff', jx: B() * 0.6, jy: B() * 0.45, delay: 0.5 });
+  St.tween(V, 'mix', 1, 680); St.tween(V, 'amb', 1, 680); St.tween(V, 'bloom', 0.42, 680); St.tween(V, 'y1', -B() * 0.03, 680, ligEase.io);
+  await St.tween(V, 'h1', 0, 680, ligEase.io);
+  /* 5. Glimtet, og 6. navnet. Seierslåta slippes løs her. */
+  St.snd(() => ligSnd.glint()); St.emit('st', C().x, C().y, 7, { v: B() * 1.5, g: 0, dr: 3, life: 0.9, r: 2.6, c: '#ffffff', jx: B() * 0.5, jy: B() * 0.5 });
+  await St.tween(V, 'glint', 1, 400, ligEase.lin);
+  mid.innerHTML = ''; mid.classList.remove('out'); St.name(c.small, c.big);
+  St.snd(() => { ligSnd.name(Math.min(DIVN, i1)); buzz([20, 40, 90]); }); St.shake(0.3); St.flash(0.3, 320, col); St.tween(V, 'rays', 1, 700);
+  St.emit('sp', C().x, C().y, 70, { v: 520, g: 260, dr: 1.6, life: 1.1, r: 1.5, c: '#ffffff', c2: col });
+  if (LIG.fame) { const f = LIG.fame; LIG.fame = null; f(); }
+  await St.wait(560);
+}
+/* Fyrverkeriet for de øverste: n raketter med 80 gnister hver, i divisjonens farge og hvitt. */
+async function ligRockets(St, n, col) { for (let k = 0; k < n; k++) { if (St.skip || St.still) return; const x = St.W * (0.2 + 0.6 * Math.random()), y = St.H * (0.12 + 0.2 * Math.random()); St.emit('sp', x, y, 80, { v: 420, g: 240, dr: 1.9, life: 1.3, r: 1.5, c: k % 2 ? '#ffffff' : col, c2: col }); St.emit('st', x, y, 5, { v: 120, g: 0, dr: 2, life: 0.8, r: 2.2, c: '#fff' }); St.snd(() => ligSnd.rocket(k)); await St.wait(300); } }
+/* Premien: mynter som telles opp, Rare Candy og pakken, én brikke om gangen. */
+async function ligPrize(St, title, pz, extra) {
+  if (!pz) return; const box = St.q('#lgsr'); box.insertAdjacentHTML('beforeend', `<div class="lgs-pz"><small>${title}</small><div class="lgs-pzr" id="lgspz"></div></div>`); const r = St.q('#lgspz');
+  St.snd(() => ligSnd.prize(0)); await St.wait(220);
+  r.insertAdjacentHTML('beforeend', ligChip('<span class="coin"><i></i></span>', '0', 'lgspc')); await ligCount(St, St.q('#lgspc'), 0, pz.coins, 760);
+  if (pz.candy) { r.insertAdjacentHTML('beforeend', ligChip(itPic('candy', '22px'), '×' + pz.candy)); St.snd(() => ligSnd.prize(1)); await St.wait(240); }
+  if (pz.pk && PACKS[pz.pk]) { r.insertAdjacentHTML('beforeend', ligChip(ligPk(divBest(), 16), 'League Pack')); St.snd(() => ligSnd.prize(2)); await St.wait(240); }
+  for (const x of extra || []) { r.insertAdjacentHTML('beforeend', ligChip(x[0], x[1])); St.snd(() => ligSnd.prize(3)); await St.wait(240); }
+}
+async function ligPromo(res) {
+  const o = res.div, i0 = o.dv0, i1 = o.dv, D1 = DIVS[i1], T0 = ligTier(i0), T1 = ligTier(i1), first = !!o.first, St = ligStageOpen({ cls: 'promo', label: 'Promoted to ' + D1.n }), V = St.V;
+  await ligForge(St, { i0, i1, n: i1 >= DIVN ? 7 : i1 >= 7 ? 5 : 3, k: `${T0.n} · lap won`, ds0: o.ds0, dsn: dvUpN(i0), small: first ? 'Promoted' : 'Promoted again', big: D1.n });
+  if (i1 >= 13) ligRockets(St, i1 >= DIVN ? 3 : 2, ligGlow(i1));
+  const small = St.H < 780, tiny = St.H < 640;
+  await St.rows([
+    ligRowEl('<span class="coin"><i></i></span>', tl("Tonight's prize"), `<s>${nb(T0.purse)}</s>${icn('arrow')} <span id="lgsup">${nb(T0.purse)}</span>`, 'au'),
+    first ? ligRowEl(icn('cap'), tl('Level cap'), `Lv ${o.cap || D1.cap}${o.lvs ? ` · +${o.lvs} ${o.lvs > 1 ? 'levels' : 'level'}` : ''}`) : ligRowEl(icn('shield'), tl('Back up'), tl('with a new shield')),
+    o.pkup ? ligRowEl(ligPk(i1, 15), 'League Pack', esc(o.pkup.replace(/^League Pack grew: /, '').replace(/ and /, ' · '))) : '',
+    small ? '' : ligRowEl(icn('sword'), tl('Opponents'), T1.lv),
+    first && T1.opens && !tiny ? ligRowEl(icn('spark'), tl('Legendary raids'), tl('more powerful from here')) : '' ]);
+  ligCount(St, St.q('#lgsup'), T0.purse, T1.purse, 600);
+  /* Gulvet: porten smeller igjen under deg. */
+  if (D1.fl && first) { V.gy = St.q('.lgs-hole').getBoundingClientRect().bottom - St.el.getBoundingClientRect().top - 12; await St.tween(V, 'gate', 1, 240, ligEase.lin); St.freeze(60); St.shake(0.5); St.snd(() => { ligSnd.gate(); buzz(120); });
+    St.emit('sp', St.W / 2, V.gy, 34, { a0: -Math.PI / 2, spread: 3.2, v: 300, g: 900, life: 0.6, c: '#fff3c9', c2: '#d9ad52' });
+    await St.rows([ligRowEl(icn('lock'), tl('Floor'), tl('you never drop below {d}', { d: D1.n }), 'au')]); await St.wait(200); }
+  if (first) await ligPrize(St, 'Promotion prize', o.prize);
+  await St.gate();
+  if (res.ace) await ligAceShow(St, res);
+}
+async function ligGrand(res) {
+  const o = res.div, St = ligStageOpen({ cls: 'promo grand', label: 'Grandmaster' }), col = ligGlow(LIGG4);
+  await ligForge(St, { i0: DIVN, i1: LIGG4, n: 7, k: 'The Final Four · beaten', ds0: 0, dsn: 0, small: 'The League is yours', big: 'Grandmaster' });
+  ligRockets(St, 4, col);
+  await St.rows([ligRowEl(icn('star'), tl('The title'), 'Grandmaster' + (o.g4 > 1 ? ' ×' + o.g4 : ''), 'au'), ligRowEl(icn('sword'), tl('Four in a row'), tl('the hardest in the League'))]);
+  await ligPrize(St, 'Grandmaster prize', o.prize, [[itPic('master', '22px'), 'Master Ball'], ['<span class="lgs-qm">?</span>', tl('A shiny legendary raid')]]);
+  await St.gate();
+}
+/* Tittelforsvaret i Zenith: merket står (det er ditt), stjernene fylles, og tittelen stemples. Så åpner «de fire». */
+async function ligTitle(res) {
+  const o = res.div, St = ligStageOpen({ cls: 'promo', label: 'Title defended' }), V = St.V, col = ligGlow(DIVN), g4c = Math.round(5 * DVPURSE * divRef(DIVN));
+  Object.assign(V, { i0: 0, i1: DIVN, a0: 0, a1: 1, h0: 0, h1: 0, s1: 0.9, y1: 0, amb: 0.8, mix: 1, rays: 0.25, bloom: 0.3, bc: col, anv: 0, ring: 1, glint: 0, gate: 0 });
+  ligStageUi(St, { k: `${DIVS[DIVN].n} · title defense`, mid: ligStars(o.ds0 | 0, DIVN, { lg: 1 }) }); ligWaits(St); St.el.style.setProperty('--dc', col);
+  const mid = St.q('#lgsmid'), st = [...mid.querySelectorAll('.dvs i')]; await St.wait(420);
+  for (let j = o.ds0 | 0; j < st.length; j++) { st[j].classList.add('on', 'pop'); St.snd(() => { ligSnd.star(j); buzz(12); }); if (!St.skip && !St.still) ligBurst(st[j], 10, '#ffd27a'); await St.wait(260); }
+  await St.wait(300); mid.classList.add('out'); St.snd(() => ligSnd.inhale()); await St.tween(V, 'amb', 0.35, 260);
+  St.freeze(110); St.shake(0.6); St.flash(0.85, 420); V.ring = 0; St.tween(V, 'ring', 1, 620); V.bloom = 1.6; St.tween(V, 'bloom', 0.45, 520); V.s1 = 1.12; St.tween(V, 's1', 1, 300, ligEase.back); St.tween(V, 'amb', 1, 400); St.tween(V, 'rays', 1, 700);
+  St.emit('sp', V.C.x, V.C.y, 130, { v: 700, g: 300, dr: 1.5, life: 1.1, r: 1.6, c: '#ffffff', c2: col });
+  St.snd(() => { ligSnd.strike(4, 5, 1); ligSnd.name(DIVN); buzz([20, 40, 90]); });
+  mid.innerHTML = ''; mid.classList.remove('out'); St.name(o.td > 1 ? `${o.td} times` : 'For the first time', 'Title defended');
+  if (LIG.fame) { const f = LIG.fame; LIG.fame = null; f(); }
+  ligRockets(St, 3, col); await St.wait(600);
+  await ligPrize(St, 'Title prize', o.prize);
+  if (o.g4open) { St.snd(() => ligSnd.gate()); await St.rows([`<div class="lgs-row g4">${ligBadge(LIGG4, { s: 46 })}<span class="sp"><b>The Final Four</b><span class="sm">${tl('They are waiting: four battles in a row on your next League day.')}</span></span><b class="tn au">${nb(g4c)}</b></div>`]); }
+  await St.gate();
+  if (res.ace) await ligAceShow(St, res);
+}
+/* NEDRYKKET SOM SVIR: fargene tappes, merket sprekker tre ganger og faller, og så er det stille. Det som står igjen, er sant og konkret: hva kvelden nå
+   betaler, at taket og ligapakken står, og veien tilbake (én vunnet runde nederst, tre stjerner fra Diamond, og du lander med én). Ingen partikler i stillheten.
+   Tall: Valorant lander deg på 70 av 100; her lander du med én stjerne av tre (reglene, divRound). */
+async function ligDemote(res) {
+  const o = res.div, i0 = o.dv0, i1 = o.dv, T0 = ligTier(i0), T1 = ligTier(i1), St = ligStageOpen({ cls: 'demo', label: 'Relegated to ' + T1.n }), V = St.V, up1 = dvUpN(i1), fl = divFloor() >= i1;
+  Object.assign(V, { i0, i1, a0: 1, a1: 0, h0: 0, h1: 0, s0: 1, s1: 0.94, y1: 0, amb: 0.9, mix: 0, rays: 0, bloom: 0, anv: 0, gray: 0, g1: 0.92, cr: [], dy0: 0, r0: 0, ring: 1, glint: 0, gate: 0 });
+  ligStageUi(St, { k: `${T0.n} · lap lost`, mid: ligStars(0, i0, { lg: 1 }) }); ligWaits(St); St.el.style.setProperty('--dc', ligGray(ligGlow(i1), 0.6));
+  const mid = St.q('#lgsmid'), C = () => V.C, B = () => V.B; await St.wait(520);
+  St.snd(() => ligSnd.drain()); St.tween(V, 'amb', 0.42, 640); await St.tween(V, 'gray', 0.9, 640, ligEase.io);
+  const CR = [[[38, 22], [44, 34], [40, 44], [49, 55], [45, 66], [52, 82]], [[68, 30], [59, 40], [63, 50], [54, 58], [57, 66]], [[30, 56], [40, 61], [46, 58], [50, 66], [62, 63]]];
+  for (let k = 0; k < 3; k++) { V.cr.push(CR[k]); St.freeze(40); St.shake(0.22); St.snd(() => { ligSnd.crack(k); buzz(15); });
+    St.emit('sh', C().x + (CR[k][2][0] - 50) / 100 * B(), C().y + (CR[k][2][1] - 50) / 100 * B(), 6, { v: 190, g: 800, life: 0.7, r: 4, c: '#8f8ea0', c2: '#d6d5e2' }); await St.wait(250); }
+  await St.wait(180); mid.classList.add('out'); St.q('#lgsk').style.opacity = 0;
+  St.snd(() => ligSnd.fall()); St.tween(V, 'r0', 0.42, 460, ligEase.in); await St.tween(V, 'dy0', St.H * 0.9, 460, ligEase.in);
+  V.a0 = 0; St.shake(0.5); St.snd(() => buzz(120));
+  /* Stillheten: merket under kommer til syne, grått og urørlig. */
+  await St.wait(380); await St.tween(V, 'a1', 1, 620, ligEase.io);
+  mid.innerHTML = ''; mid.classList.remove('out'); St.name('Relegated', T1.n);
+  await St.wait(900);
+  await St.rows([
+    ligRowEl('<span class="coin"><i></i></span>', tl("Tonight's prize"), `<s>${nb(T0.purse)}</s>${icn('arrow')} ${nb(T1.purse)}`, 'red'),
+    ligRowEl(icn('cap'), tl('Level cap'), `Lv ${lvCap()} · ${tl('stays')}`),
+    ligRowEl(ligPk(divBest(), 15), 'League Pack', tl('stays as it is')),
+    ligRowEl(icn('up'), tl('The way back'), up1 > 1 ? tl('two stars to {d}', { d: T0.n }) : tl('win one lap'), 'au'),
+    fl ? ligRowEl(icn('lock'), tl('Floor'), tl('{d} holds from here', { d: T1.n })) : '' ]);
+  await St.wait(500); await St.gate('Continue', 1);
+  /* Et lite håp på vei ut: fargen kommer tilbake i merket. */
+  St.snd(() => ligSnd.hope(i1)); St.tween(V, 'amb', 0.9, 500); await St.tween(V, 'g1', 0, 500, ligEase.io);
+}
+/* MESTERENS ESS: en silhuett i 1,5 s med lysstriper bak (hjernen gjetter), så ett hvitt bilde, og den står der i farger med skriket og navnet. */
+async function ligAceShow(St, res) {
+  const A = res.ace, V = St.V, tr = (BT.B && BT.B.tr) || {}, m = A.u ? monBy(A.u) : null, big = Math.round(Math.min(St.W * 0.5, 190));
+  Object.assign(V, { a0: 0, a1: 0, rays: 0, bloom: 0, gate: 0, glint: 0, sil: 0, amb: 0.5 }); St.P.length = 0;
+  ligStageUi(St, { k: `${esc(tr.cn || 'Champion')} ${esc(A.by)}` }); ligWaits(St);
+  const hole = St.q('.lgs-hole'); hole.innerHTML = `<span class="lgs-spr sil" style="--s:${big}px">${spr(A.id, { ani: 1, sh: A.sh, s: big + 'px' })}</span>`;
+  St.name('hands you', 'an ace'); St.q('#lgsn').classList.add('sm2');
+  try { preSpr(A.id, { ani: 1, sh: A.sh }); } catch (_) {}
+  St.snd(() => ligSnd.heart()); St.tween(V, 'sil', 1, 400); St.tween(V, 'bloom', 0.5, 1200); V.bc = ligGlow(Math.min(DIVN, divN()));
+  await St.wait(1500);
+  St.flash(0.95, 260); St.shake(0.4); St.freeze(50); hole.querySelector('.lgs-spr').classList.remove('sil'); St.tween(V, 'sil', 0, 300); St.tween(V, 'rays', 1, 500); V.bloom = 1.2; St.tween(V, 'bloom', 0.5, 500);
+  St.emit('sp', V.C.x, V.C.y, 90, { v: 560, g: 260, dr: 1.6, life: 1, r: 1.5, c: '#ffffff', c2: V.bc });
+  St.snd(() => { try { cry(A.id, 0, 0.42); } catch (_) {} ligSnd.name(Math.min(DIVN, divN())); buzz([30, 40, 120]); });
+  if (A.sh && !St.skip && !St.still) setTimeout(() => { const e = St.el.isConnected && hole.querySelector('.lgs-spr'); if (e) shinyFx(e); }, 420);
+  St.q('#lgsn').classList.remove('sm2'); St.name(`From ${esc(A.by)}`, esc(D(A.id)[0]));
+  await St.wait(420);
+  await St.rows(A.raid ? [ligRowEl(icn('spark'), tl('A legendary raid'), tl('one attempt'), 'au')] : [ligRowEl(icn('star'), 'Lv ' + A.lv, tl('fully trained'), 'au'), ligRowEl(icn('gym'), 'IVs', '31 × 6'), A.item && HELD[A.item] ? ligRowEl(icn('gift'), tl('Holds'), esc(HELD[A.item].n)) : '', m ? ligRowEl(icn('box'), tl('Waiting in your box'), icn('check')) : '']);
+  await St.gate();
+}
+/* Hvilke rundeutfall som får en hel seremoni, og selve visningen. Etterpå spilles resultatskjermen inn på nytt (den sto skjult bak scenen første gang). */
+/* window.__ligOff (testene, pw/lib.js): ingen seremoni tar skjermen, så tester som spiller en runde ferdig, når resultatskjermen som før. */
+const ligBig = res => !!res && res.mode === 'league' && !!res.div && !!(res.div.up || res.div.td || res.div.g4 || res.div.down) && !(typeof window !== 'undefined' && window.__ligOff);
+async function ligShow(res) {
+  const o = res.div; if (!o || LIG.busy) return; LIG.busy = 1;
+  try { if (o.g4) await ligGrand(res); else if (o.up) await ligPromo(res); else if (o.td) await ligTitle(res); else if (o.down) await ligDemote(res); } catch (e) { try { console.error('lig', e); } catch (_) {} }
+  LIG.busy = 0; if (LIG.fame) { const f = LIG.fame; LIG.fame = null; f(); }
+  save(); ligStageClose();
+  if (BT.res === res && document.querySelector('#ov .hof')) { res.shown = 0; LIG.o.overview(); }
+}
+/* ---------- Kortet på resultatskjermen (divResEl) ----------
+   Etter en seremoni: et kort som husker det som skjedde (med «se den igjen»). For de små utfallene skjer alt på kortet: stjernen som tennes eller sprekker,
+   skjoldet som knuses, gulvet som holder. Første gang tegnes kortet slik det var før utfallet (pre), og ligResAnim spiller forandringen. */
+function ligResEl(res) {
+  const o = res && res.div; if (!o) return '';
+  const D1 = divOf(o.dv), c = ligGlow(o.dv), pre = !o._a && !calm() && !ligBig(res);
+  const pz = o.prize ? `<p class="sm au">${o.td ? 'Title prize' : o.g4 ? 'Grandmaster prize' : 'Promotion prize'}: ${nb(o.prize.coins)} coins, ${o.prize.candy} Rare Candy${o.prize.pk ? ' and ' + aN(PACKS[o.prize.pk].n) : ''}${o.g4 ? ', a Master Ball and a shiny legendary raid' : ''}.</p>` : '';
+  const purse = o.purse ? `<p class="sm au">Tonight's ${divOf(o.dv0).n} prize: ${nb(o.purse)} coins.</p>` : '';
+  const re = calm() ? '' : `<button type="button" class="lgr-re" data-a="ligreplay" aria-label="See it again">${icn('swap')}</button>`;
+  if (o.g4) return `<div class="card dvres lgr up" style="--dc:${ligGlow(LIGG4)}"><div class="dvr-h">${ligBadge(LIGG4, { s: 64 })}<div class="sp"><div class="sm">The Final Four are beaten</div><b class="dvr-n">Grandmaster</b>${o.g4 > 1 ? `<span class="sm tn">${o.g4} times</span>` : ''}</div>${re}</div>${pz}${purse}</div>`;
+  if (o.g4lost) return `<div class="card dvres lgr" style="--dc:${ligGlow(LIGG4)}"><div class="dvr-h">${ligBadge(LIGG4, { s: 54, lock: 1 })}<div class="sp"><div class="sm">The Final Four hold</div><b>${tl('Defend your title again to face them')}</b></div>${ligStars(o.ds, o.dv)}</div>${purse}</div>`;
+  if (o.up) return `<div class="card dvres lgr up" style="--dc:${c}"><div class="dvr-h">${ligBadge(o.dv, { s: 64 })}<div class="sp"><div class="sm">Promoted</div><b class="dvr-n">${D1.n}</b></div>${ligStars(o.ds, o.dv)}${ligShield()}${re}</div>
+    ${o.pkup ? `<p class="sm au">${esc(o.pkup)}.</p>` : ''}<p class="sm">${o.first ? `Your level cap is now Lv ${o.cap || D1.cap}.${o.lvs ? ` Saved XP gave your Pokémon ${o.lvs} ${o.lvs > 1 ? 'levels' : 'level'}.` : ''}` : 'Back up, with a new shield.'} ${divOpp(D1)}.</p>${pz}${o.first ? divOpens(o.dv) : ''}${purse}</div>`;
+  if (o.td) return `<div class="card dvres lgr up" style="--dc:${c}"><div class="dvr-h">${ligBadge(o.dv, { s: 64 })}<div class="sp"><div class="sm">${D1.n}</div><b class="dvr-n">Title defended</b><span class="sm tn">${o.td} ${o.td > 1 ? 'times' : 'time'}</span></div>${ligStars(o.ds, o.dv)}${re}</div>${pz}${o.g4open ? `<p class="sm au">${tl('The Final Four are waiting: four battles in a row on your next League day.')}</p>` : ''}${purse}</div>`;
+  if (o.down) return `<div class="card dvres lgr down" style="--dc:${ligGray(c, 0.5)}"><div class="dvr-h">${ligBadge(o.dv, { s: 54 })}<div class="sp"><div class="sm">Back to ${D1.n}</div><b>Your cap stays at Lv ${lvCap()}</b></div>${ligStars(o.ds, o.dv)}${re}</div><p class="sm">${dvUpN(o.dv) > 1 ? tl('Two more stars take you back up.') : tl('Win one lap, and you are back up.')}</p>${purse}</div>`;
+  const msg = o.won ? `+${o.d} ${o.d > 1 ? 'stars: two laps in a row' : 'star'}` : o.sh ? 'Your shield took this loss' : o.floor ? `${D1.n} holds: you stay` : '−1 star';
+  const k = dvUpN(o.dv), left = k - o.ds, hint = o.won ? (divPromo() ? tl('Next lap is a promotion round.') : `${left} ${left > 1 ? 'stars' : 'star'} ${tl('to')} ${ligName(Math.min(DIVN, o.dv + 1))}`) : o.sh ? (o.dv > divFloor() ? tl('No shield now: a lost lap at zero stars takes you down.') : '') : o.floor ? tl('This is your floor: you cannot fall below it.') : (o.ds === 0 && !o.dsh && o.dv > divFloor() ? tl('Zero stars and no shield: the next lost lap takes you down.') : '');
+  return `<div class="card dvres lgr${o.won ? ' win' : o.sh ? ' shb' : o.floor ? ' flr' : ' los'}" style="--dc:${c}" data-lgr="${pre ? 1 : 0}"><div class="dvr-h">${ligBadge(o.dv, { s: 54 })}<div class="sp"><div class="sm">${D1.n}</div><b>${msg}</b></div>${ligStars(pre ? o.ds0 | 0 : o.ds, o.dv)}${o.dsh || (pre && o.sh) ? ligShield() : ''}</div>${hint && o.dv < DIVN ? `<p class="sm lgr-h">${hint}</p>` : ''}${purse}</div>`;
+}
+/* Forandringen på kortet: stjernen(e) som flyr inn, stjernen som sprekker, skjoldet som knuses, gulvet som holder. */
+function ligResAnim(res) {
+  const o = res && res.div; if (!o || o._a) return; o._a = 1; if (calm()) return;
+  const card = () => document.querySelector('#ov .lgr[data-lgr="1"]'), ok = () => BT.res === res && !!card();
+  setTimeout(() => { if (!ok()) return; const el = card(), st = [...el.querySelectorAll('.dvs i')], sh = el.querySelector('.dvsh');
+    if (o.won && o.d > 0) { for (let j = 0; j < o.d; j++) setTimeout(() => { if (!ok()) return; const q = st[(o.ds0 | 0) + j]; if (!q) return; q.classList.add('on', 'pop'); ligBurst(q, 12, '#ffd27a'); ligSnd.star((o.ds0 | 0) + j); buzz(15); }, j * 300); }
+    else if (o.sh && sh) { sh.classList.add('brk'); ligBurst(sh, 10, '#bfe6f7', { d: 44, sq: 1 }); ligSnd.shatter(); buzz([15, 40, 15]); el.classList.add('jolt'); }
+    else if (o.floor) { el.classList.add('hold'); ligSnd.gate(); buzz(50); }
+    else if (o.d < 0) { const q = st[Math.max(0, (o.ds0 | 0) - 1)]; if (q) { q.classList.add('crk'); ligSnd.crack(0); buzz(15); setTimeout(() => { if (q.isConnected) q.classList.remove('on', 'crk'); }, 620); } el.classList.add('jolt'); }
+  }, 900);
+}
+/* Små gnister i DOM rundt et element (stjernen som tennes, skjoldet som knuses). o.d = hvor langt, o.sq = kantete biter (skår). */
+function ligBurst(el, n, col, o = {}) {
+  if (!el || calm()) return; const r = el.getBoundingClientRect(), w = document.createElement('span'); w.className = 'lgbst' + (o.sq ? ' sq' : ''); w.style.cssText = `left:${(r.left + r.width / 2).toFixed(1)}px;top:${(r.top + r.height / 2).toFixed(1)}px;--c:${col}`;
+  w.innerHTML = Array.from({ length: n }, (_, k) => { const a = k / n * 6.283 + Math.random() * 0.6, d = (o.d || 34) * (0.5 + Math.random() * 0.8); return `<i style="--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d + (o.sq ? 14 : 0))}px;--z:${(0.5 + Math.random()).toFixed(2)};--r:${Math.round(Math.random() * 360)}deg"></i>`; }).join('');
+  document.body.appendChild(w); setTimeout(() => w.remove(), 900);
+}
+actReg({ ligskip: () => ligSkip(), ligcont: () => { const St = LIG.c; if (St && St.cont) { sfx.ok(); St.cont(); } }, ligreplay: () => { if (BT.res && BT.res.div) ligShow(BT.res); } }, { own: ['ligskip', 'ligcont', 'ligreplay'] });
 
 /* ---------- Stilen ----------
    Settes inn herfra (som dblCss i dblui.js), så style.css ikke får flere blokker som kolliderer mellom øktene. */
@@ -470,6 +860,81 @@ const LIGCSS = `
 .lgd-r.au b{color:var(--gold);font-size:15px}
 .lgd-i{flex:none;width:24px;display:grid;place-items:center;font-size:16px;color:color-mix(in srgb,var(--dc) 60%,#fff);line-height:0}
 .lgd-f{margin-top:9px}
+.dvs.lgs i.pop{animation:lgstar .42s cubic-bezier(.2,1.7,.4,1)}
+@keyframes lgstar{0%{transform:scale(.2) rotate(-40deg)}60%{transform:scale(1.5) rotate(8deg)}100%{transform:none}}
+.dvs.lgs i.crk{animation:lgcrk .6s ease-in forwards}
+@keyframes lgcrk{0%{transform:none}18%{transform:rotate(-14deg) scale(1.1)}100%{transform:translateY(22px) rotate(50deg) scale(.7);opacity:0}}
+.dvsh.lgsh.brk{animation:lgbrk .5s ease-out forwards}
+@keyframes lgbrk{0%{transform:none}30%{transform:scale(1.35);filter:brightness(2.2)}100%{transform:scale(1.7);opacity:0}}
+.lgbst{position:fixed;z-index:95;width:0;height:0;pointer-events:none}
+.lgbst i{position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);animation:lgbst .7s cubic-bezier(.1,.7,.3,1) forwards}
+.lgbst.sq i{border-radius:1px;width:6px;height:8px;clip-path:polygon(0 0,100% 30%,40% 100%)}
+@keyframes lgbst{from{transform:scale(var(--z))}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(0);opacity:0}}
+/* Kortet på resultatskjermen */
+.dvres.lgr{position:relative;overflow:hidden;background:radial-gradient(120% 130% at 0 0,color-mix(in srgb,var(--dc) 20%,transparent),transparent 62%),var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dc) 40%,var(--line))}
+.dvres.lgr.up{box-shadow:inset 0 0 0 1.5px var(--dc),0 0 30px -8px var(--dc)}
+.dvres.lgr .dvr-h{gap:12px}.dvres.lgr .dvr-n{font-size:24px;font-weight:800;line-height:1.1;color:color-mix(in srgb,var(--dc) 62%,var(--ink))}
+.dvres.lgr.down{opacity:1}.dvres.lgr.down .lgb{filter:grayscale(.5) drop-shadow(0 1px 1.5px rgba(0,0,0,.5))}
+.dvres.lgr p{margin-top:6px}.lgr-h{color:var(--ink2)}
+.lgr-re{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:15px;color:var(--ink2);background:var(--soft)}
+.dvres.lgr.jolt{animation:lgjolt .4s ease}.dvres.lgr.hold{animation:lgjolt .3s ease;box-shadow:inset 0 0 0 1.5px var(--gold),0 0 22px -8px var(--gold)}
+@keyframes lgjolt{20%{transform:translateX(-5px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
+/* Rekordene på resultatskjermen (recEl i bui.js): stempelet slår ned. */
+.card.recb{animation:lgstamp .42s cubic-bezier(.2,1.5,.4,1) .15s both}
+.recb .recb-h{background:linear-gradient(100deg,var(--gold),#fff6cf 45%,var(--gold) 70%);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:220% 100%;animation:lgshine 2.6s linear infinite}
+@keyframes lgstamp{0%{transform:scale(1.5) rotate(-3deg);opacity:0}60%{opacity:1}100%{transform:none}}
+@keyframes lgshine{from{background-position:120% 0}to{background-position:-100% 0}}
+/* Scenen */
+.ligc{position:absolute;inset:0;z-index:80;overflow:hidden;background:#06050d;color:#f3f1f8;animation:fade .25s ease;--page:#06050d;--dc:#ffe9a8;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.ligc.out{opacity:0;transition:opacity .26s ease}
+.lgs-sh{position:absolute;inset:0}
+.lgs-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lgs-fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
+.lgs-ui{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px));text-align:center}
+.lgs-skip{position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2;min-height:34px;padding:0 14px;border-radius:17px;font-size:13px;font-weight:600;color:#cfcbe0;background:rgba(255,255,255,.1)}
+.lgs-k{min-height:20px;margin-top:8px;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:color-mix(in srgb,var(--dc) 55%,#fff);transition:opacity .25s ease;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.lgs-hole{position:relative;flex:0 0 auto;width:100%;height:min(33vh,280px);display:grid;place-items:center}
+.lgs-mid{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:opacity .22s ease,transform .22s ease}
+.lgs-mid.out{opacity:0;transform:scale(.8)}.lgs-mid:empty{min-height:6px}
+.lgs-pips{display:flex;gap:9px;justify-content:center}.lgs-pips i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.2);transition:background .1s}.lgs-pips i.on{background:#ffd27a;box-shadow:0 0 10px #ffb24a}
+.lgs-hint{font-size:14.5px;font-weight:750;letter-spacing:.05em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+.lgs-hint.on{animation:lghint 1s ease-in-out infinite}
+@keyframes lghint{50%{transform:scale(1.09);opacity:.65}}
+.lgs-nm small{display:block;margin-top:6px;font-size:12px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#fff;opacity:.9;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.lgs-nm b{display:block;padding:0 4px;font-size:clamp(32px,11.5vw,50px);font-weight:900;letter-spacing:.01em;line-height:1.08;text-transform:uppercase;background:linear-gradient(180deg,#fff 12%,color-mix(in srgb,var(--dc) 70%,#fff) 58%,var(--dc));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 12px color-mix(in srgb,var(--dc) 60%,transparent))}
+.lgs-nm i{display:block;height:3px;border-radius:2px;margin:7px auto 0;width:72%;background:linear-gradient(90deg,transparent,#fff,transparent);transform:scaleX(0)}
+.lgs-nm:empty{display:none}
+.lgs-nm.in b{animation:lgslam .36s cubic-bezier(.2,1.5,.4,1) both}
+.lgs-nm.in small{animation:fade .3s ease .1s both}
+.lgs-nm.in i{animation:lgwipe .5s ease .22s forwards}
+.lgs-nm.sm2 b{font-size:clamp(24px,8vw,34px);text-transform:none}.lgs-nm.lg b{font-size:clamp(25px,8.4vw,38px);white-space:nowrap}
+.ligc.demo .lgs-nm.in b{animation:fade .9s ease both}.ligc.demo .lgs-nm b{background:linear-gradient(180deg,#e9e7f2,#8d8aa0);-webkit-background-clip:text;background-clip:text;filter:none}
+.ligc.demo .lgs-nm small{color:#ff9c8c}
+@keyframes lgslam{0%{transform:scale(1.9);opacity:0}55%{opacity:1}100%{transform:scale(1)}}
+@keyframes lgwipe{to{transform:scaleX(1)}}
+.lgs-rows{width:100%;display:grid;gap:5px;margin-top:12px}
+.lgs-row{display:flex;align-items:center;gap:10px;padding:8px 13px;border-radius:14px;background:rgba(255,255,255,.075);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);font-size:13.5px;text-align:left;animation:lgrow .28s cubic-bezier(.2,.9,.3,1) both}
+.lgs-row .sp{min-width:0;color:#cfcbe0;display:flex;flex-direction:column}.lgs-row .sp b{margin:0;text-align:left;font-size:15px;color:#fff3cf}.lgs-row>b{margin-left:auto;text-align:right;font-weight:750;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.lgs-row>b s{text-decoration:none;font-weight:500;color:#9d98b4}.lgs-row>b .icn{font-size:12px;opacity:.7}
+.lgs-row.au>b{color:var(--gold)}.lgs-row.red>b{color:#ff9c8c}.lgs-row.red>b s{color:#b9b5cc}
+.lgs-row.g4{background:linear-gradient(90deg,rgba(255,233,168,.18),rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px rgba(255,233,168,.5)}
+.lgs-ri{flex:none;width:22px;display:grid;place-items:center;line-height:0;font-size:16px;color:color-mix(in srgb,var(--dc) 55%,#fff)}
+@keyframes lgrow{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.lgs-pz{width:100%;margin-top:4px;padding:9px 10px 11px;border-radius:18px;background:linear-gradient(rgba(240,201,135,.17),rgba(240,201,135,.06));box-shadow:inset 0 0 0 1px rgba(240,201,135,.55);animation:lgrow .3s ease both}
+.lgs-pz small{display:block;font-size:11px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:#f0c987;margin-bottom:8px}
+.lgs-pzr{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.lgs-chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:14px;background:rgba(0,0,0,.4);font-size:15px;animation:lgpop .34s cubic-bezier(.2,1.6,.4,1) both}
+.lgs-chip b{font-weight:750;color:#fff3cf}.lgs-chip .coin i{width:15px;height:15px}
+.lgs-qm{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:13px;font-weight:900;color:#2a2109;background:linear-gradient(160deg,#fff6cf,#f0c987 60%,#b9862e)}
+@keyframes lgpop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.lgs-sp{flex:1 1 0;min-height:4px}
+.lgs-end{width:100%;margin-top:10px;min-height:54px}
+.lgs-end .btn{animation:lgrow .3s ease both}
+.lgs-spr{display:block;line-height:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6));transition:filter .12s linear}
+.lgs-spr .sprb{--s:inherit}
+.lgs-spr.sil{filter:brightness(0) drop-shadow(0 0 10px color-mix(in srgb,var(--dc) 80%,transparent)) drop-shadow(0 0 2px #fff);animation:lgsil 1.5s ease-in both}
+@keyframes lgsil{from{transform:scale(.9)}to{transform:scale(1.04)}}
+@media (max-height:700px){.lgs-hole{height:min(31vh,230px)}.lgs-row{padding:6px 12px;font-size:12.5px}.lgs-rows{gap:4px;margin-top:8px}.lgs-chip{padding:6px 10px;font-size:14px}.lgs-nm b{font-size:clamp(28px,10vw,40px)}}
 @media (max-width:350px){.lgt-tag{font-size:9.5px;letter-spacing:.03em!important;padding:3px 7px}.lgt-hit{gap:8px;inset:4px 3px}.lgt-l b{font-size:15px}.lgt.s-cur .lgt-l b{font-size:18px}.lgt-r .coin{font-size:15px}.lgt.s-cur .lgt-r .coin{font-size:17px}.lgt-l em{font-size:10.5px;max-width:104px}.lgt-plat{width:140px;margin-left:-70px}.lgc-n{font-size:20px}.lgc-pz .coin{font-size:15.5px}.lgd-r{font-size:12.5px;padding:8px 10px}.lgd-r b{font-size:12px}}
 `;
 function ligCss() { if (document.getElementById('ligcss')) return; const st = document.createElement('style'); st.id = 'ligcss'; st.textContent = LIGCSS; document.head.append(st); }
@@ -479,8 +944,20 @@ function ligCss() { if (document.getElementById('ligcss')) return; const st = do
    liga.js selv (tre linjer i bui.js). Ingenting her kjører før noe tegnes. */
 function ligHook() {
   if (LIG.on) return; LIG.on = 1; ligCss();
-  LIG.o = { divRow, divLadder };
+  LIG.o = { divRow, divLadder, divResEl, overview, fameSong };
   divRow = function () { try { return ligRow(); } catch (e) { return LIG.o.divRow.apply(this, arguments); } };
   divLadder = function () { try { return ligLadder(); } catch (e) { ligClose(1); return LIG.o.divLadder.apply(this, arguments); } };
+  divResEl = function (res) { try { return ligResEl(res); } catch (e) { return LIG.o.divResEl.apply(this, arguments); } };
+  /* Resultatskjermen: første gang den tegnes etter et rundeutfall i ligaen, tar scenen over (de store) eller kortet spiller forandringen (de små).
+     Lyden til en ny rekord holdes igjen mens scenen dekker skjermen; den kommer når resultatskjermen spilles inn på nytt etterpå. */
+  overview = function () {
+    const res = BT.res, first = !!res && !res.shown && res.mode === 'league' && !!res.div && !res._lig, big = first && ligBig(res) && !calm();
+    if (big) { const rk = sfx.rank; sfx.rank = () => {}; setTimeout(() => { sfx.rank = rk; }, 780); }
+    const r = LIG.o.overview.apply(this, arguments);
+    if (first) { res._lig = 1; try { if (big) ligShow(res); else { if (ligBig(res)) res.div._a = 1; ligResAnim(res); } } catch (e) {} }
+    return r;
+  };
+  /* Seierslåta venter på navnet når en seremoni kommer (ligForge slipper den løs; ligShow gjør det uansett til slutt). */
+  fameSong = function (res) { if (ligBig(res) && !calm() && !res._lig) { LIG.fame = () => LIG.o.fameSong(res); return; } return LIG.o.fameSong.apply(this, arguments); };
 }
 if (typeof document !== 'undefined' && typeof divRow === 'function') ligHook();
