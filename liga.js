@@ -8,7 +8,7 @@
    Jazz retninger for ligaen; valget hans tas inn som et nytt skin (eller som endringer i «spire») uten at reglene, krokene eller seremoniene må skrives om.
    Grensene: alt tegnes i kode, høyst tre blink i sekundet (ligFlash holder tellingen), calm() gir stillbilder, 320 px skal holde, og tårnet og seremoniene
    er mørk sone (som kampene og filmene). Forklaringer går gjennom tl() med norsk i LNO; navn og knapper står på engelsk. */
-const LIG = { uid: 0, skin: 'spire', emb: {}, w: null, c: null, fl: [] };
+const LIG = { uid: 0, skin: 'spire', emb: {}, w: null, c: null, fl: [], fin: null, fame: null };
 
 /* ---------- Farger ---------- */
 const ligHex = c => { c = String(c).replace('#', ''); if (c.length === 3) c = c.replace(/./g, x => x + x); const n = parseInt(c.slice(0, 6), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -404,6 +404,7 @@ function ligStageOpen(o = {}) {
 }
 function ligStageClose(quiet) {
   const St = LIG.c; if (!St) return; LIG.c = null; St.dead = 1; cancelAnimationFrame(St.raf); St.tm.forEach(clearTimeout); removeEventListener('resize', St.rs);
+  const fin = LIG.fin; LIG.fin = null; if (fin) { try { fin(); } catch (_) {} }
   if (quiet || calm()) return St.el.remove();
   St.el.classList.add('out'); setTimeout(() => St.el.remove(), 260);
 }
@@ -693,11 +694,11 @@ async function ligAceShow(St, res) {
 /* window.__ligOff (testene, pw/lib.js): ingen seremoni tar skjermen, så tester som spiller en runde ferdig, når resultatskjermen som før. */
 const ligBig = res => !!res && res.mode === 'league' && !!res.div && !!(res.div.up || res.div.td || res.div.g4 || res.div.down) && !(typeof window !== 'undefined' && window.__ligOff);
 async function ligShow(res) {
-  const o = res.div; if (!o || LIG.busy) return; LIG.busy = 1;
+  const o = res.div; if (!o || LIG.c) return;
+  /* Slutten (LIG.fin) kjøres av ligStageClose, også når scenen lukkes utenfra: seierslåta slippes, og resultatskjermen spilles inn på nytt om den står der. */
+  LIG.fin = () => { if (LIG.fame) { const f = LIG.fame; LIG.fame = null; f(); } save(); if (BT.res === res && document.querySelector('#ov .hof') && !(BT.B && !BT.B.over)) { res.shown = 0; LIG.o.overview(); } };
   try { if (o.g4) await ligGrand(res); else if (o.up) await ligPromo(res); else if (o.td) await ligTitle(res); else if (o.down) await ligDemote(res); } catch (e) { try { console.error('lig', e); } catch (_) {} }
-  LIG.busy = 0; if (LIG.fame) { const f = LIG.fame; LIG.fame = null; f(); }
-  save(); ligStageClose();
-  if (BT.res === res && document.querySelector('#ov .hof')) { res.shown = 0; LIG.o.overview(); }
+  ligStageClose();
 }
 /* ---------- Kortet på resultatskjermen (divResEl) ----------
    Etter en seremoni: et kort som husker det som skjedde (med «se den igjen»). For de små utfallene skjer alt på kortet: stjernen som tennes eller sprekker,
@@ -779,7 +780,7 @@ const LIGCSS = `
 .lgw-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .lgw-sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}
 .lgw-sc::-webkit-scrollbar{display:none}
-.lgw-in{position:relative;width:100%;max-width:480px;margin:0 auto}
+.lgw-in{position:relative;width:100%;max-width:480px;margin:0 auto;overflow:hidden}
 .lgt{position:relative;height:var(--th)}
 .lgt-bu,.lgt-bd{position:absolute;left:50%;width:2px;margin-left:-1px;height:50%;background:repeating-linear-gradient(rgba(255,255,255,.26) 0 5px,transparent 5px 12px)}
 .lgt-bu{top:0}.lgt-bd{top:50%}
@@ -846,7 +847,7 @@ const LIGCSS = `
 .lgw-bar .sp{min-width:0;display:flex;flex-direction:column}.lgw-bar .sp b{font-size:16px}.lgw-bar .sm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lgw-x,.lgw-jump button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .lgw-jump button{width:36px;height:36px;font-size:15px}
-.lgw-jump{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-direction:column;gap:8px}
+.lgw-jump{position:absolute;left:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-direction:column;gap:8px}
 .lgw-jump .me i{width:13px;height:13px;border-radius:50%;background:var(--dc);box-shadow:0 0 10px var(--dc)}
 .lgw-d{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:0 8px calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center}
 .lgw-d.in .lgd{animation:up .26s cubic-bezier(.2,.8,.2,1)}
@@ -935,9 +936,26 @@ const LIGCSS = `
 .lgs-spr.sil{filter:brightness(0) drop-shadow(0 0 10px color-mix(in srgb,var(--dc) 80%,transparent)) drop-shadow(0 0 2px #fff);animation:lgsil 1.5s ease-in both}
 @keyframes lgsil{from{transform:scale(.9)}to{transform:scale(1.04)}}
 @media (max-height:700px){.lgs-hole{height:min(31vh,230px)}.lgs-row{padding:6px 12px;font-size:12.5px}.lgs-rows{gap:4px;margin-top:8px}.lgs-chip{padding:6px 10px;font-size:14px}.lgs-nm b{font-size:clamp(28px,10vw,40px)}}
-@media (max-width:350px){.lgt-tag{font-size:9.5px;letter-spacing:.03em!important;padding:3px 7px}.lgt-hit{gap:8px;inset:4px 3px}.lgt-l b{font-size:15px}.lgt.s-cur .lgt-l b{font-size:18px}.lgt-r .coin{font-size:15px}.lgt.s-cur .lgt-r .coin{font-size:17px}.lgt-l em{font-size:10.5px;max-width:104px}.lgt-plat{width:140px;margin-left:-70px}.lgc-n{font-size:20px}.lgc-pz .coin{font-size:15.5px}.lgd-r{font-size:12.5px;padding:8px 10px}.lgd-r b{font-size:12px}}
+@media (max-width:350px){.lgt.s-cur .lgt-l{padding-right:26px}.lgt.s-cur .lgt-tag{margin-right:-26px}.lgt-tag{font-size:9.5px;letter-spacing:.03em!important;padding:3px 7px}.lgt-hit{gap:8px;inset:4px 3px}.lgt-l b{font-size:15px}.lgt.s-cur .lgt-l b{font-size:18px}.lgt-r .coin{font-size:15px}.lgt.s-cur .lgt-r .coin{font-size:17px}.lgt-l em{font-size:10.5px;max-width:104px}.lgt-plat{width:140px;margin-left:-70px}.lgc-n{font-size:20px}.lgc-pz .coin{font-size:15.5px}.lgd-r{font-size:12.5px;padding:8px 10px}.lgd-r b{font-size:12px}}
 `;
 function ligCss() { if (document.getElementById('ligcss')) return; const st = document.createElement('style'); st.id = 'ligcss'; st.textContent = LIGCSS; document.head.append(st); }
+
+/* ---------- Norsk (LNO) ----------
+   Forklaringene i liga.js på norsk (S.lang = 'no'). Navn, knapper og titler står på engelsk, som ellers i appen. Finnes en tekst fra før, står den. */
+const LIGNO = { "Tonight's prize": 'Kveldens premie', "a champion's ace": 'esset til en mester', 'A legendary raid': 'Et legendarisk raid', 'A shiny legendary raid': 'Et legendarisk shiny-raid',
+  'A won lap is a star. Two laps in a row give two. A shield takes your first loss at zero.': 'En vunnet runde er en stjerne. To runder på rad gir to. Et skjold tar det første tapet på null.',
+  'Above the ladder': 'Over stigen', 'All four beaten': 'Alle fire slått', 'And more': 'Og mer', 'At the top': 'På toppen', 'Back up': 'Oppe igjen', 'Battle Frontier coins': 'Mynter i Battle Frontier',
+  'Defend a title in {d}, and they open.': 'Forsvar en tittel i {d}, så åpner de.', 'Defend your title again to face them': 'Forsvar tittelen igjen for å møte dem', 'Every step up pays more, every night.': 'Hvert trinn opp betaler mer, hver kveld.',
+  'Every trainer starts here.': 'Alle trenere starter her.', 'Floor': 'Gulv', 'Four battles in a row': 'Fire kamper på rad', 'Four in a row': 'Fire på rad', 'Holds': 'Holder', 'In the pack now and then': 'I pakken av og til',
+  'Legendary raids': 'Legendariske raid', 'Level cap': 'Nivåtak', 'Next lap is a promotion round.': 'Neste runde er en opprykksrunde.', 'No shield now: a lost lap at zero stars takes you down.': 'Ikke noe skjold nå: en tapt runde på null stjerner sender deg ned.',
+  'Opponents': 'Motstandere', 'Promotion prize': 'Opprykkspremie', 'The Final Four are waiting: four battles in a row on your next League day.': 'De fire venter: fire kamper på rad på din neste ligadag.',
+  'The first time you get here': 'Første gang du kommer hit', 'The title': 'Tittelen', 'The way back': 'Veien tilbake', 'They are waiting for you now.': 'De venter på deg nå.',
+  'They are waiting: four battles in a row on your next League day.': 'De venter: fire kamper på rad på din neste ligadag.', 'This is your floor: you cannot fall below it.': 'Dette er gulvet ditt: du kan ikke falle under det.',
+  'To move up': 'For å rykke opp', 'Two more stars take you back up.': 'To stjerner til, så er du oppe igjen.', 'Waiting in your box': 'Venter i boksen din', 'Weekly chest': 'Ukeskiste', 'Win one lap, and you are back up.': 'Vinn én runde, så er du oppe igjen.',
+  'Your division': 'Din divisjon', 'Zero stars and no shield: the next lost lap takes you down.': 'Null stjerner og ikke noe skjold: neste tapte runde sender deg ned.', 'defend your title': 'forsvar tittelen', 'every night': 'hver kveld',
+  'fully trained': 'fullt trent', 'more powerful from here': 'mektigere herfra', 'no rest': 'ingen hvile', 'one attempt': 'ett forsøk', 'stays as it is': 'står som den er', 'stays': 'står', 'the hardest in the League': 'de hardeste i ligaen',
+  'three stars': 'tre stjerner', 'to': 'til', 'two stars to {d}': 'to stjerner til {d}', 'win one lap': 'vinn én runde', 'with a new shield': 'med et nytt skjold', 'you never drop below {d}': 'du faller aldri under {d}', 'your prize': 'premien din', '{d} holds from here': '{d} holder herfra' };
+if (typeof LNO !== 'undefined') for (const k in LIGNO) if (LNO[k] == null) LNO[k] = LIGNO[k];
 
 /* ---------- Krokene ----------
    Fila lastes etter bui.js: funksjonene der byttes ut her (function-navn er vanlige globale navn), og const-navnene (divBadge, divStars, divShield) spør
