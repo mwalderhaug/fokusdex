@@ -240,7 +240,7 @@ function wkEndScreen() {
     <div class="wkendb"><button type="button" class="btn" data-a="wkshare">Share the result</button><button type="button" class="btn" data-a="wkhome">The island</button></div>
     <div class="acts"><button type="button" class="btn pri" data-a="wkout">Done</button></div>
     ${SBX && !SBX.jp ? '<div class="row sbxacts"><button type="button" class="btn sp nf" data-a="lab">Sandbox</button></div>' : ''}`, 'wkov', T.c);
-  U.wkco = -1; wkAmb(''); wkCss(); wkCount($('#ov .wkcnt'));
+  U.wkco = -1; wkAmb(''); wkCss();
 }
 /* ---------- Ukestypenes ark (steg 1d.4): brettet, Castle Points, Pyramid-veska, veien ut av ormehullet og Shadow-fangstene ---------- */
 /* Laget som knapper å velge blant (ok(x) = kan velges). */
@@ -402,7 +402,7 @@ const WA = {
       }
       clearInterval(WKBD.t);
       const fight = () => { const B = wkBattle(id, BT.lead); if (!B) { snd('warn'); return toast('You cannot go there now.'); } closeSheet(); sfx.start(); BT.busy = false; startBattle(B); };
-      if (here) return fight(); closeSheet(); wkWalk(id, fight);
+      if (here) return V.T.board ? (closeSheet(), wkBossFx(id, fight)) : fight(); closeSheet(); wkWalk(id, () => wkBossFx(id, fight));
     };
     if (!wkSt().run) return wkStart(go);
     go();
@@ -454,7 +454,7 @@ const WA = {
   /* Steg 7: velsignelsene. Kortet som velges, lyser opp, de andre blekner, og arket lukkes; så det du skulle gjøre (U.wkblt). */
   wkbl: el => { const k = el.dataset.k; if ($('#sheet .wkbls.lock') || U.wkblb) return; if (!wkBless(k)) { snd('warn'); return; }
     U.wkblb = 1; el.classList.add('pick'); document.querySelectorAll('#sheet .wkblc').forEach(x => { if (x !== el) x.classList.add('gone'); }); wkSndChime(WKBL[k].r); buzz(18);
-    const [x, y] = wkMid(el); wkBurst(x, y, { n: 40 + 40 * WKBL[k].r, c: [WKBLC[WKBL[k].r], '#ffffff'], sp: 5 + WKBL[k].r, up: 1, life: 900, sz: 2.6, ring: 80 });
+    const [x, y] = wkMid(el); wkBurst(x, y, { n: 16 + 12 * WKBL[k].r, c: [WKBLC[WKBL[k].r], '#ffffff'], sp: 4 + WKBL[k].r, up: 1, life: 800, sz: 2.2 });
     setTimeout(() => { U.wkblb = 0; closeSheet(); const th = U.wkblt; U.wkblt = null; if ($('#wkmap')) wkScreen(1); toast(tl('Blessing: {n}', { n: WKBL[k].n })); if (th) th(); }, calm() ? 0 : 600); },
   wkblo: () => wkBlSheet(), wkbls: () => wkBlListSheet(),
   sbxwky: el => { if (WKT[el.dataset.k]) sbxWk().ty = el.dataset.k; sbxWkRe(); },
@@ -691,6 +691,9 @@ function wkIsleFrame(cv, t) {
   { const [x, y] = WKSITE.worm, big = ty === 'worm', n = big ? 30 : 9, rr = big ? 10 : 3.5;
     if (big) { g.fillStyle = '#05030f'; g.beginPath(); g.ellipse(x, y, 8, 5, 0, 0, 7); g.fill(); for (let i = 0; i < 6; i++) R(x - 5 + i * 2 + ((f + i) % 2), y + 7 + i * 4, 1, 3, '#9fd9ff', 0.12 + 0.05 * (i % 2)); }
     for (let i = 0; i < n; i++) { const a = i / n * 6.283 + f * (big ? 0.2 : 0.08), r = rr + (big ? 2 * Math.sin(i * 2.3 + f * 0.3) : 0); R(x + r * Math.cos(a), y + r * 0.55 * Math.sin(a), 1 + (big && i % 5 === 0 ? 1 : 0), 1, ['#9fd9ff', '#c9a3ff', '#ffffff'][i % 3], big ? 0.9 : 0.3); } }
+  /* Steg 7: lyssøylen over ukas sted, så stedet synes fra hele øya. */
+  if (ty !== 'worm' && !o.bare) { const bot = S0[1] - 14, gr = g.createLinearGradient(0, 0, 0, bot); gr.addColorStop(0, wkRgba(T.c, 0)); gr.addColorStop(1, wkRgba(T.c, 0.22 + 0.16 * pu)); g.fillStyle = gr; g.fillRect(S0[0] - 3, 0, 6, bot); g.fillStyle = wkRgba('#ffffff', 0.12 + 0.1 * pu); g.fillRect(S0[0] - 1, 0, 2, bot);
+    for (let i = 0; i < 5; i++) { const yy = bot - ((f * 1.5 + i * 11) % Math.max(8, bot - 4)); R(S0[0] - 2 + (i % 3) * 2, yy, 1, 1, i % 2 ? '#ffffff' : T.c, 0.75); } }
   if (ty === 'arcade') for (let i = 0; i < 4; i++) R(S0[0] - 5 + i * 3, S0[1] - 16, 2, 2, (f + i) % 4 < 2 ? '#ffe9a8' : T.c);
   if (ty === 'shadow') { R(S0[0] + 3, S0[1] - 17, 3, 3, '#c58bff', 0.3 + 0.5 * pu); R(S0[0] + 4, S0[1] - 16, 1, 1, '#f2dcff'); R(S0[0] - 1, S0[1] - 3, 2, 3, '#c58bff', 0.5 + 0.4 * pu); }
   if (ty === 'tower') R(S0[0] - 1, S0[1] - 34, 3, 3, '#ffe9a8', 0.3 + 0.6 * pu);
@@ -854,7 +857,7 @@ function wkChestSnd(o, m) { if (wkRare(o)) { noise(0, 0.16, 0.05, 900, 4600); se
 /* Steg 7: kista rister tre ganger, sterkere for hver, og gløder i fargen til det som ligger i den (signalet før innholdet: blått vanlig,
    lilla sjeldent, gull det beste), så spretter den opp med gnister. Innholdet er trukket og lagret før noe vises. */
 const wkTier = o => wkRare(o) ? 2 : o && (o.enc || o.fl || o.k === 'mstone' || o.k === 'stone') ? 1 : 0, WKTC = ['#cfe3ff', '#c9a3ff', '#ffd27a'];
-const wkChestFx = (el, o) => { const t = wkTier(o), [x, y] = wkMid(el); wkBurst(x, y, { n: [34, 70, 130][t], c: t === 2 ? ['#ffd27a', '#fff1c2', '#ffffff'] : t === 1 ? ['#c9a3ff', '#ffffff', '#e2c8ff'] : ['#cfe3ff', '#ffffff'], sp: 4 + 2 * t, up: 2, life: 900 + 300 * t, sz: 2.4 + 0.5 * t, ring: 50 + 30 * t }); };
+const wkChestFx = (el, o) => { const t = wkTier(o), [x, y] = wkMid(el); wkBurst(x, y, { n: [12, 26, 54][t], c: t === 2 ? ['#ffd27a', '#ffffff'] : t === 1 ? ['#c9a3ff', '#ffffff'] : ['#cfe3ff', '#ffffff'], sp: 3 + 2 * t, up: 2, life: 800 + 250 * t, sz: 2.2 + 0.4 * t, ring: t ? 40 + 30 * t : 0 }); };
 function wkOpenChest() {
   const v = wkSt().vault; if (!v || U.wkbusy) return;
   const i = v.open.length, o = wkChest(); if (!o) return;
@@ -916,6 +919,7 @@ function wkCardDraw(L) {
   y += 196; const extra = L.got ? `${L.got === 2 ? 'Gold' : 'Silver'} Symbol of the ${T.n}` : L.exit ? `The way out: step ${L.exit} of 5` : (L.snag || []).length ? `Snagged: ${L.snag.map(id => 'Shadow ' + D(id)[0]).join(', ')}` : L.how === 'won' ? 'Cleared everything the tickets opened' : L.how === 'lost' ? `Fell in ${wkZn(L.ty, Math.min(5, L.ms + 1))}` : 'Headed home';
   if (L.got) { g.save(); g.translate(64, y - 46); g.scale(1.5, 1.5); g.fillStyle = L.got === 2 ? '#f0c987' : '#cfd5e2'; g.fill(new Path2D('M20 2l16 9.5v21L20 42 4 32.5v-21z')); g.strokeStyle = '#14111f'; g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(new Path2D(WKSYP[L.ty] || '')); g.restore(); }
   text(extra, L.got ? 148 : 64, y, font(34, 600), INK);
+  if (L.fl) { const fs = `${L.fl} ${L.fl === 1 ? 'flame' : 'flames'}`; g.font = font(30, 700); const tw = g.measureText(fs).width; text(fs, W - 64, y, font(30, 700), '#ffb36b', 'right'); g.save(); g.translate(W - 64 - tw - 44, y - 33); g.scale(1.5, 1.5); g.fillStyle = '#ff8a3d'; g.fill(new Path2D('M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z')); g.restore(); }
   /* Stien, sone for sone: ett tegn per rom. */
   y += 70; text('PATH', 64, y, font(23, 700), DIM);
   const tr = wkTrail(L); let x = 64; y += 18;
@@ -1007,7 +1011,8 @@ Object.assign(LNO, {
   'A burning trial: a tougher team, full training and the best play. Win it for a flame: an extra chest in the vault.': 'En brennende prøve: et tøffere lag, fullt trent og med det beste spillet. Vinn den for en flamme: en ekstra kiste i hvelvet.',
   'Eagle Eye shows the team:': 'Eagle Eye viser laget:', 'The flame chests come last: the trials you won light them.': 'Flammekistene kommer til slutt: prøvene du vant, tenner dem.',
   'flame from the trials': 'flamme fra prøvene', 'flames from the trials': 'flammer fra prøvene',
-  'On the expedition every battle pays the full focus bonus, however much you studied that day: your tickets are the study.': 'På ekspedisjonen gir hver kamp full fokusbonus, uansett hvor mye du studerte den dagen: billettene er studiene.'
+  'On the expedition every battle pays the full focus bonus, however much you studied that day: your tickets are the study.': 'På ekspedisjonen gir hver kamp full fokusbonus, uansett hvor mye du studerte den dagen: billettene er studiene.',
+  'Burning trial': 'Brennende prøve', 'Frontier Brain · gold': 'Frontier Brain · gull', 'Win, and a flame is yours.': 'Vinn, og en flamme er din.'
 });
 
 /* ===== STEG 7 START: ekspedisjonen 2.0 (patch/eks/kart7.js, bygges inn av patch/eks2.py) =====
@@ -1062,7 +1067,7 @@ const WKFAR = {
   tanks: (g, w, h) => { for (let y = 70; y < h; y += 226) for (const s of [0, 1]) { const x = s ? w - 26 : 6; g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x, y, 20, 72); g.fillStyle = 'rgba(170,96,255,.2)'; g.fillRect(x + 3, y + 22, 14, 46); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x - 2, y - 4, 24, 6); g.fillRect(x - 2, y + 70, 24, 5); } }
 };
 /* Det som rører seg (30 bilder i sekundet, bare der skjermen er): P = partiklene, t = millisekunder, [v0, v1] = det synlige båndet. */
-const wkMotifInit = (m, cw, ch) => { const n = { fly: 30, sand: 70, neon: 36, void: 80, candle: 34, mist: 12, spot: 26, dust: 46, ember: 50, cloud: 10 }[m] || 30, P = []; for (let i = 0; i < n; i++) P.push({ x: wkIh(i, 61) * cw, y: wkIh(i, 62) * ch, v: 0.5 + wkIh(i, 63), ph: wkIh(i, 64) * 6.283, s: wkIh(i, 65) }); return P; };
+const wkMotifInit = (m, cw, ch) => { const n = { fly: 16, sand: 34, neon: 16, void: 40, candle: 18, mist: 8, spot: 10, dust: 22, ember: 22, cloud: 7 }[m] || 16, P = []; for (let i = 0; i < n; i++) P.push({ x: wkIh(i, 61) * cw, y: wkIh(i, 62) * ch, v: 0.5 + wkIh(i, 63), ph: wkIh(i, 64) * 6.283, s: wkIh(i, 65) }); return P; };
 const WKMO = {
   fly: (g, S, t, v0, v1) => { for (const p of S.P) { const x = p.x + Math.sin(t * 0.0005 * p.v + p.ph) * 22, y = p.y + Math.cos(t * 0.0004 * p.v + p.ph * 2) * 16; if (y < v0 || y > v1) continue; g.globalAlpha = Math.max(0, Math.sin(t * 0.0021 * p.v + p.ph)) * 0.95; g.drawImage(wkGlow('#d9ff7a', 6), x - 6, y - 6); } },
   sand: (g, S, t, v0, v1) => { g.fillStyle = '#f0dcb4'; for (const p of S.P) { const x = ((p.x + t * 0.02 * p.v) % (S.cw + 20)) - 10, y = p.y + Math.sin(t * 0.0012 * p.v + p.ph) * 8; if (y < v0 || y > v1) continue; g.globalAlpha = 0.2 + 0.4 * p.s; g.fillRect(x, y, 1.6, 1.1); } },
@@ -1131,7 +1136,7 @@ function wkSceneFrame(S, ts) {
   if (v1 <= v0) return;
   (WKMO[S.th.m] || WKMO.fly)(g, S, t, v0, v1);
   /* Lyset som renner langs stiene du kan gå nå. */
-  for (const e of S.E) for (let i = 0; i < 3; i++) { const p = (t * 0.00045 + i / 3) % 1, q = wkBez(e.ax, e.ay, e.bx, e.by, p); if (q[1] < v0 || q[1] > v1) continue; g.globalAlpha = Math.sin(p * Math.PI); g.drawImage(wkGlow(S.ac, 8), q[0] - 8, q[1] - 8); g.globalAlpha = Math.sin(p * Math.PI) * 0.9; g.drawImage(wkGlow('#ffffff', 3), q[0] - 3, q[1] - 3); }
+  for (const e of S.E) for (let i = 0; i < 2; i++) { const p = (t * 0.00032 + i / 2) % 1, q = wkBez(e.ax, e.ay, e.bx, e.by, p); if (q[1] < v0 || q[1] > v1) continue; g.globalAlpha = Math.sin(p * Math.PI); g.drawImage(wkGlow(S.ac, 8), q[0] - 8, q[1] - 8); g.globalAlpha = Math.sin(p * Math.PI) * 0.9; g.drawImage(wkGlow('#ffffff', 3), q[0] - 3, q[1] - 3); }
   /* Tåka i sonene som er stengt, glir sakte. */
   for (const Z of S.lk) { if (Z.top + Z.h < v0 || Z.top > v1) continue; for (let i = 0; i < 5; i++) { const x = ((wkIh(i, Z.z) * S.cw + t * 0.01 * (0.5 + wkIh(i, 97))) % (S.cw + 200)) - 100, y = Z.top + wkIh(i, 98 + Z.z) * Z.h; g.globalAlpha = 0.22; g.drawImage(wkGlow('#3b3352', 80), x - 80, y - 50, 160, 100); } }
   g.globalAlpha = 1;
@@ -1196,7 +1201,8 @@ function wkWalk(id, then) {
     el.style.left = q[0] + 'px'; el.style.top = q[1] + 'px'; el.style.setProperty('--hop', (-Math.abs(Math.sin(p * Math.PI * 3)) * 7).toFixed(1) + 'px');
     const to = Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, top + q[1] - sc.clientHeight * 0.55)); sc.scrollTop = s0 + (to - s0) * e;
     if (now - lastDust > 95) { lastDust = now; wkSndStep(k++); const d = document.createElement('i'); d.className = 'wkdust'; d.style.left = q[0] + 'px'; d.style.top = q[1] + 'px'; map.appendChild(d); setTimeout(() => d.remove(), 600); }
-    if (p < 1 && el.isConnected) requestAnimationFrame(step); else { U.wkwalk = 0; const [x, y] = wkMid(map.querySelector(`.wkn[data-k="${id}"]`)); wkBurst(x, y, { n: 14, c: [V.T.c, '#ffffff'], sp: 3, up: 0.5, life: 500, sz: 2, ring: 40 }); then(); }
+    if (!el.isConnected) { U.wkwalk = 0; return; }
+    if (p < 1) requestAnimationFrame(step); else { U.wkwalk = 0; then(); }
   };
   requestAnimationFrame(step);
 }
@@ -1284,19 +1290,19 @@ function wkRoomFx(o, then) {
   el.addEventListener('click', end);
   const mid = () => wkMid(el.querySelector('.wkfx-ch, .wkfx-drop, .wkfx-sil, .wkfx-seal'));
   if (k === 'tz') {
-    [300, 560, 820].forEach((ms, i) => at(ms, () => { el.classList.remove('s1', 's2', 's3'); void el.offsetWidth; el.classList.add('s' + (i + 1)); tone(330 * Math.pow(1.26, i), 0, 0.08, 0.04, 'square'); buzz(8 + i * 6); }));
-    at(1120, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 90, c: ['#ffd27a', '#fff1c2', '#f0a83a', '#ffffff'], sp: 7, up: 2.5, life: 1200, sz: 3.2, ring: 90 }); sfx.coin(); wkSndChime(1); buzz([20, 30, 40]); });
-    at(2300, end);
+    [220, 440, 660].forEach((ms, i) => at(ms, () => { el.classList.remove('s1', 's2', 's3'); void el.offsetWidth; el.classList.add('s' + (i + 1)); tone(330 * Math.pow(1.26, i), 0, 0.08, 0.04, 'square'); buzz(8 + i * 6); }));
+    at(900, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 34, c: ['#ffe9b0', '#ffffff'], sp: 5, up: 2, life: 1000, sz: 2.6 }); wkSndChime(0); buzz([16, 30]); });
+    at(1750, end);
   } else if (k === 'sp') {
-    at(420, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y + 30, { n: 60, c: ['#7fe0d6', '#d8fffb', '#4fb8e8'], sp: 5, up: 3, gr: 0.08, life: 1300, sz: 2.6, ring: 110 }); (sfx.heal || sfx.found)(); wkSndRise(5); });
-    at(1700, end);
+    at(420, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y + 30, { n: 28, c: ['#7fe0d6', '#d8fffb'], sp: 4, up: 3, gr: 0.08, life: 1200, sz: 2.4 }); (sfx.heal || sfx.found)(); wkSndRise(5); });
+    at(1350, end);
   } else if (k === 'en') {
     (sfx.rustle || sfx.found)(); at(700, () => { el.classList.add('ex'); (sfx.appear || sfx.found)(); buzz(12); });
-    at(1000, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 40, c: ['#9fe08a', '#e6ffd8', '#ffffff'], sp: 5, up: 1.5, life: 900, sz: 2.4 }); });
-    at(2100, end);
+    at(1000, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 18, c: ['#9fe08a', '#e6ffd8'], sp: 4, up: 1.5, life: 800, sz: 2.2 }); });
+    at(1850, end);
   } else {
     [700, 1150, 1600].forEach((ms, i) => at(ms, () => { el.classList.add('h' + (i + 1)); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); wkSndBoom(); tone(220 + 70 * i, 0, 0.12, 0.05, 'square'); buzz(14 + 8 * i); const [x, y] = mid(); wkBurst(x, y, { n: 18 + 10 * i, c: ['#e2c8ff', '#ffffff'], sp: 4 + i, life: 600, sz: 2.2 }); }));
-    at(2050, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 200, c: ['#ffd27a', '#e2c8ff', '#ffffff', '#b56cff'], sp: 9, up: 1.5, life: 1600, sz: 3.4, ring: 150 }); wkSndChime(2); noise(0, 0.5, 0.06, 2600, 200); buzz([30, 40, 60]); });
+    at(2050, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 120, c: ['#ffd27a', '#e2c8ff', '#ffffff', '#b56cff'], sp: 8, up: 1.5, life: 1500, sz: 3, ring: 140 }); wkSndChime(2); noise(0, 0.5, 0.06, 2600, 200); buzz([30, 40, 60]); });
     at(3300, end);
   }
 }
@@ -1310,9 +1316,28 @@ function wkZoneFx(V, z, then) {
     const t = $('#ov .wkt'); if (t) { t.classList.remove('heal'); void t.offsetWidth; t.classList.add('heal'); }
     const nz = M.nodes.filter(n => n.z === z + 1); if (more && nz.length && WKGEO) wkCam(WKGEO.y(nz[0]), 900, then); else then(); };
   el.addEventListener('click', end);
-  setTimeout(() => { if (done) return; el.classList.add('open'); const [x, y] = wkMid(el.querySelector('.wkfx-h')); wkBurst(x, y, { n: 120, c: [V.T.c, '#ffd27a', '#ffffff'], sp: 8, up: 2, life: 1400, sz: 3, ring: 130 }); }, 120);
+  setTimeout(() => { if (done) return; el.classList.add('open'); const [x, y] = wkMid(el.querySelector('.wkfx-h')); wkBurst(x, y, { n: 64, c: [V.T.c, '#ffffff'], sp: 7, up: 2, life: 1300, sz: 2.8, ring: 120 }); }, 120);
   wkSndBoom(); seq([523, 659, 784, 1047], 0.1, 0.35, 0.04, 'triangle'); buzz([20, 40, 30]);
   setTimeout(end, 2100);
+}
+
+/* ---------- Bossentréen ----------
+   Før Brain (sølv og gull) og de brennende prøvene: filmstriper, et lyskjegle, trenerbildet stiger fram som en silhuett og får farge, og navnet
+   smeller inn på tredje slag. Så tar kampens egen VS-intro over. Et trykk hopper over. Ikke før portvakten og den store: tempoet skal holde. */
+function wkBossFx(id, then) {
+  const V = wkView(); if (!V || calm()) return then();
+  const nd = V.M.nodes[id], boss = nd && (nd.k === 'bs' || nd.k === 'bg'); if (!nd || !(boss || nd.fl)) return then();
+  const T = V.T, f = wkFoe(V.M, nd, wkFlv(V.R)), gold = nd.k === 'bg', fl = !boss, col = fl ? '#ff8a3d' : gold ? '#ffd27a' : '#e4ebf7';
+  const kick = fl ? tl('Burning trial') : T.fac ? (gold ? tl('Frontier Brain · gold') : 'Frontier Brain') : esc(wkNn(V.ty, nd.k));
+  const sub = fl ? tl('Win, and a flame is yours.') : tl(wkNd(V.ty, nd.k));
+  const el = wkFxLayer('boss' + (fl ? ' fl' : gold ? ' gold' : ''), `<i class="wkbx-bar t"></i><i class="wkbx-bar b"></i><div class="wkbx-spot"></div><div class="wkfx-c"><div class="wkbx-tr">${tsprite(f.tr.img)}</div><span class="wk-k">${kick}</span><h1 class="wkfx-h">${esc(fl ? f.tr.n : who(f.tr))}</h1><p class="wkfx-t">${sub}</p></div>`);
+  el.style.setProperty('--wc', col);
+  let done = 0; const end = () => { if (done) return; done = 1; el.classList.add('gone'); setTimeout(() => el.remove(), 280); then(); };
+  el.addEventListener('click', end);
+  [0, 380, 760].forEach((ms, i) => setTimeout(() => { if (done) return; tone(55 + 4 * i, 0, 0.35, 0.08, 'sine', 40); noise(0, 0.25, 0.04, 300, 80); buzz(10 + 6 * i); }, ms));
+  setTimeout(() => { if (done) return; el.classList.add('open'); const [x, y] = wkMid(el.querySelector('.wkfx-h')); wkBurst(x, y, { n: 46, c: [col, '#ffffff'], sp: 6, up: 1, life: 1000, sz: 2.4, ring: 100 }); if (fl) wkSndFire(); else wkSndChime(gold ? 2 : 1); }, 1050);
+  wkPort([f.tr.img], () => { const x = el.querySelector('.wkbx-tr .tsb'); if (x) x.outerHTML = tsprite(f.tr.img); });
+  setTimeout(end, 2600);
 }
 
 /* ---------- Stilen (lagt inn én gang, som dblCss i dblui.js) ---------- */
@@ -1321,6 +1346,7 @@ function wkCss() {
   if (WKCSS7 || typeof document === 'undefined' || !document.head) return; WKCSS7 = 1;
   const st = document.createElement('style'); st.id = 'wkcss7'; st.textContent = `#wkmap.wkm7{background:#07060d;border-radius:24px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 22px 44px rgba(0,0,0,.5);isolation:isolate}
 #wkmap.wkm7 .wkcv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#wkmap.wkm7 #wkcv1{opacity:.72}
 #wkmap.wkm7 .wke{display:none}
 #wkmap.wkm7 .wkz{border-top:0;z-index:1}
 #wkmap.wkm7 .wkz span{color:rgba(255,255,255,.62);text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.8);font-weight:700}
@@ -1331,56 +1357,55 @@ function wkCss() {
 #wkmap.wkm7 .wkn.k-tr{--kc:#d7ddcb}#wkmap.wkm7 .wkn.k-ac{--kc:#f0c987}#wkmap.wkm7 .wkn.k-gt,#wkmap.wkm7 .wkn.k-el{--kc:#f6e6c0}#wkmap.wkm7 .wkn.k-ev{--kc:#c9b3ff}
 #wkmap.wkm7 .wkn.k-sp{--kc:#7fe0d6}#wkmap.wkm7 .wkn.k-tz{--kc:#f6cd6a}#wkmap.wkm7 .wkn.k-en{--kc:#a6e88f}#wkmap.wkm7 .wkn.k-sr{--kc:#e2c8ff}#wkmap.wkm7 .wkn.k-hid{--kc:#aaa4c8}
 #wkmap.wkm7 .wkn.k-gt,#wkmap.wkm7 .wkn.k-el{width:58px;height:58px;margin:-29px 0 0 -29px}
-#wkmap.wkm7 .wkn.open{animation:wk7bob 2.4s ease-in-out infinite;box-shadow:0 0 0 2.5px #fff,0 0 0 8px color-mix(in srgb,var(--tc) 34%,transparent),0 0 34px color-mix(in srgb,var(--tc) 60%,transparent),0 9px 18px rgba(0,0,0,.6)}
+#wkmap.wkm7 .wkn.open{animation:wk7ring 3s ease-in-out infinite;box-shadow:0 0 0 2.5px #fff,0 0 0 7px color-mix(in srgb,var(--tc) 28%,transparent),0 0 26px color-mix(in srgb,var(--tc) 45%,transparent),0 9px 18px rgba(0,0,0,.6)}
+@keyframes wk7ring{50%{box-shadow:0 0 0 2.5px #fff,0 0 0 9px color-mix(in srgb,var(--tc) 16%,transparent),0 0 18px color-mix(in srgb,var(--tc) 30%,transparent),0 9px 18px rgba(0,0,0,.6)}}
 #wkmap.wkm7 .wkn.now{box-shadow:0 0 0 2.5px #fff,0 0 26px rgba(255,255,255,.5),0 9px 18px rgba(0,0,0,.6)}
 #wkmap.wkm7 .wkn.done{opacity:.6;filter:saturate(.35) brightness(.85)}
 #wkmap.wkm7 .wkn.off{opacity:.2;filter:grayscale(1)}
 #wkmap.wkm7 .wkn.lock{opacity:.3;filter:grayscale(.7)}
 #wkmap.wkm7 .wkn.fl:not(.done){--kc:#ff9a4a}
-#wkmap.wkm7 .wkn.fl:not(.done)::after{content:"";position:absolute;inset:-16px -12px -8px;border-radius:50%;background:radial-gradient(ellipse at 50% 72%,rgba(255,170,70,.65),rgba(255,70,20,.3) 45%,rgba(255,60,20,0) 70%);animation:wk7fire .9s ease-in-out infinite alternate;pointer-events:none;z-index:-1}
+#wkmap.wkm7 .wkn.fl:not(.done)::after{content:"";position:absolute;inset:-16px -12px -8px;border-radius:50%;background:radial-gradient(ellipse at 50% 72%,rgba(255,170,70,.65),rgba(255,70,20,.3) 45%,rgba(255,60,20,0) 70%);animation:wk7fire 1.7s ease-in-out infinite alternate;pointer-events:none;z-index:-1}
 #wkmap.wkm7 .wkn .wkflb{position:absolute;right:-7px;top:-9px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#2a0f06;box-shadow:0 0 0 1.5px #ff9a4a,0 0 10px rgba(255,120,40,.8)}
 #wkmap.wkm7 .wkn .wkflb .wkfli{width:14px;height:14px;fill:#ffb14a;stroke:none;filter:none}
 #wkmap.wkm7 .wkn.big{width:74px;height:74px;margin:-37px 0 0 -37px;overflow:visible}
-#wkmap.wkm7 .wkn.big::before{content:"";position:absolute;inset:-10px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 10%,var(--kc) 20%,transparent 32% 60%,var(--kc) 70%,transparent 82%);-webkit-mask:radial-gradient(circle,transparent 61%,#000 63%);mask:radial-gradient(circle,transparent 61%,#000 63%);animation:wk7spin 5s linear infinite;opacity:.9;pointer-events:none}
+#wkmap.wkm7 .wkn.big::before{content:"";position:absolute;inset:-10px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 10%,var(--kc) 20%,transparent 32% 60%,var(--kc) 70%,transparent 82%);-webkit-mask:radial-gradient(circle,transparent 61%,#000 63%);mask:radial-gradient(circle,transparent 61%,#000 63%);animation:wk7spin 16s linear infinite;opacity:.55;pointer-events:none}
 #wkmap.wkm7 .wkn.big .tsb{width:74px;height:74px;border-radius:50%;overflow:hidden}
 #wkmap.wkm7 .wkn.big.k-bs{--kc:#e4ebf7}#wkmap.wkm7 .wkn.big.k-bg{--kc:#ffd27a}#wkmap.wkm7 .wkn.big.k-sr{--kc:#c9a3ff}
 #wkmap.wkm7 .wkn.big.k-sr svg{width:32px;height:32px;animation:wk7spin 12s linear infinite}
 #wkmap.wkm7 .wkn .wkok{z-index:1}
 #wkmap.wkm7 .wkme{z-index:4;width:auto;height:auto;margin:0;transform:translate(-50%,calc(-100% - 22px)) translateY(var(--hop,0px));filter:drop-shadow(0 5px 6px rgba(0,0,0,.65))}
-#wkmap.wkm7 .wkme .sprb{animation:wk7hop 1.6s ease-in-out infinite}
+#wkmap.wkm7 .wkme .sprb{animation:wk7hop 3s ease-in-out infinite}
 #wkmap.wkm7 .wkme::after{content:"";position:absolute;left:50%;bottom:1px;width:24px;height:6px;margin-left:-12px;border-radius:50%;background:rgba(0,0,0,.5);z-index:-1}
 #wkmap.wkm7 .wkgate{z-index:1;color:rgba(255,226,170,.75);text-shadow:0 0 10px rgba(255,200,110,.6);font-weight:700}
 #wkmap.wkm7 .wkdust{position:absolute;z-index:3;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(255,236,200,.55);pointer-events:none;animation:wk7dust .55s ease-out forwards}
-@keyframes wk7bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-@keyframes wk7hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes wk7hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @keyframes wk7spin{to{transform:rotate(360deg)}}
-@keyframes wk7fire{0%{transform:scale(.9) translateY(2px);opacity:.7}100%{transform:scale(1.1) translateY(-4px);opacity:1}}
+@keyframes wk7fire{0%{transform:scale(.96) translateY(1px);opacity:.75}100%{transform:scale(1.04) translateY(-2px);opacity:.95}}
 @keyframes wk7dust{to{transform:scale(2.6) translateY(-6px);opacity:0}}
 /* Flammen (prøvene) overalt, og linja om den brennende prøven i arket */
 .wkfli{flex:none;width:16px;height:16px;fill:#ff9a4a;vertical-align:-3px}
 .wkflh{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:14px;color:#ffd9a8;background:linear-gradient(90deg,rgba(255,120,40,.16),rgba(255,120,40,.04));box-shadow:inset 0 0 0 1px rgba(255,140,60,.35)}
 .wkflh .wkfli{width:18px;height:18px;margin-top:1px;filter:drop-shadow(0 0 4px rgba(255,140,60,.8))}
 /* Full bonus */
-.wk7fb{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;color:#2a1d05;background:linear-gradient(90deg,#ffe9a8,#f0c56d);box-shadow:0 0 12px rgba(240,197,109,.45)}
+.wk7fb{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;color:#f0c987;background:rgba(240,201,135,.14)}
 /* Raden med velsignelsene og flammene */
 .wkbb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .wkbbl{display:flex;align-items:center;gap:6px;flex:1;min-width:0;min-height:40px;padding:5px 8px;border:0;border-radius:14px;background:var(--card2);color:var(--ink);font:inherit;cursor:pointer;overflow:hidden}
 .wkbbl i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--bc) 34%,#1d1930),#0d0b16 75%);box-shadow:0 0 0 1.5px var(--bc),0 0 10px color-mix(in srgb,var(--bc) 45%,transparent);animation:wk7pop .4s cubic-bezier(.2,1.5,.4,1)}
 .wkbbl i svg,.wkbli svg{width:17px;height:17px;fill:none;stroke:var(--bc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.wkbbo{display:flex;align-items:center;gap:7px;padding:9px 14px;border:0;border-radius:14px;font:inherit;font-weight:700;color:#2a1d05;background:linear-gradient(90deg,#ffe9a8,#f0c56d);box-shadow:0 0 18px rgba(240,197,109,.55);animation:wk7pulse 1.6s ease-in-out infinite;cursor:pointer}
+.wkbbo{display:flex;align-items:center;gap:7px;padding:9px 14px;border:0;border-radius:14px;font:inherit;font-weight:700;color:#2a1d05;background:linear-gradient(90deg,#ffe9a8,#f0c56d);box-shadow:0 0 12px rgba(240,197,109,.35);animation:wk7pulse 2.6s ease-in-out infinite;cursor:pointer}
 .wkbbo svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
 .wkfl{display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:14px;background:var(--card2);color:var(--ink2);font-size:13px}
 .wkfl .wkfli{width:16px;height:16px;fill:#6b4a3a}.wkfl.on{color:#ffcf8a;box-shadow:0 0 0 1.5px rgba(255,140,60,.6),0 0 14px rgba(255,120,40,.35)}.wkfl.on .wkfli{fill:#ff9a4a;filter:drop-shadow(0 0 4px rgba(255,140,60,.8))}
-@keyframes wk7pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes wk7pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}
 @keyframes wk7pop{0%{transform:scale(.4);opacity:0}}
 /* Velsignelsene som kort */
 .wkblh{text-align:center}.wkblh .h{margin:2px 0 2px}
 .wkbls{display:flex;flex-direction:column;gap:10px}
 .wkbls.lock .wkblc{pointer-events:none}
-.wkblc{--bc:#3fa9ff;position:relative;display:flex;align-items:center;gap:14px;width:100%;padding:14px 14px;border:0;border-radius:18px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;background:linear-gradient(135deg,color-mix(in srgb,var(--bc) 16%,var(--card2)),var(--card2) 60%);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bc) 70%,transparent),0 0 22px color-mix(in srgb,var(--bc) 22%,transparent);animation:wk7card .5s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--i,0) * 110ms);overflow:hidden}
+.wkblc{--bc:#3fa9ff;position:relative;display:flex;align-items:center;gap:14px;width:100%;padding:14px 14px;border:0;border-radius:18px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;background:linear-gradient(135deg,color-mix(in srgb,var(--bc) 10%,var(--card2)),var(--card2) 55%);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bc) 60%,transparent);animation:wk7up .35s ease-out both;animation-delay:calc(var(--i,0) * 90ms);overflow:hidden}
 .wkbls.on .wkblc,.wkblc.stat{animation:none;cursor:default}
-.wkblc::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.16) 45%,transparent 60%);transform:translateX(-120%);animation:wk7shine 2.8s ease-in-out infinite;animation-delay:calc(.6s + var(--i,0) * .3s);pointer-events:none}
-.wkblc.r2{box-shadow:inset 0 0 0 2px var(--bc),0 0 30px color-mix(in srgb,var(--bc) 40%,transparent)}
+.wkblc.r2{box-shadow:inset 0 0 0 2px var(--bc),0 0 16px color-mix(in srgb,var(--bc) 25%,transparent)}
 .wkblc:active{transform:scale(.98)}
 .wkblc .sp{display:flex;flex-direction:column;gap:2px;min-width:0}.wkblc b{font-size:16.5px}
 .wkblr{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--bc)}
@@ -1388,9 +1413,7 @@ function wkCss() {
 .wkbli svg{width:24px;height:24px}
 .wkblc.pick{animation:wk7pick .5s ease-out forwards}.wkblc.gone{animation:wk7gone .35s ease-in forwards}
 .wkblf{text-align:center}
-@keyframes wk7card{0%{transform:translateY(24px) rotateX(70deg);opacity:0}100%{transform:none;opacity:1}}
-@keyframes wk7shine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
-@keyframes wk7pick{0%{transform:scale(1)}35%{transform:scale(1.05);box-shadow:inset 0 0 0 2px #fff,0 0 40px var(--bc)}100%{transform:scale(1.02);opacity:.95}}
+@keyframes wk7pick{0%{transform:scale(1)}35%{transform:scale(1.03);box-shadow:inset 0 0 0 2px #fff,0 0 24px var(--bc)}100%{transform:scale(1.01);opacity:.95}}
 @keyframes wk7gone{to{transform:scale(.94);opacity:.15}}
 /* Laget får pusten igjen når en sone er klar */
 .wkt.heal>span{animation:wk7heal 1.1s ease-out}
@@ -1403,7 +1426,7 @@ function wkCss() {
 .wkfx-h{margin:0;font-size:38px;line-height:1.05;color:#fff;text-shadow:0 0 22px var(--wc,#ffd27a),0 3px 0 rgba(0,0,0,.5);transform:scale(.6);opacity:0}
 .wkfx.open .wkfx-h{animation:wk7slam .45s cubic-bezier(.2,1.6,.4,1) forwards}
 .wkfx .wk-k{color:var(--wc,#ffd27a);opacity:0;animation:wk7up .35s ease-out .05s forwards;font-weight:700}
-.wkfx-ray{position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--wc,#ffd27a) 40%,transparent) 0 8deg,transparent 8deg 20deg);-webkit-mask:radial-gradient(circle,#000 14%,transparent 66%);mask:radial-gradient(circle,#000 14%,transparent 66%);opacity:0;transform:scale(.3);pointer-events:none}
+.wkfx-ray{position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--wc,#ffd27a) 26%,transparent) 0 8deg,transparent 8deg 20deg);-webkit-mask:radial-gradient(circle,#000 14%,transparent 66%);mask:radial-gradient(circle,#000 14%,transparent 66%);opacity:0;transform:scale(.3);pointer-events:none}
 .wkfx.open .wkfx-ray{animation:wk7ray .7s ease-out forwards,wk7spin 10s linear infinite}
 .wkfx-ch{position:relative;width:128px;height:104px;animation:wk7drop .32s cubic-bezier(.3,1.5,.5,1)}
 .wkfx-ch .bx{position:absolute;left:0;right:0;bottom:0;height:62px;border-radius:10px;background:linear-gradient(#b0702f,#6b3f19);box-shadow:inset 0 0 0 4px #f0c56d,inset 0 -10px 0 rgba(0,0,0,.25),0 14px 24px rgba(0,0,0,.6)}
@@ -1437,6 +1460,20 @@ function wkCss() {
 .wkfx.hit .wkfx-seal{animation:wk7shk3 .26s}
 .wkfx.open .wkfx-seal{animation:wk7shatter .55s ease-in forwards}
 .wkfx.zone{background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--wc,#ffd27a) 22%,rgba(10,8,20,.55)),rgba(4,3,10,.9))}
+.wkfx.boss{background:radial-gradient(circle at 50% 42%,rgba(10,7,20,.8),rgba(2,1,6,.97) 70%)}
+.wkbx-bar{position:absolute;left:0;right:0;height:13%;background:#000;z-index:2}
+.wkbx-bar.t{top:0;transform:translateY(-100%);animation:wk7bar .35s ease-out forwards}.wkbx-bar.b{bottom:0;transform:translateY(100%);animation:wk7bar .35s ease-out forwards}
+.wkbx-spot{position:absolute;left:50%;top:-10%;width:400px;height:120%;margin-left:-200px;background:radial-gradient(ellipse at 50% 46%,color-mix(in srgb,var(--wc) 34%,transparent),transparent 58%);opacity:0;animation:wk7in .6s ease-out .3s reverse forwards;pointer-events:none}
+.wkfx.boss .wkbx-spot{animation:wk7spot .6s ease-out .3s forwards}
+.wkfx.boss.fl .wkbx-spot{background:radial-gradient(ellipse at 50% 62%,rgba(255,120,40,.5),transparent 60%)}
+.wkbx-tr{position:relative;width:150px;height:150px;transform:translateY(24px) scale(.9);opacity:0;animation:wk7rise .9s cubic-bezier(.2,.9,.3,1) .15s forwards}
+.wkbx-tr .tsb{width:150px;height:150px;background:none;filter:brightness(0) drop-shadow(0 0 16px var(--wc));transition:filter .5s ease-out}
+.wkbx-tr .tsb img{width:100%;height:100%;object-fit:contain}
+.wkfx.boss.open .wkbx-tr .tsb{filter:drop-shadow(0 0 18px var(--wc))}
+.wkfx.boss .wk-k{animation-delay:.9s}.wkfx.boss .wkfx-t{animation-delay:1.25s}
+@keyframes wk7bar{to{transform:none}}
+@keyframes wk7spot{to{opacity:1}}
+@keyframes wk7rise{to{transform:none;opacity:1}}
 .wkfxc{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:95;pointer-events:none}
 .wkrev{position:absolute;left:0;right:0;top:0;z-index:70;display:flex;justify-content:center;padding:calc(64px + env(safe-area-inset-top,0px)) 20px 0;pointer-events:auto;cursor:pointer;animation:wk7in .4s ease-out}
 .wkrev.gone{opacity:0;transition:opacity .35s}
@@ -1477,15 +1514,7 @@ function wkCss() {
 .wkendbl{display:flex;justify-content:center;gap:6px}
 .wkendbl i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--bc) 34%,#1d1930),#0d0b16 75%);box-shadow:0 0 0 1.5px var(--bc)}
 .wkendbl i svg{width:17px;height:17px;fill:none;stroke:var(--bc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media (prefers-reduced-motion:reduce){#wkmap.wkm7 .wkn.open,#wkmap.wkm7 .wkn.big::before,#wkmap.wkm7 .wkme .sprb,#wkmap.wkm7 .wkn.fl::after,.wkblc,.wkblc::after,.wkbbo{animation:none}}
+@media (prefers-reduced-motion:reduce){#wkmap.wkm7 .wkn.open,#wkmap.wkm7 .wkn.big::before,#wkmap.wkm7 .wkme .sprb,#wkmap.wkm7 .wkn.fl::after,.wkblc,.wkbbo{animation:none}}
 `; document.head.appendChild(st);
-}
-/* Myntene på slutten telles opp, med en tone som stiger. */
-function wkCount(el) {
-  if (!el || calm()) return; const v = +el.dataset.v || 0; if (v < 10) return;
-  const t0 = performance.now(), D = Math.min(1700, 500 + 300 * Math.log10(v)); let k = 0;
-  const step = now => { const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3); el.textContent = '+' + nb(Math.round(v * e)); if (p * 18 > k) { tone(600 * Math.pow(1.045, k), 0, 0.04, 0.015, 'square'); k++; }
-    if (p < 1 && el.isConnected) requestAnimationFrame(step); else if (el.isConnected) { el.textContent = '+' + nb(v); sfx.coin(); const [x, y] = wkMid(el); wkBurst(x, y, { n: 40, c: ['#ffd27a', '#fff1c2'], sp: 4, up: 2, life: 900, sz: 2.4 }); } };
-  el.textContent = '+0'; requestAnimationFrame(step);
 }
 /* ===== STEG 7 SLUTT ===== */
