@@ -219,9 +219,9 @@ const leagueTag = () => { const L = S.lad; return `${divOf().n} · Battle ${L.n 
 /* ---------- Divisjonene på skjermen (steg 7, område 2) ----------
    divBadge = merket (fargen til divisjonen og forbokstaven), divStars = de tre stjernene, divShield = skjoldet. divRow = linja på ligakortet, med opprykksrunden
    i gull. divResEl = det resultatskjermen viser etter et rundeutfall (res.div). divOpens = det som åpnes i en ny divisjon. */
-const divBadge = (d, lg) => { const D0 = divOf(d); return `<span class="dvbg${lg ? ' lg' : ''}" style="--dc:${D0.c}" aria-hidden="true">${D0.n[0]}</span>`; };
-const divStars = (n, d) => { const k = dvUpN(d); return `<span class="dvs" role="img" aria-label="${Math.min(n, k)} of ${k} ${k > 1 ? 'stars' : 'star'}">${Array.from({ length: k }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; };   /* div10a: én plass der én runde holder */
-const divShield = () => `<span class="dvsh" role="img" aria-label="A shield: your next loss at zero stars is free"></span>`;
+const divBadge = (d, lg) => { if (typeof ligBadge === 'function') return ligBadge(divOf(d).i, { s: lg ? 54 : 28 }); const D0 = divOf(d); return `<span class="dvbg${lg ? ' lg' : ''}" style="--dc:${D0.c}" aria-hidden="true">${D0.n[0]}</span>`; };
+const divStars = (n, d) => { if (typeof ligStars === 'function') return ligStars(n, d); const k = dvUpN(d); return `<span class="dvs" role="img" aria-label="${Math.min(n, k)} of ${k} ${k > 1 ? 'stars' : 'star'}">${Array.from({ length: k }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; };   /* div10a: én plass der én runde holder */
+const divShield = () => typeof ligShield === 'function' ? ligShield() : `<span class="dvsh" role="img" aria-label="A shield: your next loss at zero stars is free"></span>`;
 const divOpp = D0 => D0.i <= 1 ? `Opponents at your level, up to Lv ${D0.hi}` : `Opponents Lv ${D0.lo === D0.hi ? D0.lo : D0.lo + '–' + D0.hi}${D0.xl ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''}`;
 const divChampN = () => { const c = divChamp(); return c ? POOL[c.k][c.i][0] : 'the champion'; };
 function divRow() {
