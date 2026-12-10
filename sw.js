@@ -35,3 +35,5 @@ self.addEventListener('fetch', e => {
 });
 /* Filene i c3/ som flere arter deler, og som G3C.DEPS henter foran artens egen fil: Brendan, personen i introene (c3/br.js; Rayquaza del 3). */
 FILES.push('./c3/br.js');
+/* Den felles verktøykassa for effekter i 3D (c3/fx.js, G3C.fx; runde 0): hentes av G3C.DEPS foran artens fil når arten står der med 'fx'. */
+FILES.push('./c3/fx.js');
