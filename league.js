@@ -529,9 +529,9 @@ TCL.brain = { i: 5, n: 'Frontier Brain', mons: 4, rel: 1, sk: 1, iv: 22, ev: 24,
    Ikke i Object.keys(POOL): vokterne skal ikke kunne velges som profilbilde (avOthers i ui.js). BRAIN over brukes bare av ekspedisjonen. */
 const WARDEN = [
   ['Skoll', 'nf:0', '', 16, [59, 405, 508, 229, 448, 359, 571, 310, 461, 262, 38], '', { cn: 'Warden of Dusk', cc: '#ff8a4c', ep: 'Sun-Chaser', ace: 3 }],
-  ['Mani', 'nf:1', '', 13, [350, 121, 282, 36, 197, 131, 518, 337, 80, 579, 478, 134, 334], '', { cn: 'Warden of Midnight', cc: '#a9c8ff', ep: 'the Moon-Keeper', ace: 3 }],
-  ['Mara', 'nf:2', '', 7, [94, 635, 609, 429, 452, 553, 407, 426, 593, 169, 563, 477, 34, 430, 454, 623], '', { cn: 'Warden of the Small Hours', cc: '#b28cff', ep: 'the Sleepless', ace: 3 }],
-  ['Dag', 'nf:3', '', 9, [6, 149, 637, 468, 628, 196, 330, 555, 3, 212, 392, 257, 612, 59, 103], '', { cn: 'Warden of Daybreak', cc: '#ffd45e', ep: 'First Light', ace: 3, mg: 1 }]];
+  ['Mani', 'nf:1', '', 13, [230, 350, 121, 282, 65, 36, 197, 131, 518, 337, 80, 579, 478, 134], '', { cn: 'Warden of Midnight', cc: '#a9c8ff', ep: 'the Moon-Keeper', ace: 3 }],
+  ['Mara', 'nf:2', '', 7, [94, 635, 609, 429, 248, 553, 452, 407, 426, 593, 169, 563, 477, 430], '', { cn: 'Warden of the Small Hours', cc: '#b28cff', ep: 'the Sleepless', ace: 3 }],
+  ['Dag', 'nf:3', '', 9, [6, 3, 181, 149, 637, 468, 628, 196, 330, 555, 212, 392, 257, 612, 59, 103], '', { cn: 'Warden of Daybreak', cc: '#ffd45e', ep: 'First Light', ace: 3, mg: 1 }]];
 Object.defineProperty(POOL, 'warden', { value: WARDEN, enumerable: false });
 TCL.warden = { i: 5, n: 'Warden', mons: 4, rel: 1, sk: 1, iv: 22, ev: 24, q: 2, coin: 0, xp: 0, slack: 99 };
 
@@ -1932,7 +1932,7 @@ function facScout(mine, j) {
 }
 /* VOKTERNES SPILLESTIL (nf8). Rollen til hver på laget (Attacker, Sweeper, Wall, Disruptor, Support, Trick Room, Weather) trekkes blant dem arten kan ha,
    med vokterens egne vekter ganget inn: Skoll angriper raskt, Mani styrer kampen, Mara forstyrrer, og Dag bygger seg opp og feier. Samme sett som ellers (roleBuild). */
-const NFSTYLE = [{ atk: 2.2, setup: 1.2, status: 0.5, wall: 0.3, support: 0.5 }, { support: 2, tr: 2, wall: 1.5, status: 1.2, atk: 0.8 }, { status: 2.2, wall: 1.2, tr: 1.2, atk: 0.8 }, { setup: 2.5, atk: 1.4, wx: 2, wall: 0.3, status: 0.4, support: 0.5 }];
+const NFSTYLE = [{ atk: 2.2, setup: 1.2, status: 0.5, wall: 0.3, support: 0.5 }, { support: 2, tr: 2, wall: 1.5, status: 1.2, atk: 0.8 }, { status: 1.7, wall: 1.1, tr: 1.2 }, { setup: 2.5, atk: 1.4, wx: 2, wall: 0.3, status: 0.4, support: 0.5 }];
 function facSetW(m, wd) {
   const S0 = NFSTYLE[wd], K = S0 && !LEGSET[m.id] ? rentKit(m) : null; if (!K) return facSet(m);
   const W0 = rentRoleFit(m).W, W = {}; for (const k in W0) W[k] = W0[k] * (S0[k] == null ? 1 : S0[k]);

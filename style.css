@@ -4018,3 +4018,8 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 @keyframes nfactn{from{opacity:0;transform:translateY(14px);letter-spacing:.3em}to{opacity:1;transform:none;letter-spacing:.08em}}
 .nfact-q{position:relative;margin-top:8px;font-size:15px;font-style:italic;color:rgba(255,255,255,.86);opacity:0;animation:nfentf .6s ease-out .8s both}
 @media (prefers-reduced-motion:reduce){.nfact,.nfact *{animation:none!important}}
+/* nf9: kista: større pakker og navnet under. */
+.nfcache-p .pk-ic{width:44px;height:58px;border-radius:9px}.nfcache-p .pk-ic i{width:18px;height:18px}
+.nfcache-n{display:block;margin-top:10px;font-size:13.5px;font-weight:700;color:#f4f2f8}
+/* nf10: i kampen og i introen står vokteren fritt (ingen flate bak), som trenerbildene. */
+.trn .tsb.nfw,.bwi .tsb.nfw{background:none}.trn .nfwd .nfw-bg,.bwi .nfwd .nfw-bg{display:none}
