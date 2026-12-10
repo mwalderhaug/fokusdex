@@ -1581,7 +1581,7 @@ void main(){ float y = clamp((vW.y + .35) / max(uH, .01), 0., 1.), az = atan(vW.
       /* slaget: trykket går gjennom bildet som ringer fra ham */
       const sa = t - Q.STRIKE; if (sa > 0 && sa < 1.1) { const p = K.proj(CC[0], CC[1], CC[2]); if (p.z < 1) for (let i = 0; i < 2 && sk.length < 4; i++) { const a = sa - 0.09 * i; if (a > 0) sk.push({ x: p.x, y: p.y, r: 20 + 780 * Math.pow(a, 0.8), w: 46 + 30 * i, a: 26 * (1 - a / 1.1) }); } }
       /* vannet går over linsa når tanken faller (mørkt, ikke hvitt) */
-      const wa = t - Q.FALL - 0.62; if (wa > 0 && wa < 0.75 && S.shot === S.fallShot) { const k = wa / 0.75, y0 = -120 + 620 * k; g.save(); const gr = g.createLinearGradient(0, y0 - 300, 0, y0 + 120); gr.addColorStop(0, 'rgba(6,20,32,0)'); gr.addColorStop(0.55, `rgba(10,34,52,${(0.86 * (1 - k * k)).toFixed(3)})`); gr.addColorStop(0.9, `rgba(110,160,190,${(0.22 * (1 - k)).toFixed(3)})`); gr.addColorStop(1, 'rgba(150,200,226,0)');
+      const wa = t - Q.FALL - 0.62; if (wa > 0 && wa < 0.75 && S.shotI === S.fallShot) { const k = wa / 0.75, y0 = -120 + 620 * k; g.save(); const gr = g.createLinearGradient(0, y0 - 300, 0, y0 + 120); gr.addColorStop(0, 'rgba(6,20,32,0)'); gr.addColorStop(0.55, `rgba(10,34,52,${(0.86 * (1 - k * k)).toFixed(3)})`); gr.addColorStop(0.9, `rgba(110,160,190,${(0.22 * (1 - k)).toFixed(3)})`); gr.addColorStop(1, 'rgba(150,200,226,0)');
         g.fillStyle = gr; g.fillRect(0, 0, 512, 384); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 22; i++) { const x = 512 * rnd(i, 811), l = 40 + 90 * rnd(i, 812); g.fillStyle = `rgba(170,214,236,${(0.16 * (1 - k)).toFixed(3)})`; g.fillRect(x, y0 - 160 * rnd(i, 813) - l, 1.5, l); } g.restore(); } };
     /* ---------- Den episke runden (Jazz 10.12: «legger på ekstra ting og effekter … mer "epic" og tøft. Spesielt grafikk»): verden svarer på lyset og kraften hans.
        Steinen og sjøen i introens scene får et lag oppå Shadow Mewtwos materialer (de samme skyggeleggerne med et tillegg til slutt, så alt er likt når tillegget er null,
@@ -1693,6 +1693,13 @@ void main(){ float y = clamp((vW.y + .35) / max(uH, .01), 0., 1.), az = atan(vW.
       if (D && D.act) D.act(S, t);
     };
 
+    /* ---------- Utgaven til «Frenzied Flame Merchant Song» (Jazz 10.12: «lag en til Frenzied flame merchant song»): ordet ffm i G3D.alt[150] (live: &gammel=ffm).
+       Den samme filmen på en annen klokke: låta (en ensom melodi i 31 s, et hull, og et tungt basslag på 32,52 s) starter 2,43 s inn, øynene åpnes på låtas slag 16,14,
+       ballen knuses på 25,33, og Psystrike går på basslaget (34,95 s i filmen). WF = [filmens tid i ffm, tiden i kampsang-utgaven]: fallet, kastet, knusingen og slaget
+       går i ekte fart (stigning 1); bare stillheten først, blikket og ladningen strekkes eller kortes. Kampsangen kommer inn så første slag treffer navnet. ---------- */
+    const FFM = () => ord('ffm'), FT0 = 2.43, WF = [[0, 0], [11.83, 13.0], [18.57, 18.57], [25.1, 25.1], [27.76, 28.37], [28.56, 29.17], [34.65, 33.3]], FDL = 34.65 - 33.3;
+    const pwl = (L, t, a, b) => { if (t <= L[0][a]) return L[0][b] + (t - L[0][a]); for (let i = 1; i < L.length; i++) if (t <= L[i][a]) return L[i - 1][b] + (t - L[i - 1][a]) * (L[i][b] - L[i - 1][b]) / (L[i][a] - L[i - 1][a]); const e = L[L.length - 1]; return e[b] + (t - e[a]); };
+    const warp = t => FFM() ? pwl(WF, t, 0, 1) : t, unwarp = t => FFM() ? pwl(WF, t, 1, 0) : t, dur = (a, b) => unwarp(b) - unwarp(a);
     /* ---------- Kameraene ---------- */
     const setCam = (S, c, t) => { const D = dbg(); if (D && D.cam) c = typeof D.cam === 'function' ? D.cam(t, c) : D.cam; K.cam(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]); S.fov = c[6]; };
     const dcam = (c, t, sd, rig, amp) => X.liv(c, t, { fov: c[6], rig: rig || 'stativ', seed: sd || 1, amp: amp == null ? 1 : amp });
@@ -1703,7 +1710,7 @@ void main(){ float y = clamp((vW.y + .35) / max(uH, .01), 0., 1.), az = atan(vW.
     const naer = S => { const U = K.U(); S.tank.material.uniforms.uLit.value *= 0.4; U.uKeyC.value.multiplyScalar(2.3); U.uShC.value.multiplyScalar(1.7); };   /* nærbildene gjennom vannet: mørkere vann, og lys nok på ansiktet til at det leses */
     const BC = [-3.4, 3.5, 10.2, -1.9, 0.45, 0, 38];   /* kampkameraet (BCAM hos Shadow Mewtwo): filmen ender her, og arenaen står her */
     const lateFx = (S, t) => { if (S.ar) return; thrSet(S, t); if (S.inHand) { const h = S.br.at('RHand'); S.ball.position.set(h.x, h.y - 0.03, h.z); } const c = S.chg || 0, m = S.thr2; m.visible = c > 0.02 && t < Q.STRIKE; if (m.visible) { ribSet(m, CTH, K.camPos(), 0.07, t); m.material.uniforms.uA.value = 0.75 * c; m.material.uniforms.uFlow.value = t * 1.6; } };   /* det som må vende seg mot kameraet, settes etter klippets kamera */
-    const shots = late(lateFx)([
+    const SHOTS = [
       /* 1 Forspillet: bak treneren som går ut på hylla. Langt der ute henger tanken i lyssøylen. */
       [0, (S, u, a, t) => { setCam(S, dcam([LEDGE[0] + 2.3, LEDGE[1] + 1.55, LEDGE[2] + 8.6, 0.2, 2.9, 0, 38], t, 3, 'stativ', 2), t); S.post.fade = 1 - sm3(seg(t, 0.15, 2.4)); post(S, t); }],
       /* 2 Lavt ved øyas kant, opp mot tanken: trådene av vann stiger, og kroppen henger inni. */
@@ -1723,7 +1730,7 @@ void main(){ float y = clamp((vW.y + .35) / max(uH, .01), 0., 1.), az = atan(vW.
       /* 8 Bak treneren: krystallene blusser ring for ring utover mot oss. */
       [Q.R1 - 0.05, (S, u, a, t) => { setCam(S, dcam([LEDGE[0] + 2.6, LEDGE[1] + 1.7, LEDGE[2] + 7.4, 0.2, 3.0, 0, 44], t, 17, 'stativ'), t); post(S, t); }],
       /* 9 Lavt ved øyas kant: han slipper vannet. Kameraet står. */
-      [Q.FALL - 0.08, (S, u, a, t) => { S.fallShot = S.shot; setCam(S, dcam([-6.55, 0.62, 4.42, 0, 2.5, 0, 48], t, 19, 'stativ'), t); S.post.sh = X.hk(S, t, Q.FALL + 0.34, 1.0, 1.5, 'e', [0, 0, 0]); post(S, t); }],
+      [Q.FALL - 0.08, (S, u, a, t) => { S.fallShot = S.shotI; setCam(S, dcam([-6.55, 0.62, 4.42, 0, 2.5, 0, 48], t, 19, 'stativ'), t); S.post.sh = X.hk(S, t, Q.FALL + 0.34, 1.0, 1.5, 'e', [0, 0, 0]); post(S, t); }],
       /* 10 Ved siden av treneren: han kaster. Ballen forlater hånda og går ut mot skikkelsen i lyssøylen. */
       [Q.STOP - 1.8, (S, u, a, t) => { setCam(S, dcam([LEDGE[0] + 2.7, LEDGE[1] + 1.3, LEDGE[2] + 3.3, LEDGE[0] - 0.7, LEDGE[1] + 1.55, LEDGE[2] - 2.6, 40], t, 33, 'stativ', 2), t); if (S.br) S.br.set('uMul', '#98a2bc'); K.U().uRimK.value = 1.2; post(S, t); }],
       /* 11 Ballen stanser foran ham. */
@@ -1740,9 +1747,12 @@ void main(){ float y = clamp((vW.y + .35) / max(uH, .01), 0., 1.), az = atan(vW.
       [Q.STRIKE + 1.36, (S, u, a, t) => { setCam(S, dcam([-2.5, 0.42, 5.0, 0.1, 1.72, 0, 38], t, 31, 'stativ'), t); post(S, t); }],
       /* 16 Kampens vinkel: han står. Navnet. */
       [Q.NAME - 0.08, (S, u, a, t) => { setCam(S, dcam(BC.slice(), t, 29, 'stativ'), t); post(S, t); }]
-    ]);
-    G3D.def('c3:150', { len: Q.LEN, hold: 1, R: Q.STRIKE, at: -PRE, mus: {}, fig: 2, get models() { return hasBr() ? [MW, 'brendan'] : [MW]; }, edge: null,
-      env: { rim: '#9ad8ff', glow: '#3a8fd8', fog: '#030710', glowH: 6, ink: '#0a0c18' }, make: (K, T) => build(K, T), act, shots });
+    ];
+    /* klippet velges på kampsang-utgavens klokke (tb), så begge utgavene bruker de samme bildene */
+    const shotAt = (S, t) => { const tb = warp(t); let i = 0; for (let k = 0; k < SHOTS.length; k++) if (tb >= SHOTS[k][0] - 1e-6) i = k; S.shotI = i; const s0 = SHOTS[i][0], s1 = i + 1 < SHOTS.length ? SHOTS[i + 1][0] : Q.LEN; SHOTS[i][1](S, c01((tb - s0) / max(1e-6, s1 - s0)), tb - s0, tb); lateFx(S, tb); };
+    G3D.def('c3:150', { get len() { return Q.LEN + (FFM() ? FDL : 0); }, hold: 1, get R() { return unwarp(Q.STRIKE); }, get at() { return FFM() ? -(unwarp(Q.NAME) - 1.41) : -PRE; },
+      get mus() { return FFM() ? { seq: [['Frenzied Flame Merchant Song', FT0, [unwarp(Q.NAME) - 1.2, unwarp(Q.NAME) - 0.2]]] } : {}; }, fig: 2, get models() { return hasBr() ? [MW, 'brendan'] : [MW]; }, edge: null,
+      env: { rim: '#9ad8ff', glow: '#3a8fd8', fog: '#030710', glowH: 6, ink: '#0a0c18' }, make: (K, T) => build(K, T), act: (S, t, o) => act(S, warp(t), o), shots: [[0, (S, u, a, t) => shotAt(S, t)]] });
     /* ---------- Lydene: klipp av naturbiblioteket (pack/sfx/natur/mewtwo_*.mp3, work/raids3d/mewtwo/lyd/lyder.py). Hver lyd har en kilde i bildet. ---------- */
     const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
     X.snd.mwcave = () => { pks('Mewtwo Cave', 0.5, { len: 15.5, fade: 3 }); return [6]; };                                           /* hula: drypp med ekko, før låta */
@@ -1753,7 +1763,7 @@ void main(){ float y = clamp((vW.y + .35) / max(uH, .01), 0., 1.), az = atan(vW.
     X.snd.mwring = k => { k = k || 0; pks('Mewtwo Chime', 0.3 + 0.1 * k, { off: [0.05, 2.2, 4.4][k], rate: [0.7, 0.8, 0.9][k], len: 1.6, fade: 1.2 }); if (hasT()) tone(65 + 12 * k, 0, 0.5, 0.08, 'sine', 50); return [20 + 10 * k]; };   /* krystallene blusser */
     X.snd.mwfall = () => { pks('Mewtwo Wave', 0.85, { off: 0.3, len: 4.5, fade: 2.5 }); return [20, 200, 60]; };                      /* vannet slipper: anslaget 0,35 s etter, når massen treffer øya */
     X.snd.mwdrop = () => { pks('Mewtwo Drop', 0.6, { off: 0.2, len: 2.2, fade: 1.2 }); if (hasT()) { tone(70, 0, 0.9, 0.22, 'sine', 30); noise(0, 0.5, 0.14, 900, 90); } return [200, 40, 260]; };
-    X.snd.mwrain = () => { pks('Mewtwo Rain', 0.5, { len: FRZ - Q.FALL - 0.9, fade: 0.04 }); return [4]; };                            /* regnet etter fallet, til han stanser det */
+    X.snd.mwrain = () => { pks('Mewtwo Rain', 0.5, { len: dur(Q.FALL + 0.9, FRZ), fade: 0.04 }); return [4]; };                            /* regnet etter fallet, til han stanser det */
     X.snd.mwthrow = () => { pks('Mewtwo Whoosh', 0.35, { off: 0.1, rate: 1.5, len: 0.78, fade: 0.04 }); return [10]; };                /* ballen */
     X.snd.mwstop = () => { pks('Mewtwo Hold', 0.6, { off: 0.08, rate: 0.9, len: 1.2, fade: 0.8 }); if (hasT()) tone(60, 0, 0.3, 0.12, 'sine', 45); return [60]; };   /* den stanser i lufta */
     X.snd.mwcrush = () => { pks('Mewtwo Crush', 0.75, { off: 0.12, rate: 1.15, len: 1.2, fade: 0.8 }); pks('Mewtwo Hold', 0.4, { off: 0.08, rate: 0.7, len: 0.5, fade: 0.3 });
@@ -1761,7 +1771,7 @@ void main(){ float y = clamp((vW.y + .35) / max(uH, .01), 0., 1.), az = atan(vW.
     X.snd.mwclack = () => { if (hasT()) { tone(900, 0, 0.03, 0.03, 'square', 400); noise(0, 0.05, 0.06, 2600, 700); } return [10]; };   /* den knuste ballen treffer steinen */
     X.snd.mwfrz = () => { pks('Mewtwo Glitter', 0.3, { off: 0.47, rate: 0.6, len: 1.2, fade: 0.9 }); if (hasT()) tone(48, 0, 1.2, 0.12, 'sine', 40); return [30]; };   /* regnet stanser i lufta */
     X.snd.mwlift = () => { pks('Mewtwo Rocks', 0.25, { off: 0.1, rate: 0.8, len: 1.6, fade: 1.0 }); return [10, 40, 10]; };            /* steinen slipper bakken */
-    X.snd.mwsug = () => { const d = Q.HOLE - SUG; pks('Mewtwo Charge', 0.5, { at: 1.1, len: d - 1.1, fade: 0.03 }); if (hasT() && typeof swellN === 'function') { swellN(0, d, 0.3, 120, 900); swell(40, 0, d, 0.16, 'sine', 62, 0.5); } return [10, 40, 10, 40, 20, 40, 30]; };   /* suget: stiger og kuttes i hullet */
+    X.snd.mwsug = () => { const d = dur(SUG, Q.HOLE); pks('Mewtwo Charge', 0.5, { at: 1.1, len: d - 1.1, fade: 0.03 }); if (hasT() && typeof swellN === 'function') { swellN(0, d, 0.3, 120, 900); swell(40, 0, d, 0.16, 'sine', 62, 0.5); } return [10, 40, 10, 40, 20, 40, 30]; };   /* suget: stiger og kuttes i hullet */
     X.snd.mwstrike = () => { pks('Mewtwo Boom', 1.0, { len: 4.5, fade: 2.5 }); pks('Mewtwo Crash', 0.8, { off: 0.75, len: 3.5, fade: 2.0 }); pks('Mewtwo Chime', 0.35, { off: 6.2, rate: 0.6, len: 2.5, fade: 2 });
       if (hasT()) { tone(41, 0, 2.6, 0.26, 'sine', 30); tone(58, 0, 2.0, 0.18, 'sine', 43); tone(88, 0, 2.2, 0.22, 'sine', 64); tone(176, 0, 1.8, 0.2, 'triangle', 128); noise(0, 1.2, 0.22, 700, 120); } return [260, 40, 400, 60, 300]; };
     X.snd.mwafter = () => { pks('Mewtwo Rocks', 0.4, { off: 0.1, rate: 0.85, len: 3.5, fade: 2.0 }); pks('Mewtwo Rain', 0.4, { off: 3, len: 5.5, fade: 3 }); return [20, 60, 20]; };
@@ -1770,13 +1780,14 @@ void main(){ float y = clamp((vW.y + .35) / max(uH, .01), 0., 1.), az = atan(vW.
       [[Q.EYE - 0.05, 'mweye'], [Q.R1, 'mwring', 0], [Q.R2, 'mwring', 1], [Q.R3, 'mwring', 2], [Q.FALL - 0.05, 'mwfall'], [Q.FALL + 0.3, 'mwdrop'], [Q.FALL + 0.9, 'mwrain'], [BT0 - 0.02, 'mwthrow'], [Q.STOP, 'mwstop'],
         [Q.CRUSH, 'mwcrush'], [BDROP + 0.6, 'mwclack'], [FRZ, 'mwfrz'], [FRZ + 0.3, 'mwlift'], [SUG, 'mwsug'], [Q.STRIKE, 'mwstrike'], [Q.STRIKE + 0.02, 'cry'], [Q.STRIKE + 0.5, 'mwafter']]);
     const MSKIN = { bg: '#07060f', top: '#c9a8ff', bot: '#2a1c52', cap: '#b9a0e8', grad: ['#ffffff', '#d9c4ff', '#8f6ad8'], lv: '#e6dcff', ink: [8, 6, 18] };
-    X.reg('c3:150', { spid: 150, skin: MSKIN, cues: CUES, roar: () => -99,
+    const grabF = (id, d) => { const f0 = C.film; let cap = null; C.film = (a, o) => { cap = o; return f0(a, o); }; try { X.reg(id, d); } finally { C.film = f0; } return cap; };
+    const FILM = grabF('c3:150', { spid: 150, skin: MSKIN, cues: CUES, roar: () => -99,
       back: () => { const g = C.g; g.fillStyle = '#010206'; g.fillRect(0, 0, 512, 384); return null; },
-      look(S, t, P, p) { const k = S.stk || 0; P.bloom = 0.2 + 0.3 * k; P.bloomT = 0.72 - 0.1 * k; P.grade = { con: 1.05, sat: 1.0 + 0.1 * k }; P.vig = 0.3; P.vigc = '#000208'; P.grain = 0.014; P.rgb = 2.2 * hit(t, Q.STRIKE, 0.2) * (t >= Q.STRIKE ? 1 : 0);
+      look(S, t, P, p) { t = warp(t); const k = S.stk || 0; P.bloom = 0.2 + 0.3 * k; P.bloomT = 0.72 - 0.1 * k; P.grade = { con: 1.05, sat: 1.0 + 0.1 * k }; P.vig = 0.3; P.vigc = '#000208'; P.grain = 0.014; P.rgb = 2.2 * hit(t, Q.STRIKE, 0.2) * (t >= Q.STRIKE ? 1 : 0);
         const ry = t > Q.FALL + 0.6 ? 0.22 * sm3(seg(t, Q.FALL + 0.6, Q.FALL + 1.8)) * (1 - 0.8 * (S.chg || 0)) : 0.06; if (ry > 0.01) { const q0 = K.proj(0, 24, 0); if (q0.z < 1 && q0.y < 250) P.rays = { x: q0.x, y: max(q0.y, -60), a: ry, len: 0.55 }; } },
-      over: (x, t, o) => { const a = t - Q.NAME; if (a < 0) return; X.plate(x, a, Object.assign({}, o, { name: 'Mewtwo', skin: MSKIN })); },
-      fx(S, t, P, p) { fx2d(S, t, P); const D = dbg(); if (D && D.fx) D.fx(S, t, P, C); } });
-  
+      over: (x, t, o) => { const a = warp(t) - Q.NAME; if (a < 0) return; X.plate(x, a, Object.assign({}, o, { name: 'Mewtwo', skin: MSKIN })); },
+      fx(S, t, P, p) { t = warp(t); fx2d(S, t, P); const D = dbg(); if (D && D.fx) D.fx(S, t, P, C); } });
+    if (FILM) { for (const k of ['len', 'R', 'at', 'mus']) Object.defineProperty(FILM, k, { get: () => G3D.info('c3:150')[k], configurable: true }); Object.defineProperty(FILM, 'cues', { get: () => FFM() ? CUES.map(c => [unwarp(c[0])].concat(c.slice(1))) : CUES, configurable: true }); }
 
     /* ---------- Raseriet ('c3:150p'): kampens vinkel. Han løfter alt i hula, drar det mot seg og slår en gang til (samme skuespill som slaget i introen, uten ballen og
        treneren, og med hula i kampens lys). Kort, kan hoppes over, og ender i kampen. ---------- */
