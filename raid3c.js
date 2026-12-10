@@ -11,7 +11,7 @@
    Tyngden i bevegelsene: forvarsel (trekker seg sammen før den slår ut), overskudd (back: forbi målet og tilbake), en dempet fjær etter hvert nedslag (sq). */
 const G3C = (() => {
   /* ARTS: artene som har en fil i c3/. Legg til nummeret når fila finnes (og fila i FILES i sw.js). */
-  const X = { ARTS: [383, 382, 144, 493, 150, 491, 249, 250, 386, 384, 487, 483, 484, 646], NOI: [150], snd: {}, sfx: [], base: 'c3/' }, jobs = {};   /* NOI: fila finnes, men arten selv har ingen intro i 3D ennå (150: bare Shadow Mewtwo, 'c3:dk150') */
+  const X = { ARTS: [383, 382, 144, 493, 150, 491, 249, 250, 386, 384, 487, 483, 484, 646], NOI: [], snd: {}, sfx: [], base: 'c3/' }, jobs = {};   /* NOI: fila finnes, men arten selv har ingen intro i 3D ennå (150: bare Shadow Mewtwo, 'c3:dk150') */
   const ok = typeof G3D !== 'undefined' && typeof CINE !== 'undefined';
   X.has = id => ok && X.ARTS.indexOf(+id) >= 0 && X.NOI.indexOf(+id) < 0; X.hasDk = () => ok && X.ARTS.indexOf(150) >= 0;
   /* Henter artens fil (én gang). Feiler den (ikke nett, ikke mellomlagret), kan den prøves igjen senere, og sprite-introen spilles i mellomtiden. */
@@ -25,6 +25,7 @@ const G3C = (() => {
   if (!ok) return X;
   const K = G3D.K, C = CINE.kit, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, back, hit, rnd, hex } = K, kf = C.kf;
   X.DEPS[487] = ['br'];   /* Giratina runde 2 (Opus 8.12): treneren er Brendan-standarden */
+  X.DEPS[150] = ['br'];   /* Mewtwo 4.6: treneren på hylla */
   X.DEPS[384] = ['br'];   /* Brendan, personen i introen (c3/br.js, G3C.br; Rayquaza del 3, Opus 8.12). En art som vil ha ham, legges til her med 'br' */
 
   /* ---------- Småting alle bruker ---------- */
