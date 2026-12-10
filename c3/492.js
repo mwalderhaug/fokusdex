@@ -44,7 +44,7 @@
   /* Himmelen. Tre lag: natta bak (stjerner, melkeveien, månen), fjellene som en mørk rygg, og disen: et lokk i høyden uCtr.y rundt aksen uCtr.xz, regnet som en flate,
      så det har parallakse. uSm = (hvor mye, radien som er igjen, vridningen, hvor langt det er dratt innover) · uSm2 = (gløden inni, disbanken innerst i dalen, riften i
      den, lys fra Seed Flare) · uMn = (månen fri 0–1, stjernene 0–1, lyset bak banken, _). Disen tømmes utenfra og inn, så det står stjerner langs horisonten først. */
-  const SKYF = `varying vec3 vW; uniform vec4 uSm, uSm2, uMn; uniform vec3 uMoon, uCtr;
+  const SKYF = `varying vec3 vW; uniform vec4 uSm, uSm2, uMn, uDy; uniform vec3 uMoon, uCtr;
 ${CO}
 void main(){ vec3 d = normalize(vW - cameraPosition); float h = d.y, az = atan(d.x, -d.z);
   vec3 c = mix(vec3(.011, .015, .028), vec3(.003, .005, .012), smoothstep(-.02, .7, h));
@@ -59,13 +59,16 @@ void main(){ vec3 d = normalize(vW - cameraPosition); float h = d.y, az = atan(d
     c += vec3(.78, .86, 1.) * st * uMn.y * smoothstep(.02, .16, h); }
   float md = acos(clamp(dot(d, uMoon), -1., 1.));
   { float disc = 1. - smoothstep(.030, .033, md), mar = .82 + .18 * vn(d.xy * 60. + 3.) - .12 * smoothstep(.5, .7, vn(d.xy * 24. + 9.));
-    c += (vec3(.86, .92, 1.) * disc * mar + vec3(.2, .26, .34) * exp(-md / .07) + vec3(.05, .07, .1) * exp(-md / .3)) * uMn.x; }
+    c += (vec3(.86, .92, 1.) * disc * mar + vec3(.2, .26, .34) * exp(-md / .07) + vec3(.05, .07, .1) * exp(-md / .3)) * uMn.x * (1. - step(.001, uDy.x)); }
+  /* morgenen (Jazz 11.12: «lysere etter blomster»): varm horisont, rosa midt på og blått øverst, og sola der disbanken rives opp */
+  if (uDy.x > 0.) { vec3 dc = mix(vec3(.94, .68, .48), vec3(.76, .62, .72), smoothstep(0., .2, h)); dc = mix(dc, vec3(.36, .54, .86), smoothstep(.1, .7, h));
+    dc += vec3(.9, .66, .4) * (exp(-md / .1) * .3 + exp(-md / .45) * .12); c = mix(c, dc, uDy.x); c += vec3(1., .95, .8) * (1. - smoothstep(.042, .048, md)) * uDy.y * .5; }
   /* fjellene: en mørk rygg hele veien rundt, høyest bak dammen. Månelyset gir en tynn kant på den siden som vender mot månen */
   float amo = atan(uMoon.x, -uMoon.z), da = az - amo; da = atan(sin(da), cos(da));
   float rim = .05 + .06 * fbm(vec2(az * 2.3, 1.)) + .022 * fbm(vec2(az * 9., 5.)) + .045 * exp(-pow((az + 1.25) / .5, 2.)) + .03 * exp(-pow((az - .9) / .4, 2.));
   float mk = smoothstep(rim + .003, rim - .003, h);
   vec3 mc = vec3(.005, .007, .011) + vec3(.02, .028, .04) * uMn.x * smoothstep(.012, 0., rim - h) * exp(-da * da / 1.2);
-  mc = mix(mc, uFogC, .35 + .4 * smoothstep(.05, 0., h));
+  mc = mix(mc, vec3(.36, .4, .56) + vec3(.34, .2, .1) * exp(-da * da / .9), uDy.x); mc = mix(mc, uFogC, .35 + .4 * smoothstep(.05, 0., h));
   /* disen */
   float cov = 0.; vec3 sc = vec3(0.);
   if (h > .004 && uSm.x > .002) { float tt = (uCtr.y - cameraPosition.y) / h; vec2 w = cameraPosition.xz + d.xz * tt - uCtr.xz; float r = length(w), th = atan(w.y, w.x);
@@ -81,7 +84,8 @@ void main(){ vec3 d = normalize(vW - cameraPosition); float h = d.y, az = atan(d
   { float tear = uSm2.z * 2.2, hole = 1. - smoothstep(tear - .25, tear, abs(da) * (1. + .5 * (fbm(vec2(h * 20., az * 3.)) - .5)) + max(0., h - .1) * .8); bank *= 1. - hole * step(.001, uSm2.z); }
   vec3 bc = vec3(.02, .024, .018) + vec3(.2, .24, .22) * uMn.z * smoothstep(.09, 0., bh - h) * exp(-da * da / .5) + vec3(.03, .04, .045) * uMn.z * exp(-da * da / 1.2);
   c += vec3(.03, .042, .06) * uMn.z * exp(-da * da / .7) * exp(-max(h - bh, 0.) * 9.) * (1. - uMn.x);
-  c = mix(c, mc, mk); c = mix(c, bc, bank * (1. - mk * .0)); c = mix(c, sc, cov);
+  bc = mix(bc, vec3(1., .74, .62) * (.7 + .3 * fbm(vec2(az * 6., h * 30.))) + vec3(.3, .2, .1) * exp(-da * da / .3), uDy.x);
+  c = mix(c, mc, mk); c = mix(c, bc, bank * mix(1., .75, uDy.x)); c = mix(c, sc, cov);
   c += vec3(.5, .62, .36) * uSm2.w * (.25 + .75 * exp(-max(h, 0.) * 2.2));
   c = mix(c, uFogC, smoothstep(.05, -.012, h) * .92);
   gl_FragColor = vec4(c, 1.); }`;
@@ -90,7 +94,7 @@ void main(){ vec3 d = normalize(vW - cameraPosition); float h = d.y, az = atan(d
      styrke), lyset i sprekkene før Seed Flare (uCk: radius, styrke, fronten), ringen fra Seed Flare (uFl: radius, styrke, bredde, lyset fra blomsten), og blomstringen
      (uBl: radius, på, tiden siden den startet, frontens styrke): bakken blir grønn innenfor ringen, og blomstene er prikker som tennes og falmer til glør. uSh = skyggen
      under Shaymin (x, z, radius, styrke). uWet = hvor våt jorda er. */
-  const GRF = `varying vec3 vW; uniform vec4 uPL[12]; uniform vec4 uCk, uFl, uBl, uSh, uLk, uSm, uSm2, uMn; uniform vec3 uMoon; uniform float uWet;
+  const GRF = `varying vec3 vW; uniform vec4 uPL[12]; uniform vec4 uCk, uFl, uBl, uSh, uLk, uSm, uSm2, uMn, uDy; uniform vec3 uMoon; uniform float uWet;
 ${CO}
 const vec2 LC = vec2(${LAKE.c[0].toFixed(1)}, ${LAKE.c[1].toFixed(1)}), LR = vec2(${LAKE.r[0].toFixed(1)}, ${LAKE.r[1].toFixed(1)});
 float tauB(float r){ return (-90. + sqrt(8100. + 2080. * r)) / 1040.; }
@@ -109,7 +113,7 @@ void main(){ vec2 w = vW.xz; float r = length(w), fw = max(length(dFdx(w)), leng
   float cl = step(.001, uFl.x) * smoothstep(uFl.x, uFl.x - 14., r); alb = mix(alb, alb * vec3(.5, .47, .44), max(cl * .7, uWet * .6));
   /* blomstringen */
   float age = uBl.z - tauB(r), life = uBl.y * smoothstep(0., .12, age);
-  vec3 green = mix(vec3(.022, .06, .03), vec3(.05, .115, .045), n2) * (.8 + .4 * n3);
+  vec3 green = mix(vec3(.022, .06, .03), vec3(.05, .115, .045), n2) * (.8 + .4 * n3) * (1. + 2.4 * uDy.x);
   alb = mix(alb, green, life * .92 * (1. - .35 * crack * l0));
   vec3 N = normalize(vec3((n2 - .5) * .35 * l1 + (n3 - .5) * .2 * l0, 1., (vn(w * 4.3 + 5.) - .5) * .3 * l1));
   float dl = max(dot(N, uKey), 0.);
@@ -138,6 +142,7 @@ void main(){ vec2 w = vW.xz; float r = length(w), fw = max(length(dFdx(w)), leng
       float fr = .05 + .95 * pow(1. - max(dot(V, Nw), 0.), 4.);
       vec3 sm = vec3(.06, .066, .04) * (.6 + .5 * fbm(w * .02 + uTime * .01)) * uSm.x, cs = vec3(.006, .009, .018);
       vec3 q = R * 95., i = floor(q), f = fract(q) - .5; float rr = hs(dot(i, vec3(1., 57., 113.))); cs += vec3(.7, .8, 1.) * step(.984, rr) * smoothstep(.34, .05, length(f)) * .6 * uMn.y;
+      cs = mix(cs, mix(vec3(1., .78, .56), vec3(.5, .62, .88), smoothstep(0., .5, R.y)), uDy.x);
       float gl = pow(max(dot(R, uMoon), 0.), 420.) * 2.5 + pow(max(dot(R, uMoon), 0.), 40.) * .12;
       vec3 wc = vec3(.008, .012, .014) + mix(cs, sm, uSm.x) * fr + vec3(.8, .88, 1.) * gl * uLk.y;
       wc = mix(wc * vec3(.8, .7, .45) + vec3(.012, .011, .006), wc, uLk.x); wc += vec3(.06, .08, .1) * uMn.z * fr * (1. - uMn.x) * uLk.x;
@@ -201,7 +206,7 @@ void main(){ if (vAge <= 0.) discard; vec3 N = normalize(vN); if (!gl_FrontFacin
   vec3 alb = vK < .5 ? vec3(.08, .2, .08) : vK < 1.5 ? pc * (.7 + .3 * vn(vW.xz * 9. + vW.y * 7.)) : vec3(1., .86, .4); alb = mix(alb, vec3(.06, .045, .035), vWl);
   vec3 col = alb * (uShC * 1.2 + uKeyC * (max(dot(N, uKey), 0.) * .65 + .3));
   float glow = (1.5 * exp(-vAge / .45) + uEm * (.5 + .5 * exp(-vAge / 2.5))) * (1. - vWl) * step(.5, vK);
-  col += alb * glow + alb * vec3(${LEAF.map(v => v.toFixed(2)).join(', ')}) * uFl.w * 3.;
+  col += alb * uKeyC * pow(max(dot(normalize(vW - cameraPosition), uKey), 0.), 2.) * .45 * step(.5, vK) + alb * glow + alb * vec3(${LEAF.map(v => v.toFixed(2)).join(', ')}) * uFl.w * 3.;
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
   /* Graset i enga: tuster av blader som skyter opp når blomstringen når dem */
   const GSV = `attribute vec4 aP, aT; varying vec3 vW, vN; varying float vY, vSd, vAge; uniform float uTime; uniform vec4 uWd, uGu;
@@ -211,10 +216,10 @@ void main(){ float sd = aP.w, age = uTime - aT.x, g = age <= 0. ? 0. : bk(age / 
   vec2 bend = uWd.xy * uWd.z * (.7 + .5 * sw) + rd * uGu.y * exp(-pow((rr - uGu.x) / (6. + rr * .05), 2.));
   vec3 w = b + p * vec3(1., aP.z * g, 1.) + vec3(bend.x, -dot(bend, bend) * .3, bend.y) * h * h * aP.z * 1.5;
   vW = w; vN = normalize(n); vY = h; vSd = sd; vAge = age; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
-  const GSF = `varying vec3 vW, vN; varying float vY, vSd, vAge; uniform vec4 uFl;
+  const GSF = `varying vec3 vW, vN; varying float vY, vSd, vAge; uniform vec4 uFl, uDy;
 ${CO}
 void main(){ if (vAge <= 0.) discard; vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 V = normalize(cameraPosition - vW);
-  vec3 alb = mix(vec3(.02, .06, .028), vec3(.07, .17, .06), vY) * (.75 + .5 * fract(vSd * 9.7));
+  vec3 alb = mix(vec3(.02, .06, .028), vec3(.07, .17, .06), vY) * (.75 + .5 * fract(vSd * 9.7)) * (1. + 2. * uDy.x);
   vec3 col = alb * (uShC * 1.3 + uKeyC * (max(dot(N, uKey), 0.) * .5 + .45));
   col += uRimC * pow(1. - abs(dot(N, V)), 2.) * vY * .05 * uRimK + alb * vec3(.8, 1., .6) * 1.2 * exp(-vAge / .5);
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
@@ -283,7 +288,7 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
   const SPROUT = [[-13.9, 17.4, 0.8, 0.13, Q.SP[0]], [-10.2, 16.3, 0.95, 0.52, Q.SP[1]], [-9.85, 12.9, 1.0, 0.31, Q.SP[2]]];
   const place = (T, S) => { const V4 = (x, y, z, w) => new T.Vector4(x, y, z, w), V3 = (x, y, z) => new T.Vector3(x, y, z);
     const LU = S.LU = { uSm: K.uv(V4(1, 1e5, 0, 0)), uSm2: K.uv(V4(0.4, 1, 0, 0)), uMn: K.uv(V4(0, 0, 0.3, 0)), uMoon: K.uv(V3(...MOON)), uCtr: K.uv(V3(0, HC, 0)),
-      uCk: K.uv(V4(0, 0, 0, 0)), uFl: K.uv(V4(0, 0, 3, 0)), uWet: K.uv(0) };
+      uCk: K.uv(V4(0, 0, 0, 0)), uFl: K.uv(V4(0, 0, 3, 0)), uWet: K.uv(0), uDy: K.uv(V4(0, 0, 0, 0)) };
     const sh = (vs, fs, u, o) => K.shader(vs, fs, Object.assign(u || {}, LU), o), addM = (g, m, x, y, z) => { const q = new T.Mesh(g, m); q.position.set(x || 0, y || 0, z || 0); q.frustumCulled = false; S.scene.add(q); return q; };
     /* himmelen */
     S.sky = addM(new T.SphereGeometry(400, 48, 28), sh(VSD, SKYF, {}, { side: T.BackSide, depthTest: false, depthWrite: false })); S.sky.renderOrder = -10;
@@ -504,7 +509,7 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
   const IFP = tab(t => smK(t, [[T_BR, 0], [20.6, 0.24], [Q.G[0], 0.36], [Q.G[1], 0.52], [Q.G[2], 0.72], [Q.G[2] + 0.5, 0.2], [Q.HUSH + 0.6, 0]]), T_BR, Q.RUM);   /* fasen i det som dras inn langs bakken */
   const rcAt = t => t < Q.G[0] ? 9000 : t < Q.G[1] ? mix(1250, 9000, Math.exp(-(t - Q.G[0]) / 0.3)) : t < Q.G[2] ? mix(400, 1250, Math.exp(-(t - Q.G[1]) / 0.3)) : 400 * max(0, 1 - sm5((t - Q.G[2]) / 0.55));
   const smogL = t => smK(t, [[Q.G[0], 1], [Q.G[0] + 0.8, 0.74], [Q.G[1], 0.74], [Q.G[1] + 0.8, 0.44], [Q.G[2], 0.44], [Q.G[2] + 0.6, 0]]);   /* lyset disen gir */
-  const moonAt = t => sm5((t - Q.SWL - 0.35) / 1.25);
+  const moonAt = t => sm5((t - Q.BOOM - 0.5) / 3.5);   /* morgenen: lysner mens enga brer seg (navnet står fra da det var månen som kom fram) */
   const ringR = a => a < 0 ? 0 : 420 * (1 - Math.exp(-a / 0.8)) + 40 * a;   /* ringen fra Seed Flare langs bakken */
   const ckAt = t => { if (t < Q.RUM) return [0, 0, 0]; const TG = [14, 30, 52, 82]; let R = 6 * sm5((t - Q.RUM) / 0.3), st = 0.28 * sm5((t - Q.RUM) / 0.3), fr = 0;
     Q.PU.forEach((q, k) => { if (t >= q) { R += (TG[k] - (k ? TG[k - 1] : 6)) * (1 - Math.exp(-(t - q) / 0.12)); st += 0.32; fr += 1.7 * pulse(t, q, 0.03, 0.2); } });
@@ -516,11 +521,11 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
     const sl = kp ? (kp.smog == null ? 1 : kp.smog) : ar ? 0 : smogL(t), moon = kp ? kp.moon || 0 : ar ? 1 : moonAt(t), a = t - Q.FLARE, fl = ar || kp ? 0 : flareL(t), ck = ar || kp ? [0, 0, 0] : ckAt(t), tb = ar ? 99 : kp ? (kp.life ? 99 : -1) : t - Q.BOOM;
     LU.uSm.value.set(kp ? sl : ar ? 0 : t < Q.G[2] + 0.6 ? 1 : 0, kp ? (kp.rc == null ? 1e5 : kp.rc) : rcAt(t), ar || kp ? 0 : TW(t), ar || kp ? 0 : INFL(t));
     LU.uSm2.value.set(0.4 + 0.5 * (ar || kp ? 0 : sm5((t - Q.G[0]) / 5)), kp ? (kp.bank == null ? 1 : kp.bank) : ar ? 0 : 1, ar || kp ? 0 : sm5((t - Q.SWL - 0.1) / 1.4), 0.3 * fl);
-    LU.uMn.value.set(moon, 1, ar ? 1 : 0.3 + 0.5 * (1 - sl) + 0.6 * moon, 0);
+    LU.uMn.value.set(moon, 1 - moon, ar ? 1 : 0.3 + 0.5 * (1 - sl) + 0.6 * moon, 0); LU.uDy.value.set(moon, ar || kp ? moon : sm5((t - Q.SWL - 0.1) / 1.4), 0, 0); U.uRimC.value.setRGB(mix(0.66, 1.0, moon), mix(0.78, 0.9, moon), mix(0.91, 0.68, moon));
     U.uKey.value.set(MOON[0], MOON[1] + 0.5, MOON[2]).normalize(); U.uRim.value.set(MOON[0], 0.2, MOON[2]).normalize(); U.uRimK.value = 0.5 + 0.5 * max(moon, 1 - sl);
-    const kc = mix3(mix3([0.2, 0.25, 0.37], [0.6, 0.72, 0.92], moon), [0.66, 0.68, 0.46], sl), sc = mix3(mix3([0.08, 0.1, 0.15], [0.1, 0.13, 0.2], moon), [0.24, 0.26, 0.18], sl);
+    const kc = mix3(mix3([0.2, 0.25, 0.37], [1.12, 0.96, 0.76], moon), [0.66, 0.68, 0.46], sl), sc = mix3(mix3([0.08, 0.1, 0.15], [0.74, 0.75, 0.86], moon), [0.24, 0.26, 0.18], sl);
     U.uKeyC.value.setRGB(kc[0], kc[1], kc[2]); U.uShC.value.setRGB(sc[0], sc[1], sc[2]);
-    const fc = mix3(mix3([0.012, 0.017, 0.03], [0.022, 0.032, 0.055], moon), [0.1, 0.108, 0.066], sl); U.uFogC.value.setRGB(fc[0], fc[1], fc[2]); U.uFog.value.set(mix(240, 80, sl), mix(2600, 620, sl), mix(0.9, 0.97, sl));
+    const fc = mix3(mix3([0.012, 0.017, 0.03], [0.66, 0.56, 0.54], moon), [0.1, 0.108, 0.066], sl); U.uFogC.value.setRGB(fc[0], fc[1], fc[2]); U.uFog.value.set(mix(mix(240, 560, moon), 80, sl), mix(mix(2600, 5000, moon), 620, sl), mix(0.9, 0.97, sl));
     LU.uCk.value.set(ck[0], ck[1], ck[2], 0); LU.uFl.value.set(ar || kp ? 0 : ringR(a), a < 0 || ar || kp ? 0 : 2.2 * Math.exp(-a / 0.9) * (0.35 + 0.65 * sm5(a / 0.12)), 3 + 10 * max(a, 0), fl); LU.uWet.value = ar ? 0.5 : kp ? 0 : sm5((t - Q.ACC - 0.2) / 1.2);
     S.GU.uBl.value.set(0, tb >= 0 ? 1 : 0, max(tb, 0), tb >= 0 && !ar && !kp ? 2.0 * Math.exp(-tb / 3) + 0.25 : 0); S.GU.uLk.value.set(1 - sl, moon, 0, 0); S.RK.uLife.value = tb >= 0 ? 0.55 * sm5((tb - 0.1) / 1.2) : 0;
     TRAIL.forEach((q, k) => { S.GU.uPL.value[k].set(q[0], q[1], ar || kp ? 0 : trailI(k, t), 0); });
@@ -606,13 +611,13 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
   G3D.def('c3:492', { len: Q.LEN, hold: 1, R: Q.CRY, at: -PRE, mus: { song: 'Lostlorn', skip: SKIP, xin: 0.3, auto: Q.NAME + 26, bar: [Q.NAME, Q.BLOOM - Q.SHAKE], next: { fade: 0.6, gap: 0.4, at: 9.4, hit: 11.17 } },
     fig: 2, models: ['shaymin'], edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); mkFig(K, T, S); return S; },
-    act(S, t, o) { const f = S.f, U = K.U(), W = dbg(); stage(S, t, 0); setSh(S, t); const a = t - Q.FLARE, dark = sm5((t - Q.G[0]) / 5.5) * (1 - sm5((t - Q.SHAKE) / 0.4)), sil = a > 0 ? (1 - sm5((a - 1.2) / 1.2)) : 0, bm = 0.8 * (1 + 0.28 * (S.sl || 0)) * (1 - 0.3 * dark) * (1 - 0.55 * sil) * (1 + 0.95 * sm5((t - Q.SHAKE + 0.3) / 0.8));
+    act(S, t, o) { const f = S.f, U = K.U(), W = dbg(); stage(S, t, 0); setSh(S, t); const a = t - Q.FLARE, dark = sm5((t - Q.G[0]) / 5.5) * (1 - sm5((t - Q.SHAKE) / 0.4)), sil = a > 0 ? (1 - sm5((a - 1.2) / 1.2)) : 0, bm = 0.8 * (1 + 0.28 * (S.sl || 0)) * (1 - 0.3 * dark) * (1 - 0.55 * sil) * (1 + 0.1 * (S.moon || 0));
       f.root.visible = !!(W.SHP || W.SHPF) || t > TA0 - 0.05; f.set('uMul', [bm, bm * (1 + 0.03 * dark), bm * (1 + 0.1 * dark)]); const tn = TINT(t), fm = f.mats.BodyB1; if (fm) fm.uniforms.uMul.value.setRGB(tn[0] * 0.85 * (1 - 0.4 * sil), tn[1] * 0.85 * (1 - 0.4 * sil), tn[2] * 0.85 * (1 - 0.4 * sil));
       if (fm) fm.uniforms.uEmis.value = 0.5 * pulse(t, Q.BLOOM, 0.08, 0.6) + (t > Q.BLOOM ? 0.12 : 0);
       for (const m of f.eyes) m.uniforms.uEmis.value = 0.35; f.set('uFlK', 0.8 * pulse(t, Q.FLARE - 0.02, 0.03, 0.09)); f.set('uFlC', '#dcffb4');
       /* lyset nedenfra: sporblomstene under potene, sprekkene og Seed Flare, og til slutt enga */
       let gl = 0; if (S.q && t < Q.FLARE) TRAIL.forEach((q, k) => { const d = Math.hypot(q[0] - S.q.c[0], q[1] - S.q.c[2]); gl += trailI(k, t) / (1 + d * d * 0.35); });
-      U.uGlow.value = min(1.0, gl * 0.5) + 0.5 * min(1, S.tb >= 0 ? S.tb / 2 : 0); U.uGlowH.value = 4.2;
+      U.uGlow.value = min(1.0, gl * 0.5) + 0.5 * min(1, S.tb >= 0 ? S.tb / 2 : 0) * (1 - 0.7 * (S.moon || 0)); U.uGlowH.value = 4.2;
       if (S.ck[1] > 0 || S.fl > 0) { const k = min(1, S.ck[1] * 0.6 + S.fl * 0.5); U.uLavaC.value.setRGB(mix(1, LEAF[0], k), mix(0.56, LEAF[1], k), mix(0.72, LEAF[2], k)); U.uGlow.value += S.ck[1] * 0.9 + S.fl * 0.4; }
       S.rw = t >= Q.CRY - 0.03 ? c01((t - Q.CRY + 0.03) / 0.1) * (1 - sm5((t - Q.CRY - 0.95) / 0.3)) : 0;
       if (W.SHL) { U.uKeyC.value.setRGB(0.9, 0.9, 0.9); U.uShC.value.setRGB(0.45, 0.47, 0.52); U.uFog.value.set(900, 5000, 0.5); } },
@@ -647,7 +652,7 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
   const CUES = [[0.3, 'shvind'], [4.5, 'shvind'], [5.0, 'shrasl'], [5.9, 'shrasl'], [6.6, 'shrasl'], [LT0, 'shtekst'], [Q.LOW + 0.3, 'shvisn'], [TLD, 'shland'], [T_BR, 'shsug'], [Q.FADE + 0.2, 'shtrakt'], [Q.G[0], 'shdrag', 0], [Q.G[1], 'shdrag', 1], [Q.G[2], 'shdrag', 2],
     [Q.FLARE, 'shflare'], [Q.ACC, 'shregn'], [Q.SP[0], 'shspire'], [Q.SP[1], 'shspire'], [Q.SP[2], 'shspire'], [Q.BOOM, 'shblomst'], [Q.SWL + 0.4, 'shmaane'], [Q.SHAKE, 'shrist'], [Q.BLOOM, 'shspring'], [Q.CRY, 'cry'], [Q.CRY + 0.05, 'shgufs']];
   X.reg('c3:492', { spid: 492, skin: SKIN, cues: CUES, roar: () => Q.CRY,
-    look(S, t, P, q) { const a = t - Q.FLARE; P.bloom = 0.32 + 0.12 * pulse(t, Q.FLARE, 0.05, 0.9); P.bloomT = 0.58; P.vig = (q.vig == null ? 0.5 : q.vig) * 0.62; P.vigc = '#010203'; P.grain = 0.03; P.grade = { sat: 1.02, con: 1.0, exp: mix(1.0, 0.86, S.sl || 0) * (1 + 0.25 * sm5((t - Q.FLARE - 2) / 1.5) * (1 - sm5((t - Q.SWL) / 1.5))) }; },   /* lyset måles mot taket (lys_film.py, 12 % i median): disfasen litt ned, og mørket etter Seed Flare litt opp */
+    look(S, t, P, q) { const a = t - Q.FLARE, dy = S.moon || 0; P.bloom = (0.32 + 0.12 * pulse(t, Q.FLARE, 0.05, 0.9)) * (1 - 0.6 * dy); P.bloomT = 0.58 + 0.2 * dy; P.vig = (q.vig == null ? 0.5 : q.vig) * 0.62 * (1 - 0.65 * (S.moon || 0)); P.vigc = '#010203'; P.grain = 0.03; P.grade = { sat: 1.02 + 0.1 * (S.moon || 0), con: 1.0, exp: mix(1.0, 0.86, S.sl || 0) * (1 + 0.25 * sm5((t - Q.FLARE - 2) / 1.5) * (1 - sm5((t - Q.SWL) / 1.5))) }; },   /* lyset måles mot taket (lys_film.py, 12 % i median): disfasen litt ned, og mørket etter Seed Flare litt opp */
     over: (x, t, o) => { lineDraw(x, t); return X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Shaymin', skin: SKIN })); },
     fx(S, t, P, q) { const cp = K.camPos(), zf = 0.5 / Math.tan((S.fov || 40) * RAD / 2), px = d => 384 * zf / max(d, 0.5);
       /* sporblomstene: en liten, tett glød rundt hver */
@@ -662,10 +667,9 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
      I raseriet blåser det hardere, pollenet tetner og blomstene gløder. ---------- */
   const AHOME = [-1.41, 0, -33.5];   /* punktet på bakken som ligger bak steinens topp sett fra kameraet: siktet rettes inn etter det, så bildet står på steinen */
   if (typeof ARENA !== 'undefined') ARENA.def(492, { yh: 196, use: [], pose: { cz: 1.1, k: 0.84, km: 1.9 },
-    scene: S => { const g = C.g, gr = g.createLinearGradient(0, 0, 0, 240); gr.addColorStop(0, '#04060d'); gr.addColorStop(0.7, '#0b1422'); gr.addColorStop(1, '#070b10'); g.fillStyle = gr; g.fillRect(0, 0, 512, 244);
-      for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(206,222,255,${(0.2 + 0.5 * rnd(i, 5)).toFixed(2)})`; g.fillRect(floor(512 * rnd(i, 1)), floor(150 * rnd(i, 2)), 1, 1); }
-      C.blob(124, 78, 13, '#e8f0ff', 0.9, 1); C.blob(124, 78, 60, '#8fa8d0', 0.2, 1);
-      const gf = g.createLinearGradient(0, 236, 0, 384); gf.addColorStop(0, '#0c1a12'); gf.addColorStop(1, '#070d0a'); g.fillStyle = gf; g.fillRect(0, 236, 512, 148);
+    scene: S => { const g = C.g, gr = g.createLinearGradient(0, 0, 0, 240); gr.addColorStop(0, '#6a96e0'); gr.addColorStop(0.6, '#d0a8bc'); gr.addColorStop(1, '#ffc480'); g.fillStyle = gr; g.fillRect(0, 0, 512, 244);
+      C.blob(124, 78, 14, '#fff8dc', 1, 1); C.blob(124, 78, 70, '#ffd89a', 0.35, 1);
+      const gf = g.createLinearGradient(0, 236, 0, 384); gf.addColorStop(0, '#5a9a4a'); gf.addColorStop(1, '#3a7a36'); g.fillStyle = gf; g.fillRect(0, 236, 512, 148);
       for (let i = 0; i < 90; i++) { g.fillStyle = rnd(i, 9) > 0.3 ? 'rgba(255,150,190,0.6)' : 'rgba(240,240,230,0.6)'; g.fillRect(floor(512 * rnd(i, 7)), 240 + floor(140 * rnd(i, 8)), 2, 1); } },
     ev: { enter: { len: 0.6, cues: [[0, 'tick']] }, field: { len: 1.6, cues: [[0, 'rumble'], [0.45, 'hit'], [0.45, 'sfx', 'Petal Dance']] }, rage: { len: 1.5, cues: [[0, 'rumble'], [0.5, 'cry']] } } });
   X.arena(492, { home: AHOME, foe: [377, 198], me: [190, 372], models: [], edge: null, env: ENV,
@@ -678,8 +682,8 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
       S.GS.uWd.value.set(WIND[0], WIND[2], w * 1.8, 0); S.GS.uGu.value.set(fa >= 0.45 ? 4 + 80 * (fa - 0.45) : 0, fa >= 0.45 ? 1.6 * zap : 0, 0, 0);
       S.pollen.material.uniforms.uA.value = 0.5 + 0.5 * rg; S.pollen.material.uniforms.uWind.value.set(0.4 * rg, 0, 0); S.zap = zap; S.fk = fk; S.rg = rg; S.pu = pu; },
     scene(As, S3, sn, q) { const P = q.P, zap = S3.zap || 0, fk = S3.fk || 0, rg = S3.rg || 0, pu = S3.pu || 0;
-      C.lightSet({ amb: C.blend('#7488a6', '#8a94b4', rg), sat: 0.98, lift: '#04070c', lights: [{ col: '#ffb0d0', a: 0.1 + 0.06 * pu + 0.25 * zap + 0.1 * rg, h: 0.35 }, { col: '#d6e6ff', a: 0.12, h: 0.6, top: 1 }], rim: [{ col: '#dfeaff', dx: -0.7, dy: -0.7, a: 0.8 }, { col: '#ffc2dc', dx: 0.5, dy: 0.6, a: 0.25 + 0.4 * fk }],
-        me: { amb: '#7f90b0', sat: 0.97, lights: [{ col: '#d6e6ff', a: 0.16, h: 0.6, top: 1 }], rim: [{ col: '#dfeaff', dx: -0.6, dy: -0.8, a: 0.55 }] } });
-      C.contact(As.foe[0], As.foe[1] + 2, 44 * As.fk, { a: 0.55, col: '#03050a', sy: 0.2 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.42, col: '#03060b', sy: 0.2 });
-      P.bloom = 0.3 + 0.15 * zap; P.bloomT = 0.58; P.vig = 0.3 + 0.1 * rg; P.vigc = '#010203'; P.grain = 0.03; P.grade = { sat: 1.02, con: 1.0, exp: 1 }; if (zap > 0.5) P.sh = (P.sh || 0) + 1.0 * zap; } });
+      C.lightSet({ amb: C.blend('#e6dcd8', '#f0dcd0', rg), sat: 1.04, lift: '#080604', lights: [{ col: '#ffe2b0', a: 0.16 + 0.05 * pu + 0.2 * zap + 0.08 * rg, h: 0.55, top: 1 }], rim: [{ col: '#fff0c8', dx: -0.7, dy: -0.7, a: 0.85 }, { col: '#ffc2dc', dx: 0.5, dy: 0.6, a: 0.2 + 0.4 * fk }],
+        me: { amb: '#e0d8d8', sat: 1.02, lights: [{ col: '#ffe2b0', a: 0.14, h: 0.6, top: 1 }], rim: [{ col: '#fff0c8', dx: -0.6, dy: -0.8, a: 0.6 }] } });
+      C.contact(As.foe[0], As.foe[1] + 2, 44 * As.fk, { a: 0.4, col: '#1a2410', sy: 0.2 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.34, col: '#1a2410', sy: 0.2 });
+      P.bloom = 0.22 + 0.15 * zap; P.bloomT = 0.7; P.vig = 0.12 + 0.1 * rg; P.vigc = '#1a1008'; P.grain = 0.025; P.grade = { sat: 1.1, con: 1.0, exp: 1 }; if (zap > 0.5) P.sh = (P.sh || 0) + 1.0 * zap; } });
 })();
