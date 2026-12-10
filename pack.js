@@ -292,7 +292,10 @@ const PACK = (() => {
         /* xin/xout (Shadow Mewtwo): biten krysstones inn og ut med lik styrke over så mange sekunder, midt på skjøten (halvparten før og etter at og end). */
         const xi = q.xin > 0 ? Math.min(q.xin, q.o || 0) : 0, xo = q.end && q.xout > 0 ? q.xout : 0, w = t0 + q.at - xi / 2; s.buffer = d;
         if (xi || xo) { const xg = a.createGain(); s.connect(xg); xg.connect(g); xg.gain.setValueAtTime(xi ? 0 : 1, a.currentTime); if (xi) xg.gain.setValueCurveAtTime(xcv(1), Math.max(a.currentTime + 0.005, w), xi); if (xo) xg.gain.setValueCurveAtTime(xcv(0), t0 + q.end - xo / 2, xo); } else s.connect(g);
-        g.connect(out); g.gain.setValueAtTime(v, a.currentTime); if (q.out) { g.gain.setValueAtTime(v, t0 + q.out[0]); g.gain.linearRampToValueAtTime(0.0001, t0 + q.out[1]); }
+        g.connect(out); g.gain.setValueAtTime(v, a.currentTime);
+        /* hullet i miksen (q.duck, Giratina 4.5): [[fra, til, dB, rampe]] i filmens tid: låta dukkes så mange dB (aldri helt ut) og kommer tilbake */
+        if (q.duck) for (const d of q.duck) { const k = Math.pow(10, -Math.min(14, d[2] == null ? 10 : d[2]) / 20), r = d[3] || 0.08, w0 = t0 + d[0], w1 = t0 + d[1]; if (w1 - r <= a.currentTime) continue; g.gain.setValueAtTime(v, Math.max(a.currentTime, w0)); g.gain.linearRampToValueAtTime(v * k, Math.max(a.currentTime + 0.005, w0 + r)); g.gain.setValueAtTime(v * k, w1 - r); g.gain.linearRampToValueAtTime(v, w1); }
+        if (q.out) { g.gain.setValueAtTime(v, t0 + q.out[0]); g.gain.linearRampToValueAtTime(0.0001, t0 + q.out[1]); }
         if (q.end && !xo) { g.gain.setValueAtTime(v, t0 + q.end - 0.008); g.gain.linearRampToValueAtTime(0.0001, t0 + q.end); }   /* o: hvor i lyden biten starter, end: når den slutter (filmens tid) */
         s.start(Math.max(w, 0), Math.max(0, (q.o || 0) - xi / 2) + Math.max(0, a.currentTime - w)); if (q.out) s.stop(t0 + q.out[1] + 0.05); else if (q.end) s.stop(t0 + q.end + xo / 2 + 0.01); seqH.push({ s, g }); }); } catch (_) {}
     return ok; };

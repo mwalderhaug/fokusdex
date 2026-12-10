@@ -52,7 +52,7 @@ function labPick(k) {
   const c = TCL[k], L = POOL[k]; if (!c || !L) return;
   openSheet(`<h2 class="h" style="margin-top:0">${c.n}</h2><p class="sm">Choose who you meet. ${BT.labRent ? `You fight with rentals at Lv ${FACLV}.` : 'You fight with your own team.'}${k === 'champ' || k === 'supreme' ? ' Their team changes a little from time to time.' : ''}</p>
     <button type="button" class="btn wide gold" data-a="labgo" data-k="${k}" data-i="">Surprise me</button>
-    <div class="labtr">${L.map((d, i) => `<button type="button" data-a="labgo" data-k="${k}" data-i="${i}">${tsprite(d[1])}<b>${esc(d[0])}</b><span class="sm">${esc(k === 'gym' ? `${d[5]} · ${TYN[d[3]]}` : (d[6] || {}).cn || d[2])}</span></button>`).join('')}</div>`);
+    <div class="labtr">${L.map((d, i) => (d[6] || {}).off ? '' : `<button type="button" data-a="labgo" data-k="${k}" data-i="${i}">${tsprite(d[1])}<b>${esc(d[0])}</b><span class="sm">${esc(k === 'gym' ? `${d[5]} · ${TYN[d[3]]}` : (d[6] || {}).cn || d[2])}</span></button>`).join('')}</div>`);
 }
 
 /* ---------- Sandkassa: pakker ---------- */
@@ -90,7 +90,7 @@ function packLab(k) {
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="lab">Back</button><span class="pill tn">Sandbox · packs</span></div>
     <div><h1 class="big" id="pkodds">Pack odds.</h1><p class="mut" style="margin-top:6px">Open packs for free and see what really comes out. Nothing is kept, and the odds are the ones you have right now.</p></div>
     <div class="seg">${Object.keys(PACKS).map(x => `<button type="button" data-a="packlab" data-k="${x}" aria-pressed="${x === k}">${PACKS[x].n.replace(' Pack', '')}</button>`).join('')}</div>
-    <div class="card stack" style="--pc:${P.c}"><div class="row" style="gap:12px;align-items:center"><span class="pk-ic"><i></i></span><div class="sp"><b>${P.n}</b><div class="sm tn">${nb(P.p)} coins in the Shop${P.lv ? ` · from trainer level ${P.lv}` : ''}</div></div></div><p class="sm">${esc(P.d)}</p>
+    <div class="card stack" style="--pc:${P.c}"><div class="row" style="gap:12px;align-items:center"><span class="pk-ic"><i></i></span><div class="sp"><b>${P.n}</b><div class="sm tn">${nb(P.p)} coins in the Shop${P.lv ? ` · from trainer level ${P.lv}` : ''}</div></div></div><p class="sm">${esc(pkFacts(P).join(' · '))}</p>
       <div class="row"><button type="button" class="btn sp gold" data-a="pkdemo" data-k="${k}">Open one</button><button type="button" class="btn sp" data-a="pkrun" data-k="${k}">Open ${nb(PKN)}</button></div></div>
     ${stats}`, 'tint', P.c);
 }
@@ -100,7 +100,7 @@ function packLab(k) {
    legendariske vises bare som skygger, med ett unntak: traileren slutter med filmen til Dialga. De andre filmene, pakkene og alt annet som viser hva som
    faktisk venter, ligger i sandkassa (bare admin). */
 let SHW = null;
-const showNums = () => ({ mons: DEX.length, moves: MOVES.length, megas: MEGA.filter(g => !FORMS.has(g[1])).length, bosses: ORDER.filter(k => k !== 'trainer' && k !== 'evilteam').reduce((n, k) => n + POOL[k].length, 0), raids: Object.keys(LEG).length + 1, medals: achTotal(), events: Object.keys(EVENTS).length });
+const showNums = () => ({ mons: DEX.length, moves: MOVES.length, megas: MEGA.filter(g => !FORMS.has(g[1])).length, bosses: ORDER.filter(k => k !== 'trainer' && k !== 'evilteam').reduce((n, k) => n + poolLive(k).length, 0), raids: Object.keys(LEG).length + 1, medals: achTotal(), events: Object.keys(EVENTS).length });
 /* De legendariske som har sin egen store film (ikke de rolige): til sandkassa. */
 const showLegs = () => [384, 150, 493, 487, 382, 383, 249, 250, 483, 484, 643, 644, 646].filter(id => LEG[id] && typeof CINE !== 'undefined' && CINE.has(id));
 /* Skygger: bossene (bildet deres helt svart) og noen av de legendariske. Hvem de er, finner man ut selv. */
@@ -338,12 +338,13 @@ function jPreview(n) {
 }
 const sbxBar = () => SBX && SBX.jp ? `<div class="sbxbar"><button type="button" class="sp sbxhome" data-a="lab"><b>${icn('back')}Sandbox</b><span class="sm">Journey · study day ${S.jd || 0} · nothing is saved</span></button><button type="button" class="btn sm2" data-a="jsess">Session</button><button type="button" class="btn sm2" data-a="jnext">Next day</button><button type="button" class="btn sm2 gold" data-a="sbxleave">Leave</button></div>` : SBX ? `<div class="sbxbar"><button type="button" class="sp sbxhome" data-a="lab"><b>${icn('back')}Sandbox</b><span class="sm">A copy of your save · nothing is saved</span></button><button type="button" class="btn sm2" data-a="sbxtools">Tools</button><button type="button" class="btn sm2 gold" data-a="sbxleave">Leave</button></div>` : '';
 function sbxEnter() {
+  if (PWTOFF && isAdmin() && !MODES.includes('pwt')) MODES.push('pwt');   /* pw1: eieren har World Tournament i Sandbox */
   if (!isAdmin()) return false;
   if (S.timer) { toast('Finish your focus session first.'); return false; }
   if (!SBX) { SBX = { real: S, cup: null }; S = JSON.parse(JSON.stringify(S)); delete S.live; }
   return true;
 }
-function sbxLeave() { if (!SBX) return; S = SBX.real; SBX = null; U.jfrom = ''; U.jmv = 0; BT.B = null; BT.busy = false; BT.res = null; stopMusic(); }
+function sbxLeave() { if (!SBX) return; if (PWTOFF) { const i = MODES.indexOf('pwt'); if (i >= 0) MODES.splice(i, 1); } S = SBX.real; SBX = null; U.jfrom = ''; U.jmv = 0; BT.B = null; BT.busy = false; BT.res = null; stopMusic(); }
 /* En ny kampdag i kopien: bonusen på topp, alle tre modusene åpne (eller bare én: da kan dagen også simuleres), ingen forsøk brukt. */
 function sbxDay(only) {
   const d = dayKey(), L = S.lad, lg = S.log[d] || (S.log[d] = { m: 0, s: 0, f: {} });
@@ -355,7 +356,7 @@ function sbxDay(only) {
   if (SBX) SBX.cup = null;
 }
 /* Ferdige oppsett: finalen mot en bestemt, Frontier fra en bestemt runde, en bestemt cup. */
-function sbxFinal(k, i) { const L = S.lad; L.n = LAPN - 1; L.c = CLIMBTOP; L.seen = []; const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((POOL[k][i][6] || {}).fx) t.v = drawTeam(POOL[k][i]); L.next = t; }
+function sbxFinal(k, i) { const L = S.lad; L.n = LAPN - 1; L.c = CLIMBTOP; L.seen = []; const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((POOL[k][i][6] || {}).fx) t.v = drawTeam(POOL[k][i], true); L.next = t; }
 /* o (valgene i sandkassa): boss = løpet starter ved bossen i runden, mega = en Mega blant de første sju, top = toppboss til slutt i hver runde. */
 function sbxFac(r, o) {
   o = o || {}; const w = o.boss ? FACN - 1 : 0; if (o.rare === 'luck') S.fac.luck = FACLUCKN;
@@ -382,8 +383,7 @@ const SNDUSE = { tap: 'A plain button', tab: 'Tabs and the next card', chip: 'A 
   start: 'A session or a battle starts', done: 'A session is complete', coin: 'Coins and purchases', sell: 'Selling', found: 'An encounter', appear: 'A wild Pokémon appears', thr: 'A ball is thrown', wob: 'The ball wobbles',
   got: 'Caught', caught: 'Caught: shiny or legendary', fail: 'It broke free', flee: 'It fled', lvl: 'Level up', evo: 'A rare find, a Mega Stone', evolved: 'Evolution', hatch: 'An egg hatches', egg: 'An egg bought',
   rank: 'A new rank', event: 'A special event', item: 'An item to hold', keyitem: 'A plate or another lasting item', berry: 'A berry', learn: 'A new move learned', heal: 'A berry fed to a wild Pokémon', saved: 'Your save copied or synced',
-  rustle: 'The grass moves (the radar)', frise: 'A rare ball is about to open', fpop: 'A ball opens in the Frontier', shiny: 'A shiny appears',
-  pkrip: 'A pack is torn open (bigger the dearer the pack)', pkflip: 'A card in the fan turns', pkstep: 'The last card in a pack climbs a rarity', pkhit: 'The last card in a pack turns', pkgold: 'A golden pack shines' };
+  rustle: 'The grass moves (the radar)', frise: 'A rare ball is about to open', fpop: 'A ball opens in the Frontier', shiny: 'A shiny appears' };
 /* Verktøyene i grupper, med korte navn på knappene (det lange navnet i SBXT står i bekreftelsen). */
 const SBXG = [['Resources', [['coins', '+100 000 coins'], ['level', 'Trainer level +10'], ['items', '5 of every item'], ['held', 'One of every held item'], ['team', 'My team to Lv 100']]],
   ['In the grass', [['enc', 'A legendary'], ['shenc', 'A shiny']]],
@@ -399,7 +399,7 @@ function sbxTools() {
 function sbxPick(what) {
   if (what !== 'final') return;
   openSheet(`<h2 class="h" style="margin-top:0">The League final</h2><p class="sm">Choose who is waiting in battle ${LAPN}. You meet them with your own team, in a copy of your save.</p>
-    ${['champ', 'supreme'].map(k => `<div class="lab" style="margin-top:10px">${TCL[k].n}</div><div class="labtr">${POOL[k].map((d, i) => `<button type="button" data-a="sbxfinal" data-k="${k}" data-i="${i}">${tsprite(d[1])}<b>${esc(d[0])}</b><span class="sm">${esc((d[6] || {}).cn || d[2])}</span></button>`).join('')}</div>`).join('')}`);
+    ${['champ', 'supreme'].map(k => `<div class="lab" style="margin-top:10px">${TCL[k].n}</div><div class="labtr">${POOL[k].map((d, i) => (d[6] || {}).off ? '' : `<button type="button" data-a="sbxfinal" data-k="${k}" data-i="${i}">${tsprite(d[1])}<b>${esc(d[0])}</b><span class="sm">${esc((d[6] || {}).cn || d[2])}</span></button>`).join('')}</div>`).join('')}`);
 }
 /* ---------- Sandkassa-skjermen ----------
    Fem faner (U.sbt). Alle ligger i siden, så et trykk bare bytter hvilken som vises (sbxtab). Modes står først: Battle Frontier (runden du
@@ -419,10 +419,11 @@ function sbxFacPeek(r) {
     <p class="sm tn">Boss: ${facBossOf(r).brain ? 'the Frontier Brain of the run' : 'a ' + facBossOf(r).k.map(k => TCL[k].n).join(', ')}${facBossOf(r).sym ? ' · ' + FACSYM[facBossOf(r).sym] + ' Symbol' : ''}. Opponents get stronger with every battle, and the run ends when round ${FACEND} is cleared.${up > 1 ? ' Frontier bonus today: top bosses 1.5× as often.' : ''}</p>`;
 }
 function sbxFacCard() {
+  if (sbxF().r > FACEND) sbxF().r = FACEND;   /* sbx1 */
   const f = sbxF(), R = SBX && !SBX.jp ? S.fac.run : null;
   return `<div class="card stack sbxfc" id="sbxfc"><div class="row" style="justify-content:space-between"><b class="h">Battle Frontier</b>${R ? `<span class="pill tn">In the copy · round ${R.round}</span>` : ''}</div>
     <p class="sm">Start in any round. The run then goes on, round after round, until you lose or round ${FACEND} is cleared.</p>
-    <div class="sbxr" role="group" aria-label="Start in round">${[1, 2, 3, 4, 5, 6].map(r => `<button type="button" data-a="sbxr" data-k="${r}" aria-pressed="${f.r === r}">${r}</button>`).join('')}</div>
+    <div class="sbxr" role="group" aria-label="Start in round">${Array.from({ length: FACEND }, (_, i) => i + 1).map(r => `<button type="button" data-a="sbxr" data-k="${r}" aria-pressed="${f.r === r}">${r}</button>`).join('')}</div>
     ${sbxFacPeek(f.r)}
     <div class="chips sbxo">${SBXFO.map(([k, n]) => `<button type="button" class="chip" data-a="sbxo" data-k="${k}" aria-pressed="${!!f[k]}">${n}</button>`).join('')}</div>
     <div class="lab">Rare ball in the first seven</div><div class="chips sbxo">${SBXFR.map(([k, n]) => `<button type="button" class="chip" data-a="sbxrare" data-k="${k}" aria-pressed="${(f.rare || '') === k}">${n}</button>`).join('')}</div>
@@ -459,7 +460,11 @@ function sbxScreen() {
     ${PACK.ok ? '' : `<div class="sbxnow nopk"><span class="sp"><b>Built-in graphics, music and sounds</b><span class="sm">${GH && GH.ok ? `Sync is on, but your pack is not loaded${PACK.err ? ' (error ' + esc(PACK.err) + ')' : ' yet'}` : 'Sync is off on this device, so your pack is not loaded'}</span></span><button type="button" class="btn sm2" data-a="${GH && GH.ok ? 'packre' : 'sync'}">${GH && GH.ok ? 'Look again' : 'Connect Sync'}</button></div>`}
     <div class="seg sbxseg" role="tablist" aria-label="Sandbox">${SBXTABS.map(([k, n]) => `<button type="button" role="tab" data-a="sbxtab" data-k="${k}" aria-selected="${t === k}" aria-pressed="${t === k}">${n}</button>`).join('')}</div>
     ${tab('modes', sbxWeekCard() + sbxFacCard() + sbxLeagueCard() + sbxCupCard() + sbxGrassCard() + sbxCopyCard())}
-    ${tab('battles', `${sec('Single battles', 'One battle against a class, and you choose who you meet.')}
+    ${tab('battles', `${sec('Double battles · screen test', 'Step 7, not in the game yet. C5 has slim HP boxes. C4, C3, C2, C, A and B came before.')}
+      <div class="row"><button type="button" class="btn sp gold" data-a="dbltest" data-k="c5">C5</button><button type="button" class="btn sp" data-a="dbltest" data-k="c4">C4</button><button type="button" class="btn sp" data-a="dbltest" data-k="c3">C3</button><button type="button" class="btn sp" data-a="dbltest" data-k="c2">C2</button><button type="button" class="btn sp" data-a="dbltest" data-k="c">C</button><button type="button" class="btn sp" data-a="dbltest" data-k="a">A</button><button type="button" class="btn sp" data-a="dbltest" data-k="b">B</button></div>
+      ${sec('Single battle · screen test', 'Your Pokémon as today, or bigger and lower like in the games.')}
+      <div class="row"><button type="button" class="btn sp" data-a="dbltest" data-k="s1">Today</button><button type="button" class="btn sp" data-a="dbltest" data-k="s5">Gen 5 size</button><button type="button" class="btn sp" data-a="dbltest" data-k="s3">C3</button><button type="button" class="btn sp" data-a="dbltest" data-k="s4">C4</button><button type="button" class="btn sp gold" data-a="dbltest" data-k="s6">C5</button></div>
+      ${sec('Single battles', 'One battle against a class, and you choose who you meet.')}
       <div class="row labm"><button type="button" class="btn sp${rent ? ' nf' : ''}" data-a="labmode" data-k="0" aria-pressed="${!rent}">My team</button><button type="button" class="btn sp${rent ? '' : ' nf'}" data-a="labmode" data-k="1" aria-pressed="${rent}">Rentals · Lv ${FACLV}</button></div>
       <div class="lablist">${ORDER.map(k => { const c = TCL[k]; return `<button type="button" data-a="${k === 'trainer' || k === 'evilteam' ? 'labgo' : 'labpick'}" data-k="${k}" class="k-${TIER(k)}"><span class="cno">${c.i}</span><span class="sp"><b>${c.n}</b><br><span class="sm">${LABD[k]}</span></span>${ULTRA.has(k) ? `<span class="pill">${RARE[k].replace(' boss', '')}</span>` : ''}</button>`; }).join('')}</div>`)}
     ${tab('raids', `${sec('Legendary raids', 'The film, the entrance, the place and the fight, with your own team.')}${[['The greatest', id => LEG[id].t === 4 || LEG[id].t === 2], ['Mythical', id => LEG[id].t === 3], ['Legendary', id => LEG[id].t === 1]].map(([n, f]) => `<div class="sm tn">${n}</div><div class="legl">${Object.keys(LEG).map(Number).filter(f).sort((a, b) => (LEG[b].t === 4) - (LEG[a].t === 4)).map(id => `<button type="button" data-a="labraid" data-k="${id}" style="--cc:${LEG[id].cc}">${spr(id, { lazy: 1, mega: defForm(id) })}<b>${id === 150 ? 'Mewtwo → Shadow' : esc(D(id)[0])}</b></button>`).join('')}</div>`).join('')}
@@ -483,7 +488,10 @@ const sbxGo = msg => { closeSheet(); closeOv(); BT.B = null; BT.busy = false; st
 const sbxIn = (msg, go) => { closeSheet(); closeOv(); BT.B = null; BT.busy = false; stopMusic(); U.tab = 'fokus'; render(); go(); toast(msg); };
 const facGo = () => { BT.fsel = []; BT.fpick = false; BT.fview = null; facScreen(); };
 const sbxFacRe = () => { const c = $('#sbxfc'); if (c) c.outerHTML = sbxFacCard(); const q = $('#sbxqf'); if (q) q.textContent = `Frontier · round ${sbxF().r}`; };
+/* Doble kamper (steg 7, område 7): skjermprøven er bare for admin. dbl.js og dblui.js hentes først når den startes, og står ikke i index.html. */
+const dblLoad = () => typeof dblTest === 'function' ? Promise.resolve() : ['dbl.js', 'dblui.js'].reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = no; document.head.append(s); })), Promise.resolve());
 const XA = {
+  dbltest: el => { if (!isAdmin()) return; sfx.open(); dblLoad().then(() => dblTest(el.dataset.k)).catch(() => toast('The screen test could not be loaded.')); },
   rcdone: () => { if (BT.res) overview(); else { closeOv(); render(); } },
   labpick: el => { if (!isAdmin()) return; sfx.open(); labPick(el.dataset.k); },
   packlab: el => { if (!isAdmin()) return; BT.B = null; packLab(el && el.dataset.k); },
@@ -503,7 +511,7 @@ const XA = {
     o.querySelectorAll('[data-sbt]').forEach(d => { d.hidden = d.dataset.sbt !== k; });
     o.querySelectorAll('[data-a="sbxtab"]').forEach(b => { const on = String(b.dataset.k === k); b.setAttribute('aria-pressed', on); b.setAttribute('aria-selected', on); });
     if (o.scrollTop > 0) o.scrollTop = 0; },
-  sbxr: el => { sbxF().r = Math.max(1, Math.min(8, +el.dataset.k || 1)); sbxFacRe(); },
+  sbxr: el => { sbxF().r = Math.max(1, Math.min(FACEND, +el.dataset.k || 1)); sbxFacRe(); },   /* sbx1: FACEND runder */
   sbxo: el => { const f = sbxF(), k = el.dataset.k; if (k in f && k !== 'r' && k !== 'rare') { f[k] = f[k] ? 0 : 1; sbxFacRe(); } },
   sbxrare: el => { sbxF().rare = el.dataset.k || ''; sbxFacRe(); },
   sbxfinal: el => { const k = el.dataset.k, i = +el.dataset.i; if (!POOL[k] || !POOL[k][i] || !sbxEnter()) return; sbxDay(); sbxFinal(k, i); sbxIn(`Sandbox: ${POOL[k][i][0]} is waiting in the final.`, () => BA.bpre()); },
