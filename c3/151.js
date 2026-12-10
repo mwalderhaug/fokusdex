@@ -572,13 +572,14 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
       S.FU.uVis.value.set(9, 0.25, 0, 0); S.FU.uOwn.value.set(q.own || 0, q.own || 0, 0, 0); S.FU.uPl.value.w = 0; S.GH.uGh.value.x = 0; }
     const c = q.cam || [35, 8, 3.2, 30], az = c[0] * RAD, el = c[1] * RAD; S.dbc = q.camW || [p[0] + sin(az) * cos(el) * c[2], p[1] + sin(el) * c[2], p[2] + cos(az) * cos(el) * c[2], p[0], p[1] + (q.cy || 0), p[2], c[3] || 30]; S.db = 1; for (const m of S.scene.children) if (m !== S.f.root) m.visible = !q.grey; };
 
-  G3D.def('c3:151', { len: Q.LEN, hold: 1, R: Q.BLOOM, at: -(PRE + SONG.BATTLE), mus: { seq: [['Mew.s Theme', PRE]] }, fig: 2, models: ['mew'], edge: null, env: ENV,
+  G3D.def('c3:151', { len: Q.LEN, hold: 1, R: Q.BLOOM, at: -(PRE + SONG.BATTLE), mus: { seq: [['Mew.s Theme', PRE]], get bed() { return iPakken(BED) ? BED : ''; } }, fig: 2, models: ['mew'], edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); mkFig(K, T, S); return S; },
     act(S, t, o) { const W = dbg(); S.db = 0; for (const m of S.scene.children) m.visible = true; if (W.MEWP) return poseDbg(S, t, W.MEWP); stage(S, W.MEWT != null ? W.MEWT : t, 0); if (W.MEWC) { S.db = 2; S.dbc = W.MEWC; } if (W.MEWH) for (const n of W.MEWH.split(',')) if (S[n]) S[n].visible = false; if (W.MEWK) W.MEWK(S, t); },
     shots: SHOTS });
 
-  /* ---------- Lydene: plassholdere av pakkens egne lyder og dype toner (hjertet). Stedets lydseng (natta i skogen, vannet) finnes ikke i pakken ennå: lista med søkeord
-     står i work/raids3d/mew/fable.md. Heller ingen lyd enn en billig lyd (FABLE.md), så det som ikke passer stoffet, er stille. ---------- */
+  /* ---------- Lydene: lydsengen (stedets egne lyder: natta, lykta, det usynlige, hjertet og utslaget, klippet av Jazz sine naturlyder i pakken med
+     work/raids3d/mew/lyd/bed.py) følger filmens klokke. Uten den går plassholderne under (pakkens angrepslyder og dype toner). Tekstlinja har korte blipp. ---------- */
+  const BED = 'sfx/natur/mew_intro.mp3', iPakken = f => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !!(m && m.sfx) && Object.values(m.sfx).indexOf(f) >= 0; } catch (_) { return false; } };
   const LINE = 'So rare, some call it a mirage.', CPS = 20, LT0 = 1.3, LOUT = 4.5;
   const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
   X.snd.mwtekst = () => { if (hasT()) { let k = 0; for (let i = 0; i < LINE.length; i++) { if (LINE[i] === ' ') continue; if (k++ % 2 === 0) tone(i % 5 === 0 ? 1175 : 988, i / CPS, 0.04, 0.05, 'square'); } } return []; };
@@ -608,7 +609,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     { const p = K.proj(LANT[0], LANT[1] + 0.02, LANT[2]), d = max(0.5, Math.hypot(cp.x - LANT[0], cp.y - LANT[1], cp.z - LANT[2])), px = 384 * zf / d; if (p.z < 1 && li > 0.01) { C.blob(p.x, p.y, min(26, max(3, 0.09 * px)), '#ffe2a8', 0.55 * min(1, li), 1); C.blob(p.x, p.y, min(110, max(10, 0.5 * px)), '#ff8a30', 0.13 * min(1.2, li), 1); } }
     /* Mews eget lys: tett rundt brystet, i takt med hjertet */
     if (M && own > 0.02) { const p = K.proj(M[0], M[1] + 0.05, M[2]), d = max(0.5, Math.hypot(cp.x - M[0], cp.y - M[1], cp.z - M[2])), px = 384 * zf / d; if (p.z < 1) { C.blob(p.x, p.y, min(60, max(4, 0.42 * px)), '#ff6aa8', 0.22 * min(1.4, own), 1); C.blob(p.x, p.y, min(200, max(14, 1.7 * px)), '#ff3c8c', 0.08 * min(1.4, own), 1); } } };
-  X.reg('c3:151', { spid: 151, skin: SKIN, cues: CUES, roar: () => -99,
+  X.reg('c3:151', { spid: 151, skin: SKIN, get cues() { return iPakken(BED) ? [[LT0, 'mwtekst'], [Q.BLOOM, 'cry']] : CUES; }, roar: () => -99,
     look(S, t, P, q) { if (S.db === 1) { P.vig = 0; return; } lookOf(P, q.vig); },
     over: (x, t, o) => { if (dbg().MEWP) return false; lineDraw(x, t); return X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Mew', cap: 'Mythical Pokémon', skin: SKIN })); },
     fx(S, t, P, q) { if (S.db === 1) return; const M = S.M; glows(S, t, P, M && t >= Q.PULSE[0] - 0.3 ? M.p : null, M ? M.own : 0, S.li || 0);
