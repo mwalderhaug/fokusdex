@@ -129,7 +129,7 @@ void main(){ vec2 w = vW.xz; float r = length(w), fw = max(length(dFdx(w)), leng
       vec3 fv = voro(w * sc + 11. + float(k) * 7.); float dt = (1. - smoothstep(.1, .17 + fw * sc * .7, fv.x)) * step(.3, fv.z);
       vec3 cc = fv.z > .82 ? vec3(1., .95, .88) : fv.z > .5 ? vec3(1., .5, .72) : vec3(.92, .36, .6); fa += dt * vis; fc += cc * dt * vis; }
     fa *= dcm; fc *= dcm; col = mix(col, fc * (uShC * 1.6 + uKeyC * 1.3), min(fa, 1.) * life * .7);
-    col += fc * life * (.03 + em) * (.75 + .25 * sin(uTime * 2. + v1.z * 40.)) + green * 2.5 * em * life; }
+    col += fc * life * (.03 + em) * (.75 + .25 * sin(uTime * 2. + v1.z * 40.)) + green * (3.2 * em + 2.2 * exp(-max(age, 0.) / 3.6)) * life * (1. - uMn.x * .7); }
   { float rb = 90. * uBl.z + 520. * uBl.z * uBl.z, rn = r + (fbm(w * .03) - .5) * (6. + r * .04); col += (vec3(.82, 1., .66) * exp(-pow((rn - rb) / (2.5 + r * .014), 2.)) + alb * vec3(.5, .8, .4) * 6. * exp(-pow((rn - rb) / (14. + r * .06), 2.))) * uBl.w * step(.001, uBl.z); }
   /* dammen */
   { vec2 lp = (w - LC) / LR; float lk = length(lp) + (fbm(w * .012) - .5) * .32, lake = 1. - smoothstep(.97, 1.02, lk), shore = smoothstep(1.18, 1.02, lk) * (1. - lake);
@@ -140,7 +140,7 @@ void main(){ vec2 w = vW.xz; float r = length(w), fw = max(length(dFdx(w)), leng
       vec3 q = R * 95., i = floor(q), f = fract(q) - .5; float rr = hs(dot(i, vec3(1., 57., 113.))); cs += vec3(.7, .8, 1.) * step(.984, rr) * smoothstep(.34, .05, length(f)) * .6 * uMn.y;
       float gl = pow(max(dot(R, uMoon), 0.), 420.) * 2.5 + pow(max(dot(R, uMoon), 0.), 40.) * .12;
       vec3 wc = vec3(.008, .012, .014) + mix(cs, sm, uSm.x) * fr + vec3(.8, .88, 1.) * gl * uLk.y;
-      wc = mix(wc * vec3(.8, .7, .45) + vec3(.012, .011, .006), wc, uLk.x);
+      wc = mix(wc * vec3(.8, .7, .45) + vec3(.012, .011, .006), wc, uLk.x); wc += vec3(.06, .08, .1) * uMn.z * fr * (1. - uMn.x) * uLk.x;
       wc += vec3(.82, 1., .66) * exp(-pow((r - (90. * uBl.z + 520. * uBl.z * uBl.z)) / 9., 2.)) * uBl.w * .7 * step(.001, uBl.z);
       col = mix(col, wc, lake); } }
   { vec2 dv = w - uSh.xy; col *= 1. - uSh.w * exp(-dot(dv, dv) / (uSh.z * uSh.z)); }
