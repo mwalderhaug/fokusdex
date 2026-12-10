@@ -170,7 +170,7 @@ const TRL = [
   { t: 23.1, k: 'shiny', h: () => `<div class="tlr-v v-shy"><span class="tlr-a">${spr(130, { ani: 1, s: '124px' })}</span><span class="tlr-b">${spr(130, { ani: 1, sh: 1, s: '124px' })}</span><span class="tlr-spk">${tlrStars(12)}</span></div>
       <h2 class="tlr-h">Some are far rarer than others.</h2>` },
   { t: 29.0, k: 'battle', h: () => `<div class="tlr-vs"><div class="l">${[445, 6, 9].map((id, i) => `<span style="--d:${(0.15 + i * 0.17).toFixed(2)}s">${spr(id, { s: '76px' })}</span>`).join('')}</div><b>VS</b><div class="r">${[POOL.gym[2], POOL.e4[1], POOL.champ[0]].map((d, i) => `<span style="--d:${(0.7 + i * 0.17).toFixed(2)}s">${tsprite(d[1], 'sil')}<i>?</i></span>`).join('')}</div></div>
-      <div class="tlr-chips tlr-gold"><span style="--d:1.2s">Trainer League</span><span style="--d:1.55s">Battle Frontier</span><span style="--d:1.9s">World Tournament</span></div>
+      <div class="tlr-chips tlr-gold"><span style="--d:1.2s">Trainer League</span><span style="--d:1.55s">Nightfall</span><span style="--d:1.9s">World Tournament</span></div>
       <h2 class="tlr-h">Then you battle.</h2>` },
   { t: TRLCLIP, k: 'clip' },
   { t: 41.6, k: 'legend', h: () => `<div class="tlr-leg">${[384, 150, 249].map((id, i) => `<span class="s${i}">${spr(id, { sil: 1, s: '150px' })}</span>`).join('')}<span class="raid-sp qm" aria-hidden="true"><i>?</i></span></div>
@@ -364,7 +364,7 @@ function sbxFac(r, o) {
   if (o.top) S.fac.run.top = 1;
 }
 function sbxRaid(id, sh, show) { const t = LEG[id].t; S.raid = { id, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), day: '', tries: 0, at: dayKey(), nw: 0, hid: 1, sh: sh ? 1 : 0 }; if (show) raidUnhide(); }
-const SBXT = [['coins', '+100 000 coins'], ['level', 'Trainer level +10'], ['items', '5 of every item in the Shop'], ['held', 'One of everything a Pokémon can hold'], ['team', 'My team to Lv 100'], ['enc', 'A legendary encounter in the grass'], ['shenc', 'A shiny encounter in the grass'], ['raid', 'A legendary raid · hidden until the battles are done'], ['raidnow', 'A legendary raid · shown now'], ['shraid', 'A shiny legendary raid · shown now'], ['day', 'A new battle day · all three modes open'], ['dayl', 'A new battle day · League only (Simulate works)'], ['dayf', 'A new battle day · Frontier only'], ['dayp', 'A new battle day · Tournament only']];
+const SBXT = [['coins', '+100 000 coins'], ['level', 'Trainer level +10'], ['items', '5 of every item in the Shop'], ['held', 'One of everything a Pokémon can hold'], ['team', 'My team to Lv 100'], ['enc', 'A legendary encounter in the grass'], ['shenc', 'A shiny encounter in the grass'], ['raid', 'A legendary raid · hidden until the battles are done'], ['raidnow', 'A legendary raid · shown now'], ['shraid', 'A shiny legendary raid · shown now'], ['day', 'A new battle day · all three modes open'], ['dayl', 'A new battle day · League only (Simulate works)'], ['dayf', 'A new battle day · Nightfall only'], ['dayp', 'A new battle day · Tournament only']];
 function sbxTool(k) {
   if (!SBX) return;
   if (k === 'coins') S.coins += 100000;
@@ -383,12 +383,12 @@ const SNDUSE = { tap: 'A plain button', tab: 'Tabs and the next card', chip: 'A 
   start: 'A session or a battle starts', done: 'A session is complete', coin: 'Coins and purchases', sell: 'Selling', found: 'An encounter', appear: 'A wild Pokémon appears', thr: 'A ball is thrown', wob: 'The ball wobbles',
   got: 'Caught', caught: 'Caught: shiny or legendary', fail: 'It broke free', flee: 'It fled', lvl: 'Level up', evo: 'A rare find, a Mega Stone', evolved: 'Evolution', hatch: 'An egg hatches', egg: 'An egg bought',
   rank: 'A new rank', event: 'A special event', item: 'An item to hold', keyitem: 'A plate or another lasting item', berry: 'A berry', learn: 'A new move learned', heal: 'A berry fed to a wild Pokémon', saved: 'Your save copied or synced',
-  rustle: 'The grass moves (the radar)', frise: 'A rare ball is about to open', fpop: 'A ball opens in the Frontier', shiny: 'A shiny appears' };
+  rustle: 'The grass moves (the radar)', frise: 'A rare ball is about to open', fpop: 'A ball opens in Nightfall', shiny: 'A shiny appears' };
 /* Verktøyene i grupper, med korte navn på knappene (det lange navnet i SBXT står i bekreftelsen). */
 const SBXG = [['Resources', [['coins', '+100 000 coins'], ['level', 'Trainer level +10'], ['items', '5 of every item'], ['held', 'One of every held item'], ['team', 'My team to Lv 100']]],
   ['In the grass', [['enc', 'A legendary'], ['shenc', 'A shiny']]],
   ['A legendary raid', [['raid', 'After the battles'], ['raidnow', 'Shown now'], ['shraid', 'Shiny, shown now']]],
-  ['A new battle day', [['day', 'All three modes'], ['dayl', 'League only'], ['dayf', 'Frontier only'], ['dayp', 'Tournament only']]]];
+  ['A new battle day', [['day', 'All three modes'], ['dayl', 'League only'], ['dayf', 'Nightfall only'], ['dayp', 'Tournament only']]]];
 function sbxTools() {
   openSheet(`<h2 class="h" style="margin-top:0">Sandbox tools</h2><p class="sm">They change the copy only. Leave it, and your real save is exactly as it was.</p>
     ${SBXG.map(([t, l]) => `<div class="lab" style="margin-top:12px">${t}</div><div class="sbxtg">${l.map(([k, n]) => `<button type="button" class="btn" data-a="sbxtool" data-k="${k}">${n}</button>`).join('')}</div>`).join('')}
@@ -405,7 +405,7 @@ function sbxPick(what) {
    Fem faner (U.sbt). Alle ligger i siden, så et trykk bare bytter hvilken som vises (sbxtab). Modes står først: Battle Frontier (runden du
    starter i, hva runden betyr og valgene å teste), ligaen, cupene og hele spillet i en kopi. Alt som starter en modus, lager kopien og går
    rett inn i skjermen for modusen (sbxIn), så du slipper å lete på forsiden. Valgene for Frontier huskes i U.sbf så lenge appen er åpen. */
-const SBXTABS = [['raids', 'Raids'], ['fac', 'Frontier'], ['modes', 'Modes'], ['packs', 'Packs'], ['battles', 'Battles'], ['sound', 'Sound']];
+const SBXTABS = [['raids', 'Raids'], ['fac', 'Nightfall'], ['modes', 'Modes'], ['packs', 'Packs'], ['battles', 'Battles'], ['sound', 'Sound']];
 const SBXFO = [['boss', 'Start at the boss'], ['mega', 'A Mega in the first seven'], ['top', 'A top boss at the end'], ['seal', 'A Fortune Seal']];
 /* Den sjeldne ballen i de første sju (steg 1c): som i spillet, ingen, en bestemt, eller full flaksmåler (da er den garantert). */
 const SBXFR = [['', 'As in the game'], ['none', 'No rare ball'], ['sh', 'Shiny'], ['ace', 'Ace'], ['leg', 'Legend on loan'], ['luck', 'Full luck meter']];
@@ -416,12 +416,12 @@ function sbxFacPeek(r) {
   const a = FACPB[Math.max(0, Math.min(FACEND, r) - 1)], up = dayBoost().mode === 'factory' ? 1.5 : 1, p = facTopP(r, up), sk = diff().sk, s0 = facSk(r, 0) * sk, s1 = facSk(r, FACN - 2) * sk;
   const pc = x => Math.round(x * 100), m = (n, f, v) => `<span>${n}</span><span class="bar gold"><i style="width:${pc(Math.max(0.05, Math.min(1, f)))}%"></i></span><b class="tn">${v}</b>`;
   return `<div class="sbxm">${m('Rentals', (a - 40) / 40, `rated around ${a}`)}${m('Top boss', p / 0.6, `${pc(p)} %`)}${m('Trainers', (s0 + s1) / 2 / 0.95, `skill ${pc(s0) === pc(s1) ? pc(s0) : pc(s0) + '–' + pc(s1)} %`)}</div>
-    <p class="sm tn">Boss: ${facBossOf(r).brain ? 'the Frontier Brain of the run' : 'a ' + facBossOf(r).k.map(k => TCL[k].n).join(', ')}${facBossOf(r).sym ? ' · ' + FACSYM[facBossOf(r).sym] + ' Symbol' : ''}. Opponents get stronger with every battle, and the run ends when round ${FACEND} is cleared.${up > 1 ? ' Frontier bonus today: top bosses 1.5× as often.' : ''}</p>`;
+    <p class="sm tn">Warden: ${POOL.warden[facBossOf(r).wd][0]}, ${POOL.warden[facBossOf(r).wd][6].ep}${facBossOf(r).sym ? ' · ' + FACSYM[facBossOf(r).sym] + ' Sigil' : ''}. Opponents get stronger with every battle, and the run ends when act ${FACEND} is cleared.</p>`;
 }
 function sbxFacCard() {
   if (sbxF().r > FACEND) sbxF().r = FACEND;   /* sbx1 */
   const f = sbxF(), R = SBX && !SBX.jp ? S.fac.run : null;
-  return `<div class="card stack sbxfc" id="sbxfc"><div class="row" style="justify-content:space-between"><b class="h">Battle Frontier</b>${R ? `<span class="pill tn">In the copy · round ${R.round}</span>` : ''}</div>
+  return `<div class="card stack sbxfc" id="sbxfc"><div class="row" style="justify-content:space-between"><b class="h">${FACNAME}</b>${R ? `<span class="pill tn">In the copy · act ${R.round}</span>` : ''}</div>
     <p class="sm">Start in any round. The run then goes on, round after round, until you lose or round ${FACEND} is cleared.</p>
     <div class="sbxr" role="group" aria-label="Start in round">${Array.from({ length: FACEND }, (_, i) => i + 1).map(r => `<button type="button" data-a="sbxr" data-k="${r}" aria-pressed="${f.r === r}">${r}</button>`).join('')}</div>
     ${sbxFacPeek(f.r)}
@@ -456,10 +456,10 @@ function sbxScreen() {
   const jp = SBX && SBX.jp, copy = SBX && !SBX.jp, f = sbxF();
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">${icn('back')}Back</button><span class="pill tn">Sandbox · only you</span></div>
     ${sbxNow()}
-    <div class="sbxq" role="group" aria-label="Quick"><button type="button" class="btn" data-a="sbxq" data-k="raid">${icn('spark')}Raid now</button><button type="button" class="btn" data-a="sbxq" data-k="fac">${icn('tower')}<span id="sbxqf">Frontier · round ${f.r}</span></button><button type="button" class="btn" data-a="sbxq" data-k="day">${icn('sun')}Next day</button><button type="button" class="btn" data-a="sbxq" data-k="ses">${icn('clock')}Give a session</button></div>
+    <div class="sbxq" role="group" aria-label="Quick"><button type="button" class="btn" data-a="sbxq" data-k="raid">${icn('spark')}Raid now</button><button type="button" class="btn" data-a="sbxq" data-k="fac">${icn('tower')}<span id="sbxqf">Nightfall · act ${f.r}</span></button><button type="button" class="btn" data-a="sbxq" data-k="day">${icn('sun')}Next day</button><button type="button" class="btn" data-a="sbxq" data-k="ses">${icn('clock')}Give a session</button></div>
     ${PACK.ok ? '' : `<div class="sbxnow nopk"><span class="sp"><b>Built-in graphics, music and sounds</b><span class="sm">${GH && GH.ok ? `Sync is on, but your pack is not loaded${PACK.err ? ' (error ' + esc(PACK.err) + ')' : ' yet'}` : 'Sync is off on this device, so your pack is not loaded'}</span></span><button type="button" class="btn sm2" data-a="${GH && GH.ok ? 'packre' : 'sync'}">${GH && GH.ok ? 'Look again' : 'Connect Sync'}</button></div>`}
     <div class="seg sbxseg" role="tablist" aria-label="Sandbox">${SBXTABS.map(([k, n]) => `<button type="button" role="tab" data-a="sbxtab" data-k="${k}" aria-selected="${t === k}" aria-pressed="${t === k}">${n}</button>`).join('')}</div>
-    ${tab('fac', sbxFacCard() + '<div class="row"><button type="button" class="btn sp" data-a="sbxfbn">Frontier intro · what is new</button></div>')}
+    ${tab('fac', sbxFacCard() + '<div class="row"><button type="button" class="btn sp" data-a="sbxfbn">Nightfall intro · what is new</button></div>')}
     ${tab('modes', sbxWeekCard() + sbxLeagueCard() + sbxCupCard() + sbxGrassCard() + sbxCopyCard())}
     ${tab('battles', `${sec('Screen tests', 'Step 7, not in the game yet: a double battle, and a single battle as today or at Gen 5 size.')}
       <div class="row"><button type="button" class="btn sp gold" data-a="dbltest" data-k="c5">Double battle</button></div>
@@ -488,7 +488,7 @@ const sbxGo = msg => { closeSheet(); closeOv(); BT.B = null; BT.busy = false; st
 /* Rett inn i en modus i kopien: forsiden tegnes under, og skjermen for modusen åpnes over den. */
 const sbxIn = (msg, go) => { closeSheet(); closeOv(); BT.B = null; BT.busy = false; stopMusic(); U.tab = 'fokus'; render(); go(); toast(msg); };
 const facGo = () => { BT.fsel = []; BT.fpick = false; BT.fview = null; facScreen(); };
-const sbxFacRe = () => { const c = $('#sbxfc'); if (c) c.outerHTML = sbxFacCard(); const q = $('#sbxqf'); if (q) q.textContent = `Frontier · round ${sbxF().r}`; };
+const sbxFacRe = () => { const c = $('#sbxfc'); if (c) c.outerHTML = sbxFacCard(); const q = $('#sbxqf'); if (q) q.textContent = `Nightfall · act ${sbxF().r}`; };
 /* Doble kamper (steg 7, område 7): skjermprøven er bare for admin. dbl.js og dblui.js hentes først når den startes, og står ikke i index.html. */
 const dblLoad = () => typeof dblTest === 'function' ? Promise.resolve() : ['dbl.js', 'dblui.js'].reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = no; document.head.append(s); })), Promise.resolve());
 const XA = {
@@ -527,7 +527,7 @@ const XA = {
     sbxIn(sh ? 'Sandbox: a shiny in the grass.' : 'Sandbox: the grass, with a chain of twelve.', () => hunt()); },
   sbxlgo: () => { if (!sbxEnter()) return; sbxDay(); sbxIn('Sandbox: your next League battle.', () => BA.bpre()); },
   /* Frontier fra en runde, med valgene fra kortet. SBX.fr huskes, så et nytt løp i kopien starter likt (BA.fenter og «Again»). */
-  sbxfac: el => { const f = sbxF(), r = Math.max(1, +el.dataset.k || f.r); if (!sbxEnter()) return; sbxDay(); SBX.fr = { r, boss: f.boss, mega: f.mega, top: f.top, seal: f.seal, rare: f.rare }; sbxFac(r, SBX.fr); sbxIn(`Sandbox: a Frontier run from round ${r}.`, facGo); },
+  sbxfac: el => { const f = sbxF(), r = Math.max(1, +el.dataset.k || f.r); if (!sbxEnter()) return; sbxDay(); SBX.fr = { r, boss: f.boss, mega: f.mega, top: f.top, seal: f.seal, rare: f.rare }; sbxFac(r, SBX.fr); sbxIn(`Sandbox: a Nightfall run from act ${r}.`, facGo); },
   sbxagain: () => { if (!SBX || !SBX.fr) return; sbxDay(); sbxFac(SBX.fr.r, SBX.fr); sbxIn(`Sandbox: again from round ${SBX.fr.r}.`, facGo); },
   sbxcup: el => { const i = +el.dataset.k; if (!CUPS[i] || !sbxEnter()) return; sbxDay(); SBX.cup = i; SBX.dark = sbxW().dark ? 1 : 0; SBX.pz = sbxW().pz || ''; sbxIn(`Sandbox: the ${CUPS[i].n}.`, () => BA.wenter()); },
   sbxtools: () => { if (!SBX) return; sbxTools(); },
@@ -537,7 +537,7 @@ const XA = {
     if (SBX && SBX.jp && (k === 'day' || k === 'ses')) { closeOv(); return k === 'day' ? XA.jnext() : XA.jsess(); }
     if (SBX && SBX.jp) sbxLeave(); if (!sbxEnter()) return;
     if (k === 'raid') { sbxDay(); sbxTool('raidnow'); sbxIn('Sandbox: a legendary raid shows itself.', () => { if (typeof raidArrive === 'function') raidArrive(); }); }
-    else if (k === 'fac') { const f = sbxF(); sbxDay(); SBX.fr = { r: f.r, boss: f.boss, mega: f.mega, top: f.top, rare: f.rare }; sbxFac(f.r, SBX.fr); sbxIn(`Sandbox: a Frontier run from round ${f.r}.`, facGo); }
+    else if (k === 'fac') { const f = sbxF(); sbxDay(); SBX.fr = { r: f.r, boss: f.boss, mega: f.mega, top: f.top, rare: f.rare }; sbxFac(f.r, SBX.fr); sbxIn(`Sandbox: a Nightfall run from act ${f.r}.`, facGo); }
     else if (k === 'day') { sbxDay(); sbxGo('Sandbox: a new battle day, all three modes open.'); }
     else if (k === 'ses') { const fg = Object.keys(S.fag)[0] || 'annet'; S.dn = ''; const R0 = grant(fg, 30, true, 30); closeOv(); U.tab = 'fokus'; render(); showReward(R0); toast('Sandbox: a 30 minute session.'); }
   },

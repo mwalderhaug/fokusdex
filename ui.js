@@ -1110,7 +1110,7 @@ function heldShop(u) {
   const ks = Object.keys(HELD), of = f => ks.filter(f), fold = (name, list, open) => `<details class="hfold"${open ? ' open' : ''}><summary><b>${name}</b><span class="sm tn">${list.length} · ${nb(HELD[list[0]].p)} each${l < HELD[list[0]].lv ? ' · level ' + HELD[list[0]].lv : ''}</span></summary><div class="card" style="padding-top:6px;padding-bottom:6px">${list.map(row).join('')}</div></details>`;
   const one = of(k => HELD[k].g === 'once' && HELD[k].res == null && !HELD[k].pinch), pin = of(k => HELD[k].pinch), res = of(k => HELD[k].res != null), pl = of(k => HELD[k].g === 'plate'), gear = of(k => HELD[k].g === 'gear');
   U.hfo = U.hfo || {};
-  openSheet(`<div class="row" style="justify-content:space-between"><h2 class="h" style="margin:0">To hold in battle</h2>${coinEl(S.coins)}</div><p class="sm">Each Pokémon can hold one item. Give it from the Pokémon's own card. It works in the League, the tournament and raids, not for the rentals in the Battle Frontier.</p>
+  openSheet(`<div class="row" style="justify-content:space-between"><h2 class="h" style="margin:0">To hold in battle</h2>${coinEl(S.coins)}</div><p class="sm">Each Pokémon can hold one item. Give it from the Pokémon's own card. It works in the League, the tournament and raids, not for the rentals in Nightfall.</p>
     <div class="lab" style="margin-top:12px">Berries and the sash · used up when they work</div><div class="card" style="padding-top:6px;padding-bottom:6px">${one.map(row).join('')}</div>
     ${fold('Berries that raise a stat', pin, U.hfo.pin)}${fold('Berries against one type', res, U.hfo.res)}
     <div class="lab" style="margin-top:12px">Gear · it lasts</div><div class="card" style="padding-top:6px;padding-bottom:6px">${gear.map(row).join('')}</div>
@@ -1266,17 +1266,17 @@ VIEW.butikk = () => {
    mange på laget som kan lære dem; de laget har bruk for, står først. Arket til et angrep (tutMoveSheet) viser forklaringen og hvem som kan
    lære det, med én knapp per Pokémon. Fra angrepsvalget på kortet åpner «More moves» det lærerne har til akkurat den (tutMonSheet). */
 const tutTeam = x => S.party.map(monBy).filter(Boolean).filter(m => tutCan(m.id, x) && !tutHas(m, x)).length;
-const tutCost = x => !tutOpen(x) ? `<span class="pill lk">${icn('lock')}${FACSYM[tutNeed(x)]} Symbol</span>` : tutPrice(x) ? coinEl(tutPrice(x)) : '<b class="au">Free</b>';
+const tutCost = x => !tutOpen(x) ? `<span class="pill lk">${icn('lock')}${FACSYM[tutNeed(x)]} Sigil</span>` : tutPrice(x) ? coinEl(tutPrice(x)) : '<b class="au">Free</b>';
 function tutCard(T) {
   const l = tutList(T.k), n = l.filter(x => tutTeam(x) > 0).length, sym = S.fac.sym || 0, open = l.filter(tutOpen).length;
-  const tag = T.k === 'master' ? (sym >= TUTFREE ? '<span class="pill on">Free for you</span>' : open ? `<span class="pill on tn">${open} of ${l.length} open</span>` : `<span class="pill lk">${icn('lock')}Bronze Symbol</span>`) : T.k === tutWeek() ? `<span class="pill on tn">This week −${Math.round((1 - TUTOFF) * 100)} %</span>` : '';
+  const tag = T.k === 'master' ? (sym >= TUTFREE ? '<span class="pill on">Free for you</span>' : open ? `<span class="pill on tn">${open} of ${l.length} open</span>` : `<span class="pill lk">${icn('lock')}${FACSYM[1]} Sigil</span>`) : T.k === tutWeek() ? `<span class="pill on tn">This week −${Math.round((1 - TUTOFF) * 100)} %</span>` : '';
   return `<button type="button" class="card tut" data-a="tutor" data-k="${T.k}" style="--c:${T.c}" aria-label="${T.n}, ${T.t}. ${l.length} moves"><span class="tut-i">${icn(T.ic)}</span><span class="sp"><span class="tut-n"><b>${T.n}</b><small>${T.t}</small></span><i class="tut-q">“${T.q}”</i><span class="tut-m sm tn">${l.length} moves · ${n} new for your team${tag}</span></span>${icn('chev')}</button>`;
 }
 function tutorSheet(k, re) {
   const T = tutBy(k); if (!T) return; U.tut = { k };
   const l = tutList(k), mine = l.filter(x => tutTeam(x) > 0), rest = l.filter(x => !mine.includes(x)), sym = S.fac.sym || 0;
   const row = x => { const n = tutTeam(x); return mvRow(x, null, { act: 'tutmv', x: `<span class="tut-p">${tutCost(x)}<small class="tn">${n ? n + ' on your team' : ''}</small></span>` }); };
-  const note = k === 'master' ? `<p class="sm tut-w">${sym >= TUTFREE ? tl('You hold the Diamond Symbol. Everything here is free.') : tl('Bronze opens the Pledge moves and Volt Tackle, Silver the three ultimate starter moves, Gold opens Draco Meteor, and with Diamond it is all free.')}</p>` : k === tutWeek() ? `<p class="sm tut-w">${tl('This week {n} takes {p} % off every move.', { n: T.n, p: Math.round((1 - TUTOFF) * 100) })}</p>` : '';
+  const note = k === 'master' ? `<p class="sm tut-w">${sym >= TUTFREE ? tl('You hold the Sun Sigil. Everything here is free.') : tl('The Wolf Sigil opens the Pledge moves and Volt Tackle, the Moon Sigil the three ultimate starter moves, the Dream Sigil opens Draco Meteor, and with the Sun Sigil it is all free.')}</p>` : k === tutWeek() ? `<p class="sm tut-w">${tl('This week {n} takes {p} % off every move.', { n: T.n, p: Math.round((1 - TUTOFF) * 100) })}</p>` : '';
   const html = `<div class="shead it tuth" style="--c:${T.c}"><span class="tut-i big">${icn(T.ic)}</span><div class="sp"><div class="pn">${T.n}</div><div class="sm tn">${T.t}</div></div>${coinEl(S.coins)}</div>
     <p class="tut-q big">“${T.q}”</p><p class="sm">${T.d}</p>${note}${lockEl()}
     ${mine.length ? `<div class="lab">For your team</div><div class="mvls">${mine.map(row).join('')}</div>` : `<p class="sm tn">${tl('Nothing here that your team can learn and does not already have.')}</p>`}
@@ -1289,7 +1289,7 @@ function tutMoveSheet(x, re) {
   const k = tutOf(x), T = tutBy(k); if (!T) return; U.tut = { k, x };
   const W = tutWho(x), open = tutOpen(x), p = tutPrice(x), can = open && S.coins >= p && !lockMsg();
   const row = m => `<div class="mr" style="--tc:var(--t${mTypes(m)[0]})"><span class="mr-m">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '46px', lazy: 1 })}<span class="sp"><span class="mr-n"><b>${esc(mName(m))}${gs(m)}</b></span><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}</span></span></span></span><button type="button" class="btn sm2 pri tut-b" data-a="tutteach" data-u="${m.u}" data-k="${x}"${can ? '' : ' disabled'} aria-label="Teach ${esc(MOVES[x][0])} to ${esc(mName(m))}${p ? ' for ' + nb(p) + ' coins' : ''}">Teach${p ? ' · ' + nb(p) : ''}</button></div>`;
-  const why = !open ? tl('{n} teaches this one when you hold the {s} Symbol from the Battle Frontier.', { n: T.n, s: FACSYM[tutNeed(x)] }) : S.coins < p ? tl('You need {n} more coins.', { n: nb(p - S.coins) }) : '';
+  const why = !open ? tl('{n} teaches this one when you hold the {s} Sigil from Nightfall.', { n: T.n, s: FACSYM[tutNeed(x)] }) : S.coins < p ? tl('You need {n} more coins.', { n: nb(p - S.coins) }) : '';
   const html = `<div class="row" style="justify-content:space-between"><div class="sm tn">${T.n} · ${T.t}</div>${coinEl(S.coins)}</div>
     ${mvxEl(x, null)}${why ? `<p class="sm au">${why}</p>` : ''}${lockEl()}
     <div class="lab">${tl('On your team')}</div>${W.team.length ? `<div class="card mrl">${W.team.map(row).join('')}</div>` : `<p class="sm tn">${tl('No one on your team can learn it, or they know it already.')}</p>`}
@@ -2084,7 +2084,7 @@ const A = {
   tutteach: el => { const m = monBy(+el.dataset.u), x = +el.dataset.k; if (!m || !tutTeach(m, x)) return snd('warn'); sfx.learn(); render(); tutMoveSheet(x, 1); toast(`${mName(m)} learned ${MOVES[x][0]}.${m.mv.includes(x) ? '' : ' Pick it under Moves, Change on its card.'}`); },
   tutmore: el => { const m = monBy(+el.dataset.u); if (m) tutMonSheet(m); },
   tutlearn: el => { const box = el.closest('[data-u]'), m = monBy(box ? +box.dataset.u : 0), x = +el.dataset.k; if (!m) return; const why = tutWhy(m, x);
-    if (why) { const e = $('#mv-err'); if (e) e.textContent = why === 'coins' ? `You need ${nb(tutPrice(x) - S.coins)} more coins.` : why === 'symbol' ? `This one opens with the ${FACSYM[tutNeed(x)]} Symbol from the Battle Frontier.` : why === 'locked' ? lockMsg() : 'It cannot learn that one.'; return snd('warn'); }
+    if (why) { const e = $('#mv-err'); if (e) e.textContent = why === 'coins' ? `You need ${nb(tutPrice(x) - S.coins)} more coins.` : why === 'symbol' ? `This one opens with the ${FACSYM[tutNeed(x)]} Sigil from Nightfall.` : why === 'locked' ? lockMsg() : 'It cannot learn that one.'; return snd('warn'); }
     tutTeach(m, x); sfx.learn(); if (U.mvu !== m.u || !U.mvsel) { U.mvsel = m.mv.slice(); U.mvu = m.u; } if (!U.mvsel.includes(x) && U.mvsel.length < 4) U.mvsel.push(x); render(); movePick(m); toast(`${mName(m)} learned ${MOVES[x][0]}.`); },
   mvpick2: el => { const m = monBy(+el.dataset.u); if (!m) return; if (U.mvu !== m.u || !U.mvsel) { U.mvsel = m.mv.slice(); U.mvu = m.u; } movePick(m); },
   sinfo: el => itemSheet(el.dataset.k),

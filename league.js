@@ -522,6 +522,18 @@ const BRAIN = [['Noland', 'noland-gen3|noland', 'Factory Head', 8, [376, 130, 94
   ['Dahlia', 'dahlia', 'Arcade Star', 9, [468, 477, 272, 257], 'Platinum - Frontier|SoulSilver - Frontier'], ['Darach', 'darach', 'Castle Valet', 1, [475, 395, 398, 229], 'Platinum - Frontier|SoulSilver - Frontier'], ['Argenta', 'argenta', 'Hall Matron', 0, [143, 248, 94, 130], 'Platinum - Frontier|SoulSilver - Frontier']];
 POOL.brain = BRAIN;
 TCL.brain = { i: 5, n: 'Frontier Brain', mons: 4, rel: 1, sk: 1, iv: 22, ev: 24, q: 2, coin: 0, xp: 0, slack: 99 };
+/* NIGHTFALL (nf1, 11.12): VOKTERNE AV NATTA, bossene i Nightfall. De er Jazz sine egne figurer og tegnes i kode (bildet 'nf:<nr>': nfWarden i bui.js).
+   [navn, bilde, tittel (tom: navnet står alene), type, artene, låt (ingen), { cn: klassen, cc: fargen, ep: tilnavnet, ace: så mange av de første som kan være esset }].
+   Laget trekkes for hver kamp (facWardenTeam): ett av essene og resten blant de andre, så vokteren er den samme, men laget skifter.
+   Navnene er fra norrøn natt, fritt tolket: Skoll jager sola ned, Mani bærer månen, mara rir den som sover, og Dag kommer med lyset.
+   Ikke i Object.keys(POOL): vokterne skal ikke kunne velges som profilbilde (avOthers i ui.js). BRAIN over brukes bare av ekspedisjonen. */
+const WARDEN = [
+  ['Skoll', 'nf:0', '', 16, [59, 405, 508, 229, 448, 359, 571, 310, 461, 262, 38], '', { cn: 'Warden of Dusk', cc: '#ff8a4c', ep: 'Sun-Chaser', ace: 3 }],
+  ['Mani', 'nf:1', '', 13, [350, 121, 282, 36, 197, 131, 518, 337, 80, 579, 478, 134, 334], '', { cn: 'Warden of Midnight', cc: '#a9c8ff', ep: 'the Moon-Keeper', ace: 3 }],
+  ['Mara', 'nf:2', '', 7, [94, 609, 429, 452, 426, 593, 169, 563, 477, 34, 430, 286, 454, 623, 442, 97], '', { cn: 'Warden of the Small Hours', cc: '#b28cff', ep: 'the Sleepless', ace: 3 }],
+  ['Dag', 'nf:3', '', 9, [637, 149, 376, 468, 628, 196, 330, 555, 3, 212, 6, 392, 257, 103, 338], '', { cn: 'Warden of Daybreak', cc: '#ffd45e', ep: 'First Light', ace: 3 }]];
+Object.defineProperty(POOL, 'warden', { value: WARDEN, enumerable: false });
+TCL.warden = { i: 5, n: 'Warden', mons: 4, rel: 1, sk: 1, iv: 22, ev: 24, q: 2, coin: 0, xp: 0, slack: 99 };
 
 /* Ligaen: uendelig, i runder på LAPN kamper. Kamp 1 er alltid en vanlig trener. Derfra stiger klassen for hver kamp, som oftest ett trinn (CLIMBUP),
    en sjelden gang to (CLIMBJUMP), og noen ganger blir den stående – så samme runde kan bli lettere eller tyngre enn forrige. Før finalen går det
@@ -603,7 +615,7 @@ const facOpen = () => !!S.lad.day && !dayStop() && !facLost() && modeOn('factory
    (i tillegg litt mer XP i ligaen og litt mer flaks i Frontier, som før). */
 /* pw1 (Jazz 9.12: «kun frontier og liga foreløpig»): World Tournament er av for spillerne (PWTOFF); eieren har den i Sandbox (show.js). PWTOFF = 0 slår den på. */
 const PWTOFF = 1;
-const MODES = PWTOFF ? ['league', 'factory'] : ['league', 'factory', 'pwt'], MODEN = { league: 'Trainer League', factory: 'Battle Frontier', pwt: 'World Tournament', week: 'Expedition' }, DAYCOIN = 1.5;
+const MODES = PWTOFF ? ['league', 'factory'] : ['league', 'factory', 'pwt'], MODEN = { league: 'Trainer League', factory: 'Nightfall', pwt: 'World Tournament', week: 'Expedition' }, DAYCOIN = 1.5;
 function dayBoost() {
   /* Dagene går i bolker på tre, og i hver bolk har hver modus bonusen én gang, i en rekkefølge som skifter fra bolk til bolk.
      (Før fulgte den en enkel sum av datoen, og da ble bonusen stående på samme modus i opptil åtte dager.) */
@@ -684,7 +696,7 @@ function runLock() {
 /* Én linje til spilleren: hva som låser, og når det åpnes igjen. full = 1: også hva som er låst (banneret i Team og under Settings). */
 const LOCKTXT = {
   league: ['Locked during your League lap.', 'It opens when the lap is won or lost.'],
-  factory: ['Locked during your Frontier run.', 'It opens when the run is over.'],
+  factory: ['Locked during your Nightfall run.', 'It opens when the run is over.'],
   pwt: ['Locked during the cup.', 'It opens when you are out or have won it.'],
   week: ['Locked during your expedition.', 'It opens when the expedition is over.']
 };
@@ -706,7 +718,7 @@ function liveLoss() {
   if (L.m === 'league') {
     ladLose(d); what = 'League battle';
   } else if (L.m === 'fac') {
-    const R = S.fac.run, n = used(S.fac.tries); if (R) S.fac.best = Math.max(S.fac.best || 0, R.streak || 0); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; facSecond(d, R ? R.round : 1); S.fac.run = null; what = 'Frontier run';
+    const R = S.fac.run, n = used(S.fac.tries); if (R) S.fac.best = Math.max(S.fac.best || 0, R.streak || 0); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; facSecond(d, R ? R.round : 1); S.fac.run = null; what = 'Nightfall run';
   } else if (L.m === 'pwt') { pwt().run = null; what = 'cup';
   } else if (L.m === 'wk') { if (typeof wkEnd === 'function') wkEnd('lost'); what = 'expedition battle';
   } else if (L.m === 'raid') {
@@ -735,7 +747,7 @@ const EVENTS = {
   stars: { n: 'Spotlight', c: '#e3c577', c2: '#f1ede6', ic: '★', s: 'Three of yours shine', d: "Three Pokémon from your box are in the spotlight. Put them on the team: they fight at your team's level with +20 % in every stat, and keep the XP they earn." },
   little: { n: 'Little League', c: '#a6c59c', c2: '#7fa8e6', ic: '◔', s: '+35 % for the small ones', d: 'Your Pokémon that can still evolve get +35 % in every stat today.' },
   gold: { n: 'Gold Rush', c: '#e3c577', c2: '#d98f7e', ic: '◎', s: 'Coins ×1.5', d: 'Every battle pays one and a half times the coins today, raids included.' },
-  wind: { n: 'Second Wind', c: '#7fa8e6', c2: '#a6c59c', ic: '↻', s: 'One more attempt', d: 'One more attempt in the League and one more run in the Frontier today.' },
+  wind: { n: 'Second Wind', c: '#7fa8e6', c2: '#a6c59c', ic: '↻', s: 'One more attempt', d: 'One more attempt in the League and one more run in Nightfall today.' },
   lucky: { n: 'Lucky Day', c: '#e3a8cb', c2: '#e3c577', ic: '✧', s: 'Shiny odds ×5', d: 'Shiny odds are five times as high on every encounter you win or open today, and every boss gives one encounter more.' },
   camp: { n: 'Training Camp', c: '#d98f7e', c2: '#e3c577', ic: '▲', s: 'Training −40 %', d: 'Training points and Hyper Training cost 40 % less today.' }
 };
@@ -778,7 +790,7 @@ const canEvolve = id => !!(EVO[id] || []).length;
 function evInfo(e) {
   const E = EVENTS[e.k];
   if (e.k === 'type') return Object.assign({}, E, { n: `${TYN[e.ty]} Festival`, c: `var(--t${e.ty})`, d: `Your ${TYN[e.ty]}-type Pokémon get +15 % in every stat today, and the encounters you win are more often ${TYN[e.ty]} types.` });
-  if (e.k === 'wind' && MODESN < MODES.length) { const ks = modeSt().ks; if (ks.length === 1 && ks[0] === 'league') return Object.assign({}, E, { s: 'One more attempt', d: 'You can lose once in the League today and still go on.' }); if (ks.length === 1 && ks[0] === 'factory') return Object.assign({}, E, { s: 'One more run', d: 'One more run in the Battle Frontier today.' }); }
+  if (e.k === 'wind' && MODESN < MODES.length) { const ks = modeSt().ks; if (ks.length === 1 && ks[0] === 'league') return Object.assign({}, E, { s: 'One more attempt', d: 'You can lose once in the League today and still go on.' }); if (ks.length === 1 && ks[0] === 'factory') return Object.assign({}, E, { s: 'One more run', d: 'One more run in Nightfall today.' }); }
   return E;
 }
 /* Mega Surge: hvem av dine som starter i Mega-formen i dag (u-ene, høyst SURGEN). Valget ligger i e.mg; før noe er valgt, er det de første på laget
@@ -1189,7 +1201,7 @@ const pushEnc = (res, e) => { S.pend.push(e); res.encs.push(e); };
 /* PERSONLIGE REKORDER (bel6): purse = den største kveldspremien, fac = den lengste rekka i Frontier (S.fac.best), raid:<id> = det raskeste raidet per art
    (færrest runder; <id>d for Shadow Mewtwo), combo = den beste komboen i gresset (kalles fra gresset). S.rec = { nøkkel: verdi }. Den første verdien settes
    stille; en ny rekord gir RECP Rare Candy og en linje i res.rec { k, n, v, old, c, id } til resultatskjermen («NEW RECORD»). low = lavere er bedre. */
-const RECP = { purse: 2, fac: 2, raid: 1, combo: 1 }, RECN = { purse: 'Biggest evening prize', fac: 'Longest Frontier streak', raid: 'Fastest raid', combo: 'Best combo' };
+const RECP = { purse: 2, fac: 2, raid: 1, combo: 1 }, RECN = { purse: 'Biggest evening prize', fac: 'Longest Nightfall streak', raid: 'Fastest raid', combo: 'Best combo' };
 function recNew(k, v, old, res, id) {
   const c = RECP[k] || 1; S.items.candy = (S.items.candy || 0) + c;
   if (res) { (res.rec = res.rec || []).push({ k, n: RECN[k] || k, v, old, c, id: id || 0 }); if (Array.isArray(res.items)) res.items.push(`${c} × Rare Candy`); }
@@ -1365,14 +1377,17 @@ function doTrade(x, mine) {
    (FACTOP). Symbolene (S.fac.sym: 0–4, det høyeste du har vunnet) er medaljer under Profile, med premie første gang (ACH «fsym» i game.js).
    MYNTENE flater ut etter runde 4 (seieren og rundepremien), så et langt løp ikke gir urimelig mye. */
 const FACLV = 50, FACN = 4, FACEND = 4, FACROUND = r => 200 + 100 * Math.min(3, r - 1);
+/* NIGHTFALL (nf1): hver akt har sin vokter (wd = plassen i WARDEN) og sitt segl (sym 1–4, S.fac.sym er uendret). Tallene er de bossene hadde før. */
 const FACBOSS = [
-  { k: ['gym', 'eviladmin', 'rival'], mons: 3, iv: 8, ev: 0, q: 1, slack: 0, sk: 0.74, iq: 0, sym: 1 },
-  { brain: 1, iv: 13, ev: 8, q: 2, slack: 14, sk: 0.82, iq: 0.3, sym: 2 },
-  { brain: 1, iv: 21, ev: 16, q: 2, slack: 99, sk: 0.9, iq: 0.6, sym: 3 },
-  { brain: 1, iv: 24, ev: 16, q: 2, slack: 99, sk: 0.96, iq: 0.8, sym: 4 }
+  { wd: 0, mons: 3, iv: 8, ev: 0, q: 1, slack: 0, sk: 0.74, iq: 0, sym: 1 },
+  { wd: 1, iv: 13, ev: 8, q: 2, slack: 14, sk: 0.82, iq: 0.3, sym: 2 },
+  { wd: 2, iv: 21, ev: 16, q: 2, slack: 99, sk: 0.9, iq: 0.6, sym: 3 },
+  { wd: 3, iv: 24, ev: 16, q: 2, slack: 99, sk: 0.96, iq: 0.8, sym: 4 }
 ];
 const FACDRAFT = [1, 3];
-const FACSYM = ['', 'Bronze', 'Silver', 'Gold', 'Diamond'], FACTOP = [0, 0, 0, 0];
+/* Navnet på modusen står her og bare her (skjermene leser FACNAME). FACACT = aktene, FACSYM = seglene vokterne gir (Wolf Sigil …). */
+const FACNAME = 'Nightfall', FACACT = ['', 'Dusk', 'Midnight', 'The Small Hours', 'Daybreak'];
+const FACSYM = ['', 'Wolf', 'Moon', 'Dream', 'Sun'], FACTOP = [0, 0, 0, 0];
 const facBossOf = r => FACBOSS[Math.max(0, Math.min(FACEND, r) - 1)];
 /* Sjansen for at bossen i runde r er en toppboss (klasse 7–9; up = 1.5 på Frontier-bonusdagen), og hvor ofte en vanlig trener velger det beste
    angrepet (w = 0–3: hvilken trener i runden). Egne navn fordi sandkassa viser dem (sbxFacPeek i show.js). */
@@ -1861,10 +1876,71 @@ function facOffer(r, o) {
   if (free && F) { F.lk0 = facLuck(); F.luck = kind ? 0 : Math.min(FACLUCKN, facLuck() + 7);   /* lk1 */ F.seen = (F.seen || []).concat(l.map(m => m.id)).slice(-FACSEENN); }
   return l;
 }
+/* KARTET (nf1). Natta er FACEND akter à FACN − 1 steg og en vokter. På hvert steg tilbys to eller tre noder, og du velger én:
+     'b' Battle   en trener, som før: pakker etter premiestigen, og du kan ta én av deres etterpå
+     'h' Hunter   ett steg tyngre lag og esset fra akten etter: betaler ett trinn bedre (stigen til Sigil Pack og FACHUNTV ganger verdien)
+     's' Scout    ingen kamp: FACSCN nye leie-Pokémon, ta én inn for en av dine eller la dem ligge. Ingen pakker, og rekka står.
+   'b' er alltid med, så den rette veien er løpet slik det var før kartet, med samme balanse. De andre er bytter mellom risiko, premie og lag.
+   R.map[akt − 1][steg] = nodene som tilbys ('bh', 'bs', 'bhs'), trukket når løpet starter, så hele natta ligger åpen fra første steg.
+   R.path[akt − 1] = nodene du tok ('w' = vokteren), R.node = noden du står i ({ k }, og offer for Scout). Uten valg (simene) er noden 'b'.
+   Scout tilbys aldri rett etter et utkast og høyst én gang per akt. Hunter kommer oftere sent i akten og sent i natta. */
+/* FACFORK (nf1b): 0 = ingen valg, hvert steg er en vanlig kamp og løpet er 4 × 4 som før (Jazz 11.12: oppbygningen skal ikke avvike). 1 = nodevalgene over. */
+const FACFORK = 0, FACHUNTV = 1.4, FACSCN = 3, FACSCACE = 0.15, FACSCACES = 0.4;
+function facMapGen() {
+  const map = [];
+  if (!FACFORK) return Array.from({ length: FACEND }, () => Array.from({ length: FACN - 1 }, () => 'b'));
+  for (let a = 1; a <= FACEND; a++) { const row = []; let sc = 0;
+    for (let s = 0; s < FACN - 1; s++) {
+      const canS = !sc && !(s === 0 && FACDRAFT.includes(a)), h = Math.random() < 0.35 + 0.12 * s + 0.05 * (a - 1), sct = canS && Math.random() < (s === FACN - 2 ? 0.55 : 0.4);
+      let o = 'b'; if (h) o += 'h'; if (sct) o += 's';
+      if (o === 'b') o += canS && Math.random() < 0.5 ? 's' : 'h';
+      if (o.includes('s')) sc = 1;
+      row.push(o);
+    }
+    map.push(row);
+  }
+  return map;
+}
+/* Et løp fra før kartet (eller et som mangler felt) får kartet nå, og stegene som alt er gått, står som vanlige kamper. */
+function facMapEnsure(R) {
+  if (!R) return R;
+  if (!R.map || R.map.length < FACEND) R.map = facMapGen();
+  if (!R.path) R.path = [];
+  const r = Math.max(1, Math.min(FACEND, R.round | 0));
+  for (let a = 0; a < r - 1; a++) { const p = R.path[a] = R.path[a] || []; while (p.length < FACN - 1) p.push('b'); if (p.length < FACN) p.push('w'); }
+  const cur = R.path[r - 1] = R.path[r - 1] || []; while (cur.length < Math.min(R.w | 0, FACN - 1)) cur.push('b');
+  return R;
+}
+const facOpts = R => (R.w | 0) >= FACN - 1 ? ['w'] : ((facMapEnsure(R).map[Math.max(1, Math.min(FACEND, R.round)) - 1] || [])[R.w | 0] || 'b').split('');
+/* Velg noden for steget du står på. Valget er bindende: motstanderen trekkes først når noden er tatt (facFoe). */
+function facNode(k) {
+  const R = S.fac.run; if (!R || !R.team || R.offer || R.node || !facOpts(R).includes(k)) return false;
+  R.node = { k }; R.foe = null;
+  if (k === 's') {
+    const used = new Set(R.team.map(m => m.id)), tys = {}, r = Math.max(1, Math.min(FACEND, R.round)), rg = R.gx >= 2 ? r + FACGX2R : R.gx ? Math.min(FACEND, r + FACGXR) : r;
+    const l = Array.from({ length: FACSCN }, () => facMon(rg, used, null, tys, 0, r));
+    if (Math.random() < (R.seal ? FACSCACES : FACSCACE)) { const a = facAce(rg, used, tys, r, R.seal); if (a) l[rnd(l.length)] = a; }
+    R.node.offer = l;
+  }
+  save(); return true;
+}
+/* Scout: ta nummer j av de tre inn for din nummer mine (j < 0: la dem ligge). Steget er gått uten kamp. */
+function facScout(mine, j) {
+  const R = S.fac.run; if (!R || !R.node || R.node.k !== 's') return false;
+  const x = j >= 0 ? (R.node.offer || [])[j] : null; if (x && R.team[mine]) R.team[mine] = x;
+  facMapEnsure(R); R.path[R.round - 1].push('s'); R.w++; R.node = null; R.foe = null; save(); return true;
+}
+/* Vokterens lag: ett av essene (de første i lista) og resten trukket blant de andre, uten artene du selv har. Esset står først (bossTeam sender det sist). */
+function facWardenTeam(i, n, used) {
+  const d = POOL.warden[i], na = (d[6] || {}).ace || 1, ok = d[4].filter(id => !(used && used.has(id))), l = ok.length >= n ? ok : d[4].slice();
+  const aces = l.filter(id => d[4].indexOf(id) < na), ace = aces.length ? aces[rnd(aces.length)] : l[0], rest = l.filter(id => id !== ace);
+  for (let j = rest.length - 1; j > 0; j--) { const q = rnd(j + 1), x = rest[j]; rest[j] = rest[q]; rest[q] = x; }
+  return [ace].concat(rest).slice(0, Math.max(2, n));
+}
 /* Er et heldig løp gitt for kampdagen (facGx), brukes én gave, og løpet får R.gx = 1. Uten gaven er løpet som før (og uten feltet gx). */
 function facStart() {
   const gx = facGx() > 0 ? Math.max(1, S.fac.gx.k | 0) : 0; if (gx) S.fac.gx.n = facGx() - 1;   /* k = nivået (gx9) */
-  S.fac.pkn = 0; S.fac.pkk = {}; S.fac.fsn = []; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, brain: rnd(POOL.brain.length) }; if (gx) S.fac.run.gx = gx; save();
+  S.fac.pkn = 0; S.fac.pkk = {}; S.fac.fsn = []; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, map: facMapGen(), path: [], node: null }; if (gx) S.fac.run.gx = gx; save();
 }
 /* fd5: det andre utkastet. Sju nye der minst én er et ess, og så dine fire (old) bak dem. segl1: dine fire står i used før trekningen, så ingen av
    de sju nye er samme art som en av dem (før kunne Dragonite stå både blant de nye og i laget). */
@@ -1880,23 +1956,27 @@ function facFoe() {
   /* Et løp fra før runden ble kortere: står du lenger enn den nye runden rekker, er det bossen som venter. */
   if (R.w > FACN - 1) { R.w = FACN - 1; R.foe = null; }
   if (R.foe && (R.foe.boss ? POOL[R.foe.k] && POOL[R.foe.k][R.foe.i] : R.foe.ci != null)) return R.foe;
-  const boss = R.w === FACN - 1, used = new Set(R.team.map(m => m.id)), cnt = {};
+  /* nf1: uten valgt node er steget en vanlig kamp (den rette veien, og simene). */
+  facMapEnsure(R); if (R.w < FACN - 1 && !R.node) R.node = { k: 'b' };
+  const boss = R.w === FACN - 1, used = new Set(R.team.map(m => m.id)), cnt = {}, hunt = !boss && !!R.node && R.node.k === 'h';
   let f;
   if (boss) {
     /* R.top: toppboss hver gang (bare fra sandkassa). Et løp fra før steg 1b.6 har ingen Brain ennå: den trekkes her. */
-    const r = Math.max(1, Math.min(FACEND, R.round)), T = facBossOf(r), up = dayBoost().mode === 'factory' ? 1.5 : 1, ultra = !!R.top || (!T.brain && Math.random() < facTopP(r, up));
-    if (R.brain == null || !POOL.brain[R.brain]) R.brain = rnd(POOL.brain.length);
-    const k = ultra ? pickUltra(r - 1) : T.brain ? 'brain' : T.k[rnd(T.k.length)], live = typeof poolLive === 'function' ? poolLive(k) : null, i = k === 'brain' ? R.brain : live && live.length ? live[rnd(live.length)] : rnd(POOL[k].length), u = ultra ? TCL[k].i - 6 : 0;
+    /* nf1: aktens vokter. R.top (bare fra sandkassa) gir en toppboss fra ligaen i stedet. */
+    const r = Math.max(1, Math.min(FACEND, R.round)), T = facBossOf(r), ultra = !!R.top;
+    const k = ultra ? pickUltra(r - 1) : 'warden', live = ultra && typeof poolLive === 'function' ? poolLive(k) : null, i = !ultra ? T.wd : live && live.length ? live[rnd(live.length)] : rnd(POOL[k].length), u = ultra ? TCL[k].i - 6 : 0;
     /* De sjeldne (u = 1 til 3 for klasse 7 til 9) ligger alltid et hakk eller mer over rundens boss, så de sjeldneste er vanskeligst også her. */
     const st = { iv: Math.min(31, T.iv + (u ? 4 + 4 * u : 0)), ev: T.ev + 8 * u, q: u ? 2 : T.q, slack: u >= 3 ? 99 : Math.max(T.slack, u ? [6, 14, 99][u - 1] : 0), mg: TCL[k].i >= 8 };
     const dd = diff(), ez = S.diff === 0 && r === 2; st.iv = Math.round(st.iv * dd.iv * (ez ? FACEZ2.iv : 1)); st.ev = Math.round(st.ev * dd.ev);
-    f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u) * (ez ? FACEZ2.sk : 1), iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : ez ? FACEZ2.mons : T.mons || 4, FACLV, st, true).map(m => facSet(m)), hint: POOL[k][i][3] };
+    f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u) * (ez ? FACEZ2.sk : 1), iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : ez ? FACEZ2.mons : T.mons || 4, FACLV, st, true, ultra ? null : facWardenTeam(i, ez ? FACEZ2.mons : T.mons || 4, used)).map(m => facSet(m)), hint: POOL[k][i][3] };
   } else {
     /* a2 (9.12): tre som før (FACFAD lettere) og esset sist, trukket som en leie-Pokémon fra FACFAR runder fram. */
-    const rr = Math.max(1, Math.min(FACEND, R.round)), dd = FACFADD[S.diff == null ? 2 : S.diff] || 0, team = Array.from({ length: FACFA ? 3 : 4 }, () => facMon(rr, used, R.w, null, 0, 0, (FACFA ? FACFAD : 0) + dd));
-    if (FACFA) { const a = facMon(Math.min(FACEND, rr + (rr > 1 && S.diff !== 0 ? FACFAR : 0)), used, null, null, 0, 0, dd); a.fa = 1; team.push(a); }
+    /* nf1, Hunter: de tre trekkes som for treneren ett steg senere og uten lettelsen (FACFAD), og esset er alltid fra akten etter. */
+    const rr = Math.max(1, Math.min(FACEND, R.round)), dd = FACFADD[S.diff == null ? 2 : S.diff] || 0, hw = hunt ? Math.min(FACN - 1, R.w + 1) : R.w, team = Array.from({ length: FACFA ? 3 : 4 }, () => facMon(rr, used, hw, null, 0, 0, (FACFA && !hunt ? FACFAD : 0) + dd));
+    if (FACFA) { const a = facMon(Math.min(FACEND, rr + (hunt || (rr > 1 && S.diff !== 0) ? FACFAR : 0)), used, null, null, 0, 0, dd); a.fa = 1; team.push(a); }
     team.forEach(m => { const t = D(m.id)[1]; cnt[t] = (cnt[t] || 0) + 1; });
     f = { ci: rnd(POOL.trainer.length), team, hint: +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] };
+    if (hunt) f.hunt = 1;
   }
   R.foe = f; save();
   return f;
@@ -1904,8 +1984,10 @@ function facFoe() {
 function facInfo(f) {
   const R = S.fac.run;
   /* Taktikken stiger gjennom løpet (facIq for trenerne, FACBOSS for bossene) og følger vanskelighetsgraden (facIqD). */
-  if (f.boss) return trainerOf(f.k, f.i, { skill: (f.sk || 1) * diff().sk, iq: (f.iq || 0) * facIqD(), fr: 1, arena: 'hall', int: f.k === 'brain' ? 3 : TCL[f.k].i - 1 });
-  return trainerOf('trainer', f.ci, { ty: f.hint, skill: facSk(R.round, R.w) * diff().sk, iq: facIq(R.round, R.w) * facIqD(), fr: 1, arena: 'factory', v: 0, int: R.w >= 2 ? 1 : 0 });
+  /* nf1: arenaen følger akten (a-nf1 … a-nf4 i style.css). En Hunter spiller som treneren ett steg senere. */
+  const act = Math.max(1, Math.min(FACEND, R.round)), hw = R.w + (f.hunt ? 1 : 0);
+  if (f.boss) return trainerOf(f.k, f.i, { skill: (f.sk || 1) * diff().sk, iq: (f.iq || 0) * facIqD(), fr: 1, arena: 'nf' + act, v: 0, nf: act, int: f.k === 'warden' ? 3 : TCL[f.k].i - 1 });
+  return trainerOf('trainer', f.ci, Object.assign({ ty: f.hint, skill: facSk(R.round, hw) * diff().sk, iq: facIq(R.round, hw) * facIqD(), fr: 1, arena: 'nf' + act, v: 0, nf: act, int: hw >= 2 ? 1 : 0 }, f.hunt ? { cn: 'Hunter', hunt: 1 } : {}));
 }
 function facBattle() {
   const R = S.fac.run, f = facFoe();
@@ -1926,7 +2008,10 @@ function finishFactory(B) {
   S.fac.best = Math.max(S.fac.best || 0, R.streak);
   /* fbp1: verdien av seieren (den gamle mynten), med rundebonusen for bossen. Det meste blir pakker (fbPacks), FACPKC blir mynter. */
   const cv = Math.round(FACCOIN * (30 + 12 * R.w + 15 * Math.min(3, r - 1)) * sm * (B.dc || 1) * purseM() * facDv()) + (R.w >= FACN ? Math.round(FACROUND(r) * sm * (B.dc || 1) * facDv()) : 0);
-  fbPacks(res, R.w >= FACN ? (facBossOf(r).brain ? 'fbr' : 'fsym') : 'fr', cv, R.streak);
+  /* nf1: vokteren i akt 1 gir Sigil Pack og de tre andre Warden Pack, som bossene før. En Hunter betaler etter stigen til Sigil Pack, med FACHUNTV ganger verdien. */
+  const hunt = !!(R.foe && R.foe.hunt); if (hunt) res.hunt = 1;
+  fbPacks(res, R.w >= FACN ? (r >= 2 ? 'fbr' : 'fsym') : hunt ? 'fsym' : 'fr', hunt ? cv * FACHUNTV : cv, R.streak, 0, hunt);
+  { const P = R.path || (R.path = []), p = P[r - 1] || (P[r - 1] = []); while (p.length < R.w - 1) p.push('b'); p[R.w - 1] = R.w >= FACN ? 'w' : hunt ? 'h' : 'b'; } R.node = null;
   res.coins = Math.max(FACPKM, Math.round(cv * FACPKC)) + B.pay; S.coins += res.coins; evPerk(res);
   modeXp(res, 4, FACXP * (R.w >= FACN ? 1.5 : 1) * (1 + 0.08 * Math.min(4, r - 1)), xpMult() * diff().xp * (B.boost.mode === 'factory' ? B.boost.xp : 1));
   if (roll(0.4)) give(r >= 3 ? 'ultra' : r >= 2 ? 'great' : 'poke', r >= 2 ? 1 : 2);
@@ -1940,12 +2025,12 @@ function finishFactory(B) {
     if (r >= 2 && S.eggs.length < 3 && roll(0.5)) { S.eggs.push({ need: 120, got: 0 }); res.items.push('1 × Egg'); }
     if (r >= 3 && roll(0.12)) pushEnc(res, legEnc());
     /* Sjelden boss: klassens egen belønning på toppen, som i ligaen. */
-    res.perks.push(`Round ${r} cleared.`);
+    res.perks.push(`${FACACT[r]} cleared.`); res.act = r;
     if (B.tr.ultra) { const c = B.tr.ci, extra = Math.round([600, 1000, 2000][c - 7] * sm * (B.dc || 1) * facDv()); res.coins += extra; S.coins += extra; rareLoot(c, res, give, [B.tr.ty], B.tr); if (res.lr) res.perks.push('A legendary raid waits for you: one attempt.'); ringAward(c, res); rarePrize(c, res); res.note = `${B.tr.cn}: extra rewards.`; }
     { const sp = FACSEALP[r - 1] || 0; if (sp && Math.random() < sp) { S.items.fseal = (S.items.fseal || 0) + 1; res.items.push('1 × Fortune Seal'); res.perks.push('A Fortune Seal: break it before a draft, and every ball for the rest of the run holds a better Pokémon.'); res.seal = 1; } }
-    { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Symbol. Its prize waits under Profile, Achievements.`); } }
+    { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Sigil. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
-    if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'Frontier conquered.'; facSealGift(res); facPkEnd(res); S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
+    if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'First light. The night is yours.'; facSealGift(res); facPkEnd(res); S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
     R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { const old = R.round > 1 ? R.team.map(x => Object.assign({}, x)) : []; R.team = null; R.offer = facOffer2(R.round, R.seal ? { gx: Math.max(1, R.gx | 0), seal: 1 } : { gx: R.gx }, old); R.old = old; R.open = 0; }   /* fd4: utkast i runde 1 og 3; segl1: seglet (R.seal) gjelder resten av løpet */
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
@@ -1985,8 +2070,8 @@ const FACSEALP = [0.02, 0.06, 0.15, 0.5];
    må ha for trøstepakken. fbPacks legger pakkene i S.fpk og i res (items, perks og res.pk = [[nøkkel, antall]] til resultatkortet). */
 const FACPKM = 25, FACPKK = 0.6, FACPKTY = 6, FACPKC = 0.12, FACPKT = 2, FACPKS = 0.05, FACPKB = 0.1, FACPKJ = 0.025, FACPKUP = { fr: 'fsym', fsym: 'fbr', fbr: 'fbr' };
 const FACPKL = { fr: ['poke', 'great', 'ultra', 'fr'], fsym: ['great', 'ultra', 'master', 'fsym'], fbr: ['ultra', 'master', 'fsym', 'fbr'] };
-function fbPacks(res, k, v, streak, comfort) {
-  const boss = k !== 'fr', lift = !comfort && !boss && streak && !(streak % 3) ? 1 : 0; if (lift) res.perks.push(`${streak} wins in a row: one more pack.`);
+function fbPacks(res, k, v, streak, comfort, hunt) {
+  const boss = k !== 'fr' && !hunt, lift = !comfort && !boss && streak && !(streak % 3) ? 1 : 0; if (lift) res.perks.push(`${streak} wins in a row: one more pack.`);
   /* Stigen: den dyreste pakken verdien rekker (ellers den billigste i stigen), og 1–4 av den. Trøsten er alltid én Frontier Pack. */
   let mul = 1;
   if (!comfort) { v *= 1 + FACPKS * Math.min(20, streak || 0); const x = FACPKB > 0 ? Math.random() : 1; if (x < FACPKJ) { mul = 3; k = FACPKUP[k]; res.perks.push('Jackpot drop: three times the packs, one step better.'); res.pkx = 2; } else if (x < FACPKJ + FACPKB) { mul = 2; res.perks.push('Lucky drop: twice the packs.'); res.pkx = 1; }
@@ -1994,7 +2079,7 @@ function fbPacks(res, k, v, streak, comfort) {
   const x = comfort ? 1 : v * FACPKK / PACKS[k].p, n0 = comfort ? 1 : Math.max(1, Math.round(x)), n = Math.min(4, n0) * mul + lift;
   if (n <= 0) return;
   S.fpk = S.fpk || {}; S.fpk[k] = (S.fpk[k] || 0) + n; S.fac.pkn = (S.fac.pkn || 0) + n; res.pkn = S.fac.pkn; S.fac.pkk = S.fac.pkk || {}; S.fac.pkk[k] = (S.fac.pkk[k] || 0) + n; res.pkk = Object.assign({}, S.fac.pkk); res.perks = res.perks.filter(p => !/^Packs this run/.test(p)); res.perks.push(`Packs this run: ${S.fac.pkn}`); (res.pk = res.pk || []).push([k, n]); res.items.push(`${n} × ${PACKS[k].n}`);
-  if (comfort) res.perks.push('A Frontier Pack for the run.');
+  if (comfort) res.perks.push('A Night Pack for the run.');
 }
 /* v146: løpet er over: resultatkortet viser alle pakkene fra løpet per sort (res.pkk), også når siste kamp ikke ga noen. res.pke = løpet er slutt. */
 function facPkEnd(res) { if (!S.fac.pkn) return; res.pkn = S.fac.pkn; res.pkk = Object.assign({}, S.fac.pkk || {}); res.pke = 1; }
@@ -2742,7 +2827,7 @@ const TUTORS = [
   { k: 'power', n: 'Sten', t: 'The Quarryman', ic: 'gym', c: '#c9a26b', q: 'No tricks. Hit it until it stops moving.', d: 'Physical moves that hit hard, and the punches, fangs and tails that cover what a Pokémon\'s own type cannot.' },
   { k: 'elem', n: 'Ilse', t: 'The Element Scholar', ic: 'flame', c: '#7fa8e6', q: 'Every type is a language. Let me teach yours a new one.', d: 'Special moves in every element: the big one a Pokémon should have in its own type, and cover for the rest.' },
   { k: 'tact', n: 'Mirin', t: 'The Strategist', ic: 'shield', c: '#a6c59c', q: 'The best move is the one they did not plan for.', d: 'Moves that do no damage and win battles anyway: build up, slow them down, change the weather.' },
-  { k: 'master', n: 'Asta', t: 'The Frontier Master', ic: 'tower', c: '#b295e6', q: 'A Symbol first. Then we talk.', d: 'The rarest moves there are. Each one opens with a Symbol from the Battle Frontier.' }
+  { k: 'master', n: 'Asta', t: 'The Night Master', ic: 'tower', c: '#b295e6', q: 'A Sigil first. Then we talk.', d: 'The rarest moves there are. Each one opens with a Sigil from Nightfall.' }
 ];
 const TUTL = {
   power: 'Earthquake|Stone Edge|Rock Slide|Superpower|Brick Break|Drain Punch|Low Kick|Iron Head|Iron Tail|X-Scissor|Bug Bite|U-turn|Poison Jab|Gunk Shot|Shadow Claw|Waterfall|Aqua Tail|Seed Bomb|Wild Charge|Thunder Punch|Fire Punch|Ice Punch|Zen Headbutt|Dragon Claw|Outrage|Dual Chop|Drill Run|Dig|Bulldoze|Aerial Ace|Acrobatics|Bounce|Fly|Sky Attack|Knock Off|Foul Play|Payback|Play Rough|Return|Strength|Facade|Giga Impact',
