@@ -246,7 +246,7 @@ function divResEl(res) {
   return `<div class="card dvres${o.won ? ' win' : ''}"><div class="dvr-h">${divBadge(o.dv)}<div class="sp"><div class="sm">${D1.n}</div><b>${msg}</b></div>${divStars(o.ds)}${o.dsh ? divShield() : ''}</div>${!o.won && divPromo() ? '' : ''}${purse}</div>`;
 }
 /* Mandagskista: kortet på forsiden når den for forrige uke venter (S.lad.chest), og handlingen som åpner den. */
-const divChestCard = () => { const C = S.lad.chest; return C && C.b ? `<div class="card dvchest" style="--dc:${divOf(C.b).c}"><div class="dvrow">${divBadge(C.b)}<span class="sp"><b>Your weekly chest</b><span class="sm tn">Best division last week: ${divOf(C.b).n}</span></span><button type="button" class="btn gold sm2" data-a="dchest">Open</button></div></div>` : ''; };
+const divChestCard = () => { if (typeof ligChestCard === 'function') return ligChestCard(); const C = S.lad.chest; return C && C.b ? `<div class="card dvchest" style="--dc:${divOf(C.b).c}"><div class="dvrow">${divBadge(C.b)}<span class="sp"><b>Your weekly chest</b><span class="sm tn">Best division last week: ${divOf(C.b).n}</span></span><button type="button" class="btn gold sm2" data-a="dchest">Open</button></div></div>` : ''; };
 /* Stigen (div9d): alle divisjonene med det nye, kveldspremien i dag og raidene, de fire øverst. */
 const DVNEW = ['', 'Trainers at your level', 'Evolved teams', 'Better training', 'A berry on the ace', 'Better training', 'Natures and two items', 'The first at Lv 100',
   'Full training, stronger species', 'Tutor moves and smarter tactics', 'Mega on every boss team', 'Two Megas a team', 'Shiny Megas and a legendary', 'Two legendaries, true strength',
@@ -263,7 +263,7 @@ function divLadder() {
     <div class="dvls">${g4}${rows.join('')}</div><p class="sm tn">Coins: tonight's prize in each division with your focus today (×${sm}).</p><button type="button" class="btn wide" data-a="close">Close</button>`);
 }
 actReg({ dladder: () => divLadder() });
-actReg({ dchest: () => { const c = divChest(); if (!c) return render(); save(); sfx.coin(); toast(`Weekly chest · ${c.n}: ${nb(c.coins)} coins, ${c.candy} Rare Candy${c.pk ? ' and ' + aN(PACKS[c.pk].n) : ''}.`); render(); } }, { own: ['dchest'] });
+actReg({ dchest: () => { if (typeof ligChest === 'function') return ligChest(); const c = divChest(); if (!c) return render(); save(); sfx.coin(); toast(`Weekly chest · ${c.n}: ${nb(c.coins)} coins, ${c.candy} Rare Candy${c.pk ? ' and ' + aN(PACKS[c.pk].n) : ''}.`); render(); } }, { own: ['dchest'] });
 /* Den legendariske som har vist seg. To forsøk, ett om dagen. Hvem det er, er hemmelig til du har stått foran den (R.seen settes når kampen starter og
    filmen går), og nivået sies aldri på forhånd. */
 function raidCard() {

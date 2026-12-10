@@ -178,11 +178,12 @@ function ligRail() {
   return `<span class="lgc-rail" role="img" aria-label="Division ${cur} of ${DIVN}${best > cur ? `, best ${best}` : ''}">${Array.from({ length: DIVN }, (_, k) => { const i = k + 1; return `<i class="${i < cur ? 'on' : i === cur ? 'cur' : i <= best ? 'held' : ''}${DIVS[i].fl ? ' fl' : ''}" style="--c:${ligGlow(i)}"></i>`; }).join('')}<i class="g4${S.lad.g4w ? ' on' : ''}" style="--c:${ligGlow(LIGG4)}"></i></span>`;
 }
 function ligRow() {
-  const L = S.lad, D0 = divOf(), i = D0.i, pro = divPromo(), T = ligTier(i), top = i >= DIVN, N = top ? null : ligTier(i + 1), g4 = Math.round(5 * DVPURSE * divRef(DIVN));
+  const L = S.lad, D0 = divOf(), i = D0.i, pro = divPromo(), T = ligTier(i), top = i >= DIVN, N = top ? null : ligTier(i + 1), g4 = Math.round(5 * DVPURSE * divRef(DIVN)), wk = L.dwk && L.dwk.b && L.dwk.w === divWk(L.day || dayKey()) ? L.dwk : null;
   return `<div class="lgc" style="--dc:${ligGlow(i)}">
     <button type="button" class="lgc-top" data-a="dladder" aria-label="${D0.n}: open the League ladder">${ligBadge(i, { s: 68 })}<span class="sp"><b class="lgc-n">${D0.n}</b><span class="sm tn">${i >= DIVN && L.td ? `${L.td} ${L.td > 1 ? 'titles' : 'title'} defended · ` : ''}${divOpp(D0)}</span><span class="lgc-st">${ligStars(L.ds | 0, i)}${L.dsh ? ligShield() : ''}</span></span><span class="lgc-go">${icn('chev')}</span></button>
     <div class="lgc-pz"><span><small>${tl("Tonight's prize")}</small>${ligCoin(T.purse)}</span><span class="lgc-ar">${icn('up')}</span><span class="nx"><small>${top ? 'The Final Four' : 'In ' + N.n}</small>${ligCoin(top ? g4 : N.purse)}</span></div>
     ${ligRail()}
+    ${wk ? `<div class="lgc-ch">${ligChestIc(wk.b, 26)}<span class="sp sm">${tl("This week's chest")} · ${divOf(wk.b).n}</span>${ligCoin(Math.round(DVCHEST * DVPURSE * divRef(wk.b)))}</div>` : ''}
     <button type="button" class="btn sm2 dvlb" data-a="dladder">The League ladder</button>
     ${pro ? `<p class="sm dvpro">${i >= DIVN ? `Title defense round · the final is ${esc(divChampN())}` : `Promotion round · the final is the ${D0.n} champion`}</p>` : ''}</div>`;
 }
@@ -367,6 +368,8 @@ const ligSnd = {
   shatter: () => { noise(0, 0.32, 0.09, 7400, 2400); [3520, 4699, 5588, 6272].forEach((f, k) => tone(f, 0.02 + k * 0.035, 0.12, 0.016, 'sine')); },
   fall: () => { tone(160, 0, 0.46, 0.07, 'sine', 44); noise(0.44, 0.3, 0.13, 320, 60); tone(52, 0.44, 0.5, 0.15, 'sine', 30); },
   hope: i => { [0, 7, 12].forEach((s, k) => tone(ligHz(i, s - 12), k * 0.09, 0.7, 0.03, 'sine')); },
+  charge: () => { swell(120, 0, 0.52, 0.06, 'sawtooth', 420, 1); swellN(0, 0.52, 0.04, 600, 5200, 1); for (let k = 0; k < 7; k++) tone(180 + k * 30, k * 0.07, 0.05, 0.03, 'square'); },
+  burst: i => { noise(0, 0.5, 0.11, 5200, 500); tone(60, 0, 0.6, 0.15, 'sine', 32); [0, 4, 7, 12, 16].forEach((s2, k) => tone(ligHz(Math.min(15, i), s2 - 12), 0.03 + k * 0.045, 0.9, 0.04, 'triangle')); for (let k = 0; k < 9; k++) tone(2093 + Math.random() * 2400, 0.15 + k * 0.06, 0.09, 0.014, 'sine'); },
   heart: () => { for (const t of [0, 0.8]) { tone(62, t, 0.16, 0.14, 'sine', 40); tone(58, t + 0.14, 0.2, 0.1, 'sine', 36); } swell(98, 0, 1.5, 0.04, 'sine', 110, 1); }
 };
 
@@ -611,7 +614,7 @@ async function ligPromo(res) {
   if (D1.fl && first) { V.gy = St.q('.lgs-hole').getBoundingClientRect().bottom - St.el.getBoundingClientRect().top - 12; await St.tween(V, 'gate', 1, 240, ligEase.lin); St.freeze(60); St.shake(0.5); St.snd(() => { ligSnd.gate(); buzz(120); });
     St.emit('sp', St.W / 2, V.gy, 34, { a0: -Math.PI / 2, spread: 3.2, v: 300, g: 900, life: 0.6, c: '#fff3c9', c2: '#d9ad52' });
     await St.rows([ligRowEl(icn('lock'), tl('Floor'), tl('you never drop below {d}', { d: D1.n }), 'au')]); await St.wait(200); }
-  if (first) await ligPrize(St, 'Promotion prize', o.prize);
+  if (first && o.prize) await ligPrize(St, 'Promotion prize', o.prize);
   await St.gate();
   if (res.ace) await ligAceShow(St, res);
 }
@@ -871,6 +874,17 @@ const LIGCSS = `
 .lgbst i{position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);animation:lgbst .7s cubic-bezier(.1,.7,.3,1) forwards}
 .lgbst.sq i{border-radius:1px;width:6px;height:8px;clip-path:polygon(0 0,100% 30%,40% 100%)}
 @keyframes lgbst{from{transform:scale(var(--z))}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(0);opacity:0}}
+.lgch{display:inline-block;flex:none;width:var(--s);height:calc(var(--s)*.92);line-height:0;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)) drop-shadow(0 0 7px color-mix(in srgb,var(--dc) 55%,transparent))}.lgch svg{width:100%;height:100%;display:block}
+.dvchest.lgcc{background:radial-gradient(120% 140% at 0 50%,color-mix(in srgb,var(--dc) 26%,transparent),transparent 62%),var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dc) 55%,var(--line)),0 0 26px -10px var(--dc)}
+.lgcc .lgch{animation:lgwob 2.6s ease-in-out infinite}
+@keyframes lgwob{0%,84%,100%{transform:none}87%{transform:rotate(-7deg)}90%{transform:rotate(6deg)}93%{transform:rotate(-4deg)}96%{transform:rotate(2deg)}}
+.lgc-ch{display:flex;align-items:center;gap:9px;padding:6px 10px 6px 8px;border-radius:14px;background:var(--card2)}.lgc-ch .sp{min-width:0}.lgc-ch .coin{font-size:14px;color:var(--gold)}
+.rch-g.lgrc .rch-c{overflow:visible}
+.lgrc-r{position:absolute;inset:-30% -24%;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--gc) 78%,transparent) 0 9deg,transparent 9deg 30deg);-webkit-mask-image:radial-gradient(closest-side,#000 22%,transparent 72%);mask-image:radial-gradient(closest-side,#000 22%,transparent 72%);animation:lgspin 16s linear infinite;animation-delay:calc(var(--d)*-16s)}
+.lgrc .rch-c.open .lgrc-r,.lgrc .rch-c.miss .lgrc-r{display:none}
+.lgrc .rch-c:not(.open):not(.miss) .bx,.lgrc .rch-c:not(.open):not(.miss) .ld{animation:lgwob 3.4s ease-in-out infinite;animation-delay:calc(var(--d)*3.4s)}
+.lgrc .rch-c.open .in{animation:lgpop .4s cubic-bezier(.2,1.6,.4,1) both}
+.lgrc .rch-c.big{filter:drop-shadow(0 0 14px #ffe9a8)}
 /* Kortet på resultatskjermen */
 .dvres.lgr{position:relative;overflow:hidden;background:radial-gradient(120% 130% at 0 0,color-mix(in srgb,var(--dc) 20%,transparent),transparent 62%),var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dc) 40%,var(--line))}
 .dvres.lgr.up{box-shadow:inset 0 0 0 1.5px var(--dc),0 0 30px -8px var(--dc)}
@@ -940,6 +954,88 @@ const LIGCSS = `
 `;
 function ligCss() { if (document.getElementById('ligcss')) return; const st = document.createElement('style'); st.id = 'ligcss'; st.textContent = LIGCSS; document.head.append(st); }
 
+/* ---------- MANDAGSKISTA (lig2) ----------
+   Kista for forrige ukes beste divisjon (reglene: divWeek og divChest i league.js) åpnes som et øyeblikk, ikke som en toast: den faller ned, strålene bak
+   sier hvor mye som venter (sterkere jo høyere divisjon), et trykk lader den i et halvt sekund, og så spretter lokket: lyssøyle, mynter og premien brikke
+   for brikke. Premien er gitt i det du trykker «Open» (divChest), så ingenting går tapt om appen lukkes midt i. ligChestIc = kista som et lite ikon (kortet
+   på forsiden og linja «This week's chest» på ligakortet, som viser hva uka alt har sikret deg). */
+function ligChestIc(i, s) {
+  i = Math.max(1, Math.min(DIVN, i | 0 || 1)); const c = ligCol(i), d = ligMix(c, '#1a1020', 0.55), id = 'lk' + (++LIG.uid);
+  return `<span class="lgch" style="--s:${s || 34}px;--dc:${ligGlow(i)}" aria-hidden="true"><svg viewBox="0 0 48 44"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ligMix(c, '#ffffff', 0.4)}"/><stop offset="1" stop-color="${d}"/></linearGradient></defs><path d="M6,19 Q6,6 24,6 Q42,6 42,19 Z" fill="url(#${id})" stroke="#f2c14a" stroke-width="2" stroke-linejoin="round"/><rect x="6" y="19" width="36" height="19" rx="3" fill="${d}" stroke="#f2c14a" stroke-width="2"/><rect x="21" y="7" width="6" height="30" fill="#f2c14a" opacity=".9"/><rect x="18.500" y="15" width="11" height="9.500" rx="2" fill="#fff3b8" stroke="#8f5c14" stroke-width="1"/><circle cx="24" cy="19.700" r="2.500" fill="${ligSkin().gem(i)}" stroke="#8f5c14" stroke-width=".6"/></svg></span>`;
+}
+function ligChestCard() { const C = S.lad.chest; if (!C || !C.b) return ''; return `<div class="card dvchest lgcc" style="--dc:${ligGlow(C.b)}"><div class="dvrow">${ligChestIc(C.b, 48)}<span class="sp"><b>Your weekly chest</b><span class="sm tn">Best division last week: ${divOf(C.b).n}</span></span><button type="button" class="btn gold sm2" data-a="dchest">Open</button></div></div>`; }
+/* Kista på lerretet. St.V: i (divisjonen), y (fallet), open (lokket 0–1), rat (rister), glow (lyset i sprekken), beam (lyssøylen), rays, amb. */
+function ligChestScene(St, g) {
+  const V = St.V, W = St.W, H = St.H, C = V.C, B = V.B, t = St.t, col = ligGlow(V.i), mc = ligCol(V.i), dk = ligMix(mc, '#160d1c', 0.58), lt = ligMix(mc, '#ffffff', 0.32), op = V.open || 0;
+  g.fillStyle = '#06050d'; g.fillRect(0, 0, W, H);
+  { const r = Math.max(W, H) * 0.8, gr = g.createRadialGradient(C.x, C.y, 0, C.x, C.y, r); gr.addColorStop(0, ligA(col, 0.32 * (V.amb || 0))); gr.addColorStop(0.45, ligA(col, 0.1 * (V.amb || 0))); gr.addColorStop(1, ligA(col, 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  if (V.rays > 0) { g.save(); g.translate(C.x, C.y); g.rotate(t * 0.0002 * (1 + (V.rat || 0) * 3)); g.globalCompositeOperation = 'lighter'; const n = 14, R = Math.max(W, H) * 0.7;
+    for (let k = 0; k < n; k++) { const a = k / n * 6.283, w = k % 2 ? 0.07 : 0.115, gr = g.createLinearGradient(0, 0, Math.cos(a) * R, Math.sin(a) * R); gr.addColorStop(0, ligA(col, 0.32 * Math.min(1, V.rays))); gr.addColorStop(1, ligA(col, 0)); g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * R, Math.sin(a - w) * R); g.lineTo(Math.cos(a + w) * R, Math.sin(a + w) * R); g.closePath(); g.fill(); }
+    g.restore(); g.globalCompositeOperation = 'source-over'; }
+  g.save(); g.translate(C.x, C.y + (V.y || 0)); g.rotate((V.rat || 0) * Math.sin(t / 26) * 0.06 * (0.3 + (V.glow || 0)));
+  /* Lyssøylen opp av kista. */
+  if (V.beam > 0) { g.globalCompositeOperation = 'lighter'; const bg = g.createLinearGradient(0, 0, 0, -H * 0.8); bg.addColorStop(0, `rgba(255,244,200,${0.7 * V.beam})`); bg.addColorStop(1, 'rgba(255,244,200,0)'); g.fillStyle = bg; g.beginPath(); g.moveTo(-B * 0.42, 0); g.lineTo(-B * 0.9, -H * 0.8); g.lineTo(B * 0.9, -H * 0.8); g.lineTo(B * 0.42, 0); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over'; }
+  /* Lokket bak (når det er oppe ser du innsiden), så kroppen, så lokket foran når det er igjen. */
+  const lid = inner => { g.save(); g.translate(0, -op * B * 0.3); g.scale(1, 1 - 0.7 * op); const p = new Path2D(`M${-B * 0.5},0 Q${-B * 0.5},${-B * 0.34} 0,${-B * 0.34} Q${B * 0.5},${-B * 0.34} ${B * 0.5},0 Z`), gr = g.createLinearGradient(0, -B * 0.34, 0, 0); gr.addColorStop(0, inner ? '#2a1a12' : lt); gr.addColorStop(1, inner ? '#140b08' : dk); g.fillStyle = gr; g.fill(p); g.strokeStyle = '#f2c14a'; g.lineWidth = B * 0.03; g.lineJoin = 'round'; g.stroke(p);
+    if (!inner) { g.fillStyle = 'rgba(242,193,74,.9)'; g.fillRect(-B * 0.07, -B * 0.335, B * 0.14, B * 0.335); g.fillStyle = '#fff3b8'; ligRR(g, -B * 0.11, -B * 0.13, B * 0.22, B * 0.17, B * 0.03); g.fill(); g.strokeStyle = '#8f5c14'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = ligSkin().gem(V.i); g.beginPath(); g.arc(0, -B * 0.045, B * 0.045, 0, 6.283); g.fill(); } g.restore(); };
+  if (op > 0.5) lid(1);
+  { const gr = g.createLinearGradient(0, 0, 0, B * 0.48); gr.addColorStop(0, ligMix(mc, '#160d1c', 0.4)); gr.addColorStop(1, ligMix(mc, '#0c0710', 0.72)); g.fillStyle = gr; ligRR(g, -B * 0.5, 0, B, B * 0.48, B * 0.05); g.fill(); g.strokeStyle = '#f2c14a'; g.lineWidth = B * 0.03; g.stroke();
+    g.fillStyle = 'rgba(242,193,74,.9)'; g.fillRect(-B * 0.07, 0, B * 0.14, B * 0.48); for (const sx of [-0.42, 0.42]) for (const sy of [0.08, 0.4]) { g.fillStyle = '#fff3b8'; g.beginPath(); g.arc(B * sx, B * sy, B * 0.022, 0, 6.283); g.fill(); }
+    ligBadgeCv(g, V.i, 0, B * 0.25, B * 0.36, {}); }
+  if (op > 0) { g.globalCompositeOperation = 'lighter'; const rg = g.createRadialGradient(0, 0, 0, 0, 0, B * 0.5); rg.addColorStop(0, `rgba(255,250,224,${op})`); rg.addColorStop(0.6, `rgba(255,214,120,${0.7 * op})`); rg.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = rg; g.beginPath(); g.ellipse(0, 0, B * 0.47, B * 0.12 * op, 0, 0, 6.283); g.fill(); g.globalCompositeOperation = 'source-over'; }
+  if (op <= 0.5) lid(0);
+  if (V.glow > 0 && op < 0.5) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = V.glow; const r = B * 0.5; g.drawImage(ligGlowSpr('#ffe9a8'), -r, -r * 0.22, r * 2, r * 0.44); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  g.restore();
+}
+async function ligChest() {
+  const c = divChest(); if (!c) return render(); save(); render();
+  const line = `Weekly chest · ${c.n}: ${nb(c.coins)} coins, ${c.candy} Rare Candy${c.pk ? ' and ' + aN(PACKS[c.pk].n) : ''}.`;
+  if (calm() || LIG.c || (typeof window !== 'undefined' && window.__ligOff)) { sfx.coin(); return toast(line); }
+  const i = Math.max(1, Math.min(DIVN, c.b | 0 || 1)), col = ligGlow(i), St = ligStageOpen({ cls: 'promo chest', label: 'Weekly chest' }), V = St.V;
+  Object.assign(V, { i, y: 0, open: 0, rat: 0, glow: 0, beam: 0, rays: 0, amb: 0.6 });
+  ligStageUi(St, { k: 'Weekly chest' }); ligWaits(St); St.el.style.setProperty('--dc', col); St.scene = ligChestScene;
+  St.lay = q => { const h = q.ui.querySelector('.lgs-hole'), r = h.getBoundingClientRect(), e = q.el.getBoundingClientRect(); q.V.B = Math.min(r.width * 0.5, r.height * 0.62, 190) * (0.86 + 0.012 * i); q.V.C = { x: r.left - e.left + r.width / 2, y: r.top - e.top + r.height * 0.56 }; }; St.lay(St);
+  const C = V.C, B = V.B; V.y = -St.H * 0.7; St.name('Best division last week', c.n);
+  await St.wait(250); await St.tween(V, 'y', 0, 400, ligEase.in);
+  St.shake(0.4); St.snd(() => { ligSnd.gate(); buzz(40); }); St.emit('puff', C.x, C.y + B * 0.45, 8, { a0: -Math.PI / 2, spread: 2.6, v: 120, g: -20, dr: 1.5, life: 0.9, r: B * 0.2, c: '#cfc7e6', jx: B }); St.tween(V, 'rays', 0.45 + 0.035 * i, 700);
+  const mid = St.q('#lgsmid'); mid.innerHTML = '<span class="lgs-hint on">Tap to open</span>';
+  await St.tapOr(7000);
+  /* Ladingen: kista rister og lyset presser seg ut av sprekken. Så smellet. */
+  mid.innerHTML = ''; V.rat = 1; St.snd(() => ligSnd.charge()); await St.tween(V, 'glow', 1, 520, ligEase.in); V.rat = 0;
+  St.freeze(80); St.shake(0.72); St.flash(0.85, 400); St.snd(() => { ligSnd.burst(i); buzz([30, 40, 120]); });
+  St.tween(V, 'open', 1, 320, ligEase.back); St.tween(V, 'beam', 1, 280); St.tween(V, 'rays', 1, 500); St.tween(V, 'amb', 1, 400);
+  St.emit('coin', C.x, C.y - B * 0.04, 44 + i * 3, { a0: -Math.PI / 2, spread: 1.3, v: 820, g: 1500, dr: 0.45, life: 1.7, r: B * 0.045, c: '#f6cf62', c2: '#8f5c14', vr: 20, jx: B * 0.5 });
+  St.emit('sp', C.x, C.y, 110, { a0: -Math.PI / 2, spread: 2.4, v: 700, g: 500, dr: 1.4, life: 1.1, r: 1.6, c: '#ffffff', c2: col });
+  await St.wait(650); St.tween(V, 'beam', 0.45, 900);
+  await ligPrize(St, `Weekly chest · ${c.n}`, { coins: c.coins, candy: c.candy, pk: c.pk });
+  await St.gate(); ligStageClose();
+}
+/* ---------- RAIDKISTENE (rchSheet) ----------
+   De ni kistene etter et raid (reglene: raidChests og rchPick i league.js) står nå i lys: stråler i karakterens farge bak hver lukket kiste, et lite rykk som
+   går fra kiste til kiste, og et smell med gnister når du velger. Det sjeldne (Master Ball, ligapakken) får gull, flere gnister og en egen klang. Egen handling
+   (ligrch), så den gamle rchp med lyden som ikke finnes (sfx.pkgold), aldri kalles herfra. */
+function ligRchSheet(re) {
+  const C = S.rch; if (!C) return; const l = rchLeft(), done = !l;
+  const html = `<div class="shead"><div class="sp"><div class="pn">Raid chests${C.id ? ' · ' + esc(D(C.id)[0]) : ''}</div><div class="sm tn rch-n">${done ? 'All your picks are open' : `Pick ${l === 1 ? 'one more' : l}`}</div></div></div>
+    ${rchGradeEl(C)}<div class="rch-g lgrc" style="--gc:${RCHC[C.g]}">${C.c.map((x, i) => { const op = C.o.includes(i), ms = done && !op; return `<button type="button" class="rch-c${op ? ' open' : ''}${ms ? ' miss' : ''}" data-a="ligrch" data-k="${i}" style="--d:${((i * 0.37) % 1).toFixed(2)}"${op || done ? ' disabled' : ''} aria-label="${op || ms ? rchTx(x) : 'A closed chest'}"><i class="lgrc-r"></i><span class="bx"><i class="kh"></i></span><span class="ld"></span><span class="in">${op || ms ? rchIc(x) + `<b class="tn">${rchTx(x)}</b>` : ''}</span></button>`; }).join('')}</div>
+    <p class="sm">${tl('The grade decides how many you open: C one, B two, A three, S four. What is inside was set when you won.')}</p>
+    <div class="acts">${done ? '<button type="button" class="btn gold" data-a="rchdone">Done</button>' : '<button type="button" class="btn nf" data-a="close">Later</button>'}</div>`;
+  re ? reSheet(html) : openSheet(html);
+}
+actReg({ ligrch: el => { const i = +el.dataset.k, x = rchPick(i); if (!x) return; const big = x.k === 'master' || x.k === 'pack', inn = el.querySelector('.in');
+    if (inn) inn.innerHTML = rchIc(x) + `<b class="tn">${rchTx(x)}</b>`; el.classList.add('open'); if (big) el.classList.add('big'); el.disabled = true; el.setAttribute('aria-label', rchTx(x));
+    ligBurst(el, big ? 24 : 12, big ? '#ffe9a8' : RCHC[S.rch.g], { d: big ? 76 : 46 });
+    if (big) { ligSnd.strike(4, 5, 1); ligSnd.name(10); buzz([20, 40, 90]); } else { if (x.k === 'coins') sfx.coin(); else sfx.got(); buzz(20); }
+    const l = rchLeft(), h = document.querySelector('#sheet .rch-n'); if (h) h.textContent = l ? `Pick ${l === 1 ? 'one more' : l}` : 'All your picks are open';
+    if (!l) setTimeout(() => { if (document.querySelector('#sheet .rch-g')) rchSheet(1); }, big ? 1500 : 900); } }, { own: ['ligrch'] });
+/* ---------- Simulert runde ----------
+   «Simulate» gir stjerneutfallet simuleringen fikk (simAccept kopierer det). Endte det i et opprykk eller et nedrykk, får det den samme seremonien, uten
+   premien (simuleringen gir ingen: bare en del av myntene). */
+function ligSimDiff(d0, s0, b0) {
+  const d1 = divN(); if (d1 === d0 || LIG.c || calm() || (typeof window !== 'undefined' && window.__ligOff)) return;
+  ligShow({ mode: 'league', sim: 1, div: d1 > d0 ? { dv0: d0, ds0: s0, dv: d1, ds: S.lad.ds | 0, dsh: 1, up: 1, won: 1, first: d1 > b0 ? 1 : 0, cap: lvCap(), sim: 1 } : { dv0: d0, ds0: 0, dv: d1, ds: S.lad.ds | 0, down: 1, sim: 1 } });
+}
+
 /* ---------- Norsk (LNO) ----------
    Forklaringene i liga.js på norsk (S.lang = 'no'). Navn, knapper og titler står på engelsk, som ellers i appen. Finnes en tekst fra før, står den. */
 const LIGNO = { "Tonight's prize": 'Kveldens premie', "a champion's ace": 'esset til en mester', 'A legendary raid': 'Et legendarisk raid', 'A shiny legendary raid': 'Et legendarisk shiny-raid',
@@ -951,7 +1047,7 @@ const LIGNO = { "Tonight's prize": 'Kveldens premie', "a champion's ace": 'esset
   'Opponents': 'Motstandere', 'Promotion prize': 'Opprykkspremie', 'The Final Four are waiting: four battles in a row on your next League day.': 'De fire venter: fire kamper på rad på din neste ligadag.',
   'The first time you get here': 'Første gang du kommer hit', 'The title': 'Tittelen', 'The way back': 'Veien tilbake', 'They are waiting for you now.': 'De venter på deg nå.',
   'They are waiting: four battles in a row on your next League day.': 'De venter: fire kamper på rad på din neste ligadag.', 'This is your floor: you cannot fall below it.': 'Dette er gulvet ditt: du kan ikke falle under det.',
-  'To move up': 'For å rykke opp', 'Two more stars take you back up.': 'To stjerner til, så er du oppe igjen.', 'Waiting in your box': 'Venter i boksen din', 'Weekly chest': 'Ukeskiste', 'Win one lap, and you are back up.': 'Vinn én runde, så er du oppe igjen.',
+  'To move up': 'For å rykke opp', 'Two more stars take you back up.': 'To stjerner til, så er du oppe igjen.', 'Waiting in your box': 'Venter i boksen din', 'Weekly chest': 'Ukeskiste', "This week's chest": 'Ukas kiste', 'Win one lap, and you are back up.': 'Vinn én runde, så er du oppe igjen.',
   'Your division': 'Din divisjon', 'Zero stars and no shield: the next lost lap takes you down.': 'Null stjerner og ikke noe skjold: neste tapte runde sender deg ned.', 'defend your title': 'forsvar tittelen', 'every night': 'hver kveld',
   'fully trained': 'fullt trent', 'more powerful from here': 'mektigere herfra', 'no rest': 'ingen hvile', 'one attempt': 'ett forsøk', 'stays as it is': 'står som den er', 'stays': 'står', 'the hardest in the League': 'de hardeste i ligaen',
   'three stars': 'tre stjerner', 'to': 'til', 'two stars to {d}': 'to stjerner til {d}', 'win one lap': 'vinn én runde', 'with a new shield': 'med et nytt skjold', 'you never drop below {d}': 'du faller aldri under {d}', 'your prize': 'premien din', '{d} holds from here': '{d} holder herfra' };
@@ -962,7 +1058,9 @@ if (typeof LNO !== 'undefined') for (const k in LIGNO) if (LNO[k] == null) LNO[k
    liga.js selv (tre linjer i bui.js). Ingenting her kjører før noe tegnes. */
 function ligHook() {
   if (LIG.on) return; LIG.on = 1; ligCss();
-  LIG.o = { divRow, divLadder, divResEl, overview, fameSong };
+  LIG.o = { divRow, divLadder, divResEl, overview, fameSong, rchSheet, simok: BA.simok };
+  rchSheet = function (re) { try { return ligRchSheet(re); } catch (e) { return LIG.o.rchSheet.apply(this, arguments); } };
+  BA.simok = function () { const d0 = divN(), s0 = S.lad.ds | 0, b0 = divBest(), r = LIG.o.simok.apply(this, arguments); try { ligSimDiff(d0, s0, b0); } catch (e) {} return r; };
   divRow = function () { try { return ligRow(); } catch (e) { return LIG.o.divRow.apply(this, arguments); } };
   divLadder = function () { try { return ligLadder(); } catch (e) { ligClose(1); return LIG.o.divLadder.apply(this, arguments); } };
   divResEl = function (res) { try { return ligResEl(res); } catch (e) { return LIG.o.divResEl.apply(this, arguments); } };
