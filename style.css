@@ -3880,3 +3880,126 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .fbd-m b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}.fbd-m small{color:rgba(255,255,255,.9)}.fbd-m.own small{color:#fff2b0}
 /* c: en flis som ikke kan velges i denne akten */
 .ft.open.lk{opacity:.38;filter:saturate(.5)}
+
+/* ---------- NIGHTFALL (nf3, 11.12): seglene, vokterne, kartet over natta, entréen og banene. Alt tegnet i kode. ---------- */
+.nfsg{width:1.2em;height:1.2em;vertical-align:-.22em;flex:none}
+.tsb.nfw{background:#0c0b12}.tsb.nfw svg{position:relative;width:100%;height:100%;display:block}
+/* Kartet: en nattscene i begge temaer (himmelen er framdriften). */
+.nflad{margin:6px 0 2px}.nflad p{margin:8px 2px 0}
+.nfmap{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:360/300;background:#080a1b;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 14px 34px rgba(0,0,0,.34)}
+.nfmap-s{display:block;width:100%;height:100%}
+.nf-st{fill:#fff}.nf-st.k0{animation:nftw 3.1s ease-in-out infinite}.nf-st.k1{animation:nftw 4.3s ease-in-out -1.2s infinite}.nf-st.k2{animation:nftw 5.2s ease-in-out -2.6s infinite}
+@keyframes nftw{50%{opacity:.14}}
+.nf-rd{fill:none;stroke-linecap:round}
+.nf-rd.far{stroke:rgba(255,255,255,.26);stroke-width:2;stroke-dasharray:.5 7}
+.nf-rd.done{stroke:#ffcf8a;stroke-width:3.2}
+.nf-rd.nxt{stroke:#fff;stroke-width:2.4;stroke-dasharray:5 6;animation:nfmarch 1s linear infinite}
+@keyframes nfmarch{to{stroke-dashoffset:-11}}
+.nf-nb{fill:rgba(255,255,255,.16);stroke:rgba(255,255,255,.36);stroke-width:1}
+.nf-n.done .nf-nb{fill:#ffd9a0;stroke:#fff3d6;stroke-width:1.2}
+.nf-n.next .nf-nb{fill:#fff;stroke:none}
+.nf-np{fill:none;stroke:#fff;stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:nfpulse 1.5s ease-out infinite}
+@keyframes nfpulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+.nf-wh{fill:var(--wc);opacity:0}
+.nf-wb{fill:#0b0a12;stroke:var(--wc);stroke-width:1.6;stroke-opacity:.5}
+.nf-wi{fill:var(--wc);opacity:.55}
+.nf-w.far{opacity:.8}
+.nf-w.next .nf-wh{opacity:.24;transform-box:fill-box;transform-origin:center;animation:nfhalo 2s ease-in-out infinite}
+.nf-w.next .nf-wb{stroke-opacity:1;stroke-width:2.2}.nf-w.next .nf-wi{opacity:1}
+.nf-w.done .nf-wb{fill:var(--wc);stroke:#fff;stroke-opacity:.85}.nf-w.done .nf-wi{fill:#0b0a12;opacity:.92}
+@keyframes nfhalo{50%{opacity:.42;transform:scale(1.12)}}
+.nf-al{font:800 8.5px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:.2em;fill:#fff;opacity:.4}
+.nf-al.on{fill:var(--wc);opacity:1}
+.nf-me.walk{animation:nfwalk .8s cubic-bezier(.4,0,.2,1) both}
+@keyframes nfwalk{from{transform:translate(var(--fx),var(--fy))}to{transform:translate(0,0)}}
+.nf-fl path{transform-box:fill-box;transform-origin:50% 100%}
+.nf-f1{animation:nfflick .9s ease-in-out infinite alternate}.nf-f2{animation:nfflick .6s ease-in-out -.3s infinite alternate}
+@keyframes nfflick{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.94,1.08) skewX(-3deg)}100%{transform:scale(1.05,.95) skewX(3deg)}}
+.nf-sp{opacity:0;animation:nfspark 1.4s linear var(--d) infinite}
+@keyframes nfspark{0%{transform:translate(0,0);opacity:.95}100%{transform:translate(var(--x),-22px);opacity:0}}
+.nfmap.dawn .nf-dawn{animation:nfdawn 2.6s ease-out .3s both}
+@keyframes nfdawn{from{opacity:0}to{opacity:1}}
+.nfend{margin-bottom:10px}
+/* Vokterens kort før kampen: mørkt i begge temaer, med kanten i vokterens farge. */
+.nfwc{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;padding:14px;position:relative;overflow:hidden;color:#f4f2f8;background:linear-gradient(135deg,color-mix(in srgb,var(--wc) 18%,#12111a),#0d0c13 70%);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--wc) 65%,transparent),0 0 34px color-mix(in srgb,var(--wc) 22%,transparent)}
+.nfwc-p{width:92px;height:92px;border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px color-mix(in srgb,var(--wc) 50%,transparent)}
+.nfwc-p .tsb{width:100%;height:100%;border-radius:0}
+.nfwc-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nfwc-k{font-size:10.5px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--wc)}
+.nfwc-n{font-size:30px;font-weight:900;line-height:1.02;letter-spacing:.02em}
+.nfwc-e{font-size:14px;font-weight:600;opacity:.92}
+.nfwc-q{font-size:12.5px;font-style:italic;opacity:.72;margin-top:3px}
+.nfwc-s{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:8px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--wc) 30%,transparent);color:var(--wc)}
+.nfwc-s .nfsg{width:30px;height:30px}
+.nfwc-s span{display:flex;flex-direction:column;gap:1px}.nfwc-s b{font-size:15px}.nfwc-s small{color:rgba(255,255,255,.68);font-size:12px}
+/* Entréen. Slaget kommer 0,9 s inn: seglet blusser, ringen går ut, og navnet slår inn. */
+.nfent{position:fixed;inset:0;z-index:60;border:0;padding:20px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;font:inherit;text-align:center;cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(90% 60% at 50% 42%,color-mix(in srgb,var(--wc) 24%,#07060c),#05040a 72%);animation:nfentin .3s ease-out both,nfentsh .3s linear .9s}
+.nfent.out{animation:nfentout .42s ease-in both}
+@keyframes nfentin{from{opacity:0}to{opacity:1}}@keyframes nfentout{to{opacity:0}}
+@keyframes nfentsh{0%,100%{transform:none}25%{transform:translate(3px,-2px)}50%{transform:translate(-3px,2px)}75%{transform:translate(2px,1px)}}
+.nfent-sg{position:absolute;left:50%;top:42%;width:min(78vw,320px);height:min(78vw,320px);color:var(--wc);opacity:0;transform:translate(-50%,-50%);animation:nfentsg 3.6s ease-out .25s both}
+.nfent-sg .nfsg{width:100%;height:100%}
+@keyframes nfentsg{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}17%{opacity:.45;transform:translate(-50%,-50%) scale(.92)}20%{opacity:.95;transform:translate(-50%,-50%) scale(1.05)}34%{opacity:.16;transform:translate(-50%,-50%) scale(1)}100%{opacity:.11;transform:translate(-50%,-50%) scale(1.06)}}
+.nfent-rg{position:absolute;left:50%;top:42%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;box-shadow:0 0 0 2px var(--wc);opacity:0;animation:nfentrg .9s ease-out .9s both}
+@keyframes nfentrg{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(4.2)}}
+.nfent-p{position:relative;width:min(46vw,176px);aspect-ratio:1;border-radius:30px;overflow:hidden;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--wc) 70%,transparent),0 0 60px color-mix(in srgb,var(--wc) 40%,transparent);opacity:0;animation:nfentp 1.5s cubic-bezier(.2,.8,.2,1) 1.05s both}
+.nfent-p svg{width:100%;height:100%;display:block}
+@keyframes nfentp{0%{opacity:0;transform:translateY(18px) scale(.94);filter:brightness(0)}30%{opacity:1;filter:brightness(0)}100%{opacity:1;transform:none;filter:brightness(1)}}
+.nfent-k{position:relative;margin-top:14px;font-size:11.5px;font-weight:800;letter-spacing:.34em;color:var(--wc);opacity:0;animation:nfentf .5s ease-out 1.5s both}
+.nfent-n{position:relative;font-size:clamp(44px,15vw,68px);font-weight:900;letter-spacing:.06em;line-height:1;text-shadow:0 0 28px color-mix(in srgb,var(--wc) 70%,transparent);opacity:0;animation:nfentn .5s cubic-bezier(.2,1.4,.3,1) .9s both}
+@keyframes nfentn{0%{opacity:0;transform:scale(1.9);letter-spacing:.4em}60%{opacity:1}100%{opacity:1;transform:none;letter-spacing:.06em}}
+.nfent-e{position:relative;font-size:17px;font-weight:600;opacity:0;animation:nfentf .5s ease-out 1.75s both}
+.nfent-q{position:relative;max-width:300px;margin-top:10px;font-size:14.5px;font-style:italic;color:rgba(255,255,255,.84);opacity:0;animation:nfentf .6s ease-out 2.3s both}
+.nfent-s{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;font-size:11px;letter-spacing:.12em;color:rgba(255,255,255,.42)}
+@keyframes nfentf{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* Seglet på resultatkortet, og flammen ved seiersrekka (--fh = hvor varm den er). */
+.nfmedal .nfm-d{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:var(--mc);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--mc) 30%,#14121b),#0c0b12 75%);box-shadow:0 0 0 2px var(--mc),0 0 22px color-mix(in srgb,var(--mc) 50%,transparent);animation:fbmdrop .7s cubic-bezier(.2,1.5,.4,1) .2s both}
+.nfmedal .nfm-d .nfsg{width:32px;height:32px}
+:root[data-theme="light"] .nfmedal b{color:color-mix(in srgb,var(--mc) 50%,#1a1820)}
+.nfsk-f{position:relative;flex:none;width:26px;height:36px;display:none}
+.nfsk.hot .nfsk-f,.nfsk.fire .nfsk-f{display:block}
+.nfsk-f i{position:absolute;left:50%;bottom:4px;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
+.nfsk-f i:first-child{--w:calc(11px + var(--fh) * 2.3px);width:var(--w);height:var(--w);margin-left:calc(var(--w) / -2);background:#ff8a3c;box-shadow:0 0 14px rgba(255,138,60,.7);animation:nfskf .8s ease-in-out infinite alternate}
+.nfsk-f i:last-child{--w:calc(5px + var(--fh) * 1.3px);width:var(--w);height:var(--w);margin-left:calc(var(--w) / -2);bottom:5px;background:#ffe2a0;animation:nfskf .55s ease-in-out -.2s infinite alternate}
+@keyframes nfskf{0%{transform:rotate(45deg) scale(1)}100%{transform:rotate(40deg) scale(1.1,.93)}}
+/* Veivalget og Scout (bare med FACFORK). */
+.nfopts{display:grid;gap:8px}
+.nfopt{display:flex;flex-direction:column;gap:3px;text-align:left;padding:12px 14px;border-radius:18px;border:0;font:inherit;color:inherit;background:var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.nfopt b{font-size:17px}.nfopt small{color:var(--gold);font-weight:700}
+.nfopt.k-h{box-shadow:0 0 0 1.5px #ff8a4c}.nfopt.k-s{box-shadow:0 0 0 1.5px #8fd0c0}
+.fts.nfsc{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+/* Himmelen bak skjermene følger akten (mørkt tema; i lyst tema står morgenhimmelen fra fbbg). Lyskasterne er ute: natta har ingen scene. */
+.ov.nfbg::after{display:none}
+:root:not([data-theme="light"]) .ov.nfbg.a1{--fs1:#191340;--fs2:#4a215c;--fs3:#a8424c;--fs4:#e2803f}
+:root:not([data-theme="light"]) .ov.nfbg.a2{--fs1:#04050d;--fs2:#0a0e27;--fs3:#121a3c;--fs4:#1f2c5a}
+:root:not([data-theme="light"]) .ov.nfbg.a3{--fs1:#05080f;--fs2:#0c1a26;--fs3:#143036;--fs4:#1f4a4a}
+:root:not([data-theme="light"]) .ov.nfbg.a4{--fs1:#2a2548;--fs2:#6a4a7a;--fs3:#e98f66;--fs4:#ffd98a}
+/* Banene i kampen: én per akt, tegnet med de samme feltene som de andre banene (himmel, horisont, bakke og plattformer). */
+.a-nf1{--sk1:#2a1a4a;--sk2:#7a3562;--hz:#e2803f;--g1:#5a3a52;--g2:#241a32;--p1:#c98a6a;--p2:#7a4f5e;--p3:#3c2a44}
+.a-nf2{--sk1:#05060f;--sk2:#0f1634;--hz:#27356a;--g1:#1c2748;--g2:#0a0d1f;--p1:#8fa6d8;--p2:#4a5c92;--p3:#232c52}
+.a-nf3{--sk1:#060a12;--sk2:#0f1f2c;--hz:#24504e;--g1:#173436;--g2:#08131a;--p1:#8fd0c0;--p2:#3f7f78;--p3:#1c4044}
+.a-nf4{--sk1:#3a2f5c;--sk2:#b0607a;--hz:#ffd08a;--g1:#8a6a5a;--g2:#3a2c3c;--p1:#ffe2a8;--p2:#c9925e;--p3:#6e4a44}
+.a-nf2 .abg::before,.a-nf3 .abg::before{opacity:.35}
+.a-nf2 .abg::after,.a-nf3 .abg::after{inset:0 0 80% 0;-webkit-mask:none;mask:none;opacity:.85;background:radial-gradient(1px 1px at 9% 30%,#fff,transparent),radial-gradient(1px 1px at 24% 62%,#fff,transparent),radial-gradient(1.5px 1.5px at 41% 24%,#fff,transparent),radial-gradient(1px 1px at 58% 52%,#fff,transparent),radial-gradient(1px 1px at 73% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 58%,#fff,transparent),radial-gradient(1px 1px at 96% 30%,#fff,transparent)}
+@media (prefers-reduced-motion:reduce){.nfmap *,.nfent,.nfent *,.nfmedal .nfm-d,.nfsk-f i{animation:none!important}.nfent-sg{opacity:.12}.nfent-p,.nfent-k,.nfent-n,.nfent-e,.nfent-q{opacity:1}}
+
+/* ---------- NIGHTFALL nf4 (11.12): kartet får kjennetegn per bånd (byen, stjerneskuddet, nordlyset, sola når natta er klar), og vokterens kiste. ---------- */
+.nf-al.on{fill:#fff;opacity:1}
+.nf-city{opacity:.94}
+.nf-shoot{opacity:0;animation:nfshoot 9s linear 2s infinite}
+@keyframes nfshoot{0%,92%{opacity:0;transform:translate(0,0)}93%{opacity:.9}100%{opacity:0;transform:translate(46px,15px)}}
+.nf-au{opacity:.07;animation:nfau 7s ease-in-out infinite alternate}.nf-au.b{opacity:.05;animation-duration:9s;animation-delay:-3s}
+@keyframes nfau{from{opacity:.035}to{opacity:.11}}
+.nf-rays{transform-box:fill-box;transform-origin:center;animation:nfrays 26s linear infinite}
+.nf-rays path{stroke:#ffe9ad;stroke-width:2;stroke-linecap:round;fill:none;opacity:.85}
+@keyframes nfrays{to{transform:rotate(360deg)}}
+.nf-w.sun .nf-wh{opacity:.5;fill:#ffe9ad}
+.nfwc-k{letter-spacing:.14em;font-size:10px}
+/* Vokterens kiste: pakkene kampen ga, lagt fram én og én. */
+.nfcache{margin:0 0 10px;padding:12px 14px 14px;border-radius:18px;text-align:left;color:#f4f2f8;background:linear-gradient(135deg,color-mix(in srgb,var(--wc) 16%,#12111a),#0d0c13 75%);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--wc) 60%,transparent)}
+.nfcache-h{display:block;font-size:10.5px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--wc);margin-bottom:10px}
+.nfcache-r{display:flex;flex-wrap:wrap;gap:8px}
+.nfcache-p{display:inline-flex;animation:nfcin .45s cubic-bezier(.2,1.5,.4,1) calc(.9s + var(--i) * .17s) both}
+@keyframes nfcin{from{opacity:0;transform:translateY(-26px) scale(.5) rotate(-12deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.nfcache-p{animation:none!important}.nf-shoot{display:none}}
