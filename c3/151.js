@@ -46,18 +46,19 @@
       tail(dirs) { R.chain(TAILN, dirs); return G; } };
     return G; };
 
-  /* Holdningene. Tallene er grader per ledd (se setBody). Fasiten er kampbildet (work/raid/spr/151.png), X/Y-modellens ansikt og de offisielle tegningene: Mew svever
-     sammenkrøpet og lent fram, med det store hodet løftet, de små armene foran brystet, knærne trukket opp og de lange føttene hengende foran, og halen i en lang S bak og opp.
-     hov   svever i ro (kampbildet): kroppen 40° framover, hodet løftet
-     curl  krøllet sammen til en ball (oppspillet, og når den sover)
-     open  slått ut: brystet fram, armene og beina ut, hodet bakover (utløsningen)
+  /* Holdningene. Tallene er grader per ledd (se setBody). Fasiten er kampbildet (work/raid/spr/151.png), X/Y-modellens ansikt og de offisielle tegningene: og
+     bevegelseskortet fra spillene (SV, SwSh, 3DS, Snap): den svever oppreist med beina hengende, flyr vannrett som en svømmer, snur i løkker, og sitter i lufta når den er nysgjerrig.
+     hov   svever i ro, som i spillene (work/raids3d/mew/bevegelse_kort.md): oppreist og litt fram, beina rett ned med tærne ned, armene samlet foran brystet,
+           halen fra roten ned og ut i en lang bue og opp igjen mot tuppen
+     curl  krøllet sammen i lufta med knærne mot brystet (Psychic i spillene: slik står den når ringene går ut; også loopen)
+     open  armene ut til sidene i skulderhøyde med bøyde albuer og hodet kastet bakover (Psychic i spillene: oppspillet)
      dart  i fart: strukket, armene inn, beina bak
      tall  rak og stille (den mektige): nesten loddrett, armene ned og litt ut, føttene hengende
      peek  nysgjerrig: hodet fram og på skakke, armene samlet under haken */
   const POSE = {
-    hov:  { th: 38, sp1: 8, sp2: 6, nk: -20, hd: -24, hip: -26, thigh: -74, knee: 56, foot: 14, armY: 58, armZ: 26, armX: 0, fore: 62, hand: 10, ear: 0, tail: [-12, 12, 24, 28, 24, 16, -30] },
+    hov:  { th: 14, sp1: 6, sp2: 4, nk: -8, hd: -8, hip: -8, thigh: -12, knee: 20, foot: 44, armY: 58, armZ: 26, armX: 0, fore: 62, hand: 10, ear: 0, tail: [-62, 10, 18, 24, 24, 16, -10] },
     curl: { th: 62, sp1: 26, sp2: 22, nk: 16, hd: 14, hip: -58, thigh: -84, knee: 104, foot: 20, armY: 70, armZ: 34, armX: 10, fore: 96, hand: 20, ear: -14, tail: [-70, -45, -45, -45, -45, -40, -35] },
-    open: { th: -14, sp1: -18, sp2: -14, nk: -12, hd: -16, hip: 14, thigh: 16, knee: 14, foot: 44, armY: -4, armZ: -58, armX: -10, fore: 6, hand: -10, ear: 12, tail: [34, 10, 0, -8, -14, -16, -12] },
+    open: { th: -10, sp1: -14, sp2: -10, nk: -14, hd: -18, hip: 6, thigh: -6, knee: 16, foot: 44, armY: 4, armZ: -14, armX: 0, fore: 50, hand: 0, ear: 10, tail: [-30, 20, 24, 20, 10, 0, -10] },
     dart: { th: 74, sp1: 4, sp2: 2, nk: -30, hd: -34, hip: 8, thigh: 16, knee: 22, foot: 58, armY: 30, armZ: 50, armX: 20, fore: 40, hand: 0, ear: -18, tail: [-2, -4, -2, 2, 4, 3, -4] },
     tall: { th: 6, sp1: 2, sp2: 0, nk: -4, hd: -4, hip: -6, thigh: -16, knee: 30, foot: 40, armY: 12, armZ: 44, armX: 0, fore: 22, hand: 6, ear: 4, tail: [-64, 12, 20, 24, 22, 12, -14] },
     peek: { th: 30, sp1: 12, sp2: 8, nk: -14, hd: -8, hip: -24, thigh: -70, knee: 64, foot: 16, armY: 72, armZ: 16, armX: 6, fore: 84, hand: 14, ear: 12, tail: [-6, 14, 26, 28, 24, 30, 38] } };
@@ -416,7 +417,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
   const playP = t => { const a = t - PLAY0, an = 2.5 + 2.25 * a - 0.105 * a * a, r = max(0.85, 3.1 - 0.31 * a); let y = 0.3; for (const h of HOPS) y += 0.8 * bump((t - h + 0.42) / 0.9); return [PC[0] + cos(an) * r, y, PC[1] + sin(an) * r]; };
   const PATH = (() => { const L = [[-2, 3, 0.32, -56], [1.2, 3, 0.32, -50], [3.4, 2.2, 0.3, -18], [4.7, 1.1, 0.3, 0.5], [5.4, 0.3, 0.36, 6.6], [5.85, -0.55, 0.7, 8.35], [6.2, -1.25, 1.02, 8.72], [6.5, -2.05, 1.06, 9.1], [6.8, -2.3, 0.9, 9.9], [7.1, -2.9, 0.6, 9.3], [7.6, -4.6, 0.5, 6.6], [8.05, -5.5, 0.62, 5.0], [8.5, -4.3, 0.4, 3.2]];
     for (let t = 9.0; t <= PLAY1 + 1e-6; t += 0.2) L.push([t].concat(playP(t)));
-    L.push([16.55, RISE[0] + 0.25, 0.42, RISE[2] - 0.2], [17.25, RISE[0], 1.12, RISE[2]], [17.9, RISE[0], RISE[1], RISE[2]], [19.0, RISE[0], RISE[1], RISE[2]], [Q.SEE, RISE[0], RISE[1], RISE[2]], [Q.SEE + 0.35, 0.7, 1.22, 4.4],
+    L.push([16.55, RISE[0] + 0.25, 0.42, RISE[2] - 0.2], [17.25, RISE[0], 1.12, RISE[2]], [17.9, RISE[0], RISE[1], RISE[2]], [19.0, RISE[0], RISE[1], RISE[2]], [Q.SEE, RISE[0], RISE[1], RISE[2]], [Q.SEE + 0.34, RISE[0], RISE[1] + 0.02, RISE[2] + 0.05], [Q.SEE + 0.62, 0.55, 1.2, 5.2],
       [Q.LAMP - 0.28, -0.2, 1.1, 7.9], [Q.LAMP, ATL[0], ATL[1], ATL[2]], [Q.LAMP + 0.9, ATL[0] - 0.05, ATL[1] + 0.03, ATL[2] + 0.04], [Q.GAP, ATL[0], ATL[1], ATL[2]], [Q.GAP + 0.2, -0.2, 1.2, 7.0], [Q.GAP + 0.42, 0.35, 1.42, 2.4], [Q.GAP + 0.6, 0.58, 1.5, 0.3], [Q.PULSE[0], HOME[0], HOME[1], HOME[2]],
       [Q.PULSE[1], HOME[0], HOME[1], HOME[2]], [Q.SWELL, HOME[0], HOME[1], HOME[2]], [Q.BLOOM, HOME[0], HOME[1] + 0.22, HOME[2]], [Q.BLOOM + 0.25, HOME[0], HOME[1] + 0.34, HOME[2]], [Q.NAME, HOME[0], HOME[1] + 0.06, HOME[2]], [Q.NAME + 1.4, HOME[0], HOME[1], HOME[2]], [Q.LEN + 30, HOME[0], HOME[1], HOME[2]]);
     return spl(L); })();
@@ -451,14 +452,14 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     const str = pls(t, Q.BASS + 0.25, 0.3, 0.3) * (t < Q.BASS + 1 ? 1 : 0); if (str > 0) { W.open = 0.7 * str; }   /* strekker seg når den er blitt hel */
     const see = sm5((t - Q.SEE) / 0.25) * (1 - sm5((t - Q.GAP - 0.1) / 0.3)); if (see > 0) W.peek = 1.5 * see;
     const still = sm5((t - Q.PULSE[0] + 0.25) / 0.4); if (still > 0) { W.tall = 3 * still; }
-    /* oppspillet og utløsningen: krøllet sammen i stillheten før, og slått ut på et øyeblikk */
-    const cu = sm5((t - Q.HUSH) / 0.5) * (t < Q.BLOOM ? 1 : 0), op = OPEN(t); if (cu > 0) W.curl = 6 * cu; if (op > 0.001) { W.open = 9 * op; W.curl = 0; }
+    /* oppspillet og utløsningen, som Psychic i spillene: armene ut og hodet bakover i stillheten før, og sammen som en ball på et øyeblikk idet ringen går ut (som et hjerte som trekker seg sammen) */
+    const cu = sm5((t - Q.HUSH - 0.1) / 0.5) * (t < Q.BLOOM ? 1 : 0), op = OPEN(t); if (cu > 0) W.open = 6 * cu; if (op > 0.001) { W.curl = 9 * op; W.open = 0; }
     /* pusten: to sinuser (svevende.md 6); mye når den leker, nesten ingenting når den står som den mektige */
     const bob = (sin(TAU * t / 2.0) + 0.4 * sin(TAU * t / 0.87 + 1)) * mix(0.03, 0.006, still) * (1 - fast); p[1] += bob; M.bob = bob;
     /* hodet: mot det den ser på, så langt nakken rekker. Resten tar øynene. */
     { const dxh = tgt[0] - p[0], dyh = tgt[1] - (p[1] + 0.25), dzh = tgt[2] - p[2], yw = wrap(Math.atan2(dxh, dzh) - M.psi * RAD) / RAD, pt = Math.atan2(dyh, Math.hypot(dxh, dzh)) / RAD;
       e.hy = max(-62, min(62, yw)) * lw * (inLoop ? 0 : 1); e.hx = max(-30, min(34, -pt)) * lw * (inLoop ? 0 : 1); M.ix = max(-1, min(1, (yw - e.hy) / 40)) * lw; M.iy = max(-1, min(1, (-pt - e.hx) / 30)) * lw;
-      e.hz = 13 * sm5((t - Q.LAMP - 0.95) / 0.3) * (1 - sm5((t - Q.GAP + 0.3) / 0.25)) - 9 * sm5((t - Q.SEE - 0.05) / 0.2) * (1 - sm5((t - Q.SEE - 0.5) / 0.3)); }
+      e.hz = 13 * sin(TAU * (t - Q.LAMP - 0.35) / 1.5) * sm5((t - Q.LAMP - 0.35) / 0.3) * (1 - sm5((t - Q.GAP + 0.25) / 0.2)) - 9 * sm5((t - Q.SEE - 0.05) / 0.2) * (1 - sm5((t - Q.SEE - 0.5) / 0.3)); }
     /* halen: bølgen som alltid går i den, og slepet fra farten (roten kjenner den raskt, tuppen sent) */
     { const vf = VF(t), vs = VS(t), tw = [], td = []; for (let i = 0; i < 7; i++) { const k = i / 6, am = (2 + 7 * k) * (1 - 0.6 * still) * (1 - 0.5 * fast);
         tw.push([am * 1.5 * sin(t * 1.7 - i * 0.75), am * sin(t * 1.25 - i * 0.6 + 1)]); const q = mix3(vf, vs, k), g = (0.035 + 0.075 * k) * (1 - 0.5 * cu); td.push([-q[0] * g, -q[1] * g, -q[2] * g]); } e.tw = tw; e.td = td; }
@@ -468,14 +469,14 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     M.gh = t < Q.WARM ? 1 : 1 - sm5((t - Q.WARM) / (Q.BASS - Q.WARM)); M.vis = t < Q.WARM ? -9 : t < Q.BASS + 0.1 ? mix(-2.2, 1.5, sm5((t - Q.WARM) / (Q.BASS - Q.WARM + 0.05))) : 9;
     /* ansiktet */
     let lid = 0; for (const b of BLINK) { const a = t - b; if (a >= 0 && a < 0.2) lid = a < 0.05 || a > 0.15 ? 1 : 2; }
-    if (t > Q.GAP - 0.62 && t < Q.GAP - 0.2) lid = 3; if (cu > 0.5 && t < Q.BLOOM - 0.02) lid = 2;
-    M.lid = lid; M.mouth = t > Q.GAP - 0.2 && t < Q.GAP + 0.05 ? 1 : op > 0.3 && t < Q.BLOOM + 1.1 ? 3 : 0;
+    if (t > Q.GAP - 0.62 && t < Q.GAP - 0.2) lid = 3;
+    M.lid = lid; M.mouth = t > Q.GAP - 0.2 && t < Q.GAP + 0.05 ? 1 : cu > 0.6 ? 2 : t >= Q.BLOOM && t < Q.BLOOM + 0.5 ? 3 : 0;
     /* lyset: det den selv lyser med (brystet, haletippen) */
     const bt = beatAt(t), hush = sm5((t - Q.HUSH) / 0.45) * (t < Q.SWELL ? 1 : 0), sw = sm5((t - Q.SWELL) / (Q.BLOOM - Q.SWELL)), bl = t < Q.BLOOM ? 0 : 1;
     M.own = t < Q.PULSE[0] ? 0.16 * sm5((t - Q.BASS + 0.4) / 0.6) * (1 - 0.6 * sm5((t - Q.SEE) / 0.4)) : (0.16 + 0.75 * bt) * (1 - hush) * (1 - sw) * (1 - bl) + 1.1 * sw * (1 - bl) + bl * (0.45 + 1.0 * Math.exp(-(t - Q.BLOOM) / 0.8));
     M.beat = bt; M.still = still; M.cu = cu; M.op = op; return M; };
-  /* utløsningen: ut på tre bilder, forbi, og sakte tilbake til den svever igjen */
-  const OPEN = X.follow(t => t >= Q.BLOOM && t < Q.BLOOM + 1.25 ? 1 : 0, { f: 4.2, z: 0.42, t0: Q.BLOOM - 0.5 });
+  /* utløsningen: sammen på tre bilder, litt forbi, og sakte ut igjen til den svever oppreist med hendene foran brystet */
+  const OPEN = X.follow(t => t >= Q.BLOOM && t < Q.BLOOM + 0.62 ? 1 : 0, { f: 4.2, z: 0.5, t0: Q.BLOOM - 0.5 });
 
   /* ---------- Det som skjer i stedet, som rene funksjoner av tiden ---------- */
   const REACH = [9, 15, 26, 36, 48, 62, 85, 120], PV = 24;   /* hvor langt hvert hjerteslag når (i d3), og frontens fart (m/s) */
@@ -495,7 +496,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     for (let i = 0; i < NW; i++) { const a = i * 0.24, tt = t - a, q = LU.uWk.value[i]; if (arena || tt < 0.2 || tt > Q.DIP + 2.6) { q.set(0, -900, a, 0); continue; } const pp = posAt(tt); q.set(pp[0], pp[2], a, pp[1] < 0.72 && tt < Q.DIP + 1.3 ? 1 : 0); }
     /* hjerteslagene: frontene (de to siste slagene, hvert med etterslaget) og det rosa riket */
     { let dom = 0, k = 0; const fr = LU.uFr.value; for (let i = 0; i < 4; i++) fr[i].set(0, 0, 1, 0);
-      if (!arena) { for (let i = Q.PULSE.length - 1; i >= 0 && k < 4; i--) for (const [dl, st] of [[0, 1], [0.35, 0.5]]) { const a = t - Q.PULSE[i] - dl; if (a <= 0 || k >= 4) continue; const R = PV * Math.pow(a, 0.94), rc = REACH[i], s0 = (0.55 + 0.08 * i) * st * (1 - sm5((R - rc * 0.75) / (rc * 0.5))) * (1 - sm5((a - 2.2) / 0.8)); if (s0 > 0.004) fr[k++].set(R, s0, 0.7 + 0.05 * R, 0); }
+      if (!arena) { for (let i = Q.PULSE.length - 1; i >= 0 && k < 4; i--) for (const [dl, st] of [[0, 1], [0.35, 0.5]]) { const a = t - Q.PULSE[i] - dl; if (a <= 0 || k >= 4) continue; const R = PV * Math.pow(a, 0.94), rc = REACH[i], s0 = (0.55 + 0.08 * i) * st * (1 - sm5((R - rc * 0.75) / (rc * 0.5))) * (1 - sm5((a - 2.2) / 0.8)); if (s0 > 0.004) fr[k++].set(R, s0 * (1 - 0.9 * sm5((t - Q.HUSH) / 0.45)), 0.7 + 0.05 * R, 0); }
         for (let i = 0; i < Q.PULSE.length; i++) { const a = t - Q.PULSE[i]; if (a > 0) dom = max(dom, min(PV * Math.pow(a, 0.94), REACH[i])); } }
       const bt = M ? M.beat : 0, hush = arena ? 0 : sm5((t - Q.HUSH) / 0.45), ab = t - Q.BLOOM;
       if (arena) { const fa = A.fa == null ? -1 : A.fa, rg = A.rg || 0, br = 0.5 + 0.5 * sin(TAU * t / 2.38); LU.uLife.value.set(400, 8, 0.72 + 0.16 * br + 0.5 * rg + (fa >= 0 ? 0.9 * Math.exp(-fa / 0.7) : 0) + 0.5 * (A.fk || 0), 0);
@@ -517,13 +518,13 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
       U.uRimC.value.setRGB(mix(0.2, 1, pk), mix(0.75, 0.32, pk), mix(0.68, 0.62, pk)); U.uRimK.value = mix(0.85 * teal + 0.15, 0.35 + 0.65 * lv, pk); U.uRim.value.set(0, 0.25, -1).normalize();
       U.uLavaC.value.setRGB(mix(0.1, 1, pk), mix(0.8, 0.28, pk), mix(0.7, 0.58, pk)); U.uGlow.value = mix(1.0 * teal, 0.5 * lv, pk);
       if (S.FU) { const dq = M ? sub(LANT, M.p) : [0, 1, 0], d2 = dq[0] * dq[0] + dq[1] * dq[1] + dq[2] * dq[2], lk = min(1, li * 1.5 / (1 + d2 * 0.9)), dn = nrm([dq[0], dq[1] + 0.25, dq[2]]);
-        f.set('uKf', lk > 0.03 ? dn : [0, 0, 0]); U.uKeyC.value.setRGB(mix(0.3, 1.0, lk), mix(0.29, 0.84, lk), mix(0.38, 0.7, lk)); U.uShC.value.setRGB(mix(0.075, 0.2, lk), mix(0.065, 0.13, lk), mix(0.11, 0.16, lk));
+        f.set('uKf', lk > 0.03 ? dn : [0, 0, 0]); U.uGlow.value *= 1 - 0.9 * lk; U.uRimK.value *= 1 - 0.65 * lk;   /* i lyktelyset er det flammen som lyser den: lyset nedenfra og kanten dempes, så kroppen ikke blir stripete */ U.uKeyC.value.setRGB(mix(0.3, 0.86, lk), mix(0.29, 0.7, lk), mix(0.38, 0.58, lk)); U.uShC.value.setRGB(mix(0.075, 0.2, lk), mix(0.065, 0.13, lk), mix(0.11, 0.16, lk));
         S.FU.uPl.value.set(LANT[0], LANT[1], LANT[2], li * 0.35); S.FU.uOwn.value.set(own, own * 0.8, 0, 0); S.FU.uVis.value.set(M ? M.vis : 9, 0.3, M && M.vis < 8 ? 1 : 0, 1); S.GH.uGh.value.set(M ? M.gh : 0, 0.75 * teal, 0.12, 0); } }
     U.uFog.value.set(26, 170, 0.9); };
 
   /* ---------- Kameraene: [start, [px, py, pz, tx, ty, tz, fov] som funksjon av tiden, riggen] ---------- */
   const CAMM = [-1.9, 1.15, 13.4, 0.0, 1.42, 4.0, 22];   /* det siste bildet, og kampens vinkel */
-  const CUT = [0, 4.9, PRE, s2t(3.8), Q.DIP + 0.05, Q.SEE, Q.GAP, Q.PULSE[2] - 0.1, Q.PULSE[6] - 0.12, Q.SWELL - 0.1, Q.BLOOM + 0.45, Q.NAME - 0.08];
+  const CUT = [0, 4.9, PRE, s2t(3.8), Q.DIP + 0.05, Q.SEE + 0.5, Q.GAP, Q.PULSE[2] - 0.1, Q.PULSE[6] - 0.12, Q.SWELL - 0.1, Q.BLOOM + 0.45, Q.NAME - 0.08];
   const SRC = [
     /* 0 stedet: fra akterenden av kanoen, baugen og lykta til venstre, lagunen og skogveggen. Noe kommer over vannet langt ute */
     t => [0.55, 1.22, 14.3, -0.9, 0.78, 3, 40],
@@ -611,6 +612,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     look(S, t, P, q) { if (S.db === 1) { P.vig = 0; return; } lookOf(P, q.vig); },
     over: (x, t, o) => { if (dbg().MEWP) return false; lineDraw(x, t); return X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Mew', cap: 'Mythical Pokémon', skin: SKIN })); },
     fx(S, t, P, q) { if (S.db === 1) return; const M = S.M; glows(S, t, P, M && t >= Q.PULSE[0] - 0.3 ? M.p : null, M ? M.own : 0, S.li || 0);
+      if (t > Q.GAP + 0.05 && t < Q.PULSE[0] + 0.45) for (let k = 0; k < 14; k++) { const tt = t - 0.03 * k; if (tt < Q.GAP + 0.05) break; const pp = posAt(tt), p = K.proj(pp[0], pp[1], pp[2]), fd = 1 - sm5((t - Q.PULSE[0]) / 0.45); if (p.z < 1) C.blob(p.x, p.y, 5.5 - 0.3 * k, k ? '#ff7ab8' : '#ffd0e6', 0.5 * (1 - k / 14) * fd, 1); }
       /* utslaget: lufta slår ut fra den som en ring, og fargene brytes i kanten */
       { const u = t - Q.BLOOM; if (u >= 0 && u < 0.9 && M) { const p = K.proj(M.p[0], M.p[1], M.p[2]); if (p.z < 1) { const sk = P.shock || (P.shock = []); sk.push({ x: p.x, y: p.y, r: 20 + u * 760, w: 30 + 60 * u, a: 26 * (1 - u / 0.9) }); } P.rgb = 0.9 * (1 - u / 0.9); } } } });
 
