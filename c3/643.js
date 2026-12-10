@@ -572,7 +572,7 @@ void main(){ vec2 p = vUv * 2. - 1.; float r = length(p), a = atan(p.y, p.x), n 
 
   /* ---------- Kameraene: der et menneske kunne stått, lavt. Tolv bilder; nedslaget, sprengningen og brølet står kameraet på stativ. ---------- */
   const CUT = [0, 4.15, Q.HOLE, Q.BANG + 0.75, Q.EYE - 0.2, Q.B1 - 0.05, Q.FIRE - 0.15, tAtS(0.4) + 0.05, Q.BLAST - 0.32, Q.BLAST + 2.0, Q.CRASH - 0.35, Q.ROAR - 1.25];
-  const HEADP = [LAND[0] + 2.3 * FW[0], 11.2, LAND[1] + 2.3 * FW[1]];
+  let HDR = [LAND[0] + 2.3 * FW[0], 11.2, LAND[1] + 2.3 * FW[1]];   /* hodet, målt i hvert bilde (til nærbildet av øyet) */
   const SRC = [
     /* 0 forspillet: bak den tomme tronen, salen og måneflekken. Skyggen glir inn */
     t => { const k = io(c01(t / 4.2)); return [mix(4.7, 4.3, k), mix(8.5, 8.2, k), -43.4, -0.6, 5.0, -4, 44]; },
@@ -583,7 +583,7 @@ void main(){ vec2 p = vUv * 2. - 1.; float r = length(p), a = atan(p.y, p.x), n 
     /* 3 det vide bildet bak tronen: støvbølgen, han reiser seg, vingene faller til ro, han ser tronen */
     t => { const k = io(c01((t - CUT[3]) / 5.3)); return [-4.4, 6.4, -43.3, 0.5, mix(5.6, 6.6, k), -4, mix(38, 36, k)]; },
     /* 4 øyet */
-    t => { const k = io(c01((t - CUT[4]) / 1.4)); return [US[0] + 0.6, US[1] + 1.2, mix(US[2] + 8, US[2] + 9, k), HEADP[0], HEADP[1] - 0.2, HEADP[2], mix(11, 10, k)]; },
+    t => { const k = io(c01((t - CUT[4]) / 1.4)); return [HDR[0] + 8.6, HDR[1] - 2.8, HDR[2] - mix(23.5, 22.6, k), HDR[0], HDR[1], HDR[2], mix(11.5, 10.5, k)]; },   /* 3/4 fra siden: han ser forbi linsa, mot oss ved tronen */
     /* 5 oppspillet: lavt fra siden av skipet. Turbinen, glørne, kula */
     t => { const k = io(c01((t - CUT[5]) / 6.2)); return [mix(-10.6, -9.6, k), 1.4, mix(-18.2, -16.8, k), 0.3, mix(8, 8.7, k), -4.6, 55]; },
     /* 6 strålen i profil: fra munnen til høyre, ned i gulvet og gjennom skipet mot tronen til venstre. Kameraet glir etter den */
@@ -631,7 +631,7 @@ void main(){ vec2 p = vUv * 2. - 1.; float r = length(p), a = atan(p.y, p.x), n 
     const tb = ar ? 0 : bandK(t), on = t < Q.B1 ? 0 : t < Q.OFF ? 1 : max(0, 1 - (t - Q.OFF) / 1.2); KL.uTb.value.set(tb / 3 + 0.01, ar ? 0 : on, c01((t - Q.B3) / (Q.FIRE - Q.B3)) * 0.6 + 0.4 * jk, 0); };
   G3D.def('c3:643', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, mus: { song: 'N.s Dragon', auto: Q.AUTO, next: { fade: 0.6, gap: 0.4, at: 0.2, hit: 2.4 } }, fig: 2, models: ['reshiram'], edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); mkFig(K, T, S); S.KL = figPatch(T, S.f); return S; },
-    act(S, t, o) { const pf = FPERF(), P = setRs(S, pf, t), G = S.G, lys = /lys/.test(alt()); S.P = P; S.mth = G.pt('Head', 0, 0.35, 1.05); stage(S, t, 0); figLight(S, t, 0);
+    act(S, t, o) { const pf = FPERF(), P = setRs(S, pf, t), G = S.G, lys = /lys/.test(alt()); S.P = P; S.mth = G.pt('Head', 0, 0.35, 1.05); HDR = G.pt('Head', 0, 0.3, 0.35); stage(S, t, 0); figLight(S, t, 0);
       /* skyggen hans i måneskinnet: der kroppen står mellom månen og gulvet. Høyt oppe er den myk og langt unna, og den blir skarp når han lander */
       { const hy = P.hip[1], LU = S.LU, lift = (P.wl[0] + P.wr[0]) / 2, span = 1.6 + 9.2 * SC / 1.6 * max(0.25, cos((29 + lift) * RAD)), ps = P.psi;
         LU.uSh.value.set(P.hip[0] - MOON[0] / MOON[1] * hy * 0.9, P.hip[2] - MOON[2] / MOON[1] * hy * 0.9, 0.5 + 0.12 * max(0, hy - 4.8), 0.85); LU.uShW.value.set(span, 2.3, cos(ps), sin(ps)); }

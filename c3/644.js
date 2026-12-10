@@ -286,12 +286,12 @@ void main(){ vec2 p = vUv * 2. - 1.; float r = length(p), a = atan(p.y, p.x), n 
     const tk = ar ? 0.9 : gone ? 0 : t < Q.BANG ? 0.55 * rg * (0.75 + 0.25 * sin(t * 5.2)) : 0.75 + 0.25 * sin(t * 6) + (st > 0 ? 0.9 * Math.exp(-st / 2) : 0); LU.uTu.value.set(tur[0], tur[1], tur[2], 1.4 * tk); S.tk = tk;
     { const a = upT(t), up = a > 0 && a < 3 ? 1 : 0, dome = st > 0.1 && bu < 0.25 ? (bu < 0 ? 1 : 1 - bu / 0.25) : 0; LU.uB2.value.set(0, up ? upY(t) : 7, 0, up ? 3.5 * Math.exp(-a / 0.8) : 1.5 * dome + (ar ? 0 : 1.2 * (1 - sm5((ro - 1.8) / 0.8)) * (ro > 0 ? 1 : 0))); }
     /* gulvet: strømmen i rillene. Hver ring i generatoren sender et lys utover; etter smellet står gløden */
-    { let fr = -9, k = 0; for (const t0 of [3.4, 4.4, 5.4, Q.S1, Q.S2, Q.S3, Q.BURST]) { const a = t - t0; if (a > 0 && a < 2) { fr = 2 + 16 * a; k = max(k, (1 - a / 2) * (t0 === Q.BURST ? 2.2 : 1)); } }
-      S.GU.uPu.value.set(fr, k, ar ? 0.3 : t < Q.BANG ? 0.1 * rg * (1 - dk) : gone ? 0.16 : 0.22 + 0.4 * sm5((t - Q.REAR) / 3) * (t < Q.GO ? 1 : 0) + (st > 0 ? 0.5 * Math.exp(-st / 3) : 0), 0);
+    { let fr = -9, k = 0; for (const t0 of [3.4, 4.4, 5.4, Q.S1, Q.S2, Q.S3, Q.QUIET + 0.15, Q.QUIET + 0.95, Q.QUIET + 1.7, Q.BURST]) { const a = t - t0; if (a > 0 && a < 2) { fr = 2 + 16 * a; k = max(k, (1 - a / 2) * (t0 === Q.BURST ? 2.2 : 1)); } }
+      S.GU.uPu.value.set(fr, k, ar ? 0.3 : t < Q.BANG ? 0.1 * rg * (1 - dk) : gone ? 0.3 : 0.22 + 0.4 * sm5((t - Q.REAR) / 3) * (t < Q.GO ? 1 : 0) + (st > 0 ? 0.5 * Math.exp(-st / 3) : 0), 0);
       S.GU.uCr.value.set(ar ? 9 : st < 0 ? 0 : 2 + 7.5 * (1 - Math.exp(-st / 0.12)), ar ? 0.25 : st < 0 ? 0 : 0.3 + 1.2 * Math.exp(-st / 2.5), 0, 0); }
     HITS.forEach(([m, t0], j) => { const a = t - t0; S.SU.uHot.value[j].set(MER[m][0], WH + 2.6, MER[m][1], ar ? 0.35 : a < 0 ? 0 : 0.35 + 1.8 * Math.exp(-a / 1.6)); });
     /* himmelen: glimtene inne i skyene, blinket, og virvelen som starter på smellet */
-    S.SK.uSk.value.set(fp[0] / 160, fp[2] / 160, 0, fl * 1.6); S.SK.uGw.value.set(0.9 * sin(t * 0.21), 0.7 * cos(t * 0.17), 0.3 + 0.3 * max(0, X.noise(t, 3, 1.3)), 0.25 + 0.3 * max(0, X.noise(t, 7, 0.9)));
+    S.SK.uSk.value.set(fp[0] / 160, fp[2] / 160, 0, fl * 1.6); { const gq = gone ? 2.2 : 1; S.SK.uGw.value.set(0.9 * sin(t * 0.21), 0.7 * cos(t * 0.17), gq * (0.3 + 0.3 * max(0, X.noise(t, 3, 1.3))), gq * (0.25 + 0.3 * max(0, X.noise(t, 7, 0.9)))); }
     S.SK.uVo.value.set(ar ? t * 0.25 : max(0, b) * 0.32, vx, ar ? 0.5 : gone ? 0.5 + 0.9 * sm5((t - Q.GO - 0.9) / 1.2) * (0.7 + 0.3 * sin(t * 4)) + 1.2 * sm5((t - Q.STRIKE + 0.9) / 0.9) : 0.35 * vx + (st > 0 ? 0.6 * Math.exp(-st / 1.5) : 0));
     /* kula som pakker ham inn og går opp, og gløden der lynene slår ned */
     { const a = upT(t), wrapK = t > Q.GO - 0.45 && a < 2.4 ? (a < 0 ? sm5((t - Q.GO + 0.45) / 0.4) : 1 - sm5((a - 1.4) / 1)) : 0; S.ball.visible = !ar && wrapK > 0.01; S.ball.position.set(0, a < 0 ? 6.5 : upY(t), 0); S.ball.scale.setScalar(a < 0 ? 4 + 3.5 * wrapK : 7.5 + 1.2 * a); K.face(S.ball); S.ball.U.uGk.value.set(wrapK, 2.2, 1.1, 0);
@@ -346,7 +346,7 @@ void main(){ vec2 p = vUv * 2. - 1.; float r = length(p), a = atan(p.y, p.x), n 
   /* lyset på ham: nesten svart, med en smal kant av blått lys, de røde øynene og generatoren. Bare i et blink er han lys. */
   const figLight = (S, t, P, ar) => { const U = K.U(), f = S.f, fl = S.fl || 0, a = upT(t), body = ar ? 0 : (t > Q.GO - 0.4 && a < 0.2 ? sm5((t - Q.GO + 0.4) / 0.3) : 0), kd = nrm([-0.3, 0.75, 0.6]);
     U.uKey.value.set(kd[0], kd[1], kd[2]); f.set('uKf', kd); U.uRim.value.set(0.2, 0.5, -1).normalize(); U.uRimC.value.setRGB(0.42 + 0.8 * fl, 0.72 + 0.6 * fl, 1.3 + 0.3 * fl); U.uRimK.value = 1;
-    const k0 = 0.34 + 0.22 * (S.vx || 0) + (t > Q.STRIKE ? 0.16 : 0) + 1.5 * fl + 1.6 * body; U.uKeyC.value.setRGB(0.5 * k0, 0.62 * k0, 0.9 * k0 + 0.3 * body); U.uShC.value.setRGB(0.05 + 0.25 * fl + 0.5 * body, 0.065 + 0.32 * fl + 0.7 * body, 0.115 + 0.45 * fl + 1.0 * body);
+    const k0 = 0.34 + 0.22 * (S.vx || 0) + (t > Q.STRIKE ? 0.3 : 0) + 1.5 * fl + 1.6 * body; U.uKeyC.value.setRGB(0.5 * k0, 0.62 * k0, 0.9 * k0 + 0.3 * body); U.uShC.value.setRGB(0.05 + 0.25 * fl + 0.5 * body, 0.065 + 0.32 * fl + 0.7 * body, 0.115 + 0.45 * fl + 1.0 * body);
     f.set('uMul', [0.55, 0.6, 0.66]); f.set('uCrack', min(1.4, 0.15 + (S.tk || 0)) * (ar ? 0.8 : 1)); f.set('uCrackC', '#86d6ff'); f.root.visible = !S.gone; };
   G3D.def('c3:644', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, mus: { song: 'N.s Dragon', auto: Q.AUTO, next: { fade: 0.6, gap: 0.4, at: 0.2, hit: 2.4 } }, fig: 2, models: ['zekrom'], edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); mkFig(K, T, S); return S; },
