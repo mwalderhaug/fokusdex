@@ -238,7 +238,6 @@ function ligLadder() {
   W.rs = () => { ligWorldSize(W); W.dirty = 1; }; addEventListener('resize', W.rs);
   W.key = ev => { if (ev.key === 'Escape') { if (!w.querySelector('#lgwd').hidden) ligTierClose(); else ligClose(); } }; document.addEventListener('keydown', W.key);
   ligWorldRun(W);
-  ligSnd.open(cur);
 }
 function ligClose(quiet) {
   const W = LIG.w; if (!W) return; LIG.w = null; cancelAnimationFrame(W.raf); removeEventListener('resize', W.rs); document.removeEventListener('keydown', W.key);
@@ -253,11 +252,9 @@ function ligScrollTo(y, ms, wait) {
   setTimeout(() => { const y0 = sc.scrollTop, t0 = performance.now();
     (function f(t) { if (LIG.w !== W || W.tw !== id) return; const k = Math.min(1, (t - t0) / ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; sc.scrollTop = y0 + (y - y0) * e; if (k < 1) requestAnimationFrame(f); else W.tw = 0; })(t0); }, wait || 0);
 }
-/* Trinnet som står midt på skjermen: en tone per trinn som passerer, høyere jo lenger opp (en skala, så klatringen blir en melodi). */
-function ligNear(W) {
-  const mid = W.sc.scrollTop + W.sc.clientHeight * 0.5, i = Math.max(1, Math.min(DIVN, DIVN - Math.floor((mid - LIGTOP) / W.th)));
-  if (i === W.near) return; W.near = i; const now = performance.now(); if (now - W.snd > 70) { W.snd = now; ligSnd.step(i); }
-}
+/* Trinnet som står midt på skjermen (W.near). Rullingen er stille: Jazz 11.12 om tonene per trinn: «Når man går opp og ned ladder i league så fjern
+   lyden. Unødvendig lyd kan være unaturlig.» */
+function ligNear(W) { const mid = W.sc.scrollTop + W.sc.clientHeight * 0.5; W.near = Math.max(1, Math.min(DIVN, DIVN - Math.floor((mid - LIGTOP) / W.th))); }
 /* Det trinnet gir, i et kort nederst: få ord, tall og ikoner. i = LIGG4 er «de fire». */
 function ligTierOpen(i) {
   const W = LIG.w; if (!W) return; const d = W.el.querySelector('#lgwd'), cur = divN(), best = divBest();
@@ -271,7 +268,7 @@ function ligTierOpen(i) {
       ${T.nw ? `<p class="lgd-new">${icn('spark')}${esc(T.nw)}</p>` : ''}
       <div class="lgd-g">${row('<span class="coin"><i></i></span>', tl("Tonight's prize"), nb(T.purse) + (i > cur ? ` <u>${ligX(T.x)}</u>` : ''), 'au')}
         ${i > best ? row(icn('gift'), tl('The first time you get here'), `${nb(T.promo)} · ${T.pcandy} Rare Candy · League Pack`) : ''}
-        ${row(ligPk(i, 16), 'League Pack', `${T.cards} cards${T.leg ? ` · legendary ${dvPct(T.leg)}` : ''} · shiny ×${T.shm}`)}
+        ${row(ligPk(i, 16), 'League Pack', `${T.cards} Pokémon${T.leg ? ` · legendary ${dvPct(T.leg)}` : ''} · shiny ×${T.shm}`)}
         ${T.ace ? row(icn('star'), tl('In the pack now and then'), tl("a champion's ace")) : ''}
         ${row(icn('box'), tl('Weekly chest'), `${nb(T.chest)} · ${T.ccandy} Rare Candy · League Pack`)}
         ${T.fac > 1.001 ? row(icn('tower'), tl('Battle Frontier coins'), ligX(T.fac)) : ''}
@@ -280,7 +277,7 @@ function ligTierOpen(i) {
         ${T.fl ? row(icn('lock'), tl('Floor'), tl('you never drop below {d}', { d: T.n })) : ''}
         ${i < DIVN ? row(icn('up'), tl('To move up'), T.upn > 1 ? tl('three stars') : tl('win one lap')) : row(icn('up'), tl('At the top'), tl('defend your title'))}</div>
       ${T.upn > 1 && i < DIVN ? `<p class="sm lgd-f">${tl('A won lap is a star. Two laps in a row give two. A shield takes your first loss at zero.')}</p>` : ''}</div>`; }
-  d.innerHTML = h; d.hidden = false; d.classList.remove('in'); void d.offsetWidth; d.classList.add('in'); ligSnd.step(Math.min(DIVN, i), 1);
+  d.innerHTML = h; d.hidden = false; d.classList.remove('in'); void d.offsetWidth; d.classList.add('in'); sfx.open();
 }
 function ligTierClose() { const W = LIG.w; if (!W) return; const d = W.el.querySelector('#lgwd'); d.hidden = true; d.innerHTML = ''; }
 actReg({ ligtier: el => ligTierOpen(+el.dataset.k), ligdclose: () => { sfx.close(); ligTierClose(); }, ligclose: () => { sfx.close(); ligClose(); },
@@ -340,41 +337,39 @@ function ligWorldRun(W) {
 }
 
 /* ---------- Lydene ----------
-   Alt lages i kode med tone, noise og swell fra ui.js (de følger lydbryteren og lydstyrken selv). LIGSC = skalaen trinnene går i: en tone per divisjon. */
+   Alt lages i kode med tone, noise og swell fra ui.js (de følger lydbryteren og lydstyrken selv). Jazz 11.12: «Unødvendig lyd kan være unaturlig» og «hver
+   ting har sin funksjon». Derfor har bare det som skjer på skjermen, en lyd: stjernen som tennes, metallet som smelter og kjøles, hammerslaget, glimtet, navnet
+   (én akkord, og så seierslåta), porten, kista som lander og spretter opp, sprekkene, fallet og skjoldet som knuses. Tårnet er stille, og linjer, tall og
+   brikker kommer uten tikk. LIGSC = skalaen navnets akkord går i: grunntonen stiger med divisjonen. */
 const LIGSC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36];
 const ligHz = (i, o) => 196 * Math.pow(2, (LIGSC[Math.max(0, Math.min(15, i - 1))] + (o || 0)) / 12);
 const ligSnd = {
-  step: (i, big) => { tone(ligHz(i), 0, big ? 0.22 : 0.09, big ? 0.035 : 0.016, 'triangle'); if (big) tone(ligHz(i, 7), 0.05, 0.3, 0.02, 'sine'); },
-  open: i => { noise(0, 0.5, 0.012, 500, 3200); [0, 4, 7].forEach((s, k) => tone(ligHz(i, s), 0.08 + k * 0.07, 0.34, 0.022, 'triangle')); },
-  /* Stjernene: C6, E6 og G6 for plass 1, 2 og 3, med et lite glitter over. */
-  star: j => { const f = [1047, 1319, 1568][Math.max(0, Math.min(2, j))]; tone(f, 0, 0.2, 0.05, 'triangle'); tone(f * 2, 0.03, 0.16, 0.02, 'sine'); tone(f * 3, 0.06, 0.12, 0.012, 'sine'); },
-  inhale: () => { swellN(0, 0.26, 0.03, 3600, 500, 1); },
-  melt: () => { swellN(0, 0.5, 0.04, 260, 1700, 1); swell(74, 0, 0.5, 0.05, 'sawtooth', 150, 1); },
+  /* Stjernene: C6, E6 og G6 for plass 1, 2 og 3. */
+  star: j => { const f = [1047, 1319, 1568][Math.max(0, Math.min(2, j))]; tone(f, 0, 0.2, 0.05, 'triangle'); tone(f * 2, 0.03, 0.16, 0.02, 'sine'); },
+  melt: () => { swellN(0, 0.5, 0.035, 260, 1700, 1); },
   /* Slaget: ambolten synger (en grunntone og to overtoner som ikke er rene, slik stål låter), et klikk i anslaget og et dypt drønn under. Hvert slag litt
      lysere enn det forrige; det siste er dobbelt, med lang klang. */
   strike: (k, n, last) => { const f = 2140 + k * 96; tone(f, 0, last ? 1.1 : 0.55, 0.05, 'triangle'); tone(f * 1.52, 0, last ? 0.8 : 0.36, 0.026, 'sine'); tone(f * 2.71, 0, 0.16, 0.014, 'sine'); noise(0, 0.045, 0.1, 5600, 1700);
     tone(last ? 68 : 86, 0, last ? 0.6 : 0.26, last ? 0.15 : 0.11, 'sine', last ? 30 : 44); noise(0.01, last ? 0.3 : 0.12, 0.05, 900, 160);
-    if (last) { tone(f * 1.26, 0.075, 1, 0.04, 'triangle'); tone(f * 1.9, 0.075, 0.7, 0.02, 'sine'); swellN(0.05, 0.7, 0.03, 5200, 1200, 0.1); } },
-  cool: () => { noise(0, 0.95, 0.04, 6400, 1000); noise(0.1, 0.7, 0.018, 9000, 3000); },
-  glint: () => { tone(3136, 0, 0.55, 0.03, 'sine'); tone(4186, 0.05, 0.6, 0.02, 'sine'); tone(6272, 0.09, 0.4, 0.01, 'sine'); },
+    if (last) { tone(f * 1.26, 0.075, 1, 0.04, 'triangle'); tone(f * 1.9, 0.075, 0.7, 0.02, 'sine'); } },
+  cool: () => { noise(0, 0.95, 0.04, 6400, 1000); },
+  glint: () => { tone(3136, 0, 0.55, 0.026, 'sine'); tone(4186, 0.05, 0.6, 0.016, 'sine'); },
   /* Navnet: divisjonens akkord (grunntonen stiger med trinnet), et smell og et dypt støt. */
-  name: i => { [0, 4, 7, 12, 16].forEach((s, k) => tone(ligHz(i, s - 12), k * 0.03, 1.1 - k * 0.1, 0.045 - k * 0.004, 'triangle')); tone(ligHz(i, 12), 0.16, 0.9, 0.022, 'sine'); tone(58, 0, 0.6, 0.13, 'sine', 34); noise(0, 0.5, 0.05, 6500, 1800); },
-  row: k => { tone(1175 * Math.pow(1.059, Math.min(10, k) * 2), 0, 0.06, 0.022, 'triangle'); },
-  prize: k => { const f = [784, 988, 1175, 1568][Math.min(3, k)]; tone(f, 0, 0.09, 0.04, 'triangle'); tone(f * 1.5, 0.06, 0.16, 0.03, 'triangle'); },
-  gate: () => { noise(0, 0.24, 0.13, 520, 90); tone(66, 0, 0.45, 0.15, 'sine', 36); tone(1250, 0.03, 0.05, 0.03, 'square'); tone(940, 0.09, 0.07, 0.025, 'square'); },
-  rocket: k => { noise(0, 0.36, 0.05, 2600 + k * 300, 600); tone(1568 + k * 200, 0.02, 0.3, 0.02, 'sine', 800); },
-  drain: () => { tone(330, 0, 0.9, 0.045, 'triangle', 82); tone(165, 0.1, 0.9, 0.04, 'sine', 55); },
+  name: i => { [0, 4, 7, 12, 16].forEach((s, k) => tone(ligHz(i, s - 12), k * 0.03, 1.1 - k * 0.1, 0.045 - k * 0.004, 'triangle')); tone(58, 0, 0.6, 0.13, 'sine', 34); noise(0, 0.5, 0.05, 6500, 1800); },
+  gate: () => { noise(0, 0.24, 0.13, 520, 90); tone(66, 0, 0.45, 0.15, 'sine', 36); tone(1250, 0.03, 0.05, 0.03, 'square'); },
+  rocket: k => { noise(0, 0.36, 0.045, 2600 + k * 300, 600); },
   crack: k => { noise(0, 0.06, 0.11, 3400 - k * 500, 800); tone(190 - k * 24, 0, 0.09, 0.07, 'square', 84); },
-  shatter: () => { noise(0, 0.32, 0.09, 7400, 2400); [3520, 4699, 5588, 6272].forEach((f, k) => tone(f, 0.02 + k * 0.035, 0.12, 0.016, 'sine')); },
+  shatter: () => { noise(0, 0.32, 0.09, 7400, 2400); [3520, 4699, 5588].forEach((f, k) => tone(f, 0.02 + k * 0.035, 0.12, 0.016, 'sine')); },
   fall: () => { tone(160, 0, 0.46, 0.07, 'sine', 44); noise(0.44, 0.3, 0.13, 320, 60); tone(52, 0.44, 0.5, 0.15, 'sine', 30); },
-  hope: i => { [0, 7, 12].forEach((s, k) => tone(ligHz(i, s - 12), k * 0.09, 0.7, 0.03, 'sine')); },
-  charge: () => { swell(120, 0, 0.52, 0.06, 'sawtooth', 420, 1); swellN(0, 0.52, 0.04, 600, 5200, 1); for (let k = 0; k < 7; k++) tone(180 + k * 30, k * 0.07, 0.05, 0.03, 'square'); },
-  burst: i => { noise(0, 0.5, 0.11, 5200, 500); tone(60, 0, 0.6, 0.15, 'sine', 32); [0, 4, 7, 12, 16].forEach((s2, k) => tone(ligHz(Math.min(15, i), s2 - 12), 0.03 + k * 0.045, 0.9, 0.04, 'triangle')); for (let k = 0; k < 9; k++) tone(2093 + Math.random() * 2400, 0.15 + k * 0.06, 0.09, 0.014, 'sine'); },
-  heart: () => { for (const t of [0, 0.8]) { tone(62, t, 0.16, 0.14, 'sine', 40); tone(58, t + 0.14, 0.2, 0.1, 'sine', 36); } swell(98, 0, 1.5, 0.04, 'sine', 110, 1); }
+  /* Kista: den rister før den spretter (små klikk som tetner), og smellet når lokket går opp. */
+  charge: () => { for (let k = 0; k < 7; k++) tone(180 + k * 30, k * 0.07, 0.05, 0.03, 'square'); swellN(0, 0.52, 0.03, 600, 4200, 1); },
+  burst: i => { noise(0, 0.5, 0.11, 5200, 500); tone(60, 0, 0.6, 0.15, 'sine', 32); [0, 4, 7, 12].forEach((s2, k) => tone(ligHz(Math.min(15, i), s2 - 12), 0.03 + k * 0.045, 0.9, 0.04, 'triangle')); },
+  /* Silhuetten: to hjerteslag mens du gjetter. */
+  heart: () => { for (const t of [0, 0.8]) { tone(62, t, 0.16, 0.14, 'sine', 40); tone(58, t + 0.14, 0.2, 0.1, 'sine', 36); } }
 };
 
 /* ---------- SCENEN: motoren til seremoniene ----------
-   Et eget lag over alt (#ligc, mørk sone) med et lerret for bildet og vanlig DOM for teksten. Scenen har partikler (gnister, glør, damp, skår, mynter),
+   Et eget lag over alt (#ligc, mørk sone) med et lerret for bildet og vanlig DOM for teksten. Scenen har partikler (gnister, glør, damp, skår),
    rist etter «trauma»-modellen (forskyvning = maks × trauma², faller jevnt, støy i stedet for tilfeldig), frys på treff (hold), blink med tak (høyst tre i
    sekundet, og aldri tettere enn 300 ms: ligFlash), og en tidslinje av løfter: wait, tween og tapOr (et trykk eller en frist), så en seremoni kan skrives
    rett ned som en fortelling. skip = spol til slutten (alt settes til sluttverdiene), still = calm(): ingen løkke, bare sluttbildet.
@@ -430,7 +425,7 @@ function ligStageRun(St) {
   };
   St.raf = requestAnimationFrame(step);
 }
-/* Partiklene. k: 'sp' gnist (en strek i fartsretningen), 'dot' glo, 'puff' damp, 'sh' skår, 'coin' mynt, 'st' glimt. q: a0 og spread (retning og vifte, radianer),
+/* Partiklene. k: 'sp' gnist (en strek i fartsretningen), 'dot' glo, 'puff' damp, 'sh' skår, 'st' glimt. q: a0 og spread (retning og vifte, radianer),
    v (fart), g (tyngde), dr (luftmotstand), life (sekunder), r (størrelse), c og c2 (fargen først og sist), jx/jy (spredning i startpunktet). */
 function ligEmit(St, k, x, y, n, q = {}) {
   if (St.still || St.skip || St.dead) return;
@@ -449,16 +444,10 @@ function ligPartsDraw(St, g) {
     else if (p.k === 'dot') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = p.a * (f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85); g.fillStyle = f < 0.5 ? p.c : p.c2; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.283); g.fill(); }
     else if (p.k === 'puff') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = p.a * 0.2 * (1 - f) * Math.min(1, f * 6); const r = p.r * (1 + 3.4 * f); g.drawImage(ligGlowSpr(p.c), p.x - r, p.y - r, r * 2, r * 2); }
     else if (p.k === 'sh') { g.globalCompositeOperation = 'source-over'; g.globalAlpha = p.a * (1 - f * f); g.fillStyle = p.c; g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.beginPath(); g.moveTo(-p.r, -p.r * 0.6); g.lineTo(p.r * 1.1, -p.r * 0.2); g.lineTo(-p.r * 0.2, p.r); g.closePath(); g.fill(); g.globalAlpha *= 0.5; g.fillStyle = p.c2; g.beginPath(); g.moveTo(-p.r, -p.r * 0.6); g.lineTo(p.r * 1.1, -p.r * 0.2); g.lineTo(p.r * 0.1, 0.1 * p.r); g.closePath(); g.fill(); g.restore(); }
-    else if (p.k === 'coin') { g.globalCompositeOperation = 'source-over'; g.globalAlpha = p.a * (f > 0.8 ? (1 - f) / 0.2 : 1); const ry = Math.max(0.12, Math.abs(Math.cos(p.rot))) * p.r; g.fillStyle = p.c2; g.beginPath(); g.ellipse(p.x, p.y + 1, p.r, ry, 0, 0, 6.283); g.fill(); g.fillStyle = p.c; g.beginPath(); g.ellipse(p.x, p.y, p.r, ry, 0, 0, 6.283); g.fill(); g.globalAlpha *= 0.7; g.fillStyle = '#fff8dc'; g.beginPath(); g.ellipse(p.x - p.r * 0.25, p.y - ry * 0.3, p.r * 0.35, ry * 0.3, 0, 0, 6.283); g.fill(); }
     else if (p.k === 'st') { g.globalCompositeOperation = 'lighter'; const s = Math.sin(Math.PI * f) * p.r; g.globalAlpha = p.a * Math.sin(Math.PI * f); g.fillStyle = p.c; ligStar4(g, p.x, p.y, s * 3.2, s * 0.5); } }
   g.restore();
 }
 const ligStar4 = (g, x, y, R, r) => { g.beginPath(); g.moveTo(x, y - R); g.quadraticCurveTo(x + r * 0.5, y - r * 0.5, x + R, y); g.quadraticCurveTo(x + r * 0.5, y + r * 0.5, x, y + R); g.quadraticCurveTo(x - r * 0.5, y + r * 0.5, x - R, y); g.quadraticCurveTo(x - r * 0.5, y - r * 0.5, x, y - R); g.closePath(); g.fill(); };
-/* Et tall som teller fra a til b i elementet el (myntene i premiene), med små tikk som stiger. Ferdig med en gang når scenen spoles eller står stille. */
-function ligCount(St, el, a, b, ms, pre) {
-  if (!el) return Promise.resolve(); if (St.skip || St.still || !ms) { el.textContent = (pre || '') + nb(b); return Promise.resolve(); }
-  return new Promise(ok => { const t0 = performance.now(); let lt = 0; (function f(t) { if (St.dead) return; if (St.skip) { el.textContent = (pre || '') + nb(b); return ok(); } const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = (pre || '') + nb(a + (b - a) * e); if (t - lt > 70 && k < 1) { lt = t; tone(880 + 700 * e, 0, 0.03, 0.012, 'triangle'); } if (k < 1) requestAnimationFrame(f); else ok(); })(t0); });
-}
 
 /* ---------- SMIA: scenen der merket blir til ----------
    St.V: C = midten av merket, B = størrelsen, i0/i1 = merket som smelter og det som smis, a0/a1 (alfa), h0/h1 (glød 0–1), s0/s1 (skala), y1 (løft),
@@ -524,8 +513,8 @@ function ligStageUi(St, o = {}) {
     <div class="lgs-nm" id="lgsn"></div><div class="lgs-rows" id="lgsr"></div><div class="lgs-sp"></div><div class="acts lgs-end" id="lgse"></div>`;
   St.q = x => St.ui.querySelector(x); St.lay = ligForgeLay; St.scene = ligForgeScene; ligForgeLay(St);
   St.snd = f => { if (!St.skip && !St.still && !St.dead) f(); };
-  /* Linjer inn én og én. rows = HTML-biter; mellomrommet er 160 ms (150 i researchen), og hver har sitt lille tikk, høyere for hver. */
-  St.rows = async rows => { const box = St.q('#lgsr'); for (let k = 0; k < rows.length; k++) { if (!rows[k]) continue; box.insertAdjacentHTML('beforeend', rows[k]); St.snd(() => ligSnd.row(k)); await St.wait(160); } };
+  /* Linjer inn én og én, uten lyd. rows = HTML-biter; mellomrommet er 160 ms (150 i researchen). */
+  St.rows = async rows => { const box = St.q('#lgsr'); for (let k = 0; k < rows.length; k++) { if (!rows[k]) continue; box.insertAdjacentHTML('beforeend', rows[k]); await St.wait(160); } };
   St.name = (small, big) => { const n = St.q('#lgsn'); n.innerHTML = `<small>${small}</small><b>${big}</b><i></i>`; n.classList.toggle('lg', String(big).replace(/<[^>]*>/g, '').length > 11); n.classList.remove('in'); void n.offsetWidth; n.classList.add('in'); };
   /* «Continue» nederst: løftet blir ferdig når den trykkes. Skip-knappen skjules, og spolingen er over. */
   St.gate = (label, plain) => new Promise(ok => { St.skip = 0; const sk = St.q('.lgs-skip'); if (sk) sk.hidden = true; St.q('#lgse').innerHTML = `<button type="button" class="btn${plain ? '' : ' gold'}" data-a="ligcont">${label || 'Continue'}</button>`; St.cont = () => { St.cont = null; St.q('#lgse').innerHTML = ''; ok(); }; if (St.still) St.paint(); });
@@ -550,7 +539,7 @@ async function ligForge(St, c) {
   /* 1. Stjernene som manglet, tennes én og én. */
   if (c.dsn) { const st = [...mid.querySelectorAll('.dvs i')]; for (let j = c.ds0 | 0; j < st.length; j++) { st[j].classList.add('on', 'pop'); St.snd(() => { ligSnd.star(j); buzz(12); }); if (!St.skip && !St.still) ligBurst(st[j], 10, '#ffd27a'); await St.wait(240); } await St.wait(260); }
   /* 2. Innpust: lyset ned og stille. Så smelter det gamle merket, og det nye ligger hvitglødende på ambolten. */
-  mid.classList.add('out'); St.q('#lgsk').style.opacity = 0; St.snd(() => ligSnd.inhale());
+  mid.classList.add('out'); St.q('#lgsk').style.opacity = 0;
   await St.tween(V, 'amb', 0.28, 260);
   St.snd(() => ligSnd.melt()); St.tween(V, 'bloom', 0.95, 430); St.tween(V, 'anv', 1, 380); St.tween(V, 's0', 1, 430);
   St.emit('dot', C().x, C().y + B() * 0.26, 30, { a0: Math.PI / 2, spread: 1.1, v: 150, g: 620, dr: 0.6, life: 0.62, r: 2.3, c: '#ffe9a8', c2: '#ff6a1e', jx: B() * 0.5, delay: 0.35 });
@@ -589,14 +578,16 @@ async function ligForge(St, c) {
 }
 /* Fyrverkeriet for de øverste: n raketter med 80 gnister hver, i divisjonens farge og hvitt. */
 async function ligRockets(St, n, col) { for (let k = 0; k < n; k++) { if (St.skip || St.still) return; const x = St.W * (0.2 + 0.6 * Math.random()), y = St.H * (0.12 + 0.2 * Math.random()); St.emit('sp', x, y, 80, { v: 420, g: 240, dr: 1.9, life: 1.3, r: 1.5, c: k % 2 ? '#ffffff' : col, c2: col }); St.emit('st', x, y, 5, { v: 120, g: 0, dr: 2, life: 0.8, r: 2.2, c: '#fff' }); St.snd(() => ligSnd.rocket(k)); await St.wait(300); } }
-/* Premien: mynter som telles opp, Rare Candy og pakken, én brikke om gangen. */
+/* Premien: myntene (tallet med myntikonet, som ellers i appen), Rare Candy og pakken, én brikke om gangen. Jazz 10.–11.12: «Alt for mye penge effekter …
+   alt for inspirert av gambling effekter» og «Behold coinsene»: tallet står stille med en gang, uten opptelling, tikk eller mynter som flyr. Én lyd for hele
+   premien (den appen alt bruker når du får noe). */
 async function ligPrize(St, title, pz, extra) {
   if (!pz) return; const box = St.q('#lgsr'); box.insertAdjacentHTML('beforeend', `<div class="lgs-pz"><small>${title}</small><div class="lgs-pzr" id="lgspz"></div></div>`); const r = St.q('#lgspz');
-  St.snd(() => ligSnd.prize(0)); await St.wait(220);
-  r.insertAdjacentHTML('beforeend', ligChip('<span class="coin"><i></i></span>', '0', 'lgspc')); await ligCount(St, St.q('#lgspc'), 0, pz.coins, 760);
-  if (pz.candy) { r.insertAdjacentHTML('beforeend', ligChip(itPic('candy', '22px'), '×' + pz.candy)); St.snd(() => ligSnd.prize(1)); await St.wait(240); }
-  if (pz.pk && PACKS[pz.pk]) { r.insertAdjacentHTML('beforeend', ligChip(ligPk(divBest(), 16), 'League Pack')); St.snd(() => ligSnd.prize(2)); await St.wait(240); }
-  for (const x of extra || []) { r.insertAdjacentHTML('beforeend', ligChip(x[0], x[1])); St.snd(() => ligSnd.prize(3)); await St.wait(240); }
+  St.snd(() => sfx.got()); await St.wait(220);
+  r.insertAdjacentHTML('beforeend', ligChip('<span class="coin"><i></i></span>', nb(pz.coins))); await St.wait(260);
+  if (pz.candy) { r.insertAdjacentHTML('beforeend', ligChip(itPic('candy', '22px'), '×' + pz.candy)); await St.wait(240); }
+  if (pz.pk && PACKS[pz.pk]) { r.insertAdjacentHTML('beforeend', ligChip(ligPk(divBest(), 16), 'League Pack')); await St.wait(240); }
+  for (const x of extra || []) { r.insertAdjacentHTML('beforeend', ligChip(x[0], x[1])); await St.wait(240); }
 }
 async function ligPromo(res) {
   const o = res.div, i0 = o.dv0, i1 = o.dv, D1 = DIVS[i1], T0 = ligTier(i0), T1 = ligTier(i1), first = !!o.first, St = ligStageOpen({ cls: 'promo', label: 'Promoted to ' + D1.n }), V = St.V;
@@ -604,12 +595,11 @@ async function ligPromo(res) {
   if (i1 >= 13) ligRockets(St, i1 >= DIVN ? 3 : 2, ligGlow(i1));
   const small = St.H < 780, tiny = St.H < 640;
   await St.rows([
-    ligRowEl('<span class="coin"><i></i></span>', tl("Tonight's prize"), `<s>${nb(T0.purse)}</s>${icn('arrow')} <span id="lgsup">${nb(T0.purse)}</span>`, 'au'),
+    ligRowEl('<span class="coin"><i></i></span>', tl("Tonight's prize"), `<s>${nb(T0.purse)}</s>${icn('arrow')} ${nb(T1.purse)}`, 'au'),
     first ? ligRowEl(icn('cap'), tl('Level cap'), `Lv ${o.cap || D1.cap}${o.lvs ? ` · +${o.lvs} ${o.lvs > 1 ? 'levels' : 'level'}` : ''}`) : ligRowEl(icn('shield'), tl('Back up'), tl('with a new shield')),
     o.pkup ? ligRowEl(ligPk(i1, 15), 'League Pack', esc(o.pkup.replace(/^League Pack grew: /, '').replace(/ and /, ' · '))) : '',
     small ? '' : ligRowEl(icn('sword'), tl('Opponents'), T1.lv),
     first && T1.opens && !tiny ? ligRowEl(icn('spark'), tl('Legendary raids'), tl('more powerful from here')) : '' ]);
-  ligCount(St, St.q('#lgsup'), T0.purse, T1.purse, 600);
   /* Gulvet: porten smeller igjen under deg. */
   if (D1.fl && first) { V.gy = St.q('.lgs-hole').getBoundingClientRect().bottom - St.el.getBoundingClientRect().top - 12; await St.tween(V, 'gate', 1, 240, ligEase.lin); St.freeze(60); St.shake(0.5); St.snd(() => { ligSnd.gate(); buzz(120); });
     St.emit('sp', St.W / 2, V.gy, 34, { a0: -Math.PI / 2, spread: 3.2, v: 300, g: 900, life: 0.6, c: '#fff3c9', c2: '#d9ad52' });
@@ -633,7 +623,7 @@ async function ligTitle(res) {
   ligStageUi(St, { k: `${DIVS[DIVN].n} · title defense`, mid: ligStars(o.ds0 | 0, DIVN, { lg: 1 }) }); ligWaits(St); St.el.style.setProperty('--dc', col);
   const mid = St.q('#lgsmid'), st = [...mid.querySelectorAll('.dvs i')]; await St.wait(420);
   for (let j = o.ds0 | 0; j < st.length; j++) { st[j].classList.add('on', 'pop'); St.snd(() => { ligSnd.star(j); buzz(12); }); if (!St.skip && !St.still) ligBurst(st[j], 10, '#ffd27a'); await St.wait(260); }
-  await St.wait(300); mid.classList.add('out'); St.snd(() => ligSnd.inhale()); await St.tween(V, 'amb', 0.35, 260);
+  await St.wait(300); mid.classList.add('out'); await St.tween(V, 'amb', 0.35, 260);
   St.freeze(110); St.shake(0.6); St.flash(0.85, 420); V.ring = 0; St.tween(V, 'ring', 1, 620); V.bloom = 1.6; St.tween(V, 'bloom', 0.45, 520); V.s1 = 1.12; St.tween(V, 's1', 1, 300, ligEase.back); St.tween(V, 'amb', 1, 400); St.tween(V, 'rays', 1, 700);
   St.emit('sp', V.C.x, V.C.y, 130, { v: 700, g: 300, dr: 1.5, life: 1.1, r: 1.6, c: '#ffffff', c2: col });
   St.snd(() => { ligSnd.strike(4, 5, 1); ligSnd.name(DIVN); buzz([20, 40, 90]); });
@@ -641,7 +631,7 @@ async function ligTitle(res) {
   if (LIG.fame) { const f = LIG.fame; LIG.fame = null; f(); }
   ligRockets(St, 3, col); await St.wait(600);
   await ligPrize(St, 'Title prize', o.prize);
-  if (o.g4open) { St.snd(() => ligSnd.gate()); await St.rows([`<div class="lgs-row g4">${ligBadge(LIGG4, { s: 46 })}<span class="sp"><b>The Final Four</b><span class="sm">${tl('They are waiting: four battles in a row on your next League day.')}</span></span><b class="tn au">${nb(g4c)}</b></div>`]); }
+  if (o.g4open) { await St.rows([`<div class="lgs-row g4">${ligBadge(LIGG4, { s: 46 })}<span class="sp"><b>The Final Four</b><span class="sm">${tl('They are waiting: four battles in a row on your next League day.')}</span></span><b class="tn au">${nb(g4c)}</b></div>`]); }
   await St.gate();
   if (res.ace) await ligAceShow(St, res);
 }
@@ -653,7 +643,7 @@ async function ligDemote(res) {
   Object.assign(V, { i0, i1, a0: 1, a1: 0, h0: 0, h1: 0, s0: 1, s1: 0.94, y1: 0, amb: 0.9, mix: 0, rays: 0, bloom: 0, anv: 0, gray: 0, g1: 0.92, cr: [], dy0: 0, r0: 0, ring: 1, glint: 0, gate: 0 });
   ligStageUi(St, { k: `${T0.n} · lap lost`, mid: ligStars(0, i0, { lg: 1 }) }); ligWaits(St); St.el.style.setProperty('--dc', ligGray(ligGlow(i1), 0.6));
   const mid = St.q('#lgsmid'), C = () => V.C, B = () => V.B; await St.wait(520);
-  St.snd(() => ligSnd.drain()); St.tween(V, 'amb', 0.42, 640); await St.tween(V, 'gray', 0.9, 640, ligEase.io);
+  St.tween(V, 'amb', 0.42, 640); await St.tween(V, 'gray', 0.9, 640, ligEase.io);
   const CR = [[[38, 22], [44, 34], [40, 44], [49, 55], [45, 66], [52, 82]], [[68, 30], [59, 40], [63, 50], [54, 58], [57, 66]], [[30, 56], [40, 61], [46, 58], [50, 66], [62, 63]]];
   for (let k = 0; k < 3; k++) { V.cr.push(CR[k]); St.freeze(40); St.shake(0.22); St.snd(() => { ligSnd.crack(k); buzz(15); });
     St.emit('sh', C().x + (CR[k][2][0] - 50) / 100 * B(), C().y + (CR[k][2][1] - 50) / 100 * B(), 6, { v: 190, g: 800, life: 0.7, r: 4, c: '#8f8ea0', c2: '#d6d5e2' }); await St.wait(250); }
@@ -672,7 +662,7 @@ async function ligDemote(res) {
     fl ? ligRowEl(icn('lock'), tl('Floor'), tl('{d} holds from here', { d: T1.n })) : '' ]);
   await St.wait(500); await St.gate('Continue', 1);
   /* Et lite håp på vei ut: fargen kommer tilbake i merket. */
-  St.snd(() => ligSnd.hope(i1)); St.tween(V, 'amb', 0.9, 500); await St.tween(V, 'g1', 0, 500, ligEase.io);
+  St.tween(V, 'amb', 0.9, 500); await St.tween(V, 'g1', 0, 500, ligEase.io);
 }
 /* MESTERENS ESS: en silhuett i 1,5 s med lysstriper bak (hjernen gjetter), så ett hvitt bilde, og den står der i farger med skriket og navnet. */
 async function ligAceShow(St, res) {
@@ -756,7 +746,6 @@ const LIGCSS = `
 .lgc{display:grid;gap:10px}
 .lgc-top{position:relative;display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px 10px 8px;border-radius:22px;overflow:hidden;background:radial-gradient(130% 150% at 0 50%,color-mix(in srgb,var(--dc) 30%,transparent),transparent 64%),var(--card2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dc) 42%,var(--line));transition:transform .12s ease}
 .lgc-top:active{transform:scale(.98)}
-.lgc-top::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.13) 46%,transparent 58%);transform:translateX(-120%);animation:lgsheen 5.5s ease-in-out 1.2s infinite;pointer-events:none}
 .lgc-top .sp{min-width:0;display:flex;flex-direction:column;gap:2px}
 .lgc-n{font-size:22px;font-weight:800;letter-spacing:-.015em;line-height:1.1;color:color-mix(in srgb,var(--dc) 62%,var(--ink))}
 .lgc-st{display:flex;align-items:center;gap:8px;margin-top:4px}
@@ -765,7 +754,7 @@ const LIGCSS = `
 .lgc-pz small{display:block;font-size:11.5px;color:var(--ink2);margin-bottom:1px;white-space:nowrap}
 .lgc-pz .coin{font-size:17px;font-weight:750}
 .lgc-pz .nx{text-align:right}.lgc-pz .nx .coin{color:var(--gold);justify-content:flex-end}
-.lgc-ar{color:var(--gold);font-size:13px;line-height:0;padding-bottom:6px;transform:rotate(90deg);animation:lgnudge 1.8s ease-in-out infinite}
+.lgc-ar{color:var(--gold);font-size:13px;line-height:0;padding-bottom:6px;transform:rotate(90deg)}
 .lgc-rail{display:flex;align-items:center;gap:3px;height:14px;padding:0 4px}
 .lgc-rail i{position:relative;flex:1;height:5px;border-radius:3px;background:var(--track)}
 .lgc-rail i.on{background:var(--c)}
@@ -775,8 +764,6 @@ const LIGCSS = `
 .lgc-rail i.g4{flex:none;width:9px;height:9px;margin-left:3px;border-radius:2px;transform:rotate(45deg);background:var(--track)}
 .lgc-rail i.g4.on{background:var(--c);box-shadow:0 0 8px var(--c)}
 .lgc .dvlb{margin-top:0}.lgc .dvpro{margin-top:0}
-@keyframes lgsheen{0%,62%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
-@keyframes lgnudge{0%,100%{transform:rotate(90deg) translateY(0)}50%{transform:rotate(90deg) translateY(-3px)}}
 /* Tårnet */
 .ligw{position:absolute;inset:0;z-index:70;overflow:hidden;background:#05050d;color:var(--ink);animation:fade .22s ease;--page:#05050d}
 .ligw.out{opacity:0;transition:opacity .2s ease}
@@ -790,7 +777,7 @@ const LIGCSS = `
 .lgt.s-held .lgt-bu,.lgt.s-held .lgt-bd,.lgt.s-cur .lgt-bu{background:repeating-linear-gradient(color-mix(in srgb,var(--dc) 70%,transparent) 0 5px,transparent 5px 12px)}
 .lgt-bu.on,.lgt-bd.on{width:5px;margin-left:-2.5px;border-radius:3px;overflow:hidden;box-shadow:0 0 14px 2px color-mix(in srgb,var(--dc) 75%,transparent),0 0 50px 12px color-mix(in srgb,var(--dc) 26%,transparent)}
 .lgt-bu.on{background:linear-gradient(var(--dn),var(--dc))}.lgt-bd.on{background:var(--dc)}
-.lgt-bu.on::after,.lgt-bd.on::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,#fff,transparent) 0 0/100% 74px repeat-y;opacity:.8;animation:lgflow 1.4s linear infinite}
+.lgt-bu.on::after,.lgt-bd.on::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,#fff,transparent) 0 0/100% 74px repeat-y;opacity:.55;animation:lgflow 2.6s linear infinite}
 @keyframes lgflow{from{background-position:0 74px}to{background-position:0 0}}
 .lgt-plat{position:absolute;left:50%;top:50%;width:168px;height:40px;margin:calc(var(--bw)*.36) 0 0 -84px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--dc) 78%,#fff) 0,color-mix(in srgb,var(--dc) 42%,transparent) 46%,transparent 100%);opacity:.62}
 .lgt-plat::after{content:"";position:absolute;inset:9px 28px;border-radius:50%;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--dc) 80%,#fff),0 0 12px color-mix(in srgb,var(--dc) 80%,transparent)}
@@ -880,9 +867,8 @@ const LIGCSS = `
 @keyframes lgwob{0%,84%,100%{transform:none}87%{transform:rotate(-7deg)}90%{transform:rotate(6deg)}93%{transform:rotate(-4deg)}96%{transform:rotate(2deg)}}
 .lgc-ch{display:flex;align-items:center;gap:9px;padding:6px 10px 6px 8px;border-radius:14px;background:var(--card2)}.lgc-ch .sp{min-width:0}.lgc-ch .coin{font-size:14px;color:var(--gold)}
 .rch-g.lgrc .rch-c{overflow:visible}
-.lgrc-r{position:absolute;inset:-30% -24%;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--gc) 78%,transparent) 0 9deg,transparent 9deg 30deg);-webkit-mask-image:radial-gradient(closest-side,#000 22%,transparent 72%);mask-image:radial-gradient(closest-side,#000 22%,transparent 72%);animation:lgspin 16s linear infinite;animation-delay:calc(var(--d)*-16s)}
+.lgrc-r{position:absolute;inset:-30% -24%;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--gc) 78%,transparent) 0 9deg,transparent 9deg 30deg);-webkit-mask-image:radial-gradient(closest-side,#000 22%,transparent 72%);mask-image:radial-gradient(closest-side,#000 22%,transparent 72%);opacity:.55}
 .lgrc .rch-c.open .lgrc-r,.lgrc .rch-c.miss .lgrc-r{display:none}
-.lgrc .rch-c:not(.open):not(.miss) .bx,.lgrc .rch-c:not(.open):not(.miss) .ld{animation:lgwob 3.4s ease-in-out infinite;animation-delay:calc(var(--d)*3.4s)}
 .lgrc .rch-c.open .in{animation:lgpop .4s cubic-bezier(.2,1.6,.4,1) both}
 .lgrc .rch-c.big{filter:drop-shadow(0 0 14px #ffe9a8)}
 /* Kortet på resultatskjermen */
@@ -956,8 +942,8 @@ function ligCss() { if (document.getElementById('ligcss')) return; const st = do
 
 /* ---------- MANDAGSKISTA (lig2) ----------
    Kista for forrige ukes beste divisjon (reglene: divWeek og divChest i league.js) åpnes som et øyeblikk, ikke som en toast: den faller ned, strålene bak
-   sier hvor mye som venter (sterkere jo høyere divisjon), et trykk lader den i et halvt sekund, og så spretter lokket: lyssøyle, mynter og premien brikke
-   for brikke. Premien er gitt i det du trykker «Open» (divChest), så ingenting går tapt om appen lukkes midt i. ligChestIc = kista som et lite ikon (kortet
+   sier hvor mye som venter (sterkere jo høyere divisjon), et trykk lader den i et halvt sekund, og så spretter lokket: lyssøyle, gnister og premien brikke
+   for brikke (ingen mynter som flyr: Jazz 10.12). Premien er gitt i det du trykker «Open» (divChest), så ingenting går tapt om appen lukkes midt i. ligChestIc = kista som et lite ikon (kortet
    på forsiden og linja «This week's chest» på ligakortet, som viser hva uka alt har sikret deg). */
 function ligChestIc(i, s) {
   i = Math.max(1, Math.min(DIVN, i | 0 || 1)); const c = ligCol(i), d = ligMix(c, '#1a1020', 0.55), id = 'lk' + (++LIG.uid);
@@ -1004,15 +990,15 @@ async function ligChest() {
   mid.innerHTML = ''; V.rat = 1; St.snd(() => ligSnd.charge()); await St.tween(V, 'glow', 1, 520, ligEase.in); V.rat = 0;
   St.freeze(80); St.shake(0.72); St.flash(0.85, 400); St.snd(() => { ligSnd.burst(i); buzz([30, 40, 120]); });
   St.tween(V, 'open', 1, 320, ligEase.back); St.tween(V, 'beam', 1, 280); St.tween(V, 'rays', 1, 500); St.tween(V, 'amb', 1, 400);
-  St.emit('coin', C.x, C.y - B * 0.04, 44 + i * 3, { a0: -Math.PI / 2, spread: 1.3, v: 820, g: 1500, dr: 0.45, life: 1.7, r: B * 0.045, c: '#f6cf62', c2: '#8f5c14', vr: 20, jx: B * 0.5 });
+  St.emit('dot', C.x, C.y - B * 0.04, 26, { a0: -Math.PI / 2, spread: 1.1, v: 260, g: -40, dr: 0.9, life: 1.6, r: 2.2, c: '#fff6d8', c2: col, jx: B * 0.6 });
   St.emit('sp', C.x, C.y, 110, { a0: -Math.PI / 2, spread: 2.4, v: 700, g: 500, dr: 1.4, life: 1.1, r: 1.6, c: '#ffffff', c2: col });
   await St.wait(650); St.tween(V, 'beam', 0.45, 900);
   await ligPrize(St, `Weekly chest · ${c.n}`, { coins: c.coins, candy: c.candy, pk: c.pk });
   await St.gate(); ligStageClose();
 }
 /* ---------- RAIDKISTENE (rchSheet) ----------
-   De ni kistene etter et raid (reglene: raidChests og rchPick i league.js) står nå i lys: stråler i karakterens farge bak hver lukket kiste, et lite rykk som
-   går fra kiste til kiste, og et smell med gnister når du velger. Det sjeldne (Master Ball, ligapakken) får gull, flere gnister og en egen klang. Egen handling
+   De ni kistene etter et raid (reglene: raidChests og rchPick i league.js) står nå i lys: stråler i karakterens farge bak hver lukket kiste (stille: ingenting
+   rører seg før du velger), og et smell med gnister når du velger. Det sjeldne (Master Ball, ligapakken) får gull, flere gnister og en egen klang. Egen handling
    (ligrch), så den gamle rchp med lyden som ikke finnes (sfx.pkgold), aldri kalles herfra. */
 function ligRchSheet(re) {
   const C = S.rch; if (!C) return; const l = rchLeft(), done = !l;
@@ -1025,7 +1011,7 @@ function ligRchSheet(re) {
 actReg({ ligrch: el => { const i = +el.dataset.k, x = rchPick(i); if (!x) return; const big = x.k === 'master' || x.k === 'pack', inn = el.querySelector('.in');
     if (inn) inn.innerHTML = rchIc(x) + `<b class="tn">${rchTx(x)}</b>`; el.classList.add('open'); if (big) el.classList.add('big'); el.disabled = true; el.setAttribute('aria-label', rchTx(x));
     ligBurst(el, big ? 24 : 12, big ? '#ffe9a8' : RCHC[S.rch.g], { d: big ? 76 : 46 });
-    if (big) { ligSnd.strike(4, 5, 1); ligSnd.name(10); buzz([20, 40, 90]); } else { if (x.k === 'coins') sfx.coin(); else sfx.got(); buzz(20); }
+    if (big) { ligSnd.name(10); buzz([20, 40, 90]); } else { if (x.k === 'coins') sfx.coin(); else sfx.got(); buzz(20); }
     const l = rchLeft(), h = document.querySelector('#sheet .rch-n'); if (h) h.textContent = l ? `Pick ${l === 1 ? 'one more' : l}` : 'All your picks are open';
     if (!l) setTimeout(() => { if (document.querySelector('#sheet .rch-g')) rchSheet(1); }, big ? 1500 : 900); } }, { own: ['ligrch'] });
 /* ---------- Simulert runde ----------

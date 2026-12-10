@@ -1083,8 +1083,6 @@ const LNO = {
   'Show the Spotlight Pokémon': 'Vis Spotlight-Pokémonene',
   'Battle Frontier: open every ball before you pick, and rarer stars to find.': 'Battle Frontier: åpne alle ballene før du velger, og finn sjeldnere stjerner.',
   'Easy gives better rewards.': 'Easy gir bedre premier.',
-  'The League has a new look: tap your division to see the whole ladder, and what every step pays.': 'Ligaen har fått nytt utseende: trykk på divisjonen din for å se hele stigen, og hva hvert trinn betaler.',
-  'Moving up a division is a ceremony now. Tap to strike.': 'Et opprykk er en seremoni nå. Trykk for å slå.',
   'You can lower the difficulty only once.': 'Du kan senke vanskelighetsgraden bare én gang.',
   'Battle Frontier is rebuilt: draft your team and win packs.': 'Battle Frontier er bygget på nytt: sett sammen laget og vinn pakker.',
   'The World Tournament takes a break while it gets better.': 'World Tournament tar en pause mens den blir bedre.',
@@ -1349,7 +1347,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 114, WN = ['The League has a new look: tap your division to see the whole ladder, and what every step pays.', 'Moving up a division is a ceremony now. Tap to strike.', 'Bug fixes.'];
+const WNV = 113, WN = ['Battle Frontier: open every ball before you pick, and rarer stars to find.', 'Easy gives better rewards.', 'You can lower the difficulty only once.', 'Bug fixes.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
