@@ -530,8 +530,8 @@ TCL.brain = { i: 5, n: 'Frontier Brain', mons: 4, rel: 1, sk: 1, iv: 22, ev: 24,
 const WARDEN = [
   ['Skoll', 'nf:0', '', 16, [59, 405, 508, 229, 448, 359, 571, 310, 461, 262, 38], '', { cn: 'Warden of Dusk', cc: '#ff8a4c', ep: 'Sun-Chaser', ace: 3 }],
   ['Mani', 'nf:1', '', 13, [350, 121, 282, 36, 197, 131, 518, 337, 80, 579, 478, 134, 334], '', { cn: 'Warden of Midnight', cc: '#a9c8ff', ep: 'the Moon-Keeper', ace: 3 }],
-  ['Mara', 'nf:2', '', 7, [94, 609, 429, 452, 426, 593, 169, 563, 477, 34, 430, 286, 454, 623, 442, 97], '', { cn: 'Warden of the Small Hours', cc: '#b28cff', ep: 'the Sleepless', ace: 3 }],
-  ['Dag', 'nf:3', '', 9, [637, 149, 376, 468, 628, 196, 330, 555, 3, 212, 6, 392, 257, 103, 338], '', { cn: 'Warden of Daybreak', cc: '#ffd45e', ep: 'First Light', ace: 3 }]];
+  ['Mara', 'nf:2', '', 7, [94, 635, 609, 429, 452, 553, 407, 426, 593, 169, 563, 477, 34, 430, 454, 623], '', { cn: 'Warden of the Small Hours', cc: '#b28cff', ep: 'the Sleepless', ace: 3 }],
+  ['Dag', 'nf:3', '', 9, [6, 149, 637, 468, 628, 196, 330, 555, 3, 212, 392, 257, 612, 59, 103], '', { cn: 'Warden of Daybreak', cc: '#ffd45e', ep: 'First Light', ace: 3, mg: 1 }]];
 Object.defineProperty(POOL, 'warden', { value: WARDEN, enumerable: false });
 TCL.warden = { i: 5, n: 'Warden', mons: 4, rel: 1, sk: 1, iv: 22, ev: 24, q: 2, coin: 0, xp: 0, slack: 99 };
 
@@ -1930,6 +1930,17 @@ function facScout(mine, j) {
   const x = j >= 0 ? (R.node.offer || [])[j] : null; if (x && R.team[mine]) R.team[mine] = x;
   facMapEnsure(R); R.path[R.round - 1].push('s'); R.w++; R.node = null; R.foe = null; save(); return true;
 }
+/* VOKTERNES SPILLESTIL (nf8). Rollen til hver på laget (Attacker, Sweeper, Wall, Disruptor, Support, Trick Room, Weather) trekkes blant dem arten kan ha,
+   med vokterens egne vekter ganget inn: Skoll angriper raskt, Mani styrer kampen, Mara forstyrrer, og Dag bygger seg opp og feier. Samme sett som ellers (roleBuild). */
+const NFSTYLE = [{ atk: 2.2, setup: 1.2, status: 0.5, wall: 0.3, support: 0.5 }, { support: 2, tr: 2, wall: 1.5, status: 1.2, atk: 0.8 }, { status: 2.2, wall: 1.2, tr: 1.2, atk: 0.8 }, { setup: 2.5, atk: 1.4, wx: 2, wall: 0.3, status: 0.4, support: 0.5 }];
+function facSetW(m, wd) {
+  const S0 = NFSTYLE[wd], K = S0 && !LEGSET[m.id] ? rentKit(m) : null; if (!K) return facSet(m);
+  const W0 = rentRoleFit(m).W, W = {}; for (const k in W0) W[k] = W0[k] * (S0[k] == null ? 1 : S0[k]);
+  const role = Object.keys(W).length ? pickW(W) : null, mv = role ? roleBuild(K, role) : null;
+  m.mv = mv && mv.length === 4 ? mv : rentMoves(m);
+  R_LAST.push(m.mv.slice()); if (R_LAST.length > 6) R_LAST.shift(); R_HIST.push(m.mv.slice()); if (R_HIST.length > R_HN) R_HIST.shift();
+  return m;
+}
 /* Vokterens lag: ett av essene (de første i lista) og resten trukket blant de andre, uten artene du selv har. Esset står først (bossTeam sender det sist). */
 function facWardenTeam(i, n, used) {
   const d = POOL.warden[i], na = (d[6] || {}).ace || 1, ok = d[4].filter(id => !(used && used.has(id))), l = ok.length >= n ? ok : d[4].slice();
@@ -1966,9 +1977,9 @@ function facFoe() {
     const r = Math.max(1, Math.min(FACEND, R.round)), T = facBossOf(r), ultra = !!R.top;
     const k = ultra ? pickUltra(r - 1) : 'warden', live = ultra && typeof poolLive === 'function' ? poolLive(k) : null, i = !ultra ? T.wd : live && live.length ? live[rnd(live.length)] : rnd(POOL[k].length), u = ultra ? TCL[k].i - 6 : 0;
     /* De sjeldne (u = 1 til 3 for klasse 7 til 9) ligger alltid et hakk eller mer over rundens boss, så de sjeldneste er vanskeligst også her. */
-    const st = { iv: Math.min(31, T.iv + (u ? 4 + 4 * u : 0)), ev: T.ev + 8 * u, q: u ? 2 : T.q, slack: u >= 3 ? 99 : Math.max(T.slack, u ? [6, 14, 99][u - 1] : 0), mg: TCL[k].i >= 8 };
+    const st = { iv: Math.min(31, T.iv + (u ? 4 + 4 * u : 0)), ev: T.ev + 8 * u, q: u ? 2 : T.q, slack: u >= 3 ? 99 : Math.max(T.slack, u ? [6, 14, 99][u - 1] : 0), mg: TCL[k].i >= 8 || (!ultra && !!(POOL.warden[i][6] || {}).mg) };   /* nf8: Dag bærer en Mega-stein */
     const dd = diff(), ez = S.diff === 0 && r === 2; st.iv = Math.round(st.iv * dd.iv * (ez ? FACEZ2.iv : 1)); st.ev = Math.round(st.ev * dd.ev);
-    f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u) * (ez ? FACEZ2.sk : 1), iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : ez ? FACEZ2.mons : T.mons || 4, FACLV, st, true, ultra ? null : facWardenTeam(i, ez ? FACEZ2.mons : T.mons || 4, used)).map(m => facSet(m)), hint: POOL[k][i][3] };
+    f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u) * (ez ? FACEZ2.sk : 1), iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : ez ? FACEZ2.mons : T.mons || 4, FACLV, st, true, ultra ? null : facWardenTeam(i, ez ? FACEZ2.mons : T.mons || 4, used)).map(m => ultra ? facSet(m) : facSetW(m, i)), hint: POOL[k][i][3] };
   } else {
     /* a2 (9.12): tre som før (FACFAD lettere) og esset sist, trukket som en leie-Pokémon fra FACFAR runder fram. */
     /* nf1, Hunter: de tre trekkes som for treneren ett steg senere og uten lettelsen (FACFAD), og esset er alltid fra akten etter. */
