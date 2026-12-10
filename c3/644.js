@@ -315,7 +315,7 @@ void main(){ vec2 p = vUv * 2. - 1.; float r = length(p), a = atan(p.y, p.x), n 
     /* gulvet: strømmen i rillene. Hver ring i generatoren sender et lys utover; etter smellet står gløden */
     { let fr = -9, k = 0; for (const [t0, kk, sp] of [[3.4, 1, 16], [4.4, 1, 16], [5.4, 1, 16], [Q.S1, 1, 16], [Q.S2, 1, 16], [Q.S3, 1, 16], [Q.GO, 1.6, 22], [Q.QUIET + 0.15, 1, 16], [Q.QUIET + 0.95, 1, 16], [Q.QUIET + 1.7, 1, 16], [Q.STRIKE, 3.2, 30], [Q.BURST, 2.2, 16]]) { const a = t - t0; if (a > 0 && a < 2) { fr = 2 + sp * a; k = max(k, (1 - a / 2) * kk); } }
       S.GU.uPu.value.set(fr, k, ar ? 0.3 : t < Q.BANG ? 0.1 * rg * (1 - dk) : gone ? 0.3 : 0.22 + 0.4 * sm5((t - Q.REAR) / 3) * (t < Q.GO ? 1 : 0) + (st > 0 ? 0.5 * Math.exp(-st / 3) : 0), 0);
-      S.GU.uCr.value.set(ar ? 11 : st < 0 ? 0 : 2 + 10.5 * (1 - Math.exp(-st / 0.12)), ar ? 0.25 : st < 0 ? 0 : 0.4 + 2.4 * Math.exp(-st / 2.2), 0, 0); }
+      S.GU.uCr.value.set(ar ? 9 : st < 0 ? 0 : 2 + 10.5 * (1 - Math.exp(-st / 0.12)), ar ? 0.25 : st < 0 ? 0 : 0.4 + 2.4 * Math.exp(-st / 2.2), 0, 0); }
     HITS.forEach(([m, t0], j) => { const a = t - t0; S.SU.uHot.value[j].set(MER[m][0], WH + 2.6, MER[m][1], ar ? 0.35 : a < 0 ? 0 : 0.35 + 1.8 * Math.exp(-a / 1.6)); });
     /* himmelen: glimtene inne i skyene, blinket, og virvelen som starter på smellet */
     S.SK.uSk.value.set(fp[0] / 160, fp[2] / 160, 0, fl * 1.6); { const gq = gone ? 2.2 : 1; S.SK.uGw.value.set(0.9 * sin(t * 0.21), 0.7 * cos(t * 0.17), gq * (0.3 + 0.3 * max(0, X.noise(t, 3, 1.3))), gq * (0.25 + 0.3 * max(0, X.noise(t, 7, 0.9)))); }
