@@ -590,7 +590,7 @@ void main(){`).replace(a, a + ` col += base * (uL0c * plq(uL0, vW, N) + uL1c * p
     { const on = a >= 0 && a < BLEN + 0.4, die = c01((a - BLEN) / 0.36), k = on ? (0.82 + 0.18 * X.noise(t, 41, 13)) : 0, Ds = pit < -0.0015 ? (m0[1] - SEA) / Math.tan(-pit) : 1e9, len = min(Ds / cos(pit), 900), B = [m0[0] + bd[0] * len, m0[1] + bd[1] * len, m0[2] + bd[2] * len];
       S.beam.m.visible = S.beamD.m.visible = on; S.BU.uA.value.set(m0[0], m0[1], m0[2]); S.BU.uB.value.set(B[0], B[1], B[2]); S.BU.uBc.value.set(D.c[0], D.c[1], D.c[2]); S.BU.uBg.value.set(D.g[0], D.g[1], D.g[2]); S.BU.uBd2.value.set(D.d[0] * 0.25, D.d[1] * 0.25, D.d[2] * 0.25);
       const bw = t >= Q.OUT && t < Q.STAGE ? 1.9 : 0.46; S.beam.u.uBk.value.set(k * 1.15, bw, die, 0); S.beamD.u.uBk.value.set(k, bw * 3.2, die, 1);
-      LU.uBmA.value.set(m0[0], m0[1], m0[2], on ? 3.4 * k * (1 - die) : 0); LU.uBmB.value.set(bd[0], bd[1], bd[2], len); LU.uBmC.value.set(D.g[0], D.g[1], D.g[2]); S.bEnd = B; S.Ds = Ds; S.bOn = on ? k * (1 - die) : 0; S.bdirN = bd; }
+      LU.uBmA.value.set(m0[0], m0[1], m0[2], on ? 3.1 * (0.95 + 0.05 * X.noise(t, 43, 1.5)) * (1 - die) : 0);   /* lyset fra strålen står jevnt (flimret på 13 Hz ga tre blink per felt på gulvet); bare selve strålen flimrer */ LU.uBmB.value.set(bd[0], bd[1], bd[2], len); LU.uBmC.value.set(D.g[0], D.g[1], D.g[2]); S.bEnd = B; S.Ds = Ds; S.bOn = on ? k * (1 - die) : 0; S.bdirN = bd; }
     /* himmelen: lyn langt ute, og skuffens farge som henger i skyene der strålen gikk */
     { let lt = 0, la = 0; for (const [t0, az, w] of LYN) { const x = t - t0; if (x > 0 && x < 0.7) { const e = x < 0.07 ? x / 0.07 : Math.exp(-(x - 0.07) * 6); if (e * w > lt) { lt = e * w; la = az; } } } S.SKY.uLt.value.set(la, 0, 0, lt * (1 - 0.6 * dark)); S.lyn = lt;
       const az = Math.atan2(AIMD[0], -AIMD[2]); S.SKY.uEs.value.set(az, 0.5, 0.12, a >= 0 ? 0.5 * (1 - Math.exp(-a * 3)) * Math.exp(-max(a - BLEN, 0) * 0.35) : 0); }
@@ -692,7 +692,10 @@ void main(){`).replace(a, a + ` col += base * (uL0c * plq(uL0, vW, N) + uL1c * p
   X.snd.gnplant = () => { pks('Metal Claw', 0.3, { rate: 0.6, len: 0.8, fade: 0.5 }); if (hasT()) tone(48, 0, 0.9, 0.24, 'sine', 30); return [70]; };
   X.snd.gnlad = () => { pks('Charge Beam', 0.35, { rate: 0.6, len: 5, fade: 3 }); return []; };
   X.snd.gnskudd = b => { pks('Techno Blast', b ? 0.6 : 0.9, { len: 3, fade: 1.5 }); if (!b && hasT()) tone(40, 0, 2.6, 0.3, 'sine', 26); return [300, 60, 200, 60, 200]; };
-  X.snd.gnsvar = () => { pks(['Fire Blast', 'Blizzard', 'Hydro Pump', 'Thunder'][CURJ] || 'Blizzard', 0.6, { rate: 0.7, len: 3.5, fade: 2.2 }); return [120, 40, 120]; };
+  /* det havet svarer: Jazz sine egne naturlyder, én fil per skuff (work/raids3d/genesect/lyd/svar.py); uten dem går angrepslyden som plassholder */
+  const SVV = { burn: 1.25, chill: 2.0, douse: 0.56, shock: 1.0 };
+  X.snd.gnsvar = () => { const k = DKEYS[CURJ] || 'chill'; if (iPakken('sfx/natur/genesect_svar_' + k + '.mp3')) pks('Genesect ' + k[0].toUpperCase() + k.slice(1), SVV[k], { len: 6.5, fade: 1.5 }); else pks(['Fire Blast', 'Blizzard', 'Hydro Pump', 'Thunder'][CURJ] || 'Blizzard', 0.6, { rate: 0.7, len: 3.5, fade: 2.2 }); return [120, 40, 120]; };
+  X.sfx.push('Genesect Burn', 'Genesect Chill', 'Genesect Douse', 'Genesect Shock');
   X.sfx.push('Lock On', 'Shift Gear', 'Metal Sound', 'Metal Claw', 'Charge Beam', 'Techno Blast', 'Fire Blast', 'Blizzard', 'Hydro Pump', 'Thunder');
   const CUE0 = [[LT0, 'gntekst'], [Q.PING, 'gnping']].concat([0, 1, 2, 3, 4, 5].map(k => [Q.HOLO + k * 0.325, 'gnholo', k]), [0, 1, 2, 3].map(j => [Q.SWEEP + j * BEAT, 'gnfarge', j]), [[Q.BLAST + 0.55, 'gnsvar'], [UPT + 0.45, 'cry']]);
   const CUES = CUE0.concat([[Q.SCAN, 'gnskann'], [Q.DRIVE, 'gnskuff'], [Q.PLANT, 'gnplant'], [Q.CHG, 'gnlad'], [Q.BLAST, 'gnskudd']], FF.filter(q => q[0] > Q.WALK && q[0] < Q.PLANT).map(q => [q[0], 'gnsteg']));
@@ -715,8 +718,9 @@ void main(){`).replace(a, a + ` col += base * (uL0c * plq(uL0, vW, N) + uL1c * p
       return X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Genesect', skin: SKIN })); },
     fx(S, t, P, q) { if (has('pose')) return; const cp = K.camPos(), zf = 0.5 / Math.tan((S.fov || 40) * RAD / 2);
       /* glitchen, alltid med en årsak vi ser: viften som går over linsa (den leser oss), og lysbildene som rives av strålen. Bare i filmens bilde. */
-      { const LU = S.LU, n = LU.uScn.value, o = LU.uScnO.value, sd = n.x * cp.x + n.y * cp.y + n.z * cp.z + n.w, g = o.w > 0.05 ? max(0, 1 - abs(sd) / 0.22) * min(1, o.w * 1.5) : 0, b = S.a >= 0 && S.a < 0.2 && S.shotN === 9 ? 1 - S.a / 0.2 : 0, k = max(g, b);
-        if (k > 0.01) { P.rgb = 3.5 * k; P.gl = (b > g ? 0.36 : 0.5) * k; P.scan = 0.25 * k; } if (g > 0.01) { P.fl = max(P.fl || 0, 0.07 * g); P.fc = '#ff2a18'; } }
+      { const LU = S.LU, n = LU.uScn.value, o = LU.uScnO.value, sd = n.x * cp.x + n.y * cp.y + n.z * cp.z + n.w, g = o.w > 0.05 ? max(0, 1 - abs(sd) / 0.22) * min(1, o.w * 1.5) : 0, b = S.a >= 0 && S.a < 0.26 && S.shotN === 9 ? 1 - S.a / 0.26 : 0, k = max(g, b);
+        /* blokkene forskyves bare i to bilder ved skuddet (blinkgrensen per felt); fargesplitten og linjene toner ut jevnt etterpå, og lysbildene som rives, bærer resten */
+        if (k > 0.01) { P.rgb = 3.5 * k; P.gl = b > g ? (S.a < 0.067 ? 0.4 : 0) : 0.5 * k; P.scan = 0.25 * k; } if (g > 0.01) { P.fl = max(P.fl || 0, 0.07 * g); P.fc = '#ff2a18'; } }
       const glow = (p, r, col, a) => { const s = K.proj(p[0], p[1], p[2]); if (s.z >= 1) return; const d = max(0.5, Math.hypot(cp.x - p[0], cp.y - p[1], cp.z - p[2])), px = 384 * zf / d; C.blob(s.x, s.y, max(1.5, r * px), col, a, 1); };
       /* øynene: et rolig rødt lys på størrelse med øyet selv */
       if (S.eyeP) S.eyeP.forEach((e, i) => { const n = S.eyeN[i], d = Math.hypot(cp.x - e[0], cp.y - e[1], cp.z - e[2]) || 1, fc = sm5((((cp.x - e[0]) * n[0] + (cp.y - e[1]) * n[1] + (cp.z - e[2]) * n[2]) / d - 0.12) / 0.3); if (fc > 0.01) { glow(e, 0.09, '#ff5a3a', 0.45 * fc); glow(e, 0.3, '#ff2a14', 0.14 * fc); } });
