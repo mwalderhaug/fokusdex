@@ -750,7 +750,7 @@ const FACGIFT = { '2026-11-16': 1 }, facGift = () => FACGIFT[S.lad.day || dayKey
 /* gv1 (Jazz 9.12): på FACSEALDAY får alle én Fortune Seal når det første løpet er over (tap eller ryddet), én gang (S.fac.sg = dagen). */
 const FACSEALDAY = '2026-12-10';
 function facSealGift(res) { const d = S.lad.day || dayKey(); if (d !== FACSEALDAY || S.fac.sg === d) return; S.fac.sg = d; S.items.fseal = (S.items.fseal || 0) + 1;
-  res.items.push('1 × Fortune Seal'); res.perks.push('A gift for today: a Fortune Seal. Break it before the first ball of your next run, and every ball holds a better Pokémon.'); res.seal = 1; }
+  res.items.push('1 × Fortune Seal'); res.perks.push('A gift for today: a Fortune Seal. Break it before the first ball of your next run, and every ball in that run holds a better Pokémon.'); res.seal = 1; }
 const facXb = () => { const x = S.fac && S.fac.xb, d = S.lad.day || dayKey(); return x && x.d === d ? Math.max(0, x.n | 0) : 0; };
 /* Et heldig løp i Frontier, gitt i lagringen (S.fac.gx = { d, n }; Jazz 1.12, bare eieren; ikke S.gx, som er Electivire-gaven). Neste løp som startes den
    kampdagen, er heldig (facStart: R.gx = 1, og gaven brukes opp), og det er heldig til det er slutt, også over midnatt. Hva det gir, står ved de
@@ -1843,7 +1843,8 @@ function facOffer(r, o) {
   o = o === true ? { mg: 1 } : o || {};
   /* rg = runden leie-Pokémonene trekkes for, rp = sjansene for de sjeldne ballene: begge som før, utenom i et heldig løp (o.gx). Rollene (trappa) trekkes
      alltid for den virkelige runden r (gx7). */
-  const F = S.fac, used = new Set(), tys = {}, free = o.rare == null, rg = o.gx >= 2 ? r + FACGX2R : o.gx ? Math.min(FACEND, r + FACGXR) : r,
+  /* segl1: o.used = arter som ikke skal trekkes (dine fire i det andre utkastet, facOffer2). */
+  const F = S.fac, used = new Set(o.used || []), tys = {}, free = o.rare == null, rg = o.gx >= 2 ? r + FACGX2R : o.gx ? Math.min(FACEND, r + FACGXR) : r,
     rp = o.gx >= 3 ? { leg: 0.2 + 0.05 * (r - 1), sh: 0.25, ace: 1 } : o.gx >= 2 ? { leg: FACRARE.leg * facGxM(o.gx, r), sh: FACRARE.sh * facGxM(o.gx, r), ace: FACRARE.ace * facGxM(o.gx, r) } : o.gx ? FACRAREGX : FACRARE;
   let kind = o.rare || '';
   if (free) { const x = Math.random(); kind = facLuck() >= FACLUCKN ? pickW(FACLUCKW) : x < rp.leg ? 'leg' : x < rp.leg + rp.sh ? 'sh' : x < rp.leg + rp.sh + rp.ace ? 'ace' : '';
@@ -1865,9 +1866,10 @@ function facStart() {
   const gx = facGx() > 0 ? Math.max(1, S.fac.gx.k | 0) : 0; if (gx) S.fac.gx.n = facGx() - 1;   /* k = nivået (gx9) */
   S.fac.pkn = 0; S.fac.pkk = {}; S.fac.fsn = []; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, brain: rnd(POOL.brain.length) }; if (gx) S.fac.run.gx = gx; save();
 }
-/* fd5: det andre utkastet. Sju nye der minst én er et ess, og så dine fire (old) bak dem. */
+/* fd5: det andre utkastet. Sju nye der minst én er et ess, og så dine fire (old) bak dem. segl1: dine fire står i used før trekningen, så ingen av
+   de sju nye er samme art som en av dem (før kunne Dragonite stå både blant de nye og i laget). */
 function facOffer2(r, o, old) {
-  const l = facOffer(r, o);
+  const l = facOffer(r, Object.assign({}, o, { used: (old || []).map(m => m.id) }));
   if (!l.some(m => m.rr === 'ace')) { const i = l.findIndex(m => !m.mega && !facRare(m)), used = new Set(l.map(m => m.id).concat((old || []).map(m => m.id))), a = i >= 0 ? facAce(r, used, null, r, o && o.seal) : null; if (a) { a.early = 1; l[i] = a; } }
   return l.concat(old || []);
 }
@@ -1940,11 +1942,11 @@ function finishFactory(B) {
     /* Sjelden boss: klassens egen belønning på toppen, som i ligaen. */
     res.perks.push(`Round ${r} cleared.`);
     if (B.tr.ultra) { const c = B.tr.ci, extra = Math.round([600, 1000, 2000][c - 7] * sm * (B.dc || 1) * facDv()); res.coins += extra; S.coins += extra; rareLoot(c, res, give, [B.tr.ty], B.tr); if (res.lr) res.perks.push('A legendary raid waits for you: one attempt.'); ringAward(c, res); rarePrize(c, res); res.note = `${B.tr.cn}: extra rewards.`; }
-    { const sp = FACSEALP[r - 1] || 0; if (sp && Math.random() < sp) { S.items.fseal = (S.items.fseal || 0) + 1; res.items.push('1 × Fortune Seal'); res.perks.push('A Fortune Seal: break it before a draft, and every ball holds a better Pokémon.'); res.seal = 1; } }
+    { const sp = FACSEALP[r - 1] || 0; if (sp && Math.random() < sp) { S.items.fseal = (S.items.fseal || 0) + 1; res.items.push('1 × Fortune Seal'); res.perks.push('A Fortune Seal: break it before a draft, and every ball for the rest of the run holds a better Pokémon.'); res.seal = 1; } }
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Symbol. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
     if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'Frontier conquered.'; facSealGift(res); facPkEnd(res); S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
-    R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { const old = R.round > 1 ? R.team.map(x => Object.assign({}, x)) : []; R.team = null; R.offer = facOffer2(R.round, { gx: R.gx }, old); R.old = old; R.open = 0; delete R.seal; }   /* fd4: utkast i runde 1 og 3 */
+    R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { const old = R.round > 1 ? R.team.map(x => Object.assign({}, x)) : []; R.team = null; R.offer = facOffer2(R.round, R.seal ? { gx: Math.max(1, R.gx | 0), seal: 1 } : { gx: R.gx }, old); R.old = old; R.open = 0; }   /* fd4: utkast i runde 1 og 3; segl1: seglet (R.seal) gjelder resten av løpet */
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
   save();
