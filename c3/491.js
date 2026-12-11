@@ -403,8 +403,18 @@ void main(){ vec3 V = normalize(vW - cameraPosition); float d = length(cameraPos
   /* Øyet lyser bare der det er cyant (irisen), ikke den grå huden rundt (den ga en stor grå dråpe som så trist ut). En egen variant av figurmaterialets skygger for Darkrai
      sine øyne; 'goyne' slår den av (uEoK 0) uten ny skygger. */
   const OYEA = 'col = mix(col, base * 1.25, uEmis);';
+  /* Irisen (giris, runde 2; gjennomgangen 10.12 punkt 5: «Øyet … er en flat cyan flate»). I smellet er øyet filmens største bilde. Nå: irisen har dybde (en lys kjerne
+     rundt pupillen, fibre ut fra den og en mørk rand ytterst, i fire harde trinn), og den hvite spalten er en pupill: vid i mørket, og den trekker seg sammen når lyset
+     treffer i smellet (teksturen leses med x strukket rundt spaltens midte). Bare irisen lyser (regelen fra 1.12). uIr = (på, spaltens bredde, styrken, –), uIc = midten i teksturen. */
+  const IRIS = `if (uIr.x > .5) { vec2 e = (vUv - uIc) * vec2(128., 256.); float r = length(e), ad = abs(e.x), R = 12., pkE = mix(1., uIr.y, 1. - smoothstep(9., 14., abs(e.y))), d0 = .5 * R * min(pkE, 1.);
+    float gx = ad > R ? ad : ad < d0 ? ad / pkE : mix(d0 / pkE, R, (ad - d0) / (R - d0));   /* strekket er jevnt voksende, så ingenting brettes */
+    base = texture2D(map, vec2(uIc.x + sign(e.x) * gx / 128., vUv.y)).rgb * uMul; float cy = smoothstep(.06, .3, base.b - base.r);
+    float fib = vn(vec2(atan(e.y, e.x) * 6.5, r * .32 + 3.)), lv = floor(clamp(.52 + .55 * (1. - smoothstep(2.5, 9., r)) - .5 * smoothstep(11., 18., r) + .34 * (fib - .5), 0., 1.) * 4. + .5) / 4.;
+    base = mix(base, mix(vec3(.02, .17, .32), vec3(.42, .94, 1.), lv), cy * uIr.z); if (uIr.w > .5) base = mix(base, vec3(1., 0., 0.), step(r, 2.5)); }
+  `;
   const oyeFix = D => { for (const m of D.eyes || []) { const f = m.fragmentShader; if (!f || f.split(OYEA).length !== 2 || m.uniforms.uEoK) continue;
-    m.fragmentShader = f.replace('void main(', 'uniform float uEoK;\nvoid main(').replace(OYEA, 'col = mix(col, base * 1.25, uEmis * mix(1., max(smoothstep(.06, .3, base.b - base.r), smoothstep(.62, .85, min(base.r, min(base.g, base.b)))), uEoK));'); m.uniforms.uEoK = K.uv(1); m.needsUpdate = true; } };
+    m.fragmentShader = f.replace('void main(', 'uniform float uEoK; uniform vec4 uIr; uniform vec2 uIc;\nvoid main(').replace(OYEA, IRIS + 'col = mix(col, base * 1.25, uEmis * mix(1., max(smoothstep(.06, .3, base.b - base.r), smoothstep(.62, .85, min(base.r, min(base.g, base.b)))), uEoK));'); m.uniforms.uEoK = K.uv(1);
+    const T3 = G3D.T(); m.uniforms.uIr = K.uv(new T3.Vector4(0, 1, 1, 0)); m.uniforms.uIc = K.uv(new T3.Vector2(0.242, 2.93));   /* øyets UV går utenfor 0–1 (målt: v 2,77–2,97, den åpne ruta nederst til venstre) */ m.needsUpdate = true; } };
   /* ---------- Formen hans i mørket (gform, runde 2; gjennomgangen 10.12 punkt 3 og tillegget 2–3) ----------
      Før: en svart masse med løse, lyse streker (motorens kantlys er en hard terskel på flatens vinkel, så det ble flekker inne i massen, ved 44,2 s en ring som lignet
      et gap med tenner). Nå, i Darkrais egne materialer (motoren er urørt, som oyeFix):
@@ -430,7 +440,9 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
   const formFix = (D, S) => { const T = S.T, FU = S.FU = { tSil: S.RU.tSil, uR2a: K.uv(new T.Vector4(0, 0, 0, 0)), uR2b: K.uv(new T.Vector4(0.5, 0.5, 2.2, 2.2)), uR2w: S.RU.uPw, uR2x: S.RU.uPx, uR2d: S.RU.uPd, uR2h: K.uv(new T.Vector3()), uR2c: K.uv(new T.Vector3(0.6, 0.72, 0.95)), uR2p: K.uv(new T.Vector3()) };
     for (const k in D.mats) { const m = D.mats[k], f = m.fragmentShader; if (!f || D.eyes.indexOf(m) >= 0 || (m.uniforms.uMask && m.uniforms.uMask.value > 0.5) || f.split(FORMA).length !== 2 || m.uniforms.uR2a) continue;
       m.fragmentShader = f.replace('void main(', FORMH + 'void main(').replace(FORMA, FORMA + ' col = dkR2(col, base, N, V, vW);'); Object.assign(m.uniforms, FU); m.needsUpdate = true; } };
-  const oyeK = D => { for (const m of D.eyes || []) if (m.uniforms.uEoK) m.uniforms.uEoK.value = GM('oyne') ? 0 : 1; };
+  const oyeK = (D, t) => { for (const m of D.eyes || []) if (m.uniforms.uEoK) { m.uniforms.uEoK.value = GM('oyne') ? 0 : 1;
+      if (m.uniforms.uIr && t != null) { const q = G3D.dbg491 || {}, s = t - Q.smell, pk = s < -0.02 ? 1.7 : 1.7 - 1.25 * steg(s + 0.02, 5.2, 0.62) + 0.35 * sm5(seg(s, 0.9, 2.4));   /* vid i mørket, sammen når lyset treffer, og litt ut igjen */
+        m.uniforms.uIr.value.set(GN('iris') || GM('oyne') ? 0 : 1, q.pk || pk, 1, q.irm ? 1 : 0); if (q.ic) m.uniforms.uIc.value.set(q.ic[0], q.ic[1]); } } };
   /* Øyets plass (til gløden i 2D og glipa i mørket): et merke på hodebenet, midt i øyet som synes (det venstre; det høyre ligger under håret). Regnes første gang det
      trengs, av øyets hjørner slik skjelettet stiller dem, og følger så hodet. */
   const eyeMark = S => { const em = S.eyeM, T = S.T, D = S.D; if (!em || !em.getVertexPosition) return null; const n = em.geometry.attributes.position.count, L = [], inv = new T.Matrix4().copy(D.root.matrixWorld).invert(); let mx = 0;
@@ -778,7 +790,7 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
       U.uKeyC.value.setRGB(0.05, 0.06, 0.085); U.uShC.value.setRGB(0.012, 0.014, 0.022); U.uKey.value.set(-0.1, 0.5, -0.85).normalize(); U.uRim.value.set(0, 0.25, -1).normalize(); U.uRimK.value = (natt || sm ? 1 : 0) * (S.fq && S.fq.rim != null ? S.fq.rim : 1); U.uGlow.value = 0;
       { const f = S.fq; if (f && f.p) { if (f.rimW) U.uRim.value.set((WIN.x0 + WIN.x1) / 2 - f.p[0], 1.1, ZW - f.p[1]).normalize(); else U.uRim.value.set(hp[0] - f.p[0] + 0.25 * (0 - f.p[0]), 2.6, (hp[2] - f.p[1]) * 0.55 + 0.6).normalize(); } }
       if (sk) { U.uKeyC.value.setRGB(mix(0.05, 0.2, dz), mix(0.06, 0.25, dz), mix(0.085, 0.36, dz)); U.uShC.value.setRGB(0.02, 0.024, 0.04); U.uKey.value.set(MOON[0], MOON[1], MOON[2]); U.uRim.value.set(0.3, 0.25, -1).normalize(); U.uRimC.value.setRGB(0.62, 0.74, 0.95); }
-      const ey = S.eyeK = sm ? (GM('naer') ? eo(seg(t, Q.smell + 0.02, Q.smell + 0.1)) : eo(seg(t, Q.smell - 0.01, Q.smell + 0.06))) : natt && n === 9 ? max(0.3 * io(seg(t, stT0(9) + 0.5, stT0(9) + 1.2)), 0.32 * fl) : natt ? 0.32 * fl : 0; D.eye(0, GM('oyne') ? (ey > 0.6 ? 0 : ey > 0.1 ? 0.75 : 0.5) : 0, ey); oyeK(D);   /* øyet alltid åpent (det smale var et halvlukket lokk som så trist ut); 'goyne': Fable sine */
+      const ey = S.eyeK = sm ? (GM('naer') ? eo(seg(t, Q.smell + 0.02, Q.smell + 0.1)) : eo(seg(t, Q.smell - 0.01, Q.smell + 0.06))) : natt && n === 9 ? max(0.3 * io(seg(t, stT0(9) + 0.5, stT0(9) + 1.2)), 0.32 * fl) : natt ? 0.32 * fl : 0; D.eye(0, GM('oyne') ? (ey > 0.6 ? 0 : ey > 0.1 ? 0.75 : 0.5) : 0, ey); oyeK(D, t);   /* øyet alltid åpent (det smale var et halvlukket lokk som så trist ut); 'goyne': Fable sine */
       /* runde 2: gangen (ggang) og lyset på ham (gform) */
       { const nyF = !GN('form'), nyG = !GN('gang'), FU = S.FU, f = S.fq, bak = (natt || sm ? 1 : 0) * min(1.6, gang) * (1 - 0.94 * fl) * (sk ? 1 - dz : 1);
         R.uHallW.value.set(nyG ? 0.4 : 0, 0.6, 0.22, nyG ? 0.9 : 0); if (nyG) R.uHaze.value *= 0.62; S.hallM.uniforms.uKind.value = nyG ? 7 : 0; S.hallX.visible = nyG && !(sk && dz > 0.5);
