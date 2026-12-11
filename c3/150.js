@@ -836,7 +836,7 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
   const kile = (P, w0, w1) => { const n = P.length, L = [], Rr = []; for (let i = 0; i < n; i++) { const a = P[max(0, i - 1)], b = P[min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = 0.5 * (w1 + (w0 - w1) * Math.pow(1 - i / (n - 1), 1.35));
       L.push([P[i][0] - dy / l * w, P[i][1] + dx / l * w]); Rr.push([P[i][0] + dy / l * w, P[i][1] - dx / l * w]); } return L.concat(Rr.reverse()); };
   const RIFT2 = RIFT.map(q => ({ m: kile(q.pts, q.re ? 7.2 : 5.2, 0.3), b: q.br.map(b => kile(b, 1.9, 0.25)) }));
-  const rifts2 = (g, cx, cy, s, sc) => { if (s < 0) return; const hot = Math.exp(-s * 6), edge = 0.25 + 0.75 * Math.exp(-s * 1.3), aD = s < 0.9 ? 1 : mix(1, 0.6, io(seg(s, 0.9, 3.4)));
+  const rifts2 = (g, cx, cy, s, sc, am) => { if (s < 0 || am <= 0.005) return; const hot = 0.55 * Math.exp(-s * 3.2), edge = 0.25 + 0.75 * Math.exp(-s * 1.3), aD = (s < 0.9 ? 1 : mix(1, 0.6, io(seg(s, 0.9, 3.4)))) * am;
     const poly = P => { g.beginPath(); g.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) g.lineTo(P[i][0], P[i][1]); g.closePath(); };
     g.save(); g.translate(cx, cy); g.scale(sc, sc); g.lineJoin = 'miter';
     for (const q of RIFT2) { g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(4,2,3,${0.96 * aD})`; poly(q.m); g.fill(); for (const b of q.b) { poly(b); g.fill(); }
@@ -846,7 +846,12 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
     g.restore(); };
   /* Smellet i 2D oppå: klumpene som før (utbrudd er klumper, ikke en hvit ball), riftene i stedet for lynene; røyken er bare i 3D (2D-røyken la seg som en mørk dott over ham). s = sekunder siden slaget. */
   const boomN = (g, S, s, hul) => { if (s < 0 || s > (R2S() ? 9 : 4)) return; const c = K.proj(...chestW(S));
-    if (R2S()) { const f = hul ? c : K.proj(0, 1.62, 0.15); if (f.z < 1) rifts2(g, f.x, f.y, s, hul ? 1.5 : 1.15); return; }   /* r2: bare sprekkene, festet i rommet der smellet var */
+    if (R2S()) { const f = hul ? c : K.proj(0, 1.62, 0.15); if (!(f.z < 1)) return; const sc = hul ? 1.5 : 1.15;   /* r2: bare sprekkene, festet i rommet der smellet var */
+      if (hul || s < 0.7) { rifts2(g, f.x, f.y, s, sc, 1); return; }
+      /* etter smellet: himmelen blir stående sprukket, og over gulvet toner sprekkene ut (horisonten: et punkt langt ute på bakken) */
+      const cp = K.camPos(), h = K.proj(-cp.x * 60, 0, -cp.z * 60), yh = h.z < 1 ? h.y : 192, fl = 1 - io(seg(s, 0.7, 1.8));
+      g.save(); g.beginPath(); g.rect(0, 0, 512, yh); g.clip(); rifts2(g, f.x, f.y, s, sc, 1); g.restore();
+      if (fl > 0.005) { g.save(); g.beginPath(); g.rect(0, yh, 512, 384 - yh); g.clip(); rifts2(g, f.x, f.y, s, sc, fl); g.restore(); } return; }
     g.save(); g.globalCompositeOperation = 'lighter';
     for (const q of BOOM) { const u = s - q.d; if (u < 0 || u > 1.4) continue; const k = u / 1.4, e = 1 - (1 - k) ** 2, x = c.x + cos(q.a) * q.v * e * 1.25, y = c.y + sin(q.a) * q.v * e * 0.8, r = q.r * (0.5 + 1.3 * k), a = (1 - k) ** 1.5 * (hul ? 0.7 * c01((Math.hypot(x - c.x, (y - c.y) * 0.7) - 48) / 70) : 1); if (a < 0.01) continue;
       const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(255,224,170,${0.85 * a})`); gr.addColorStop(0.4, `rgba(255,112,34,${0.6 * a})`); gr.addColorStop(1, 'rgba(150,34,8,0)');
@@ -855,7 +860,7 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
   /* Smellet i etterbehandlingen: suget inn (klem), to trykkbølger, strålene fra brystet og fargesplitten i slaget. */
   const boomPost = (S, t, t0, P, rk) => { const s = t - t0; if (s < -0.5 || s > 2.4) return; const c = K.proj(...chestW(S)); if (c.z >= 1) return;
     if (s < 0) { P.bulge = { x: c.x, y: c.y, r: 240, a: -0.24 * seg(s, -0.45, -0.02) ** 2 }; return; }
-    P.fl *= 0.5;   /* blinket halvert: lyset i smellet er strålene, klumpene og riftene (blinket alene ga et blink til per felt) */
+    P.fl *= R2S() ? 0.2 : 0.5;   /* blinket halvert: lyset i smellet er strålene, klumpene og riftene (blinket alene ga et blink til per felt); r2: enda lavere, så første bilde ikke er lysere enn det tredje (et blink mindre per felt) */
     const sk = P.shock || (P.shock = []); sk.unshift({ x: c.x, y: c.y, r: 14 + 600 * (1 - Math.exp(-s * 2.4)), w: 36, a: 38 * Math.exp(-s * 2.2) });
     P.rays = { x: c.x, y: c.y, a: 0.8 * (rk == null ? 1 : rk) * Math.exp(-s * 1.5), len: 0.92 };   /* fra slaget og jevnt ned: en rampe etter blinket ga et blink til per felt */
     if (!R2S()) P.rgb = max(P.rgb || 0, 8 * hit(t, t0, 0.13)); };   /* r2: ingen regnbuekant i slaget */
@@ -939,7 +944,9 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
           D.add({ L_Arm: [0, -0.42 * cm, 0.3 * cm], R_Arm: [0, 0.42 * cm, 0.3 * cm] }, 1);
           D.add({ L_Arm: [0, -0.3, 0.55], R_Arm: [0, 0.35, 0.5], L_ForeArm: [0, 0, -1.25], R_ForeArm: [0, 0, -1.1], Head: [0.3, 0, 0], Neck: [0.1, 0, 0], Spine1: [0.22, 0, 0], Spine2: [0.12, 0, 0],
             L_UpLeg: [0, 0, -0.45], L_Leg: [0, 0, 0.7], R_UpLeg: [0, 0, -0.15], R_Leg: [0, 0, 0.35] }, hc);
-          D.add({ L_Arm: [0, 0.12, -0.3], R_Arm: [0, 0.3, -0.16], L_ForeArm: [0, 0, -0.5], R_ForeArm: [0, 0, -0.75], Spine2: [-0.1, 0.12, 0.07], Head: [0.1, 0, 0], R_UpLeg: [0, 0, -0.28], R_Leg: [0, 0, 0.45], L_UpLeg: [0, 0, 0.1] }, bo * (1 - lnd));
+          const bk = a < 0.2 ? 0 : kf(a, [[0.2, 0], [0.34, 1, eo], [0.85, 0, io]]);   /* bruddet: et øyeblikk vidt ut og bak */
+          D.add({ L_Arm: [0, 0.34, -0.3], R_Arm: [0, -0.4, -0.3], Spine1: [-0.12, 0, 0], Head: [-0.08, 0, 0] }, bk);
+          D.add({ L_Arm: [0, -0.2, -0.22], R_Arm: [0, 0.3, -0.12], L_ForeArm: [0, 0, -0.72], R_ForeArm: [0, 0, -0.95], Spine2: [-0.1, 0.12, 0.07], Head: [0.1, 0, 0], R_UpLeg: [0, 0, -0.28], R_Leg: [0, 0, 0.45], L_UpLeg: [0, 0, 0.1] }, bo * (1 - lnd));
           r2y = -0.36 * bo * (1 - lnd); }
         if (hl > 0 && S.tc) S.tc.add(D, t, hl * (1 - 0.75 * tl));
         if (SVEV() && k < 1) { D.add(HOVA, (1 - k) * (1 - 0.6 * ro) * (1 - lnd)); D.add(HOVL, (1 - k) * wL); svo = svevAdd(S, D, t, (1 - k) * (1 - lnd), ro); if (lnd > 0) svevAdd(S, D, t, 0.7 * lnd, ro, 1); }   /* sm16: svevet ('gsvev': den stive figuren); sm26: stående etter landingen */
