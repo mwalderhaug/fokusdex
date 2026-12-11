@@ -362,7 +362,8 @@ void main(){ vec2 p = vUv * 2. - 1.; float r = length(p), a = atan(p.y, p.x), n 
     S.post.sh = X.hk(S, t, Q.BANG, 1.0, 3.2, 'e', [0, 40, 0]) + X.hks(S, t, [Q.S1, Q.S2, Q.S3], 0.7, 2.2, 'e') + X.hk(S, t, Q.GO, 0.5, 2, 'e', [0, 0, 0]) + X.hk(S, t, Q.STRIKE, 1.6, 7, 'e', [0, 0, 0]) + X.hk(S, t, Q.BURST, 0.9, 2.6, 'e', [0, 3, 0]) + X.hk(S, t, Q.ROAR, 2.2, 1.8, 'b');
     if (i === I_ROAR) X.mouth(S, S.f, Q.ROAR, t); if (W.HOOK) W.HOOK(S, t); }]);
 
-  /* ---------- Lydene: pakkens naturlyder der de finnes, på tidene der bildet treffer. Det som mangler, står i fable.md. ---------- */
+  /* ---------- Lydene: lydsengen (mus.bed, laget av Jazz sine naturlyder med work/raids3d/zekrom/lyd/bed.py) bærer verden: vinden, generatoren, tordenen og plasmaet.
+     Stikkordene under er pakkens angrepslyder på tidene der bildet treffer, og spiller oppå. ---------- */
   const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
   X.snd.zkvind = () => { pks('Gust', 0.2, { rate: 0.4, len: 6, fade: 4 }); return [10]; };
   X.snd.zkring = k => { pks('Charge', 0.22 + 0.06 * (k || 0), { rate: 0.6 + 0.12 * (k || 0), len: 1, fade: 0.7 }); if (hasT()) tone(52 + 7 * (k || 0), 0, 0.6, 0.07, 'sine', 30); return [20]; };
@@ -381,7 +382,7 @@ void main(){ vec2 p = vUv * 2. - 1.; float r = length(p), a = atan(p.y, p.x), n 
     U.uKey.value.set(kd[0], kd[1], kd[2]); f.set('uKf', kd); U.uRim.value.set(0.2, 0.5, -1).normalize(); U.uRimC.value.setRGB(0.42 + 0.8 * fl, 0.72 + 0.6 * fl, 1.3 + 0.3 * fl); U.uRimK.value = 1;
     const k0 = 0.34 + 0.22 * (S.vx || 0) + (t > Q.STRIKE ? 0.3 : 0) + 1.5 * fl + 1.6 * body + 0.12 * (S.ex || 0); U.uKeyC.value.setRGB(0.5 * k0, 0.62 * k0, 0.9 * k0 + 0.3 * body); U.uShC.value.setRGB(0.05 + 0.25 * fl + 0.5 * body, 0.065 + 0.32 * fl + 0.7 * body, 0.115 + 0.45 * fl + 1.0 * body);
     f.set('uMul', [0.55, 0.6, 0.66]); f.set('uCrack', min(1.4, 0.15 + (S.tk || 0)) * (ar ? 0.8 : 1)); f.set('uCrackC', '#86d6ff'); f.root.visible = !S.gone && (ar || st < 0 || st > 0.1); };
-  G3D.def('c3:644', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, mus: { song: 'N.s Dragon', auto: Q.AUTO, next: { fade: 0.6, gap: 0.4, at: 0.2, hit: 2.4 } }, fig: 2, models: ['zekrom'], edge: null, env: ENV,
+  G3D.def('c3:644', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, mus: { song: 'N.s Dragon', auto: Q.AUTO, bed: 'sfx/natur/zekrom_intro.mp3', next: { fade: 0.6, gap: 0.4, at: 0.2, hit: 2.4 } }, fig: 2, models: ['zekrom'], edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); mkFig(K, T, S); return S; },
     act(S, t, o) { const P = setZk(S, FPERF(), t, HOME), G = S.G; S.P = P; S.tur = G.pt('Tail', 0, -0.2, -2.6); S.crest = G.pt('Head', 0, 1.2, 0.4); HD = G.pt('Head', 0, 0.35, 0.5); stage(S, t, 0); figLight(S, t, P, 0); eyes(S, P, 1 + 0.6 * (S.fl || 0));
       S.rw = c01((t - Q.ROAR + 0.03) / 0.12) * (1 - sm5((t - Q.ROAR - 2.2) / 0.5));
