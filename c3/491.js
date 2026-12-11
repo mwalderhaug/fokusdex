@@ -462,7 +462,7 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
   vec2 res = vec2(256., 192.) * uFs, uv = gl_FragCoord.xy / res; float hk = smoothstep(.55, .8, min(base.r, min(base.g, base.b)));
   if (uR2a.z > 0.) { float pt = (uR2x - w.x) / max(-uR2d.x, 1e-3); vec3 o = w - uR2d * pt;
     float pk = step(uR2w.x, o.z) * step(o.z, uR2w.y) * step(uR2w.z, o.y) * step(o.y, uR2w.w) * step(.03, abs(o.z - .5 * (uR2w.x + uR2w.y))) * step(.03, abs(o.y - .5 * (uR2w.z + uR2w.w)));
-    float nl = dot(N, -normalize(uR2d)); col += (base * .85 + .03) * uR2p * uR2a.z * pk * (step(.02, nl) * .55 + step(.5, nl) * .45); }
+    float nl = dot(N, -normalize(uR2d)); col += (mix(base, vec3(dot(base, vec3(.25, .5, .25))), .88) * .85 + .03) * uR2p * uR2a.z * pk * (step(.02, nl) * .55 + step(.5, nl) * .45); }   /* kaldt lys tar fargen av det røde: kragen er rød bare i smellet */
   float fr = 1. - max(dot(N, V), 0.); col += uR2h * hk * (.06 + .94 * floor(fr * fr * 3. + .35) / 3.);
   float e = 0.; for (int i = 0; i < 8; i++) { float a = float(i) * .7853982; e = max(e, 1. - step(.5, texture2D(tSil, uv + vec2(cos(a), sin(a)) * uR2b.w / res).a)); }
   float pr = exp(-distance(uv, uR2b.xy) * uR2b.z);
@@ -576,17 +576,17 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
      Hver tilstand har sin holdning (HSN), og den glir over i den neste mens øynene er lukket (hBase), så flikene fortsatt finner plassen sin når de åpnes.
      Oppå den ligger det han GJØR mens du ser på (hAt), én ting per tilstand, og hver med en grunn:
        4 i døra      han folder seg ut: flikene løftes og armene spres bredt og lavt med åpne klør (kortets «Darkrai appeared!»). Silhuetten vokser til den ikke får
-                     plass i døråpningen (FABLE prinsipp 2 og 7: oppspillet gjør silhuetten større, og holdes)
+                     plass i døråpningen (FABLE prinsipp 2 og 7: oppspillet gjør silhuetten større, og holdes). I ro står armene 30–45° ut fra kroppen (kortet)
        5 innenfor    hodet legges sakte på skrå mot deg (nysgjerrig før den er farlig, prinsipp 3), flikene står høyt
        6 ved senga   han ser ned på fotenden og legger den ene hånda på dyna (klørne mot det lyse stoffet). Så vris hodet mot deg. I neste blunk er han borte, og dyna er dratt
        8 på fotenden flikene bredt ut over hele bildet, armene lavt og åpne, blekket kryper under ham
-       9 over deg    han lener seg fram (kortet: rundt 30°, hodet tett over), flikene folder seg sakte fram rundt synsfeltet og tar lyset fra gangen, og den ene
-                     hånda kommer mot ansiktet ditt idet øynene lukkes */
-  const H0 = { fzL: 0.2, fzR: 0.06, fxL: -0.3, fxR: -0.22, fk: 0.02, abL: 0.3, abR: 0.24, fwL: 0.1, fwR: 0.06, elL: 0.32, elR: 0.4, haL: 0.25, haR: 0.2, sh: 0.14, hp: 0, hr: 0, ln: 0 };
-  const HSN = { 3: { fzL: -0.2, fzR: -0.3, fxL: -0.15, fxR: -0.12, abL: 0.16, abR: 0.14, sh: 0.2 }, 4: { fzL: -0.28, fzR: -0.36, fxL: -0.12, fxR: -0.1, abL: 0.14, abR: 0.12, sh: 0.2 },
-    5: { fzL: 0.42, fzR: 0.24, fxL: -0.42, fxR: -0.3, fk: 0.03, abL: 0.52, abR: 0.44, elL: 0.5, elR: 0.56 }, 6: { fzL: 0.26, fzR: 0.1, fxL: -0.5, fxR: -0.2, abL: 0.3, abR: 0.2, hp: -0.3 },
+       9 over deg    han lener seg fram (kortet: rundt 30°, hodet tett over), og flikene folder seg sakte fram rundt synsfeltet og tar lyset fra gangen; armene
+                     henger (kontrollen 11.12: det som står ut over spilleren, er fliken, ikke armen) */
+  const H0 = { fzL: 0.2, fzR: 0.06, fxL: -0.3, fxR: -0.22, fk: 0.02, abL: 0.74, abR: 0.52, fwL: 0.1, fwR: 0.06, elL: 0.32, elR: 0.4, haL: 0.25, haR: 0.2, sh: 0.14, hp: 0, hr: 0, ln: 0 };
+  const HSN = { 3: { fzL: -0.2, fzR: -0.3, fxL: -0.15, fxR: -0.12, abL: 0.36, abR: 0.3, sh: 0.2 }, 4: { fzL: -0.28, fzR: -0.36, fxL: -0.12, fxR: -0.1, abL: 0.34, abR: 0.28, sh: 0.2 },
+    5: { fzL: 0.42, fzR: 0.24, fxL: -0.42, fxR: -0.3, fk: 0.03, abL: 0.76, abR: 0.56, elL: 0.5, elR: 0.56 }, 6: { fzL: 0.26, fzR: 0.1, fxL: -0.5, fxR: -0.2, abL: 0.62, abR: 0.3, hp: -0.3 },
     8: { fzL: 0.3, fzR: 0.22, fxL: -0.08, fxR: -0.05, fk: 0.015, abL: 0.72, abR: 0.66, fwL: 0.25, fwR: 0.2, elL: 0.6, elR: 0.66, haL: 0.4, haR: 0.4, sh: 0.05 },
-    9: { fzL: 0.24, fzR: 0.2, fxL: 0.2, fxR: 0.16, abL: 0.6, abR: 0.5, fwL: 0.5, fwR: 0.3, elL: 0.7, elR: 0.6, haL: 0.4, haR: 0.3, sh: 0.02 } };
+    9: { fzL: 0.24, fzR: 0.2, fxL: 0.2, fxR: 0.16, abL: 0.62, abR: 0.5, fwL: 0.2, fwR: 0.14, elL: 0.45, elR: 0.5, haL: 0.3, haR: 0.25, sh: 0.02 } };
   const HK = Object.keys(H0), hS = n => { for (let k = n; k >= 3; k--) if (HSN[k]) return Object.assign({}, H0, HSN[k]); return Object.assign({}, H0, HSN[3]); };
   const mixH = (A, B, u) => { const o = {}; for (const k of HK) o[k] = mix(A[k], B[k], u); return o; };
   const hBase = t => { if (t >= Q.lukk && t < Q.smell) return hS(9); let i = -1; for (let k = 0; k < PAR.length; k++) if (t >= PAR[k][0]) i = k; if (i < 0) return hS(3);
@@ -598,13 +598,13 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
   let hT = NaN, hV = null;
   const hCalc = t => { if (t >= Q.smell) { const s = t - Q.smell; return t < Q.hold + 0.4 ? mixH(HSM, Object.assign({}, H0, HSN[8]), sm5(seg(s, 0.25, 1.5))) : HSK; }
     const h = hBase(t); if (t >= Q.lukk) return h; const n = stAt(t), a = t - stT0(n);
-    if (n === 4) { const u = sm5(seg(a, 0.3, 2.35)); h.fzL += 0.72 * u; h.fzR += 0.62 * u; h.fxL -= 0.2 * u; h.fxR -= 0.16 * u; h.abL += 0.46 * u; h.abR += 0.4 * u; h.elL += 0.22 * u; h.elR += 0.2 * u; h.sh -= 0.1 * u; }
+    if (n === 4) { const u = sm5(seg(a, 0.3, 2.35)); h.fzL += 0.72 * u; h.fzR += 0.62 * u; h.fxL -= 0.2 * u; h.fxR -= 0.16 * u; h.abL += 0.42 * u; h.abR += 0.3 * u; h.elL += 0.22 * u; h.elR += 0.2 * u; h.sh -= 0.1 * u; }
     else if (n === 5) { const u = sm5(seg(a, 0.5, 1.9)); h.hr += 0.2 * u; h.hp -= 0.05 * u; }
     else if (n === 6) { const u = sm5(seg(a, 0.1, 0.75)), v = ST[6] && ST[6].vri ? vri(t, ST[6].vri) : 0;   /* høyre hånd ned på dyna over fotenden, inne i gatelyset; hodet ser ned til det vris mot deg */
       h.fwR += 1.2 * u; h.abR -= 0.3 * u; h.elR -= 0.3 * u; h.haR -= 0.9 * u; h.hp += 0.34 * v; }
     else if (n === 8) { const u = sm5(seg(a, 0.2, 2.4)); h.fzL += 0.16 * u; h.fzR += 0.14 * u; h.ln += 0.08 * u; }
-    else if (n === 9) { const u = sm5(seg(a, 0.15, 1.75)), r = sm5(seg(t, Q.lukk - 0.95, Q.lukk - 0.05));   /* flikene lukker seg rundt deg, og venstre hånd kommer mot ansiktet ditt */
-      h.fxL += 0.85 * u; h.fxR += 0.8 * u; h.fzL -= 0.1 * u; h.fzR -= 0.08 * u; h.fk += 0.035 * u; h.fwL += 0.75 * r; h.abL -= 0.34 * r; h.elL -= 0.4 * r; h.haL += 0.2 * r; }
+    else if (n === 9) { const u = sm5(seg(a, 0.15, 1.75));   /* flikene lukker seg rundt deg; armene henger med klørne ved skjørtet (kortet, rettet 10.12: det som står ut med en knekk over spilleren, er fliken, ikke armen) */
+      h.fxL += 0.85 * u; h.fxR += 0.8 * u; h.fzL -= 0.1 * u; h.fzR -= 0.08 * u; h.fk += 0.035 * u; }
     return h; };
   const hAt = t => t === hT ? hV : (hT = t, hV = hCalc(t));
   const kjederH = S => { const N = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1)), v = t => vsat(vyAt(t)), sw = (a, hz, ph, t) => a * sin(TAU * hz * t + ph) + 0.6 * a * sin(TAU * (hz * 1.75 + 0.01) * t + ph * 1.9 + 0.7);
@@ -838,7 +838,7 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
         S.bak = bak; R.uSilC.value.set(0.085, 0.11, 0.16).multiplyScalar(bak * (0.4 + 0.6 * ad));
         if (FU) { FU.uR2a.value.set(nyF ? 0.95 * min(1, bak) : 0, 0, nyF && natt ? 1 : 0, nyF ? 1 : 0); FU.uR2h.value.set(0.25, 0.32, 0.45).multiplyScalar(nyF ? min(1.2, bak) : 0); FU.uR2p.value.set(0.4, 0.56, 0.82).multiplyScalar(0.32);
           if (nyF) U.uRimK.value *= 0.4;
-          if (nyF && f && f.p && !sk) { const bk = c01(1.33 + 0.31 * f.p[1]) * min(1, bak); U.uLavaC.value.setRGB(0.3, 0.38, 0.52); U.uGlow.value = 0.3 * bk; U.uGlowH.value = 1.7; U.uLavaY.value = 0.55; } } }
+          if (nyF && f && f.p && !sk) { const bk = c01(1.33 + 0.31 * f.p[1]) * min(1, bak); U.uLavaC.value.setRGB(0.1, 0.32, 0.5); U.uGlow.value = 0.3 * bk; U.uGlowH.value = 1.7; U.uLavaY.value = 0.55; } } }
       if (G3D.dbg491 && G3D.dbg491.lys) { U.uKeyC.value.setRGB(1, 1, 1); U.uShC.value.setRGB(0.45, 0.45, 0.5); U.uKey.value.set(0.3, 0.6, 0.7).normalize(); U.uRimK.value = 0; D.eye(0, 0, 0.3); R.uExp.value = 3; setV(R.uLc, LAMPC, 3); R.uHaze.value = 0; setV(R.uHc, HALLC, 0); R.uAmbT.value.set(0.3, 0.3, 0.3); R.uAmbB.value.set(0.2, 0.2, 0.2); } },
     shots: [[0, (S, u, a, t) => { const c = G3D.dbg491 && G3D.dbg491.cam ? G3D.dbg491.cam : pov(t, S); K.cam(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]);
       /* omrisset hans sett fra lyset i gangen (skyggen på rommet og hullet i lysstøvet) */
