@@ -52,7 +52,9 @@ function wkSettle() {
 /* Løpet en kampdag hører til: fredag = uka den ligger i, lørdag = uka før. Andre dager har ikke noe løp. */
 const wkRunWeek = d => { if (!d) return null; const x = wkDow(d); return x === 6 ? wkIdx(d) : x === 0 ? wkIdx(d) - 1 : null; };
 /* Billettene til løpet i uke r: det som er spart, pluss ukas egne studiedager. Høyst WKMAX. */
-const wkTix = r => { const W = wkSettle(); return W.bw >= r ? W.bank || 0 : Math.min(WKMAX, (W.bank || 0) + wkEarned(r)); };
+/* Fredagen 11.12 (Jazz: «Alle får også 5 billetter dersom de ikke har det»): ukas løp har fulle billetter (WKMAX), også et løp som alt er i gang. */
+const WKF = { d: '2026-12-11' }, wkFull = r => !!WKF.d && wkRunWeek(WKF.d) === r && (S.lad.day || dayKey()) === WKF.d;
+const wkTix = r => { const W = wkSettle(); if (wkFull(r)) { if (W.run && W.run.w === r && W.run.t < WKMAX) W.run.t = WKMAX; return WKMAX; } return W.bw >= r ? W.bank || 0 : Math.min(WKMAX, (W.bank || 0) + wkEarned(r)); };
 /* Kan ekspedisjonen velges (eller fortsettes) på kampdagen som står åpen? { r: uka, tix, run: 1 når et løp er i gang }. */
 function wkOffer() {
   const sb = wkSbx(), W = wkSt();
@@ -60,7 +62,7 @@ function wkOffer() {
   const d = S.lad.day; if (!d || !wkOn()) return null;
   const r = wkRunWeek(d); if (r == null) return null;
   wkSettle();
-  if (W.run && W.run.w === r) return { r, tix: W.run.t, run: 1 };
+  if (W.run && W.run.w === r) { wkTix(r); return { r, tix: W.run.t, run: 1 }; }
   if (W.w === r) return null;
   const tix = wkTix(r); return tix > 0 ? { r, tix, run: 0 } : null;
 }
