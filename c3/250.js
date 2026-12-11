@@ -150,7 +150,7 @@
     neck: [['Neck1', 0.16, 0.1], ['Neck2', 0.2, 0.15], ['Neck3', 0.22, 0.2], ['Neck4', 0.2, 0.25], ['Head', 0.22, 0.3]], keep: [],
     leg: [['Thigh', 62], ['Leg', 22], ['Foot', 30]],
     poses: {},
-    fly: { foldMax: 1, hold: { neck: 'Neck1', head: 'Head', tip: 'Jaw2', max: 0.3, g: 0.2 },
+    fly: { foldMax: 1.45, hold: { neck: 'Neck1', head: 'Head', tip: 'Jaw2', max: 0.3, g: 0.2 },
       form: { fly: [0, 7, 3], up: [0, -6, 0], hi: 32, knee: 10, hb: 60, hbk: 20 },
       /* Fordelingen langs de fem leddene: foldingen i oppslaget (albuen og håndleddet), manøveren (M-formen) og lasten ytterst. */
       dist: { el: [0.55, 1, 1, 1, 1], sw: [0.5, 1, 1, 1, 1], tw: [0.15, 0.35, 0.6, 0.85, 1], cu: [0, 0.1, 0.35, 0.75, 1], lg: [0, 0.15, 0.45, 0.8, 1], sl: [0, 0, 0.3, 0.7, 1], sx: [0, 0.2, 0.55, 0.9, 1],
@@ -312,6 +312,7 @@
   const PBF1 = X.follow(t => RV.th(t), { f: 1.1, z: 0.4, t0: T0B }), PBF2 = X.follow(PB2, { f: 1.1, z: 0.4, t0: 29.4 });
   const CRV = X.follow(t => RV.np(t), { f: 1.5, z: 0.35, t0: T0B }), CRR = X.follow(t => NPR(t), { f: 1.5, z: 0.35, t0: 29.4 });
 
+  const FEEL = [['A', 3, 1.5, 1], ['B', 3, 1.0, 0.6], ['C', 3, 1.0, 0.6], ['D', 2, 1.3, 0.6], ['E', 2, 0.8, 0.35], ['F', 2, 0.8, 0.35], ['G', 1, 1.0, 0.25], ['H', 1, 0.6, 0.1], ['I', 1, 0.6, 0.1]];   /* bunten, leddet den sitter på (1 overarm, 2 underarm, 3 hånd), etterslepet og andelen av spredningen */
   /* Ho-Oh på tiden t med den nye bevegelsen (samme rigg og rekkefølge som poseHo; det nye er kanalene over). */
   const poseHo2 = (S, t) => { const T = S.T, g = S.gr, bd = S.bd, far = t < Q.draw, DG = RAD, tw = TWB(t), dbg = G3D.dbgKey ? 0 : 1;
     const nb = NB(), KKx = nb ? KKN : KK, VBx = nb ? VBN : VB, sgw = nb ? SIG(tw) : tw;
@@ -325,11 +326,22 @@
     const fq = q.f.clone().applyAxisAngle(lf, -b.pt), uq = q.u.clone().applyAxisAngle(lf, -b.pt).applyAxisAngle(q.f, ROL(t));
     bd.place(P, fq, uq, SC);
     /* vingene ledd for ledd (hvert ledd med sine egne vekter: pisken utover), og dirren i brølets hold (under 3 Hz, mest ytterst) */
-    const trm = sm5(seg(t, 37.25, 37.6)) * (1 - sm5(seg(t, 38.5, 39.2))), Pw = [{ fw: [], di: [], tw: [] }, { fw: [], di: [], tw: [] }];
-    bd.phase(st);
-    for (let i = 0; i < 5; i++) { const ex = { fw: st.ex.fw + trm * 1.4 * DG * sin(TAU * 0.42 * t + i * 0.3), di: trm * [0, 0.6, 1.3, 2.6, 3.6][i] * DG * (0.7 * sin(TAU * 2.3 * t + i * 0.5) + 0.3 * sin(TAU * 1.7 * t + 1.3 + i * 0.4)), tw: 0 };
-      const s = Object.assign({}, st, { w: WJt[i], ex }); for (let kk = 0; kk < 2; kk++) { const r = bd.beat(s, kk); Pw[kk].fw.push(r.fw[i]); Pw[kk].di.push(r.di[i]); Pw[kk].tw.push(r.tw[i]); } }
+    const wingAt = (sx, WJx, tx) => { const trm = sm5(seg(tx, 37.25, 37.6)) * (1 - sm5(seg(tx, 38.5, 39.2))), Pq = [{ fw: [], di: [], tw: [] }, { fw: [], di: [], tw: [] }]; bd.phase(sx);
+      for (let i = 0; i < 5; i++) { const ex = { fw: sx.ex.fw + trm * 1.4 * DG * sin(TAU * 0.42 * tx + i * 0.3), di: trm * [0, 0.6, 1.3, 2.6, 3.6][i] * DG * (0.7 * sin(TAU * 2.3 * tx + i * 0.5) + 0.3 * sin(TAU * 1.7 * tx + 1.3 + i * 0.4)), tw: 0 };
+        const s = Object.assign({}, sx, { w: WJx[i], ex }); for (let kk = 0; kk < 2; kk++) { const r = bd.beat(s, kk); Pq[kk].fw.push(r.fw[i]); Pq[kk].di.push(r.di[i]); Pq[kk].tw.push(r.tw[i]); } } return Pq; };
+    const fj2 = !GM('fjaer'); if (fj2 && !far) st.fold = 1 + 0.45 * c01((k - 1.4) / 1.2) * (1 - ufw);   /* runde 2: vingen foldes tydelig i oppslaget i kraftslagene (rekkevidden var 0,90–0,99) */
+    const Pw = wingAt(st, WJt, t);
     bd.wings(Pw[0], Pw[1]);
+    /* Runde 2 ('gfjaer' gir vingen uten): fjærbuntene (FeelerA–I, tre på hånda, tre på underarmen og tre på overarmen) er tatt i bruk. Hver bunt henger etter leddet sitt:
+       vinkelen er leddets løft 0,13 s før minus løftet nå, så bakkanten står igjen oppe gjennom nedslaget og nede gjennom oppslaget, og når vingene fryser i bremseslaget,
+       svinger fjærene ferdig (skjelvet vandrer utover). Buntene spres utover under last (bunnen av nedslaget, bremsen, U-en i brølet) og samles i fart. */
+    if (fj2 && S.fax) { const t2 = t - 0.13, tw2 = TWB(t2), dbf = G3D.dbg250 && G3D.dbg250.fx; let P2 = Pw;
+      if (tw2 >= Q.draw === !far && t2 > Q.see - 0.4) { const far2 = tw2 < Q.draw, sg2 = nb ? SIG(tw2) : tw2, uf2 = far2 ? 0 : ufc(tw2), W2 = WJ(tw2);
+        const s2 = Object.assign({}, st, { v: far2 ? RV.v(tw2) : VBx(tw2) + 2, k: far2 ? RV.k(tw2) : tw2 > 30.25 && tw2 < 33.3 ? mix(KKx(tw2), KBs(tw2), KBw(tw2)) : KKx(tw2), hov: far2 ? RV.hov(tw2) : uf2, load: LD(tw2), man: (nb ? MANN(sg2) : MAN(tw2)) * (1 - uf2) + 0.6 * max(0, W2[0].breath2), trn: TRN(sg2) * (1 - uf2) }); delete s2.u; delete s2.ds;
+        P2 = wingAt(s2, W2, t2); }
+      const ldn = max(0, X.fly.ld2(st.u, 0.4)) * c01(k / 2.5), sprd = dbf ? dbf[1] : 0.04 + 0.26 * ldn + 0.3 * LD(tw) + 0.22 * soft01(WJt[0].open2) - 0.08 * c01((qw.sp - 22) / 14) * (1 - ufw);
+      for (const [nm, j, gf, gs] of FEEL) for (let kk = 0; kk < 2; kk++) { const fl = dbf ? dbf[0] : 0.8 * Math.tanh(gf * (P2[kk].di[j] - Pw[kk].di[j]) / 0.8), bn = (kk ? 'R' : 'L') + 'Feeler' + nm;
+        bd.rig.rot(bn, S.fax[kk][j], fl); bd.rig.rot(bn, bd.U0, (kk ? 1 : -1) * gs * sprd); } }
     if (G3D.dbg250 && G3D.dbg250.rot) for (const [n, ax, an] of G3D.dbg250.rot) bd.rig.rot(n, new T.Vector3(ax[0], ax[1], ax[2]), an);   /* prøvekroken: et ben dreid for hånd (gjør ingenting i appen) */
     /* Nakken og hodet: i avsløringen leder hodet tippingen; når han står, holder hodet blikket på din Pokémon mens kroppen reises (nakken tar det), og brølets hode (NPR). */
     const la = far ? null : nb ? svaN(t + 0.45, pcOf(t)).a : sva(t + 0.45, far).a, look = far ? 0 : 0.3 * Math.tanh((la[0] * lf.x + la[2] * lf.z) / 18) * (1 - uf) * LWB(t + 0.2);
@@ -605,6 +617,7 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
         bd.poses.cup = mk([-8, -22, -26, -30, -26], [-14, -26, -32, -38, -42], [0, 6, 12, 16, 20]);  /* etter slaget: spissene krøllet fram */
         bd.poses.breath2 = mk([-6, -30, -40, -46, -44], [-16, -32, -40, -44, -40], [0, 4, 8, 12, 14]);  /* pusten og krøket: vingene samlet fram rundt kroppen */
         bd.poses.open2 = mk([10, 30, 45, 55, 40], [10, 18, 22, 18, 12], [0, -4, -8, -12, -14]); }   /* brølet: vingene høyt i en U over hodet, fingrene ut (fanart/ho-oh) */
+      { const R = bd.rig, ax = (a, b, sg) => R.seg(a, b).multiplyScalar(sg); S.fax = [[null, ax('LArm', 'LForeArm', 1), ax('LForeArm', 'LHand', 1), ax('LHand', 'LFinger', 1)], [null, ax('RArm', 'RForeArm', -1), ax('RForeArm', 'RHand', -1), ax('RHand', 'RFinger', -1)]]; }   /* fjærbuntenes hengsler: vingens egen akse i hvile, pekende mot venstre på begge sider */
       try { poseHo2(S, Q.face + 0.6); g.apply(); const v = g.at('Head'); S.hfix = [v.x, v.y, v.z]; } catch (e) { S.hfix = [H[0], H[1] + 3, H[2]]; }   /* hodet i nærbildet (Opus 2.12) */
       /* tåka som damper av takene, dryppene fra takskjeggene etter regnet, og bladene */
       S.drip = K.pts(260, i => { const ti = floor(rnd(i, 11) * NT), hw = roofHW(ti), sd = floor(rnd(i, 12) * 4), u = rnd(i, 13) * 2 - 1, x = sd < 2 ? (sd ? 1 : -1) * hw : u * hw, z = sd < 2 ? u * hw : (sd === 2 ? 1 : -1) * hw;
