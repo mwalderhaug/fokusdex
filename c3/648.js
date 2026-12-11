@@ -321,7 +321,7 @@ void main(){ float a = uDw.x - (vZ - 1.9) / 21. * .86; if (a < 0. || uDw.y <= 0.
     for (let i = 0; i < NC; i++) { const solo = i < 6, a = rnd(i, 1) * TAU, r = solo ? 0.75 + 0.2 * i : 0.35 + 1.65 * Math.sqrt(rnd(i, 2));
       for (let q = 0; q < 5 && cnt[ln] >= per[ln]; q++) ln = (ln + 1) % 5; const li = ln, k = cnt[li]++; ln = (ln + 1) % 5;
       L.push({ rest: [C0[0] + cos(a) * r * 1.1, 0.045 + 0.1 * rnd(i, 3) * (r < 1.1 ? 2.2 : 1), C0[2] + sin(a) * r * 0.82], ha: solo ? 0.5 + i * 1.07 : rnd(i, 4) * TAU, hr: solo ? 1.05 + 0.12 * (i % 3) : 0.85 + 1.75 * rnd(i, 5), hy: solo ? 1.05 + 0.2 * i : 0.45 + 3.4 * rnd(i, 6),
-        li, ra: (k + 0.5 * (li % 2)) / per[li] * TAU, hang: 0.07 + 0.16 * (k % 3) + (li === 2 ? 0.1 * (k % 2) : 0), fa: rnd(i, 7) * TAU, fr: 1.15 + 2.7 * Math.sqrt(rnd(i, 8)), fy: 0.4 + 2.5 * rnd(i, 9) * rnd(i, 9) + 0.3 * rnd(i, 12), sd: rnd(i, 10), sz: solo ? 0.07 : 0.03 + 0.028 * rnd(i, 11) }); }
+        li, ra: (k + 0.5 * (li % 2)) / per[li] * TAU, hang: 0.07 + 0.16 * (k % 3) + (li === 2 ? 0.1 * (k % 2) : 0), fa: rnd(i, 7) * TAU, fr: 1.15 + 2.7 * Math.sqrt(rnd(i, 8)), fy: 0.4 + 2.5 * rnd(i, 9) * rnd(i, 9) + 0.3 * rnd(i, 12), sd: rnd(i, 10), sz: solo ? 0.1 : 0.03 + 0.028 * rnd(i, 11) }); }
     return L; })();
 
   /* ---------- Byggeklosser ---------- */
@@ -468,7 +468,7 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
   const cryAt = (i, t, hp, sa) => { const c = CRY[i], lt = liftT(i); if (t < lt) { const pre = t > lt - 0.35 ? 0.006 * sin(t * 90 + i) : 0; return { p: [c.rest[0] + pre, c.rest[1], c.rest[2]], g: 0, e: 0, tu: 0, s: 1 }; }
     const hovAt = tt => { const an = c.ha + spin(tt), sink = ramp(tt, Q.LAST, Q.HOLE) * 0.22, inh = ramp(tt, Q.HOLE + 0.1, Q.SLAM - 0.08), r = c.hr * (1 - 0.14 * inh), a = tt - lt, ky = 1 - Math.exp(-3 * a) * cos(4.2 * a), kx = sm5(a / 1.8);
       const hx = hp[0] + cos(an) * r, hz = hp[2] + sin(an) * r * 0.9, hy = c.hy * (1 - sink) + 0.05 * sin(1.3 * tt + c.sd * 40) * (1 - inh); return [mix(c.rest[0], hx, kx), mix(c.rest[1], hy, ky), mix(c.rest[2], hz, kx)]; };
-    if (t < Q.SLAM) return { p: hovAt(t), g: (i < 6 ? 1.1 : 0.7) * Math.exp(-(t - lt) * 2.0) + 0.1 * (1 - ramp(t, Q.HOLE, Q.HOLE + 0.5)), e: 0, tu: (t - lt) * (0.5 + c.sd), s: 1 };
+    if (t < Q.SLAM) return { p: hovAt(t), g: (i < 6 ? 1.6 : 0.7) * Math.exp(-(t - lt) * 1.3) + (i < 6 ? 0.28 : 0.1) * (1 - ramp(t, Q.HOLE, Q.HOLE + 0.5)), e: 0, tu: (t - lt) * (0.5 + c.sd), s: 1 };
     const blastAt = tt => { const h = hovAt(Q.SLAM), b = tt - Q.SLAM, k = 1 - Math.exp(-7 * b), dx = h[0] - hp[0], dz = h[2] - hp[2]; return [hp[0] + dx * (1 + 1.0 * k), h[1] + 0.45 * k + 0.1 * b, hp[2] + dz * (1 + 1.0 * k)]; };
     const rt = rideT(c), rd = rideD(c), us = slotU(c);
     if (t < rt) return { p: blastAt(t), g: 0.5, e: 0, tu: (Q.SLAM - lt) * (0.5 + c.sd) + (t - Q.SLAM) * 5, s: 1 };
@@ -493,7 +493,7 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
     /* lyset på figuren, disen og det felles */
     U.uFog.value.set(30, 110, 0.5); { const g = memOn ? ramp(t, Q.SLAM + 0.3, Q.SLAM + 1.4) * (1 - ramp(t, Q.LOW - 0.4, Q.LOW + 1.6)) : 0; U.uFogC.value.setRGB(mix(0.05, 0.2, g), mix(0.075, 0.13, g), mix(0.14, 0.07, g)); S.gold = g; }
     U.uKey.value.set(-MD[0] + 0.25, -MD[1], -MD[2] + 0.45).normalize(); U.uRim.value.set(0.25, 0.45, -0.85).normalize(); U.uRimK.value = 0.4; U.uGlow.value = 0;
-    { const g = S.gold, h = 1 - 0.3 * hole; U.uKeyC.value.setRGB(mix(0.6, 0.8, g) * h, mix(0.68, 0.7, g) * h, mix(0.88, 0.6, g) * h); U.uShC.value.setRGB(mix(0.24, 0.4, g) * h, mix(0.29, 0.33, g) * h, mix(0.48, 0.32, g) * h); U.uRimC.value.setRGB(mix(0.55, 1.0, g), mix(0.68, 0.8, g), mix(1.0, 0.5, g)); }
+    { const g = S.gold, h = 1 - 0.3 * hole; U.uKeyC.value.setRGB(mix(0.68, 0.8, g) * h, mix(0.76, 0.7, g) * h, mix(0.98, 0.6, g) * h); U.uShC.value.setRGB(mix(0.24, 0.4, g) * h, mix(0.29, 0.33, g) * h, mix(0.48, 0.32, g) * h); U.uRimC.value.setRGB(mix(0.55, 1.0, g), mix(0.68, 0.8, g), mix(1.0, 0.5, g)); }
     /* månen: litt svakere i hullet (alt holder pusten), og spredningen i salen går ned */
     L.uMoon.value.set(R0, 1 - 0.25 * hole, 0.5 * (1 - 0.5 * hole), 0); S.volK = 0.105 * (1 - 0.3 * hole) * (1 - 0.35 * S.gold); S.VU.uVol.value.set(S.volK, 0.5, 0.2 * noteK(t), 0);
     /* døra bak i salen */
@@ -506,7 +506,7 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
       S.chan = chan; if (S.FG) { S.FG.uFgCh.value.set(L.uCh.value.x, L.uCh.value.y, L.uCh.value.z, chan > 0.01 ? 0.8 * chan : 0.32 * emb); S.FG.uFgA.value.w = 1.1 * S.gold; }
       L.uAmbC.value.set(0.13 * (1 + 0.5 * emb), 0.175 * (1 + 0.3 * emb), 0.3 * (1 + 0.12 * emb)); }
     /* lysflekkene fra krystallene */
-    { let w = 0; for (let i = 0; i < 6; i++) w += 0.1 * ramp(t, Q.P3[i], Q.P3[i] + 0.5); const all = ramp(t, Q.P3[6] + 0.2, Q.HIGH + 0.55), pre = (w + 0.8 * all) * (1 - 0.45 * ramp(t, Q.LAST + 0.6, Q.HOLE)) * (1 - 0.9 * hole);
+    { let w = 0; for (let i = 0; i < 6; i++) w += 0.1 * ramp(t, Q.P3[i], Q.P3[i] + 0.5) + 0.25 * hit(t, Q.P3[i], 0.9); const all = ramp(t, Q.P3[6] + 0.2, Q.HIGH + 0.55), pre = (w + 0.8 * all) * (1 - 0.45 * ramp(t, Q.LAST + 0.6, Q.HOLE)) * (1 - 0.9 * hole);
       const fin = ramp(t, Q.LOW + 1.2, Q.LOW + 3.2) * 0.3, wv = t < Q.SLAM ? pre : max(0.75 * chan, fin);
       L.uFlk.value.set(spin(t) + (t > Q.SLAM ? 0.3 * b : 0), t >= Q.SLAM ? 1.3 : 0.1 + 0.2 * all, 0.0018, (ar ? 0.3 : wv) * 1.7); const py = t < Q.SLAM ? 2.0 : t < Q.LOW + 1 ? PC[1] : 1.5; L.uFlkP.value.set(t < Q.SLAM || t > Q.LOW + 1 ? S.hp[0] : PC[0], py, t < Q.SLAM || t > Q.LOW + 1 ? S.hp[2] : PC[2]); }
     /* teppet: dras mot henne i innpusten, og slås bakover av tonen */
@@ -519,7 +519,7 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
     { const d = S.dum, G = S.cryG, GC = S.glC, GG = S.glG, warm = t < Q.SLAM ? 0 : t < Q.LOW ? ramp(t, Q.SLAM, Q.SLAM + 0.3) : 0.55; S.CRU.uCw.value = warm;
       for (let i = 0; i < NC; i++) { const c = CRY[i], q = cryAt(i, t, S.hp, S.sa); d.position.set(q.p[0], q.p[1], q.p[2]); d.rotation.set(c.sd * 6 + q.tu * 1.3, c.sd * 11 + q.tu, t < liftT(i) ? PI / 2 - 0.2 + c.sd : c.sd * 3 + q.tu * 0.7); d.scale.setScalar(c.sz * q.s); d.updateMatrix(); S.cry.setMatrixAt(i, d.matrix);
         G[i * 4] = q.g; G[i * 4 + 1] = c.sd; G[i * 4 + 2] = q.e; G[i * 4 + 3] = 1; GC[i * 3] = q.p[0]; GC[i * 3 + 1] = q.p[1]; GC[i * 3 + 2] = q.p[2];
-        const tw = Math.pow(0.5 + 0.5 * sin(t * (2.2 + 2 * c.sd) + c.sd * 60), 8); GG[i * 4] = max(q.g > 0.55 ? (q.g - 0.5) * 1.6 : 0, (q.g * 0.6 + q.e * 0.9) * tw); GG[i * 4 + 1] = c.sd + floor(t * 2 + c.sd * 9) * 0.37; GG[i * 4 + 2] = max(warm, q.e > 0 ? 0.9 : 0); GG[i * 4 + 3] = (i < 6 ? 0.55 : 0.3) * (0.7 + 0.6 * c.sd); }
+        const tw = Math.pow(0.5 + 0.5 * sin(t * (2.2 + 2 * c.sd) + c.sd * 60), 8); GG[i * 4] = max(q.g > 0.55 ? (q.g - 0.5) * 1.6 : 0, (q.g * 0.6 + q.e * 0.9) * tw); GG[i * 4 + 1] = c.sd + floor(t * 2 + c.sd * 9) * 0.37; GG[i * 4 + 2] = max(warm, q.e > 0 ? 0.9 : 0); GG[i * 4 + 3] = (i < 6 ? 0.72 : 0.3) * (0.7 + 0.6 * c.sd); }
       S.cry.instanceMatrix.needsUpdate = true; S.cry.geometry.attributes.aG.needsUpdate = true; S.glint.geometry.attributes.aC.needsUpdate = true; S.glint.geometry.attributes.aG.needsUpdate = true; }
     { const FC = S.flC, FG = S.flG, cnt = [0, 8, 12, 8, 0]; let k = 0; for (let l = 1; l <= 3; l++) for (let j = 0; j < cnt[l]; j++, k++) { const q = pathP(UR + (1 - UR) * ((j + 0.5) / cnt[l]), l, S.sa, ringRot(t)); FC[k * 3] = q[0]; FC[k * 3 + 1] = q[1] + 0.1; FC[k * 3 + 2] = q[2];
         const on = Q.G2 + (l === 2 ? 0 : 0.18) + 0.25 * rnd(k, 51), off = Q.LOW - 0.1 + 0.7 * rnd(k, 52); FG[k * 2] = ar ? 0 : ramp(t, on, on + 0.25) * (1 - ramp(t, off, off + 0.3)) * (1 + 0.4 * hit(t, Q.TOP + 0.25, 1.1)); FG[k * 2 + 1] = rnd(k, 53); }
@@ -604,7 +604,7 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
   const mirror = (S, c) => { const m = S.mcam; m.fov = c[6]; m.aspect = 4 / 3; m.near = 0.05; m.far = 300; m.updateProjectionMatrix(); m.position.set(c[0], -c[1], c[2]); m.up.set(0, 1, 0); m.lookAt(c[3], -c[4], c[5]); m.updateMatrixWorld(true); K.draw(S.rtM, S.scene, m, [1]); S.BU.uMir.value.x = 1; };
   /* det som trenger benenes plass og kameraet: munnen (støvet og bølgen går ut derfra), hårtuppen (notelinjene starter der) og strålens to utgaver */
   const late = (S, t, c, mir) => { const f = S.f, T = S.T, h = f.at('Head', S._v || (S._v = new T.Vector3())); S.sa = [h.x, h.y - 0.08, h.z]; const cp = K.camPos();
-    { const r = sub([cp.x, cp.y, cp.z], HOLE), a = dot(r, MD), q = sub(r, mul(MD, a)), ins = len(q) < R0 * 1.36 && cp.y > 0 && cp.y < CEIL; S.volF.visible = !ins; S.volB.visible = ins; }
+    { const r = sub([cp.x, cp.y, cp.z], HOLE), a = dot(r, MD), q = sub(r, mul(MD, a)), ins = len(q) < R0 * 1.36 + 1.3 && cp.y > -0.5 && cp.y < CEIL + 1; S.volF.visible = !ins; S.volB.visible = ins; }
     S.sky.position.copy(cp); S.BU.uMir.value.x = 0; S.BU.uMir.value.y = 0.05 * noteK(t) * (t < Q.SLAM ? 1 : 0); S.BU.uRes.value.set(512 * (K.U().uPs.value || 1), 384 * (K.U().uPs.value || 1)); if (mir) mirror(S, c); S.fov = c[6]; { const W = dbg(); if (W.MELOFF) for (const n of W.MELOFF) if (S[n]) S[n].visible = false; } };
   const CUT = [0, Q.P1[3], Q.P2[0], Q.P3[0], Q.P3[6] - 0.08, Q.P4[0] - 0.05, Q.LAST - 0.06, Q.HOLE, Q.FS, Q.E2, Q.LOW];
   const CAM = [
@@ -615,7 +615,7 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
     /* 3 opp fra vannet langs håret til ansiktet */
     t => { const k = sm5((t - CUT[2]) / (Q.P2[4] - CUT[2] + 0.2)), a = [3.35, 0.55, 2.25, 1.85, 0, 2.15, 33], b = [1.0, 1.18, 3.7, 0.04, 1.12, 1.9, 26]; return lerp6(a, b, k).map((v, i) => i === 4 ? mix(a[4], b[4], sm5(k * 1.15)) : v); },
     /* 4 det vide bildet fra siden: krystallene løfter seg, én per tone */
-    t => { const k = c01((t - CUT[3]) / (CUT[4] - CUT[3])); return [-3.5 + 0.5 * k, 0.5, 5.35 - 0.2 * k, 0.1, 1.45 + 0.15 * k, 1.9, 42]; },
+    t => { const k = c01((t - CUT[3]) / (CUT[4] - CUT[3])); return [-2.35 + 0.35 * k, 0.55, 4.5 - 0.2 * k, 0.1, 1.25 + 0.12 * k, 1.9, 40]; },
     /* 5 bak og over henne, ut mot salen: flekkene feier over losjene */
     t => { const k = eo(c01((t - CUT[4]) / (CUT[5] - CUT[4]))); return [-1.25 + 0.25 * k, 1.95 + 0.3 * k, -0.25, 0.7, 2.25, 14, 56]; },
     /* 6 fra graven, langs rampelysene */
