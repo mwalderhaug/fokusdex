@@ -781,13 +781,24 @@ void main(){ float x = vUv.x, y = vUv.y, lo = 1. - y, sp = uTime * uFo.w;
   X.sfx.push('Gust', 'Rain Dance', 'Whirlwind', 'Whirlpool', 'Dive', 'Surf', 'Waterfall', 'Aeroblast');
   const CUES = [[Q.v1 - 0.4, 'lukast', 0], [Q.v2 - 0.4, 'lukast', 0.5], [Q.v3 - 0.4, 'lukast', 1], [Q.regn, 'luregn'], [tOut(8), 'ludamp', 0], [tOut(5), 'ludamp', 0.4], [tOut(2), 'ludamp', 0.7], [Q.sl1, 'ludamp', 1], [Q.vind, 'luvind'],
     [Q.hav + 1.2, 'luvirvel'], [Q.stup, 'lustup'], [Q.ned - 1, 'luned'], [Q.vaak, 'luvaak'], [Q.stig, 'lustig'], [Q.flate, 'luflate'], [Q.brol, 'luslag'], [Q.brol, 'cry'], [T1 + 0.5, 'luslag', 0.16], [T1 + 0.5 + PER, 'luslag', 0.1]];
-  X.reg('c3:249', { spid: 249, skin: 'sea', cues: CUES, roar: () => Q.brol,
+  const REG = { spid: 249, skin: 'sea', cues: CUES, roar: () => Q.brol,
     over: (x, t, o) => X.plate(x, t - Q.navn, Object.assign({ skin: 'sea' }, o)),
     look(S, t, P) { P.grain = 0.04; P.bloomT = 0.6;
       if (t < Q.stup) { P.bloom = 0.62; P.vig = 0.5; P.vigc = '#02040a'; }
       else if (t < Q.hule) { P.bloom = 0.6; P.vig = 0.6; P.vigc = '#010409'; }
       else { const r = stot(t, Q.brol, 0.15, 1.2), h = S.hullP; P.bloom = 0.36 + 0.1 * r; P.vig = 0.45; P.vigc = '#02060c'; if (h && h.z < 1 && h.y > -220 && h.y < 384) P.rays = { x: h.x, y: h.y, a: 0.4 + 0.3 * r, len: 0.85 }; } },
-    fx(S, t, P) {} });
+    fx(S, t, P) {} };
+  /* ---------- Den gamle utgaven bak nøkler: G3D.alt[249] = 'v1' (live: &gammel=v1) spiller filmen slik den ble sluppet i v150 (c3/249v1.js, hentes bare da; alene heter den
+     'c3:v1_249'). Delene hver for seg: 'v1brann' (0–23,0), 'v1regn' (23,0–28,6), 'v1hav' (28,6–37,0), 'v1stup' (37,0–41,5), 'v1dyp' (41,5–54,2), 'v1oye' (54,2–63,0) og
+     'v1hule' (63,0 og ut): da er bare den delen den gamle, resten den nye. ---------- */
+  const grab = (id, d) => { const f0 = C.film; let cap = null; C.film = (i, o) => { cap = o; return f0(i, o); }; try { X.reg(id, d); } finally { C.film = f0; } return cap; };
+  X.f249 = X.f249 || {}; X.r249 = (ver, d) => { X.f249[ver] = grab('c3:' + ver + '_249', d); };
+  const DELER = { brann: [0, Q.naer], regn: [Q.naer, Q.vind], hav: [Q.vind, Q.stup], stup: [Q.stup, Q.dyp], dyp: [Q.dyp, Q.stram], oye: [Q.stram, Q.hule], hule: [Q.hule, 1e9] };
+  const harV1 = () => /(^|[^a-z0-9])v1/.test(altv()), gml = t => { if (!harV1()) return false; if (ord('v1')) return true; for (const k in DELER) if (ord('v1' + k) && t >= DELER[k][0] && t < DELER[k][1]) return true; return false; };
+  let v1Job = null; const v1Load = () => v1Job || (v1Job = new Promise((res, rej) => { if (X.f249.v1) return res(true); const sc = document.createElement('script'); sc.src = X.base + '249v1.js'; sc.onload = () => res(true); sc.onerror = () => { v1Job = null; sc.remove(); rej(new Error('c3 249v1')); }; document.head.appendChild(sc); }));
+  { const F = grab('c3:249', REG), draw0 = F.draw, pre0 = F.pre;
+    F.pre = () => harV1() ? Promise.all([pre0(), v1Load().then(() => G3D.ready('c3:v1_249'))]) : pre0();
+    F.draw = (t, P, cur) => { const A = X.f249.v1; return A && gml(t) && G3D.isReady('c3:v1_249') ? A.draw(t, P, cur) : draw0(t, P, cur); }; }
   const sikte = () => { const tg = ACAM.tg.slice(), cp = ACAM.cp; for (let i = 0; i < 14; i++) { K.cam(cp[0], cp[1], cp[2], tg[0], tg[1], tg[2], ACAM.fv); const q = K.proj(HOME[0], 0, HOME[2]); tg[0] -= (AFOE[0] - q.x) * ACAM.kq; tg[1] += (AFOE[1] - q.y) * ACAM.kq; } return tg; };
 
   /* ---------- Arenaen i kampen ('c3:249a'): hula der filmen sluttet. Han svever oppe til høyre foran fossen, og din Pokémon står på steinen i forgrunnen. Stedet lever i
