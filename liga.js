@@ -509,7 +509,11 @@ function ligForgeLay(St) { const h = St.ui.querySelector('.lgs-hole'), V = St.V;
 const ligRowEl = (ic, a, b, cls) => `<div class="lgs-row${cls ? ' ' + cls : ''}"><span class="lgs-ri">${ic}</span><span class="sp">${a}</span><b class="tn">${b}</b></div>`;
 const ligChip = (ic, tx, id) => `<span class="lgs-chip">${ic}<b class="tn"${id ? ` id="${id}"` : ''}>${tx}</b></span>`;
 function ligStageUi(St, o = {}) {
-  St.ui.innerHTML = `<button type="button" class="lgs-skip" data-a="ligskip">Skip</button><div class="lgs-k" id="lgsk">${o.k || ''}</div><div class="lgs-hole"></div><div class="lgs-mid" id="lgsmid">${o.mid || ''}</div>
+  /* TIKKET PÅ IPHONE (lig4): Safari har ikke navigator.vibrate, og bare et ekte trykk på en ekte bryter gir et tikk (researchen, «Haptikk på iPhone»).
+     Derfor ligger en usynlig <input type="checkbox" switch> i en label over teksten og under knappene. Den tar bare trykk mens scenen venter på et slag eller
+     på at kista skal åpnes (klassen tapon, satt av tapOr), så hvert hammerslag er fingerens eget tikk. Andre nettlesere ser en vanlig, usynlig avkrysning,
+     og trykket går til scenen som før (pointerdown bobler opp til St.down). Ikke prøvd på en iPhone. */
+  St.ui.innerHTML = `<label class="lgs-hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1" aria-hidden="true"></label><button type="button" class="lgs-skip" data-a="ligskip">Skip</button><div class="lgs-k" id="lgsk">${o.k || ''}</div><div class="lgs-hole"></div><div class="lgs-mid" id="lgsmid">${o.mid || ''}</div>
     <div class="lgs-nm" id="lgsn"></div><div class="lgs-rows" id="lgsr"></div><div class="lgs-sp"></div><div class="acts lgs-end" id="lgse"></div>`;
   St.q = x => St.ui.querySelector(x); St.lay = ligForgeLay; St.scene = ligForgeScene; ligForgeLay(St);
   St.snd = f => { if (!St.skip && !St.still && !St.dead) f(); };
@@ -525,8 +529,9 @@ function ligSkip() { const St = LIG.c; if (!St || St.skip) return; St.skip = 1; 
 function ligWaits(St) {
   const pend = new Set();
   St.wait = ms => St.skip || St.still ? Promise.resolve() : new Promise(ok => { const q = { ok }; pend.add(q); St.tm.push(setTimeout(() => { pend.delete(q); ok(); }, ms)); });
-  St.tapOr = ms => St.skip || St.still ? Promise.resolve(false) : new Promise(ok => { const q = { ok: () => ok(false) }; pend.add(q); const t = setTimeout(() => { pend.delete(q); St.tapw = null; ok(false); }, ms); St.tm.push(t); St.tapw = () => { clearTimeout(t); pend.delete(q); St.tapw = null; ok(true); }; });
-  St.flush = () => { const l = [...pend]; pend.clear(); St.tapw = null; l.forEach(q => q.ok()); };
+  const tap = on => St.el.classList.toggle('tapon', !!on);   /* bryteren under trykket tar bare trykk mens scenen venter på ett */
+  St.tapOr = ms => St.skip || St.still ? Promise.resolve(false) : new Promise(ok => { const q = { ok: () => { tap(0); ok(false); } }; pend.add(q); tap(1); const t = setTimeout(() => { pend.delete(q); St.tapw = null; tap(0); ok(false); }, ms); St.tm.push(t); St.tapw = () => { clearTimeout(t); pend.delete(q); St.tapw = null; tap(0); ok(true); }; });
+  St.flush = () => { const l = [...pend]; pend.clear(); St.tapw = null; tap(0); l.forEach(q => q.ok()); };
 }
 /* SMIA (felles for opprykk og Grandmaster): stjernene fylles, det gamle merket smelter, n slag på trykk eller av seg selv, kjøling, glimt, og navnet.
    c = { i0, i1, n (slag), k (linja øverst), ds0 og dsn (stjerner før og plassene), small og big (navnet) }. Gir scenen ferdig til linjene. */
@@ -893,6 +898,9 @@ const LIGCSS = `
 .lgs-fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
 .lgs-ui{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px));text-align:center}
 .lgs-skip{position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2;min-height:34px;padding:0 14px;border-radius:17px;font-size:13px;font-weight:600;color:#cfcbe0;background:rgba(255,255,255,.1)}
+.lgs-hap{position:absolute;inset:0;z-index:1;display:block;margin:0;opacity:0;pointer-events:none;overflow:hidden}
+.lgs-hap input{display:block;width:100%;height:100%;margin:0;opacity:0}
+.ligc.tapon .lgs-hap{pointer-events:auto}
 .lgs-k{min-height:20px;margin-top:8px;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:color-mix(in srgb,var(--dc) 55%,#fff);transition:opacity .25s ease;text-shadow:0 1px 8px rgba(0,0,0,.7)}
 .lgs-hole{position:relative;flex:0 0 auto;width:100%;height:min(33vh,280px);display:grid;place-items:center}
 .lgs-mid{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:opacity .22s ease,transform .22s ease}
@@ -929,7 +937,7 @@ const LIGCSS = `
 .lgs-qm{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:13px;font-weight:900;color:#2a2109;background:linear-gradient(160deg,#fff6cf,#f0c987 60%,#b9862e)}
 @keyframes lgpop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .lgs-sp{flex:1 1 0;min-height:4px}
-.lgs-end{width:100%;margin-top:10px;min-height:54px}
+.lgs-end{position:relative;z-index:2;width:100%;margin-top:10px;min-height:54px}
 .lgs-end .btn{animation:lgrow .3s ease both}
 .lgs-spr{display:block;line-height:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6));transition:filter .12s linear}
 .lgs-spr .sprb{--s:inherit}
