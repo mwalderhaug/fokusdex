@@ -39,7 +39,9 @@
   const H = [2.6, 11.3, -12.2], HYAW = -0.42;                                             /* der han står i lufta til slutt (kampens plass), vendt mot din Pokémon */
   const sunEl = t => t >= Q.draw ? HS : kf(t, [[0, -4.4 * RAD], [Q.quiet, -2.2 * RAD], [Q.klang, 0.3 * RAD, io], [Q.see, 1.2 * RAD, io], [Q.draw, 1.38 * RAD]]);
   const sunDir = t => dirOf(SUNAZ, sunEl(t));
-  const dawnK = t => t >= Q.draw ? 1 : kf(t, [[0, 0], [Q.quiet - 1, 0.05], [Q.klang, 0.3, io], [Q.see, 0.6, io], [Q.draw, 0.68]]);   /* 0 natt, 1 dag */
+  /* Runde 2 (Fable 11.12; Jazz om lyset: «La være, eller juster litt»): soloppgangen 14,7–17,5 s lå på 61 % lys med 27 % av bildet hvitt, så han kom ut av en hvit flate.
+     Dagen holdes igjen til «Ho-Oh Appears» (det mørkeste rett før tenningen, video_monsterverse.md 1), og de flate kilene rundt sola er borte. 'gsol' gir den gamle. */
+  const dawnK = t => t >= Q.draw ? 1 : GM('sol') || t >= Q.see ? kf(t, [[0, 0], [Q.quiet - 1, 0.05], [Q.klang, 0.3, io], [Q.see, 0.6, io], [Q.draw, 0.68]]) : kf(t, [[0, 0], [Q.quiet - 1, 0.05], [Q.klang, 0.2, io], [Q.see, 0.34, io]]);   /* 0 natt, 1 dag */
 
   /* ---------- Tårnet (målene brukes av kameraene også) ---------- */
   const NT = 9, TB = 3, TH = 5.0, BODY = 3.3, tierW = i => 16.5 - 1.05 * i, tierY = i => TB + i * TH, roofHW = i => tierW(i) / 2 + 3.0, TOPY = tierY(NT - 1) + BODY + 1.5;
@@ -91,9 +93,16 @@
   const perf = (t, T, o) => { const V = (x, y, z) => new T.Vector3(x, y, z), far = t < Q.draw, p = path(t), g = sva(t, far), sp = hyp(g.v[0], g.v[1], g.v[2]), uf = o ? o.uf : UF(t), Y = V(0, 1, 0);   /* o = { th, uf, E }: den nye bevegelsen (perf2) */
     if (far) { const th = o ? o.th : farPitch(t), rl = -0.14 * sm5((t - APT - 0.6) / 2), f = V(TC[0] * cos(th), sin(th), TC[2] * cos(th)), u = V(-TC[0] * sin(th), cos(th), -TC[2] * sin(th)).applyAxisAngle(f, rl); return { P: V(p[0], p[1], p[2]), f, u, sp, uf: 0, v: g.v, a: g.a }; }
     const gb = sva(t + 0.25 * (1 - uf), far), fh = V(sin(HYAW), 0, cos(HYAW)), wv = io(c01((sp - 0.5) / 2.5)), f = V(g.v[0], g.v[1], g.v[2]).multiplyScalar(wv / max(sp, 1e-3)).addScaledVector(fh, 1 - wv).normalize();
-    const lf = V(gb.a[0], smax(gb.a[1] + GR, 3), gb.a[2]); 
+    const lf = V(gb.a[0], smax(gb.a[1] + GR, 3), gb.a[2]);
     if (o && o.lw != null && o.lw < 1) { const sd = V(0, 0, 0).crossVectors(Y, f); if (sd.length() > 1e-3) { sd.normalize(); lf.addScaledVector(sd, -(1 - o.lw) * (gb.a[0] * sd.x + gb.a[2] * sd.z)); } }   /* den nye: utrullingen før bremsen uten krenging motsatt vei (LWB) */
     lf.addScaledVector(f, -lf.dot(f)); if (lf.length() < 0.5) lf.copy(Y).addScaledVector(f, -f.y); const u = lf.normalize();
+    /* Runde 2 (Fable 11.12, gjennomgangen 10.12 «Flukten»): han rullet rundt på ryggen 25,93–26,47 s. Banen bremser der 8–13 m/s² langs farten mens den krummer ned, og
+       projeksjonen over lot bremsingen lekke inn i løftets loddrette del, så ryggen pekte ned. Løftet står vinkelrett på farten: det regnes nå i fartens eget plan (opp y0 og
+       side sd), bremsing langs banen teller ikke, den loddrette delen er aldri under 3 m/s² (ryggen peker aldri ned), og krengingen bøyes mykt av mot 72°. 'grull' gir den gamle. */
+    if (o && !GM('rull')) { const y0 = Y.clone().addScaledVector(f, -f.y);
+      if (y0.length() > 0.05) { y0.normalize(); const sd = V(0, 0, 0).crossVectors(y0, f).normalize(), av = V(gb.a[0], gb.a[1], gb.a[2]), Ln = smax(av.dot(y0) + GR * Math.sqrt(max(0, 1 - f.y * f.y)), 3);
+        const Lm = Ln * Math.tan(72 * RAD), x = av.dot(sd) * (o.lw != null ? o.lw : 1) / Lm, Ls = Lm * x / Math.pow(1 + x * x * x * x, 0.25);
+        u.copy(y0).multiplyScalar(Ln).addScaledVector(sd, Ls).normalize(); } }
     const left = V(0, 0, 0).crossVectors(u, f), aoa = 0.03 + 5 / (sp * sp + 30); f.applyAxisAngle(left, -aoa); u.applyAxisAngle(left, -aoa);
     const E = o ? o.E : 1.02 + 0.3 * Math.pow(sin(PI * c01((t - (Q.brake - 0.25)) / 1.25)), 2) - 0.1 * sm5(seg(t, Q.roar + 0.1, Q.roar + 0.7)) * (1 - sm5(seg(t, Q.name + 1.2, Q.name + 2.4)));
     const hf = V(sin(HYAW) * cos(E), sin(E), cos(HYAW) * cos(E)), hu = V(-sin(HYAW) * sin(E), cos(E), -cos(HYAW) * sin(E));
@@ -657,11 +666,12 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
     if (ew < 0.5) { const a = (1 - ew / 0.5) * (day ? 0.5 : 0.35); for (let i = 0; i < 5; i++) { const az = AZA + (i - 2) * 0.33 + 0.1 * sin(i * 7), cx = v.x + wrap(az - v.yaw) * ppr; cloud(cx, y - 0.1 * ppr, 0.3 * ppr, 0.42, day ? '#2c3250' : '#11152a', a); } }
     /* sola: skiva (flattrykt ved horisonten), en liten glød, og fjellene foran */
     if (vis) { const lo = c01(1 - el / (6 * RAD)), dc = mixc('#fff6dc', '#ff8a3c', lo * 0.85), fl = mix(1, 0.84, lo), a = c01((el / RAD + 0.6) / 0.5);
-      C.glow(sx, sy, tele ? R * 3.2 : max(R * 9, 26), mixc('#ffd9a0', '#ff9a58', lo), (tele ? 0.24 : 0.3 + 0.25 * sk) * a, 1); if (!tele) C.glow(sx, sy, max(R * 3.2, 9), '#fff1cf', 0.55 * a, 1);
+      const dmp = !tele && !day && !GM('sol') ? 0.55 : 1;   /* runde 2: gløden rundt sola dempet før han kommer (ingen hvit flate) */
+      C.glow(sx, sy, tele ? R * 3.2 : max(R * 9, 26), mixc('#ffd9a0', '#ff9a58', lo), (tele ? 0.24 : 0.3 + 0.25 * sk) * a * dmp, 1); if (!tele) C.glow(sx, sy, max(R * 3.2, 9), '#fff1cf', 0.55 * a * dmp, 1);
       g.save(); g.translate(sx, sy); g.scale(1, fl); const dg = g.createRadialGradient(0, 0, 0, 0, 0, R); dg.addColorStop(0, mixc(dc, '#fff6d0', tele ? 0.8 : 0.55)); dg.addColorStop(0.72, tele ? '#ffd27a' : dc); dg.addColorStop(1, mixc(dc, '#f4762a', (tele ? 0.9 : 0.5) * lo)); g.fillStyle = dg; g.globalAlpha = a;
       if (R > 20) { for (let yy = -R; yy < R; yy += 2) { const hw2 = Math.sqrt(max(0, R * R - yy * yy)), wob = yy > -R * 0.2 ? 1.6 * sin(yy * 0.55 + t * 5.3) * c01((yy + R * 0.2) / R) : 0; g.fillRect(-hw2 + wob, yy, hw2 * 2, 2.2); } }   /* luftspeiling i den nedre kanten (lang linse) */
       else { g.beginPath(); g.arc(0, 0, max(R, 1.6), 0, TAU); g.fill(); } g.restore(); g.globalAlpha = 1;
-      if (!tele && !GM('straler') && t >= Q.klang - 0.1 && t < Q.see) C.rays(sx, sy, { n: 13, rot: 0.41, col: '#ffe4b0', a: 0.1 * seg(t, Q.klang, Q.swell + 0.9), r1: min(ppr * 1.3, 640), wid: 0.13 });
+      if (!tele && !GM('straler') && GM('sol') && t >= Q.klang - 0.1 && t < Q.see) C.rays(sx, sy, { n: 13, rot: 0.41, col: '#ffe4b0', a: 0.1 * seg(t, Q.klang, Q.swell + 0.9), r1: min(ppr * 1.3, 640), wid: 0.13 });
       /* første bilde: tynne skystriper foran solskiva */
       if (tele && !GM('fjell')) for (const [da, de, w, h, al] of [[-0.004, 0.0036, 0.021, 0.0009, 0.5], [0.0065, -0.0021, 0.027, 0.0011, 0.55], [0.0012, 0.0009, 0.013, 0.0006, 0.4], [-0.013, 0.0088, 0.032, 0.0012, 0.3], [0.016, 0.0125, 0.03, 0.001, 0.26]]) cloud(sx + da * ppr, sy - de * ppr, w * ppr, h / w, '#b24e36', al); }
     /* fjellene i det fjerne, hele veien rundt (to rygger i dis) */
@@ -696,7 +706,7 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
 
   const SKIN = { bg: '#1a1006', top: '#ffd870', bot: '#7a4a0c', cap: '#ffe2a0', grad: ['#fffbe0', '#ffd24a', '#e08a1a'], lv: '#fff0c8', ink: [24, 14, 4] };
   X.reg('c3:250', { spid: 250, skin: SKIN, back, cues: [[Q.roar, 'cry']], roar: () => Q.roar,
-    look(S, t, P, q, sn) { const k = dawnK(t); P.bloom = t >= Q.see && t < Q.draw ? 0.26 : 0.3; P.bloomT = t >= Q.see && t < Q.draw ? 0.9 : t >= Q.klang - 0.3 && t < Q.see ? mix(0.78, 0.7, seg(t, Q.klang - 0.3, Q.swell + 0.6)) : 0.78; P.grain = 0.025;
+    look(S, t, P, q, sn) { const k = dawnK(t); P.bloom = t >= Q.see && t < Q.draw ? 0.26 : 0.3; P.bloomT = t >= Q.see && t < Q.draw ? 0.9 : t >= Q.klang - 0.3 && t < Q.see && GM('sol') ? mix(0.78, 0.7, seg(t, Q.klang - 0.3, Q.swell + 0.6)) : 0.78; P.grain = 0.025;
       if (sn && sn.vis && t >= Q.klang - 0.2 && t < Q.see) P.rays = { x: sn.x, y: sn.y, a: (GM('straler') ? 0.45 : 0.24) * seg(t, Q.klang, Q.swell + 1.0), len: 0.95 };
       if (sn && sn.vis && t >= Q.see && t < Q.draw) P.rays = { x: sn.x, y: sn.y, a: 0.5 * (1 - 0.6 * hit(t, Q.see, 0.3)), len: 0.7 }; },   /* strålene er skyggene av vingene (hellig_lys.md 19) */
     over: (x, t, o) => X.plate(x, t - Q.name, Object.assign({ name: 'Ho-Oh', lv: 70, skin: SKIN }, o, { skin: SKIN })),
