@@ -368,7 +368,21 @@
 ${CO}
 void main(){ vec3 N = normalize(mix(vN, normalize(cross(dFdx(vW), dFdy(vW))), uFlat)); float tn = tone3(dot(N, uKey), -.15, .42); vec3 lit = mix(uShC * 1.25 + .04, uKeyC, tn);
   vec3 c = uC * lit + uEC * uE; gl_FragColor = vec4(mix(c, uFogC, fogK(vW)), 1.); }`;
-  const lit = (col, o) => { o = o || {}; return K.shader(VSD, LITF, { uC: K.uv(K.u3(col)), uEC: K.uv(K.u3(o.ec || '#000000')), uE: K.uv(o.e || 0), uFlat: K.uv(o.flat || 0) }); };
+  /* Runde 2 ('gby' gir det gamle): husene i byen og trestammene er instanser, men ble tegnet med en skyggelegger som ikke leste instansmatrisen, så alle 170 husene lå som
+     én kloss på 1 m i origo (midt på plassen), og trærne hadde ingen stammer. VSI leser den. */
+  const VSI = VSD.replace('modelMatrix * vec4(position, 1.)', 'modelMatrix * instanceMatrix * vec4(position, 1.)').replace('mat3(modelMatrix) * normal', 'mat3(modelMatrix) * mat3(instanceMatrix) * normal');
+  const lit = (col, o) => { o = o || {}; return K.shader(o.inst && !GM('by') ? VSI : VSD, LITF, { uC: K.uv(K.u3(col)), uEC: K.uv(K.u3(o.ec || '#000000')), uE: K.uv(o.e || 0), uFlat: K.uv(o.flat || 0) }); };
+  /* Husene (runde 2): bindingsverk på veggene (mørke stolper og en bjelke, lys puss over og mørkt treverk nederst) og små mørke gluggar, tegnet i veggens egne mål (vO: −0,5…0,5). */
+  const HOUSEF = `varying vec3 vW, vN, vO; varying vec2 vUv; uniform vec3 uC;
+${CO}
+void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot(N, uKey), -.15, .42); vec3 lit = mix(uShC * 1.25 + .04, uKeyC, tn);
+  float u = abs(N.x) > abs(N.z) ? vO.z : vO.x, v = vO.y, side = step(abs(N.y), .5);
+  float post = step(.46, abs(u)) + step(abs(abs(u) - .17), .018), beam = step(abs(v - .2), .035) + step(.44, v);
+  vec3 c = mix(uC, uC * vec3(.42, .34, .3), step(v, -.12));                                   /* treverket nederst */
+  c = mix(c, vec3(.16, .11, .09), clamp(post + beam, 0., 1.));                                  /* stolper og bjelker */
+  c = mix(c, vec3(.07, .07, .09), step(abs(abs(u) - .31), .07) * step(abs(v - .02), .1));       /* gluggene */
+  c = mix(uC * .8, c, side) * lit;
+  gl_FragColor = vec4(mix(c, uFogC, fogK(vW)), 1.); }`;
   /* Gull er en speiling med farge, ikke gul maling (hellig_lys.md 12): tre toner (brunoliven, rav, blek gull), himmelen speilet i det som vender opp, og en blek kant. */
   const GOLDF = `varying vec3 vW, vN, vO; varying vec2 vUv; uniform vec3 uSky;
 ${CO}
@@ -425,6 +439,44 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float hh = (vW.y - v
   live *= mix(.62, 1., tn);   /* skyggetonen dypere, så kronene ikke blir flate flater */
   vec3 c = mix(dead, live, L.x) * lt + vec3(1., .9, .55) * L.y * .5;
   gl_FragColor = vec4(mix(c, uFogC, fogK(vW)), 1.); }`;
+  /* Runde 2 ('gtre' gir klumpene): trærne har løv. Hver krone er en mørk kjerne (greinene) med lag av løvkort rundt: kvadrater som står mot kameraet, klippet i løvform
+     (celler: ett blad per celle, hvert med sin egen tone) og skyggelagt med kronas kulenormal i tre toner, mørkere innover og nedover, og med lys gjennom bladene mot sola.
+     Før han har vært der, er trærne visne: grå og glisne (bare annethvert blad henger igjen). Livet kommer blad for blad, med en lys front (lifeK regnes per kort). */
+  const CARDV = `attribute vec3 aP, aN; attribute vec4 aS; attribute vec2 aT; uniform float uSway; varying vec2 vUv, vL; varying vec3 vW, vNn; varying vec4 vS;
+uniform float uTime;
+${LIFE}
+void main(){ vS = aS; vNn = aN; float ph = aT.x * .37 + aT.y * .29 + aS.y * 6.28, h = clamp((aP.y - 2.) / 9., 0., 1.); vec3 c = aP;
+  c.x += (sin(uTime * 1.25 + ph) * .55 + sin(uTime * 2.7 + ph * 1.7) * .22) * .09 * (.4 + 1.6 * h) * uSway; c.z += cos(uTime * 1.05 + ph * 1.3) * .5 * .07 * (.4 + 1.6 * h) * uSway;
+  vL = lifeK(aT + (vec2(fract(sin(aS.y * 17.3) * 43758.5), fract(sin(aS.y * 41.7) * 43758.5)) - .5) * 13.);
+  float ang = aS.y * 6.283 + sin(uTime * 2.3 + aS.y * 40.) * .1 * uSway; vec2 q = position.xy; q = vec2(q.x * cos(ang) - q.y * sin(ang), q.x * sin(ang) + q.y * cos(ang));
+  vec4 mv = viewMatrix * vec4(c, 1.); mv.xy += q * aS.x * (1. + .12 * vL.y); vUv = position.xy * 2.; vW = c; gl_Position = projectionMatrix * mv; }`;
+  const CARDF = `varying vec2 vUv, vL; varying vec3 vW, vNn; varying vec4 vS;
+${CO}
+vec4 vor2(vec2 p){ vec2 i = floor(p), f = fract(p), rb = vec2(0.); float a = 8., id = 0.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), r = g + h22(i + g) - f; float d = dot(r, r); if (d < a) { a = d; rb = r; id = h21(i + g + 3.7); } }
+  return vec4(rb, id, sqrt(a)); }
+void main(){ vec4 v = vor2(vUv * 2.7 + vec2(vS.y * 37., vS.y * 91.)); float id = v.z, r = length(vUv) + (id - .5) * .42;
+  float born = step(id * .7 + .12, vL.x);                                   /* bladet har fått liv */
+  /* bladets form i sin egen ramme (la langs stilken, lb på tvers): ginkgo er en vifte, lønn en stjerne med fem fliker */
+  float th = id * 6.283 + vS.y * 3.; vec2 dr = vec2(cos(th), sin(th)); float la = dot(-v.xy, dr), lb = dot(-v.xy, vec2(-dr.y, dr.x)), leaf;
+  if (vS.z < .5) leaf = step(-.3, la) * step(la, .36 - lb * lb * 1.3) * step(abs(lb), .09 + .7 * (la + .3)); else leaf = step(v.w, .5 * (.5 + .5 * abs(cos(2.5 * atan(lb, la)))));
+  if (r > .96 || leaf < .5 || (born < .5 && fract(id * 7.31) > .52)) discard;   /* løvform i kanten, luft mellom bladene, og glisne kroner før livet kommer */
+  vec3 N = normalize(vNn + vec3(0., .35, 0.) + (vec3(fract(id * 3.7), fract(id * 5.3), fract(id * 9.1)) - .5) * .7);
+  float tn = tone3(dot(N, uKey) * .6 + N.y * .45 + (vS.w - .9) * 1.4, -.2, .4); vec3 lt = mix(uShC * 1.25 + .04, uKeyC, tn);
+  vec3 dead = mix(vec3(.17, .17, .19), vec3(.33, .3, .29), id);
+  vec3 live = vS.z < .5 ? mix(vec3(.78, .5, .05), vec3(1., .82, .24), id) : mix(vec3(.55, .1, .05), vec3(.95, .4, .1), id);
+  live *= mix(.6, 1., tn);
+  vec3 c = mix(dead, live, born) * lt * mix(.5, 1., smoothstep(.66, 1.02, vS.w)) * (.8 + .2 * smoothstep(.42, .1, v.w));
+  float thru = pow(max(dot(normalize(vW - cameraPosition), normalize(uKey)), 0.), 3.); c += live * uKeyC * thru * .55 * born;   /* lyset gjennom bladene mot sola */
+  c = mix(c, vec3(1., .74, .26), vL.y * (.3 + .45 * fract(id * 13.3)));         /* fronten: lys innenfra (gull, ikke hvitt) */
+  gl_FragColor = vec4(mix(c, uFogC, fogK(vW)), 1.); }`;
+  const COREF = `varying vec3 vW, vC; varying vec2 vK;
+${CO}
+${LIFE}
+void main(){ if (vn3(vW * 1.9) < .44) discard;   /* kjernen er greiner, ikke en klump */
+  vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot(N, uKey) * .55 + N.y * .5, -.18, .42); vec2 L = lifeK(vC.xz);
+  vec3 c = mix(vec3(.11, .1, .11), vec3(.19, .17, .17), vK.y); c = mix(c, (vK.x < .5 ? vec3(.3, .19, .04) : vec3(.26, .07, .04)), L.x * .8) * mix(uShC * 1.25 + .04, uKeyC, tn * .7);
+  gl_FragColor = vec4(mix(c, uFogC, fogK(vW)), 1.); }`;
   /* Tåka i dalen (et flatt lag med hull): lyst av himmelen før soloppgang, gyllent i sola. */
   const MISTF = `varying vec3 vW, vN, vO; varying vec2 vUv; uniform float uMA;
 ${CO}
@@ -470,6 +522,33 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
   float nr = smoothstep(.9, 2.2, length(cameraPosition - vW)); float a = vA * uLA * nr; if (a < .02) discard;
   gl_FragColor = vec4(mix(c, uFogC, fogK(vW)) * a, a); }`;
 
+  /* Runde 2 ('gblad' gir konfettien): bladene i lufta er små blader med form (vifte eller stjerne, klippet i kortet), to sider (lys overside, blek underside, lys gjennom
+     bladet mot sola), og de strekkes langs farten mens de går fort (uskarphet i bevegelsen) og tumler når farten dør. Banen som før: farten dør i lufta, de daler og slingrer. */
+  const LEAF2V = `attribute vec3 aP, aV; attribute vec4 aS; uniform float uT0, uG, uDrag, uLoop; varying vec3 vW, vNn; varying float vS, vA; varying vec2 vUv;
+uniform float uTime;
+mat3 rot(vec3 a, float x){ float c = cos(x), s = sin(x), o = 1. - c; return mat3(o * a.x * a.x + c, o * a.x * a.y + a.z * s, o * a.z * a.x - a.y * s, o * a.x * a.y - a.z * s, o * a.y * a.y + c, o * a.y * a.z + a.x * s, o * a.z * a.x + a.y * s, o * a.y * a.z - a.x * s, o * a.z * a.z + c); }
+void main(){ float a = uTime - uT0 - aS.y; if (uLoop > .5) a = mod(a, aS.z); vS = aS.x; vA = 0.; vUv = position.xy * 2.;
+  if (a < 0. || a > aS.z) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  float e = exp(-uDrag * a), k = (1. - e) / uDrag; vec3 c = aP + aV * k; c.y -= uG * (a - k) / uDrag; vec3 vel = aV * e - vec3(0., uG * (1. - e) / uDrag, 0.);
+  float sl = min(a, 1.2) / 1.2; c.x += sin(a * (2.1 + aS.x * 2.3) + aS.x * 40.) * .4 * sl; c.z += cos(a * (1.6 + aS.x * 1.7) + aS.x * 17.) * .35 * sl;
+  float gnd = .04 + aS.x * .05, dn = step(c.y, gnd); c.y = max(c.y, gnd);
+  vec3 ax = normalize(vec3(sin(aS.x * 91.), .4 + cos(aS.x * 53.), sin(aS.x * 17. + 1.))); float sp = 2.5 + 7. * fract(aS.x * 7.3), spd = length(vel) * (1. - dn);
+  mat3 R = rot(ax, a * sp + aS.x * 6.28); vec3 p = mix(R * vec3(position.xy, 0.), vec3(position.x, 0., position.y), dn) * aS.w; vNn = mix(R * vec3(0., 0., 1.), vec3(0., 1., 0.), dn);
+  float st = smoothstep(5., 16., spd); p += normalize(vel + vec3(0., 1e-4, 0.)) * position.y * min(spd * .022, 1.1) * st;   /* strukket langs farten */
+  vec4 w = vec4(c + p, 1.); vW = w.xyz; vA = smoothstep(0., .12, a) * (1. - smoothstep(aS.z - 1.4, aS.z, a)) * (1. - .45 * st);
+  gl_Position = projectionMatrix * viewMatrix * w; }`;
+  const LEAF2F = `varying vec3 vW, vNn; varying float vS, vA; varying vec2 vUv; uniform float uLA;
+${CO}
+void main(){ float q = fract(vS * 13.7), la = vUv.y, lb = vUv.x, leaf;
+  if (q < .62) leaf = step(-.85, la) * step(la, .9 - lb * lb * .9) * step(abs(lb), .12 + .5 * (la + .85)); else leaf = step(length(vUv), .95 * (.5 + .5 * abs(cos(2.5 * atan(lb, la + .1)))));
+  if (leaf < .5) discard;
+  vec3 col = q < .45 ? mix(vec3(.86, .6, .08), vec3(1., .84, .28), fract(vS * 5.1)) : q < .62 ? vec3(.7, .52, .16) : q < .86 ? mix(vec3(.6, .13, .05), vec3(.94, .42, .1), fract(vS * 3.3)) : vec3(.36, .24, .13);
+  vec3 N = normalize(vNn), V = normalize(cameraPosition - vW); float side = dot(N, V) < 0. ? -1. : 1., f = dot(N * side, normalize(uKey));
+  vec3 c = col * mix(uShC * 1.3 + .08, uKeyC, step(.1, f) * .7 + .3) * (.78 + .22 * smoothstep(.95, .3, abs(lb)));
+  c += col * uKeyC * .5 * pow(max(dot(-V, normalize(uKey)), 0.), 2.) * step(f, .1);   /* lyset gjennom bladet */
+  float nr = smoothstep(.5, 1.6, length(cameraPosition - vW)); float a = vA * uLA * nr; if (a < .03) discard;
+  gl_FragColor = vec4(mix(c, uFogC, fogK(vW)) * a, a); }`;
+
   /* ---------- Tårnet: sokkel, ni etasjer med brede takskjegg, gullkanter og oppbøyde hjørner, klokker under takskjeggene, lyset i hver etasje, og spiret ---------- */
   const tower = (T, S) => { const G = new T.Group(); G.position.set(TW[0], 0, TW[2]); S.scene.add(G);
     const wood = lit('#5a1e16'), dark = lit('#2e1712'), plaster = lit('#b8a590'), tile = lit('#23262e', { flat: 1 }), stone = lit('#57545a', { flat: 1 });
@@ -507,7 +586,7 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
   /* Åpent der kameraene på plassen ser: ingenting høyt nærmere enn 70 m i kampens bilde (og aldri noe smalt og loddrett rett under ham), og fritt der han kommer inn. */
   const open = (x, z) => { const dx = x - CB[0], dz = CB[2] - z, d = hyp(dx, dz), az = Math.atan2(dx, dz); if (d < 24) return true; if (dz > 0 && d < 74 && az > -68 * RAD && az < 52 * RAD) return true;
     return hyp(x - 44, z + 47) < 20 || hyp(x - 24, z + 30) < 20; };
-  const town = (T, S) => { const n = 170, wall = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), lit('#8a8078', { flat: 1 }), n), roof = new T.InstancedMesh(new T.ConeGeometry(0.8, 1, 4), lit('#262a34', { flat: 1 }), n), base = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), lit('#3a2620', { flat: 1 }), n), o = new T.Object3D(); let k = 0;
+  const town = (T, S) => { const n = 170, wall = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), GM('by') ? lit('#8a8078', { flat: 1 }) : K.shader(VSI, HOUSEF, { uC: K.uv(K.u3('#a39a8c')) }), n), roof = new T.InstancedMesh(new T.ConeGeometry(0.8, 1, 4), lit('#22252e', { flat: 1, inst: 1 }), n), base = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), lit('#3a2620', { flat: 1, inst: 1 }), n), o = new T.Object3D(); let k = 0;
     for (let i = 0; k < n && i < 1400; i++) { const x = (rnd(i, 71) - 0.5) * 640, z = -520 + rnd(i, 72) * 640, w = 7 + rnd(i, 73) * 7, h = 3.2 + rnd(i, 74) * 2.6;
       if (clear(x, z) || open(x, z) || hyp(x - H[0], z - H[2]) < 40) continue;
       const ry = floor(rnd(i, 75) * 2) * PI / 2 + (rnd(i, 76) - 0.5) * 0.2; o.position.set(x, h / 2, z); o.rotation.set(0, ry, 0); o.scale.set(w, h, w * 0.72); o.updateMatrix(); wall.setMatrixAt(k, o.matrix);
@@ -527,21 +606,31 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
     /* alleen langs veien (ginkgo, lave nær plassen), lunden rundt tunet, og resten av dalen */
     const px = TW[0] - CB[0], pz = TW[2] - CB[2], l = hyp(px, pz), ux = px / l, uz = pz / l;
     for (let i = 0; i < 9; i++) for (const sd of [-1, 1]) { const u = 52 + i * 8.5 + rnd(i, sd + 5) * 2, v = sd * (15 + rnd(i, sd + 3) * 4); if (u > l - 30) continue; L.push([CB[0] + ux * u - uz * v, CB[2] + uz * u + ux * v, i % 4 === 0 ? 1 : 0, 8.5 + rnd(i, sd + 7) * 3]); }
-    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = 42 + rnd(i, 9) * 9, x = TW[0] + cos(a) * r, z = TW[2] + sin(a) * r; if (clear(x, z)) continue; L.push([x, z, i % 2, 11 + rnd(i, 10) * 5]); }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = 42 + rnd(i, 9) * 9, x = TW[0] + cos(a) * r, z = TW[2] + sin(a) * r; if (clear(x, z)) continue; L.push([x, z, i % 3 === 1 ? 1 : 0, 11 + rnd(i, 10) * 5]); }
     for (let i = 0; i < 620; i++) { const x = (rnd(i, 21) - 0.5) * 700, z = -560 + rnd(i, 22) * 690; if (clear(x, z) || open(x, z)) continue; L.push([x, z, rnd(i, 23) < 0.24 ? 1 : 0, 7 + rnd(i, 24) * 7]); }
-    const NB = 3, cm = K.shader(TREEV, TREEF, lifeU), crowns = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), cm, L.length * NB), trunks = new T.InstancedMesh(new T.CylinderGeometry(0.22, 0.42, 1, 5), lit('#241a16'), L.length), o = new T.Object3D();
-    const aK = new Float32Array(L.length * NB * 2);
+    const NQ = 3, lov = !GM('tre'), cm = K.shader(TREEV, lov ? COREF : TREEF, lifeU), crowns = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), cm, L.length * NQ), trunks = new T.InstancedMesh(new T.CylinderGeometry(lov ? 0.2 : 0.22, lov ? 0.5 : 0.42, 1, 5), lit('#241a16', { inst: 1 }), L.length), o = new T.Object3D();
+    const aK = new Float32Array(L.length * NQ * 2), CP = [], CN = [], CS = [], CT = [], ck = lov ? 0.52 : 1;
     L.forEach(([x, z, kind, h], i) => { o.position.set(x, h * 0.28, z); o.rotation.set(0, 0, 0); o.scale.set(1, h * 0.56, 1); o.updateMatrix(); trunks.setMatrixAt(i, o.matrix);
-      for (let q = 0; q < NB; q++) { const s = (kind ? h * 0.4 : h * 0.3) * (q === 2 ? 0.72 : 1), a = rnd(i, 40 + q) * TAU, r = q ? h * (kind ? 0.2 : 0.1) : 0;
-        o.position.set(x + cos(a) * r, h * (kind ? 0.66 : 0.6) + (q === 1 ? h * (kind ? 0.1 : 0.24) : q === 2 ? -h * 0.03 : 0), z + sin(a) * r); o.rotation.set(rnd(i, 31 + q), rnd(i, 32 + q) * 3, 0);
-        o.scale.set(s * (kind ? 1.05 : 0.82), s * (kind ? 0.78 : 1.3 - q * 0.3), s * (kind ? 1.05 : 0.82)); o.updateMatrix(); crowns.setMatrixAt(i * NB + q, o.matrix); aK.set([kind, rnd(i, 33 + q)], (i * NB + q) * 2); } });
-    crowns.geometry.setAttribute('aK', new T.InstancedBufferAttribute(aK, 2)); crowns.frustumCulled = trunks.frustumCulled = false; S.scene.add(crowns); S.scene.add(trunks); return L; };
+      const near = hyp(x - CB[0], z - CB[2]) < 210 || hyp(x - 60, z + 84) < 125, nc = near ? 18 : 7;   /* løvkort per klump: tett der kameraene står nær, få og store langt unna */
+      for (let q = 0; q < NQ; q++) { const s = (kind ? h * 0.4 : h * 0.3) * (q === 2 ? 0.72 : 1), a = rnd(i, 40 + q) * TAU, r = q ? h * (kind ? 0.2 : 0.1) : 0;
+        const cx = x + cos(a) * r, cy = h * (kind ? 0.66 : 0.6) + (q === 1 ? h * (kind ? 0.1 : 0.24) : q === 2 ? -h * 0.03 : 0), cz = z + sin(a) * r, rx = s * (kind ? 1.05 : 0.82), ry = s * (kind ? 0.78 : 1.3 - q * 0.3);
+        o.position.set(cx, cy, cz); o.rotation.set(rnd(i, 31 + q), rnd(i, 32 + q) * 3, 0);
+        o.scale.set(rx * ck, ry * ck, rx * ck); o.updateMatrix(); crowns.setMatrixAt(i * NQ + q, o.matrix); aK.set([kind, rnd(i, 33 + q)], (i * NQ + q) * 2);
+        if (lov) for (let c = 0; c < nc; c++) { const sd = i * 131 + q * 17 + c, u1 = rnd(sd, 61) * 1.72 - 0.72, ph = rnd(sd, 62) * TAU, rr = Math.sqrt(max(0, 1 - u1 * u1)), d = [rr * cos(ph), u1, rr * sin(ph)], ro = 0.7 + 0.36 * rnd(sd, 63);
+          CP.push(cx + d[0] * rx * ro, cy + d[1] * ry * ro, cz + d[2] * rx * ro); CN.push(d[0], d[1], d[2]); CS.push((near ? 0.62 : 1.0) * s * (0.8 + 0.4 * rnd(sd, 64)), rnd(sd, 65), kind, ro); CT.push(x, z); } } });
+    crowns.geometry.setAttribute('aK', new T.InstancedBufferAttribute(aK, 2)); crowns.frustumCulled = trunks.frustumCulled = false; S.scene.add(crowns); S.scene.add(trunks);
+    if (lov) { const g = new T.PlaneGeometry(1, 1), n = CS.length / 4; g.setAttribute('aP', new T.InstancedBufferAttribute(new Float32Array(CP), 3)); g.setAttribute('aN', new T.InstancedBufferAttribute(new Float32Array(CN), 3));
+      g.setAttribute('aS', new T.InstancedBufferAttribute(new Float32Array(CS), 4)); g.setAttribute('aT', new T.InstancedBufferAttribute(new Float32Array(CT), 2));
+      const m = new T.InstancedMesh(g, K.shader(CARDV, CARDF, lifeU), n); m.frustumCulled = false; S.scene.add(m); S.cards = m; }
+    return L; };
   /* Bladene som et sett: n blader med init(i) → { p, v, s (frø), b (forsinkelse), l (levetid), z (størrelse) }. */
   const leaves = (T, n, init, o) => { const sh = [0, 0, 0.5, 0.5, 0.42, 1, 0, 0, 0.42, 1, -0.42, 1, 0, 0, -0.42, 1, -0.5, 0.5], pos = []; for (let i = 0; i < 9; i++) pos.push(sh[i * 2], sh[i * 2 + 1] - 0.5, 0);   /* en ginkgo-vifte */
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3));
     const P = new Float32Array(n * 3), V = new Float32Array(n * 3), Sd = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) { const q = init(i); P.set(q.p, i * 3); V.set(q.v, i * 3); Sd.set([q.s == null ? rnd(i, 77) : q.s, q.b || 0, q.l || 4, q.z || 0.3], i * 4); }
     g.setAttribute('aP', new T.InstancedBufferAttribute(P, 3)); g.setAttribute('aV', new T.InstancedBufferAttribute(V, 3)); g.setAttribute('aS', new T.InstancedBufferAttribute(Sd, 4));
+    if (!GM('blad')) { const g2 = new T.PlaneGeometry(1, 1); g2.setAttribute('aP', g.getAttribute('aP')); g2.setAttribute('aV', g.getAttribute('aV')); g2.setAttribute('aS', g.getAttribute('aS'));
+      const m2 = new T.InstancedMesh(g2, K.shader(LEAF2V, LEAF2F, { uT0: K.uv(o.t0 == null ? 0 : o.t0), uG: K.uv(o.g == null ? 1.6 : o.g), uDrag: K.uv(o.drag || 1.1), uLoop: K.uv(o.loop ? 1 : 0), uLA: K.uv(o.a == null ? 1 : o.a) }, Object.assign(K.blend.soft(), { side: T.DoubleSide })), n); m2.frustumCulled = false; return m2; }
     const m = new T.InstancedMesh(g, K.shader(LEAFV, LEAFF, { uT0: K.uv(o.t0 == null ? 0 : o.t0), uG: K.uv(o.g == null ? 1.6 : o.g), uDrag: K.uv(o.drag || 1.1), uLoop: K.uv(o.loop ? 1 : 0), uLA: K.uv(o.a == null ? 1 : o.a) }, Object.assign(K.blend.soft(), { side: T.DoubleSide })), n);
     m.frustumCulled = false; return m; };
 
@@ -562,7 +651,7 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
     S.mistM = K.shader(VSD, MISTF, { uMA: K.uv(0.8) }, Object.assign(K.blend.soft(), { side: T.DoubleSide })); const mp = new T.Mesh(new T.PlaneGeometry(1600, 1600, 1, 1).rotateX(-PI / 2), S.mistM); mp.position.set(TW[0], 6, TW[2] - 60); mp.renderOrder = 3; S.scene.add(mp);
     S.bowU = { uAS: K.uv(new T.Vector3(AS[0], AS[1], AS[2])), uBU: K.uv(new T.Vector3(UU[0], UU[1], UU[2])), uBW: K.uv(new T.Vector3(WW[0], WW[1], WW[2])), uPh: K.uv(new T.Vector4(400, 400, 0, 0)), uBA: K.uv(0) };
     S.bow = new T.Mesh(new T.SphereGeometry(330, 64, 32), K.shader(BOWV, BOWF, S.bowU, Object.assign(K.blend.add(), { side: T.DoubleSide }))); S.bow.frustumCulled = false; S.bow.renderOrder = 2; S.scene.add(S.bow);
-    S.fall = leaves(T, 500, i => { const tr = S.treeL[floor(rnd(i, 51) * min(S.treeL.length, 120))], a = rnd(i, 52) * TAU, r = rnd(i, 53) * tr[3] * 0.35; return { p: [tr[0] + cos(a) * r, tr[3] * (0.5 + 0.4 * rnd(i, 54)), tr[1] + sin(a) * r], v: [0.5 + rnd(i, 55) * 0.8, -0.2, 0.3 + rnd(i, 56) * 0.5], b: rnd(i, 57) * 9, l: 9, z: 0.3 + rnd(i, 58) * 0.2 }; }, { t0: 0, g: 1.5, drag: 1.2, loop: 1, a: 0 }); S.scene.add(S.fall);
+    S.fall = leaves(T, 500, i => { const tr = S.treeL[floor(rnd(i, 51) * min(S.treeL.length, 120))], a = rnd(i, 52) * TAU, r = rnd(i, 53) * tr[3] * 0.35; return { p: [tr[0] + cos(a) * r, tr[3] * (0.5 + 0.4 * rnd(i, 54)), tr[1] + sin(a) * r], v: [0.5 + rnd(i, 55) * 0.8, -0.2, 0.3 + rnd(i, 56) * 0.5], b: rnd(i, 57) * 9, l: 9, z: GM('blad') ? 0.3 + rnd(i, 58) * 0.2 : 0.2 + rnd(i, 58) * 0.16 }; }, { t0: 0, g: 1.5, drag: 1.2, loop: 1, a: 0 }); S.scene.add(S.fall);
     return S; };
   /* Lyset på stedet: k = 0 natt (blått og grått), 1 dag (gyllen time: varm nøkkel, blåfiolette skygger; hellig_lys.md 27). sd = retningen mot sola. */
   const light = (S, k, sd, day) => { const U = K.U();
@@ -625,8 +714,18 @@ void main(){ float q = fract(vS * 13.7); vec3 col = q < .5 ? mix(vec3(.98, .74, 
         { loop: 1, g: 9.8, px: 30, c: ['#d8e8ff', '#b8d0f0', '#ffffff'], fade: 0.9, a: 0.8 }); S.scene.add(S.drip);
       /* bølgen av blader fra bremsen: fra bakken og trærne rundt ham, mot oss */
       const hx0 = 13, hz0 = -21;
-      S.wave = leaves(T, 1500, i => { const a = rnd(i, 31) * TAU, r = 2 + rnd(i, 32) * 26, x = hx0 + cos(a) * r, z = hz0 + sin(a) * r * 0.7, dx = CB[0] - x + (rnd(i, 35) - 0.5) * 50, dz = CB[2] + 8 - z, dl = hyp(dx, dz), sp = 15 + rnd(i, 33) * 26;
-        return { p: [x, 0.3 + rnd(i, 34) * rnd(i, 30) * 11, z], v: [dx / dl * sp, 2.5 + rnd(i, 36) * 9, dz / dl * sp], b: 0.02 + r * 0.012 + rnd(i, 37) * 0.25, l: 2.3 + rnd(i, 38) * 2.0, z: 0.26 + rnd(i, 39) * 0.3 }; }, { t0: Q.brake, g: 1.7, drag: 0.85, a: 1 }); S.scene.add(S.wave);
+      /* Runde 2: nedslaget fra bremseslaget treffer plassen under ham og går utover som en ring (sterkest 1,7–1,8 halve spenn ut, så dør den): bladene som ligger der, feies
+         lavt utover i en front på 26 m/s, noen få kastes høyt, de som går mot oss, passerer linsa (et par store og mørke tett på), og alle daler lenge etterpå. */
+      if (!GM('blad')) { const bx = 10, bz = -18.5, ca = Math.atan2(CB[0] - bx, CB[2] - bz);
+        S.wave = leaves(T, 4400, i => { const big = rnd(i, 30) < 0.04, tw = rnd(i, 29) < 0.55, a = tw ? ca + (rnd(i, 31) - 0.5) * 1.7 : rnd(i, 31) * TAU, r = 2.5 + 27 * Math.pow(rnd(i, 32), 0.8);
+          const up = rnd(i, 36), sp = (10 + 16 * rnd(i, 33)) * (1.25 - r / 70), sw = (rnd(i, 35) - 0.5) * 8, vy = 1.6 + 7.5 * up * up + (up > 0.9 ? 6 + 5 * rnd(i, 34) : 0);
+          return { p: [bx + sin(a) * r, 0.06, bz + cos(a) * r], v: [sin(a) * sp + cos(a) * sw, vy, cos(a) * sp - sin(a) * sw], b: (r - 2.5) / 26 + rnd(i, 37) * 0.2, l: 4.2 + rnd(i, 38) * 4, z: big ? 0.36 + rnd(i, 39) * 0.26 : 0.14 + rnd(i, 39) * 0.11 }; }, { t0: 31.5, g: 1.9, drag: 0.95, a: 1 }); S.scene.add(S.wave);
+        /* og kastet river blader av trærne rundt plassen: de blåser bort fra ham og daler */
+        const TN = S.treeL.map(tr => [tr, hyp(tr[0] - bx, tr[1] - bz)]).filter(q => q[1] < 95).sort((u, v) => u[1] - v[1]).slice(0, 46);
+        S.torn = leaves(T, 1500, i => { const q = TN[floor(rnd(i, 41) * TN.length)], tr = q[0], d = q[1], a = rnd(i, 42) * TAU, r = rnd(i, 43) * tr[3] * 0.34, ux = (tr[0] - bx) / d, uz = (tr[1] - bz) / d, sp = 5 + 9 * rnd(i, 44);
+          return { p: [tr[0] + cos(a) * r, tr[3] * (0.5 + 0.45 * rnd(i, 45)), tr[1] + sin(a) * r], v: [ux * sp + (rnd(i, 46) - 0.5) * 4, 0.5 + 3 * rnd(i, 47), uz * sp + (rnd(i, 48) - 0.5) * 4], b: d / 26 + rnd(i, 49) * 0.9, l: 5 + rnd(i, 50) * 4, z: 0.15 + rnd(i, 51) * 0.12 }; }, { t0: 31.5, g: 1.5, drag: 1.0, a: 1 }); S.scene.add(S.torn); }
+      else S.wave = leaves(T, 1500, i => { const a = rnd(i, 31) * TAU, r = 2 + rnd(i, 32) * 26, x = hx0 + cos(a) * r, z = hz0 + sin(a) * r * 0.7, dx = CB[0] - x + (rnd(i, 35) - 0.5) * 50, dz = CB[2] + 8 - z, dl = hyp(dx, dz), sp = 15 + rnd(i, 33) * 26;
+        return { p: [x, 0.3 + rnd(i, 34) * rnd(i, 30) * 11, z], v: [dx / dl * sp, 2.5 + rnd(i, 36) * 9, dz / dl * sp], b: 0.02 + r * 0.012 + rnd(i, 37) * 0.25, l: 2.3 + rnd(i, 38) * 2.0, z: 0.26 + rnd(i, 39) * 0.3 }; }, { t0: Q.brake, g: 1.7, drag: 0.85, a: 1 }); if (GM('blad')) S.scene.add(S.wave);
       /* fersk dis etter ham: lyse dotter som blir hengende der han har fløyet */
       S.trail = K.pts(420, i => { const t = mix(Q.draw, 30.6, i / 419), p = path(t); return { p: [p[0] + (rnd(i, 61) - 0.5) * 5, p[1] + (rnd(i, 62) - 0.5) * 4, p[2] + (rnd(i, 63) - 0.5) * 5], v: [0.4 * (rnd(i, 64) - 0.5), -0.25, 0.4 * (rnd(i, 65) - 0.5)], b: t - 0.05 + rnd(i, 66) * 0.15, l: 5.5 + rnd(i, 67) * 3, z: 5 + rnd(i, 68) * 6 }; },
         { t0: 0, px: 70, sz0: 0.6, sz1: 1.8, c: ['#fff6e2', '#ffeccc', '#f6e2e6'], fade: 0.8, a: 0.2, add: 1 }); S.trail.visible = false; S.scene.add(S.trail);
