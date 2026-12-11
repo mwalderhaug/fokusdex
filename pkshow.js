@@ -310,16 +310,18 @@ function pkTiltOn() {
 /* Gnister ut fra kortet i klassens farge (shiny: gull): flere jo bedre kortet og jo dyrere pakken. n = et fast antall (de mindre øyeblikkene). */
 function pkSparks(el, e, t, n, col) {
   const o = $('#pko'); if (!o) return; const a = o.getBoundingClientRect(), b = el.getBoundingClientRect(), c = pkCls(e); n = n || 8 + c * 4 + t * 3 + (e.sh ? 6 : 0);
-  const w = document.createElement('div'); w.className = 'pk-spk'; w.style.cssText = `left:${Math.round(b.left - a.left + b.width / 2)}px;top:${Math.round(b.top - a.top + b.height / 2)}px;--sc:${col || (e.sh ? 'var(--gold)' : `var(--r${c})`)}`;
+  pkCap(o, 'pk-spk', PKFXN); const w = document.createElement('div'); w.className = 'pk-spk'; w.style.cssText = `left:${Math.round(b.left - a.left + b.width / 2)}px;top:${Math.round(b.top - a.top + b.height / 2)}px;--sc:${col || (e.sh ? 'var(--gold)' : `var(--r${c})`)}`;
   w.innerHTML = Array.from({ length: n }, (_, k) => { const g = k / n * 6.283 + Math.random() * 0.4, d = 70 + Math.random() * (60 + t * 22); return `<i style="--dx:${Math.round(Math.cos(g) * d)}px;--dy:${Math.round(Math.sin(g) * d)}px;--z:${(0.6 + Math.random() * 0.9).toFixed(2)};animation-delay:${(Math.random() * 0.08).toFixed(2)}s"></i>`; }).join('');
   o.appendChild(w); setTimeout(() => w.remove(), 1400);
 }
 function pkQuake(k) { const o = $('#pko'); if (!o) return; o.classList.remove('quake', 'quake2'); void o.offsetWidth; o.classList.add(k > 1 ? 'quake2' : 'quake'); setTimeout(() => { if (o.isConnected) o.classList.remove('quake', 'quake2'); }, 760); }
 /* Lyset når noe rives opp eller smeller: et blink og stråler i fargen c. */
-function pkFlash(c) { const o = $('#pko'); if (!o) return; const f = document.createElement('i'); f.className = 'pk-flash'; f.style.setProperty('--fc', c); o.appendChild(f); setTimeout(() => f.remove(), 950); }
+/* Krasjet 11.12: ett blink om gangen (det startes på nytt), ikke ett nytt lag over hele skjermen per pakke; og høyst PKFXN gnistskyer, én bølge og én konfetti. */
+const PKFXN = 2, pkCap = (o, cls, n) => { const l = o.querySelectorAll(`:scope > .${cls}`); for (let i = 0; i <= l.length - n; i++) l[i].remove(); };
+function pkFlash(c) { const o = $('#pko'); if (!o) return; let f = o.querySelector(':scope > .pk-flash'); if (f) { clearTimeout(f._t); f.remove(); } f = document.createElement('i'); f.className = 'pk-flash'; f.style.setProperty('--fc', c); o.appendChild(f); f._t = setTimeout(() => f.remove(), 950); }
 /* Sjokkbølgen ut fra et kort (sm = den lille, for det mellomstore), konfettien over scenen og rykket i scenen: bare i de største øyeblikkene. */
-function pkWave(el, col, sm) { const o = $('#pko'); if (!o || calm()) return; const a = o.getBoundingClientRect(), b = el.getBoundingClientRect(), w = document.createElement('i'); w.className = 'pk-wave' + (sm ? ' sm' : ''); w.style.cssText = `left:${Math.round(b.left - a.left + b.width / 2)}px;top:${Math.round(b.top - a.top + b.height / 2)}px;--wc:${col}`; o.appendChild(w); setTimeout(() => w.remove(), 900); }
-function pkConf(col) { const o = $('#pko'); if (!o || calm()) return; const w = document.createElement('div'); w.className = 'pk-conf'; w.innerHTML = Array.from({ length: 30 }, (_, k) => `<i style="left:${(4 + Math.random() * 92).toFixed(1)}%;--d:${(Math.random() * 0.45).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg;--x:${Math.round(Math.random() * 90 - 45)}px;--c:${k % 3 ? col : '#fff'};--z:${(0.6 + Math.random() * 0.8).toFixed(2)}"></i>`).join(''); o.appendChild(w); setTimeout(() => w.remove(), 2500); }
+function pkWave(el, col, sm) { const o = $('#pko'); if (!o || calm()) return; pkCap(o, 'pk-wave', 1); const a = o.getBoundingClientRect(), b = el.getBoundingClientRect(), w = document.createElement('i'); w.className = 'pk-wave' + (sm ? ' sm' : ''); w.style.cssText = `left:${Math.round(b.left - a.left + b.width / 2)}px;top:${Math.round(b.top - a.top + b.height / 2)}px;--wc:${col}`; o.appendChild(w); setTimeout(() => w.remove(), 900); }
+function pkConf(col) { const o = $('#pko'); if (!o || calm()) return; pkCap(o, 'pk-conf', 1); const w = document.createElement('div'); w.className = 'pk-conf'; w.innerHTML = Array.from({ length: 30 }, (_, k) => `<i style="left:${(4 + Math.random() * 92).toFixed(1)}%;--d:${(Math.random() * 0.45).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg;--x:${Math.round(Math.random() * 90 - 45)}px;--c:${k % 3 ? col : '#fff'};--z:${(0.6 + Math.random() * 0.8).toFixed(2)}"></i>`).join(''); o.appendChild(w); setTimeout(() => w.remove(), 2500); }
 function pkPunch() { const s = $('#pkst'); if (!s || calm()) return; s.classList.remove('punch'); void s.offsetWidth; s.classList.add('punch'); setTimeout(() => { if (s.isConnected) s.classList.remove('punch'); }, 520); }
 /* Et treff i bunken: lyset samler seg i klassens farge, kortet løftes fram, og ordet står over bunken (w). soft = det mellomstore: ordet uten strålene. */
 function pkHero(el, e, w, soft) {
@@ -377,7 +379,8 @@ function pksChip(cls, txt) { const c = $('#pkschips'); if (c) c.insertAdjacentHT
    selges de vanlige duplikatene her (treffene vurderes i sammendraget, som før), og brikka sier hvor mange og for hvor mye. Så treffene. */
 async function pksCount(X) {
   const st = $('#pkst'), all = X.packs.reduce((a, p) => a.concat(p), []), hitS = new Set(X.plan.hits.map(h => h.e)), cm = calm();
-  X.ph = 'cnt'; if (st) st.classList.add('cnt'); { const b = $('#pkscn'); if (b) b.textContent = all.length; }
+  X.ph = 'cnt'; if (st) st.classList.add('cnt');
+  document.querySelectorAll('#pksfan .pks-p').forEach(p => p.remove());   /* krasjet 11.12: de revne pakkene (folie, skygge og animasjon) skal ikke stå igjen usynlige */ { const b = $('#pkscn'); if (b) b.textContent = all.length; }
   if (!X.demo) {
     all.forEach(e => { if (!e.myst) S.seen[e.id] = 1; });
     if (pkPickOn()) { const keep = packKeepers(all.filter(pkMine)), dup = all.filter(e => pkMine(e) && !keep.has(e) && !hitS.has(e));
@@ -415,7 +418,7 @@ async function pksRun(X) {
    fram midt på scenen, lyset samler seg med hjerteslag, og så smellet. Det siste treffet har trinnene på baksiden (h.st) når bryteren står på. */
 async function pksReveal(X, h, el, j, last, dead) {
   const e = h.e, cm = calm(), c = pkCls(e), t = pkTier(X), o = $('#pko'), g = el.parentElement, st = $('#pkst');
-  if (h.fast) { el.classList.add('on'); pksSnd.tick(j); return pkWait(X, PKB.fast); }
+  if (h.fast) { el.classList.add('on'); pksSnd.tick(j); setTimeout(() => pksFlat(el, e, 0), 450); return pkWait(X, PKB.fast); }
   const big = h.l >= 3, lift = !cm && (big || h.st > 0);
   if (big && !e.myst) { const f = el.querySelector('.pk-front'); if (f) f.outerHTML = pkFront(e); }   /* hele showet får den levende spriten (pks16) */
   if (lift) { const a = st.getBoundingClientRect(), b = el.getBoundingClientRect(); el.style.setProperty('--tx', `${(a.left + a.width / 2 - b.left - b.width / 2).toFixed(1)}px`); el.style.setProperty('--ty', `${(a.top + a.height / 2 - b.top - b.height / 2).toFixed(1)}px`); el.style.setProperty('--sc', ((big ? 178 : 132) / Math.max(1, b.width)).toFixed(3));
@@ -434,6 +437,15 @@ async function pksReveal(X, h, el, j, last, dead) {
   await pkWait(X, hold, 1); if (dead()) return;
   if (lift) { el.classList.remove('lift'); g.classList.remove('pksd'); el.classList.remove('cur'); await pkWait(X, big ? 300 : 200); }
   if (big && !last) $('#pkt').textContent = 'Tap to hurry';
+  pksFlat(el, e, big);
+}
+/* KRASJET (Jazz 11.12: «pakkene krasjer når man åpner flere packs om gangen, spesielt crown pack»; S.pkx r = 1 hos to venner: iPhone lastet siden på nytt).
+   Mange snudde kort med 3D-lag, folie med blandingsmodus og levende sprite ble for mye minne for Safari. Et kort som er ferdig snudd, blir flatt (fl: ingen
+   3D, ingen bakside, folien uten blanding), og den levende spriten fra hele showet byttes tilbake til stillbildet. */
+function pksFlat(el, e, big) {
+  if (!el || !el.isConnected) return;
+  if (big && !e.myst) { const f = el.querySelector('.pk-front'); if (f) f.outerHTML = pkFront(e, 1); }
+  el.classList.add('fl');
 }
 
 /* ---------- Slutten ---------- */

@@ -3880,3 +3880,21 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .fbd-m b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}.fbd-m small{color:rgba(255,255,255,.9)}.fbd-m.own small{color:#fff2b0}
 /* c: en flis som ikke kan velges i denne akten */
 .ft.open.lk{opacity:.38;filter:saturate(.5)}
+
+/* Pakkekrasjet 11.12 (pksFlat i pkshow.js): folien vises bare på kort som er snudd, og et ferdig kort er flatt og lett for iPhone. */
+.pks-h:not(.on) .pk-holo{display:none}
+.pks-h.fl .pk-in{transform:none;transition:none;transform-style:flat}
+.pks-h.fl .pk-front{transform:none}
+.pks-h.fl .pk-back{display:none}
+.pks-h.fl .pk-holo{mix-blend-mode:normal;opacity:.14;animation:none}
+.pks-h.fl .pk-front .sprb{animation:none}
+.pks-h:not(.on) .pk-front{display:none}
+.pks-h:not(.on) .pk-in{transform-style:flat}
+.pks-h:not(.on) .pk-back{backface-visibility:visible;-webkit-backface-visibility:visible}
+.pks-h.fl{perspective:none}
+.pks-h.fl .pk-front{backface-visibility:visible;-webkit-backface-visibility:visible}
+/* Krasjet 11.12: strålene og blinket var 120–150vmax store (opptil 58 MB per lag på iPhone), men maskene gjør dem gjennomsiktige langt innenfor kanten.
+   Samme bilde, bare så store som det som synes: closest-side på den synlige diameteren (strålene 0,65 × 150, blinket 0,566 × 150 og 0,566 × 120). */
+.pko.bigr::before{width:98vmax;height:98vmax;margin:-49vmax 0 0 -49vmax;-webkit-mask:radial-gradient(circle closest-side,#000 0,transparent 100%);mask:radial-gradient(circle closest-side,#000 0,transparent 100%)}
+.pk-flash::after{left:-42.5vmax;top:-42.5vmax;width:85vmax;height:85vmax;-webkit-mask:radial-gradient(circle closest-side,#000 0,transparent 100%);mask:radial-gradient(circle closest-side,#000 0,transparent 100%)}
+.pk-flash::before{left:-34vmax;top:-34vmax;width:68vmax;height:68vmax;background:radial-gradient(circle closest-side,color-mix(in srgb,#fff 70%,var(--fc)) 0,color-mix(in srgb,var(--fc) 60%,transparent) 30%,transparent 100%)}
