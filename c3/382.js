@@ -184,10 +184,20 @@ void main(){ float th = vUv.x, v = vUv.y, tn = vK; vec2 c = vec2(cos(th), sin(th
         const b = (rnd(i, sd + 53) < 0.4 ? tc : 0) + tUp * (0.55 + 0.5 * rnd(i, sd + 54));   /* i toppen når kjernen snur */
         return { p: [cos(a) * r * (0.4 + 0.8 * q), hy, sin(a) * r * (0.4 + 0.8 * q)], v: [cos(a) * w + 0.15, -0.25 - 0.45 * rnd(i, sd + 56), sin(a) * w + 0.45], b, l: min(lmax, 2.4 + 1.2 * rnd(i, sd + 57)), z: 0.4 + rnd(i, sd + 58) * 0.6 }; },
       { t0: -1e5, shade: 1, g: 0.12, drag: 0.4, px: 22, sz0: 0.9, sz1: 1.0, c: ['#f4faff', '#c8d8e4', '#7890a0'], a: o.fa || 0.14, fade: 0.35, floor: -0.3 });   /* sluttfarten 0,25-1,1 enh/s (vann.md 6) */
-    core.renderOrder = fine.renderOrder = PRO; const gr = new T.Group(); gr.add(core, fine); gr.life = min(tc + 0.35 + 4.8, tUp * 1.1 + lmax + 0.5); gr.A = core;
+    /* Runde 2: massen. Få, store flak (4–5 × kjernens) med samme kast som skjørtet og søylen: de bærer plasket som en vegg av vann som rives opp, og kjernen og
+       dråpene er frynsene rundt. Bare i det nye (userData.ny: skjult med nøkkelen 'gvann2'). */
+    const mass = K.pts(max(10, Math.round(n * (o.massN == null ? 0.1 : o.massN))), i0 => { const i = i0 + 9000, a = rnd(i, sd) * TAU, ca = cos(a), sa = sin(a), cl = rnd(i, sd + 9) < 0.4;
+        const q = cl ? 0.4 * Math.sqrt(rnd(i, sd + 1)) : 0.45 + 0.5 * rnd(i, sd + 1), up = cl ? 0.6 + 0.32 * rnd(i, sd + 2) : 0.28 + 0.42 * rnd(i, sd + 2), sp = cl ? 0.2 : 0.5, kk = cl ? 1 : kick;
+        let vx = ca * out * (0.4 + 0.6 * rnd(i, sd + 8)) * sp, vz = sa * out * (0.4 + 0.6 * rnd(i, sd + 8)) * sp;
+        if (dir) { const k = 0.5 + 0.9 * rnd(i, sd + 3); vx = vx * 0.4 + dir[0] * out * 0.6 * k; vz = vz * 0.4 + dir[1] * out * 0.6 * k; }
+        const vy = v0 * up * kk, b = (cl ? tc : 0) + rnd(i, sd + 4) * (cl ? 0.3 : 0.14);
+        return { p: [ca * r * q, 0.1, sa * r * q], v: [vx * kk, vy, vz * kk], b, l: min(lmax, (2 * vy / PGN) * (0.9 + 0.2 * rnd(i, sd + 5)) + 0.3), z: 1 + rnd(i, sd + 6) * 1.3 }; },
+      { t0: -1e5, shade: 0, g: PGN, drag: o.drag || 0.08, px: (o.px || 120) * (o.massPx || 4.4), near: (o.near || 3) * 1.5, sz0: 0.5, sz1: 1.3, c: o.cN || o.c || PCN, a: o.aN != null ? o.aN : o.a == null ? 0.3 : o.a, fade: 0.5, floor: -0.8 });
+    mass.userData.fk = { kind: 'flak', cell: [0, 6], big: 1, gain: 3.2, torn: 0.92, mist: 0.55, core: 0.85, vary: 0.6 }; mass.userData.ny = 1;
+    core.renderOrder = fine.renderOrder = mass.renderOrder = PRO; const gr = new T.Group(); gr.add(mass, core, fine); gr.life = min(tc + 0.35 + 4.8, tUp * 1.1 + lmax + 0.5); gr.A = core;
     const aC = core.material.uniforms.uA.value, aF = fine.material.uniforms.uA.value;
-    gr.lys = (fl, f) => { const u = core.material.uniforms, k = 0.5 * c01(fl || 0); if (!o.c && !o.cN) { lerpC(u.uC0, PCN[0], PCL[0], k); lerpC(u.uC1, PCN[1], PCL[1], k); lerpC(u.uC2, PCN[2], PCL[2], k); }   /* lynet lyser opp det hvite vannet */
-      u.uA.value = aC * f; fine.material.uniforms.uA.value = aF * f; };   /* f: tones ut før o.cut */
+    gr.lys = (fl, f) => { const k = 0.5 * c01(fl || 0); for (const u of [core.material.uniforms, mass.material.uniforms]) { if (!o.c && !o.cN) { lerpC(u.uC0, PCN[0], PCL[0], k); lerpC(u.uC1, PCN[1], PCL[1], k); lerpC(u.uC2, PCN[2], PCL[2], k); }   /* lynet lyser opp det hvite vannet */
+      u.uA.value = aC * f; } fine.material.uniforms.uA.value = aF * f; };   /* f: tones ut før o.cut */
     return gr; };
   const plume = (S, T, o) => { o = o || {}; const B = plumeN(S, T, o), w = new T.Group(); w.add(B); w.visible = false; S.scene.add(w);
     w.at = (t, t0, x, y, z) => { if (x != null) w.position.set(x, y, z);
@@ -197,6 +207,107 @@ void main(){ float th = vUv.x, v = vUv.y, tn = vK; vec2 c = vec2(cos(th), sin(th
   /* Dis rundt et plask: få, store og svake dotter som stiger og driver med vinden. */
   const mistP = (n, r, h, sd, o) => K.pts(n, i => { const a = rnd(i, sd) * TAU, q = Math.sqrt(rnd(i, sd + 1)); return { p: [cos(a) * r * q, 0.4 + rnd(i, sd + 2) * h * 0.25, sin(a) * r * q], v: [cos(a) * (0.4 + q) + 0.5, h * (0.18 + 0.3 * rnd(i, sd + 3)), sin(a) * (0.4 + q) + 0.8], b: rnd(i, sd + 4) * 0.5, l: 2.6 + rnd(i, sd + 5) * 1.6, z: 1.6 + rnd(i, sd + 6) * 2 }; },
     Object.assign({ t0: -1e5, shade: 1, g: 1.2, drag: 0.9, px: 190, sz0: 0.5, sz1: 2.3, c: ['#c9d8e2', '#93a9b8', '#5c7282'], a: 0.13, fade: 0.25, floor: -1 }, o || {}));
+  /* ===================== RUNDE 2 (Fable 11.12): vannet som former =====================
+     Gjennomgangen 10.12: «alt sprut er runde, hvite prikker og bomullsdotter, vannet renner ikke av kroppen, og brølene svares bare med streker og lys», og Jazz 10.12:
+     «Gjør alt bedre, og mer "epic" og tøft. Spesielt grafikk». Alt det nye ligger her og i filmene under, i denne fila.
+     NØKLENE i G3D.alt[382] (det nye er standard; ordet gir forrige utgave for sin del, flere kan stå sammen; live: &gammel=…):
+       'v1' (eller 'fm', 'gammel') hele filmen slik den var sluppet før runde 2
+       'gvann2'  sprutet som prikker og dotter · ny: flak, fingre og streker langs farten (vannMat), slør som faller, og vann som renner av kroppen (renn, skall)
+       'gbrol'   brølet med hvite streker, lyst hav og kameraet høyt · ny: havet suges inn og slår ut som en vegg av sprut som går over oss, regnet blåses flatt,
+                 lynet kryper under skyen, og kameraet ligger i vannflaten
+       'gregn2'  regnet som loddrette streker · ny: regn på skrå i kast som vandrer, blåst ut fra ham i brølet, og tyngre etterpå; sprut der regnet treffer ham
+       'gtraal'  uten trålen som sitter fast, lyskasteren og bulen i havet før finnene
+       'gprimal' Primal som før: hvite felt, lys første halvdel, dottene · ny: linjer av lys på en mørk kropp, svart stormvegg, søylene (Origin Pulse)
+     MÅL: hver ting har form, en mørk kjerne og et forløp (FABLE.md, prinsipp 8), og svaret i verden varer lenger enn slaget (prinsipp 5). */
+  const altv = () => String((G3D.alt && G3D.alt[382]) || ''), ord = w => new RegExp('(^|[^a-z0-9])' + w + '([^a-z0-9]|$)').test(altv()), GM = w => ord('v1') || ord('fm') || ord('gammel') || ord('g' + w);
+  /* Arket med vannformer (laget én gang, 4 × 4 ruter på 128 px; fartsretningen er opp i ruta): rød = hvor tykt vannet er (flak som rives opp når terskelen stiger med alderen),
+     grønn = det samme uskarpt (disen rundt), blå = dråper. Rute 0–5 flak, 6–9 fingre (stråler som skilles), 10–12 dusker, 13–15 bare dråper. */
+  const vannTex = T => { if (vannTex.t) return vannTex.t; const N = 512, Cn = 128, mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); return [c, g]; };
+    const [A, ga] = mk(), [B, gb] = mk(), [D, gd] = mk(), [O, go] = mk();
+    const bl = (g, x, y, rx, ry, rot, a, hard) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(rx, ry); const r = g.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, `rgba(255,255,255,${a})`); r.addColorStop(hard || 0.5, `rgba(255,255,255,${a * 0.6})`); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
+    for (let v = 0; v < 16; v++) { const ox = (v % 4) * Cn, oy = floor(v / 4) * Cn, sd = 1300 + v * 37, h = Cn / 2, R = (i, k) => rnd(i, sd + k), px = u => ox + h + u * h, py = w => oy + h - w * h;
+      for (const g of [ga, gd]) { g.save(); g.beginPath(); g.rect(ox + 2, oy + 2, Cn - 4, Cn - 4); g.clip(); } ga.globalCompositeOperation = 'lighter';
+      if (v < 6) {   /* flak: en avlang klump av overlappende buler, med hull og fliker */
+        const n = 12 + floor(R(0, 1) * 6), bend = (R(0, 2) - 0.5) * 0.5; for (let i = 0; i < n; i++) { const w = -0.55 + 1.1 * R(i, 3), u = bend * w * w + (R(i, 4) - 0.5) * 0.55 * (1 - 0.5 * abs(w)); bl(ga, px(u), py(w), h * (0.1 + 0.16 * R(i, 5)), h * (0.2 + 0.3 * R(i, 6)), (R(i, 7) - 0.5) * 0.7, 0.34 + 0.3 * R(i, 8)); }
+        for (let i = 0; i < 7; i++) { const w = -0.7 + 1.4 * R(i, 11), u = (R(i, 12) - 0.5) * 1.0; bl(ga, px(u), py(w), h * (0.04 + 0.05 * R(i, 13)), h * (0.12 + 0.2 * R(i, 14)), (R(i, 15) - 0.5) * 0.5, 0.5); }   /* fliker ytterst */
+        ga.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 4; i++) bl(ga, px((R(i, 21) - 0.5) * 0.7), py((R(i, 22) - 0.5) * 0.9), h * (0.07 + 0.1 * R(i, 23)), h * (0.1 + 0.2 * R(i, 24)), R(i, 25) * 3, 0.85, 0.7);   /* hull */
+        for (let i = 0; i < 26; i++) { const w = -0.85 + 1.7 * R(i, 31), u = (R(i, 32) - 0.5) * 1.5; bl(gd, px(u), py(w), 1 + 2.2 * R(i, 33), 1.5 + 5 * R(i, 34), (R(i, 35) - 0.5) * 0.4, 0.9, 0.75); } }
+      else if (v < 10) {   /* fingre: stråler som skilles fra en felles rot nederst */
+        const n = 4 + floor(R(0, 1) * 4); bl(ga, px(0), py(-0.5), h * 0.36, h * 0.3, 0, 0.5);
+        for (let i = 0; i < n; i++) { const a = (i / (n - 1) - 0.5) * (0.7 + 0.5 * R(0, 2)) + (R(i, 3) - 0.5) * 0.15, L = 0.75 + 0.6 * R(i, 4); for (let j = 0; j < 7; j++) { const q = j / 6, w = -0.55 + L * q, u = sin(a) * (0.15 + L * q) + (R(i * 9 + j, 5) - 0.5) * 0.05; bl(ga, px(u), py(w), h * (0.085 - 0.05 * q) * (0.8 + 0.5 * R(i, 6)), h * 0.17, -a, 0.55 - 0.2 * q); }
+          for (let j = 0; j < 4; j++) { const w = -0.55 + L * (1 + 0.1 * j + 0.08 * R(i * 5 + j, 7)), u = sin(a) * (0.15 + L * (1 + 0.1 * j)) + (R(i * 5 + j, 8) - 0.5) * 0.08; bl(gd, px(u), py(w), 1.2 + 2 * R(i + j, 9), 2 + 4 * R(i + j, 10), -a, 0.9, 0.75); } } }
+      else if (v < 13) {   /* dusker: mange små buler, tettest i midten */
+        for (let i = 0; i < 34; i++) { const a = R(i, 1) * TAU, q = Math.pow(R(i, 2), 0.7) * 0.75; bl(ga, px(cos(a) * q * 0.7), py(sin(a) * q), h * (0.05 + 0.1 * R(i, 3)), h * (0.07 + 0.16 * R(i, 4)), R(i, 5) * 3, 0.3 + 0.3 * R(i, 6)); }
+        for (let i = 0; i < 40; i++) { const a = R(i, 11) * TAU, q = 0.3 + 0.6 * R(i, 12); bl(gd, px(cos(a) * q * 0.9), py(sin(a) * q), 1 + 2 * R(i, 13), 1.4 + 3.4 * R(i, 14), 0, 0.9, 0.75); } }
+      else for (let i = 0; i < 30 + v * 4; i++) bl(gd, px((R(i, 1) - 0.5) * 1.6), py((R(i, 2) - 0.5) * 1.7), 0.9 + 1.9 * R(i, 3) * R(i, 5), 1.6 + 6.5 * R(i, 4), (R(i, 6) - 0.5) * 0.25, 0.95, 0.8);   /* bare dråper, strukket langs farten */
+      ga.restore(); gd.restore(); }
+    gb.filter = 'blur(7px)'; gb.drawImage(A, 0, 0); gb.filter = 'none';
+    const da = ga.getImageData(0, 0, N, N).data, db = gb.getImageData(0, 0, N, N).data, dd = gd.getImageData(0, 0, N, N).data, od = go.createImageData(N, N);
+    for (let i = 0; i < N * N; i++) { od.data[i * 4] = da[i * 4]; od.data[i * 4 + 1] = db[i * 4]; od.data[i * 4 + 2] = dd[i * 4]; od.data[i * 4 + 3] = 255; }
+    go.putImageData(od, 0, 0); const tx = new T.CanvasTexture(O); tx.colorSpace = T.NoColorSpace; tx.minFilter = T.LinearMipmapLinearFilter; tx.magFilter = T.LinearFilter; tx.generateMipmaps = true; tx.needsUpdate = true; return (vannTex.t = tx); };
+  /* Vannets eget materiale for partiklene (K.pts): samme bane som motorens prikker (samme uniformer, delt med det gamle materialet), men hver partikkel er en vannform fra
+     arket, dreid etter farten i bildet og strukket langs den. Tykt vann er mørkt og grønnlig, tynne kanter er lyse, og flaket rives opp med alderen (uTorn) til det bare er
+     dråper igjen. Disen tar det (motorens prikker har ingen dis: sprut langt borte ble hvitt), og lyset hans farger vannet nær ham (uGl, uGlC: «lyset hans farger lufta»). */
+  const VS_VANN = `attribute vec3 aV; attribute vec4 aS; varying float vK, vSd, vNr, vSt, vGl; varying vec2 vDir; varying vec3 vW;
+uniform float uTime, uT0, uLoop, uG, uDrag, uPx, uSway, uFloor, uMin, uPs, uNear, uTau, uBig, uStr, uVar; uniform vec2 uSz; uniform vec3 uWind; uniform vec4 uGl;
+vec3 at(float tau){ float dr = 1. - uDrag * clamp(tau / aS.z, 0., 1.) * .5; vec3 p = position + aV * tau * dr + vec3(0., -.5 * uG * tau * tau, 0.) + uWind * tau * tau;
+  p.x += sin(tau * 2.1 + aS.x * 40.) * uSway; p.z += cos(tau * 1.7 + aS.x * 23.) * uSway; return p; }
+void main(){ float tau = uLoop > .5 ? mod(uTime + aS.y, aS.z) : uTime - uT0 - aS.y, k = tau / aS.z; vK = k; vSd = aS.x;
+  vec3 p = at(tau); vec4 w = modelMatrix * vec4(p, 1.), mv = viewMatrix * w, w2 = modelMatrix * vec4(at(tau + .06), 1.); vW = w.xyz; gl_Position = projectionMatrix * mv;
+  vec4 c2 = projectionMatrix * viewMatrix * w2; vec2 d = (c2.xy / max(c2.w, 1e-3) - gl_Position.xy / max(gl_Position.w, 1e-3)) * vec2(1.3333, 1.); float sp = length(d);
+  vDir = sp > 2e-4 ? d / sp : vec2(0., 1.); vSt = clamp(sp * uStr, 0., 1.);
+  vNr = (uNear > 0. ? smoothstep(uNear, uNear * 1.8, -mv.z) : 1.) * (uTau > 0. ? exp(-max(tau, 0.) / uTau) : 1.);
+  vec3 gd = w.xyz - uGl.xyz; vGl = uGl.w > 0. ? exp(-dot(gd, gd) / (uGl.w * uGl.w)) : 0.;
+  gl_PointSize = max(aS.w * uPx / max(-mv.z, .1) * mix(uSz.x, uSz.y, clamp(k, 0., 1.)), uMin) * uPs * uBig * mix(1., mix(.5, 1.9, pow(fract(aS.x * 17.31), 2.2)), uVar);
+  if (k < 0. || k > 1. || p.y < uFloor) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; } }`;
+  const FS_VANN = `varying float vK, vSd, vNr, vSt, vGl; varying vec2 vDir; varying vec3 vW; uniform sampler2D tW; uniform vec3 uC0, uC1, uC2, uGlC; uniform vec2 uCell; uniform float uFade, uA, uAsp, uTorn, uMist, uDrop, uGain, uCore;
+${K.GLSL.COMMON}
+void main(){ vec2 q = gl_PointCoord * 2. - 1.; q.y = -q.y; vec2 l = vec2(q.x * vDir.y - q.y * vDir.x, q.x * vDir.x + q.y * vDir.y); l.x *= mix(1., uAsp, vSt);
+  if (abs(l.x) > .98 || abs(l.y) > .98) discard;
+  float cell = uCell.x + floor(fract(vSd * 7.31) * uCell.y), fl = step(.5, fract(vSd * 3.7)); l.x = mix(l.x, -l.x, fl);
+  vec2 uv = (vec2(mod(cell, 4.), floor(cell / 4.)) + vec2(l.x * .5 + .5, .5 - l.y * .5)) * .25; uv.y = 1. - uv.y; vec3 tx = texture2D(tW, uv).rgb;
+  float fade = 1. - smoothstep(uFade, 1., vK), torn = clamp(vK * uTorn, 0., 1.), th = mix(.1, .72, torn);
+  float aS = smoothstep(th, th + .16, tx.r), aM = tx.g * uMist * (1. - .6 * torn), aD = smoothstep(.25, .6, tx.b) * uDrop * (.4 + .6 * torn);
+  float thick = smoothstep(th + .12, th + .55, tx.r), a = (1. - (1. - aS * .92) * (1. - aM) * (1. - aD)) * fade * min(1., uA * uGain) * vNr; if (a < .01) discard;
+  vec3 lit = .62 + .62 * min(uKeyC, vec3(.95)), c = mix(uC0, mix(uC1, uC2, thick * uCore), aS * (.3 + .7 * thick) * (.5 + .5 * uCore)); c = mix(c, uC0, aD * (1. - aS)); c *= mix(1.08, .82, vK) * (.86 + .2 * l.y) * lit;
+  c += uGlC * vGl * (.35 + .65 * (1. - thick));
+  float fk = fogK(vW); a *= 1. - .55 * fk; c = mix(c, uFogC * 1.35 + vec3(.02, .025, .03), fk);
+  gl_FragColor = vec4(c * a, a); }`;
+  /* flak(p, o): gir partiklene p (fra K.pts) vannmaterialet ved siden av det gamle (p.userData.m0 og m1; vannNy velger for hvert bilde etter nøkkelen 'gvann2').
+     o = { cell: [første rute, antall], big (ganger størrelsen), asp (hvor smal i fart), str (hvor fort den strekkes), torn, mist, drop }. Uten o: etter størrelsen (uPx). */
+  const flak = (p, T, o) => { if (!p || !p.isPoints || p.userData.m1) return p; const u0 = p.material.uniforms; if (u0.uPix.value > 0.5 || u0.uAdd.value > 0.5) return p; o = o || p.userData.fk || {};
+    const px = u0.uPx.value / 2, kind = o.kind || (px >= 100 ? 'flak' : px >= 40 ? 'fing' : 'drp'), D = { flak: { cell: [0, 10], big: 2.5, asp: 1.9, str: 26, torn: 1.15, mist: 0.4, drop: 0.9, gain: 2.6 }, fing: { cell: [6, 7], big: 2.8, asp: 2.6, str: 30, torn: 1.3, mist: 0.3, drop: 0.95, gain: 1.7 }, dis: { cell: [10, 3], big: 1.6, asp: 1.2, str: 10, torn: 0.5, mist: 0.8, drop: 0.3, gain: 1.6 }, drp: { cell: [13, 3], big: 3.6, asp: 3.4, str: 40, torn: 1, mist: 0, drop: 1, gain: 1.5 } }[kind], q = Object.assign({}, D, o);
+    const un = { tW: K.uv(vannTex(T)), uCell: K.uv(new T.Vector2(q.cell[0], q.cell[1])), uBig: K.uv(q.big), uAsp: K.uv(q.asp), uStr: K.uv(q.str), uTorn: K.uv(q.torn), uMist: K.uv(q.mist), uDrop: K.uv(q.drop), uGain: K.uv(q.gain || 1.6), uCore: K.uv(q.core == null ? 0.5 : q.core), uVar: K.uv(q.vary == null ? 1 : q.vary), uGl: K.uv(new T.Vector4(0, 0, 0, 0)), uGlC: K.uv(new T.Vector3(0, 0, 0)) };
+    for (const k of ['uT0', 'uLoop', 'uG', 'uDrag', 'uPx', 'uSway', 'uFloor', 'uMin', 'uNear', 'uTau', 'uSz', 'uWind', 'uC0', 'uC1', 'uC2', 'uFade', 'uA']) un[k] = u0[k];
+    p.userData.m0 = p.material; p.userData.m1 = K.shader(VS_VANN, FS_VANN, un, Object.assign({ depthTest: true }, K.blend.soft())); return p; };
+  /* Alle partiklene i scenen får vannmaterialet (kalles sist i make), og vannNy velger gammelt eller nytt for bildet og setter lyset hans (gl = [x, y, z, radius], glc = fargen). */
+  const flakAlt = (S, T) => { S.flk = []; S.scene.traverse(o => { if (o.isPoints) { flak(o, T); if (o.userData.m1) S.flk.push(o); } }); };
+  const vannNy = (S, gl, glc) => { const old = GM('vann2'); for (const o of S.flk || []) { o.material = old ? o.userData.m0 : o.userData.m1; if (o.userData.ny) o.visible = !old; if (!old) { const u = o.userData.m1.uniforms; if (gl) { u.uGl.value.set(gl[0], gl[1], gl[2], gl[3]); u.uGlC.value.set(glc[0], glc[1], glc[2]); } else u.uGl.value.w = 0; } } return !old; };
+
+  /* Mange like flater i ett kall (som inst i mkStorm): attrs = [[navn, antall tall]], segY = ledd i høyden. Gir { m, A, n, set(liste av rader) }. */
+  const instQ = (S, T, n, attrs, vs, fs, un, ro, segY, opt) => { const q = new T.PlaneGeometry(1, 1, 1, segY || 1), g = new T.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); g.instanceCount = 0;
+    const A = {}; for (const [nm, sz] of attrs) { A[nm] = new T.InstancedBufferAttribute(new Float32Array(n * sz), sz); A[nm].setUsage(T.DynamicDrawUsage); g.setAttribute(nm, A[nm]); }
+    const m = new T.Mesh(g, K.shader(vs, fs, un, Object.assign({ depthTest: true, side: T.DoubleSide }, K.blend.soft(), opt || {}))); m.frustumCulled = false; m.renderOrder = ro; S.scene.add(m);
+    const R = { m, A, n, set(L) { const k = min(n, L.length); g.instanceCount = k; m.visible = k > 0; for (let i = 0; i < k; i++) { let o = 0; for (const [nm, sz] of attrs) { A[nm].array.set(L[i].slice(o, o + sz), i * sz); o += sz; } } for (const [nm] of attrs) A[nm].needsUpdate = true; } }; m.visible = false; return R; };
+  /* ---------- Vannet som renner av kroppen (renn) ----------
+     Gjennomgangen: «vannet renner ikke av kroppen når han kommer opp». Forhenget er en stripe som henger fra et punkt på kroppen (kanten av en finne, haka, flanken) ned til
+     havet og snur seg mot kameraet: tett vann øverst som rives opp i stråler og dråper nedover, og strålene renner (støyen glir nedover i fallets fart). Styrken (flow) faller
+     i sekunder etter at delen forlot vannet: først et teppe, så stråler, så drypp. Vinden drar foten ut (lean). Rad: [x, y, z, bredde, lengde, flow, frø, lean]. */
+  const VS_RENN = `attribute vec4 aA, aB; varying vec2 vUv; varying vec4 vB; varying vec3 vW;
+void main(){ vec3 tc = cameraPosition - aA.xyz; tc.y = 0.; vec3 rt = normalize(vec3(tc.z, 0., -tc.x) + vec3(1e-4, 0., 0.)); float k = 1. - uv.y;
+  vec3 w = aA.xyz + rt * (uv.x - .5) * aA.w * (1. + .5 * k) + vec3(aB.w * k * k, -aB.x * k, .6 * aB.w * k * k);
+  vW = w; vUv = vec2(uv.x, k); vB = aB; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+  const FS_RENN = `uniform vec3 uC0, uC1, uC2, uGlC; uniform vec4 uGl; uniform float uA; varying vec2 vUv; varying vec4 vB; varying vec3 vW;
+${K.GLSL.COMMON}
+void main(){ float x = vUv.x, k = vUv.y, fl = vB.y, sd = vB.z, y = k * vB.x, sc = uTime * (1.5 + .9 * fract(sd * 7.3)) + 2. * sqrt(y + .2);
+  float s = .58 * vn(vec2(x * 7. + sd * 31., y * 1.1 - sc * 1.3)) + .42 * vn(vec2(x * 19. + sd * 17., y * 2.6 - sc * 2.7));
+  float th = mix(.9, .16, fl) + k * .3 * (1. - .5 * fl), a = smoothstep(th, th + .13, s + .22 * (1. - k) * fl);
+  a *= smoothstep(0., .14, x) * smoothstep(1., .86, x) * smoothstep(0., .05, k) * (1. - .55 * smoothstep(.8, 1., k)) * uA * min(1., fl * 3.); if (a < .012) discard;
+  float thick = smoothstep(th + .1, th + .5, s); vec3 c = mix(uC0, mix(uC1, uC2, thick * .7), .25 + .65 * thick) * (.62 + .62 * min(uKeyC, vec3(.95)));
+  vec3 gd = vW - uGl.xyz; c += uGlC * (uGl.w > 0. ? exp(-dot(gd, gd) / (uGl.w * uGl.w)) : 0.) * (.3 + .5 * (1. - thick));
+  float fk = fogK(vW); a *= 1. - .5 * fk; c = mix(c, uFogC * 1.35 + vec3(.02, .025, .03), fk); gl_FragColor = vec4(c * a, a); }`;
+  const mkRenn = (S, T, n) => { const R = instQ(S, T, n || 64, [['aA', 4], ['aB', 4]], VS_RENN, FS_RENN, { uC0: K.uv(K.u3('#dde8ef')), uC1: K.uv(K.u3('#9db1bf')), uC2: K.uv(K.u3('#4d6677')), uGl: K.uv(new T.Vector4()), uGlC: K.uv(new T.Vector3()), uA: K.uv(0.9) }, 6, 8); return R; };
+
   function storm(T, o) {
     o = o || {}; const S = { scene: new T.Scene(), figs: [] }, sc = S.scene, add = (m, x, y, z, ry) => { m.position.set(x || 0, y || 0, z || 0); if (ry) m.rotation.y = ry; sc.add(m); return m; };
     S.sea = add(K.ground('sea', seaPar));
@@ -664,6 +775,19 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
     const PROF = [[-9, -0.6], [-6, 0.36], [-3, 1.31], [0, 2.19], [3, 2.4], [6, 1.6], [9, -0.5]];
     const backTop = (ry, x, z, rl, pt) => { const lz = z, lx = x; if (lz <= -9 || lz >= 9) return -1e9; let i = 0; while (PROF[i + 1][0] < lz) i++; const [z0, h0] = PROF[i], [z1, h1] = PROF[i + 1];
       const w = 1 - Math.pow(abs(lx) / 3.6, 6); return w <= 0 ? -1e9 : ry + mix(h0, h1, (lz - z0) / (z1 - z0)) * Math.sqrt(w) * cos(rl || 0) * cos(pt || 0) + lx * sin(rl || 0) - lz * sin(pt || 0); };   /* rettelse 2: med rullen og snuten (små vinkler) */
+    /* Runde 2: ankerne for vannet som renner av ham (renn). fw = { fin, tail, jaw, body }: hvor mye som renner fra finnene (kanten bak og fingrene), halefinnene, haka og
+       flankene (0–1); H(x, z) havets høyde; rt = [x, y, z, yaw] roten. Kalles etter g.apply(), så benene gjelder dette bildet. */
+    const RNB = ['Arm', 'ForeArm', 'Hand'], RNF = ['FingerA', 'FingerB', 'FingerC', 'FingerD'], RNT = ['FeelerB2', 'FeelerB3', 'FeelerB4', 'FeelerC2'];
+    const profAt = lz => { if (lz <= -9 || lz >= 9) return 0; let i = 0; while (PROF[i + 1][0] < lz) i++; return mix(PROF[i][1], PROF[i + 1][1], (lz - PROF[i][0]) / (PROF[i + 1][0] - PROF[i][0])); };
+    const rennKy = (S, g, fw, H, rt, lean) => { if (!S.renn) return; const L = [], T3 = S.T.Vector3, v = S.rv || (S.rv = new T3()), a = S.ra || (S.ra = new T3()), b = S.rb || (S.rb = new T3()); let sd = 1; lean = lean || 0;
+      const put = (p, wd, fl) => { sd++; if (!(fl > 0.02)) return; const len = p.y - H(p.x, p.z) + 0.3; if (len > 0.4) L.push([p.x, p.y, p.z, wd, len, fl * c01((len - 0.4) / 0.8), rnd(sd, 5), lean * len]); };
+      if (fw.fin > 0.02) for (const s of ['L', 'R']) { g.at(s + 'FingerA', a); g.at(s + 'FingerD', b); b.sub(a).normalize();   /* bakover langs finnen: vannet renner av bakkanten */
+        for (const n of RNB) { g.at(s + n, v); v.addScaledVector(b, 1.2); v.y -= 0.12; put(v, 2.8, fw.fin); } for (const n of RNF) { g.at(s + n, v); v.y -= 0.1; put(v, 1.5, fw.fin * 0.85); } }
+      if (fw.tail > 0.02) for (const s of ['L', 'R']) for (const n of RNT) { if (!g.has(s + n)) continue; g.at(s + n, v); put(v, 1.3, fw.tail); }
+      const cy = cos(rt[3]), sy = sin(rt[3]), loc = (lx, ly, lz) => v.set(rt[0] + lx * cy + lz * sy, rt[1] + ly, rt[2] - lx * sy + lz * cy);
+      if (fw.jaw > 0.02) { g.at('Jaw', a); for (const sx of [-1, 1]) { v.set(a.x + cy * 1.7 * sx + sy * 1.5, a.y - 0.25, a.z - sy * 1.7 * sx + cy * 1.5); put(v, 1.7, fw.jaw); } }
+      if (fw.body > 0.02) for (const lz of [-5.5, -2.5, 0.5, 3.5]) for (const sx of [-1, 1]) { loc(3.35 * sx, 0.5 * profAt(lz), lz); put(v, 3.3, fw.body); }
+      S.renn.set(L); };
     /* Rettelse 4 (Jazz om v8): «se på hvordan båten detter av kyogre og hvor raskt og fysikken bak det. Per nå er det ikke naturlig ras fra høyde og måten den sklir
        ut i vannet og i vannet etterpå ser ut som en lekebåt». Før fulgte båten flanken ned (3 enheter på 0,15 s) og stoppet på ett bilde i vannet. Nå er den et tungt
        legeme: den flyter til ryggen når den, løftes med ham, sklir på våt hud (BMU) med vannet som fosser av ryggen (BPUSH), kastes av når ryggen bremser raskere enn
@@ -829,9 +953,11 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         S.cwp = [[22, 5, 7, 420, 22], [13, 4, 5, 260, 11], [9, 3.2, 4, 220, 7.5], [7, 3, 4, 200, 6]].map(([h, r, out, n, hN], i) => plume(S, T, { r, h, hN, out, n, dir: CWD.map(v => -v), sd: 301 + i * 13, px: i ? 150 : 175, a: i ? 0.38 : 0.44,
           kick: i ? 1 : 2, drag: i ? 0.08 : 0.7, col0: !i, cut: i === 3 ? 2.9 : 0, ...(i ? {} : { aN: 0.55, cN: PCL, fa: 0.3 }) }));   /* retteagenten (bør 3): braket slår raskt ut (kick, bremset; søylen med en gang: en bølge mot en klippe har ikke noe hulrom som snøres av), lyst, og står 22 høyt som i v98; den første bølgens plask (4,62) er borte før braket */   /* mandag: hN = høyden i ekte skala (vann.md 7: plasket rundt 1,6-2,4 × bølgen; 14 med den nye tyngden står lenger enn 22 gjorde) */   /* vannet kastes opp og tilbake fra steinen */
         mkStorm(S, K, T);   /* 2b.3 (Fable): stormen i det første bildet er den samme i 3D som i Primal, ikke den flate veggen (Jazz 20.11: «Noter at stormen må forbedres både på intro og til primal») */
+        S.renn = mkRenn(S, T, 64);   /* runde 2: vannet som renner av ham */
+        flakAlt(S, T);   /* runde 2: alt sprut som vannformer */
         return S; },
       act(S, t, o) {
-        vannVer(S);
+        vannVer(S); S.nyv = vannNy(S);
         const tsea = t >= QI.PASS - 0.04 && t < QI.B6 - 0.02 ? t - (QI.PASS - 4.57) : t;   /* rettelse 3: havet i bildet ovenfra går på den gamle tiden (samme hav som Jazz godkjente) */
         const g = S.gr, U = K.U(), su = S.sea.material.uniforms, ts = tsea * TS; su.uTime.value = ts;
         const H = (x, z) => K.seaH(su, x, z, ts);
@@ -936,6 +1062,12 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         SL.forEach(([t0, s], i) => { const [cx, cz] = slXZ(s, t0); S.slp[i].at(t, t0 - 0.02, cx, 0, cz); if (t >= 38.43) S.slp[i].visible = false;   /* mandag: det lange plasket klippes bort i brølets bilde (vann.md strid 1) */ S.fx(S.sls[i], t0 - 0.02, 0, 0, 0); S.sls[i].rotation.y = KYM(t0).yaw; S.sls[i].visible = t > t0 - 0.1 && t < t0 + 4;
           S.fx(S.slm[i], t0 + 0.15, cx, 0, cz); S.slm[i].visible = t > t0 && t < t0 + 7; });
         g.apply();   /* benene for dette bildet (motoren gjør det etter act), så strømmene står ved finnene nå */
+        /* Runde 2: vannet renner av ham i sekunder etter at en del forlot havet (EV: fort opp, langsomt ut): finnene når de bryter flaten (0:28,5), i opptrekket til slaget
+           (0:34,2) og når de kastes opp i brølet (0:41,6); halefinnene etter slaget; flankene mens ryggen hever seg; haka når kjeften åpnes i brølet. */
+        if (S.nyv && t >= QI.UP - 0.05) { const EV = (t0, tau, r) => t < t0 ? 0 : sm5((t - t0) / (r || 0.3)) * Math.exp(-(t - t0) / tau);
+          rennKy(S, g, { fin: max(EV(QI.UP + 0.15, 3.6), 0.85 * EV(34.2, 2.2), EV(QI.RO + 0.05, 4.2)), tail: max(0.9 * EV(QI.SLAM + 0.5, 1.6), 0.7 * EV(QI.RO + 0.1, 3)),
+            jaw: max(0.5 * EV(32.0, 1.2), EV(QI.RO + 0.08, 3.2)), body: max(EV(QI.UP + 0.9, 4.2, 0.6), 0.8 * EV(QI.RO + 0.1, 3.5, 0.5)) }, H, [x, y, z, yaw], 0.1); }
+        else if (S.renn) S.renn.set([]);
         for (const p of S.pour) { const th = t >= QI.UP ? hs(t, p.userData.s === 'L' ? KFL : KFR) : 0, a = t >= QI.UP && t < 38 ? 0.75 * c01((th - 0.3) / 0.35) : 0; p.visible = a > 0.01;
           if (p.visible) { p.position.copy(g.at(p.userData.bn)); p.material.uniforms.uA.value = a; } }
         { const tt = QI.SLAM + 1.04, [tx, tz] = slXZ(1, tt, 0, -8.2); S.tcp.at(t, tt, tx, 0, tz); }
@@ -1139,9 +1271,10 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         S.dcr = plume(S, T, { r: 3, h: 9, out: 3, n: 300, sd: 401 }); S.dfp = [-1, 1].map(sd => plume(S, T, { r: 1.8, h: 5, out: 2.2, n: 150, sd: 411 + sd * 3 })); S.dnp = plume(S, T, { r: 2.4, h: 6, out: 2.6, n: 200, sd: 421 });
         S.bcr = plume(S, T, { r: 6, h: 14, hN: 18, out: 5, n: 420, sd: 431, px: 160, a: 0.4 }); S.ecr = plume(S, T, { r: 5.5, h: 16, hN: 18, out: 6, n: 420, sd: 441, px: 175, a: 0.44 });   /* mandag: med den ekte tyngden stiger kronen saktere, så breachen og pangen får høyere plask (filmatisk frihet: det skal synes i det korte bildet) */
         S.wcr = crown(S, T, { r: 9, out: 9, h: 22, up: 1.3, dir: [-0.47, -0.88], arc: -0.25, lean: 3, sd: 27, a: 0.78, c0: '#b9c9d4', c1: '#73899a' });   /* mørkere enn de andre: den står rett bak ham i lynet og skal ikke bli en hvit vegg */ S.pmist = mistP(46, 9, 16, 321); S.scene.add(S.pmist);
+        flakAlt(S, T);   /* runde 2: alt sprut som vannformer */
         return S; },
       act(S, t, o) {
-        vannVer(S);
+        vannVer(S); S.nyv = vannNy(S);
         const g = S.gr, p = S.pg, U = K.U(), su = S.sea.material.uniforms, ts = t * TS; su.uTime.value = ts; S.under = 0;
         const black = (t >= QP.B1 && t < QP.S) || (t >= QP.B2 && t < QP.L); S.black = black;
         const drone = t >= QP.DR - 0.02 && t < QP.DV - 0.05, outside = t < QP.DV - 0.05;
