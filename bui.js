@@ -219,9 +219,9 @@ const leagueTag = () => { const L = S.lad; return `${divOf().n} · Battle ${L.n 
 /* ---------- Divisjonene på skjermen (steg 7, område 2) ----------
    divBadge = merket (fargen til divisjonen og forbokstaven), divStars = de tre stjernene, divShield = skjoldet. divRow = linja på ligakortet, med opprykksrunden
    i gull. divResEl = det resultatskjermen viser etter et rundeutfall (res.div). divOpens = det som åpnes i en ny divisjon. */
-const divBadge = (d, lg) => { const D0 = divOf(d); return `<span class="dvbg${lg ? ' lg' : ''}" style="--dc:${D0.c}" aria-hidden="true">${D0.n[0]}</span>`; };
-const divStars = (n, d) => { const k = dvUpN(d); return `<span class="dvs" role="img" aria-label="${Math.min(n, k)} of ${k} ${k > 1 ? 'stars' : 'star'}">${Array.from({ length: k }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; };   /* div10a: én plass der én runde holder */
-const divShield = () => `<span class="dvsh" role="img" aria-label="A shield: your next loss at zero stars is free"></span>`;
+const divBadge = (d, lg) => { if (typeof ligBadge === 'function') return ligBadge(divOf(d).i, { s: lg ? 54 : 28 }); const D0 = divOf(d); return `<span class="dvbg${lg ? ' lg' : ''}" style="--dc:${D0.c}" aria-hidden="true">${D0.n[0]}</span>`; };
+const divStars = (n, d) => { if (typeof ligStars === 'function') return ligStars(n, d); const k = dvUpN(d); return `<span class="dvs" role="img" aria-label="${Math.min(n, k)} of ${k} ${k > 1 ? 'stars' : 'star'}">${Array.from({ length: k }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; };   /* div10a: én plass der én runde holder */
+const divShield = () => typeof ligShield === 'function' ? ligShield() : `<span class="dvsh" role="img" aria-label="A shield: your next loss at zero stars is free"></span>`;
 const divOpp = D0 => D0.i <= 1 ? `Opponents at your level, up to Lv ${D0.hi}` : `Opponents Lv ${D0.lo === D0.hi ? D0.lo : D0.lo + '–' + D0.hi}${D0.xl ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''}`;
 const divChampN = () => { const c = divChamp(); return c ? POOL[c.k][c.i][0] : 'the champion'; };
 function divRow() {
@@ -246,7 +246,7 @@ function divResEl(res) {
   return `<div class="card dvres${o.won ? ' win' : ''}"><div class="dvr-h">${divBadge(o.dv)}<div class="sp"><div class="sm">${D1.n}</div><b>${msg}</b></div>${divStars(o.ds)}${o.dsh ? divShield() : ''}</div>${!o.won && divPromo() ? '' : ''}${purse}</div>`;
 }
 /* Mandagskista: kortet på forsiden når den for forrige uke venter (S.lad.chest), og handlingen som åpner den. */
-const divChestCard = () => { const C = S.lad.chest; return C && C.b ? `<div class="card dvchest" style="--dc:${divOf(C.b).c}"><div class="dvrow">${divBadge(C.b)}<span class="sp"><b>Your weekly chest</b><span class="sm tn">Best division last week: ${divOf(C.b).n}</span></span><button type="button" class="btn gold sm2" data-a="dchest">Open</button></div></div>` : ''; };
+const divChestCard = () => { if (typeof ligChestCard === 'function') return ligChestCard(); const C = S.lad.chest; return C && C.b ? `<div class="card dvchest" style="--dc:${divOf(C.b).c}"><div class="dvrow">${divBadge(C.b)}<span class="sp"><b>Your weekly chest</b><span class="sm tn">Best division last week: ${divOf(C.b).n}</span></span><button type="button" class="btn gold sm2" data-a="dchest">Open</button></div></div>` : ''; };
 /* Stigen (div9d): alle divisjonene med det nye, kveldspremien i dag og raidene, de fire øverst. */
 const DVNEW = ['', 'Trainers at your level', 'Evolved teams', 'Better training', 'A berry on the ace', 'Better training', 'Natures and two items', 'The first at Lv 100',
   'Full training, stronger species', 'Tutor moves and smarter tactics', 'Mega on every boss team', 'Two Megas a team', 'Shiny Megas and a legendary', 'Two legendaries, true strength',
@@ -263,7 +263,7 @@ function divLadder() {
     <div class="dvls">${g4}${rows.join('')}</div><p class="sm tn">Coins: tonight's prize in each division with your focus today (×${sm}).</p><button type="button" class="btn wide" data-a="close">Close</button>`);
 }
 actReg({ dladder: () => divLadder() });
-actReg({ dchest: () => { const c = divChest(); if (!c) return render(); save(); sfx.coin(); toast(`Weekly chest · ${c.n}: ${nb(c.coins)} coins, ${c.candy} Rare Candy${c.pk ? ' and ' + aN(PACKS[c.pk].n) : ''}.`); render(); } }, { own: ['dchest'] });
+actReg({ dchest: () => { if (typeof ligChest === 'function') return ligChest(); const c = divChest(); if (!c) return render(); save(); sfx.coin(); toast(`Weekly chest · ${c.n}: ${nb(c.coins)} coins, ${c.candy} Rare Candy${c.pk ? ' and ' + aN(PACKS[c.pk].n) : ''}.`); render(); } }, { own: ['dchest'] });
 /* Den legendariske som har vist seg. To forsøk, ett om dagen. Hvem det er, er hemmelig til du har stått foran den (R.seen settes når kampen starter og
    filmen går), og nivået sies aldri på forhånd. */
 function raidCard() {

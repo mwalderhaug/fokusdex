@@ -172,7 +172,7 @@ Object.defineProperty(PACKS, 'div', { configurable: true, enumerable: true, get:
 /* Det opprykket sier om pakken: flere kort og nye garantier når trinnet skifter, ellers den høyere sjansen for en legendarisk. */
 function divPkUp(a, b) {
   const A = divPackDef(a), B = divPackDef(b), la = A.slots[A.slots.length - 1].leg, lb = B.slots[B.slots.length - 1].leg; if (B.p === A.p && lb === la) return '';
-  const g = [B.slots.length > A.slots.length ? `${B.slots.length} cards` : '', typeof pkFacts === 'function' && B.slots.filter(x => x.st).length > A.slots.filter(x => x.st).length ? (B.slots.some(x => x.st >= 5) ? '★5' : '★4') : '', B.ace && !A.ace ? "a champion's ace now and then" : '', lb > la ? `legendary ${dvPct(lb)}` : ''].filter(Boolean);
+  const g = [B.slots.length > A.slots.length ? `${B.slots.length} Pokémon` : '', typeof pkFacts === 'function' && B.slots.filter(x => x.st).length > A.slots.filter(x => x.st).length ? (B.slots.some(x => x.st >= 5) ? '★5' : '★4') : '', B.ace && !A.ace ? "a champion's ace now and then" : '', lb > la ? `legendary ${dvPct(lb)}` : ''].filter(Boolean);
   return g.length ? 'League Pack grew: ' + g.join(', ').replace(/, ([^,]*)$/, ' and $1') : '';
 }
 /* Mesteresset i ligapakken (fra Ultra): esset til mesteren i en divisjon du har nådd (den første på laget hans), fullt trent, på taket ditt (aldri over nivået
