@@ -40,7 +40,7 @@
   /* Runde 2 (Fable max 11.12, etter gjennomgangen 10.12 og Jazz: «Gjør alt bedre, og mer "epic" og tøft. Spesielt grafikk»): det nye er standard, og ordet gir utgaven
      før runden for den delen. 'gr2' = hele filmen slik den var før runde 2 (til videoen forrige over ny); 'gammel' tar også med seg disse.
        gholdning  kappen (skuldrene dreid ned, så flikene og armene henger rundt kroppen); ny: holdningen fra spillene: flikene ut og opp som revne vinger, armene tynne
-                  med klør, midjen synlig, og hver tilstand har noe han gjør (folder seg ut i døra, legger hånda på dyna før den dras, lukker flikene rundt deg) */
+                  med klør, midjen synlig, og hver tilstand har noe han gjør (folder seg ut i døra, legger hånda på dyna før den dras, lukker flikene rundt deg)
        ggang      døra som en helhvit firkant; ny: gangen har dybde (tapet, brystpanel, en mørk døråpning innerst, pæra på en snor), og pæra, døra og han står på rekke
        gform      en svart masse med løse streker; ny: en kald kant langs omrisset, fanen som slipper lyset gjennom, røyk som eter lyset rundt ham, og gjenskinn fra dyna
        ggate      gatelyset traff bare veggen; ny: det faller ned over fotenden, der hånda hans tar dyna, der dyna dras, og der han står med blekket
