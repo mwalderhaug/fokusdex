@@ -669,22 +669,22 @@ void main(){ float y = vO.y * ${THL}., fr = uK.x * ${THL}.; if (y > fr) discard;
   /* Ekte lyder fra pakken først (navnene «Jirachi …»; lista med kilde og id står i work/raids3d/jirachi/fable.md), ellers plassholdere av pakkens angrepslyder.
      Ingen lyse pling (Jazz 11.12): tonene som er igjen, er dype og myke, og tekstlyden er en lav sinus. */
   const real = (n, v, o) => pks('Jirachi ' + n, v, o), inPack = n => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !!(m && m.sfx && m.sfx[n]); } catch (_) { return false; } };
-  X.snd.jivind = () => { if (!real('Night Wind', 0.5, { len: 13.5, fade: 4 })) pks('Giratina Wind', 0.14, { len: 13, fade: 4 }); return []; };
+  X.snd.jivind = () => { if (!real('Night Wind', 1.1, { len: 13.5, fade: 4 })) pks('Giratina Wind', 0.14, { len: 13, fade: 4 }); return []; };
   X.snd.jitekst = k => { if (hasT()) { const L = LINES[k || 0]; let n = 0; for (let i = 0; i < L.length; i++) { if (L[i] === ' ') continue; if (n++ % 2 === 0) tone(i % 5 === 0 ? 392 : 330, i / CPS, 0.04, 0.04, 'sine'); } } return []; };
   X.snd.jispalte = () => { if (!real('Glow', 0.5, { len: 2.6, fade: 1.6 })) { pks('Wish', 0.16, { rate: 0.5, len: 2.4, fade: 1.6 }); if (hasT()) tone(262, 0, 1.8, 0.035, 'sine', 264); } return [12]; };
-  X.snd.jitraad = () => { if (!real('Rise', 0.45, { len: 2.8, fade: 1 })) { if (hasT()) { tone(196, 0, 2.6, 0.03, 'sine', 392); tone(294, 0.2, 2.4, 0.014, 'sine', 588); } } return []; };
-  X.snd.jifodt = () => { if (!real('Star', 0.45, { len: 1.8, fade: 1.1 })) { if (hasT()) { tone(523, 0, 1.1, 0.035, 'sine'); tone(392, 0.02, 1.4, 0.025, 'sine'); } } return [15]; };
-  X.snd.jidrag = () => { if (!real('Paper Gust', 0.6, { len: 6.5, fade: 2 })) pks('Ominous Wind', 0.3, { rate: 0.7, len: 3.4, fade: 2 }); return [20, 30, 20]; };
-  X.snd.jiring = k => { if (!real('Rune', 0.4 + 0.1 * (k || 0), { rate: 0.95 + 0.1 * (k || 0), len: 1.4, fade: 0.7 })) pks('Doom Desire part1', 0.3 + 0.12 * (k || 0), { rate: 0.9 + 0.12 * (k || 0), len: 1.2, fade: 0.6 }); return [25]; };
+  X.snd.jitraad = k => { if (!real('Rise', k ? 0.28 : 0.7, { len: 2.8, fade: 1 })) { if (hasT()) { tone(196, 0, 2.6, 0.03, 'sine', 392); tone(294, 0.2, 2.4, 0.014, 'sine', 588); } } return []; };
+  X.snd.jifodt = () => { if (!real('Star', 0.45, { len: 1.8, fade: 1.1 })) { if (hasT()) { tone(523, 0, 1.1, 0.055, 'sine'); tone(392, 0.02, 1.4, 0.04, 'sine'); } } return [15]; };
+  X.snd.jidrag = () => { if (!real('Paper Gust', 0.38, { len: 6.5, fade: 2 })) pks('Ominous Wind', 0.3, { rate: 0.7, len: 3.4, fade: 2 }); return [20, 30, 20]; };
+  X.snd.jiring = k => { if (!real('Rune', 0.4 + 0.1 * (k || 0), { rate: 0.95 + 0.1 * (k || 0), len: 1.4, fade: 0.7 })) pks('Doom Desire part1', 0.2 + 0.08 * (k || 0), { rate: 0.9 + 0.12 * (k || 0), len: 1.2, fade: 0.6 }); return [25]; };
   X.snd.jisug = () => { if (typeof swell === 'function') swell(170, 0, 0.6, 0.1, 'sine', 430); return []; };
   X.snd.jidom = () => { const r = real('Impact', 0.95, { len: 4, fade: 2 }), g = real('Shatter', 0.7, { len: 2.4, fade: 1.2 }); if (!r) { pks('Doom Desire part2', 0.95, { len: 3.2, fade: 1.6 }); pks('Power Gem', 0.5, { rate: 0.7, len: 1.4, fade: 0.9 }); if (typeof noise === 'function') noise(0, 0.35, 0.2, 5200, 500); }
     if (!g) pks('Ice Shard', 0.4, { rate: 1.25, len: 1.1, fade: 0.7 }); if (hasT()) { tone(46, 0, 2.6, 0.34, 'sine', 24); tone(92, 0, 0.9, 0.12, 'sine', 40); } return [200, 40, 300]; };
-  X.snd.jiglor = () => { real('Embers', 0.4, { len: 7, fade: 3 }); return []; };
-  X.snd.jivikle = () => { if (!real('Ribbons', 0.4, { len: 4, fade: 2.4 })) pks('Silver Wind', 0.2, { rate: 0.8, len: 3.6, fade: 2.4 }); return []; };
-  X.snd.jioye = () => { if (!real('Eye', 0.5, { len: 2.6, fade: 1.6 })) { pks('Wish', 0.3, { rate: 0.6, len: 2.4, fade: 1.6 }); if (hasT()) tone(330, 0, 1.8, 0.035, 'sine'); } return [20, 20, 40]; };
+  X.snd.jiglor = () => { real('Embers', 0.25, { len: 7, fade: 3 }); return []; };
+  X.snd.jivikle = () => { if (!real('Ribbons', 0.3, { len: 4, fade: 2.4 })) pks('Silver Wind', 0.2, { rate: 0.8, len: 3.6, fade: 2.4 }); return []; };
+  X.snd.jioye = () => { if (!real('Eye', 0.8, { len: 2.6, fade: 1.6 })) { pks('Wish', 0.3, { rate: 0.6, len: 2.4, fade: 1.6 }); if (hasT()) tone(330, 0, 1.8, 0.035, 'sine'); } return [20, 20, 40]; };
   X.sfx.push('Giratina Wind', 'Wish', 'Ominous Wind', 'Doom Desire part1', 'Doom Desire part2', 'Power Gem', 'Ice Shard', 'Silver Wind', ...['Night Wind', 'Glow', 'Rise', 'Star', 'Paper Gust', 'Rune', 'Impact', 'Shatter', 'Embers', 'Ribbons', 'Eye'].map(n => 'Jirachi ' + n).filter(inPack));
   const CUES = [[0.05, 'jivind'], [Q.LINE, 'jitekst', 0], [Q.SLIT, 'jispalte'], [Q.THREAD, 'jitraad'], [Q.BORN, 'jifodt'], [Q.BASS - 0.1, 'jidrag'], [Q.R1, 'jiring', 0], [Q.R2, 'jiring', 1], [Q.DARK, 'jisug'], [Q.HIT, 'jidom'], [Q.HIT + 0.8, 'jiglor'],
-    [Q.UNW, 'jivikle'], [Q.EYE3, 'jioye'], [Q.THR2, 'jitraad'], [Q.THR2 + 0.2, 'jitekst', 1], [Q.BORN2, 'jifodt'], [Q.CRY, 'cry']];
+    [Q.UNW, 'jivikle'], [Q.EYE3, 'jioye'], [Q.THR2, 'jitraad', 1], [Q.THR2 + 0.2, 'jitekst', 1], [Q.BORN2, 'jifodt'], [Q.CRY, 'cry']];
 
   /* ---------- Filmen i CINE: lyset, teksten, navnet og lydene ---------- */
   const SKIN = { bg: '#05070f', top: '#7fe6d6', bot: '#1c3c66', cap: '#a8f0e4', grad: ['#fffbe0', '#ffd96a', '#d99a2a'], lv: '#e8f6ff', ink: [4, 6, 16] };
