@@ -2151,7 +2151,7 @@ async function darkRise(B) {
   if (!calm() && typeof G3C !== 'undefined' && G3D.can() && G3C.hasDk()) { await Promise.race([dk3Warm(), new Promise(r => setTimeout(r, G3D.isReady('c3:dk150') ? 50 : 9000))]); if (!ok()) return;
     if (G3D.isReady('c3:dk150')) { BT.busy = false; const nb = raidBattle(BT.lead, B.mode === 'lab' ? 'dk' : undefined), f0 = B.foe[0], r = BT.res || {};
       /* j2d: kampen mot Mewtwo var i 2D (til 4.6), så filmen starter på kortet. Nivået er Mewtwos, XP og mynter det raidet ga (Sandbox gir ingen: filmens egne tall). rise: hodetelefonkortet er alt vist. */
-      nb.dk3 = Object.assign({ j2d: 1, fall: B.dkf ? 1 : 0, mlv: f0 && f0.lv }, B.mode === 'raid' ? { xp: (r.ups || []).reduce((s, u) => s + (u.xp || 0), 0), coins: r.coins || 0 } : {}); nb.rise = 1; return startBattle(nb); } }
+      nb.dk3 = Object.assign({ j2d: BT.arena && G3D.isReady('c3:150a') && G3C.has(150) && !calm() ? 0 : 1, fall: B.dkf ? 1 : 0, mlv: f0 && f0.lv }, B.mode === 'raid' ? { xp: (r.ups || []).reduce((s, u) => s + (u.xp || 0), 0), coins: r.coins || 0 } : {}); nb.rise = 1; return startBattle(nb); } }
   if (B.dkf) { const sp = $('#s-foe'); if (sp) sp.classList.add('faint'); }   /* sm6e: filmen kom ikke likevel: spriten synker som før */
   await bwait(600); if (!ok()) return;
   await say(BT.res && BT.res.mew ? 'Mewtwo is beaten, and it is yours…' : 'Mewtwo is beaten…'); if (!ok()) return;

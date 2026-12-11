@@ -190,5 +190,5 @@
       if (LP && LP.G) { const G = LP.G, at = LP.at || [0, 0, 0], sc = LP.scale || 1, hp = f.at(BB.RFingerB1 ? 'RFingerB1' : 'RHand'), e = sub(lamp(t), handAp(t)), pq = Qn().setFromUnitVectors(va.set(0, -1, 0), vb.set(e[0], -(LP.len || 0.1 * kH), e[2]).normalize()), gq = pq.multiply(qAx([0, 1, 0], psi));
         G.quaternion.copy(gq); G.scale.setScalar(sc); vc.set(at[0] * sc, at[1] * sc, at[2] * sc).applyQuaternion(gq); G.position.set(hp.x - vc.x, hp.y - vc.y, hp.z - vc.z); }
       return psi; };
-    return { act: step, E, HS, TURN, footAt, tStop }; };
+    return { act: step, E, HS, TURN, footAt, tStop, rig: RG }; };   /* rig (Mewtwo 4.6): til en gest oppå bevegelsen (kastet) */
 })();
