@@ -59,7 +59,12 @@
   const pvaO = mkPva(KN), pvaN0 = mkPva(KN8), BL = x => x * x * x * (x * (6 * x - 15) + 10);
   const pvaN = s => { if (s <= 12.8) return pvaO(s); const n = pvaN0(s); if (s >= 13.6) return n; const o = pvaO(s), w = BL((s - 12.8) / 0.8), m = (a, b) => a.map((x, j) => x + (b[j] - x) * w);
     return { p: m(o.p, n.p), v: m(o.v, n.v), a: m(o.a, n.a) }; };   /* splinen er global: den nye glir inn før aksenten, så alt før er likt v98 */
-  const pva = s => (pvaN)(s);
+  /* Runde 3 ('gbrems'; gjennomgangen 10.12, «Flukten»: den stoppet i bunnen av et dykk, fra 14 til 2 m/s på 0,47 s, og banen steg ikke igjen). Haukens landing
+     (KleinHeerenbrink m.fl. 2022; flukt_biomekanikk.md 7): den dykker under svevepunktet og glir opp til det, så farten dør på toppen av buen. Knutene fra Ice Beam slipper
+     (25,00): ned til 5,9 m rundt to tredeler av veien, og opp til plassen på 26,80 (før 26,39), jevnt saktere (17 → 12 → 9 → 6 → 3 → 0 m/s, rundt 1 g). Alt før 23,7 er likt. */
+  const KN9 = KN8.filter(k => k[0] <= 25.004).concat([[25.45, -3.4, 8.0, -36], [25.9, -0.6, 5.9, -32.9], [26.35, 1.2, 6.5, -30.9], [26.8, H[0], H[1], H[2]]]), pvaB0 = mkPva(KN9);
+  const pvaB = s => { if (s <= 23.7) return pvaN(s); const n = pvaB0(s); if (s >= 24.6) return n; const o = pvaN(s), w = BL((s - 23.7) / 0.9), m = (a, b) => a.map((x, j) => x + (b[j] - x) * w); return { p: m(o.p, n.p), v: m(o.v, n.v), a: m(o.a, n.a) }; };
+  const pva = s => (GML('brems') ? pvaN : pvaB)(s);
   const path = s => pva(s).p;
   /* Glattet fart og akselerasjon til kroppens retning (Jazz 24.11 om v6: «ingen plutselig hakkete bevegelser … Ofte skjer dette når articuno snur retning»): splinens
      akselerasjon knekker i hver knute, og krengingen følger den, så kroppen skiftet dreiefart brått der (rykk.js: 36 → 69 °/s på 5,2, 102 → 7 på 22,23). Et gaussisk snitt
@@ -199,6 +204,10 @@
   const FSETSB = X.fly.sets({ p: { el: 62, em: 12, sw: 30, sp: 0.24, tw: 18, fold: 1, curl: 38, cb: 12, slot: 28, rv: 0.25, ds: 0.58, lag: 0.04, hv: 0.6, pt: 7, sg: 0.32, ax: 0, spr: 26 },
     h: { el: 56, em: 6, sw: 30, sp: 0.26, tw: 18, fold: 0.9, curl: 32, cb: 10, slot: 30, rv: 0.2, ds: 0.6, lag: 0.04, hv: 0.55, pt: 6, sg: 0.1, ax: 0.7, spr: 22 } });
   const FSETSB3 = X.fly.sets({ p: Object.assign({}, FSETSB.p, { lag: 0.16, tw: 28, curl: 46, slot: 34 }), h: Object.assign({}, FSETSB.h, { lag: 0.15, tw: 26, curl: 38, slot: 34 }) });   /* ar38: bremsen med spissene som henger etter */
+  /* Runde 3 ('gbrems'): bremseslagene med vingene i en V. Før sto spissene 85–88° over tverraksen (to loddrette vinger som nesten klappet sammen over ryggen: det hører til
+     duer som letter), og kroppen ble kastet 0,8–1,2 m per slag (rundt ±5,6 g). Store fugler bremser med vingene høyt i en V og dype slag fram og ned (pelikanen og hegren i
+     flukt_biomekanikk.md 7): toppen rundt 54°, bunnen 34° under, mindre bøy i spissene, og kastet ned til rundt 0,6 m. Takten er marsjens, og bunnene ligger på slagene som før. */
+  const FSETSB4 = X.fly.sets({ p: Object.assign({}, FSETSB3.p, { el: 44, em: 10, curl: 34, hv: 0.36 }), h: Object.assign({}, FSETSB3.h, { el: 42, em: 8, curl: 28, hv: 0.34 }) });
   /* ---------- Vingeslaget etter Jazz sine forbilder (ar38, mandag 1.12; work/raids3d/articuno/forbilder/), bak 'gving' ----------
      Dua i ti faser: «feather tips lag behind main motion» og «when you make it symmetrical, it can feel wooden»; tegningene av vingen som foldes, vris og knekker i håndleddet;
      fiskeørnen (håndleddet løftes først, spissene kommer sist, vingene ulike). Flyriggen 2 hadde «lite etterslep» (spissen 1,5–3,5 % av slaget bak) og symmetriske slag:
@@ -227,7 +236,7 @@
   const nbeat2 = (s, sp, uf) => {
     const kb = KB(s), fw = 1 - sm5(seg(s, 26.95, 27.25)) * (1 - sm5(seg(s, F0E - 0.2, F0E + 0.6)));   /* ar32: det siste bremseslaget går rett over i forvarselet uten å foldes (vingene blir liggende fram) */
     const mw = MW(s);   /* ar38: vingeslaget etter forbildene */
-    return Object.assign({ v: VB(s), k: KK2(s), hov: uf, spd: sp, load: LD(s) + brace(s) + 0.35 * kb + 0.5 * OPEN2(s), cup: CUP(s), gust: gustAt2(s), S: setsMix(FSETS3, FSETSB3, kb), kb, fold: fw,
+    return Object.assign({ v: VB(s), k: KK2(s), hov: uf, spd: sp, load: LD(s) + brace(s) + 0.35 * kb + 0.5 * OPEN2(s), cup: CUP(s), gust: gustAt2(s), S: setsMix(FSETS3, GML('brems') ? FSETSB3 : FSETSB4, kb), kb, fold: fw,
       man: mw * MANx(s) * (1 - uf), trn: mw * TRNx(s), rol: mw * (RQ * X.fly.ail(seg(s, 20.42 - RTAU, 21.19 - RTAU))) }, VING(s)); };   /* ar32: bremsen og brølet spriker med fjærene; ar33: manøveren i vingeoveren og rullen */
   /* Glidet etter farten: hånda feies inn jo raskere det går (en glatt funksjon av farten, oppå dagens nøkler). */
   const SWV = sp => 0.25 * sm5(c01((sp - 12) / 25));
@@ -270,7 +279,7 @@
     const up = [u0[0] / ul, u0[1] / ul, u0[2] / ul], l0 = [up[1] * f[2] - up[2] * f[1], up[2] * f[0] - up[0] * f[2], up[0] * f[1] - up[1] * f[0]], ga = sva(s + 0.45).a;
     return 0.26 * Math.tanh((ga[0] * l0[0] + ga[1] * l0[1] + ga[2] * l0[2]) / 21) * (1 - UF(s)) * (1 - STP(s)); };   /* i stupet holdes hodet rett fram (Tucker 2000) */
   const GZS = {}; const GDS = 0.28;   /* ar37: én tabell per bane */
-  const gazeTab = () => { const gk = 'n'; if (GZS[gk]) return GZS[gk]; const GZ = GZS[gk] = [[-1e9, 0, lkAt(-3)]]; let to = GZ[0][2], ts = -1e9;
+  const gazeTab = () => { const gk = GML('brems') ? 'n' : 'b'; if (GZS[gk]) return GZS[gk]; const GZ = GZS[gk] = [[-1e9, 0, lkAt(-3)]]; let to = GZ[0][2], ts = -1e9;
     for (let i = 0; i < 36 * 60; i++) { const s = -3 + i / 60, tg = lkAt(s); if (s >= ts + GDS + 0.35 && abs(tg - to) > 0.06) { const nt = tg + 0.25 * (tg - to); GZ.push([s, to, nt]); to = nt; ts = s; } }
     return GZ; };
   const gazeLk = s => { const G = gazeTab(); let i = G.length - 1; while (i > 0 && G[i][0] > s) i--; const g = G[i]; return g[1] + (g[2] - g[1]) * sm5(c01((s - g[0]) / GDS)); };
@@ -561,6 +570,22 @@ void main(){ vec2 w = vW.xz; float t = uTime, fw = max(length(dFdx(w)), length(d
             float hh = clamp(dot(qb, db) / Lb, 0., 1.), tb = (1. - .55 * hb) * (1. - .5 * hh); m = max(m, (1. - smoothstep(.018 * tb + fq * .5, .045 * tb + fq, length(qb - db * hh * Lb))) * (1. - .35 * hb) * (1. - .4 * hh)); }
           nd = max(nd, m * br * (1. - smoothstep(reach * .5, reach, -fd))); } }
       col = mix(col, uFoamC * .92, nd * .65 * uSkyK.w * (1. - smoothstep(.5, 2., fw))); }`);
+  /* Runde 3 ('gstraale'; gjennomgangen 10.12: «i dag etterlater strålen nesten ingenting»; Jazz 20.11: «Ispissende skal fjernes», så ingenting skyter opp): innsjøen med et
+     spor som LEVER. Shaderen regner når strålen gikk forbi hvert punkt (uBT: filmens tid for feiingens start, varigheten, UC og eksponenten, som bmT), og derfra vokser frosten:
+     et ru, hvitt arr der strålen gikk, bregnefrost som gror ut til sidene (1,2 → 8,7 m på rundt 2,5 s), et rimslør innerst, og en vekstfront som glitrer mens den går.
+     Samme uniformer som de andre (pluss uBT); act velger. */
+  const LAKE_F3 = (() => { const a = LAKE_F2.indexOf('  if (uBK.y > 0.) {'), b = LAKE_F2.indexOf('  /* Snøkrystallen under plassen'); if (a < 0 || b < a) throw new Error('c3:144 runde 3: fant ikke Ice Beam-sporet i innsjøen');
+    return 'uniform vec4 uBT;\n' + LAKE_F2.slice(0, a) + `  if (uBK.y > 0.) { vec2 a = uBA.xy, b = mix(uBA.xy, uBA.zw, uBK.x), ab = b - a; float h = clamp(dot(w - a, ab) / max(dot(ab, ab), 1e-4), 0., 1.), bd0 = length(w - a - ab * h);
+    float ug = h * uBK.x, tp = uBT.x + pow(clamp(ug / uBT.z, 0., 1.), 1. / uBT.w) * uBT.y, age = max(uTime - tp, 0.);   /* når strålen gikk forbi dette punktet */
+    float gw = 1.2 + 7.5 * (1. - exp(-age * 1.1)), kc = .35 + .65 * smoothstep(6., 26., length(cameraPosition.xz - w));
+    float bd = bd0 + (fbm(w * .45) - .5) * 2.2 - fn.g * 2.4;
+    float scar = (1. - smoothstep(.2, 1.9, bd)) * .78;   /* arret: ru, hvit is der strålen gikk */
+    float fern = fn.r * (1. - smoothstep(gw * .55, gw, bd0 + (vn(w * .8) - .5) * 1.5)) * .85;   /* bregnefrosten gror ut til sidene */
+    float rimf = smoothstep(.2, .7, fn.g) * (1. - smoothstep(gw * .3, gw * .8, bd0)) * .3;
+    float front = (1. - smoothstep(0., .9, abs(bd0 - gw * .8 + (fn.g - .3) * 1.5))) * exp(-age * .9) * .5;   /* vekstfronten glitrer mens den går */
+    col = mix(col, uFoamC * .97, max(max(scar, fern), rimf) * uBK.y * kc); col += uFoamC * front * uBK.y * kc * lod;
+    col += vec3(.3, .62, 1.) * exp(-bd0 * bd0 * .5) * uBK.z * (1. - smoothstep(0., 7., length(w - b))) * .5 * kc; }
+` + LAKE_F2.slice(b); })();
   const TERR_F = `varying vec3 vW, vN; uniform vec3 uSun;
 ${K.GLSL.COMMON}
 void main(){ vec3 N = normalize(vN); float tn = smoothstep(-.12, .5, dot(N, normalize(uSun + vec3(0., .42, 0.))));
@@ -626,13 +651,13 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float k
       puffCv = c; }
     const tx = new T.CanvasTexture(puffCv); tx.colorSpace = T.NoColorSpace; tx.minFilter = T.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.needsUpdate = true; return tx; };
   const SLOR_V = `attribute vec3 aV; attribute vec4 aS; attribute vec2 aC; varying vec2 vR, vL; varying float vK, vSd, vNr; varying vec3 vW;
-uniform float uTime, uT0, uG, uDrag, uNear, uSpin, uStr; uniform vec2 uSz, uLd; uniform vec3 uWnd;
+uniform float uTime, uT0, uG, uDrag, uNear, uSpin, uStr, uFlat; uniform vec2 uSz, uLd; uniform vec3 uWnd;
 void main(){ float tau = uTime - uT0 - aS.y, k = tau / aS.z; vK = k; vSd = aS.x; float kc = clamp(k, 0., 1.), dr = 1. - uDrag * kc * .5;
   vec3 p = position + aV * tau * dr + vec3(0., -.5 * uG * tau * tau, 0.) + uWnd * tau; vW = p;
   vec4 mv = viewMatrix * vec4(p, 1.); float sz = aS.w * mix(uSz.x, uSz.y, kc), an = aS.x * 6.2832 + tau * uSpin * (aS.x - .5) * 2., ca = cos(an), sa = sin(an);
   vec2 off = aC * sz;
   if (uStr > 0.) { vec2 vv = (viewMatrix * vec4(aV * dr + uWnd, 0.)).xy; float vl = length(vv); if (vl > .01) { vec2 d = vv / vl; off = (d * aC.x * (1. + uStr * min(vl, 30.) * .06) + vec2(-d.y, d.x) * aC.y) * sz; } }
-  mv.xy += off; vR = vec2(aC.x * ca - aC.y * sa, aC.x * sa + aC.y * ca); vL = vec2(uLd.x * ca - uLd.y * sa, uLd.x * sa + uLd.y * ca);
+  off.y *= uFlat; mv.xy += off; vR = vec2(aC.x * ca - aC.y * sa, aC.x * sa + aC.y * ca); vL = vec2(uLd.x * ca - uLd.y * sa, uLd.x * sa + uLd.y * ca);
   vNr = uNear > 0. ? smoothstep(uNear, uNear * 1.8, -mv.z) : 1.;
   gl_Position = projectionMatrix * mv; if (k < 0. || k > 1.) gl_Position = vec4(2., 2., 2., 1.); }`;
   const SLOR_F = `varying vec2 vR, vL; varying float vK, vSd, vNr; varying vec3 vW; uniform sampler2D tPuff; uniform vec3 uC0, uC1; uniform float uA, uFade, uEro;
@@ -640,15 +665,15 @@ ${K.GLSL.COMMON}
 void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
   float cell = floor(fract(vSd * 7.31) * 4.); vec2 cc = (vec2(mod(cell, 2.), floor(cell * .5)) + .5) * .5, uv = cc + vR * .245;
   float d0 = texture2D(tPuff, uv).r, d1 = texture2D(tPuff, uv + vL * .03).r;
-  float e = mix(.05, .78, pow(clamp(vK, 0., 1.), 1.4)) * uEro, a = smoothstep(e, e + .3, d0);
+  float e = mix(.05, .78, pow(clamp(vK, 0., 1.), 1.4)) * uEro, a = smoothstep(e, e + .5, d0);
   a *= smoothstep(0., .1, vK) * (1. - smoothstep(uFade, 1., vK)) * uA * vNr; if (a < .004) discard;
-  float lit = clamp(.5 + (d0 - d1) * 3.2, 0., 1.), core = smoothstep(.55, 1., d0);
-  vec3 c = mix(uC1, uC0, lit * (1. - .45 * core)); c = mix(c, uFogC, fogK(vW) * .8);
+  float lit = clamp(.5 + (d0 - d1) * 2., 0., 1.), core = smoothstep(.55, 1., d0);
+  vec3 c = mix(uC1, uC0, lit * (1. - .3 * core)); c = mix(c, uFogC, fogK(vW) * .8);
   gl_FragColor = vec4(c * a, a); }`;
   const mkSlor = (T, n, init, o) => { const P = new Float32Array(n * 12), V = new Float32Array(n * 12), A = new Float32Array(n * 16), Cn = new Float32Array(n * 8), ix = [], CR = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
     for (let i = 0; i < n; i++) { const q = init(i); for (let j = 0; j < 4; j++) { P.set(q.p, (i * 4 + j) * 3); V.set(q.v || [0, 0, 0], (i * 4 + j) * 3); A.set([q.s == null ? rnd(i, 77) : q.s, q.b || 0, q.l || 1, q.z || 1], (i * 4 + j) * 4); Cn.set(CR[j], (i * 4 + j) * 2); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('aV', new T.BufferAttribute(V, 3)); g.setAttribute('aS', new T.BufferAttribute(A, 4)); g.setAttribute('aC', new T.BufferAttribute(Cn, 2)); g.setIndex(ix);
-    const c = o.c || ['#f4f0ff', '#6c68a8'], m = new T.Mesh(g, K.shader(SLOR_V, SLOR_F, { tPuff: K.uv(puffTex(T)), uT0: K.uv(o.t0 || 0), uG: K.uv(o.g || 0), uDrag: K.uv(o.drag || 0), uNear: K.uv(o.near || 0), uSpin: K.uv(o.spin == null ? 0.25 : o.spin), uStr: K.uv(o.str || 0),
+    const c = o.c || ['#f4f0ff', '#6c68a8'], m = new T.Mesh(g, K.shader(SLOR_V, SLOR_F, { tPuff: K.uv(puffTex(T)), uT0: K.uv(o.t0 || 0), uG: K.uv(o.g || 0), uDrag: K.uv(o.drag || 0), uNear: K.uv(o.near || 0), uSpin: K.uv(o.spin == null ? 0.25 : o.spin), uStr: K.uv(o.str || 0), uFlat: K.uv(o.flat == null ? 1 : o.flat),
       uSz: K.uv(new T.Vector2(o.sz0 == null ? 0.6 : o.sz0, o.sz1 == null ? 1.8 : o.sz1)), uLd: K.uv(new T.Vector2(-0.5, 0.85)), uWnd: K.uv(new T.Vector3(...(o.wind || [0, 0, 0]))), uC0: K.uv(K.u3(c[0])), uC1: K.uv(K.u3(c[1])), uA: K.uv(o.a == null ? 0.8 : o.a), uFade: K.uv(o.fade == null ? 0.55 : o.fade), uEro: K.uv(o.ero == null ? 1 : o.ero) },
       Object.assign(K.blend.soft(), { side: T.DoubleSide }))); m.frustumCulled = false; return m; };
 
@@ -667,7 +692,8 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
       uDeep: K.uv(K.u3('#23286a')), uShal: K.uv(K.u3('#5f74c8')), uFoamC: K.uv(K.u3('#eef0ff')), uAll: K.uv(o.all ? 1 : 0), uRL: K.uv(RL), uBri: K.uv(1), uMir: K.uv(0.85), uBeat: K.uv(new T.Vector2(CO + B0 + 0.05, 1 / HP)) }), { depthWrite: false }))); S.lake.renderOrder = -5;
     /* Del 2: himmelen og innsjøen med ringen rundt sola og isnålene (egne shadere med de samme uniformene; act velger etter bryteren). Bare i filmen. */
     if (!o.all) { S.dome2 = add(new T.Mesh(S.dome.geometry, K.shader(DOME_V, DOME_F2, S.dome.material.uniforms, { side: T.BackSide, depthWrite: false }))); S.dome2.renderOrder = -10; S.dome2.visible = false;
-      S.lake2 = add(new T.Mesh(S.lake.geometry, K.shader(null, LAKE_F2, S.lake.material.uniforms, { depthWrite: false }))); S.lake2.renderOrder = -5; S.lake2.visible = false; }
+      S.lake2 = add(new T.Mesh(S.lake.geometry, K.shader(null, LAKE_F2, S.lake.material.uniforms, { depthWrite: false }))); S.lake2.renderOrder = -5; S.lake2.visible = false;
+      S.lake.material.uniforms.uBT = K.uv(new T.Vector4(F(BM.sw), BM.cam - BM.sw, UC, BP)); S.lake3 = add(new T.Mesh(S.lake.geometry, K.shader(null, LAKE_F3, S.lake.material.uniforms, { depthWrite: false }))); S.lake3.renderOrder = -5; S.lake3.visible = false; }   /* runde 3: sporet etter Ice Beam som lever */
     /* Snølandet: en ring fra bredden og opp i åsene, med samme høyde som trærne står på. */
     { const RR = [0, 3, 8, 16, 28, 44, 64, 90, 120, 160, 210, 270, 340, 420, 520, 640].map(e => RL + e), N = 144, pos = [], idx = [];
       for (let j = 0; j < RR.length; j++) for (let i = 0; i <= N; i++) { const a = (i % N) / N * TAU, x = cos(a) * RR[j], z = sin(a) * RR[j]; pos.push(x, terrH(x, z) + 0.03, z); }
@@ -770,6 +796,17 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
   const RIG = { 11: 'drone', 12: 'hand', 13: 'heli', 14: 'drone', 15: 'hand', 16: 'hand', 17: 'drone', 18: 'drone' }, KLA = 1.4;   /* ar39b: 1 ga 4,7 px rms mot v98 */
   const camLv = (px, py, pz, tx, ty, tz, fov, roll, t, sd, w) => { if (!(w > 0)) return cam(px, py, pz, tx, ty, tz, fov, roll);
     const c = X.liv([px, py, pz, tx, ty, tz], t, { fov, rig: RIG[sd] || 'drone', seed: sd, w, amp: KLA }); return cam(c[0], c[1], c[2], c[3], c[4], c[5], fov, roll); };
+  /* Runde 3 ('gstraale'): ladningen ligger i verden, ikke i kroppen (bevegelseskortet: Articuno lyser aldri; Ice Beam i Sword/Shield: blå streker trekkes inn mot den, snøfnugg
+     virvler, og en stjerne av is blusser opp foran nebbet). De siste 0,6 s før strålen, i stupet mot oss, trekkes snø og rim inn mot nebbet i buer, og stjerna vokser; mens
+     strålen står, sitter stjerna der strålen starter (seks tynne armer som flimrer, ikke en rund kule). */
+  const chargeFx = (S, s, t) => { const c = seg(s, BM.on - 0.62, BM.on - 0.03), k = c * (1 - seg(s, BM.on - 0.03, BM.on + 0.05)), st = max(k, BEAMK(s) * (1 - seg(s, BM.end, BM.off))); if (st < 0.01 || !S.gr) return;
+    const jw = S.gr.at('Jaw'), hd = S.gr.at('Head'), O = jw.clone().add(jw.clone().sub(hd).multiplyScalar(0.95)), o = K.proj(O.x, O.y, O.z); if (o.z >= 1) return;
+    const m1 = K.proj(O.x, O.y + 1, O.z), pm = max(1.5, hyp(m1.x - o.x, m1.y - o.y)), g = C.g; g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    if (k > 0.01) for (let i = 0; i < 26; i++) { const a0 = rnd(i, 361) * TAU, sp = 1.6 + 1.6 * rnd(i, 362), u = ((rnd(i, 363) + (s - BM.on) * sp) % 1 + 1) % 1, R0 = pm * (5 + 7 * rnd(i, 364)), u2 = min(1, u + 0.1), r = R0 * (1 - u) * (1 - u), a = a0 + 1.4 * u * u, r2 = R0 * (1 - u2) * (1 - u2), a2 = a0 + 1.4 * u2 * u2;   /* fra utsiden og inn, i en bue */
+      g.strokeStyle = `rgba(206,236,255,${(0.25 + 0.5 * rnd(i, 365)) * k * c01(u * 5) * (0.4 + 0.6 * u)})`; g.lineWidth = 0.6 + 0.9 * rnd(i, 366); g.beginPath(); g.moveTo(o.x + cos(a) * r, o.y + sin(a) * r * 0.8); g.lineTo(o.x + cos(a2) * r2, o.y + sin(a2) * r2 * 0.8); g.stroke(); }
+    const Rs = pm * (0.5 + 1.5 * st) * (0.9 + 0.1 * sin(t * 37)), rot = 0.2 + t * 0.6; for (let j = 0; j < 6; j++) { const a = rot + j * PI / 3, len = Rs * (j % 2 ? 0.62 : 1), gr = g.createLinearGradient(o.x, o.y, o.x + cos(a) * len, o.y + sin(a) * len);
+      gr.addColorStop(0, `rgba(240,250,255,${0.95 * st})`); gr.addColorStop(1, 'rgba(150,205,255,0)'); g.strokeStyle = gr; g.lineWidth = max(0.8, pm * 0.07); g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(o.x + cos(a) * len, o.y + sin(a) * len); g.stroke(); }
+    g.restore(); };
   let endTg = null;
   /* 7 Brølet (ar45: en funksjon, så klippet kan vare til skiltet): e er innkjøringen (0–1). */
   const shot7 = (S, t, e) => { const s = t - CO; camLv(mix(-4.6, -4.1, e), mix(6.6, 7.0, e), mix(-9, -11.5, e), H[0] - 0.2, H[1] + 2.0, H[2], 36, 0, t, 17, 1); X.mouth(S, S.gr, F(L.roar), t, GML('brol') ? 0 : 0.55); S.post.sh = X.hk(S, s, L.roar, 1.2, 2.2, 'b'); S.post.fl = 0.35 * hit(s, L.roar, 0.1); S.post.flc = '#e8f4ff'; };
@@ -810,6 +847,12 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
             return { p: [bp[0] + cos(a) * o + (first ? 0 : (rnd(k, 102) - 0.5) * 3), 0.4 + rnd(k, 110) * 0.8, bp[1] + sin(a) * o + (first ? 0 : (rnd(k, 103) - 0.5) * 3)], v: [cos(a) * sp + (rnd(k, 104) - 0.5) * 2, 0.6 + rnd(k, 105) * 1.6, sin(a) * sp + (rnd(k, 106) - 0.5) * 2],
               b: bmT(u) - BM.on + rnd(k, 107) * (first ? 0.35 : 0.15), l: 2.6 + rnd(k, 108) * 2.4, z: (first ? 2.6 : 2) + rnd(k, 109) * 3.4 + (k >= 520 ? 1 : 0) }; },
           { t0: F(BM.on), drag: 0.5, px: 160, sway: 0.4, c: ['#ebe5f7', '#cbc4e4', '#a69fca'], shade: 1, fade: 0.25, a: 0.11, sz0: 0.5, sz1: 1.9, near: 12 }); S.scene.add(S.bmist); }
+      /* Runde 3 ('gstraale'): frostrøyken der strålen treffer, som slør (flak med form) i stedet for runde dotter (S.bmist): et støt som velter ut i første treff, og røyk som
+         stiger og driver ut til sidene langs sporet etter hvert som strålen går. Den blir hengende over sporet etter at strålen er slukket. */
+      S.bslor = mkSlor(T, 90, k => { const first = k < 30, u = first ? 0 : rnd(k, 341) * UC, bp = bmP(u), a = rnd(k, 342) * TAU, o = first ? rnd(k, 343) * 2.5 : 0, sp = first ? 3 + rnd(k, 344) * 7 : 1.5 + rnd(k, 344) * 3, sd = rnd(k, 345) > 0.5 ? 1 : -1, px = -(BB[1] - BA[1]) / BLEN, pz = (BB[0] - BA[0]) / BLEN;
+          return { p: [bp[0] + cos(a) * o, 0.5 + rnd(k, 346) * 0.8, bp[1] + sin(a) * o], v: first ? [cos(a) * sp, 1 + rnd(k, 347) * 2.5, sin(a) * sp] : [px * sd * sp + (rnd(k, 348) - 0.5), 0.8 + rnd(k, 347) * 1.8, pz * sd * sp + (rnd(k, 349) - 0.5)],
+            b: bmT(u) - BM.on + rnd(k, 350) * (first ? 0.3 : 0.1), l: 2.6 + rnd(k, 351) * 2.2, z: (first ? 0.45 : 0.3) + rnd(k, 352) * (first ? 0.45 : 0.4) }; },   /* bildet er 10 m høyt der strålen treffer: flak på 1–3 m */
+        { t0: F(BM.on), drag: 0.9, sz0: 0.7, sz1: 2.8, a: 0.48, fade: 0.45, flat: 0.6, near: 7, c: ['#eef4ff', '#7a80ba'] }); S.scene.add(S.bslor);
       /* Isbiter som slynges opp av første treff (Jazz 24.11 om v5: «litt mer effekter»): 3D-biter i figurens piksler, som det som faller av hos de andre. */
       S.ishard = K.shards(18, i => { const a = rnd(i, 241) * TAU, o = rnd(i, 242) * 0.8, sp = 3 + rnd(i, 243) * 6; return { p: [BA[0] + cos(a) * o, 0.2, BA[1] + sin(a) * o], v: [cos(a) * sp, 4 + rnd(i, 244) * 6, sin(a) * sp],
         r: [(rnd(i, 245) - 0.5) * 18, (rnd(i, 246) - 0.5) * 18, (rnd(i, 247) - 0.5) * 18], s: rnd(i, 248), b: rnd(i, 249) * 0.12, l: 2.4, z: (0.07 + rnd(i, 250) * 0.08) * (i % 5 ? 1 : 1.5) }; }, { c: '#a9c2ef', grey: 0.3, em: 0.2, sy: 0.6, seed: 14 }); S.scene.add(S.ishard);
@@ -864,11 +907,17 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
          når treet), snøen kastes utover og opp og blir hengende over skogkanten til filmen er slutt: store, myke skyer og små klumper, som snøen fra tretoppene på 0:00. */
       S.rsnow = mkSlor(T, 300, i => { const a = i % 4 ? -PI / 2 + (rnd(i, 301) - 0.5) * 1.7 : rnd(i, 301) * TAU, r = RL + 8 + Math.pow(rnd(i, 302), 1.5) * 60, x = cos(a) * r, z = sin(a) * r, d = hyp(x - H[0], z - H[2]), sp = 2 + rnd(i, 304) * 4;   /* tre av fire i nord, der bildene ser */
           return { p: [x, terrH(x, z) + 6 + rnd(i, 303) * 10, z], v: [(x - H[0]) / d * sp + (rnd(i, 305) - 0.5) * 2, 2 + rnd(i, 306) * 3.5, (z - H[2]) / d * sp + (rnd(i, 307) - 0.5) * 2], b: d / 150 + rnd(i, 308) * 0.14, l: 3.6 + rnd(i, 309) * 2, z: 6 + rnd(i, 310) * 6 }; },
-        { t0: F(L.roar), g: 0.6, drag: 0.8, sz0: 0.5, sz1: 2.2, a: 0.85, fade: 0.5, c: ['#f6eefb', '#5e5a9e'] }); S.scene.add(S.rsnow);
+        { t0: F(L.roar), g: 0.6, drag: 0.8, sz0: 0.5, sz1: 2.2, a: 0.72, fade: 0.5, c: ['#f6eefb', '#5e5a9e'] }); S.scene.add(S.rsnow);
       /* Ringen langs isen: brølet skyver frostrøyken og snøen på isen utover i en front som strekkes langs farten og blir liggende (i stedet for ringen av runde dotter, S.rmist). */
       S.rring = mkSlor(T, 120, i => { const a = (i / 120) * TAU + (rnd(i, 321) - 0.5) * 0.2, r0 = 2 + rnd(i, 322) * 4, sp = 26 + rnd(i, 323) * 16;
           return { p: [H[0] + cos(a) * r0, 0.5 + rnd(i, 324) * 0.9, H[2] + sin(a) * r0], v: [cos(a) * sp, 0.5 + rnd(i, 325) * 1.2, sin(a) * sp], b: 0.05 + rnd(i, 326) * 0.16, l: 2 + rnd(i, 327) * 1.2, z: 2.2 + rnd(i, 328) * 2.6 }; },
-        { t0: F(L.roar), drag: 1, sz0: 0.6, sz1: 2.8, a: 0.7, fade: 0.4, spin: 0, str: 1, near: 8, c: ['#f2eefc', '#6a66aa'] }); S.scene.add(S.rring);
+        { t0: F(L.roar), drag: 1, sz0: 0.6, sz1: 2.8, a: 0.5, fade: 0.4, spin: 0, str: 1, flat: 0.6, near: 8, c: ['#f2eefc', '#6a66aa'] }); S.scene.add(S.rring);
+      /* Runde 3 ('gbrems'; prinsipp 5, og flukt_teknikk.md 5.3: hvert nedslag sender et støt ned, og utblåsningen går ut langs bakken litt etter slaget): snøføyka hvert
+         bremseslag blåser utover isen UNDER DEN der den er (før: runde dotter rundt plassen, også mens den var 13 m unna). Strukket langs farten og flat mot isen. */
+      S.bbrake = mkSlor(T, 96, i => { const bi = i % 4, bt = [L.cam, L.cam + 0.694, L.hov, L.hov + 0.694][bi], c = pvaB(bt).p, a = rnd(i, 371) * TAU, r0 = 1 + rnd(i, 372) * 2.5, sp = (9 + rnd(i, 373) * 8) * (bi === 0 ? 1.2 : 1);
+          return { p: [c[0] + cos(a) * r0, 0.4 + rnd(i, 374) * 0.6, c[2] + sin(a) * r0], v: [cos(a) * sp, 0.4 + rnd(i, 375) * 1.0, sin(a) * sp], b: bt - L.cam + 0.2 + rnd(i, 376) * 0.14, l: 1.9 + rnd(i, 377) * 1.3, z: 1.6 + rnd(i, 378) * 1.5 }; },
+        { t0: F(L.cam), drag: 1, sz0: 0.6, sz1: 2.6, a: 0.58, fade: 0.4, spin: 0, str: 1, flat: 0.55, near: 8, c: ['#eef2fd', '#7078b4'] }); S.scene.add(S.bbrake);
+      mkTrail('trail4', tipAt2, pvaB);   /* glitteret etter vingespissene langs den nye banen i bremsen */
       mkTrail('trail3', tipAt2, pvaN); [S.pring2, S.pglint2] = mkPoff(pvaN); S.scene.add(S.pring2); S.scene.add(S.pglint2);   /* ar37: den nye banen (act velger) */
       return S; },
     act(S, t, o) { const s = t - CO, T = S.T, lu = S.lake.material.uniforms, q = S.q = perf(s, T);
@@ -899,6 +948,8 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
       /* Runde 3 ('glys'): mens strålen står, er den lyset: figuren lyses kaldt fra strålen. ('gbrol'): isen får en froststjerne under den i brølet (skyter ut på 0,3 s og blir stående;
          is_sno_vind_lyn.md 5–6), snøen blåses av granene (S.rsnow), og de hvite prikkene (S.rdust) er borte. */
       if (!GML('lys')) { const b = BEAMK(s); if (b > 0) { const U = K.U(); U.uKeyC.value.lerp(new T.Color(0.72, 1.0, 1.4), 0.7 * b); U.uGlow.value += 0.3 * b; } }
+      { const ns = !GML('straale'); S.bslor.visible = ns; S.bmist.visible = !ns; if (S.lake3) { S.lake3.visible = ns; if (ns) S.lake2.visible = false; } if (ns) S.gMz.material.uniforms.uA.value *= 0.4; }   /* runde 3: sporet som lever, frostrøyken som slør, og stjerna av is i stedet for en rund glød i nebbet */
+      { const nk = !GML('brems'); S.bbrake.visible = nk; S.blast.visible = !nk; if (nk) { S.trail4.visible = S.trail3.visible; S.trail3.visible = false; [L.cam + 0.69, L.hov].forEach((b, i) => { const p = pvaB(b).p; lu.uRing.value[i + 1].x = p[0]; lu.uRing.value[i + 1].y = p[2]; }); } else S.trail4.visible = false; }   /* runde 3: bremsen */
       { const nb = !GML('brol'), a = s - L.roar - 0.04; S.rsnow.visible = S.rring.visible = nb; S.rdust.visible = S.rmist.visible = !nb; if (nb && a > 0) lu.uStar.value.set(H[0], H[2], 6 + 28 * eo(c01(a / 0.3)), 0.42 * (1 - 0.5 * c01((a - 0.5) / 3))); }
     },
     shots: [
@@ -956,6 +1007,6 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
       if (!GML('lys')) { const d = DUSK(s), b = BEAMK(s); P.bloom = 0.24 - 0.1 * d; P.vig = 0.34 + 0.18 * d; P.vigc = '#060618';   /* runde 3: dypere skumring, og kaldt mens strålen står */
         P.grade = { tint: [mix(1.02, 0.9, d) - 0.1 * b, mix(0.98, 0.95, d), mix(1.05, 1.15, d) + 0.08 * b], con: mix(1.05, 1.2, d), sat: mix(1.06, 1.14, d) + 0.1 * b, exp: mix(1, 0.62, d) }; } },
     over: (x, t, o) => X.plate(x, t - (TNN), Object.assign({ name: 'Articuno', lv: 60, skin: 'ice' }, o)),
-    fx(S, t, P) { const s = t - CO; speedFx(S, s, t); beamFx(S, s, t); splatFx(s);
+    fx(S, t, P) { const s = t - CO; speedFx(S, s, t); beamFx(S, s, t); splatFx(s); if (!GML('straale')) chargeFx(S, s, t);
       lensFrost(eo(seg(s, L.roar - 0.04, L.roar + 1.0)) * 0.7 * (1 - 0.14 * seg(s, L.name, L.name + 1.5)), 0.92 * seg(s, L.roar - 0.06, L.roar + 0.2) * (1 - 0.45 * seg(s, L.name + 0.4, L.name + 2.4))); } });
 })();
