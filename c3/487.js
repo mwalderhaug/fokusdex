@@ -96,7 +96,8 @@
   const bowFit = (Tn, F, r0, M, E, Lt, st) => { const L = Lt || (Tn.Lm || Tn.L) * 0.995; if (curveLen(F.p, r0, M, E) >= L) { if (!st) return M;
       const C = vmix(F.p, E, 0.5); if (curveLen(F.p, r0, C, E) >= L) return C; let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const b = (lo + hi) / 2; if (curveLen(F.p, r0, vmix(M, C, b), E) > L) lo = b; else hi = b; } return vmix(M, C, (lo + hi) / 2); } const n = perp(vn(va(va(F.U, [0, 0.6, 0]), vm(F.S, 0.5))), vn(vs(E, F.p)));
     let lo = 0, hi = Tn.L; for (let i = 0; i < 14; i++) { const b = (lo + hi) / 2; if (curveLen(F.p, r0, vma(M, n, b), E) < L) lo = b; else hi = b; } return vma(M, n, (lo + hi) / 2); };
-  const G1 = () => ord('g1'), OR2 = () => ord('r2');
+  /* Runde 4 (Fable max 11.12): forrige utgave (runde 3, sluppet 8.12) ligger hel i c3/487r3.js bak 'r3' (og 'gammel'). Nøklene fra runde 1–3 ('stiv', 'g1', 'r2') hører til den fila. */
+  const OLD3 = () => ord('r3') || ord('gammel') || ord('stiv') || ord('g1') || ord('r2'), G1 = () => false, OR2 = () => false;
   /* tentaklenes virkelige lengde (runde 2): leddene i hvile, og kloa (det skinnede punktet lengst ut langs ben 12), i verdens mål (SC). Tn.Lm = alt, Tn.Lc = kloa. */
   const measureTents = (T, g) => { g.clear(); g.apply(); g.root.updateMatrixWorld(true); const meshes = [], v = new T.Vector3(); g.root.traverse(m => { if (m.isSkinnedMesh) meshes.push(m); });
     const P3 = n => { const a = g.at(n); return [a.x, a.y, a.z]; };
@@ -595,7 +596,7 @@ void main(){ float a = uA; if (uSoft > .5) { float r = length(vUv * 2. - 1.); a 
       poseFig(S, B, TD); for (const [n, sw, dn] of [['A', 0.5, 0.3], ['B', 0.62, 0.34], ['C', 0.75, 0.3]]) g.add({ ['LThigh' + n]: [0, sw, -dn], ['RThigh' + n]: [0, -sw, dn] }, 1);
       g.eye(0, 0, 0.6); g.root.visible = true; F.uIg.value = D.ig != null ? D.ig : 1; F.uIgZ.value = -99; F.uEmb.value = D.emb != null ? D.emb : 0.6; F.uBlk.value = 0; U.uRim.value.set(-0.25, 0.85, -0.45).normalize(); U.uRimC.value.setRGB(0.42, 0.5, 0.72); }
     /* treneren: runde 2 (Brendan-standarden, på steinen), eller runde 1 med nøkkelen 'stiv' */
-    if (S.br) { if (S.bk && !ord('stiv')) trnNew(S, t); else trnOld(S, t); }
+    if (S.br) { if (S.bk) trnNew(S, t); else trnOld(S, t); }
     if (D && D.act) D.act(S, t, G); };
 
   /* ---------- Kameraene ---------- */
@@ -713,7 +714,7 @@ void main(){ float a = uA; if (uSoft > .5) { float r = length(vUv * 2. - 1.); a 
      avgrunnen bak det som er igjen, og bak ham er det ingenting annet enn disen (Jazz 8.12: ingenting bak spriten). Når stedet slår til, slipper tyngden taket et
      øyeblikk: alt som henger, løftes, og sprekkene flammer opp. I raseriet dør måneskinnet, disen blir rødere, og alt stiger. Uten 3D: et enkelt bilde i 2D.
      Med nøkkelen v3 (og fila hentet) er arenaen den gamle (X.a487.v3). ---------- */
-  const AV3 = () => ord('v3') && X.a487 && X.a487.v3 ? X.a487.v3 : null, AHOME = [HOME[0], 0, HOME[2]], AENV = { rim: '#d8a888', glow: '#000000', fog: '#0c0810', glowH: 1, ink: '#020207' };
+  const AV3 = () => ord('v3') && X.a487 && X.a487.v3 ? X.a487.v3 : !ord('v3') && !ord('v2') && OLD3() && X.a487 && X.a487.r3 ? X.a487.r3 : null, AHOME = [HOME[0], 0, HOME[2]], AENV = { rim: '#d8a888', glow: '#000000', fog: '#0c0810', glowH: 1, ink: '#020207' };
   if (typeof ARENA !== 'undefined') ARENA.def(487, { yh: 190, use: [], pose: { cz: 1, k: 1, km: 1.9 },
     scene: S => { const g = C.g, gr = g.createLinearGradient(0, 0, 0, 384); gr.addColorStop(0, '#0b0713'); gr.addColorStop(0.5, '#1c0f1a'); gr.addColorStop(1, '#3a140e'); g.fillStyle = gr; g.fillRect(0, 0, 512, 384);
       C.blob(190, 380, 150, '#0a0810', 0.9, 0, 0.3); C.blob(120, 40, 60, '#6f86c0', 0.16, 1); for (let i = 0; i < 9; i++) C.blob(40 + 56 * i + 20 * rnd(i, 3), 250 + 80 * rnd(i, 4), 10 + 16 * rnd(i, 5), '#060409', 0.9, 0, 0.6); },
@@ -743,7 +744,7 @@ void main(){ float a = uA; if (uSoft > .5) { float r = length(vUv * 2. - 1.); a 
      Filene (c3/487v3.js, c3/487v2.js) hentes bare da. De finnes også alene som 'c3:v3_487' og 'c3:v2_487' når fila er hentet (til verktøyene). ---------- */
   const grab = (id, d) => { const f0 = C.film; let cap = null; C.film = (i, o) => { cap = o; return f0(i, o); }; try { X.reg(id, d); } finally { C.film = f0; } return cap; };
   X.f487 = X.f487 || {}; X.r487 = (ver, d) => { X.f487[ver] = grab('c3:' + ver + '_487', d); };
-  const OLDPRE = { v3: 5.0, v2: 0 }, altV = () => ord('v3') ? 'v3' : ord('v2') ? 'v2' : '', altJ = {};
+  const OLDPRE = { v3: 5.0, v2: 0, r3: 5.0 }, altV = () => ord('v3') ? 'v3' : ord('v2') ? 'v2' : OLD3() ? 'r3' : '', altJ = {};
   const altLoad = v => altJ[v] || (altJ[v] = new Promise((res, rej) => { if (X.f487[v]) return res(true); const s = document.createElement('script'); s.src = X.base + '487' + v + '.js'; s.onload = () => res(true); s.onerror = () => { altJ[v] = null; rej(new Error('c3 487' + v)); }; document.head.appendChild(s); }));
   { const F = grab('c3:487', REG), draw0 = F.draw, pre0 = F.pre, old = () => { const v = altV(); return v && X.f487[v] && G3D.isReady('c3:' + v + '_487') ? [X.f487[v], PRE - OLDPRE[v]] : null; };
     F.pre = () => { const v = altV(); return v ? altLoad(v).then(() => G3D.ready('c3:' + v + '_487')) : pre0(); };
