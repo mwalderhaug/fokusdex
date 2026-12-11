@@ -301,12 +301,59 @@ void main(){ vec3 tc = cameraPosition - aA.xyz; tc.y = 0.; vec3 rt = normalize(v
 ${K.GLSL.COMMON}
 void main(){ float x = vUv.x, k = vUv.y, fl = vB.y, sd = vB.z, y = k * vB.x, sc = uTime * (1.5 + .9 * fract(sd * 7.3)) + 2. * sqrt(y + .2);
   float s = .58 * vn(vec2(x * 7. + sd * 31., y * 1.1 - sc * 1.3)) + .42 * vn(vec2(x * 19. + sd * 17., y * 2.6 - sc * 2.7));
-  float th = mix(.9, .16, fl) + k * .3 * (1. - .5 * fl), a = smoothstep(th, th + .13, s + .22 * (1. - k) * fl);
-  a *= smoothstep(0., .14, x) * smoothstep(1., .86, x) * smoothstep(0., .05, k) * (1. - .55 * smoothstep(.8, 1., k)) * uA * min(1., fl * 3.); if (a < .012) discard;
+  float th = mix(.9, .24, fl) + k * .34 * (1. - .4 * fl), a = smoothstep(th, th + .13, s + .22 * (1. - k) * fl);
+  a *= smoothstep(0., .16, x) * smoothstep(1., .84, x) * smoothstep(0., .05, k) * (1. - smoothstep(.62 + .3 * vn(vec2(x * 6. + sd * 9., uTime * .7)), 1.02, k)) * uA * min(1., fl * 3.); if (a < .012) discard;
   float thick = smoothstep(th + .1, th + .5, s); vec3 c = mix(uC0, mix(uC1, uC2, thick * .7), .25 + .65 * thick) * (.62 + .62 * min(uKeyC, vec3(.95)));
   vec3 gd = vW - uGl.xyz; c += uGlC * (uGl.w > 0. ? exp(-dot(gd, gd) / (uGl.w * uGl.w)) : 0.) * (.3 + .5 * (1. - thick));
   float fk = fogK(vW); a *= 1. - .5 * fk; c = mix(c, uFogC * 1.35 + vec3(.02, .025, .03), fk); gl_FragColor = vec4(c * a, a); }`;
-  const mkRenn = (S, T, n) => { const R = instQ(S, T, n || 64, [['aA', 4], ['aB', 4]], VS_RENN, FS_RENN, { uC0: K.uv(K.u3('#dde8ef')), uC1: K.uv(K.u3('#9db1bf')), uC2: K.uv(K.u3('#4d6677')), uGl: K.uv(new T.Vector4()), uGlC: K.uv(new T.Vector3()), uA: K.uv(0.9) }, 6, 8); return R; };
+  const mkRenn = (S, T, n) => { const R = instQ(S, T, n || 64, [['aA', 4], ['aB', 4]], VS_RENN, FS_RENN, { uC0: K.uv(K.u3('#dde8ef')), uC1: K.uv(K.u3('#9db1bf')), uC2: K.uv(K.u3('#4d6677')), uGl: K.uv(new T.Vector4()), uGlC: K.uv(new T.Vector3()), uA: K.uv(0.82) }, 6, 8); return R; };
+
+  /* Lyset hans farger vannet rundt (gjennomgangen, tillegg 3): gl = [x, y, z, radius], glc = fargen ganger styrken. Sprutet og forhengene nær ham får fargen, mest i det tynne. */
+  const lysVann = (S, gl, glc) => { const put = u => { u.uGl.value.set(gl[0], gl[1], gl[2], gl[3]); u.uGlC.value.set(glc[0], glc[1], glc[2]); }; for (const o of S.flk || []) if (o.userData.m1) put(o.userData.m1.uniforms); if (S.renn) put(S.renn.m.material.uniforms); };
+  /* ---------- Regnet foran kameraet (runde 2; gjennomgangen, tillegg 2: «regnet og havet viser ikke vinden») ----------
+     Tre lag streker som faller på skrå med vinden (ang: radianer fra loddrett, mot venstre), i kast som vandrer over bildet (gust), lengre og raskere jo nærmere linsa.
+     rad > 0: regnet blåses ut fra et punkt (brølet); sug > 0: det legger seg inn mot punktet. glo: strekene nærmest punktet får hans farge (gc). Ren funksjon av tiden.
+     o = { n, a, ang, gust, spd, len, cols, cx, cy, rad, sug, glo, gc }. Tegnes i fire streker (ett lag om gangen), så det koster lite. */
+  const regnNy = (S, t, o) => { const A = o.a; if (!(A > 0.01)) return; const g = C.g, n = o.n | 0, th0 = o.ang, W2 = 640, H2 = 520, cx = o.cx == null ? 256 : o.cx, cy = o.cy == null ? 190 : o.cy, rk = (o.rad || 0) - (o.sug || 0), glo = o.glo || 0, P = [[], [], [], []], ZL = [0.22, 0.45, 0.8];
+    for (let i = 0; i < n; i++) { const z = i % 7 === 0 ? 2 : i % 2, zz = ZL[z], zq = zz * zz, sp = (430 + 820 * zq) * (o.spd || 1);
+      let x = ((rnd(i, 801) * W2 - sin(th0) * sp * t) % W2 + W2) % W2 - 64, y = ((rnd(i, 802) * H2 + cos(th0) * sp * t) % H2 + H2) % H2 - 68;
+      const th = th0 + (o.gust || 0) * sin(x * 0.006 - y * 0.004 + t * 1.9 + 1.3 * sin(t * 0.7)) * (0.4 + 0.6 * zz); let dx = -sin(th), dy = cos(th);
+      const rx = x - cx, ry = y - cy, rl = Math.hypot(rx, ry) || 1;
+      if (rk) { const k = rk * (0.45 + 0.55 * c01(1 - rl / 460)), sx = rx < 0 ? -1 : 1; dx += k * 2.6 * sx; dy *= 1 - 0.55 * abs(k); const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl; x += sx * 22 * k; }   /* blåst flatt ut til sidene, bort fra ham */
+      const L = (8 + 44 * zq) * (0.7 + 0.6 * rnd(i, 804)) * (o.len || 1) * (1 + 0.5 * abs(rk)); P[glo > 0 && rl < 150 * glo ? 3 : z].push(x, y, x + dx * L, y + dy * L); }
+    g.save(); g.lineCap = 'round';
+    for (let q = 0; q < 4; q++) { const a = P[q]; if (!a.length) continue; g.beginPath(); for (let i = 0; i < a.length; i += 4) { g.moveTo(a[i], a[i + 1]); g.lineTo(a[i + 2], a[i + 3]); }
+      const zz = q === 3 ? 0.5 : ZL[q]; g.globalAlpha = c01(A * (0.16 + 0.4 * zz)); g.strokeStyle = q === 3 ? o.gc || '#ffb0b0' : o.cols[q % o.cols.length]; g.lineWidth = 0.6 + 1.7 * zz * zz; g.stroke(); }
+    g.restore(); };
+  /* Regnet treffer ham (tillegg 4): en fin krans av sprut langs ryggen og oversiden av finnene (S.topp: punkter i verden, satt i act), som lynet gjør til en lys kant. */
+  const TOPB = [['Spine', 2.35, 2.6], ['Neck', 2.45, 2.4], ['Head', 2.0, 2.2], ['Hips', 1.9, 2.4], ['Tail1', 1.1, 1.6], ['LArm', 0.3, 2.2], ['LForeArm', 0.3, 2.2], ['LHand', 0.3, 2.2], ['LFingerB', 0.2, 1.6], ['RArm', 0.3, 2.2], ['RForeArm', 0.3, 2.2], ['RHand', 0.3, 2.2], ['RFingerB', 0.2, 1.6]];
+  const toppAv = (S, f) => { const v = S.tv || (S.tv = new S.T.Vector3()), L = []; for (const [b, up, w] of TOPB) { if (!f.has(b)) continue; f.at(b, v); L.push([v.x, v.y + up * 0.62, v.z, w]); } S.topp = L; };
+  const paaHam = (S, t, a) => { const L = S.topp; if (!L || !(a > 0.02)) return; const g = C.g; g.save(); g.fillStyle = '#e2edf5';
+    for (let i = 0; i < L.length; i++) { const q = K.proj(L[i][0], L[i][1], L[i][2]); if (!(q.z < 1) || q.x < -20 || q.x > 532) continue; const s = abs(K.proj(L[i][0], L[i][1] + 1, L[i][2]).y - q.y);
+      for (let j = 0; j < 4; j++) { const u = t / 0.15 + rnd(i * 5 + j, 21), k = floor(u), ph = u - k, ox = (rnd(i * 11 + j, k * 0.61 + 3) - 0.5) * L[i][3] * s, h = (0.12 + 0.2 * rnd(i + j, k * 0.37)) * s * ph, d = (0.5 + ph * 1.4) * max(1, s * 0.1);
+        g.globalAlpha = c01(a * (1 - ph) * (1 - ph)); g.fillRect(q.x + ox - d, q.y - h, 1.3, 1.3); g.fillRect(q.x + ox + d, q.y - h, 1.3, 1.3); } }
+    g.restore(); };
+  /* ---------- Lynet som kryper under skyen (runde 2; tillegg 6: «lynet som form») ----------
+     Et edderkopplyn: en kanal som vokser ut til begge sider under skydekket med grener som smalner, tegnet i bakteppet (bak ham og stakkene, aldri på ham: Jazz 20.11).
+     Det vokser i 0,5 s med en lys spiss, lyser opp én gang når det er helt, og blir stående som form mens det dør (1,3 s): ett blink, ikke tre lyn.
+     q = { d: sekunder siden start, sx: plassen i bildet (piksler fra midten), s: frø, k: styrke }. krL(d) = lyset det gir himmelen og havet (0–1). */
+  const KRYP = {}, krTre = sd => KRYP[sd] || (KRYP[sd] = (() => { const L = []; let far = 0;
+    const gren = (x, y, ang, len, dep, s0, sdd) => { const n = max(2, Math.round(len / 0.035)); let px = x, py = y, s = s0;
+      for (let i = 0; i < n; i++) { const a = ang + (rnd(i, sdd) - 0.5) * 1.5 + 0.25 * sin(i * 0.9 + sdd), st = len / n * (0.7 + 0.6 * rnd(i, sdd + 1)), nx = px + cos(a) * st, ny = py + sin(a) * st * 0.55; L.push([px, py, nx, ny, s, dep]); s += st; px = nx; py = ny;
+        if (dep < 2 && rnd(i, sdd + 2) < (dep ? 0.16 : 0.3)) gren(px, py, ang + (rnd(i, sdd + 3) - 0.5) * 2.4 + (rnd(i, sdd + 4) < 0.6 ? 0.9 : -0.6), len * (0.22 + 0.3 * rnd(i, sdd + 5)), dep + 1, s, sdd * 3 + i * 7 + 11); }
+      far = max(far, s); };
+    gren(0, 0, 0.05, 0.7, 0, 0, sd + 1); gren(0, 0, PI - 0.08, 0.58, 0, 0, sd + 5); gren(0, 0, 1.2, 0.13, 1, 0, sd + 9); return { L, far }; })());
+  const krL = d => d < 0 ? 0 : 0.18 * c01(d / 0.5) * (1 - c01((d - 0.5) / 0.3)) + 0.42 * sm5((d - 0.46) / 0.14) * (1 - sm5((d - 0.7) / 1.0));
+  const krTegn = (q, v) => { const d = q.d; if (d < 0 || d > 1.9) return; const g = C.g, T0 = krTre(q.s), R = v.ppr, X0 = 256 + q.sx, Y0 = v.y - 0.43 * R, gr = c01(d / 0.5) * T0.far, hold = sm5((d - 0.46) / 0.14) * (1 - sm5((d - 0.7) / 1.0)), die = 1 - sm5((d - 0.9) / 0.95);
+    C.blob(X0, Y0 - 0.02 * R, 0.5 * R, '#7f9fd8', 0.2 * (0.35 * c01(d / 0.4) + hold) * q.k * die, 1, 0.42);   /* skyen lyser innenfra der det kryper */
+    g.save(); g.lineCap = 'round'; g.globalCompositeOperation = 'lighter';
+    for (let pass = 0; pass < 2; pass++) for (let dep = 0; dep < 3; dep++) { g.beginPath(); let any = 0;
+        for (const e of T0.L) { if (e[5] !== dep || e[4] > gr) continue; g.moveTo(X0 + e[0] * R, Y0 + e[1] * R); g.lineTo(X0 + e[2] * R, Y0 + e[3] * R); any = 1; }
+        if (!any) continue; const a = (dep === 0 ? 0.5 + 0.5 * hold : dep === 1 ? 0.3 + 0.3 * hold : 0.2) * die * q.k * (dep ? 1 - 0.6 * sm5((d - 0.75) / 0.5) : 1);
+        if (pass === 0) { g.strokeStyle = '#6f93e0'; g.globalAlpha = c01(0.3 * a); g.lineWidth = dep === 0 ? 7 : 4; } else { g.strokeStyle = dep === 0 ? '#f2f6ff' : '#bcd2ff'; g.globalAlpha = c01(a); g.lineWidth = dep === 0 ? 1.7 + 0.8 * hold : dep === 1 ? 1.1 : 0.7; }
+        g.stroke(); }
+    if (d < 0.52) { g.fillStyle = '#ffffff'; g.globalAlpha = 0.9 * q.k; for (const e of T0.L) if (e[4] <= gr && e[4] > gr - 0.06) g.fillRect(X0 + e[2] * R - 1.2, Y0 + e[3] * R - 1.2, 2.4, 2.4); }   /* spissene som vokser */
+    g.restore(); };
 
   function storm(T, o) {
     o = o || {}; const S = { scene: new T.Scene(), figs: [] }, sc = S.scene, add = (m, x, y, z, ry) => { m.position.set(x || 0, y || 0, z || 0); if (ry) m.rotation.y = ry; sc.add(m); return m; };
@@ -472,6 +519,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       /* big: det store lynet bak ham i brølet. Det tegnes i bakteppet, så kroppen hans og stakkene står foran det (aldri oppå ham), og himmelen lyser opp bak ham. */
       const top = B ? -14 : v.y - (q.lo ? 0.075 : 0.34) * v.ppr, bot = v.y + 1; C.blob(X0, B ? v.y - 110 : q.lo ? top - 8 : top + 26, B ? 250 : q.lo ? 80 : 130, '#7f9fd8', (B ? 0.26 : 0.22) * ag, 1, B ? 0.7 : 0.5);   /* lo: stormen står langt borte, og lynet går bare fra skybasen ned i havet, inne i regnet */
       C.bolt(X0 + (rnd(q.s, 41) - 0.5) * (B ? 80 : 44), top, X0, bot, { seed: q.s * 3 + (q.d > 0.12 ? 1 : 0), col: '#9fc0ff', core: '#ffffff', w: B ? 3 : 1.5, a, br: B ? 4 : 3, depth: B ? 6 : 5 }); C.blob(X0, bot, B ? 120 : 70, '#c4d8f4', (B ? 0.42 : 0.3) * ag, 1, 0.12); }
+    if (S.kryp) for (const q of S.kryp) krTegn(q, v);   /* runde 2: lynet som kryper under skyen */
     return { hz: v.y }; };
 
   /* ---------- Arenaen i kampen: samme hav som cutscenene ----------
@@ -553,7 +601,8 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
      'c3:382p' er Primal: filmens tid = låta − 195,7 (fra narhval-tonen 3:15,7); kameraet står over vannet hele tiden (Jazz 20.11).
      Ringbølgene (uRH), stormsonen (uStm) og lyset i dypet (uDL) er havets egne valg i raid3d.js. */
   {
-    const lookS = (S, t, P, q, sn) => { look(S, t, P, q, sn); const gr = S.grey || 0; P.grade.sat *= 1 - 0.4 * gr; P.grade.con *= 1 - 0.06 * gr; };
+    const lookS = (S, t, P, q, sn) => { look(S, t, P, q, sn); const gr = S.grey || 0; P.grade.sat *= 1 - 0.4 * gr; P.grade.con *= 1 - 0.06 * gr;
+      if (!GM('brol') && t >= 38.45) { const fl = S.fl || 0; P.grade.exp = 1.06 + 0.09 * fl; P.bloom = 0.32 + 0.14 * fl + 0.25 * (S.glo || 0); } };   /* runde 2: lynet i brølet pumper ikke eksponeringen (det nære blir ikke blekt) */
 
     /* ---------- Introen (skisse 2 fra sparringen; Jazz 20.11, rettelsene på skisse 1) ----------
        «store ting beveger seg mer langsomt og voldsomt med stor kraft»: havet har sin egen, langsommere tid (TS), så dønningene er riktige for en enhet på rundt 8 m
@@ -858,11 +907,22 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       for (const [tb, kk2, a, near] of [[QI.LY0, 0.7, 0.05, 0], [QI.CW, 0.55, 0.4, 0], [QI.CL2, 0.6, 1.4, 0], [QI.PASS, 0.6, -0.9, 0], [QI.LY, 1, 0.6, 0], [QI.W2, 0.75, -0.8, 0], [QI.W3, 0.8, 1.1, 0], [QI.W4, 0.9, -1.2, 0]])
         L.push({ d: t - tb, k: kk2, a, s: floor(tb * 31), near: !!near });
       L.push({ d: t - 21.3, k: 0.75, a: 0.9, s: floor(21.3 * 31) });   /* mandag: lynet til tordenen på 22,5 (410 m) */
-      for (const [tb, kb, sx, big] of [[5.95, 0.6, 80, 1], [QI.CL, 1, -34, 1], [QI.RO, 1, 62, 1], [QI.RO + 0.38, 0.85, -196, 0], [QI.RO + 0.74, 0.8, 214, 0]]) L.push({ d: t - tb, k: kb, a: 0, sx, big, s: floor(tb * 31) });   /* mandag: det store lynet bak stakken i stillheten 5,95, tordenen 2 s etter (600 m) */   /* 2b.3: brølet. Det store lynet står bak ham (bak ryggen), i bakteppet */
+      for (const [tb, kb, sx, big] of [[5.95, 0.6, 80, 1], [QI.CL, 1, -34, 1], [QI.RO, 1, 62, 1], [QI.RO + 0.38, 0.85, -196, 0], [QI.RO + 0.74, 0.8, 214, 0]]) { if (tb >= QI.RO && !GM('brol')) continue;   /* runde 2: i brølet ett lyn som kryper under skyen (KRI), ikke tre nedslag */ L.push({ d: t - tb, k: kb, a: 0, sx, big, s: floor(tb * 31) }); }   /* mandag: det store lynet bak stakken i stillheten 5,95, tordenen 2 s etter (600 m) */   /* 2b.3: brølet. Det store lynet står bak ham (bak ryggen), i bakteppet */
       if (t < QI.CW - 0.02) for (const [tb, kb, a] of [[QI.LY0, 0.9, PI - 0.1], [2.62, 0.55, PI + 0.16], [3.45, 0.8, PI + 0.05]]) L.push({ d: t - tb, k: kb, a, s: floor(tb * 29), lo: 1 });   /* 2b.3: lyn inne i regnet under stormen langt ute */
       return L; };
     /* Ringbølgene i havet for tiden t (uRH: ringen fra slaget og brølet, og dønningen mot klippen). Den nye bevegelsen setter dem før havet leses i act. */
-    const setRH = (su, t) => setRHN(su, t);
+    /* Runde 2 (brølet): suget og veggen. Fra 0:38,9 synker havet i en ring som trekker seg inn mot ham (20 -> 9,5 enheter, 1,35 dypt): han samler seg, og havet samler seg
+       med ham. På brølet slår det ut igjen som en høy, smal dønning (vegR: 15 enh/s først) med en vegg av sprut på toppen (S.rov, S.rof), som går under og over oss.
+       uRH plass 3 (før: den langsomme ringen etter slaget). KRI: lynet som kryper bak ham på brølet. */
+    const SUG0 = 38.9, vegR = t => { const a = max(0, t - QI.RO); return 9.5 + 15.5 * a * (1 - 0.22 * c01(a / 2.6)); }, KRI = [[QI.RO + 0.02, 62, 17, 1]];
+    const sugRH = (su, t) => { if (t < SUG0) return; const v = su.uRH.value[3], a = t - QI.RO, u = seg(t, SUG0, QI.RO - 0.05), R = a < 0 ? mix(20, 9.5, io(u)) : vegR(t);
+      v.set(0, 0, R, a < 0 ? -1.35 * sm5(u / 0.85) : mix(-1.35, 1.05 * Math.sqrt(9.5 / R) * (1 - seg(R, 46, 64)), sm5(a / 0.2))); };
+    const sugK = t => sm5((t - SUG0) / 2.2) * (1 - sm5((t - (QI.RO + 1.0)) / 2.6));
+    /* Brølet sett fra vannflaten (runde 2): han reiser seg halvt opp av havet med hodet løftet (bevegelseskortet: «hodet løftes 20–30° … reiser seg halvt opp forfra med
+       finnene høyt og vid munn»). Posen ROAR senker snuten (laget for det høye kameraet); her løftes roten og nakken, så ansiktet og gapet står over bølgene. */
+    const reis = t => GM('brol') ? 0 : sm5((t - (QI.RO - 0.03)) / 0.32) * (1 - sm5((t - 43.5)) / 1.5);
+    const krLys = t => { let s = 0; if (!GM('brol')) for (const q of KRI) s = max(s, krL(t - q[0]) * q[3]); return s; };
+    const setRH = (su, t) => { setRHN(su, t); if (!GM('brol')) sugRH(su, t); };
     /* ---------- Ringene og bølgen mot klippen i ekte skala (mandag 1.12; vann.md 3, 7, 8, 11, strid 2-3) ----------
        Ringen fra slaget gikk 4,65 enh/s med λ rundt 13: 3-6 × for rask for målestokken (en dam i 1:10). Fronten beholder farten (låst: den knuser mot stakken på 38,53), men er
        en bred, lav dønning (to topper 6 enheter fra hverandre, så de blir én bred bule), og de smale ringene kommer etter i sin egen fart (1,5 og 0,8 enh/s; lange bølger går
@@ -908,7 +968,12 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       camLive(t => { const k2 = io(seg(t, 38.45, QI.RO)), w = 0.05 * sin(max(0, t - QI.RO) * 0.25);
         return [mix(8.5, 5.5, k2) + w * 4, mix(5.4, 4.3, k2), mix(31, 24.5, k2), -0.9, mix(2.6, 4.1, k2), 0, 50 - 5 * eo(seg(t, QI.RO, QI.RO + 0.3)) + 2 * io(seg(t, QI.NM, QI.NM + 1.5)), -0.03]; }, { t0: 38.45, rig: 'baat', seed: 37 }),
       /* 7 (mandag, rettet 1.12): bildet forfra med den nye båten, C7 over (før: en båt 30 enheter unna rett forfra med linsa 42°, og fallet skjedde bak hodet hans). */
-      camLive(C7, { t0: QI.UP - 0.05, rig: 'baat', seed: 35 })];
+      camLive(C7, { t0: QI.UP - 0.05, rig: 'baat', seed: 35 }),
+      /* 8 (runde 2): brølet fra vannflaten (tillegg 1; Jazz 20.11 om skissen der kameraet var løftet: «Skriket er mindre tøft nå enn det var først», og 8.12: kameraet
+         trekkes ut før brølet og står mens brølet virker). En båt lavt i sjøen som siger bakover mens havet suges inn (21 -> 24,6 enheter unna, 2,2 -> 0,9 over flaten):
+         han reiser seg over oss, finnene når nesten toppen av bildet, og dønningen fra brølet løfter og senker oss når den går under båten. */
+      camLive(t => { const k2 = io(seg(t, 38.45, 41.3)), up = io(seg(t, QI.RO - 0.04, QI.RO + 0.5)), nm = io(seg(t, 43.3, 45.2));
+        return [mix(8.6, 6.4, k2), mix(3.1, 2.3, k2) + 0.3 * nm, mix(20.5, 23.8, k2), -0.7, mix(2.2, 3.0, k2) + 2.1 * up + 0.3 * nm, 0, mix(48, 50, k2) - 1.5 * nm, -0.03]; }, { t0: 38.45, rig: 'baat', seed: 38, amp: 0.7 })];
     G3D.def('c3:382', {
       len: QI.END, hold: 1, R: QI.RO, at: 0, mus: { get bed() { return !iPakken(BEDNY) ? 'sfx/natur/kyogre_intro.mp3' : BEDNY; } },   /* retteagenten (bør 7): den gamle sengen når pakken ikke har den nye */   /* mandag: den nye sengen (båten 34,41, tordenen etter lynet; raids3d/kyogre/lyd/bed.py intro_ny) */   /* lydsengen følger kamplåta (raids3d/kyogre/lyd/bed.py) */ models: ['kyogre'], edge: 'sea', env: { rim: '#a8c8ff', glow: '#2a6c9a', fog: '#16222e', glowH: 3 },
       make(K, T) { const S = storm(T), g = S.gr = kyFig(); S.T = T; S.scene.add(g.root); S.figs.push(g); S.v3 = new T.Vector3();
@@ -954,6 +1019,11 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
           kick: i ? 1 : 2, drag: i ? 0.08 : 0.7, col0: !i, cut: i === 3 ? 2.9 : 0, ...(i ? {} : { aN: 0.55, cN: PCL, fa: 0.3 }) }));   /* retteagenten (bør 3): braket slår raskt ut (kick, bremset; søylen med en gang: en bølge mot en klippe har ikke noe hulrom som snøres av), lyst, og står 22 høyt som i v98; den første bølgens plask (4,62) er borte før braket */   /* mandag: hN = høyden i ekte skala (vann.md 7: plasket rundt 1,6-2,4 × bølgen; 14 med den nye tyngden står lenger enn 22 gjorde) */   /* vannet kastes opp og tilbake fra steinen */
         mkStorm(S, K, T);   /* 2b.3 (Fable): stormen i det første bildet er den samme i 3D som i Primal, ikke den flate veggen (Jazz 20.11: «Noter at stormen må forbedres både på intro og til primal») */
         S.renn = mkRenn(S, T, 64);   /* runde 2: vannet som renner av ham */
+        /* Runde 2: veggen av sprut i brølet. En ring av store flak (S.rov) og frynser (S.rof) som kastes ut fra ham langs havet med dønningen (vegR) og bremses av lufta. */
+        { const ringP = (n, sd, px, zr, lr, fk) => { const q = K.pts(n, i => { const a = rnd(i, sd) * TAU, ca = cos(a), sa = sin(a), u = rnd(i, sd + 1), r0 = 8.5 + 3 * rnd(i, sd + 2), vr = 12 + 7 * u, vy = 2.2 + 6.2 * rnd(i, sd + 3) * (0.35 + 0.65 * u);
+              return { p: [ca * r0, 1.0 + rnd(i, sd + 4) * 1.4, sa * r0], v: [ca * vr, vy, sa * vr], b: rnd(i, sd + 5) * 0.28, l: lr[0] + rnd(i, sd + 6) * lr[1], z: zr[0] + rnd(i, sd + 7) * zr[1] }; },
+            { t0: -1e5, shade: 0, g: PGN, drag: 0.9, px, near: 3.5, sz0: 0.55, sz1: 1.5, c: PCN, a: 0.36, fade: 0.5, floor: -0.9 }); q.userData.fk = fk; q.userData.ny = 1; q.renderOrder = PRO; S.scene.add(q); return q; };
+          S.rov = ringP(130, 611, 540, [1, 1.3], [2.1, 1.3], { kind: 'flak', cell: [0, 6], big: 1, gain: 3.1, torn: 0.9, mist: 0.55, core: 0.85, vary: 0.6 }); S.rof = ringP(640, 633, 130, [0.8, 1.2], [1.6, 1.6], { kind: 'fing' }); }
         flakAlt(S, T);   /* runde 2: alt sprut som vannformer */
         return S; },
       act(S, t, o) {
@@ -965,10 +1035,11 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         /* Stormen kommer nærmere gjennom hele introen. Dønningene blir høyere (ikke raskere) fra 0:13,2. */
         const k = 1 + 0.2 * seg(t, 0, QI.B6) + 0.45 * io(seg(t, QI.B6, QI.UP)) + 0.1 * seg(t, QI.RO, QI.RO + 0.6), kk = k - 1;
         su.uSea.value.set(1.15 + 0.5 * kk, 1.3 + 0.5 * kk, 0.22 + 0.08 * kk, min(1, 0.8 + 0.25 * kk)); su.uWind.value.set(0.35, 1, 1.05, 0);
+        if (!GM('brol')) su.uSea.value.x *= 1 - 0.5 * sugK(t);   /* runde 2: havet holder pusten. I suget legger dønningene seg (halv høyde), og de kommer tilbake etter veggen */
         /* 2b.3 (Fable): stormen er den samme i 3D i hele introen (mkStorm, stormSort, himmelen skyQ), ikke den flate veggen i 2D (Jazz 20.11: «Noter at stormen må
            forbedres både på intro og til primal»). Bilde 1: langt ute over det åpne havet. Ovenfra: ingen himmel. Fra 0:13,2: stadig lenger inne i den (inn 0–1):
            grått, regnsøyler rundt oss, stormhav med småskum overalt, og lyn i det fjerne (S.fb). Kysten er skjult i bilde 1 (stormen kommer fra det åpne havet). */
-        { const far = t < QI.CW - 0.04, top = t >= QI.PASS - 0.04 && t < QI.B6 - 0.02, inn = far ? 0 : top ? 0.3 : t < QI.PASS ? 0.15 : 0.4 + 0.6 * io(seg(t, QI.B6, QI.UP + 2)), pu = S.puff.m.material.uniforms, ru = S.rain.m.material.uniforms, sf = flashOf(lynI(t)), bl = C.blend;   /* ny: lynet i DETTE bildet (før: forrige bildes, så skyen og regnet avhang av bildet før) */
+        { const far = t < QI.CW - 0.04, top = t >= QI.PASS - 0.04 && t < QI.B6 - 0.02, inn = far ? 0 : top ? 0.3 : t < QI.PASS ? 0.15 : 0.4 + 0.6 * io(seg(t, QI.B6, QI.UP + 2)), pu = S.puff.m.material.uniforms, ru = S.rain.m.material.uniforms, sf = max(flashOf(lynI(t)), 0.8 * krLys(t)), bl = C.blend;   /* ny: lynet i DETTE bildet (før: forrige bildes, så skyen og regnet avhang av bildet før) */
           S.inn = inn; S.far = far; S.sky3 = true; S.st = 0; S.sta = PI; S.fb = !top; S.stormOn = !top; S.ov = far ? 0.1 : inn; S.sd = far ? 0.15 : 0; S.sa = PI; S.ss = 1; S.sy = far ? 0.58 : 1; S.zf = far ? mix(212, 186, t / QI.CW) : -1000;   /* lav nok til at himmelen over stormen synes: den står som en egen, mørk masse i horisonten */ S.grey = 0.5 * S.ov;
           su.uStm.value.set(far ? S.zf + 4 : -1000, 5, far ? 1 : inn, far ? 1 : 0.55 * inn);
           lerpC(pu.uCL, far ? '#6f7d8a' : '#4e5963', '#c8dcf4', sf * 0.3); lerpC(pu.uCD, far ? '#232c35' : '#1b2229', '#5a6f88', sf * 0.3); lerpC(pu.uCB, '#0f1418', '#3e5068', sf * 0.3);
@@ -977,8 +1048,9 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         }
         /* Lynene slår ned et stykke unna, bak og rundt ham, aldri på ham (Jazz 20.11). Bare lynet i brølet står nær, bak ham, som i skisse 1 («Det passet»). */
         const L = lynI(t);
-        S.L = L; const fl = flashOf(L); S.fl = fl;
+        S.L = L; const fl = max(flashOf(L), krLys(t)); S.fl = fl; S.kryp = GM('brol') ? null : KRI.map(q => ({ d: t - q[0], sx: q[1], s: q[2], k: q[3] }));
         lerpC(su.uSkyA, '#2c3c4a', '#8fa6c6', fl); lerpC(su.uSkyB, '#0a121e', '#34486a', fl); lerpC(su.uDeep, '#020f18', '#0a2a3a', fl * 0.6); su.uBri.value = 1 + 0.16 * fl;   /* 2b.3: lynet viser bølgene, det bleker dem ikke (før '#b8cce8' og 1,3) */
+        if (!GM('brol') && t >= 38.45) { lerpC(su.uSkyA, '#2c3c4a', '#8fa6c6', fl * 0.4); su.uBri.value = 1 + 0.05 * fl; }   /* runde 2: i brølet står det nære havet mørkt (tillegg 6: gjenskinnet ligger langt ute) */
         /* Bilde 2 ovenfra (0:04,57–0:13,2) er slik det var før 2b.3 (Jazz 24.11: «Vannet ble for lyst nå kyogre svømte under båten. Likte bedre fargen og at du så
            skyggen av den. Skyggen var også dårligere under vann hos fable. Kan du bytte om det tilbake bare den scenen slik den var før fable byttet?»): det mørke havet,
            lynet, skummet, gråtonen og disen fra 5ea1b7e, ingen stormsone, og havet fra før s2b_23 (uSk: skyggen med runde finner og en bred halevifte, regnringene i ruter; Jazz: «Halen er borte nå. Fiks opp i det så er den godkjent etterpå» og «Halen er rar»). Fable hadde gjort
@@ -999,8 +1071,9 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
           z = t < QI.PASS - 0.04 ? 2.9 - 8 * (t - QI.MID) : PASSZ(t);   /* jevn fart i bildet, han stopper aldri (Jazz 20.11 og 24.11): inn på 0:04,57, midt under båten i lynet 0:07,66, halen ute rundt 0:10,8 (PASSZ). Før klippet (bilde 1, der han synes svakt langt ute) som før */ x = BT[0] + 0.4; y = -7; yaw = PI; sh = 0.8; gl = 0.12; }
         else if (t >= QI.B6 && t < QI.UP) { const u = seg(t, QI.B6, QI.UP); y = mix(-30, -6.6, io(u)); yaw = 0.05 * sin(t * 0.3); sh = 0.25 + 0.65 * u; gl = 0.06 + 0.4 * u * u; fin = 0.75 * seg(t, QI.B6 + 4, QI.UP - 1.5); }
         else if (t >= QI.UP) { const m = MVI.KYM(tf), h0 = K.seaH(su, 0, 0, tf * TS); y = KYH + 0.8 * h0 * io(seg(tf, QI.UP, QI.UP + 2.57)) + m.dy; z = m.z; pit = m.pit; yaw = m.yaw; S.krl = m.roll; sh = 0.6 * (1 - seg(t, QI.UP, QI.UP + 1.57)); }   /* rettelse 2: se KYM */
+        const rs = reis(t); y += 1.15 * rs; pit -= 0.24 * rs;
         g.root.visible = y > -32; g.root.position.set(x, y, z); g.root.rotation.set(pit, yaw, t >= QI.UP ? S.krl : 0);
-        if (t >= QI.UP - 0.05) { mv = MVI.pose(g, tf, finFlyt(su, tf * TS, tf, yaw, y)); if (tf !== t) setRH(su, t); } else if (t < QI.UP) { SWIM(g, t, 0.8, 1.1); g.add({ '*Shoulder': [0, 0, 1] }, fin); } else KYB(g, t);   /* ny: figurens tid (frosne bilder i slaget), også havet han flyter på */
+        if (t >= QI.UP - 0.05) { mv = MVI.pose(g, tf, finFlyt(su, tf * TS, tf, yaw, y)); if (rs > 0) g.add({ Neck: [0, 0.25 * rs, 0], Head: [0, 0.17 * rs, 0] }, 1); if (tf !== t) setRH(su, t); } else if (t < QI.UP) { SWIM(g, t, 0.8, 1.1); g.add({ '*Shoulder': [0, 0, 1] }, fin); } else KYB(g, t);   /* ny: figurens tid (frosne bilder i slaget), også havet han flyter på */
         /* Pulsene er slagene (SL): linjene blusser på slaget og lader seg opp mens finnene løftes. Forvarselet 0:39,24 og brølet 0:41,52. */
         let pul = 0; for (const tp of [QI.SLAM]) pul = max(pul, hit(t, tp, 1.6));
         const lad = t > QI.HIT + 1.5 && t < QI.SLAM + 0.5 ? 0.4 * c01((max(hs(t, KFL), hs(t, KFR)) - 0.5) / 0.6) : 0;
@@ -1051,7 +1124,8 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         const ring = (i, xx, zz, R, a) => su.uRing.value[i].set(xx, zz, R, a);
         if (t < QI.SLAM) { ring(0, -9.5, 2, 1.5 + (t - QI.UP) * 2.2, t >= QI.UP ? hit(t, QI.UP, 3.5) : 0); ring(1, 9.5, 2, 1.5 + (t - QI.UP) * 2.2, t >= QI.UP ? hit(t, QI.UP, 3.5) : 0);
           ring(2, BLq[0], BLq[1], 1 + (t - tBH) * 3.5, t >= tBH ? hit(t, tBH, 2.5) : 0); const cw = cwAtN(t), cc = CWC2; ring(3, cc[0], cc[1], cw ? cw.R - 0.6 : 0, cw ? 0.8 * c01(cw.a / 1.2) : 0); }
-        else { const L = ringsN(t); for (let i = 0; i < 4; i++) ring(i, 0, 0, L[i] ? L[i][0] - 0.6 : 0, L[i] ? L[i][2] : 0); }   /* mandag: skummet ligger mest på de smale ringene; fronten er en dønning */
+        else { const L = ringsN(t); for (let i = 0; i < 4; i++) ring(i, 0, 0, L[i] ? L[i][0] - 0.6 : 0, L[i] ? L[i][2] : 0);   /* mandag: skummet ligger mest på de smale ringene; fronten er en dønning */
+          if (!GM('brol') && t >= SUG0) ring(3, 0, 0, su.uRH.value[3].z - 0.4, t < QI.RO ? 0.8 * seg(t, SUG0, SUG0 + 1.2) : 1 - seg(vegR(t), 38, 60)); }   /* runde 2: skummet på ringen som suges inn, og på veggen som slår ut */
         const HITS = [[QI.W3, 0], [QI.W4, 1], [38.53, 1]];
         S.rk.forEach((m, i) => { const hs = HITS.filter(q => q[1] === i && t >= q[0]), t0 = hs.length ? hs[hs.length - 1][0] : -1e5; S.fx(S.rsp[i], t0); S.rcp[i].at(t, t0); });
         S.cwp.forEach((p, i) => p.at(t, CWT[i] - 0.05, CWF[0], 0, CWF[1]));   /* rettelse 3: bølgen knuser mot klippen */
@@ -1068,6 +1142,9 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
           rennKy(S, g, { fin: max(EV(QI.UP + 0.15, 3.6), 0.85 * EV(34.2, 2.2), EV(QI.RO + 0.05, 4.2)), tail: max(0.9 * EV(QI.SLAM + 0.5, 1.6), 0.7 * EV(QI.RO + 0.1, 3)),
             jaw: max(0.5 * EV(32.0, 1.2), EV(QI.RO + 0.08, 3.2)), body: max(EV(QI.UP + 0.9, 4.2, 0.6), 0.8 * EV(QI.RO + 0.1, 3.5, 0.5)) }, H, [x, y, z, yaw], 0.1); }
         else if (S.renn) S.renn.set([]);
+        if (S.nyv) { const rk = y > -2 ? c01(0.1 + 0.55 * pul + 0.7 * lad + 0.3 * (mv ? mv.dk : dk) + 0.5 * (mv ? min(1.2, mv.rw) : r2)) : 0; lysVann(S, [x, y + 1.2, z, 14], [0.95 * rk * 0.6, 0.15 * rk * 0.6, 0.19 * rk * 0.6]); S.rod = rk;
+          if (t >= QI.UP + 1) toppAv(S, g); else S.topp = null;
+          const ny = !GM('brol'); S.rov.visible = S.rof.visible = ny && t >= QI.RO && t < QI.RO + 4.2; if (ny) { S.fx(S.rov, QI.RO + 0.03, 0, 0, 0); S.fx(S.rof, QI.RO + 0.03, 0, 0, 0); } } else { S.topp = null; S.rod = 0; }
         for (const p of S.pour) { const th = t >= QI.UP ? hs(t, p.userData.s === 'L' ? KFL : KFR) : 0, a = t >= QI.UP && t < 38 ? 0.75 * c01((th - 0.3) / 0.35) : 0; p.visible = a > 0.01;
           if (p.visible) { p.position.copy(g.at(p.userData.bn)); p.material.uniforms.uA.value = a; } }
         { const tt = QI.SLAM + 1.04, [tx, tz] = slXZ(1, tt, 0, -8.2); S.tcp.at(t, tt, tx, 0, tz); }
@@ -1101,6 +1178,9 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
           /* 2b.3 (Fable): «et sted mellom skisse 1 og 2». Lavere (4,3 over sjøen; skisse 1: 2,2, skisse 2: 6,2), nærmere, og skrått forfra (rundt 35° fra retningen
              hans; skisse 2: 48°), så hodet, øyet og gapet synes («i brølet synes ansiktet, ikke bare haka»; rett forfra er hodet hans en blank kuppel: prøvd).
              Utsnittet rykker inn i brølet (samme bane, ingen skjøt). */
+          if (!GM('brol')) {   /* runde 2: fra vannflaten, uten hvitt blink og uten de hvite strekene (X.mouth gir bare lydbølgene plassen sin); dønningen dytter båten vi står i */
+            camRid(S, CAMI[8](t), t, 0.7, 0.2); S.post.sh = X.hk(S, t, 38.53, 0.8, 1.0, 'e') + X.hk(S, t, QI.RO, 1.2, 3.2, 'b') + X.rk(S, 0.5 * S.rw, 2.3) + X.hk(S, t, QI.RO + 1.0, 0.9, 1.4, 'p');
+            if (t >= QI.RO) { X.mouth(S, S.gr, QI.RO, t); S.post.spd = 0; } return; }
           camRid(S, CAMI[6](t), t, 0.5, 0);
           S.post.fl = max(0.3 * hit(t, QI.RO, 0.1), 0.2 * hit(t, QI.RO + 0.35, 0.08)); S.post.flc = '#eef6ff'; S.post.sh = X.hk(S, t, 38.53, 0.8, 1.0, 'e') + X.hk(S, t, QI.RO, 1.2, 4, 'b') + X.rk(S, 0.6 * S.rw, 2.3); if (t >= QI.RO) X.mouth(S, S.gr, QI.RO, t); }],
       ].map(([t0, f]) => [t0, (S, u, a, t) => { f(S, u, a, t); S.lamps.forEach(m => K.face(m)); stormSort(S, t); }]),   /* ny: lysene på båten mot DETTE bildets kamera (før: forrige bildes) */
@@ -1108,7 +1188,15 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
     X.reg('c3:382', { spid: 382, skin: 'sea', back: skyQ, look: lookS, roar: () => QI.RO, cues: [[QI.RO, 'cry']],   /* naturlydene ligger i lydsengen; brølet er artens eget */
       over: (x, t, o) => X.plate(x, t - 43.04, Object.assign({ skin: 'sea' }, o)),   /* mandag: skiltet ett bilde før det tunge slaget 43,07 (1,55 s etter brølet; boss_introer.md 15) */
       fx(S, t, P) { if (P.shock) for (const q of P.shock) q.a *= 1 - sm5((t - 42.9) / 0.3);   /* mandag: brølets lydbølger tones ut når navnet kommer (de feide over skiltet) */
-        rainFx(S, t, S.k || 1, 0.4 + 0.6 * seg(t, 0, QI.UP));
+        if (GM('regn2') || S.ovf) rainFx(S, t, S.k || 1, 0.4 + 0.6 * seg(t, 0, QI.UP));
+        else {   /* runde 2: regnet med vinden. Kast som vandrer; det legger seg inn mot ham i suget, blåses ut fra ham i brølet, og faller tyngre etterpå (regnbomben) */
+          const ny = !GM('brol'), a = t - QI.RO, m = S.mouth && S.mouth.z < 1 ? S.mouth : K.proj(0, 3, 0), bomb = ny ? sm5((a - 0.9) / 1.3) : 0, rad = ny && a >= 0 ? 0.75 * sm5(a / 0.12) * (1 - sm5((a - 0.4) / 0.9)) : 0, fl = S.fl || 0;
+          regnNy(S, t, { n: 100 + 50 * (S.k || 1) + 130 * bomb, a: (0.4 + 0.45 * seg(t, 0, QI.UP) + 0.3 * bomb) * (1 + 0.4 * fl), ang: 0.6 + 0.24 * seg(t, 0, QI.UP) - 0.32 * bomb, gust: 0.22, spd: 1 + 0.25 * bomb, len: 1 + 0.2 * bomb,
+            cols: ['#93aec4', '#b9d0e0', '#dcebf4'], cx: m.x, cy: m.y, rad, glo: S.rod > 0.25 ? 0.6 + 0.6 * S.rod : 0, gc: '#f0a4a8' });
+          paaHam(S, t, (0.35 + 1.3 * fl) * seg(t, QI.UP + 1, QI.UP + 2.5));
+          if (ny && a > 0.95 && a < 2.5) {   /* veggen går over oss: sprut som farer forbi, og dråper på linsa */
+            const w = sm5((a - 0.95) / 0.3) * (1 - sm5((a - 1.5) / 0.9)); regnNy(S, t + 40, { n: 90, a: 0.8 * w, ang: 1.3, gust: 0.4, spd: 1.5, len: 1.5, cols: ['#c9d8e2', '#e6f0f6', '#f4f9fc'], cx: m.x, cy: m.y + 30, rad: 0.5 });
+            const dr = C.lensDrops({ n: 22, a: 14, size: 10, wet: 0.9 * sm5((a - 1.1) / 0.3) * (1 - sm5((a - 1.6) / 0.8)), run: 0.6, seed: 93 }); C.lensShine(dr, { a: 0.7 }); } }
         if (S.shot === 6) { const hz = G3D.view().y; for (const q of S.L || []) if (q.near) { const a = fla(S.L, q) * q.k; if (a > 0.05) { const x = 256 + q.a * 220; nearBolt(x + (rnd(q.s, 3) - 0.5) * 60, -10, x, hz + 6, a, q.s * 5 + (q.d > 0.12 ? 2 : 0), 3.2, flg(S.L, q) * q.k); } } } } });   /* lynet i brølet ender i horisonten ved siden av ham, bak ham (Jazz 20.11: aldri på ham) */
 
     /* ---------- Primal (skisse 4 fra sparringen, på låtas klokke fra 3:15,7; Jazz 20.11, chat 3) ----------
