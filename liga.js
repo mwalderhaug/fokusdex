@@ -337,33 +337,31 @@ function ligWorldRun(W) {
 }
 
 /* ---------- Lydene ----------
-   Alt lages i kode med tone, noise og swell fra ui.js (de følger lydbryteren og lydstyrken selv). Jazz 11.12: «Unødvendig lyd kan være unaturlig» og «hver
-   ting har sin funksjon». Derfor har bare det som skjer på skjermen, en lyd: stjernen som tennes, metallet som smelter og kjøles, hammerslaget, glimtet, navnet
-   (én akkord, og så seierslåta), porten, kista som lander og spretter opp, sprekkene, fallet og skjoldet som knuses. Tårnet er stille, og linjer, tall og
-   brikker kommer uten tikk. LIGSC = skalaen navnets akkord går i: grunntonen stiger med divisjonen. */
-const LIGSC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36];
-const ligHz = (i, o) => 196 * Math.pow(2, (LIGSC[Math.max(0, Math.min(15, i - 1))] + (o || 0)) / 12);
+   Alt lages i kode med tone, noise og swell fra ui.js (de følger lydbryteren og lydstyrken selv). Jazz 11.12, tre notater:
+   «Unødvendig lyd kan være unaturlig», «hver ting har sin funksjon» og «Alle du lyse plingelydene osv for penger og effekter kan også bli alt for mye».
+   Derfor: bare det som skjer på skjermen, har en lyd, og alt som står igjen, er dypt og mykt (ingenting over rundt 1 kHz bærer en lyd her, og støyen er
+   mørk). Mynter, premier, brikker, linjer, tall, glimt og fyrverkeri er stille. Tårnet er stille.
+   Igjen: stjernen som tennes (en myk tone), metallet som smelter og kjøles, hammerslaget (et dumpt slag med et drønn, ikke en klang), navnet (én dyp
+   akkord, og så seierslåta), porten, kista som lander, lades og åpnes, en raidkiste som åpnes, sprekkene, fallet, skjoldet og to hjerteslag.
+   ligLow(i) = grunntonen for divisjon i: G2 i Rookie, og en kvint opp til D3 øverst, så høyere divisjoner fortsatt låter litt lysere uten å bli lyse. */
+const ligLow = i => 98 * Math.pow(2, (Math.max(1, Math.min(16, i)) - 1) / 15 * 7 / 12);
 const ligSnd = {
-  /* Stjernene: C6, E6 og G6 for plass 1, 2 og 3. */
-  star: j => { const f = [1047, 1319, 1568][Math.max(0, Math.min(2, j))]; tone(f, 0, 0.2, 0.05, 'triangle'); tone(f * 2, 0.03, 0.16, 0.02, 'sine'); },
-  melt: () => { swellN(0, 0.5, 0.035, 260, 1700, 1); },
-  /* Slaget: ambolten synger (en grunntone og to overtoner som ikke er rene, slik stål låter), et klikk i anslaget og et dypt drønn under. Hvert slag litt
-     lysere enn det forrige; det siste er dobbelt, med lang klang. */
-  strike: (k, n, last) => { const f = 2140 + k * 96; tone(f, 0, last ? 1.1 : 0.55, 0.05, 'triangle'); tone(f * 1.52, 0, last ? 0.8 : 0.36, 0.026, 'sine'); tone(f * 2.71, 0, 0.16, 0.014, 'sine'); noise(0, 0.045, 0.1, 5600, 1700);
-    tone(last ? 68 : 86, 0, last ? 0.6 : 0.26, last ? 0.15 : 0.11, 'sine', last ? 30 : 44); noise(0.01, last ? 0.3 : 0.12, 0.05, 900, 160);
-    if (last) { tone(f * 1.26, 0.075, 1, 0.04, 'triangle'); tone(f * 1.9, 0.075, 0.7, 0.02, 'sine'); } },
-  cool: () => { noise(0, 0.95, 0.04, 6400, 1000); },
-  glint: () => { tone(3136, 0, 0.55, 0.026, 'sine'); tone(4186, 0.05, 0.6, 0.016, 'sine'); },
-  /* Navnet: divisjonens akkord (grunntonen stiger med trinnet), et smell og et dypt støt. */
-  name: i => { [0, 4, 7, 12, 16].forEach((s, k) => tone(ligHz(i, s - 12), k * 0.03, 1.1 - k * 0.1, 0.045 - k * 0.004, 'triangle')); tone(58, 0, 0.6, 0.13, 'sine', 34); noise(0, 0.5, 0.05, 6500, 1800); },
-  gate: () => { noise(0, 0.24, 0.13, 520, 90); tone(66, 0, 0.45, 0.15, 'sine', 36); tone(1250, 0.03, 0.05, 0.03, 'square'); },
-  rocket: k => { noise(0, 0.36, 0.045, 2600 + k * 300, 600); },
-  crack: k => { noise(0, 0.06, 0.11, 3400 - k * 500, 800); tone(190 - k * 24, 0, 0.09, 0.07, 'square', 84); },
-  shatter: () => { noise(0, 0.32, 0.09, 7400, 2400); [3520, 4699, 5588].forEach((f, k) => tone(f, 0.02 + k * 0.035, 0.12, 0.016, 'sine')); },
+  /* Stjernene: G4, B4 og D5 for plass 1, 2 og 3, som rene, myke toner. */
+  star: j => { tone([392, 494, 587][Math.max(0, Math.min(2, j))], 0, 0.28, 0.04, 'sine'); },
+  melt: () => { swellN(0, 0.5, 0.03, 220, 1100, 1); },
+  /* Slaget: et dumpt «tonk» som glir litt ned, et dypt drønn under og et mørkt støt av støy. Det siste slaget er tyngre og klinger lenger. */
+  strike: (k, n, last) => { tone(640 + k * 22, 0, last ? 0.5 : 0.22, 0.032, 'triangle', 540 + k * 20); tone(last ? 68 : 86, 0, last ? 0.6 : 0.26, last ? 0.15 : 0.11, 'sine', last ? 30 : 44); noise(0, last ? 0.22 : 0.1, 0.06, 1500, 220); },
+  cool: () => { noise(0, 0.9, 0.028, 2200, 420); },
+  /* Navnet: én dyp akkord (grunntone, kvint, oktav og tolvte) og et dypt støt. */
+  name: i => { const f = ligLow(i); [1, 1.5, 2, 3].forEach((m, k) => tone(f * m, k * 0.04, 1.2 - k * 0.12, 0.05 - k * 0.008, k < 2 ? 'triangle' : 'sine')); tone(55, 0, 0.6, 0.13, 'sine', 34); noise(0, 0.4, 0.035, 900, 180); },
+  gate: () => { noise(0, 0.24, 0.12, 480, 90); tone(66, 0, 0.45, 0.15, 'sine', 36); },
+  crack: k => { noise(0, 0.07, 0.09, 1700 - k * 200, 380); tone(150 - k * 18, 0, 0.1, 0.07, 'triangle', 70); },
+  shatter: () => { noise(0, 0.28, 0.08, 2600, 500); tone(120, 0, 0.16, 0.07, 'sine', 60); },
   fall: () => { tone(160, 0, 0.46, 0.07, 'sine', 44); noise(0.44, 0.3, 0.13, 320, 60); tone(52, 0.44, 0.5, 0.15, 'sine', 30); },
-  /* Kista: den rister før den spretter (små klikk som tetner), og smellet når lokket går opp. */
-  charge: () => { for (let k = 0; k < 7; k++) tone(180 + k * 30, k * 0.07, 0.05, 0.03, 'square'); swellN(0, 0.52, 0.03, 600, 4200, 1); },
-  burst: i => { noise(0, 0.5, 0.11, 5200, 500); tone(60, 0, 0.6, 0.15, 'sine', 32); [0, 4, 7, 12].forEach((s2, k) => tone(ligHz(Math.min(15, i), s2 - 12), 0.03 + k * 0.045, 0.9, 0.04, 'triangle')); },
+  /* Kista: den rister før den spretter (dype, myke dunk som tetner), smellet når lokket går opp, og lokket på en raidkiste. */
+  charge: () => { for (let k = 0; k < 7; k++) tone(110 + k * 14, k * 0.07, 0.06, 0.035, 'triangle'); swellN(0, 0.52, 0.025, 300, 1500, 1); },
+  burst: i => { const f = ligLow(i); noise(0, 0.45, 0.09, 1500, 220); tone(60, 0, 0.6, 0.15, 'sine', 32); [1, 1.5, 2].forEach((m, k) => tone(f * m, 0.03 + k * 0.05, 1, 0.045 - k * 0.008, 'triangle')); },
+  lid: () => { tone(150, 0, 0.14, 0.07, 'sine', 70); noise(0, 0.1, 0.05, 700, 180); },
   /* Silhuetten: to hjerteslag mens du gjetter. */
   heart: () => { for (const t of [0, 0.8]) { tone(62, t, 0.16, 0.14, 'sine', 40); tone(58, t + 0.14, 0.2, 0.1, 'sine', 36); } }
 };
@@ -573,7 +571,7 @@ async function ligForge(St, c) {
   St.tween(V, 'mix', 1, 680); St.tween(V, 'amb', 1, 680); St.tween(V, 'bloom', 0.42, 680); St.tween(V, 'y1', -B() * 0.03, 680, ligEase.io);
   await St.tween(V, 'h1', 0, 680, ligEase.io);
   /* 5. Glimtet, og 6. navnet. Seierslåta slippes løs her. */
-  St.snd(() => ligSnd.glint()); St.emit('st', C().x, C().y, 7, { v: B() * 1.5, g: 0, dr: 3, life: 0.9, r: 2.6, c: '#ffffff', jx: B() * 0.5, jy: B() * 0.5 });
+  St.emit('st', C().x, C().y, 7, { v: B() * 1.5, g: 0, dr: 3, life: 0.9, r: 2.6, c: '#ffffff', jx: B() * 0.5, jy: B() * 0.5 });
   await St.tween(V, 'glint', 1, 400, ligEase.lin);
   mid.innerHTML = ''; mid.classList.remove('out'); St.name(c.small, c.big);
   St.snd(() => { ligSnd.name(Math.min(DIVN, i1)); buzz([20, 40, 90]); }); St.shake(0.3); St.flash(0.3, 320, col); St.tween(V, 'rays', 1, 700);
@@ -582,13 +580,13 @@ async function ligForge(St, c) {
   await St.wait(560);
 }
 /* Fyrverkeriet for de øverste: n raketter med 80 gnister hver, i divisjonens farge og hvitt. */
-async function ligRockets(St, n, col) { for (let k = 0; k < n; k++) { if (St.skip || St.still) return; const x = St.W * (0.2 + 0.6 * Math.random()), y = St.H * (0.12 + 0.2 * Math.random()); St.emit('sp', x, y, 80, { v: 420, g: 240, dr: 1.9, life: 1.3, r: 1.5, c: k % 2 ? '#ffffff' : col, c2: col }); St.emit('st', x, y, 5, { v: 120, g: 0, dr: 2, life: 0.8, r: 2.2, c: '#fff' }); St.snd(() => ligSnd.rocket(k)); await St.wait(300); } }
+async function ligRockets(St, n, col) { for (let k = 0; k < n; k++) { if (St.skip || St.still) return; const x = St.W * (0.2 + 0.6 * Math.random()), y = St.H * (0.12 + 0.2 * Math.random()); St.emit('sp', x, y, 80, { v: 420, g: 240, dr: 1.9, life: 1.3, r: 1.5, c: k % 2 ? '#ffffff' : col, c2: col }); St.emit('st', x, y, 5, { v: 120, g: 0, dr: 2, life: 0.8, r: 2.2, c: '#fff' }); await St.wait(300); } }
 /* Premien: myntene (tallet med myntikonet, som ellers i appen), Rare Candy og pakken, én brikke om gangen. Jazz 10.–11.12: «Alt for mye penge effekter …
-   alt for inspirert av gambling effekter» og «Behold coinsene»: tallet står stille med en gang, uten opptelling, tikk eller mynter som flyr. Én lyd for hele
-   premien (den appen alt bruker når du får noe). */
+   alt for inspirert av gambling effekter» og «Behold coinsene»: tallet står stille med en gang, uten opptelling, tikk eller mynter som flyr. Premien kommer uten lyd
+   (Jazz 11.12: «Alle du lyse plingelydene osv for penger og effekter kan også bli alt for mye»). */
 async function ligPrize(St, title, pz, extra) {
   if (!pz) return; const box = St.q('#lgsr'); box.insertAdjacentHTML('beforeend', `<div class="lgs-pz"><small>${title}</small><div class="lgs-pzr" id="lgspz"></div></div>`); const r = St.q('#lgspz');
-  St.snd(() => sfx.got()); await St.wait(220);
+  await St.wait(220);
   r.insertAdjacentHTML('beforeend', ligChip('<span class="coin"><i></i></span>', nb(pz.coins))); await St.wait(260);
   if (pz.candy) { r.insertAdjacentHTML('beforeend', ligChip(itPic('candy', '22px'), '×' + pz.candy)); await St.wait(240); }
   if (pz.pk && PACKS[pz.pk]) { r.insertAdjacentHTML('beforeend', ligChip(ligPk(divBest(), 16), 'League Pack')); await St.wait(240); }
@@ -734,7 +732,7 @@ function ligBurst(el, n, col, o = {}) {
   w.innerHTML = Array.from({ length: n }, (_, k) => { const a = k / n * 6.283 + Math.random() * 0.6, d = (o.d || 34) * (0.5 + Math.random() * 0.8); return `<i style="--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d + (o.sq ? 14 : 0))}px;--z:${(0.5 + Math.random()).toFixed(2)};--r:${Math.round(Math.random() * 360)}deg"></i>`; }).join('');
   document.body.appendChild(w); setTimeout(() => w.remove(), 900);
 }
-actReg({ ligskip: () => ligSkip(), ligcont: () => { const St = LIG.c; if (St && St.cont) { sfx.ok(); St.cont(); } }, ligreplay: () => { if (BT.res && BT.res.div) ligShow(BT.res); } }, { own: ['ligskip', 'ligcont', 'ligreplay'] });
+actReg({ ligskip: () => ligSkip(), ligcont: () => { const St = LIG.c; if (St && St.cont) { sfx.tap(); St.cont(); } }, ligreplay: () => { if (BT.res && BT.res.div) ligShow(BT.res); } }, { own: ['ligskip', 'ligcont', 'ligreplay'] });
 
 /* ---------- Stilen ----------
    Settes inn herfra (som dblCss i dblui.js), så style.css ikke får flere blokker som kolliderer mellom øktene. */
@@ -984,7 +982,7 @@ function ligChestScene(St, g) {
 async function ligChest() {
   const c = divChest(); if (!c) return render(); save(); render();
   const line = `Weekly chest · ${c.n}: ${nb(c.coins)} coins, ${c.candy} Rare Candy${c.pk ? ' and ' + aN(PACKS[c.pk].n) : ''}.`;
-  if (calm() || LIG.c || (typeof window !== 'undefined' && window.__ligOff)) { sfx.coin(); return toast(line); }
+  if (calm() || LIG.c || (typeof window !== 'undefined' && window.__ligOff)) return toast(line);
   const i = Math.max(1, Math.min(DIVN, c.b | 0 || 1)), col = ligGlow(i), St = ligStageOpen({ cls: 'promo chest', label: 'Weekly chest' }), V = St.V;
   Object.assign(V, { i, y: 0, open: 0, rat: 0, glow: 0, beam: 0, rays: 0, amb: 0.6 });
   ligStageUi(St, { k: 'Weekly chest' }); ligWaits(St); St.el.style.setProperty('--dc', col); St.scene = ligChestScene;
@@ -1019,7 +1017,7 @@ function ligRchSheet(re) {
 actReg({ ligrch: el => { const i = +el.dataset.k, x = rchPick(i); if (!x) return; const big = x.k === 'master' || x.k === 'pack', inn = el.querySelector('.in');
     if (inn) inn.innerHTML = rchIc(x) + `<b class="tn">${rchTx(x)}</b>`; el.classList.add('open'); if (big) el.classList.add('big'); el.disabled = true; el.setAttribute('aria-label', rchTx(x));
     ligBurst(el, big ? 24 : 12, big ? '#ffe9a8' : RCHC[S.rch.g], { d: big ? 76 : 46 });
-    if (big) { ligSnd.name(10); buzz([20, 40, 90]); } else { if (x.k === 'coins') sfx.coin(); else sfx.got(); buzz(20); }
+    if (big) { ligSnd.lid(); ligSnd.name(10); buzz([20, 40, 90]); } else { ligSnd.lid(); buzz(20); }
     const l = rchLeft(), h = document.querySelector('#sheet .rch-n'); if (h) h.textContent = l ? `Pick ${l === 1 ? 'one more' : l}` : 'All your picks are open';
     if (!l) setTimeout(() => { if (document.querySelector('#sheet .rch-g')) rchSheet(1); }, big ? 1500 : 900); } }, { own: ['ligrch'] });
 /* ---------- Simulert runde ----------
