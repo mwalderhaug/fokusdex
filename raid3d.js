@@ -778,6 +778,8 @@ void main(){ float x = 1. - abs(vQ.x * 2. - 1.), a = x * x * (1. - vQ.y) * (1. -
   /* Kameraet: fra, mot, synsvinkel, og en helling (roll) for lave, skjeve vinkler. */
   K.cam = (px, py, pz, tx, ty, tz, fov, roll) => { cam.position.set(px, py, pz); cam.up.set(0, 1, 0); cam.lookAt(tx, ty, tz); if (roll) cam.rotateZ(roll); if (cam.fov !== (fov || 40)) { cam.fov = fov || 40; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(true); };   /* matrisene med en gang, så K.proj og K.ray gjelder dette bildet */
   K.U = () => U; K.face = m => { m.quaternion.copy(cam.quaternion); return m; }; K.camPos = () => cam.position;
+  /* Etterpassets uniformer (runde 0, c3/fx.js): dybden til omgivelsene (tED) og figuren (tFD), kameraets grenser (uNF) og lerretets mål (uRes), til det som tegnes i laget oppå. */
+  K.postU = () => post.uniforms;
   /* Kameraets fjerne grense for dette bildet (900 er standard; en flytur over et landskap trenger mer). Settes tilbake for hvert bilde (poseAt). */
   /* Et eget lerret i minnet (K.rt) og scenen tegnet til det fra et eget kamera (K.snap; lag 1 = figurene, alfa = figurens id): omrisset av en figur sett fra et lys
      (Darkrais skygge i dørlyset, c3/491.js). Kalles fra kameraet i bildet (shots), etter at benene er satt; tegneren settes tilbake som den sto. */
@@ -866,10 +868,14 @@ void main(){ float x = 1. - abs(vQ.x * 2. - 1.), a = x * x * (1. - vQ.y) * (1. -
       pu.tF.value = RF.texture; pu.tFD.value = RF.depthTexture; pu.uLo.value.set(RF.width, RF.height); U.uFs.value = fsc;
       pu.uSpd.value.set(P.spx * fsc, (G.H - P.spy) * fsc, P.spd, P.spr); pu.uSwirl.value = P.swirl; pu.uInkK.value = P.ink; pu.uInkO.value = P.ink2 || 0; pu.uInkD.value.z = P.inkz == null ? 0.5 : P.inkz; pu.uFrame.value = fn; pu.uNF.value.set(cam.near, cam.far); pu.uFig.value = sp ? 0 : 1;
       pu.uSub.value.set(P.sub || 0, P.subf == null ? 0.25 : P.subf, P.subg || 0, 0); if (P.sub) pu.uSubC.value.setRGB(...hex(P.subc || '#3a6a9a')); pu.uInk.value.setRGB(...hex((D.env && D.env.ink) || INK0)); if (P.spc) pu.uSpdC.value.set(...hex(P.spc)); else pu.uSpdC.value.set(1, 0.5, 0.16);
+      if (typeof S.over === 'function') S.over(S, cam);   /* kassas runde før bildet tegnes, med bildets kamera (c3/fx.js: flakene sorteres, lyskartene tegnes) */
       U.uPs.value = rsNow || 1; cam.layers.set(0); R.setRenderTarget(rtE); R.clear(); R.render(S.scene, cam);
       if (!sp) { cam.layers.set(1); R.setRenderTarget(RF); R.clear(); R.render(S.scene, cam); }
       else if (fnew) { spritePass(D, Pf, fs); D.fs = fs; }
       R.setRenderTarget(null); R.clear(); R.render(postScene, postCam);
+      /* Laget oppå (runde 0, c3/fx.js; lag 2): det gjennomsiktige som skal kunne ligge foran figuren, tegnes rett på lerretet etter sammensettingen og tester dybden selv
+         mot omgivelsene og figuren (K.postU). Bare scener som ber om det (S.over); alle andre tegnes som før. */
+      if (S.over) { cam.layers.set(2); const ac = R.autoClear; R.autoClear = false; R.render(S.scene, cam); R.autoClear = ac; }
       G.err = ''; lastKey = key;
     } catch (e) { G.err = String(e && e.stack || e); }
     return cv;
