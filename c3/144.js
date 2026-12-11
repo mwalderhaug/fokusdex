@@ -61,8 +61,9 @@
     return { p: m(o.p, n.p), v: m(o.v, n.v), a: m(o.a, n.a) }; };   /* splinen er global: den nye glir inn før aksenten, så alt før er likt v98 */
   /* Runde 3 ('gbrems'; gjennomgangen 10.12, «Flukten»: den stoppet i bunnen av et dykk, fra 14 til 2 m/s på 0,47 s, og banen steg ikke igjen). Haukens landing
      (KleinHeerenbrink m.fl. 2022; flukt_biomekanikk.md 7): den dykker under svevepunktet og glir opp til det, så farten dør på toppen av buen. Knutene fra Ice Beam slipper
-     (25,00): ned til 5,9 m rundt to tredeler av veien, og opp til plassen på 26,80 (før 26,39), jevnt saktere (17 → 12 → 9 → 6 → 3 → 0 m/s, rundt 1 g). Alt før 23,7 er likt. */
-  const KN9 = KN8.filter(k => k[0] <= 25.004).concat([[25.45, -3.4, 8.0, -36], [25.9, -0.6, 5.9, -32.9], [26.35, 1.2, 6.5, -30.9], [26.8, H[0], H[1], H[2]]]), pvaB0 = mkPva(KN9);
+     (25,00), langs det samme sporet over isen: ned til 6,2 m (1,2 m under plassen) på 26,35 og opp til plassen på 27,00 (før 26,39), jevnt saktere (17 → 14 → 9 → 5 → 2 → 0 m/s).
+     Fallet starter mykt (høyst rundt 0,5 g ned): en første utgave med et brattere dykk ga et løft nær null, og da hoppet krengingen (rykk.js: 1525 °/s² på 24,78). Alt før 23,7 er likt. */
+  const KN9 = KN8.filter(k => k[0] <= 25.004).concat([[25.5, -2.62, 9.2, -34.59], [25.95, 0.04, 7.2, -31.79], [26.35, 1.42, 6.2, -30.53], [26.7, 1.92, 6.9, -30.07], [27.0, H[0], H[1], H[2]]]), pvaB0 = mkPva(KN9);
   const pvaB = s => { if (s <= 23.7) return pvaN(s); const n = pvaB0(s); if (s >= 24.6) return n; const o = pvaN(s), w = BL((s - 23.7) / 0.9), m = (a, b) => a.map((x, j) => x + (b[j] - x) * w); return { p: m(o.p, n.p), v: m(o.v, n.v), a: m(o.a, n.a) }; };
   const pva = s => (GML('brems') ? pvaN : pvaB)(s);
   const path = s => pva(s).p;
