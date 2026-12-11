@@ -671,6 +671,8 @@ async function legendIntro(B) {
   if (!info) { battleMusic(B); return; }
   ov(`<div class="lgi" id="lgi" style="--cc:${tr.cc}"><div class="lgi-s"><canvas class="lgi-cv" id="lgicv" width="512" height="384"></canvas></div><i class="lgi-wait"></i><button type="button" class="lgi-skip" id="lgiskip" hidden>Skip</button><button type="button" class="lgi-go" id="lgigo" hidden>Continue</button></div>`, 'battle vsov');
   const root = $('#lgi'), cv = $('#lgicv'), gone = () => BT.B !== B || !root.isConnected, o = { name: tr.n, cap: tr.title, lv: 0, cc: tr.cc, pose: foePose(B) };
+  /* Genesect (c3/649.js, steg 5.2): filmen viser laget ditt som lysbilder og skuffen den valgte (f.src.drive), med hvor hardt hver av de fire skuffenes typer treffer hver av dine */
+  if (tr.leg === 649 && !tr.dk && typeof legEff === 'function' && typeof DRIVES !== 'undefined') try { const tm = B.me.map(b => b.src).filter(Boolean).slice(0, 6); o.team = tm.map(m => m.id); o.x = { gn: { drive: f.src.drive, team: tm.map(m => ({ id: m.id, e: DRIVES.map(ty => legEff(ty, m)) })) } }; } catch (_) {}
   /* Cutscenen i 3D (raid3d.js, raid3c.js og artens fil i c3/): finnes den for arten, og har pakken 3D-filene, spilles den i stedet for sprite-filmen. Den ender i
      brølet med navnet og nivået og venter på Continue; så virvel og hvitt blink, og rett inn i kampen. Lar den seg ikke hente i tide, går sprite-filmen som før.
      Sjekken (c3Can) avgjør også hodetelefonkortet (hpOn): bare introene i 3D har det. Shadow Mewtwo ('c3:dk150', steg 3.2): bare rett etter Mewtwo-kampen (B.dk3) og i Sandbox/showcase (B.show). */
@@ -683,7 +685,7 @@ async function legendIntro(B) {
     const rb = G3D.has(id3 + 'b') ? await Promise.race([G3D.ready(id3 + 'b').then(() => 1, () => 0), T(G3D.isReady(id3 + 'b') ? 300 : 4000).then(() => 0)]) : 0; if (gone()) return;
     if (!rb && G3D.has(id3 + 'a')) await Promise.race([G3D.ready(id3 + 'a').catch(() => 0), T(2500)]); if (gone()) return; }
   /* Dark Mewtwo: den første kamplåta starter med forvandlingen (filmen) og går rett videre inn i kampen. Finnes den ikke i pakken, er alt som før. */
-  const V = tr.dk ? PACK.special(/Villain/) : '', tk = V || PACK.trackFor(B), ready = CINE.prep(id, 6000);
+  const V = tr.dk ? PACK.special(/Villain/) : '', tk = V || PACK.trackFor(B), ready = CINE.prep(id, 6000, o.team);
   if (V) PACK.cue(V);
   /* EGEN INTROLÅT (def.mus i artens cutscene i 3D; Groudon først): filmen har sin egen låt fra pakken (song, blant «special») og en lydseng som følger den (bed).
      Kamplåta kommer etter filmen: Continue venter til neste taktstrek (bar: [første, lengde]), introlåta tones ut (fade), det er stille (gap), kamplåta starter et
