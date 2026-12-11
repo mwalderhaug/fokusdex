@@ -632,28 +632,31 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
   X.snd.shtekst = () => { if (typeof tone === 'function') { let k = 0; for (let i = 0; i < LINE.length; i++) { if (LINE[i] === ' ') continue; if (k++ % 2 === 0) tone(i % 5 === 0 ? 880 : 784, i / CPS, 0.042, 0.07, 'square'); } } return []; };
   /* Lydene: plassholdere av pakkens egne lyder, lagt på bildet der de hører til. En ordentlig lydseng (vind over tørre stilker, suget, sub under slaget, regnet) står på lista i
      work/raids3d/shaymin/fable.md. Klokkespillet, akkordene og bass-slagene er låtas egne. */
-  /* Lydsengen (verdens lyder: vinden, stilkene, suget, sub under slaget, regnet, klokkene) ligger i pakken (work/raids3d/shaymin/lyd/bed.py) og følger filmens klokke. Uten den går plassholderne under (CUES). */
-  const BED = 'sfx/natur/shaymin_intro.mp3', iPakken = f => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !!(m && m.sfx) && Object.values(m.sfx).indexOf(f) >= 0; } catch (_) { return false; } };
-  const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
+  /* Lydsengen (VERDEN: vinden, stilkene, lufta som dras inn, bassen i jorda, regnet og dampen) ligger i pakken (work/raids3d/shaymin/lyd/bed.py, mastret mot låta) og følger
+     filmens klokke (def.mus.bed). Når den spiller (bedOn, som Arceus i c3/493.js), tier signalene for vind, rasling, sug, regn og jord (pks) og de innebygde sub-tonene (hasT).
+     Shaymins egne lyder, spillets trekklyder (pka: Giga Drain, Seed Flare, Growth, Synthesis, Moonlight, Splash, Petal Dance), spiller oppå sengen som i utgaven Jazz godkjente (v4),
+     og alle signalene gir vibrasjonen sin som før. Uten sengen spiller alt. Avgjøres når signalet går, ikke når fila lastes (pakkens manifest kan komme etter fila). */
+  const bedOn = () => typeof PACK !== 'undefined' && !!PACK.stinging && PACK.stinging();
+  const pka = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), pks = (n, v, o) => !bedOn() && pka(n, v, o), hasT = () => !bedOn() && typeof tone === 'function';
   X.snd.shvind = () => { pks('Ominous Wind', 0.16, { rate: 0.5, len: 4.4, fade: 3 }); return []; };
   X.snd.shrasl = () => { pks('Grass Knot', 0.1, { rate: 0.7, len: 0.8, fade: 0.5 }); return []; };
   X.snd.shvisn = () => { pks('Haze', 0.1, { rate: 0.7, len: 1.6, fade: 1.2 }); return []; };
-  X.snd.shland = () => { if (hasT()) tone(92, 0, 0.14, 0.06, 'sine', 48); return [20]; };
+  X.snd.shland = () => { if (typeof tone === 'function') tone(92, 0, 0.14, 0.06, 'sine', 48); return [20]; };
   X.snd.shsug = () => { pks('Whirlwind', 0.2, { rate: 0.5, len: 4.6, fade: 3.5 }); return []; };
   X.snd.shtrakt = () => { pks('Razor Wind', 0.22, { rate: 0.45, len: 3.2, fade: 2 }); return [20, 20, 20]; };
-  X.snd.shdrag = k => { pks('Giga Drain', 0.26 + 0.05 * (k || 0), { rate: 0.7, len: 1.8, fade: 1.2 }); if (hasT()) tone(48 - 3 * (k || 0), 0, 1.0, 0.13 + 0.03 * (k || 0), 'sine', 30); return [40 + 20 * (k || 0)]; };
-  X.snd.shflare = () => { pks('Seed Flare', 0.8, { len: 3, fade: 1.6 }); if (hasT()) tone(36, 0, 2.4, 0.26, 'sine', 22); return [220, 40, 160]; };
+  X.snd.shdrag = k => { pka('Giga Drain', 0.26 + 0.05 * (k || 0), { rate: 0.7, len: 1.8, fade: 1.2 }); if (hasT()) tone(48 - 3 * (k || 0), 0, 1.0, 0.13 + 0.03 * (k || 0), 'sine', 30); return [40 + 20 * (k || 0)]; };
+  X.snd.shflare = () => { pka('Seed Flare', 0.8, { len: 3, fade: 1.6 }); if (hasT()) tone(36, 0, 2.4, 0.26, 'sine', 22); return [220, 40, 160]; };
   X.snd.shregn = () => { pks('Rain Dance', 0.26, { rate: 0.9, len: 3, fade: 1.8 }); return []; };
-  X.snd.shspire = () => { pks('Growth', 0.13, { rate: 1.3, len: 0.5, fade: 0.3 }); return [12]; };
-  X.snd.shblomst = () => { pks('Earth Power', 0.3, { rate: 0.6, len: 3, fade: 2 }); pks('Synthesis', 0.22, { off: 0.1, len: 2.4, fade: 1.4 }); if (hasT()) tone(40, 0, 2.6, 0.2, 'sine', 26); return [120, 40, 120]; };
-  X.snd.shmaane = () => { pks('Moonlight', 0.22, { len: 2.4, fade: 1.5 }); return []; };
-  X.snd.shrist = () => { pks('Splash', 0.22, { rate: 1.3, len: 0.7, fade: 0.4 }); return [15, 15, 15]; };
-  X.snd.shspring = () => { pks('Petal Dance', 0.26, { len: 1.3, fade: 0.8 }); return [30]; };
+  X.snd.shspire = () => { pka('Growth', 0.13, { rate: 1.3, len: 0.5, fade: 0.3 }); return [12]; };
+  X.snd.shblomst = () => { pks('Earth Power', 0.3, { rate: 0.6, len: 3, fade: 2 }); pka('Synthesis', 0.22, { off: 0.1, len: 2.4, fade: 1.4 }); if (hasT()) tone(40, 0, 2.6, 0.2, 'sine', 26); return [120, 40, 120]; };
+  X.snd.shmaane = () => { pka('Moonlight', 0.22, { len: 2.4, fade: 1.5 }); return []; };
+  X.snd.shrist = () => { pka('Splash', 0.22, { rate: 1.3, len: 0.7, fade: 0.4 }); return [15, 15, 15]; };
+  X.snd.shspring = () => { pka('Petal Dance', 0.26, { len: 1.3, fade: 0.8 }); return [30]; };
   X.snd.shgufs = () => { pks('Gust', 0.3, { rate: 0.8, len: 2, fade: 1.3 }); return []; };
   X.sfx.push('Ominous Wind', 'Grass Knot', 'Haze', 'Whirlwind', 'Razor Wind', 'Giga Drain', 'Seed Flare', 'Rain Dance', 'Growth', 'Earth Power', 'Synthesis', 'Moonlight', 'Splash', 'Petal Dance', 'Gust');
   const CUES = [[0.3, 'shvind'], [4.5, 'shvind'], [5.0, 'shrasl'], [5.9, 'shrasl'], [6.6, 'shrasl'], [LT0, 'shtekst'], [Q.LOW + 0.3, 'shvisn'], [TLD, 'shland'], [T_BR, 'shsug'], [Q.FADE + 0.2, 'shtrakt'], [Q.G[0], 'shdrag', 0], [Q.G[1], 'shdrag', 1], [Q.G[2], 'shdrag', 2],
     [Q.FLARE, 'shflare'], [Q.ACC, 'shregn'], [Q.SP[0], 'shspire'], [Q.SP[1], 'shspire'], [Q.SP[2], 'shspire'], [Q.BOOM, 'shblomst'], [Q.SWL + 0.4, 'shmaane'], [Q.SHAKE, 'shrist'], [Q.BLOOM, 'shspring'], [Q.CRY, 'cry'], [Q.CRY + 0.05, 'shgufs']];
-  X.reg('c3:492', { spid: 492, skin: SKIN, get cues() { return iPakken(BED) ? [[LT0, 'shtekst'], [Q.CRY, 'cry']] : CUES; }, roar: () => Q.CRY,
+  X.reg('c3:492', { spid: 492, skin: SKIN, cues: CUES, roar: () => Q.CRY,
     look(S, t, P, q) { const a = t - Q.FLARE, dy = S.moon || 0; P.bloom = (0.32 + 0.12 * pulse(t, Q.FLARE, 0.05, 0.9)) * (1 - 0.6 * dy); P.bloomT = 0.58 + 0.2 * dy; P.vig = (q.vig == null ? 0.5 : q.vig) * 0.62 * (1 - 0.65 * (S.moon || 0)); P.vigc = '#010203'; P.grain = 0.03; P.grade = { sat: 1.02 + 0.1 * (S.moon || 0), con: 1.0, exp: mix(1.0, 0.86, S.sl || 0) * (1 + 0.25 * sm5((t - Q.FLARE - 2) / 1.5) * (1 - sm5((t - Q.SWL) / 1.5))) }; },   /* lyset måles mot taket (lys_film.py, 12 % i median): disfasen litt ned, og mørket etter Seed Flare litt opp */
     over: (x, t, o) => { lineDraw(x, t); return X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Shaymin', skin: SKIN })); },
     fx(S, t, P, q) { const cp = K.camPos(), zf = 0.5 / Math.tan((S.fov || 40) * RAD / 2), px = d => 384 * zf / max(d, 0.5);
