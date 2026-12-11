@@ -694,6 +694,8 @@ void main(){ float x = abs(vQ.x), v = vQ.y, a = vQ.z, st = .7 + .3 * vn(vec2(v *
     const sl = v => v / Math.sqrt(1 + (v / (L || 1.1)) ** 2); return [sl(ty) * w, sl(tx) * w]; };
   /* Kameraet i siste klipp av introen: som v2 i smellet, så opp med ham i brølet, og fra 33,2 et fast bilde (en langsom drift: fartøyet i rommet) der føttene lander
      over skiltets kant (y rundt 260 av 384) med øyas topp som en flate bak dem, så hele nedstigningen synes (rundt 70 px). Gir [x, y, z, mx, my, mz, fov]. */
+  const kam4 = (S, t) => { const k = io(c01((t - COS5) / (PUSH5 - COS5))), pz = BEV() && S.jf && GM('ladn') ? 1 - 0.05 * S.jf[0](t) : 1;   /* sm13: linsa står ('gladn': v1) */ K.cam(mix(0.9, 0.6, k), mix(0.8, 0.9, k), mix(9.0, 8.0, k), 0, 2.05, 0, 42 * pz);   /* sm7f: linsa dytter inn med kastet */
+    S.post.sh = NOVA5.reduce((s, q) => s + X.hk(S, t, q.t, 0.5, (LFX() ? 0.2 : 0.45) * q.app * (1 - q.di), 'e'), 0); };
   const cam6 = (t, u) => { const r = eo(seg(t, UP6[0], UP6[1] + 0.3)); if (!LAND()) return [mix(0.6, 0.4, u), mix(0.55, 0.85, r), mix(6.0, 5.4, io(u)), -0.1, mix(1.25, 1.95, r), 0, 50];
     const a = io(seg(t, EXP5 + 0.25, EXP5 + 1.6)), dr = seg(t, EXP5 + 1.6, LEN5 + 6);
     return [mix(0.6, 0.38, a) - 0.06 * dr, mix(mix(0.55, 0.85, r), 1.35, a), mix(6.0, 6.5, a) - 0.15 * dr, -0.1, mix(mix(1.25, 1.95, r), 1.1, a), 0, mix(50, 48, a)]; };
@@ -870,7 +872,7 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
       { t0, add: 1, g: 4, drag: 1.5, px: 80, c: ['#fff4dc', '#ff9a3c', '#a82408'], fade: 0.7 }));
     S.scene.add(K.pts(150, i => { const d = dir(i + 900), v = 1 + 5 * rnd(i, 713); return { p: [d[0] * 1.2, y * 0.6 + d[1] * 0.8, d[2] * 1.2], v: [d[0] * v, 0.5 + 1.6 * rnd(i, 714), d[2] * v], b: 0.1 + 0.5 * rnd(i, 715), l: 2.5 + 3.5 * rnd(i, 716), z: 0.05 + 0.1 * rnd(i, 717) }; },
       { t0, add: 1, g: -0.5, drag: 1.1, px: 70, sway: 0.6, c: ['#ffd9a0', '#ff7a24', '#7a1404'], fade: 0.8 }));
-    S.scene.add(K.pts(30, i => { const d = dir(i + 400), v = 1.5 + 5 * rnd(i, 707); return { p: [d[0] * 0.6, y + d[1] * 0.4, d[2] * 0.6], v: [d[0] * v, abs(d[1]) * v * 0.6 + 0.8, d[2] * v], b: 0.05 + 0.3 * rnd(i, 708), l: 1.8 + 2 * rnd(i, 709), z: 0.6 + 0.9 * rnd(i, 710) }; },
+    S.scene.add(K.pts(30, i => { const d = dir(i + 400), v = 1.5 + 5 * rnd(i, 707); if (!GM('r2royk') && d[2] > -0.1) d[2] = -0.1 - 0.9 * abs(d[2]);   /* r2 (gjennomgangen punkt 9): den mørke røyken går bakover og til sidene, aldri mot kameraet (en dott i linsa svartet ut 3D-bildet i ti bilder i fase 2, 14,57–14,87 s). 'gr2royk': som før */ return { p: [d[0] * 0.6, y + d[1] * 0.4, d[2] * 0.6], v: [d[0] * v, abs(d[1]) * v * 0.6 + 0.8, d[2] * v], b: 0.05 + 0.3 * rnd(i, 708), l: 1.8 + 2 * rnd(i, 709), z: 0.6 + 0.9 * rnd(i, 710) }; },
       { t0, g: -0.7, drag: 1.4, px: 220, sz0: 0.5, sz1: 2.4, c: ['#3a180a', '#180a06', '#060303'], fade: 0.5, a: 0.5 }));
     S.shd = K.shards(52, i => { const a = PI * (0.92 + 1.16 * rnd(i, 721)), r = 0.9 + 2.2 * rnd(i, 722), v = 3.5 + 8 * rnd(i, 723);   /* bakover og til sidene: et skår forbi linsa er et blink (hasj.js --blink) */ return { p: [cos(a) * r, 0.05, sin(a) * r], v: [cos(a) * v, 5 + 9 * rnd(i, 724), sin(a) * v], r: [3 + 6 * rnd(i, 725), 2 + 5 * rnd(i, 726), 4 * rnd(i, 727)], s: rnd(i, 728), b: 0.06 * rnd(i, 729), l: 3.2, z: 0.08 + 0.2 * rnd(i, 730) ** 1.5 }; },
       { c: '#1a1216', grey: 0.2, em: 0, seed: 21, sy: 0.3 }); S.shd.visible = false; S.scene.add(S.shd); S.shdT = t0; };
@@ -986,15 +988,22 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
           pl: LAND() && nb && t >= LDC - 0.05 ? [0, 0.15, mix(1.2, 3.6, eo(seg(t, LDC, LDC + 0.6))), 1.25 * seg(t, LDC - 0.02, LDC + 0.07) * (1 - seg(t, LDC + 0.07, LDC + 1.1))]   /* sm26: lyspølen under føttene blusser én gang når han lander */
             : [0.1, 0.4, ex ? 5.5 : 1.5 + 0.9 * min(1.5, G), cosm && !ex ? 0.42 * min(1.6, G) : ex && SFX() ? 1.5 * hit(t, EXP5, 0.9) : 0], hq: [cosm ? holeAng5(t) : 0, ex ? 1 : fd[0] * (1 - 0.85 * bn), ex ? 0.5 : fd[1] * (1 - 0.85 * bn), cosm ? seg(t, U5(4.75), U5(6.0)) : 0], ckf: ex ? mix(14, 2.6, io(seg(t, EXP5 + 0.6, EXP5 + 3.5))) : 0 });   /* runde 8.12: etter at sprekkene har rast ut, trekkes lyset inn til ham (som i arenaen) */ }   /* sm18 */
     },
-    shots: late((S, t) => { late5(S, t); strm5(S, t); })([
+    shots: late((S, t) => { late5(S, t); strm5(S, t); })([   /* kam4 (r2): totalbildet i rommet, som klipp 4 alltid har vært */
       /* 1 Kampkameraet; fra kampen i 2D er det nærbildet fra kortet (WIN), og skyvet inn går over hele 2,35–5,6. 2 Nærbildet: øynene lukkes. */
       [0, (S, u, a, t) => J2DC() ? CU5(S, c01((t - WIN) / (T5.WIDE - WIN))) : BCAM(S, u, a, t)],
       [T5.CU, (S, u, a, t) => S.cl && !J2DC() ? camLv(S, 1, x => cuSrc(S, x), t) : CU5(S, J2DC() ? c01((t - WIN) / (T5.WIDE - WIN)) : u)],
       [T5.WIDE, (S, u, a, t) => { if (S.cl) camLv(S, 2, wideSrc, t); else { const k = io(c01((t - T5.WIDE) / (S5 - T5.WIDE))); K.cam(mix(-8.5, -7.2, k), mix(5.8, 4.9, k), mix(13.5, 11.2, k), -0.9, 0.3, 0, 40); }
         S.post.sh = X.hk(S, t, S5, 0.9, 2.2); S.post.fl = 0.5 * hit(t, S5, 0.1); S.post.flc = '#ffb070'; }],
       /* 4 Rommet bak ham: svart, teksten, stjernene, hullet; han kneler og synes bare i ladningene (målet litt lavere enn i skisse 5: han er lavere). */
-      [COS5, (S, u, a, t) => { const k = io(c01((t - COS5) / (PUSH5 - COS5))), pz = BEV() && S.jf && GM('ladn') ? 1 - 0.05 * S.jf[0](t) : 1;   /* sm13: linsa står ('gladn': v1) */ K.cam(mix(0.9, 0.6, k), mix(0.8, 0.9, k), mix(9.0, 8.0, k), 0, 2.05, 0, 42 * pz);   /* sm7f: linsa dytter inn med kastet */
-        S.post.sh = NOVA5.reduce((s, q) => s + X.hk(S, t, q.t, 0.5, (LFX() ? 0.2 : 0.45) * q.app * (1 - q.di), 'e'), 0); }],
+      [COS5, (S, u, a, t) => kam4(S, t)],
+      /* r2 (11.12, gjennomgangen punkt 3 og funn 2: «ti sekunder med stillestående totalbilde … vi ser ikke hva ladningene gjør med ham»): under ladningen går filmen tett på i to lange
+         bilder, på låtas slag (0,6 s fra smellet): hånda i gulvet der årene når fingrene (22,01–25,01), og lavt, skrått forfra, med hullet over skulderen hans (25,01–27,41). Så det vide igjen for de tetteste
+         ladningene, der han er liten mot hullet, før kjøringen inn. Han står stille og synes bare i ladningene, som før. 'gr2kam': totalbildet hele veien. */
+      [EXP5 - 16 * 0.6, (S, u, a, t) => { if (GM('r2kam') || !S.hand) return kam4(S, t); const k = io(u), h = S.hand; K.cam(h[0] - 1.12 + 0.1 * k, 0.17 + 0.02 * k, h[2] + 0.92 - 0.1 * k, h[0] + 0.1, 0.27, h[2] - 0.06, 38);
+        S.post.sh = NOVA5.reduce((s, q) => s + X.hk(S, t, q.t, 0.5, 0.12 * q.app * (1 - q.di), 'e'), 0); }],
+      [EXP5 - 11 * 0.6, (S, u, a, t) => { if (GM('r2kam')) return kam4(S, t); const k = io(u); K.cam(1.5 - 0.22 * k, 0.36 + 0.04 * k, 3.05 - 0.4 * k, -0.12, 1.08, 0, 40);
+        S.post.sh = NOVA5.reduce((s, q) => s + X.hk(S, t, q.t, 0.5, 0.12 * q.app * (1 - q.di), 'e'), 0); }],
+      [EXP5 - 7 * 0.6, (S, u, a, t) => kam4(S, t)],
       /* 5 Skyv inn til ansiktet; han løfter hodet og ser på deg. */
       [PUSH5, (S, u, a, t) => { const k = io(c01((t - PUSH5) / (EXP5 - PUSH5))), h = S.D.at('Head');
         K.cam(mix(0.6, 0.14, k), mix(0.9, h.y + 0.05, k), mix(8.0, 2.5, k), 0, mix(2.05, h.y + 0.12, k), 0, mix(42, 34, k) * (BEV() && S.jf && GM('ladn') ? 1 - 0.05 * S.jf[0](t) : 1)); S.post.sh = NOVA5.reduce((s, q) => s + X.hk(S, t, q.t, 0.5, (LFX() ? 0.2 : 0.45) * q.app * (1 - q.di), 'e'), 0) + X.rk(S, 0.6 * seg(t, EXP5 - 0.5, EXP5), 2.2); }],
@@ -1061,6 +1070,8 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
     for (const q of SPK) { if (Math.hypot(q.x - S.camP[0], q.z - S.camP[2]) < 4) continue; const u = io(c01((s - q.d) / 0.18)); if (u <= 0) continue;
       if (nw && Math.hypot(q.x - S.camP[0], q.z - S.camP[2]) < cd && abs(K.proj(q.x, 0, q.z).x - cq.x) < 85) continue;   /* sm27b: ikke foran ham i klipp 7 forfra */
       const b0 = K.proj(q.x - q.w, 0, q.z), b1 = K.proj(q.x + q.w, 0, q.z), tp = K.proj(q.x + q.lean * q.h, q.h * u, q.z); if (b0.z > 1 || tp.z > 1) continue;
+      /* r2 (gjennomgangen punkt 9): en pigg tett ved kameraet ble en svart trekant over hele bildet i ti bilder (14,57–14,87 s). En pigg som dekker mer enn en femdel av bildet, eller har et hjørne bak linsa, tegnes ikke. 'gr2pigg': som før. */
+      if (!GM('r2pigg') && (b1.z > 1 || abs((b1.x - b0.x) * (tp.y - b0.y) - (tp.x - b0.x) * (b1.y - b0.y)) * 0.5 > 0.2 * 512 * 384)) continue;
       g.beginPath(); g.moveTo(b0.x, b0.y); g.lineTo(tp.x, tp.y); g.lineTo(b1.x, b1.y); g.closePath(); g.fillStyle = 'rgba(8,6,8,.95)'; g.fill(); g.strokeStyle = 'rgba(255,150,60,.8)'; g.lineWidth = 1.2; g.stroke(); } };
   const cracksP6 = (g, S, t) => { const k = t < HIT6 ? 0.55 * seg(t, RUN6, HIT6) ** 1.3 + 0.12 * seg(t, RUN6, RUN6 + 0.4) : 1.2 * (1 - seg(t, HIT6 + 0.2, HIT6 + 2.4)); if (k <= 0.01) return;
     g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
