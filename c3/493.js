@@ -47,6 +47,7 @@
        'gsegl'     seglet og løftene slik de var (ingen ring i speilet og støv for hvert løft, ingen glimt i rissene, glasset svart ovenfra)
        'ghall'     hallen slik den var (søylene hvitglødende mens de stiger, mer lysstøv, ingen lyssjakter fra egget)
        'gflak'     gullet uten de tunge flakene som lander på glasset
+       'gfx'       uten verktøykassa (c3/fx.js): glitteret etter smellet og støvet i dommen som runde prikker
        'v150'      alle over sammen. PREA='G3D.alt={493:"v150"}' gir v150 over den nye. */
   const G7 = w => GN(w) || ord('v150');
   /* ---------- Tidene (filmens tid) ---------- */
@@ -639,6 +640,18 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
     S.ldl = mir(S, add(burst(5 * 130, i => { const k = floor(i / 130), a = rnd(i, 541) * TAU, r = 5.2 + 13 * rnd(i, 542), sp = 0.2 + 0.5 * rnd(i, 543);
         return { p: [cos(a) * r, 0.06, sin(a) * r], d: [cos(a) * sp, 1.0 + 4.2 * rnd(i, 544) * rnd(i, 545), sin(a) * sp], b: LIFT[k] - LIFT[0] + 0.9 + r / 16 + 0.05 * rnd(i, 546), l: 3.4 + 2.8 * rnd(i, 547), z: 0.22 + 0.6 * rnd(i, 548) * rnd(i, 549) }; },
       { t0: LIFT[0], lam: 2.2, sink: -0.1, px: 60, c: ['#fff8e4', '#ffd98a', '#7fa8d8'], near: 2.2, tw: 1, a: 0.8 }), 6)); S.ldl.visible = false;
+    /* RUNDE 11.12, VERKTØYKASSA (c3/fx.js, G3C.fx, runde 0; hentes foran denne fila av G3C.DEPS). Kornene er streker langs farten og skår i ro, i stedet for runde prikker
+       (gjennomgangen 10.12, «Det samme går igjen» 1), og de tegnes i laget oppå med dybden til hallen og figuren. Uten kassa (S.fx mangler) er filmen som før.
+       S.fsk: skallet av lys blir til SKÅR på smellet (samme kast som S.shell: opptil 85 m ut, bremset av lufta, så hengende; de største tumler forbi linsa og lander).
+       S.fdm: GNISTER der dommens søyler lander (sju per søyle, kastet opp og utover, faller, spretter én gang og blir liggende til de slukner). */
+    if (X.fx) { const F = S.fx = X.fx.kit(T, S), GF = ['#fff8e6', '#ffd98a', '#c8862a', '#3a2408'];
+      S.fsk = F.korn(null, { n: 640, seed: 11, slag: 'skaar', t0: BANG, kilde: { p: EC }, liv: [3.6, 8.4], str: [0.06, 0.46], pot: 2.2, g: 0.62, drag: 3.3, turb: [0.5, 0.2, 0.3, 0.5], gulv: 0.03, sprett: 0.2, skli: 0.8, strekk: 0.032, spinn: 4, px: 1.3, farger: GF, glo: 1.5, kjol: 0.75, dekk: 0.2,
+        init: (i, r) => { const u = r() * 2 - 1, a = r() * TAU, q = Math.sqrt(1 - u * u), d = [cos(a) * q, u * 0.75 + 0.2, sin(a) * q], far = r(), Rr = 5 + 50 * far * far + (i % 7 === 0 ? 30 * r() : 0);
+          return { p: [d[0] * 2.4, d[1] * 3.2, d[2] * 2.4], v: [d[0] * Rr * 3.3, d[1] * Rr * 3.3, (d[2] * Rr + (i % 5 === 0 ? 18 * r() : 0)) * 3.3], b: 0.03 * r() }; } });
+      S.fdm = F.korn(null, { n: DT.length * 7, seed: 23, slag: 'gnist', t0: DROP, kilde: { p: [0, 0, 0] }, liv: [0.9, 2.4], str: [0.025, 0.09], pot: 2.2, g: 9.8, drag: 0.55, gulv: 0.03, sprett: 0.32, skli: 0.5, strekk: 0.05, lang: 1.7, px: 1.3, farger: ['#fff6d8', '#ffc24a', '#c8761a', '#4a2406'], glo: 1.8, kjol: 0.9, dekk: 0.25,
+        init: (i, r) => { const q = DT[floor(i / 7)], a = r() * TAU, r0 = (0.2 + 1.2 * r()) * q[3], sp = (1.5 + 5 * r()) * q[3];
+          return { p: [q[0] + cos(a) * r0, 0.08, q[1] + sin(a) * r0], v: [cos(a) * sp, (4 + 13 * r() * r()) * Math.sqrt(q[3]), sin(a) * sp], b: q[2] - DROP + 0.04 * r() }; } });
+      S.fsk.o3.visible = S.fdm.o3.visible = false; }
     return S; };
 
   /* ---------- BEVEGELSEN (Opus 25.11, «Bevegelse etter Fable»; reglene: work/RAIDS3D.md, «Bevegelse»; posene: work/raids3d/arceus/bevegelse/poser.jpg) ----------
@@ -775,7 +788,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
     S.inhp.visible = t > SW[0] - 0.3 && t < BANG; if (tb < 0 && inh > 0) lu.uFr.value[0].set(mix(64, 4, inh), 1.5 * inh * (1 - seg(inh, 0.9, 1)), 1.3, 0);
     /* SMELLET (49,67): stjernen av stråler, glitteret, tre store ringer ut i kosmos i glorienes plan, fronten over gulvet (150 m/s) og søylene som blinker idet den går forbi. */
     S.star.visible = tb >= 0 && tb < 1.1; if (S.star.visible) { const u = S.star.material.uniforms; u.uLen.value = 0.22 + 1.0 * eo(c01(tb / 0.32)); u.uA.value = (GN('egg') ? 1.15 : 1.5) * Math.pow(1 - c01(tb / 1.1), 2); u.uWd.value = 1 + 0.8 * c01(tb / 1.1); }
-    S.shell.visible = tb >= 0 && tb < 9.4; S.bdust.visible = !G7('fodt') && tb >= 0 && tb < 6;
+    { const nf = !!S.fx && !G7('fx'); S.shell.visible = tb >= 0 && tb < 9.4 && !nf; if (S.fx) S.fsk.o3.visible = nf && tb >= 0 && tb < 9.6; }   /* runde 11.12: skår av lys (kassa) i stedet for glitteret */ S.bdust.visible = !G7('fodt') && tb >= 0 && tb < 6;
     S.shock.visible = tb >= 0 && tb < 0.8; if (S.shock.visible) { const R = (5 + 150 * tb) / ER; S.shock.scale.set(R, R, R); S.shock.material.uniforms.uA.value = (GM('blink') ? 1.5 : GN('egg') ? 0.8 : G7('fodt') ? 0.35 : 0.5) * seg(tb, -0.02, 0.1) * (1 - seg(tb, 0.3, 0.8)); }   /* trykkbølgen: samme radius som fronten over gulvet */
     if (tb >= 0 && tb < 2.4) { const R = 5 + 150 * tb, f = 1 - seg(tb, 0.8, 1.6);
       if (GM('blink')) { lu.uFr.value[0].set(R, 1.5 * f, 2.0, 0); us.uBl.value.set(R, 2.6 * (1 - seg(tb, 0.5, 1.3)), 6); } else if (G7('fodt')) { lu.uFr.value[0].set(R, 0.4 * f, 4.0, 0); us.uBl.value.set(R, (GN('egg') ? 0.8 : 0.3) * (1 - seg(tb, 0.5, 1.3)), 26); } else { lu.uFr.value[0].set(R, 0.8 * f, 3.0, 0); us.uBl.value.set(R, 0.42 * (1 - seg(tb, 0.5, 1.3)), 15); }   /* runde 11.12 (punkt 4): fronten har kropp: en ring i speilet, og hver søyle lyses idet den går forbi */   /* WCAG: en mykere front, så hver søyle ikke blinker idet den går forbi */ setv(S.wr[4], [0, 0.25, 0], [PI / 2, 0, 0], R); ringA(S.wr[4], (GM('blink') ? 0.3 : 0.1) * f * (26 / max(26, R)));
@@ -911,7 +924,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
     make(K, T) { const S = { scene: new T.Scene(), figs: [] };
       place(K, T, S, { grow: (q, i) => PT2[i] });   /* søylene skyter opp der ringen går forbi (PT2) */
       return build(K, T, S); },
-    act(S, t, o) { CS = S; { const m = S.linesM[GM('judg') ? 0 : G7('segl') ? 1 : 2]; if (S.lines.material !== m) S.lines.material = m; const gm = S.glassM[G7('segl') ? 0 : 1]; if (S.glass.material !== gm) S.glass.material = gm; }   /* linjene: med sprekkene (mandag) eller uten (det gamle); runde 11.12: rissene og glasset med dybde */
+    act(S, t, o) { CS = S; if (S.fx) S.fx.bilde(t);   /* verktøykassa: tiden for dette bildet */ { const m = S.linesM[GM('judg') ? 0 : G7('segl') ? 1 : 2]; if (S.lines.material !== m) S.lines.material = m; const gm = S.glassM[G7('segl') ? 0 : 1]; if (S.glass.material !== gm) S.glass.material = gm; }   /* linjene: med sprekkene (mandag) eller uten (det gamle); runde 11.12: rissene og glasset med dybde */
       if (FRYS()) { t = X.freeze(t, [DROP], 3, 0.3, 1); K.U().uTime.value = t; }   /* valget 'gfrys': verden og effektene fryser med figuren i det største slaget (kameraet går på t) */
       const U = K.U(), us = S.us, lu = S.lines.material.uniforms; starV(S);
       /* TB = øyeblikket han kommer ut av egget (smellet 49,67), inh = suget før smellet (0–1; inq = kvadratet: det tar av mot slutten), tb = sekunder siden smellet. */
@@ -1020,7 +1033,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
       S.trail.visible = oa > 0 && oa < 1.1; if (S.trail.visible) { S.trail.position.set(OB[0], OB[1], OB[2]); const kt = G7('dom') ? 1 : 0.3; S.trail.material.uniforms.uTr.value.set((3.2 + 4 * c01(oa / 1.1)) * kt, max(0.01, oy - OB[1]), 0); S.trail.material.uniforms.uA.value = 2.6 * (1 - c01(oa / 1.1)) * (kt < 1 ? 0.6 : 1); }
       { const nd = !G7('dom'), on = oa > JB;   /* runde 11.12: dommens søyler i gull (DT) i stedet for lansene, og senit som en åpning, ikke en blending */
         us.uJd.value.set(max(0, oa - JB), on ? (nd ? 0.7 : 1.8) : 0, 0, 0); S.lan.visible = S.imp.visible = S.spark.visible = on && !nd; us.uJw.value = GM('judg') ? 1.5 : 1.7;
-        S.dom.visible = S.dimp.visible = nd && on && oa < JB + 5.5; S.ddust.visible = nd && on && oa < JB + 9; S.dflm.visible = nd && on; if (nd) S.dflm.material.uniforms.uFa.value = 1.1; gateA(S, nd ? 0.9 * io(seg(oa, JB + 0.5, JB + 2.4)) : 0); mandA(S, nd ? 0.55 * seg(t, RJ2[0], RJ2[0] + 0.9) * (1 - seg(t, NAMEB - 0.5, NAMEB)) : 0); }
+        S.dom.visible = S.dimp.visible = nd && on && oa < JB + 5.5; S.ddust.visible = nd && on && oa < JB + 9; { const nf = !!S.fx && !G7('fx'); S.ddust.material.uniforms.uA.value = nf ? 0.4 : 0.9; if (S.fx) S.fdm.o3.visible = nf && nd && on && oa < JB + 6.5; }   /* gnister som streker (kassa), og prikkene dempet til støv */ S.dflm.visible = nd && on; if (nd) S.dflm.material.uniforms.uFa.value = 1.1; gateA(S, nd ? 0.9 * io(seg(oa, JB + 0.5, JB + 2.4)) : 0); mandA(S, nd ? 0.55 * seg(t, RJ2[0], RJ2[0] + 0.9) * (1 - seg(t, NAMEB - 0.5, NAMEB)) : 0); }
       if (!GM('judg')) { const a = t - DROP; lu.uCk.value.z = a < 0.033 ? 0 : 1.7 * Math.exp(-(a - 0.033) * 0.75) * (1 - seg(a, 3.4, 4.6)); lu.uCk2.value.x = a < 0.2 ? 8 : a < 0.5 ? 16 : 27; lu.uCk2.value.y = 0; lu.uCkC.value.set(1, 0.9, 0.66);   /* sprekkene: bilde 1 etter kontakten, så to sprang (0,2 og 0,5 s) */
         if (!GN('svar')) { lu.uCk.value.z = a < 0.033 ? 0 : (G7('dom') ? 2.4 : 1.5) * Math.exp(-(a - 0.033) * 0.42) * (1 - seg(a, 5.2, 7.2)); lu.uCk2.value.x = a < 0.2 ? 10 : a < 0.5 ? 22 : 38; lu.uCk2.value.y = 0.8; lu.uCkC.value.set(1, 0.76, 0.34); } }   /* runde 8.12: brede, gylne sprekker (ikke seglets hvite) som når lenger og står igjen til navnet */
       S.ldust.visible = !GN('svar') && t > DROP && t < DROP + 7.5;   /* runde 8.12: støvet av lys som løftes fra glasset der fronten går, og blir hengende */
