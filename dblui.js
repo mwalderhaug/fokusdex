@@ -37,9 +37,14 @@ const dblSlim = B => !!B && (B.dblv === 'c5' || !!B.s6);
 /* C4 (Jazz 8.12 kl. 16.3x: «pokemon til høyre (mine) skal stå bittelitt på skrå … dekke litt av motsatt pokemon der de koliderer»): målt på BW-bildet med
    Toxicroak og Amoonguss står din høyre ≈ 16 spillpiksler lavere (nærmere kameraet) enn den venstre, og foran den der de møtes. */
 const DBLC4 = { me: [[8, 212], [116, 228]] };
+/* C5 som i Black/White (steg-7-kamp, Jazz 11.12), målt på BW-bildene «BW Wild Double Battle» og «Wild double battle BW» (work/steg7/kamp/README.md):
+   rammens midte og bakkelinja for plass 0 og 1. Motstanderens venstre står 5 piksler lenger bak enn den høyre; din høyre står 30 lavere (nærmere) enn
+   den venstre og foran den. Størrelsen: motstanderne 1 skjermpiksel per bildepiksel; dine 1,87 (BW har 2; Jazz 9.12: «bittelitt mindre»), som på en
+   iPhone på 390 px blir 8 hele enhetspiksler mot motstanderens 4. */
+const DBLBW = { foe: [[219, 100], [160, 95]], me: [[29, 193], [116, 223]] }, DBLBWK = { foe: 1, me: 1.87 };
 const DBLCSS = `
 .arena.dbl .cam{transform:none}
-.arena.dbl .bs .spr{transform:translateX(-50%) scale(calc(var(--z)*var(--k,1)*var(--dk,1)))}
+.arena.dbl:not(.px) .bs .spr{transform:translateX(-50%) scale(calc(var(--z)*var(--k,1)*var(--dk,1)))}
 .arena.dbl .bs.foe{--dk:${DBLDK.foe}}
 .arena.dbl .bs.me{--dk:${DBLDK.me}}
 ${['foe', 'me'].map(s => DBLPOS[s].map(([x, y], p) => `.arena.dbl .bs.${s}[data-p="${p}"]{left:${(x / 2.56).toFixed(2)}%;top:calc(${(y / 1.92).toFixed(2)}% - var(--dly,0%))}`).join('\n')).join('\n')}
@@ -135,12 +140,12 @@ ${['foe', 'me'].map(s => DBLPOSC[s].map(([x, y], p) => `.arena.dbl.dblc .bs.${s}
 /* C2 og én mot én «Gen 5» (Jazz 8.12 kl. 15.5x: «Pokemonene er alt for liten … hvor nærme og hvor store de er»; «Motstanderens pokemon står ikke på bakken»).
    Målt på skjermbilder fra Black/White: dine står bakfra i dobbel pikselstørrelse (2 spillpiksler per pikselen i spriten), lavt og til venstre, og kuttes av
    tekstboksen; motstanderens står i enkel størrelse med føttene på fremre del av plattformen. Spritene fra PokeAPI er beskåret helt ned til føttene. */
-.arena.dbl.dblc.dblc2 .bs .spr,#arena.s5 .bs.me .spr{transform:translateX(-50%) scale(calc(var(--z)*var(--s5,1.25)))}
+.arena.dbl.dblc.dblc2:not(.px) .bs .spr,#arena.s5:not(.px) .bs.me .spr{transform:translateX(-50%) scale(calc(var(--z)*var(--s5,1.25)))}
 .arena.dbl.dblc.dblc2 .bs.foe[data-p="0"]{left:${(DBLC2.foe[0][0] / 2.56).toFixed(2)}%;top:${(DBLC2.foe[0][1] / 1.92).toFixed(2)}%}
 .arena.dbl.dblc.dblc2 .bs.foe[data-p="1"]{left:${(DBLC2.foe[1][0] / 2.56).toFixed(2)}%;top:${(DBLC2.foe[1][1] / 1.92).toFixed(2)}%}
 .arena.dbl.dblc.dblc2 .bs.me[data-p="0"]{left:${(DBLC2.me[0][0] / 2.56).toFixed(2)}%;top:${(DBLC2.me[0][1] / 1.92).toFixed(2)}%}
 .arena.dbl.dblc.dblc2 .bs.me[data-p="1"]{left:${(DBLC2.me[1][0] / 2.56).toFixed(2)}%;top:${(DBLC2.me[1][1] / 1.92).toFixed(2)}%}
-#arena.s5 .bs.me{left:25%;top:${(204 / 1.92).toFixed(2)}%;transition:none}
+#arena.s5:not(.px) .bs.me{left:25%;top:${(204 / 1.92).toFixed(2)}%;transition:none}
 .arena.dbl.dblc.dblc2.dblc3 .bs.foe[data-p]{top:${(99 / 1.92).toFixed(2)}%}
 /* C3: kameraet under angrepene (som i Black/White): hele banen forstørres og flyttes med scale og translate (shake bruker transform, så de legges oppå
    hverandre), og rammen rundt (.bscreen) skjærer bort det som havner utenfor. HP-boksene glir ut mens kameraet står, og inn igjen når HP-en tappes. */
@@ -252,7 +257,7 @@ function dblAimTo(p, q) {
 const dblSync = () => { if (DB && DB.el) for (const s of ['me', 'foe']) DB.v[s][DB.aim[s]] = BT.v[s]; };
 /* De to nye figurene og boksene settes inn ved siden av de vanlige (som blir plass 0). Motstanderens plass 1 står bak plass 0, og din plass 1 foran. */
 function dblDom() {
-  const ar = $('#arena'); if (!ar) return; ar.classList.add('dbl'); ar.classList.toggle('dblc', dblIsC(BT.B)); ar.classList.toggle('dblc2', dblIs2(BT.B)); ar.classList.toggle('dblc3', !!(BT.B && ['c3', 'c4', 'c5'].includes(BT.B.dblv))); ar.classList.toggle('dblc4', !!(BT.B && (BT.B.dblv === 'c4' || BT.B.dblv === 'c5'))); ar.classList.toggle('c4t', !!(BT.B && (BT.B.dblv === 'c4' || BT.B.dblv === 'c5'))); ar.classList.toggle('dblc5', !!(BT.B && BT.B.dblv === 'c5'));
+  const ar = $('#arena'); if (!ar) return; ar.classList.add('dbl'); ar.classList.toggle('dblc', dblIsC(BT.B)); ar.classList.toggle('dblc2', dblIs2(BT.B)); ar.classList.toggle('dblc3', !!(BT.B && ['c3', 'c4', 'c5'].includes(BT.B.dblv))); ar.classList.toggle('dblc4', !!(BT.B && (BT.B.dblv === 'c4' || BT.B.dblv === 'c5'))); ar.classList.toggle('c4t', !!(BT.B && (BT.B.dblv === 'c4' || BT.B.dblv === 'c5'))); ar.classList.toggle('dblc5', !!(BT.B && BT.B.dblv === 'c5')); ar.classList.toggle('px', !!(BT.B && BT.B.dblv === 'c5'));
   /* Ballen ved utsendelse flyr til den vanlige plassen (74 % og 24 % av bredden, style.css): her forskyves den til plassen den skal til. */
   const fx = $('#fx'); if (fx && typeof MutationObserver !== 'undefined') new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('pball')) {
     const sd = n.classList.contains('foe') ? 'foe' : 'me', el = $('#s-' + sd); if (el && ar.clientWidth) n.style.translate = (el.offsetLeft - ar.clientWidth * (sd === 'foe' ? 0.74 : 0.24)).toFixed(1) + 'px 0'; } }).observe(fx, { childList: true });
@@ -268,6 +273,10 @@ function dblDom() {
    høyst 176 høye. Motstanderens: 1 per piksel (1,25), men aldri utenfor høyre kant eller over toppen. Regnes når bildet er lastet. */
 function dblSeat(el, side, x, feet) {
   const im = el && el.querySelector('img.spr'); if (!im) return;
+  /* px: C5 står som i Black/White i hele enhetspiksler (sprSnap i bui.js); én mot én (g5) settes av seat i bui.js. */
+  { const ar = $('#arena'); if (ar && ar.classList.contains('px')) { if (ar.classList.contains('g5')) return;
+    const q = DBLBW[side][+el.dataset.p || 0], go = () => { if (im.naturalWidth && im.isConnected) sprSnap(el, im, DBLBWK[side], q[0], q[1], { me: side === 'me' }); };
+    if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true }); return; } }
   const go = () => { if (!im.naturalWidth || !im.isConnected) return; const w = im.naturalWidth * 0.8, h = im.naturalHeight * 0.8;
     const c5 = BT.B && BT.B.dblv === 'c5', k = side === 'me' ? (c5 ? Math.min(2.3, 162 / h) : Math.min(2.5, 176 / h)) : Math.min(1.25, (2 * (256 - x) - 4) / w, (feet - 4) / h);   /* C5 (Jazz 9.12): dine litt mindre */
     el.style.setProperty('--s5', k.toFixed(3));
