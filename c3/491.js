@@ -45,7 +45,8 @@
        gform      en svart masse med løse streker; ny: en kald kant langs omrisset, fanen som slipper lyset gjennom, røyk som eter lyset rundt ham, og gjenskinn fra dyna
        ggate      gatelyset traff bare veggen; ny: det faller ned over fotenden, der hånda hans tar dyna, der dyna dras, og der han står med blekket
        gdyne2     dyna som klumper av støy; ny: stoff med bein under, folder, vattering og sømmer (blekket løper langs sømmene)
-       giris      øyet som en flat cyan flate; ny: iris med dybde og en pupill som trekker seg sammen når lyset treffer i smellet */
+       giris      øyet som en flat cyan flate; ny: iris med dybde og en pupill som trekker seg sammen når lyset treffer i smellet
+       gblekk     blekket ovenfra som streker i 2D oppå bildet; ny: dråper som synker i rommet som blekk i vann (klokke, rullet kant, kort stilk), i tre dybder */
   const GN = w => ord('gammel') || ord('gr2') || ord('g' + w);
   const RAD = PI / 180, sm5 = k => { k = c01(k); return k * k * k * (k * (k * 6 - 15) + 10); };
 
@@ -258,6 +259,29 @@ void main(){ vec3 p = position + vec3(sin(uTime * .21 + aS.x * 40.), sin(uTime *
   gl_PointSize = clamp(aS.w * 5.5 / max(-mv.z, .3), 1.5, 5.) * uPs; if (vA < .004) gl_Position = vec4(2., 2., 2., 1.); }`;
   const MF = `varying float vA; uniform vec3 uHc; void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) discard; gl_FragColor = vec4(uHc * vA * (1. - r) * (1. - r) * .035, 0.); }`;
 
+  /* Blekket ovenfra som ringer i vann (gblekk, runde 2; gjennomgangen 10.12 punkt 4 og tillegget 4: «tråder med klumper, som ledninger»). Før: streker i 2D oppå bildet,
+     som fulgte linsa når du så deg om. Nå henger blekket I rommet, på tre loddrette flater foran deg (1,1, 2,1 og 3,2 m), så det flytter seg riktig når hodet snur
+     seg, og de nærmeste skyene er store og tett på. Hver sky er en dråpe i vann sett fra siden (mork_energi.md 35): en kort stilk, en tung klokke med kanten rullet opp
+     og inn (virvelringen), som deler seg i to mindre som synker videre; vannet rører på det, og fra taket siver en ujevn kant ned. Det starter 0,9 s før (50,6), så
+     det står lenger i lyset før lampa dør. uIk = (tiden siden start, flatens frø, lampa, styrken). */
+  const INKF = `varying vec3 vW, vN, vO; varying vec2 vUv;
+${K.GLSL.COMMON}
+uniform vec4 uIk;
+float plm(vec2 p, float R, float sd){
+  float sx = p.x - (vn(vec2(p.y * 2.3 + sd, uTime * .25 + sd)) - .5) * .16 * smoothstep(0., .5, p.y), stem = (1. - smoothstep(.01 + .03 * R, .025 + .07 * R, abs(sx))) * step(0., p.y) * (1. - smoothstep(1.2 * R, 4.2 * R, p.y)) * (.55 + .45 * vn(vec2(p.y * 9. + sd, sd)));   /* kort stilk som løses opp */
+  vec2 q = p / R; float cap = (1. - smoothstep(.72, 1.05, length(q * vec2(.82, 1.7) + vec2(0., .12)))) * smoothstep(.5, .12, q.y), lb = 0.;   /* klokka: bred og flat, som en manet */
+  for (int s = -1; s <= 1; s += 2) { float l = length((q - vec2(float(s) * .86, .3)) * vec2(1.25, 1.)); lb = max(lb, (1. - smoothstep(.2, .36, l)) * (.45 + .55 * smoothstep(.03, .16, l))); }   /* kanten rullet opp og inn under klokka */
+  return max(max(cap, lb), stem); }
+void main(){
+  float t = uIk.x; if (t <= 0. || uIk.w <= 0.) discard;
+  vec2 w = vW.xy + (vec2(fbm(vW.xy * 2.6 + vec2(uIk.y, -uTime * .12)), fbm(vW.xy * 2.6 + vec2(5.2 + uIk.y, uTime * .1))) - .5) * .2; float d = 0.;
+  for (int i = 0; i < 4; i++) { float fi = float(i) + uIk.y * 7.3, x0 = -1.9 + 3.8 * h21(vec2(fi, 1.3)), a = t - (.1 + .95 * h21(vec2(fi, 2.7))); if (a <= 0.) continue;
+    float R = (.1 + .1 * h21(vec2(fi, 4.1))) * (.5 + .5 * min(a, 1.4)), v = .75 + .5 * h21(vec2(fi, 5.9)), yh = 2.5 - v * sqrt(a) * 1.05;
+    d = max(d, plm(w - vec2(x0, yh), R, fi));
+    float a2 = a - .75; if (a2 > 0.) for (int s = -1; s <= 1; s += 2) d = max(d, plm(w - vec2(x0 + float(s) * R * (.95 + .55 * a2), yh + .25 * R - v * .55 * sqrt(a2)), R * .52 * (.55 + .45 * min(a2 * 2., 1.)), fi + float(s) * 3.1)); }
+  float al = smoothstep(.25, .62, d) * uIk.w; if (al < .004) discard;
+  vec3 c = vec3(.004, .006, .012) + vec3(.06, .052, .044) * uIk.z * smoothstep(.28, .5, d) * (1. - smoothstep(.5, .85, d));
+  gl_FragColor = vec4(c * al, al); }`;
   /* ---------- Teksturene, tegnet i kode ---------- */
   const cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
   const tex = (T, c, o) => { const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.minFilter = T.LinearFilter; t.magFilter = (o && o.near) ? T.NearestFilter : T.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
@@ -335,6 +359,8 @@ void main(){ vec3 p = position + vec3(sin(uTime * .21 + aS.x * 40.), sin(uTime *
     for (let i = 0; i < n; i++) { P.set([XL + 0.2 + (XR - XL - 0.4) * rnd(i, 61), 0.5 + 1.8 * rnd(i, 62), ZW + 0.1 + 4.6 * rnd(i, 63)], i * 3); A.set([rnd(i, 64), rnd(i, 65), rnd(i, 66), 0.6 + 1.6 * rnd(i, 67)], i * 4); }
     const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(P, 3)); mg.setAttribute('aS', new T.BufferAttribute(A, 4));
     S.mote = new T.Points(mg, K.shader(MV, MF, Object.assign({ uMote: K.uv(0) }, RU), K.blend.add())); S.mote.frustumCulled = false; g.add(S.mote);
+    /* blekket ovenfra (gblekk): tre flater foran deg, den fjerneste tegnes først */
+    S.ikP = [-3.2, -2.1, -1.1].map((z, i) => { const m = new T.Mesh(new T.PlaneGeometry(XR - XL, 2.0), K.shader(null, INKF, { uIk: K.uv(V4(0, i + 0.37, 0, 0)) }, Object.assign(K.blend.soft(), { side: T.DoubleSide }))); m.position.set(0, 1.5, z); m.renderOrder = 20 + i; m.frustumCulled = false; m.visible = false; g.add(m); return m; });
     S.scene.add(g); S.room = g; };
   const SKOG = t => t >= Q.hold + 0.45;   /* fra her er rommet på vei bort: veggene renner vekk som blekk, vannet stiger, og skogen står igjen */
 
@@ -790,6 +816,7 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
       S.DU.uBr.value = sin(TAU * t / 4.4); S.DU.uDrag.value = dragAt(t); S.DU.uD2.value = GN('dyne2') ? 0 : 1;
       const dn = S.DU.uDent.value; dn[0].set(-0.28, -1.6, n === 7 && natt ? 0.11 * eo(seg(t, stT0(7) + 0.5, stT0(7) + 1.5)) : 0, 0.26); dn[1].set(0.12, -1.02, n === 7 && natt ? 0.1 * eo(seg(t, stT0(7) + 1.3, stT0(7) + 2.0)) : 0, 0.24);
       S.DU.uInk.value.set(n >= 8 && natt ? mix(-2.05, -0.9, Math.sqrt(seg(t, stT0(8), Q.lukk))) : -9, n >= 8 && natt ? 1 : 0, 0.55, 0);
+      { const ik = t - (Q.tone - 0.9), on = !GN('blekk') && ik > 0 && t < Q.smell; for (const m of S.ikP) { m.visible = on; if (on) m.material.uniforms.uIk.value.set(ik, m.material.uniforms.uIk.value.y, min(1, lampe), 1); } }
       /* han: mørk, med kantlys fra gangen */
       poseFig(S, t); const D = S.D;
       U.uKeyC.value.setRGB(0.05, 0.06, 0.085); U.uShC.value.setRGB(0.012, 0.014, 0.022); U.uKey.value.set(-0.1, 0.5, -0.85).normalize(); U.uRim.value.set(0, 0.25, -1).normalize(); U.uRimK.value = (natt || sm ? 1 : 0) * (S.fq && S.fq.rim != null ? S.fq.rim : 1); U.uGlow.value = 0;
@@ -891,7 +918,7 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
   X.reg('c3:491', { spid: 491, skin: SKIN, cues: CUES, roar: () => 1e9,
     look(S, t, P) { P.bloom = t >= Q.smell ? 0.7 : 0.55; P.bloomT = 0.58; P.vig = 0.35; P.grain = 0.05; P.ink = 0; },
     fx(S, t, P) { const g = C.g, k = lokk(t);
-      eyeGlow(g, S, t); ink(g, t);
+      eyeGlow(g, S, t); if (GN('blekk')) ink(g, t);
       /* øyelokkene: mørket kommer ovenfra og nedenfra, med myk kant */
       if (k > 0.003) { const top = 196 * k * 1.06, bot = 384 - 196 * k * 1.0, e = 26;
         for (const [y0, y1, s] of [[0, top, 1], [384, bot, -1]]) { const gr = g.createLinearGradient(0, y1 - s * e, 0, y1 + s * e * 0.2); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = '#000'; g.fillRect(0, min(y0, y1 - s * e), 512, abs(y1 - s * e - y0)); g.fillStyle = gr; g.fillRect(0, min(y1 - s * e, y1 + s * e * 0.2), 512, e * 1.2); }
