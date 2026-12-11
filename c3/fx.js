@@ -115,7 +115,7 @@ vec3 kPos(vec3 p0, vec3 v0, float tau, float life, out float land){ land = 0.; f
   if (tau <= tL) { p = kPath(p0, v0, tau); p += uTurb.x * fxFlow(p0 * .4 + p * .6 + aS.x * 7., uFxT, uTurb) * (1. - exp(-tau * 2.5)) * (1. - smoothstep(tL - .35, tL, tau)); if (tL < 1e8) p.y = max(p.y, uFloor); }
   else { vec3 pl = kPath(p0, v0, tL), vl = (pl - kPath(p0, v0, tL - .02)) / .02; pl.y = uFloor; float s = tau - tL, vb = -vl.y * uBounce, tb = uGv.y < -1e-3 ? 2. * vb / -uGv.y : 0.; vec3 vh = vec3(vl.x, 0., vl.z) * .55;
     if (s < tb) { p = pl + vh * s; p.y = uFloor + vb * s + .5 * uGv.y * s * s; } else { p = pl + vh * tb + vh * uSlide * (1. - exp(-6. * (s - tb))) / 6.; land = 1.; } }
-  if (uSuck.w > 0.) p = mix(p, uSuck.xyz, pow(clamp(tau / life, 0., 1.), uSuck.w));
+  if (uSuck.w > 0.) p = mix(p, uSuck.xyz - uOrg, pow(clamp(tau / life, 0., 1.), uSuck.w));   /* suget: mot et punkt i verden (kornenes plass er regnet fra kilden) */
   return p; }
 void main(){ float life = aS.z, tau, cyc = 0.;
   if (uFelt > .5) tau = uFxT - uT0; else if (uLoop > .5) { float q = (uFxT - uT0 + aS.y) / life; cyc = floor(q); tau = (q - cyc) * life; } else tau = uFxT - uT0 - aS.y;
@@ -602,7 +602,7 @@ void main(){ float L = length(uB2 - uA2), s = vQ.x * L, y = vQ.y, ed = 1. - abs(
   float xd = uDie * uDie * 1.15 - .1, cut = smoothstep(xd - .09, xd + .03, vQ.x + (n1.r - .5) * .16) , cap = smoothstep(0., .025, vQ.x) * (1. - smoothstep(.985, 1., vQ.x));
   float kc = 1. - smoothstep(0., .45, uDie), km = 1. - uDie * uDie * uDie, thin = 1. - .55 * uDie;
   sh *= smoothstep(1. - thin, 1. - thin + .3, ed + .3 * (1. - uDie)); 
-  vec3 col = uCm * mant * .42 * km + uCs * sh * .95 * mix(kc, 1., .35) + uCc * core * kc * (1. + uFlash);
+  vec3 col = uCm * mant * .42 * km + uCs * sh * .95 * mix(kc, 1., .35) + uCc * core * kc * (.82 + uFlash);
   col *= 1. - .78 * fil; float a = (mant * .22 * km + sh * .5 + core * .9 * kc) * (1. - .5 * fil);
   float K = uOn * cut * cap * fxSoft(vZ, .5) * uA * (1. - fogK(vW) * .6); if (K * (a + mant) < .004) discard;
   gl_FragColor = vec4(col * K * (1. + .5 * uFlash), a * K * .55); }`;
@@ -632,4 +632,172 @@ void main(){ vec2 q = vUv * 2. - 1.; float r = length(q), an = atan(q.y, q.x); i
       const die = c01((t - t1) / dod), open = a < 1 / 30 ? 1.25 : 1 + 0.07 * sin(t * 9.1) * sin(t * 5.3), k = (1 - die * die) * (1 + 0.08 * sin(t * 11.3) * sin(t * 6.7));
       u.uOn.value = 1; u.uDie.value = die; u.uOpen.value = open; u.uFlash.value = n === 0 ? 0.9 : n === 1 ? 0.35 : 0; bu.uK.value = (1 - sm5((die - 0.55) / 0.45)) * (0.85 + 0.15 * sin(t * 13.7) * sin(t * 7.9)); return { k, blink: n === 0 ? 1 : n === 1 ? 0.35 : 0, paa: 1 }; };
     return R; };
+
+  /* =====================================================================================================================================================================
+     7. VANN (F.vann): plask som krone, søyle og slør som faller, og vann som renner av en kropp.
+     PLASKET (F.vann.plask) følger rekkefølgen i et stort nedslag (vann.md 5–6): kronen er en hinne av hvitt vann som kastes skrått ut fra kanten med en gang, søylen
+     skyter opp fra midten etterpå (2 · √(R / g)), og vannet faller i tre bestander: hinnene som kast (her: flater som rives opp i blonder mens de faller), dråpene som
+     regner ut etter (korn), og disen som blir hengende og driver med vinden (slør). Vannet er hvitt med en gang i stor skala, mørkere og tettere ved foten.
+       F.vann.plask(o) → { t0(t), krone, soyle, draaper, dis }.  o = { p, R (nedslagets radius), hoyde (kronen), soyle (søylens høyde), g, vind, skum, kropp (fargene), seed }
+     RENNINGEN (F.vann.renn): vann som renner av en kropp i flere sekunder etter at den har brutt flaten. Inntil tolv strømmer henger fra punkter arten gir for hvert
+     bilde (ben i verden), faller som kast, smalner, rives opp i dråper nederst og tynnes ut med k (1 = fosser, 0 = tørt).
+       F.vann.renn(o) → { feste(i, [x, y, z]), k(v), o3 }.  o = { n, fall (sekunder med fall som vises), bredde, g, vind, skum }
+     VEGGEN av vann er F.vegg eller F.ring('vann') med vannets farger. */
+  const VS_KRONE = `attribute vec3 aQ; varying vec3 vU, vW; varying float vZ, vAge; uniform vec3 uP; uniform float uFxT, uT0, uR0, uV0, uEl, uGr, uTe, uSeed, uLag;
+void main(){ float an = aQ.x * 6.2832, sq = aQ.y, tt = uFxT - uT0 - sq * uTe - uLag, tau = max(tt, 0.), nz = .5 + .5 * sin(3. * an + uSeed) * sin(5. * an + uSeed * 2.3), v = uV0 * (.6 + .55 * nz) * (1. - .3 * sq);
+  float rr = uR0 * (1. + .1 * sin(7. * an + uSeed)) + v * cos(uEl) * tau, y = v * sin(uEl) * tau - .5 * uGr * tau * tau; vec3 p = uP + vec3(cos(an) * rr, max(y, 0.), sin(an) * rr);
+  vW = p; vU = vec3(an, sq, (tt < 0. || y < 0.) ? 0. : 1.); vAge = tau; vec4 mv = viewMatrix * vec4(p, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const FS_KRONE = `varying vec3 vU, vW; varying float vZ, vAge; uniform sampler2D uTex; uniform vec3 uFoamC, uBodyC; uniform float uSeed, uLace, uA;
+${CO}
+${DEP}
+${LYS}
+void main(){ vec2 nu = vec2(vU.x * 1.1 + uSeed, vU.y * 1.2 - vAge * .22); vec4 n = texture2D(uTex, nu), n2 = texture2D(uTex, nu * 2.8 + .41); float ag = min(vAge * uLace, 1.), m = n.g * .6 + n2.r * .4 + vU.y * .22;
+  float lace = smoothstep(.24 + .5 * ag, .62 + .5 * ag, m), A = lace * vU.z * uA * fxSoft(vZ, .4) * smoothstep(.3, 1.5, vZ); if (A < .004) discard;
+  vec3 Lk = normalize((viewMatrix * vec4(uKey, 0.)).xyz); float tk = smoothstep(.3, .9, m) * vU.y;
+  vec3 col = mix(uFoamC, uBodyC, tk * .7) * (uShC * .8 + uKeyC * (.3 + .35 * (1. - vU.y) + .2 * n2.b)) + uKeyC * uFoamC * .4 * max(-Lk.z, 0.) * (1. - .8 * tk) + fxLys(vW) * uFoamC * .7;
+  gl_FragColor = vec4(mix(col * .6, uFogC, fogK(vW)) * A, A); }`;
+  const VS_RENN = `attribute vec2 aN; varying vec3 vQ; varying float vZ; uniform vec3 uAnk[12]; uniform vec3 uWind; uniform float uTm, uGr, uW, uKr;
+void main(){ int i = int(aN.x + .5); vec3 a = uAnk[i]; float tau = position.y * uTm * (.6 + .8 * aN.y); vec3 p = a + uWind * tau * tau * .5 + vec3(0., -.5 * uGr * tau * tau, 0.), fd = normalize(uWind * tau + vec3(0., -uGr * tau - .3, 0.));
+  vec3 sd = normalize(cross(fd, cameraPosition - p)); float w = uW * (1. - .45 * position.y) * (.5 + .5 * aN.y) * sqrt(max(uKr, 0.)); vec3 q = p + sd * position.x * w; vQ = vec3(position.xy, aN.y); vec4 mv = viewMatrix * vec4(q, 1.); vZ = -mv.z; gl_Position = a.y < -1e4 ? vec4(2., 2., 2., 1.) : projectionMatrix * mv; }`;
+  const FS_RENN = `varying vec3 vQ; varying float vZ; uniform sampler2D uTex; uniform vec3 uFoamC; uniform float uFxT, uKr, uA;
+${CO}
+${DEP}
+void main(){ float x = vQ.x, y = vQ.y, sd = vQ.z; vec4 n = texture2D(uTex, vec2(x * .13 + sd * 5., y * .9 - uFxT * (1.1 + 1.4 * y) + sd)); float brk = n.g * .7 + n.b * .3 + (1. - y) * .45 * uKr - .25 * (1. - uKr);
+  float A = smoothstep(.42, .7, brk) * (1. - x * x) * smoothstep(0., .04, y) * (1. - smoothstep(.85, 1., y)) * uA * min(uKr * 3., 1.) * fxSoft(vZ, .3); if (A < .004) discard;
+  vec3 col = uFoamC * (uShC + uKeyC * (.3 + .3 * n.r)); gl_FragColor = vec4(col * A, A * .8); }`;
+  TOOLS.vann = (F, T, S) => ({
+    plask(o) { o = o || {}; const p = o.p || [0, 0, 0], R0 = o.R || 2, g = o.g == null ? 9.8 : o.g, h = o.hoyde || R0 * 2.2, hs = o.soyle == null ? h * 1.8 : o.soyle, sd = ((o.seed || 1) * 0.37) % 6, skum = o.skum || '#eef6fc', kropp = o.kropp || '#5c86a4', tp = 2 * Math.sqrt(R0 / g);
+      const strip = (N, M) => { const pos = [], aq = [], idx = []; for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { pos.push(0, 0, 0); aq.push(i / N, j / M, 0); } for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, c = a + N + 1; idx.push(a, a + 1, c, c, a + 1, c + 1); }
+        const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); ge.setAttribute('aQ', new T.BufferAttribute(new Float32Array(aq), 3)); ge.setIndex(idx); return ge; };
+      const mk = (r0, hh, el, lag, te, lace, a, ord) => { const u = { uP: uv(new T.Vector3(p[0], p[1], p[2])), uT0: uv(o.t0 == null ? 1e9 : o.t0), uR0: uv(r0), uV0: uv(Math.sqrt(2 * g * hh) / sin(el)), uEl: uv(el), uGr: uv(g), uTe: uv(te), uSeed: uv(sd + lag), uLag: uv(lag), uLace: uv(lace), uA: uv(a), uFoamC: uv(col3(T, skum)), uBodyC: uv(col3(T, kropp)) };
+        const m = new T.Mesh(strip(64, 10), F.mat(VS_KRONE, FS_KRONE, u, { lag: 2 })); F.inn(m, 2, ord); return OBJ(m, u); };
+      const tf = 2 * Math.sqrt(2 * h / g), krone = mk(R0, h, 1.12, 0, tf * 0.3, 0.75 / tf, 0.95, 21), soyle = mk(R0 * 0.22, hs, 1.5, tp, 0.5, 0.55 / Math.sqrt(2 * hs / g), 0.95, 22), W = o.vind || [0, 0, 0];
+      const dk = { slag: 'draape', farger: ['#ffffff', skum, kropp, '#1c2c3c'], lys: 1.5, a: 0.85, g, drag: 0.45, strekk: 0.04, gulv: p[1], vind: W };
+      const d1 = F.korn(null, Object.assign({ n: 150, seed: 5, str: [R0 * 0.012, R0 * 0.05], pot: 2.2, liv: [tf * 0.9, tf * 1.8], kilde: { p, r: [R0, 0.1, R0], form: 'ring' }, fart: { dir: [0, 1, 0], v: [Math.sqrt(2 * g * h) * 0.5, Math.sqrt(2 * g * h) * 1.15], spre: 0.5, ut: Math.sqrt(2 * g * h) * 0.5 } }, dk));
+      const d2 = F.korn(null, Object.assign({ n: 110, seed: 9, str: [R0 * 0.012, R0 * 0.045], pot: 2.2, liv: [2, 4.5], b: [tp, tp + 0.5], kilde: { p, r: R0 * 0.2 }, fart: { dir: [0, 1, 0], v: [Math.sqrt(2 * g * hs) * 0.6, Math.sqrt(2 * g * hs) * 1.05], spre: 0.16 } }, dk));
+      const dis = F.slor('damp', { modus: 'kast', n: 16, seed: 3, kilde: p, dir: [0, 1, 0], spre: 1.2, fart: [R0 * 1.2, R0 * 3.4], drag: 1.3, opp: 0.2, liv: [3.5, 6.5], str: [R0 * 0.5, R0 * 1.1], a: 0.4, vind: W, gulv: p[1], farge: skum, skygge: kropp });
+      const G = { krone, soyle, draaper: [d1, d2], dis, tp }; G.t0 = t => { krone.u.uT0.value = soyle.u.uT0.value = t; d1.t0(t); d2.t0(t); dis.t0(t + 0.1); return G; }; if (o.t0 != null) G.t0(o.t0); return G; },
+    renn(o) { o = o || {}; const n = min(12, o.n || 8), M = 10, pos = [], idx = []; for (let j = 0; j <= M; j++) pos.push(-1, j / M, 0, 1, j / M, 0); for (let j = 0; j < M; j++) { const a = j * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+      const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); const r = rng((o.seed || 1) * 77 + 5), aN = []; for (let i = 0; i < n; i++) aN.push(i, r()); g.setAttribute('aN', new T.InstancedBufferAttribute(new Float32Array(aN), 2)); g.instanceCount = n;
+      const W = o.vind || [0, 0, 0], u = { uAnk: uv(Array.from({ length: 12 }, () => new T.Vector3(0, -1e5, 0))), uWind: uv(new T.Vector3(W[0], W[1], W[2])), uTm: uv(o.fall || 1.1), uGr: uv(o.g == null ? 9.8 : o.g), uW: uv(o.bredde || 0.35), uKr: uv(1), uA: uv(o.a == null ? 0.9 : o.a), uFoamC: uv(col3(T, o.skum || '#eef6fc')) };
+      const m = new T.Mesh(g, F.mat(VS_RENN, FS_RENN, u, { lag: 2 })); F.inn(m, 2, 23); const R = OBJ(m, u); R.feste = (i, q) => { u.uAnk.value[i].set(q[0], q[1], q[2]); return R; }; R.k = v => { u.uKr.value = c01(v); m.visible = v > 0.01; return R; }; return R; } });
+
+  /* =====================================================================================================================================================================
+     8. ILD (F.ild): flammer som tunger med form og mørke mellomrom, i en takt som følger størrelsen.
+     Et bål er mange tunger side om side (store bål er lave og brede, ild_royk.md 8), hver en flate som står langs flammens akse og vender seg mot kameraet. Tungen har
+     skarp silhuett, en fot som står og en tupp som svaier, snøres inn og river seg løs i klumper som brenner ut over (pulsen er en virvelring, ild_royk.md 4), og
+     mellom tungene er det mørkt: sot og tomrom, ikke glød. Takten er f0 = 1,5 / √bredde Hz (ild_royk.md 1) med lag opp til 3 · f0: en tunge på 6 m pulserer 0,6
+     ganger i sekundet, en på 0,5 m to ganger. Fargen følger varmen (gul ved foten, oransje, rød i tuppene, sot over) og blandes som lag, ikke lagt sammen til hvitt.
+     Glørne (korn), røyken (slør: mørk over en lys fot) og lyset (I.lys(t): 1700–1850 K, flakker i flammens takt) følger med.
+       F.ild(o) → { o3, u, sett, lys(t) → styrke, glor, royk }
+       o = { p: [x, y, z], r: bålets radius eller linje: [a, b], n (tunger), bredde (én tunge, i meter slik den skal føles), hoyde, dir: [x, y, z] (flammens akse; standard opp),
+             vind: [x, y, z] (legger flammen), farger: [kjerne, gul, oransje, rød], mpu (meter per enhet), glor: 0 = uten, royk: 0 = uten, seed } */
+  const VS_ILD = `attribute vec4 aB, aD; varying vec3 vQ, vW; varying float vZ; uniform vec3 uAx; uniform float uH;
+void main(){ vec3 b = aB.xyz, ax = normalize(uAx + vec3(aD.z, 0., aD.w) * .25), sd = normalize(cross(ax, cameraPosition - b)); float w = aD.x, h = aD.y * uH; vec3 q = b + sd * position.x * w * .5 + ax * position.y * h;
+  vW = q; vQ = vec3(position.x, position.y, aB.w); vec4 mv = viewMatrix * vec4(q, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const FS_ILD = `varying vec3 vQ, vW; varying float vZ; uniform sampler2D uTex; uniform vec3 uC0, uC1, uC2, uC3; uniform float uFxT, uF0, uA, uK;
+${CO}
+${DEP}
+void main(){ float x = vQ.x, y = vQ.y, sd = vQ.z, t = uFxT * uF0 + sd * 3.7, neck = 1. + .24 * sin(6.2832 * (t - y * 1.25)) * y;
+  float sway = (texture2D(uTex, vec2(y * .22 - t * .31, sd * .7)).a - .5) * .7 * y * y; vec2 nu = vec2((x - sway) * .16 + sd * 7.3, y * .26 - t * .5);
+  float n = texture2D(uTex, nu).g, n2 = texture2D(uTex, nu * 2.4 + vec2(.3, -t * .45)).r, wd = (1. - pow(y, 1.35)) * neck * uK;
+  float d = wd * (.5 + .8 * n) - abs(x - sway) - smoothstep(.5, 1., y) * (1. - n2) * .42 - (1. - smoothstep(0., .05, y)) * .3;      /* > 0 inne i tungen; tuppen rives i klumper */
+  float a = smoothstep(0., .07, d), soot = smoothstep(-.16, 0., d) * (1. - a) * smoothstep(.25, .8, y), heat = clamp(d * 2.1 + (1. - y) * .55 - y * .4 + (n2 - .5) * .25, 0., 1.);
+  vec3 col = heat < .33 ? mix(uC3 * .55, uC3, heat * 3.) : heat < .7 ? mix(uC3, uC2, (heat - .33) / .37) : heat < .93 ? mix(uC2, uC1, (heat - .7) / .23) : mix(uC1, uC0, (heat - .93) / .07);
+  float sf = fxSoft(vZ, .35) * uA * (1. - fogK(vW) * .5), A = a * sf; if (A + soot * sf < .004) discard;
+  gl_FragColor = vec4(col * A * (.6 + .22 * heat), (A * .72 + soot * .5 * sf)); }`;
+  TOOLS.ild = (F, T, S) => o => { o = o || {}; const n = max(1, Math.round((o.n || 10) * (F.q < 0.8 ? 0.75 : 1))), r = rng((o.seed || 1) * 613 + 9), p = o.p || [0, 0, 0], rad = o.r == null ? 1 : o.r, D = o.bredde || 1.2, H = o.hoyde || D * 3.2, mpu = o.mpu || 1, aB = [], aD = [];
+    for (let i = 0; i < n; i++) { let q; if (o.linje) { const k = (i + r()) / n; q = [mix(o.linje[0][0], o.linje[1][0], k), mix(o.linje[0][1], o.linje[1][1], k), mix(o.linje[0][2], o.linje[1][2], k)]; } else { const a = r() * TAU, k = Math.sqrt(r()) * rad; q = [p[0] + cos(a) * k, p[1], p[2] + sin(a) * k]; }
+      const sc = 0.55 + 0.75 * r(); aB.push(q[0], q[1], q[2], r()); aD.push(D * sc * 1.9, sc * (0.7 + 0.5 * r()), r() - 0.5, r() - 0.5); }
+    const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3]); g.setAttribute('aB', new T.InstancedBufferAttribute(new Float32Array(aB), 4)); g.setAttribute('aD', new T.InstancedBufferAttribute(new Float32Array(aD), 4)); g.instanceCount = n;
+    const fc = o.farger || ['#fff4c8', '#ffc83a', '#ff6a14', '#8a1606'], dr = o.dir || [0, 1, 0], W = o.vind || [0, 0, 0], f0 = 1.5 / Math.sqrt(D * mpu);
+    const u = { uAx: uv(new T.Vector3(dr[0] + W[0] * 0.12, dr[1], dr[2] + W[2] * 0.12)), uH: uv(H), uF0: uv(f0), uA: uv(o.a == null ? 1 : o.a), uK: uv(1), uC0: uv(col3(T, fc[0])), uC1: uv(col3(T, fc[1])), uC2: uv(col3(T, fc[2])), uC3: uv(col3(T, fc[3])) };
+    const m = new T.Mesh(g, F.mat(VS_ILD, FS_ILD, u, { lag: 2 })); F.inn(m, 2, o.orden == null ? 22 : o.orden); const R = OBJ(m, u), mid = o.linje ? [(o.linje[0][0] + o.linje[1][0]) / 2, (o.linje[0][1] + o.linje[1][1]) / 2, (o.linje[0][2] + o.linje[1][2]) / 2] : p;
+    R.f0 = f0; R.mid = mid; R.glor = o.glor === 0 ? null : F.korn('glor', Object.assign({ n: 70, seed: (o.seed || 1) + 1, kilde: o.linje ? { p: o.linje[0], til: o.linje[1], r: 0.1, form: 'linje' } : { p, r: [rad, 0.1, rad], form: 'skive' }, fart: { dir: dr, v: [H * 0.5, H * 1.3], spre: 0.45 }, vind: W, t0: -30 }, typeof o.glor === 'object' ? o.glor : null));
+    R.royk = o.royk === 0 ? null : F.slor('royk', Object.assign({ n: 20, seed: (o.seed || 1) + 2, kilde: [mid[0], mid[1] + H * 0.75, mid[2]], r0: o.linje ? D : rad * 0.8, opp: H * 0.7, str: [D * 0.7, D * 1.4], vind: W, hot: fc[3], hotk: 5, alb: 0.45, t0: -30 }, typeof o.royk === 'object' ? o.royk : null));
+    /* lyset fra ilden: en fast del fra foten og en som flakker i flammens takt (lag på f0, 2 · f0 og 3 · f0; ild_royk.md 17) */
+    R.lys = t => 1 + 0.16 * sin(TAU * f0 * t + 1.3) + 0.09 * sin(TAU * 2 * f0 * t + 4.1) + 0.05 * sin(TAU * 3 * f0 * t + 2.2);
+    return R; };
+
+  /* =====================================================================================================================================================================
+     9. LYS MED FORM (F.sjakt, F.glod, F.krystall): lys som har kildens form og lander på verden.
+     SJAKTA (F.sjakt): en lyssjakt gjennom lufta som er skyggen av det som står foran lyset (gudestråler er skygger, hellig_lys.md 17). Scenen tegnes én gang i lav
+     oppløsning sett fra lyset (dybden), og for hvert bildepunkt går skyggeleggeren ti steg langs siktet gjennom sjakta og spør om lyset når fram: figuren, søyler og
+     biter kaster mørke striper gjennom støvet i lufta. Der sjakta lander, ligger en LYSPØL på bakken med de samme skyggene i. Støvet i sjakta driver (støyteksturen).
+       F.sjakt(o) → { o3, u, sett, sikt(fra, mot), k(styrke) }.  o = { fra: [x, y, z] (lysets plass), mot: [x, y, z] (der midten lander), r (sjaktas radius), farge,
+             a (styrke), pol (lyspølens styrke; 0 = uten), bakke (y), kart (lyskartets oppløsning, 256), stov (hvor mye støvet varierer) }
+     GLØDEN (F.glod): en glød med kildens form i stedet for en rund kule: 'stripe' (en spalte, en klinge), 'sommer' (stråler ut gjennom sømmer, o.n stråler), 'fasett'
+     (kantet som en krystall, med harde glimt i fire eller seks retninger). Mørk kjerne med o.kjerne. Den står i dybden (bak figuren når kilden er bak den).
+       F.glod(o) → { o3, u, sett, plass([x, y, z]), k(styrke) }.  o = { form, p, r, farge, kjerne: 0–1 (mørk kjerne), n, vri, a }
+     KRYSTALLEN (F.krystall): et materiale for krystall og glass med fasetter (hver flate sin tone), harde glimt som følger vinkelen (ikke en klokke, is_sno_vind_lyn.md
+     10) og lys inni (to lag med årer som ligger dypere enn flaten og flytter seg med blikket). F.krystall(o) → materialet. o = { a, b (fargene), inni (lysets farge),
+     lys (0–2), glimt, mork: 1 = svart glass som bare leses i kantene }. F.krystallform(h, r, seed) gir en sekskantet stav med spiss. */
+  const FS_SJAKT = `varying vec3 vDir; uniform sampler2D uTex, tLD; uniform mat4 uLM; uniform vec3 uLP, uLD, uLC; uniform float uLR, uLL, uA, uFxT, uStov, uKart;
+${CO}
+${DEP}
+float sjLit(vec3 p){ vec4 q = uLM * vec4(p, 1.); vec3 s = q.xyz / q.w * .5 + .5; if (s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1.) return 0.; return step(s.z - .004, texture2D(tLD, s.xy).x); }
+void main(){ float zs = min(fxScene(), uNF.y * .5); vec3 o = cameraPosition, d = vDir; float dl = length(d); vec3 dn = d / dl;
+  /* strålen mot en sylinder rundt lysets akse */
+  vec3 oc = o - uLP, a1 = dn - uLD * dot(dn, uLD), b1 = oc - uLD * dot(oc, uLD); float qa = dot(a1, a1), qb = 2. * dot(a1, b1), qc = dot(b1, b1) - uLR * uLR, disc = qb * qb - 4. * qa * qc; if (disc <= 0. || qa < 1e-6) discard;
+  float sq = sqrt(disc), t0 = max((-qb - sq) / (2. * qa), 0.), t1 = min((-qb + sq) / (2. * qa), zs * dl); if (t1 <= t0) discard;
+  float jit = bayer(gl_FragCoord.xy), acc = 0.; const int N = 10; for (int i = 0; i < N; i++) { float tt = mix(t0, t1, (float(i) + jit) / float(N)); vec3 p = o + dn * tt; float al = dot(p - uLP, uLD); if (al < 0. || al > uLL) continue;
+    float rr = length(p - uLP - uLD * al) / uLR, fall = (1. - smoothstep(.55, 1., rr)), dust = 1. - uStov + uStov * 2. * texture2D(uTex, p.xz * .035 + vec2(uFxT * .012, p.y * .05 - uFxT * .02)).r; acc += sjLit(p) * fall * dust; }
+  float I = 1. - exp(-acc / float(N) * (t1 - t0) * uA * .11); if (I < .003) discard; gl_FragColor = vec4(uLC * I * .8, 0.); }`;   /* lyset mettes mykt: sjakta blir aldri en hvit flate */
+  const FS_POL = `varying vec3 vW; varying float vZ; uniform sampler2D tLD; uniform mat4 uLM; uniform vec3 uLP, uLD, uLC; uniform float uLR, uPk;
+${CO}
+${DEP}
+void main(){ vec4 q = uLM * vec4(vW + vec3(0., .05, 0.), 1.); vec3 s = q.xyz / q.w * .5 + .5; if (s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1.) discard; float al = dot(vW - uLP, uLD), rr = length(vW - uLP - uLD * al) / uLR;
+  float lit = step(s.z - .006, texture2D(tLD, s.xy).x) * (1. - smoothstep(.6, 1., rr)), I = lit * uPk * max(-uLD.y, .15) * fxSoft(vZ - .2, .2); if (I < .003) discard; gl_FragColor = vec4(uLC * I * (1. - fogK(vW)), 0.); }`;
+  TOOLS.sjakt = (F, T, S) => o => { o = o || {}; const N = o.kart || 256, dt = new T.DepthTexture(N, N); dt.minFilter = dt.magFilter = T.NearestFilter; const rt = K.rt(N, N, { depthTexture: dt, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), rad = o.r || 4;
+    const lc = new T.OrthographicCamera(-rad * 1.15, rad * 1.15, rad * 1.15, -rad * 1.15, 0.5, 200), u = { tLD: uv(dt), uLM: uv(new T.Matrix4()), uLP: uv(new T.Vector3()), uLD: uv(new T.Vector3(0, -1, 0)), uLC: uv(col3(T, o.farge || '#a8c0ee')), uLR: uv(rad), uLL: uv(100), uA: uv(o.a == null ? 1 : o.a), uStov: uv(o.stov == null ? 0.45 : o.stov), uPk: uv(o.pol == null ? 0.5 : o.pol) };
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); const m = new T.Mesh(g, F.mat(VS_TEPPE, FS_SJAKT, u, { lag: 2, bl: 'add' })); F.inn(m, 2, o.orden == null ? 12 : o.orden);
+    const pm = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), F.mat(`varying vec3 vW; varying float vZ; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vec4 mv = viewMatrix * w; vZ = -mv.z; gl_Position = projectionMatrix * mv; }`, FS_POL, u, { lag: 2, bl: 'add' })); F.inn(pm, 2, (o.orden == null ? 12 : o.orden) - 1); pm.visible = (o.pol == null ? 0.5 : o.pol) > 0;
+    const R = OBJ(m, u), a0 = o.a == null ? 1 : o.a; R.pol = pm; R.kam = lc;
+    R.sikt = (fra, mot) => { const d = v3n([mot[0] - fra[0], mot[1] - fra[1], mot[2] - fra[2]]), L = v3len([mot[0] - fra[0], mot[1] - fra[1], mot[2] - fra[2]]); lc.position.set(fra[0], fra[1], fra[2]); lc.up.set(0, abs(d[1]) > 0.95 ? 0 : 1, abs(d[1]) > 0.95 ? 1 : 0); lc.lookAt(mot[0], mot[1], mot[2]); lc.far = L + 30; lc.updateProjectionMatrix(); lc.updateMatrixWorld(true);
+      u.uLP.value.set(fra[0], fra[1], fra[2]); u.uLD.value.set(d[0], d[1], d[2]); u.uLL.value = L + 6; u.uLM.value.multiplyMatrices(lc.projectionMatrix, lc.matrixWorldInverse); const by = o.bakke || 0, k = (by - fra[1]) / (d[1] || -1e-3); pm.position.set(fra[0] + d[0] * k, by + 0.02, fra[2] + d[2] * k); pm.scale.set(rad * 3.4 / max(abs(d[1]), 0.3), 1, rad * 3.4 / max(abs(d[1]), 0.3)); return R; };
+    R.k = v => { u.uA.value = a0 * v; m.visible = v > 0.004; pm.visible = v > 0.004 && u.uPk.value > 0; return R; }; R.sikt(o.fra || [0, 40, 0], o.mot || [0, 0, 0]);
+    /* lyskartet: scenen sett fra lyset (omgivelsene og figurene), tegnet før bildet */
+    F.pre.push(() => { if (!m.visible) return; const v0 = m.visible, v1 = pm.visible; K.draw(rt, S.scene, lc, [0, 1]); m.visible = v0; pm.visible = v1; }); return R; };
+  const FS_GLOD = `varying vec2 vUv; varying float vZ; uniform vec3 uC; uniform float uForm, uCore, uN, uRot, uK, uSeed;
+${CO}
+${DEP}
+void main(){ vec2 q = vUv * 2. - 1.; float cr = cos(uRot), sr = sin(uRot); q = vec2(cr * q.x - sr * q.y, sr * q.x + cr * q.y); float r = length(q), an = atan(q.y, q.x), I = 0., core = 0.;
+  if (uForm < .5) { float ax = abs(q.x), ay = abs(q.y); I = exp(-ay * ay * 190.) * pow(max(1. - ax, 0.), 1.6) + exp(-ay * ay * 14.) * pow(max(1. - ax, 0.), 3.) * .32; core = exp(-ay * ay * 2400.) * step(ax, .82); }
+  else if (uForm < 1.5) { float sp = 0.; for (int i = 0; i < 9; i++) { float fi = float(i); if (fi >= uN) break; float a0 = hs(uSeed * 31. + fi * 7.3) * 6.2832, ln = .45 + .55 * hs(uSeed * 13. + fi * 3.1), da = abs(mod(an - a0 + 3.1416, 6.2832) - 3.1416); sp = max(sp, exp(-da * da * 260.) * (1. - smoothstep(0., ln, r)) * smoothstep(.02, .1, r)); } I = sp + exp(-r * r * 30.) * .5; core = exp(-r * r * 500.); }
+  else { float k6 = cos(3.1416 / uN) / cos(mod(an + 3.1416 / uN, 6.2832 / uN) - 3.1416 / uN), rp = r / max(k6, .2); I = (1. - smoothstep(.34, .44, rp)) * (.55 + .45 * hs(floor((an + 3.1416) / (6.2832 / uN)) + uSeed)) + pow(max(1. - rp, 0.), 3.) * .5;
+    float st = 0.; for (int i = 0; i < 3; i++) { float a0 = float(i) * 3.1416 / 3. + .3, dd = abs(sin(an - a0)); st += exp(-dd * dd * 900.) * pow(max(1. - r, 0.), 2.); } I += st * .7; core = (1. - smoothstep(.12, .2, rp)); }
+  float sf = fxSoft(vZ - .1, .25) * uK; if (I * sf < .003 && core * uCore < .01) discard; gl_FragColor = vec4(uC * I * sf * (1. - uCore * core), uCore * core * sf * .9); }`;
+  TOOLS.glod = (F, T, S) => o => { o = o || {}; const form = { stripe: 0, sommer: 1, fasett: 2 }[o.form || 'stripe'] || 0, u = { uC: uv(col3(T, o.farge || '#ffd9a0')), uForm: uv(form), uCore: uv(o.kjerne || 0), uN: uv(o.n || 6), uRot: uv(o.vri || 0), uK: uv(o.a == null ? 1 : o.a), uSeed: uv(((o.seed || 1) * 0.618) % 1) };
+    const m = new T.Mesh(new T.PlaneGeometry(2, 2), F.mat(`varying vec2 vUv; varying float vZ; void main(){ vUv = uv; vec4 mv = viewMatrix * modelMatrix * vec4(0., 0., 0., 1.); mv.xy += position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`, FS_GLOD, u, { lag: 2 })); F.inn(m, 2, o.orden == null ? 28 : o.orden);
+    const R = OBJ(m, u), a0 = o.a == null ? 1 : o.a, p = o.p || [0, 0, 0]; m.position.set(p[0], p[1], p[2]); m.scale.setScalar(o.r || 2); R.plass = q => { m.position.set(q[0], q[1], q[2]); return R; }; R.k = v => { u.uK.value = a0 * v; m.visible = v > 0.004; return R; }; return R; };
+  const FS_KRY = `varying vec3 vW, vO; uniform vec3 uA, uB, uIn; uniform float uLs, uGl, uDk, uFxT;
+${CO}
+${LYS}
+void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.) N = -N; float fr = pow(1. - max(dot(N, V), 0.), 3.), fc = h21(floor(N.xy * 7. + .5) + floor(N.z * 7. + .5) * 5.3), dk = dot(N, uKey) * .5 + .5;
+  vec3 col = mix(uA, uB, clamp(floor((dk * .7 + fc * .55) * 4.) / 3., 0., 1.)) * (uShC * 1.2 + uKeyC * (.25 + .75 * dk));
+  vec3 Rf = reflect(-V, N); float sp = pow(max(dot(Rf, normalize(uKey + vec3(0., .2, 0.))), 0.), 60.) + pow(max(dot(Rf, normalize(uRim)), 0.), 40.) * .7; col += (uKeyC + uRimC * uRimK) * step(.5, sp) * uGl * (.6 + .6 * fc);   /* harde glimt: på eller av per fasett */
+  vec3 pi1 = vO - V * .35, pi2 = vO - V * .8; float v1 = abs(vn3(pi1 * 2.3) - .5), v2 = abs(vn3(pi2 * 1.4 + 3.) - .5), inn = (1. - smoothstep(.0, .06, v1)) * .7 + (1. - smoothstep(.0, .09, v2)) * .5 + (1. - fr) * .25;
+  col += uIn * inn * uLs * (.75 + .25 * sin(uFxT * .9 + vO.y * 2.)) + fxLys(vW) * mix(uA, uB, .6) * .6;                 /* lys inni: årer som ligger dypere enn flaten */
+  col = mix(col, uB * (uKeyC + uRimC * uRimK * .6) * 1.2, fr * .6); col = mix(col, vec3(.004, .004, .008) + (uKeyC + uRimC) * fr * fr * .5 + uIn * inn * uLs * .6, uDk);
+  gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
+  TOOLS.krystall = (F, T, S) => o => { o = o || {}; return F.mat(null, FS_KRY, { uA: uv(col3(T, o.a || '#2a4a8a')), uB: uv(col3(T, o.b || '#9ad0ff')), uIn: uv(col3(T, o.inni || '#cfeaff')), uLs: uv(o.lys == null ? 0.8 : o.lys), uGl: uv(o.glimt == null ? 1 : o.glimt), uDk: uv(o.mork ? 1 : 0) }, { lag: 0, bl: 'tett' }); };
+  TOOLS.krystallform = (F, T, S) => (h, r, seed) => { const g = new T.CylinderGeometry(r * 0.82, r, h * 0.78, 6, 1).translate(0, h * 0.39, 0).toNonIndexed(), c = new T.ConeGeometry(r * 0.82, h * 0.22, 6, 1).translate(0, h * 0.89, 0).toNonIndexed(), pa = g.attributes.position.array, pb = c.attributes.position.array, P = new Float32Array(pa.length + pb.length); P.set(pa); P.set(pb, pa.length);
+    const q = rng((seed || 1) * 97); const sx = 0.85 + 0.3 * q(), sz = 0.85 + 0.3 * q(); for (let i = 0; i < P.length; i += 3) { P[i] *= sx; P[i + 2] *= sz; } const o = new T.BufferGeometry(); o.setAttribute('position', new T.BufferAttribute(P, 3)); o.computeVertexNormals(); return o; };
+
+  /* =====================================================================================================================================================================
+     10. HOLD MED LIV (FX.hold): for kroppen. Rene funksjoner av tiden som gir vinkler og vekter; arten legger dem på sine egne ben og akser (KORT §4: mål aksene i
+     hver modell). FX.hold.pose(kjede, vinkler, akse) lager en pose for f.add, der akse er hvilken Euler-akse som nikker i den modellen (0, 1 eller 2).
+       pust(t, o) → [vinkel per ledd]   pusten går oppover ryggen: innpust raskere enn utpust, takten etter størrelsen ((3,3–5 s) · √(H / 1,75 m)), o = { n, T, a, lag }
+       skjelv(t, o) → [vinkel per ledd] et skjelv under 3 Hz som ikke er en ren sinus (to takter), o = { n, hz (2,2), a, seed }; aldri i roten
+       hale(t, o) → [vinkel per ledd]   halen lever i holdet: to langsomme pendler (0,13 og 0,23 Hz ved 5 m) som en bølge ut mot tuppen, o = { n, a, L, seed }
+       oppspill(t, t0, o) → { opp, slag, hofte, bryst, hode, armer }   vektene for et slag i t0: et oppspill motsatt vei som bygges sakte og HOLDES (o.hold s), bruddet på
+           et øyeblikk, og gruppene etter tur (hoftene først, så brystet, hodet og armene, ett til to bilder hver: KORT «Lederen kommer av nøklene»), o = { inn, hold, ut, steg }
+       vandre(t, t0, o) → [vinkel per ledd]  et skjelv som vandrer gjennom en kjede etter et tungt stopp i t0 (i stedet for frosne bilder), o = { n, hz, a, lag, demp } */
+  FX.hold = { pose: (kjede, v, akse, k) => { const P = {}; kjede.forEach((b, i) => { const a = [0, 0, 0]; a[akse == null ? 1 : akse] = (v[i] || 0) * (k == null ? 1 : k); P[b] = a; }); return P; },
+    pust(t, o) { o = o || {}; const n = o.n || 3, Tp = o.T || 6, a = o.a == null ? 0.02 : o.a, lag = o.lag == null ? 0.22 : o.lag, out = []; for (let i = 0; i < n; i++) { const ph = ((t - i * lag) / Tp % 1 + 1) % 1, s = ph < 0.4 ? sm5(ph / 0.4) : 1 - sm5((ph - 0.4) / 0.6); out.push(a * (s - 0.45) * (0.7 + 0.3 * i / max(1, n - 1))); } return out; },
+    skjelv(t, o) { o = o || {}; const n = o.n || 3, hz = min(o.hz || 2.2, 2.9), a = o.a == null ? 0.01 : o.a, sd = o.seed || 1, out = []; for (let i = 0; i < n; i++) out.push(a * (0.62 * sin(TAU * hz * t + sd * 3 + i * 1.7) + 0.38 * sin(TAU * hz * 0.63 * t + sd * 5 + i * 2.9)) * (0.6 + 0.4 * sin(TAU * 0.31 * t + i))); return out; },
+    hale(t, o) { o = o || {}; const n = o.n || 4, a = o.a == null ? 0.05 : o.a, L = o.L || 5, f1 = 0.13 * Math.sqrt(5 / L), f2 = 0.23 * Math.sqrt(5 / L), sd = o.seed || 1, out = []; for (let i = 0; i < n; i++) { const u = (i + 1) / n; out.push(a * u * (0.6 * sin(TAU * f1 * t - u * 1.6 + sd) + 0.4 * sin(TAU * f2 * t - u * 2.4 + sd * 2.3))); } return out; },
+    oppspill(t, t0, o) { o = o || {}; const inn = o.inn == null ? 0.9 : o.inn, hold = o.hold == null ? 0.5 : o.hold, ut = o.ut == null ? 2.4 : o.ut, st = o.steg == null ? 1 / 30 : o.steg, a = t - t0, opp = a < 0 ? sm5((a + inn + hold) / inn) : 0;
+      const sl = d => { const b = a - d; return b < 0 ? 0 : K.back(c01(b / 0.2), 2.1) * (1 - sm5((b - ut + 0.9) / 0.9)); }; return { opp, slag: sl(0), hofte: sl(0), bryst: sl(st), hode: sl(2 * st), armer: sl(3 * st) }; },
+    vandre(t, t0, o) { o = o || {}; const n = o.n || 4, hz = min(o.hz || 2.6, 2.9), a = o.a == null ? 0.05 : o.a, lag = o.lag == null ? 0.07 : o.lag, dm = o.demp == null ? 3.2 : o.demp, out = []; for (let i = 0; i < n; i++) { const b = t - t0 - i * lag; out.push(b < 0 ? 0 : a * (0.6 + 0.4 * i / max(1, n - 1)) * Math.exp(-dm * b) * sin(TAU * hz * b)); } return out; } };
 })();
