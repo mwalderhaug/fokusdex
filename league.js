@@ -583,7 +583,7 @@ const ladLost = () => !!S.lad.lost && S.lad.lost === (S.lad.day || dayKey());
 /* Én runde per ligadag: er runden vunnet i dag, er ligaen ferdig til neste ligadag. */
 const ladDone = () => !!S.lad.lapd && S.lad.lapd === (S.lad.day || dayKey());
 /* Kampene åpnes først når dagen har OPENMIN minutter fokus (før holdt det å starte og stoppe en økt). openNeed = minutter som mangler. */
-const openNeed = () => Math.max(0, OPENMIN - todayMin());
+const openNeed = () => dayKey() === FRI.d ? 0 : Math.max(0, OPENMIN - todayMin());   /* fredagen 11.12: kampene (ekspedisjonen) åpnes uten studiekravet */
 /* Forsøk per dag: i ligaen avslutter et tap hele runden (LIVES; Easy tåler ett tap), Frontier tåler to løp (FACLIVES; tre fra 16.11 til steg 1b.6, mens den var for tung tidlig), turneringen er én cup og
    raidet ett forsøk. Taper du i ligaen, starter du på kamp 1 neste ligadag: det er ingen omkamp mot den som slo deg. */
 /* Veska: så mange gjenstander kan brukes per kamp. Ellers kunne nok Revive vinne enhver kamp. */
@@ -646,6 +646,8 @@ function friCheck() {
   if (!S.started || !S.party.length || dayKey() !== FRI.d || (S.fri && S.fri.k === FRI.k) || friBusy() || typeof wkSt !== 'function') return false;
   const W = wkSt(); if (!W || W.run || !W.last || W.last.d !== FRI.d) return false;
   const k = dayKey(), add = Math.max(0, FRI.min - ((S.log[k] || {}).m || 0)), R = add > 0 ? friGrant(add) : { xp: 0, coins: 0, enc: 0 };
+  /* Jazz 11.12: «liga skal tilbake på null etter expedition»: kvelden i ligaen starter på første kamp, også for den som spilte ligaen før ekspedisjonen i dag. */
+  const L = S.lad; if (L) { L.n = 0; L.next = null; delete L.fork; if (L.lost === k) L.lost = ''; if (L.tries && L.tries.d === k) delete L.tries; }
   S.fri = { k: FRI.k, d: k, n: 1, add, xp: R.xp, c: R.coins, e: R.enc }; save(true); return true;
 }
 /* Fredagen 11.12 (Jazz: «Sikre at alle må ta expedition i dag»): så lenge ekspedisjonen står åpen (wkOffer), er den dagens eneste modus, og et annet valg
