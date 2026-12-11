@@ -1821,6 +1821,18 @@ void main(){
             { loop: 1, drag: 0.7, sz0: 0.4, sz1: 1.8, c: ['#4a2c24', '#1c1114', '#060405'], hot: 1.5, fade: 0.5, a: 0 }), CRT); S.e2ash.renderOrder = 2;
           S.col2 = new T.Mesh(new T.PlaneGeometry(1, 1), K.shader(VS_COL, FS_COL, { uB: K.uv(new T.Vector3(VOL.x, VOL.h - 13, VOL.z)), uWH: K.uv(new T.Vector2(440, 560)), uEr: K.uv(0.3), uPh: K.uv(0), uHot: K.uv(0.5), uA: K.uv(1), uDk: K.uv(0.3), uDk2: K.uv(1), uFront: K.uv(-1), uWind: K.uv(0.55), uTop: K.uv(0), uL: K.uv(new T.Vector4()) },
             Object.assign(K.blend.soft(), { side: T.DoubleSide }))); S.col2.frustumCulled = false; S.col2.renderOrder = -1; S.col2.visible = false; S.scene.add(S.col2); }
+        /* ---------- RUNDE 11.12 ('nvarsel' og 'nbrol2'): forvarselet i det vide bildet 26,96–35,42, og brølets glør og sprut som streker ---------- */
+        { const addS = m => { m.visible = false; S.scene.add(m); return m; }, hc = ['#ffe08a', '#ff8a1c', '#c8300a', '#3a0a04'], BT = [29.78, 32.6, 34.54], CAM = [-5.4, 26.9];
+          /* stigen i ristingen (risting.md 13–15): på hvert bass-slag drysser støv og småstein av de nærmeste steinlyktene (mer for hvert slag), og glør driver over dalen */
+          const LN = S.lan.slice().sort((p, q) => Math.hypot(p.position.x - CAM[0], p.position.z - CAM[1]) - Math.hypot(q.position.x - CAM[0], q.position.z - CAM[1])).slice(0, 6).map(m => [m.position.x, m.position.z]);
+          S.v2d = BT.map((tb, k) => addS(slor(LN.length * 4, i => { const q = LN[floor(i / 4)], a = rnd(i, 6300 + k) * TAU; return { p: [q[0] + cos(a) * 0.2, 0.85 + rnd(i, 6301 + k) * 0.25, q[1] + sin(a) * 0.2], v: [cos(a) * 0.5 + 0.25, -0.15 - rnd(i, 6302 + k) * 0.3, sin(a) * 0.5], b: rnd(i, 6303 + k) * 0.25, l: 1.6 + rnd(i, 6304 + k) * 0.9, z: (0.5 + rnd(i, 6305 + k) * 0.5) * (0.7 + 0.3 * k) }; },
+            { t0: tb, drag: 0.8, sz0: 0.5, sz1: 1.7, c: ['#a89a90', '#5a4e4a', '#241e1e'], hot: 0.15, fade: 0.4, a: 0.5 + 0.15 * k })));
+          S.v2p = BT.map((tb, k) => addS(korn(LN.length * 5, i => { const q = LN[floor(i / 5)], a = rnd(i, 6310 + k) * TAU, w = 0.3 + rnd(i, 6311 + k) * 0.9; return { p: [q[0] + cos(a) * 0.18, 0.84, q[1] + sin(a) * 0.18], v: [cos(a) * w, 0.3 + rnd(i, 6312 + k) * (0.8 + 0.5 * k), sin(a) * w], b: rnd(i, 6313 + k) * 0.12, l: 0.9, z: 0.03 + rnd(i, 6314 + k) * 0.035 }; },
+            { t0: tb, add: 0, g: 9, str: 0.03, lmax: 6, c: ['#b0a69c', '#8a8078', '#5a524c', '#3a3430'], fade: 0.9, floor: 0.2, shade: 0.4, flk: 0, tap: 0.2, min: 1.2 })));
+          S.v2e = addS(korn(46, i => ({ p: [-22 + rnd(i, 6321) * 34, 0.3 + rnd(i, 6322) * 7, -10 + rnd(i, 6323) * 30], v: [0.5 + rnd(i, 6324) * 0.9, 0.35 + rnd(i, 6325) * 0.9, (rnd(i, 6326) - 0.5) * 0.6], b: rnd(i, 6327) * 6, l: 4 + rnd(i, 6328) * 3, z: 0.035 + rnd(i, 6329) * 0.05 }), { loop: 1, str: 0.1, lmax: 10, c: hc, fade: 0.6, near: 2, flk: 0.35 }));
+          /* brølet (84,47–): glørne som rives med, spruten der steinflakene slår ned i sjøen, og spruten ved føttene som streker (før runde prikker: S.nglo, S.nspl, S.spl[0]) */
+          S.b2g = addS(korn(110, i => { const a = 0.1 * PI + rnd(i, 3321) * 0.8 * PI, v = 12 + rnd(i, 3322) * 14; return { p: [cos(a) * 2.5, 0.5 + rnd(i, 3323) * 5, sin(a) * 2.5], v: [cos(a) * v, 1 + rnd(i, 3324) * 4, sin(a) * v], b: rnd(i, 3325) * 0.4, l: 1.6 + rnd(i, 3326) * 1.2, z: 0.07 + rnd(i, 3327) * 0.1 }; }, { drag: 0.6, str: 0.06, lmax: 30, c: hc, fade: 0.8, near: 3 }));
+          S.b2f = addS(korn(70, i => { const a = rnd(i, 6341) * TAU, v = 2 + rnd(i, 6342) * 6; return { p: [cos(a) * 3.2, 0.1, sin(a) * 2.9], v: [cos(a) * v, 6 + rnd(i, 6343) * 9, sin(a) * v], b: rnd(i, 6344) * 0.2, l: 0.9 + rnd(i, 6345) * 0.6, z: 0.16 + rnd(i, 6346) * 0.26 }; }, { add: 0, g: 26, str: 0.07, lmax: 26, c: ['#ffc63c', '#ff7e10', '#cc2a06', '#2e0a05'], fade: 0.85, floor: 0, near: 3, flk: 0.1 })); }
         S.cryC = S.cry.map(m => [m.uniforms.uA.value.clone(), m.uniforms.uB.value.clone()]);
         return S;
       },
@@ -1877,6 +1889,7 @@ void main(){
         for (const [u, k] of [[U.uKeyC, 'key'], [U.uShC, 'sh'], [U.uFogC, 'fog'], [U.uRimC, 'rim']]) u.value.setRGB(...hex(PL[k])); S.sky = { g: PL.sky, cl: PL.cl, hot: PL.hot };
         U.uRimK.value = pre ? 0.7 : 1;
         if (NY('nstatue') && t >= FT1 && t < Q.OV + 0.5) { const k = seg(t, FT1, FT1 + 0.6) * (1 - seg(t, Q.OV - 0.5, Q.OV + 0.5)); lerpC(U.uRimC, PL.rim, '#ff7a3a', 0.85 * k); U.uRimK.value = mix(U.uRimK.value, 1, k); }   /* runde 8.12: vulkanens glød som kantlys */
+        if (N2('nvarsel') && t >= Q.UB - 0.03 && t < Q.S3) { U.uRimK.value = 1.7; lerpC(U.uRimC, '#ff7a3a', '#ffa25a', 1); }   /* runde 11.12: gjennom buen (21,5–27) var statuen mørk mot mørk: sterkere kant fra gløden */
         { const on = NY('nstatue') && t > 29.6 && t < 37.5; S.ncr.visible = S.npf.visible = on; if (on) { S.ncr.at(t, 29.78, { g: 18 }); S.fx(S.npf, 29.78, 0, 0, 0); } }
         const X0 = g.root.position, hot = pre ? 0.3 + 0.3 * heat : mix(0.7, 1, seg(t, Q.CLX, Q.CLX + 0.5)); S.wake = hot;
         L.uHeat.value = 0.9 + 0.3 * (pre ? 0 : 1) + 0.25 * hit(t, Q.CLX, 1.2) + 0.1 * out + 0.2 * chg - 0.3 * S.D; L.uBri.value = 0.95 * (1 - 0.66 * S.D);
@@ -2011,6 +2024,10 @@ void main(){
             { const r = S.ruin.find(q => q.x === 10.2 && q.z === 6.2); if (r && t >= Q.S6 - 0.03) r.m.visible = false; }   /* treet som sto rett foran linsa i bildet ved hælen (60,8–63,6) */
             /* treet i veien for veggen: står til lavaen når det, og tipper og synker som de andre */
             { const a = t - S.tree2T, m = S.tree2; m.visible = t > Q.S5 && a < 2.6; m.position.y = 0.12 - 3.4 * 1.15 * (a > 0 ? io(seg(a, 0.05, 2.4)) : 0); m.rotation.x = 0.7 * io(seg(a, -0.2, 1.1)); } } }
+        /* RUNDE 11.12 ('nvarsel'): forvarselet i det vide bildet (støv og småstein av lyktene på bass-slagene, glør over dalen), og ('nbrol2') brølets glør og sprut som streker */
+        { const nv = N2('nvarsel'), BT = [29.78, 32.6, 34.54]; S.v2d.forEach((m, k) => { const a = t - BT[k]; m.visible = nv && a > 0 && a < 2.8; }); S.v2p.forEach((m, k) => { const a = t - BT[k]; m.visible = nv && a > 0 && a < 1.2; });
+          S.v2e.visible = nv && t > FT1 && t < Q.S5; S.v2e.material.uniforms.uA.value = 0.5 + 0.5 * seg(t, Q.S3, Q.OV);
+          const nb = N2('nbrol2') && !pre && t < Q.CLX + 7; S.b2g.visible = S.b2f.visible = nb; if (nb) { S.nglo.visible = false; S.spl[0].visible = false; S.b2g.position.set(X0.x, 0, X0.z + 0.8); S.b2g.material.uniforms.uT0.value = RC1; S.b2f.position.set(X0.x, 0, X0.z + 0.6); S.b2f.material.uniforms.uT0.value = Q.CLX; } else S.spl[0].visible = true; }
         S.lit = pre ? PL.lit : 0.55 + 0.45 * hot; S.sun = pre ? 0 : 0.38 * seg(t, Q.CLX + 0.6, Q.CLX + 3.4);
         if (NY('nknus')) { S.erupt = 0.9 * hit(t, RC1 + 0.8, 5); S.smoke = 0.55 * seg(t, RC1 + 0.4, RC1 + 3.5); S.sun *= 1 - 0.6 * S.smoke / 0.55; } else S.erupt = S.smoke = 0;   /* runde 8.12: himmelen svarer (Dialga 8.12: «Himmelen bak kan bli enda mer voldsom») */
         if (S.nu && pre) S.smoke = 0.34 * seg(t, Q.OV + 1.5, Q.OV + 9) * (1 - 0.7 * seg(t, 61, 72));
