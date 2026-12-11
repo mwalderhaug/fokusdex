@@ -676,7 +676,7 @@ async function legendIntro(B) {
      Sjekken (c3Can) avgjør også hodetelefonkortet (hpOn): bare introene i 3D har det. Shadow Mewtwo ('c3:dk150', steg 3.2): bare rett etter Mewtwo-kampen (B.dk3) og i Sandbox/showcase (B.show). */
   const id3 = (tr.dk ? 'c3:dk' : 'c3:') + tr.leg, c3 = c3Can(tr, B) && await Promise.race([G3C.load(tr.leg).then(() => G3D.ready(id3)).then(() => true, () => false), T(G3D.isReady(id3) ? 300 : 12000).then(() => false)]);
   if (gone()) return;
-  if (c3) { id = id3; info = CINE.info(id); o.lv = f.lv; root.classList.add('c3'); c3warm();   /* også Primal-lydene: de trengs senere i kampen */
+  if (c3) { id = id3; if (G3C.pre) { try { G3C.pre(tr.leg, B); } catch (_) {} } info = CINE.info(id); o.lv = f.lv; root.classList.add('c3'); c3warm();   /* også Primal-lydene: de trengs senere i kampen */
     /* Arenaen i 3D (samme sted som cutscenen) må stå klar når kampen starter. Primal-cutscenen hentes når kampen er i gang (ikke mens introen spiller). */
     /* Med 3D-figuren i kampen ('b', begge modellene): den ventes på her. Kommer den ikke i tide, hentes arenaen uten figur ('a') som reserve, og 'b' brukes hvis den
        rekker å bli klar til kampen starter. */
@@ -743,6 +743,11 @@ async function legendIntro(B) {
   /* HOLD (Arceus): fingeren mot skjermen mens lyset regner. Filmen leser G3D.hold og gjør resten selv (valgfritt, bare for følelsen: filmen er den samme uten). */
   let hh = null; const holdT = hs ? setInterval(() => { const on = !gone() && !skipped && !leaving && !!G3D.hold && now() >= hs[2]; if (on && !hh) hh = PACK.loop(hs[0], hs[1]); else if (!on && hh) { hh.stop(0.5); hh = null; } }, 50) : 0;   /* sløyfa spilles mens fingeren holdes fra droppet, og tones ut når den slipper */
   const hold = v => { if (c3) { if (v && !G3D.hold) buzz(14); G3D.hold = v; } }; root.addEventListener('pointerdown', e => { if (!(e.target && e.target.closest && e.target.closest('button'))) hold(1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(n, () => hold(0));
+  /* PEKEREN (Celebi 5.8, spillet i introen): hvor fingeren er på filmens lerret (512 × 384), om den er nede, og hvor mange trykk som er kommet. Filmen leser G3D.ptr selv. */
+  G3D.ptr = c3 ? { x: 0, y: 0, on: 0, n: 0 } : null;
+  if (c3) { const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / Math.max(1, r.width) * 512, (e.clientY - r.top) / Math.max(1, r.height) * 384]; }; if (tr.leg === 251 && !tr.dk) root.style.touchAction = 'none';
+    root.addEventListener('pointerdown', e => { if (e.target && e.target.closest && e.target.closest('button')) return; const p = pt(e), q = G3D.ptr || { n: 0 }; G3D.ptr = { x: p[0], y: p[1], on: 1, n: q.n + 1 }; });
+    root.addEventListener('pointermove', e => { const q = G3D.ptr; if (q && q.on) { const p = pt(e); q.x = p[0]; q.y = p[1]; } }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(n, () => { if (G3D.ptr) G3D.ptr.on = 0; }); }
   const watch = setInterval(() => { if (gone()) return pl.stop(); if (noskip) skOn(); if (ownOn && mus.auto && !leaving && !skipped && now() >= mus.auto - 0.5) leave(mus.auto);
     if (cold && c3 && mus && mus.auto && go && !go.hidden && !leaving && !skipped && now() >= mus.auto - 1.1) coldGo(mus.auto);   /* sm9: av seg selv på taktstreken */ }, 200);
   await pl.done; clearInterval(watch); document.removeEventListener('keydown', key); hold(0); if (holdT) clearInterval(holdT); if (hh) { hh.stop(0.3); hh = null; }
@@ -754,7 +759,15 @@ async function legendIntro(B) {
   if (info.arena && BT.arena && !skipped) { const sp = $('#s-foe'); if (sp && sp.classList.contains('pre')) paintSprite('foe', 'ace pre'); }
   root.classList.add('d'); await T(c3 ? 430 : 240); if (c3) G3D.out = 0;
   if (c3 && G3D.has(id3 + 'p')) setTimeout(() => { if (BT.B === B) G3D.ready(id3 + 'p').catch(() => {}); }, 3500);
+  G3D.ptr = null;
 }
+/* CELEBI (5.8, fella i introen; Jazz 15.11): det spilleren fikk til å gro i introen, er kraften Celebi tok. Opptil +60 % HP (CELHP) og +25 % styrke (CELATK) ved 100 %,
+   lineært. Bare i et raid (ikke Sandbox, Films eller showcase), bare på det første forsøket (S.raid.tries = 0; Skip gir 0), og aldri lagret: B.cel lever bare i kampen. */
+const CELHP = 0.6, CELATK = 0.25;
+function celPower(B) { const f = B && B.foe && B.foe[0]; if (!f || !B.tr || B.tr.leg !== 251 || B.tr.dk || B.mode !== 'raid' || B.show || typeof G3C === 'undefined' || !G3C.cel) return 0;
+  const R0 = S.raid, p = R0 && !(R0.tries > 0) ? Math.max(0, Math.min(1, +G3C.cel.pow() || 0)) : 0; if (!(p > 0.005)) return 0;
+  const k = 1 + CELHP * p, a = 1 + CELATK * p; f.max = Math.round(f.max * k); f.hp = f.max; f.big = (f.big || 1) * k; if (f.st) { f.st[1] = Math.round(f.st[1] * a); f.st[3] = Math.round(f.st[3] * a); }
+  B.cel = p; if (BT.v && BT.v.foe && BT.v.foe.i === 0) BT.v.foe.hp = f.hp; return p; }
 /* Dagens event: dine egne som får noe ut av det (laget først, så de sterkeste i boksen). */
 function evWho(e, n) {
   const l = S.mons.map(m => ({ m, b: evBoost(m, e), on: S.party.includes(m.u) })).filter(x => x.b.m > 1 || x.b.mega);
@@ -2033,7 +2046,7 @@ async function startBattle(B) {
   const pre = Promise.all([preSpr(B.me[0].id, { ani: 1, back: 1, sh: B.me[0].sh, mega: B.me[0].mega }), preSpr(B.foe[0].id, { ani: 1, sh: B.foe[0].sh, mega: B.foe[0].mega })]);
   B.me.slice(1).forEach(b => preSpr(b.id, { ani: 1, back: 1, sh: b.sh, mega: b.mega })); B.foe.slice(1).forEach(b => preSpr(b.id, { ani: 1, sh: b.sh, mega: b.mega }));
   /* Et raid: hodetelefonkortet først (hpCard; bare når introen er i 3D, hpOn), mens kampen gjøres klar bak det, og så introen. */
-  if (B.tr.wild) { const pw = Promise.race([prep, new Promise(r => setTimeout(r, 2500))]); if (hpOn(B)) { await hpCard(B); if (BT.B !== B) return; } await pw; if (BT.B !== B) return; await legendIntro(B); }
+  if (B.tr.wild) { const pw = Promise.race([prep, new Promise(r => setTimeout(r, 2500))]); if (hpOn(B)) { await hpCard(B); if (BT.B !== B) return; } await pw; if (BT.B !== B) return; await legendIntro(B); if (BT.B === B) celPower(B); }
   else {
     await PACK.introPrep(B); if (BT.B !== B) return;
     /* De to helt spesielle har sin egen film før oppstillingen. */
