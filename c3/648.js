@@ -147,7 +147,7 @@ void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; float k = vK, 
   const BOF = `${HEAD}${PAL}uniform sampler2D tMir; uniform vec4 uMir, uRip[6], uPud[4]; uniform vec2 uRes;
 vec3 envR(vec3 w, vec3 R){ float tt = (${CEIL.toFixed(1)} - w.y) / max(R.y, .04); vec3 hp = w + R * tt; float hk = shaftK(hp);
   vec3 sky = vec3(.04, .07, .15) + uMoonC * smoothstep(.9972, .9988, dot(R, -uMoonD)) * 2.4, ce = uAmbC * (.55 + .5 * vn(hp.xz * .4));
-  vec3 q = (w + R * 2.5) - uMoonH; q -= uMoonD * dot(q, uMoonD); return mix(ce, sky, hk) + uAmbC * .6 + uMoonC * uMoon.y * .4 / (1. + dot(q, q) * .3) + uChC * uCh.w * .5 * smoothstep(.985, .999, dot(R, normalize(uCh.xyz - w))); }
+  vec3 q = (w + R * 2.5) - uMoonH; q -= uMoonD * dot(q, uMoonD); return mix(ce, sky, hk) + uMoonC * uMoon.y * .22 / (1. + dot(q, q) * .45) + uChC * uCh.w * .5 * smoothstep(.985, .999, dot(R, normalize(uCh.xyz - w))); }
 void main(){ vec2 p = vW.xz; if (p.y > 4. - .035 * p.x * p.x) discard; vec3 N = vec3(0., 1., 0.), V = normalize(cameraPosition - vW); float m = memK(vW);
   float bi = floor(p.x / .17), bx = fract(p.x / .17), h = h21(vec2(bi, 3.)), jn = step(.99, fract(p.y / (2.2 + h * 1.6) + h * 7.));
   float gap = smoothstep(0., .07, bx) * smoothstep(1., .93, bx) * (1. - jn), grain = vn(vec2(p.x * 9., p.y * .9) + h * 30.), n1 = vn(p * 1.3), n2 = vn(p * 4.7 + 9.);
@@ -161,8 +161,7 @@ void main(){ vec2 p = vW.xz; if (p.y > 4. - .035 * p.x * p.x) discard; vec3 N = 
     g += uMir.y * vec2(sin(p.x * 67. + p.y * 21. + uTime * 13.), cos(p.y * 59. - p.x * 17. - uTime * 11.)) * (.6 + .4 * n2);
     vec3 Nw = normalize(vec3(g.x * .5, 1., g.y * .5)), R = reflect(-V, Nw), rf = envR(vW, R);
     if (uMir.x > .5) { vec2 suv = gl_FragCoord.xy / uRes; suv.y = 1. - suv.y; suv += g * vec2(.05, .09); vec4 f = texture2D(tMir, suv); rf = mix(rf, f.rgb * .85, step(.5, f.a) * uMir.z); }
-    float fz = .32 + .68 * pow(1. - max(V.y, 0.), 3.); col = mix(col, mix(vec3(.012, .016, .028), rf, fz) + vec3(.7, .8, 1.) * dot(g, g) * 5. * uMoon.y * (.35 + shaftK(vW)), pk);
-    col += uMoonC * uMoon.y * smoothstep(0., .3, pk) * smoothstep(.7, .3, pk) * (.07 + .2 * shaftK(vW)); }
+    float fz = .32 + .68 * pow(1. - max(V.y, 0.), 3.); col = mix(col, mix(vec3(.012, .016, .028), rf, fz) + vec3(.7, .8, 1.) * dot(g, g) * 3. * uMoon.y * shaftK(vW), pk); }
   ${OUT} }`;
 
   /* Gulvet i salen: en falmet løper i midtgangen og tre under stolene, med støv og puss som har falt ned. */
@@ -322,7 +321,7 @@ void main(){ float a = uDw.x - (vZ - 1.9) / 21. * .86; if (a < 0. || uDw.y <= 0.
     for (let i = 0; i < NC; i++) { const solo = i < 6, a = rnd(i, 1) * TAU, r = solo ? 0.75 + 0.2 * i : 0.35 + 1.65 * Math.sqrt(rnd(i, 2));
       for (let q = 0; q < 5 && cnt[ln] >= per[ln]; q++) ln = (ln + 1) % 5; const li = ln, k = cnt[li]++; ln = (ln + 1) % 5;
       L.push({ rest: [C0[0] + cos(a) * r * 1.1, 0.045 + 0.1 * rnd(i, 3) * (r < 1.1 ? 2.2 : 1), C0[2] + sin(a) * r * 0.82], ha: solo ? 0.5 + i * 1.07 : rnd(i, 4) * TAU, hr: solo ? 1.05 + 0.12 * (i % 3) : 0.85 + 1.75 * rnd(i, 5), hy: solo ? 1.05 + 0.2 * i : 0.45 + 3.4 * rnd(i, 6),
-        li, ra: (k + 0.5 * (li % 2)) / per[li] * TAU, hang: 0.07 + 0.16 * (k % 3) + (li === 2 ? 0.1 * (k % 2) : 0), fa: rnd(i, 7) * TAU, fr: 1.15 + 2.7 * Math.sqrt(rnd(i, 8)), fy: 0.4 + 2.5 * rnd(i, 9) * rnd(i, 9) + 0.3 * rnd(i, 12), sd: rnd(i, 10), sz: solo ? 0.1 : 0.03 + 0.028 * rnd(i, 11) }); }
+        li, ra: (k + 0.5 * (li % 2)) / per[li] * TAU, hang: 0.07 + 0.16 * (k % 3) + (li === 2 ? 0.1 * (k % 2) : 0), fa: rnd(i, 7) * TAU, fr: 1.15 + 2.7 * Math.sqrt(rnd(i, 8)), fy: 0.4 + 2.5 * rnd(i, 9) * rnd(i, 9) + 0.3 * rnd(i, 12), sd: rnd(i, 10), sz: solo ? 0.07 : 0.03 + 0.028 * rnd(i, 11) }); }
     return L; })();
 
   /* ---------- Byggeklosser ---------- */
@@ -446,7 +445,7 @@ float fHole(vec2 q, float soft){ float a = atan(q.y, q.x), r = length(q), R = uM
   k *= smoothstep(.11, .11 + soft * 1.3, abs(q.x * .96 + q.y * .28 - .28)); k *= smoothstep(.06, .06 + soft * 1.3, abs(q.x * -.35 + q.y * .94 + .9)); k *= smoothstep(.05, .05 + soft * 1.3, abs(q.x * .52 + q.y * .85 - 1.25)); return k; }
 void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(vec2(dot(r_, uMoonU), dot(r_, uMoonV)), .1 + .02 * max(dot(r_, uMoonD), 0.))) * uMoon.y; lit = mix(uShC, mix(uShC * 1.3, uKeyC, sk_), tn); }
   vec3 col = base * lit;
-  { float f1 = (dot(N, normalize(uFgF.xyz)) * .7 + .3) * uFgF.w; col += base * vec3(1., .6, .25) * (step(.1, f1) * .06 + step(.3, f1) * .09 + step(.55, f1) * .12);
+  { float f1 = (dot(N, normalize(uFgF.xyz)) * .7 + .3) * uFgF.w; col += base * vec3(1., .6, .25) * (step(.1, f1) * .1 + step(.3, f1) * .15 + step(.55, f1) * .2);
     float f2 = (dot(N, normalize(uFgCh.xyz - vW)) * .7 + .3) * uFgCh.w; col += base * vec3(1., .74, .38) * (step(.08, f2) * .14 + step(.3, f2) * .2 + step(.58, f2) * .24); col += base * uFgA.rgb * uFgA.w; }`);
       Object.assign(m.uniforms, U); m.needsUpdate = true; } return U; };
   const mkFig = (K, T, S) => { const gl = K.model('meloetta'); if (!gl) throw new Error('meloetta.glb mangler i pakken');
@@ -469,7 +468,7 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
   const cryAt = (i, t, hp, sa) => { const c = CRY[i], lt = liftT(i); if (t < lt) { const pre = t > lt - 0.35 ? 0.006 * sin(t * 90 + i) : 0; return { p: [c.rest[0] + pre, c.rest[1], c.rest[2]], g: 0, e: 0, tu: 0, s: 1 }; }
     const hovAt = tt => { const an = c.ha + spin(tt), sink = ramp(tt, Q.LAST, Q.HOLE) * 0.22, inh = ramp(tt, Q.HOLE + 0.1, Q.SLAM - 0.08), r = c.hr * (1 - 0.14 * inh), a = tt - lt, ky = 1 - Math.exp(-3 * a) * cos(4.2 * a), kx = sm5(a / 1.8);
       const hx = hp[0] + cos(an) * r, hz = hp[2] + sin(an) * r * 0.9, hy = c.hy * (1 - sink) + 0.05 * sin(1.3 * tt + c.sd * 40) * (1 - inh); return [mix(c.rest[0], hx, kx), mix(c.rest[1], hy, ky), mix(c.rest[2], hz, kx)]; };
-    if (t < Q.SLAM) return { p: hovAt(t), g: (i < 6 ? 1.6 : 0.7) * Math.exp(-(t - lt) * 1.3) + (i < 6 ? 0.28 : 0.1) * (1 - ramp(t, Q.HOLE, Q.HOLE + 0.5)), e: 0, tu: (t - lt) * (0.5 + c.sd), s: 1 };
+    if (t < Q.SLAM) return { p: hovAt(t), g: (i < 6 ? 1.1 : 0.7) * Math.exp(-(t - lt) * 2.0) + 0.1 * (1 - ramp(t, Q.HOLE, Q.HOLE + 0.5)), e: 0, tu: (t - lt) * (0.5 + c.sd), s: 1 };
     const blastAt = tt => { const h = hovAt(Q.SLAM), b = tt - Q.SLAM, k = 1 - Math.exp(-7 * b), dx = h[0] - hp[0], dz = h[2] - hp[2]; return [hp[0] + dx * (1 + 1.0 * k), h[1] + 0.45 * k + 0.1 * b, hp[2] + dz * (1 + 1.0 * k)]; };
     const rt = rideT(c), rd = rideD(c), us = slotU(c);
     if (t < rt) return { p: blastAt(t), g: 0.5, e: 0, tu: (Q.SLAM - lt) * (0.5 + c.sd) + (t - Q.SLAM) * 5, s: 1 };
@@ -494,20 +493,20 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
     /* lyset på figuren, disen og det felles */
     U.uFog.value.set(30, 110, 0.5); { const g = memOn ? ramp(t, Q.SLAM + 0.3, Q.SLAM + 1.4) * (1 - ramp(t, Q.LOW - 0.4, Q.LOW + 1.6)) : 0; U.uFogC.value.setRGB(mix(0.05, 0.2, g), mix(0.075, 0.13, g), mix(0.14, 0.07, g)); S.gold = g; }
     U.uKey.value.set(-MD[0] + 0.25, -MD[1], -MD[2] + 0.45).normalize(); U.uRim.value.set(0.25, 0.45, -0.85).normalize(); U.uRimK.value = 0.4; U.uGlow.value = 0;
-    { const g = S.gold, h = 1 - 0.3 * hole; U.uKeyC.value.setRGB(mix(0.68, 0.8, g) * h, mix(0.76, 0.7, g) * h, mix(0.98, 0.6, g) * h); U.uShC.value.setRGB(mix(0.24, 0.4, g) * h, mix(0.29, 0.33, g) * h, mix(0.48, 0.32, g) * h); U.uRimC.value.setRGB(mix(0.55, 1.0, g), mix(0.68, 0.8, g), mix(1.0, 0.5, g)); }
+    { const g = S.gold, h = 1 - 0.3 * hole; U.uKeyC.value.setRGB(mix(0.6, 0.8, g) * h, mix(0.68, 0.7, g) * h, mix(0.88, 0.6, g) * h); U.uShC.value.setRGB(mix(0.24, 0.4, g) * h, mix(0.29, 0.33, g) * h, mix(0.48, 0.32, g) * h); U.uRimC.value.setRGB(mix(0.55, 1.0, g), mix(0.68, 0.8, g), mix(1.0, 0.5, g)); }
     /* månen: litt svakere i hullet (alt holder pusten), og spredningen i salen går ned */
     L.uMoon.value.set(R0, 1 - 0.25 * hole, 0.5 * (1 - 0.5 * hole), 0); S.volK = 0.105 * (1 - 0.3 * hole) * (1 - 0.35 * S.gold); S.VU.uVol.value.set(S.volK, 0.5, 0.2 * noteK(t), 0);
     /* døra bak i salen */
     { const op = ramp(t, Q.DOOR, Q.DOOR + 1.7) * (1 - ramp(t, Q.SHUT - 1.1, Q.SHUT)); L.uDoor.value.set(ar ? 0 : 1.15 * op, 0.06 + 0.66 * op, 0, 0.012); }
     /* rampelysene */
-    { const F = L.uFt.value; for (let i = 0; i < 11; i++) F[i] = ar ? 0.26 + 0.04 * sin(t * 1.7 + i * 2) : memOn ? ramp(t, Q.SLAM + 0.02 + 0.03 * abs(i - 5), Q.SLAM + 0.25 + 0.03 * abs(i - 5)) * (1 - ramp(t, Q.LOW + 0.7 + 0.08 * abs(i - 5), Q.LOW + 1.5 + 0.08 * abs(i - 5))) : footAt(i, t); S.ftSum = F.reduce((p, q) => p + q, 0) / 11; if (S.FG) { let w = 0, lx = 0; for (let i = 0; i < 11; i++) { const dx = i - 5 - S.hp[0], dz = zFront(i - 5) - 0.18 - S.hp[2], k = F[i] / (1 + (dx * dx + dz * dz) * 0.3); w += k; lx += k * dx; } S.FG.uFgF.value.set(w > 0 ? lx / w : 0, -0.85, 1.3, min(1, w * 0.7)); } }
+    { const F = L.uFt.value; for (let i = 0; i < 11; i++) F[i] = ar ? 0.26 + 0.04 * sin(t * 1.7 + i * 2) : memOn ? ramp(t, Q.SLAM + 0.02 + 0.03 * abs(i - 5), Q.SLAM + 0.25 + 0.03 * abs(i - 5)) * (1 - ramp(t, Q.LOW + 0.7 + 0.08 * abs(i - 5), Q.LOW + 1.5 + 0.08 * abs(i - 5))) : footAt(i, t); S.ftSum = F.reduce((p, q) => p + q, 0) / 11; if (S.FG) { let w = 0, lx = 0; for (let i = 0; i < 11; i++) { const dx = i - 5 - S.hp[0], dz = zFront(i - 5) - 0.18 - S.hp[2], k = F[i] / (1 + (dx * dx + dz * dz) * 0.3); w += k; lx += k * dx; } S.FG.uFgF.value.set(w > 0 ? lx / w : 0, -0.85, 1.3, min(1.25, w * 0.9)); } }
     /* minnet og de fem linjene i bølgens front */
     L.uMemO.value.set(S.hp[0], 1.0, S.hp[2]); L.uMem.value.set(memOn ? waveR(b) : 0, 1.3, drainY, memOn ? 1 : 0); L.uRing.value = memOn ? 1.3 * (1 - ramp(b, 0.95, 1.6)) : 0;
     { const emb = ar ? 1 : ramp(t, Q.LOW + 0.9, Q.LOW + 3.0); S.emb = emb; if (chan > 0.01 || emb <= 0) L.uCh.value.set(PC[0], PC[1] + 0.1, PC[2], 1.0 * chan); else L.uCh.value.set(S.hp[0] + 0.3, 1.9, S.hp[2] + 1.0, 0.34 * emb * (1 + 0.06 * sin(t * 1.3)));
       S.chan = chan; if (S.FG) { S.FG.uFgCh.value.set(L.uCh.value.x, L.uCh.value.y, L.uCh.value.z, chan > 0.01 ? 0.8 * chan : 0.32 * emb); S.FG.uFgA.value.w = 1.1 * S.gold; }
       L.uAmbC.value.set(0.13 * (1 + 0.5 * emb), 0.175 * (1 + 0.3 * emb), 0.3 * (1 + 0.12 * emb)); }
     /* lysflekkene fra krystallene */
-    { let w = 0; for (let i = 0; i < 6; i++) w += 0.1 * ramp(t, Q.P3[i], Q.P3[i] + 0.5) + 0.25 * hit(t, Q.P3[i], 0.9); const all = ramp(t, Q.P3[6] + 0.2, Q.HIGH + 0.55), pre = (w + 0.8 * all) * (1 - 0.45 * ramp(t, Q.LAST + 0.6, Q.HOLE)) * (1 - 0.9 * hole);
+    { let w = 0; for (let i = 0; i < 6; i++) w += 0.1 * ramp(t, Q.P3[i], Q.P3[i] + 0.5); const all = ramp(t, Q.P3[6] + 0.2, Q.HIGH + 0.55), pre = (w + 0.8 * all) * (1 - 0.45 * ramp(t, Q.LAST + 0.6, Q.HOLE)) * (1 - 0.9 * hole);
       const fin = ramp(t, Q.LOW + 1.2, Q.LOW + 3.2) * 0.3, wv = t < Q.SLAM ? pre : max(0.75 * chan, fin);
       L.uFlk.value.set(spin(t) + (t > Q.SLAM ? 0.3 * b : 0), t >= Q.SLAM ? 1.3 : 0.1 + 0.2 * all, 0.0018, (ar ? 0.3 : wv) * 1.7); const py = t < Q.SLAM ? 2.0 : t < Q.LOW + 1 ? PC[1] : 1.5; L.uFlkP.value.set(t < Q.SLAM || t > Q.LOW + 1 ? S.hp[0] : PC[0], py, t < Q.SLAM || t > Q.LOW + 1 ? S.hp[2] : PC[2]); }
     /* teppet: dras mot henne i innpusten, og slås bakover av tonen */
@@ -515,14 +514,12 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
     /* støvet: puffene fra de tre siste tonene, innpusten og smellet */
     { const D = S.DU, P = D.uPf.value; let k = 0; for (let i = NOTES.length - 1; i >= 0 && k < 3; i--) if (t >= NOTES[i][0]) { P[k].set(S.sa[0], S.sa[1] + 0.1, S.sa[2] + 0.15, t - NOTES[i][0]); k++; } for (; k < 3; k++) P[k].set(0, 0, 0, -1);
       D.uMth.value.set(S.hp[0], S.sa[1] + 0.1, S.hp[2]); D.uIn.value = t < Q.SLAM ? Math.pow(inh, 1.3) : 0; D.uBl.value = b > 0 ? (1 - Math.exp(-5 * b)) * (1 - ramp(t, Q.SLAM + 2.5, Q.SLAM + 8)) : 0; D.uDs.value.set(ar ? 0.8 : 1 - 0.3 * S.gold, t < Q.SLAM ? 1 : 0, 5, 0); }
-    { const Rp = S.BU.uRip.value, ev = [[2.8, PUD[0][0] + 0.25, PUD[0][1] - 0.15, 0.9], [6.5, PUD[0][0] - 0.1, PUD[0][1] + 0.2, 0.9]]; for (const n of NOTES) if (n[0] < Q.SLAM) ev.push([n[0], S.hp[0] + 0.8, S.hp[2] + 0.12, 1]); ev.sort((p, q) => p[0] - q[0]);
-      let k = 0; for (let i = ev.length - 1; i >= 0 && k < 6; i--) { const a = t - ev[i][0]; if (a >= 0 && a < 3.5) { Rp[k].set(ev[i][1], ev[i][2], a, ev[i][3]); k++; } } for (; k < 6; k++) Rp[k].set(0, 0, 0, 0); }
     S.WU.uDw.value.set(ar ? -1 : b, 1, 0, 0);
     /* krystallene, glimtene, flammene og bladene */
     { const d = S.dum, G = S.cryG, GC = S.glC, GG = S.glG, warm = t < Q.SLAM ? 0 : t < Q.LOW ? ramp(t, Q.SLAM, Q.SLAM + 0.3) : 0.55; S.CRU.uCw.value = warm;
       for (let i = 0; i < NC; i++) { const c = CRY[i], q = cryAt(i, t, S.hp, S.sa); d.position.set(q.p[0], q.p[1], q.p[2]); d.rotation.set(c.sd * 6 + q.tu * 1.3, c.sd * 11 + q.tu, t < liftT(i) ? PI / 2 - 0.2 + c.sd : c.sd * 3 + q.tu * 0.7); d.scale.setScalar(c.sz * q.s); d.updateMatrix(); S.cry.setMatrixAt(i, d.matrix);
         G[i * 4] = q.g; G[i * 4 + 1] = c.sd; G[i * 4 + 2] = q.e; G[i * 4 + 3] = 1; GC[i * 3] = q.p[0]; GC[i * 3 + 1] = q.p[1]; GC[i * 3 + 2] = q.p[2];
-        const tw = Math.pow(0.5 + 0.5 * sin(t * (2.2 + 2 * c.sd) + c.sd * 60), 8); GG[i * 4] = max(q.g > 0.55 ? (q.g - 0.5) * 1.6 : 0, (q.g * 0.6 + q.e * 0.9) * tw); GG[i * 4 + 1] = c.sd + floor(t * 2 + c.sd * 9) * 0.37; GG[i * 4 + 2] = max(warm, q.e > 0 ? 0.9 : 0); GG[i * 4 + 3] = (i < 6 ? 0.72 : 0.3) * (0.7 + 0.6 * c.sd); }
+        const tw = Math.pow(0.5 + 0.5 * sin(t * (2.2 + 2 * c.sd) + c.sd * 60), 8); GG[i * 4] = max(q.g > 0.55 ? (q.g - 0.5) * 1.6 : 0, (q.g * 0.6 + q.e * 0.9) * tw); GG[i * 4 + 1] = c.sd + floor(t * 2 + c.sd * 9) * 0.37; GG[i * 4 + 2] = max(warm, q.e > 0 ? 0.9 : 0); GG[i * 4 + 3] = (i < 6 ? 0.55 : 0.3) * (0.7 + 0.6 * c.sd); }
       S.cry.instanceMatrix.needsUpdate = true; S.cry.geometry.attributes.aG.needsUpdate = true; S.glint.geometry.attributes.aC.needsUpdate = true; S.glint.geometry.attributes.aG.needsUpdate = true; }
     { const FC = S.flC, FG = S.flG, cnt = [0, 8, 12, 8, 0]; let k = 0; for (let l = 1; l <= 3; l++) for (let j = 0; j < cnt[l]; j++, k++) { const q = pathP(UR + (1 - UR) * ((j + 0.5) / cnt[l]), l, S.sa, ringRot(t)); FC[k * 3] = q[0]; FC[k * 3 + 1] = q[1] + 0.1; FC[k * 3 + 2] = q[2];
         const on = Q.G2 + (l === 2 ? 0 : 0.18) + 0.25 * rnd(k, 51), off = Q.LOW - 0.1 + 0.7 * rnd(k, 52); FG[k * 2] = ar ? 0 : ramp(t, on, on + 0.25) * (1 - ramp(t, off, off + 0.3)) * (1 + 0.4 * hit(t, Q.TOP + 0.25, 1.1)); FG[k * 2 + 1] = rnd(k, 53); }
@@ -601,6 +598,68 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
     const mo = t >= Q.SLAM && t < Q.LOW - 0.2 ? 2 : nk > 0.35 ? 1 : 0, open = t >= Q.NAME - 0.02, half = t >= Q.NAME - 0.14 && !open; if (S.mouth) S.mouth.uniforms.uUvOff.value.set(mo === 1 ? 0.5 : 0, mo === 2 ? 0.5 : 0);
     f.eye(0, open ? 0 : half ? 0.25 : 0.5, 0.05); S.hp = [pos[0], 0, pos[2]]; S.yaw = yaw; };
 
+  /* ---------- Bevegelsen, runde 2 (Jazz 11.12 om v1: «gjør henne mindre stiv i bevegelsene. Alt annet er godkjent») ----------
+     v1 blandet faste stillinger med ramper: alt startet og stoppet samtidig, begge armene gikk i takt, og mellom overgangene sto kroppen stille. v1 ligger bak nøkkelen
+     'stiv' i G3D.alt[648]. Nå, etter bevegelseskortet og REGLER del 2 «Svevere»:
+     · Hver del av kroppen har sin egen fjær (G3C.follow) og kommer litt etter den innenfor: hodet leder (1,5 Hz), skuldrene følger (1,15 og 1,0 Hz: armene er aldri i takt),
+       albuene henger etter og slår forbi (0,85 Hz, z 0,42), og hånda slepes etter armens fart og faller på plass. Kjernen er stivere enn lemmene (z 0,62 mot 0,42–0,5).
+     · Hun svever båret: tyngdepunktet er dreiepunktet, hodet står nesten stille og kroppen gynger under det (to sinuser, 3,1 s og 1,35 s, 4,5 % av høyden), og beina og
+       hårtuppen henger og pendler etter. Hvilestillingen er halvbøyd (hofte, kne og albue), aldri strak.
+     · Flyttingen og vendingene går gjennom en fjær med et lite overskudd: hun lener seg dit hun skal, en vending starter med et lite tak motsatt vei, hodet snur først,
+       kroppen krenger inn i dreiningen, og armene og håret slenges ut og faller til ro etterpå.
+     · Sangen sitter i kroppen: brystet løftes og hodet legges litt bakover på hver tone (tonens styrke gjennom en fjær), og armene bølger sakte mens hun holder en tone.
+     · Håret er seks ledd med hver sin fjær i verdens rom (tregere utover), så det henger etter når hun dreier, pisker forbi når hun stanser og faller til ro. */
+  const STIV = () => /stiv/.test(alt()), LEAD = 0.13, COMH = 0.62;
+  /* målene: stillingen litt mykere enn v1 (albuer og knær aldri strake), og flyttingen og dreiningen uten gyngingen */
+  const tgt = t => { const P = blendP(weights(t + LEAD)); for (let s = 0; s < 2; s++) P.eb[s] = max(P.eb[s], 26) + 6; P.kn += 9; return P; };
+  const turn = (t, a, b, amt) => { const u = (t - a) / (b - a); return u <= 0 ? 0 : u >= 1 ? amt : amt * (u < 0.16 ? -0.055 * sin(PI * u / 0.16) : sm5((u - 0.16) / 0.84)); };   /* et lite tak motsatt vei først */
+  const yawT = t => turn(t, Q.P3[6] - 0.15, Q.HIGH + 0.8, TAU) + turn(t, Q.FS - 0.12, Q.FS + 0.66, PI) + turn(t, Q.G2 - 0.1, Q.G2 + 0.68, PI) + turn(t, Q.E2, Q.TOP - 0.1, TAU);
+  const posT = t => { const p = posAt(t); return [C0[0] + (p[0] - C0[0] - 0.06 * sin(TAU * t / 4.6) * 1), p[1] - 0.022 * sin(TAU * t / 2.5) - 0.012 * sin(TAU * t / 1.7 + 1), p[2]]; };
+  const bobAt = t => [0.03 * sin(TAU * t / 5.3 + 0.4), 0.039 * sin(TAU * t / 3.1) + 0.016 * sin(TAU * t / 1.35 + 1.2), 0.02 * sin(TAU * t / 4.1 + 2)];
+  let F2 = null;
+  const flw = () => { if (F2) return F2; const h = 1 / 120, o = (f, z) => ({ f, z, t0: 0 });
+    F2 = { aL: X.follow(t => { const P = tgt(t); return [P.el[0], P.fw[0]]; }, o(1.15, 0.52)), aR: X.follow(t => { const P = tgt(t - 0.06); return [P.el[1], P.fw[1]]; }, o(1.0, 0.48)),
+      eL: X.follow(t => tgt(t).eb[0], o(0.85, 0.42)), eR: X.follow(t => tgt(t - 0.06).eb[1], o(0.78, 0.42)),
+      hd: X.follow(t => { const P = tgt(t + 0.08); return [P.hp, P.hy, P.hr]; }, o(1.5, 0.6)), bd: X.follow(t => { const P = tgt(t); return [P.sp, P.lean, P.kn]; }, o(0.9, 0.62)),
+      pos: X.follow(t => posT(t + 0.16), o(0.85, 0.6)), yaw: X.follow(t => yawT(t + 0.1), o(1.35, 0.56)), nk: X.follow(t => noteK(t + 0.04), o(2.0, 0.8)),
+      /* det kroppen lener seg etter: farten og akselerasjonen i målet (fram og til siden i verden) og dreiefarten */
+      dyn: X.follow(t => { const a = posT(t - h), b = posT(t), c = posT(t + h); return [(c[0] - a[0]) / (2 * h), (c[2] - a[2]) / (2 * h), (c[0] - 2 * b[0] + a[0]) / (h * h), (c[2] - 2 * b[2] + a[2]) / (h * h), (yawT(t + h) - yawT(t - h)) / (2 * h), (c[1] - a[1]) / (2 * h)]; }, o(1.3, 0.75)),
+      hair: [0, 1, 2, 3, 4, 5].map(i => X.follow(t => hairT(i, t), o(1.9 * Math.pow(0.8, i), 0.3 + 0.02 * i))) };
+    return F2; };
+  /* håret: målet for ledd i i verdens rom (tyngden, draget mot farten, ut fra kroppen i dreiningen, løftet i pusten og tonen, og smellet) */
+  const hairT = (i, t) => { const h = 1 / 120, k = (i + 1) / 6, a = posT(t - h), c = posT(t + h), vx = (c[0] - a[0]) / (2 * h), vy = (c[1] - a[1]) / (2 * h), vz = (c[2] - a[2]) / (2 * h), om = (yawT(t + h) - yawT(t - h)) / (2 * h), psi = yawT(t), lf = liftAt(t), bl = blastAt2(t);
+    const out = min(1.25, om * om * 0.085) * (0.22 + 1.25 * k * k) + 0.5 * lf * k, ox = cos(psi) * out, oz = -sin(psi) * out;                 /* ut fra kroppen: hårfestet er på venstre side (figurens +x) */
+    return [ox - vx * 0.34 - sin(psi) * 1.7 * bl * (0.4 + 0.6 * k) * 0 + 0.05 * sin(TAU * t / 3.3 - i * 0.8) * k, -1 + 1.2 * lf * (0.4 + 0.75 * k) - vy * 0.3 + 0.9 * bl * k, oz - vz * 0.34 - 1.9 * bl * (0.4 + 0.6 * k) + 0.07 * sin(TAU * t / 2.6 - i * 0.9 + 1) * k]; };
+  const actFig2 = (S, t) => { const f = S.f, R = S.R, V = S.V, T = S.T, F = flw(), hF = 1 / 30;
+    const aL = F.aL(t), aR = F.aR(t), aL0 = F.aL(max(0, t - hF)), aR0 = F.aR(max(0, t - hF)), eL = F.eL(t), eR = F.eR(t), hd = F.hd(t), bd = F.bd(t), ps = F.pos(t), yw = F.yaw(t), nk = F.nk(t), dy = F.dyn(t), bob = bobAt(t), b = t - Q.SLAM;
+    /* farten og akselerasjonen i figurens egen ramme (fram = +z, venstre = +x) */
+    const cy = cos(yw), sy = sin(yw), vF = dy[0] * sy + dy[1] * cy, vS = dy[0] * cy - dy[1] * sy, acF = dy[2] * sy + dy[3] * cy, acS = dy[2] * cy - dy[3] * sy, om = dy[4];
+    /* gyngingen om tyngdepunktet, krengingen inn i dreiningen og lenet dit hun skal; rykket i tonen går gjennom kroppen (brystet, så hodet) */
+    const hitB = b > 0 ? Math.exp(-b * 3.2) * sin(b * 9.5) : 0, hitH = b > 0.07 ? Math.exp(-(b - 0.07) * 3.2) * sin((b - 0.07) * 9.5) : 0;
+    const roll = (2.4 * sin(TAU * t / 3.1 + 0.6) + 1.1 * sin(TAU * t / 1.35 + 2)) * RAD - 0.05 * max(-1.6, min(1.6, om)) - 0.022 * max(-3, min(3, acS)), pitch = bd[1] * RAD + (1.7 * sin(TAU * t / 3.1 - 0.9)) * RAD + 0.03 * max(-3, min(3, acF)) + 0.05 * vF + 0.16 * hitB;
+    f.root.rotation.set(pitch, yw, roll, 'YXZ'); R.reset();
+    { const c = (S._c || (S._c = new T.Vector3())).set(0, COMH - S.fy0, 0).applyEuler(f.root.rotation); f.root.position.set(ps[0] + bob[0] - c.x, ps[1] + bob[1] + COMH - c.y, ps[2] + bob[2] - c.z); }
+    /* armene: skulderen, albuen etter, og hånda som slepes etter armens fart; en langsom bølge mens tonen holdes (minst når hendene er samlet) */
+    const arm = (sd, pre, a, a0, e, ph) => { const open = c01((95 - e) / 60), w = TAU * t / 3.4 + ph, del = (a[0] - a0[0]) / hF, dfw = (a[1] - a0[1]) / hF;
+      const el = a[0] + (3.2 * sin(w) - 3.5 * nk) * open + 2.2 * sin(TAU * 5.6 * t) * (b > 0.3 && t < Q.LOW ? ramp(t, Q.SLAM + 0.3, Q.SLAM + 0.9) * 0.5 : 0), fw = a[1] + 2 * sin(w * 0.5 + 1) * open, eb = e + 7 * sin(w - 0.9) * open;
+      R.rot(pre + 'Arm', V.y, -sd * fw * RAD); R.rot(pre + 'Arm', V.z, -sd * el * RAD); R.rot(pre + 'Arm', V.x, 0.12 * sin(w - 0.4) * open); R.rot(pre + 'ForeArm', V.y, -sd * eb * RAD);
+      R.rot(pre + 'Hand', V.z, -sd * (max(-0.7, min(0.7, del * 0.006)) + 0.2 * sin(w - 1.8) * open)); R.rot(pre + 'Hand', V.y, -sd * (eb * 0.1 * RAD + max(-0.5, min(0.5, dfw * 0.005)))); };
+    arm(1, 'L', aL, aL0, eL, 0); arm(-1, 'R', aR, aR0, eR, 2.3);
+    /* ryggen og hodet: brystet løftes på tonen, ryggen svarer mykt mot gyngingen (en S), og hodet står nesten stille i verden og leder vendingene */
+    const sp = bd[0] - 4.5 * nk - 9 * hitB, lead = max(-0.55, min(0.55, (yawT(t + 0.28) - yw) * 0.5));
+    R.rot('Spine1', V.x, sp * 0.4 * RAD - pitch * 0.25); R.rot('Spine2', V.x, sp * 0.6 * RAD); R.rot('Spine1', V.z, -roll * 0.35); R.rot('Spine2', V.z, -roll * 0.3 + 0.045 * sin(TAU * t / 6.2)); R.rot('Spine2', V.y, 0.3 * lead + 0.0025 * (aR[0] - aL[0]));
+    R.rot('Head', V.y, hd[1] * RAD + 0.55 * lead); R.rot('Head', V.x, -(hd[0] + 3.5 * nk) * RAD - pitch * 0.45 - 0.12 * hitH); R.rot('Head', V.z, hd[2] * RAD - roll * 0.5 + 0.05 * sin(TAU * t / 4.3 + 1));
+    /* beina henger: halvbøyd i hvile, det ene litt foran, og de pendler etter gyngingen, farten og dreiningen */
+    { const k = bd[2] * RAD, sw = 0.06 * sin(TAU * t / 3.1 - 1.5) + 0.03 * sin(TAU * t / 1.35 + 0.2), tr = -0.22 * max(-1.5, min(1.5, vF)) - 0.03 * max(-3, min(3, acF)) - 0.9 * dy[5] * 0.25, sp2 = min(0.3, abs(om) * 0.09);
+      R.rot('LThigh', V.x, -k - 0.2 + sw + tr); R.rot('RThigh', V.x, -k * 0.85 - 0.08 - sw * 0.8 + tr * 0.85); R.rot('LLeg', V.x, k * 1.5 + 0.3 - sw * 0.6); R.rot('RLeg', V.x, k * 1.35 + 0.2 + sw * 0.5);
+      R.rot('LThigh', V.z, 0.06 + sp2 - roll * 0.6); R.rot('RThigh', V.z, -0.06 - sp2 - roll * 0.6); R.rot('LFoot', V.x, 0.25 + 0.1 * sin(TAU * t / 3.1)); R.rot('RFoot', V.x, 0.2 - 0.1 * sin(TAU * t / 3.1)); }
+    /* håret: fra verdens rom inn i figurens ramme */
+    { const dirs = [], tw = []; for (let i = 0; i < 6; i++) { const w = F.hair[i](t), k = (i + 1) / 6, v = (S._h || (S._h = [0, 1, 2, 3, 4, 5].map(() => new T.Vector3())))[i]; v.set(w[0] * cy - w[2] * sy, w[1], w[0] * sy + w[2] * cy);
+        v.x += 0.035; v.applyAxisAngle(V.z, -roll * 0.8).applyAxisAngle(V.x, -pitch * 0.8).normalize(); dirs.push(v); tw.push(0.3 * sin(t * 0.9 - i * 0.7) * k + 0.25 * min(1.6, abs(om)) * k); } R.chain(HAIR, dirs, tw); }
+    /* munnen og øynene som i v1 */
+    const mo = t >= Q.SLAM && t < Q.LOW - 0.2 ? 2 : noteK(t) > 0.35 ? 1 : 0, open = t >= Q.NAME - 0.02, half = t >= Q.NAME - 0.14 && !open; if (S.mouth) S.mouth.uniforms.uUvOff.value.set(mo === 1 ? 0.5 : 0, mo === 2 ? 0.5 : 0);
+    f.eye(0, open ? 0 : half ? 0.25 : 0.5, 0.05); S.hp = [ps[0], 0, ps[2]]; S.yaw = yw; };
+
   /* ---------- Kameraene ---------- */
   const lerp6 = (a, b, k) => a.map((v, i) => mix(v, b[i], k));
   /* speilbildet i dammen: figuren tegnet fra kameraet speilet om gulvet */
@@ -618,9 +677,9 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
     /* 3 opp fra vannet langs håret til ansiktet */
     t => { const k = sm5((t - CUT[2]) / (Q.P2[4] - CUT[2] + 0.2)), a = [3.35, 0.55, 2.25, 1.85, 0, 2.15, 33], b = [1.0, 1.18, 3.7, 0.04, 1.12, 1.9, 26]; return lerp6(a, b, k).map((v, i) => i === 4 ? mix(a[4], b[4], sm5(k * 1.15)) : v); },
     /* 4 det vide bildet fra siden: krystallene løfter seg, én per tone */
-    t => { const k = c01((t - CUT[3]) / (CUT[4] - CUT[3])); return [-2.35 + 0.35 * k, 0.55, 4.5 - 0.2 * k, 0.1, 1.25 + 0.12 * k, 1.9, 40]; },
+    t => { const k = c01((t - CUT[3]) / (CUT[4] - CUT[3])); return [-3.5 + 0.5 * k, 0.5, 5.35 - 0.2 * k, 0.1, 1.45 + 0.15 * k, 1.9, 42]; },
     /* 5 bak og over henne, ut mot salen: flekkene feier over losjene */
-    t => { const k = eo(c01((t - CUT[4]) / (CUT[5] - CUT[4]))); return [-1.15 + 0.25 * k, 1.9 + 0.25 * k, -0.35, 0.55, 2.0, 14, 56]; },
+    t => { const k = eo(c01((t - CUT[4]) / (CUT[5] - CUT[4]))); return [-1.25 + 0.25 * k, 1.95 + 0.3 * k, -0.25, 0.7, 2.25, 14, 56]; },
     /* 6 fra graven, langs rampelysene */
     t => { const k = io(c01((t - CUT[5]) / (CUT[6] - CUT[5]))); return [-5.9 + 0.7 * k, 0.42, 2.75, 2.5, 0.72, 3.3, 38]; },
     /* 7 forfra: hun trekker seg tilbake og synker sammen */
@@ -641,7 +700,7 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
   const ENV = { rim: '#8aa4e6', glow: '#000000', fog: '#090d17', glowH: 1, ink: '#0b0d1a' };
   G3D.def('c3:648', { len: Q.LEN, hold: 1, R: Q.NAME, at: -PRE, fig: 2, models: ['meloetta'], edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); mkFig(K, T, S); return S; },
-    act(S, t, o) { stage(S, t, 0); actFig(S, t); },
+    act(S, t, o) { stage(S, t, 0); if (STIV() || dbg().MELP) actFig(S, t); else actFig2(S, t); },
     shots: SHOTS });
   /* ---------- Filmen i CINE: lyset, teksten, navnet og lydene ---------- */
   const SKIN = { bg: '#100b12', top: '#d9b46a', bot: '#5a3a22', cap: '#e8cf9a', grad: ['#fff6dc', '#f0cc7a', '#b98432'], lv: '#f4e6c2', ink: [12, 8, 16] };
