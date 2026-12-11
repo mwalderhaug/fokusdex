@@ -613,6 +613,45 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float k
       const A = xb.getImageData(0, 0, N, N), Bm = xc.getImageData(0, 0, N, N), d = A.data, e = Bm.data; for (let i = 0; i < d.length; i += 4) { d[i + 1] = min(255, e[i] * 2.6); d[i + 2] = 0; d[i + 3] = 255; } xb.putImageData(A, 0, 0); fernCv = b; }
     const tx = new T.CanvasTexture(fernCv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.colorSpace = T.NoColorSpace; tx.minFilter = T.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.needsUpdate = true; return tx; };
 
+  /* ---------- Runde 3: SLØR (eget verktøy i denne fila: den felles kassa c3/fx.js fra runde 0 var ikke klar) ----------
+     Gjennomgangen 10.12: «røyk, damp og plask er bomullsdotter». K.pts er runde, myke punkter. Et slør er et flak med FORM (et bilde av en sky bygget av mange små dotter, fire
+     utgaver i ett bilde), en mørk kjerne og en lys kant mot lyset (tettheten leses to ganger: der den faller mot lyset, er kanten lys), og et FORLØP: flaket vokser, ruller sakte
+     og eter seg opp fra kantene og innover til bare kjernen er igjen (FABLE prinsipp 8). Flakene er ekte flater i meter (ikke punkter som krymper med avstanden), kan strekkes
+     langs farten (str: fokksnø og fronter langs bakken), og er en ren funksjon av filmens tid. init(i) gir { p, v, b: fødsel (s etter t0), l: levetid, z: halv bredde i meter }. */
+  let puffCv = null;
+  const puffTex = T => { if (!puffCv) { const N = 256, c = document.createElement('canvas'); c.width = c.height = N * 2; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, N * 2, N * 2); x.globalCompositeOperation = 'lighter';
+      for (let q = 0; q < 4; q++) { const ox = (q % 2) * N + N / 2, oy = (q >> 1) * N + N / 2;
+        for (let i = 0; i < 54; i++) { const a = rnd(i, 400 + q) * TAU, d = Math.pow(rnd(i, 410 + q), 0.8) * N * 0.26, r = N * (0.07 + 0.13 * rnd(i, 420 + q)) * (1 - d / (N * 0.6)), cx = ox + cos(a) * d * 1.15, cy = oy + sin(a) * d * 0.85;
+          const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(255,255,255,0.34)'); g.addColorStop(0.55, 'rgba(255,255,255,0.14)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2); } }
+      puffCv = c; }
+    const tx = new T.CanvasTexture(puffCv); tx.colorSpace = T.NoColorSpace; tx.minFilter = T.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.needsUpdate = true; return tx; };
+  const SLOR_V = `attribute vec3 aV; attribute vec4 aS; attribute vec2 aC; varying vec2 vR, vL; varying float vK, vSd, vNr; varying vec3 vW;
+uniform float uTime, uT0, uG, uDrag, uNear, uSpin, uStr; uniform vec2 uSz, uLd; uniform vec3 uWnd;
+void main(){ float tau = uTime - uT0 - aS.y, k = tau / aS.z; vK = k; vSd = aS.x; float kc = clamp(k, 0., 1.), dr = 1. - uDrag * kc * .5;
+  vec3 p = position + aV * tau * dr + vec3(0., -.5 * uG * tau * tau, 0.) + uWnd * tau; vW = p;
+  vec4 mv = viewMatrix * vec4(p, 1.); float sz = aS.w * mix(uSz.x, uSz.y, kc), an = aS.x * 6.2832 + tau * uSpin * (aS.x - .5) * 2., ca = cos(an), sa = sin(an);
+  vec2 off = aC * sz;
+  if (uStr > 0.) { vec2 vv = (viewMatrix * vec4(aV * dr + uWnd, 0.)).xy; float vl = length(vv); if (vl > .01) { vec2 d = vv / vl; off = (d * aC.x * (1. + uStr * min(vl, 30.) * .06) + vec2(-d.y, d.x) * aC.y) * sz; } }
+  mv.xy += off; vR = vec2(aC.x * ca - aC.y * sa, aC.x * sa + aC.y * ca); vL = vec2(uLd.x * ca - uLd.y * sa, uLd.x * sa + uLd.y * ca);
+  vNr = uNear > 0. ? smoothstep(uNear, uNear * 1.8, -mv.z) : 1.;
+  gl_Position = projectionMatrix * mv; if (k < 0. || k > 1.) gl_Position = vec4(2., 2., 2., 1.); }`;
+  const SLOR_F = `varying vec2 vR, vL; varying float vK, vSd, vNr; varying vec3 vW; uniform sampler2D tPuff; uniform vec3 uC0, uC1; uniform float uA, uFade, uEro;
+${K.GLSL.COMMON}
+void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
+  float cell = floor(fract(vSd * 7.31) * 4.); vec2 cc = (vec2(mod(cell, 2.), floor(cell * .5)) + .5) * .5, uv = cc + vR * .245;
+  float d0 = texture2D(tPuff, uv).r, d1 = texture2D(tPuff, uv + vL * .03).r;
+  float e = mix(.05, .78, pow(clamp(vK, 0., 1.), 1.4)) * uEro, a = smoothstep(e, e + .3, d0);
+  a *= smoothstep(0., .1, vK) * (1. - smoothstep(uFade, 1., vK)) * uA * vNr; if (a < .004) discard;
+  float lit = clamp(.5 + (d0 - d1) * 3.2, 0., 1.), core = smoothstep(.55, 1., d0);
+  vec3 c = mix(uC1, uC0, lit * (1. - .45 * core)); c = mix(c, uFogC, fogK(vW) * .8);
+  gl_FragColor = vec4(c * a, a); }`;
+  const mkSlor = (T, n, init, o) => { const P = new Float32Array(n * 12), V = new Float32Array(n * 12), A = new Float32Array(n * 16), Cn = new Float32Array(n * 8), ix = [], CR = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    for (let i = 0; i < n; i++) { const q = init(i); for (let j = 0; j < 4; j++) { P.set(q.p, (i * 4 + j) * 3); V.set(q.v || [0, 0, 0], (i * 4 + j) * 3); A.set([q.s == null ? rnd(i, 77) : q.s, q.b || 0, q.l || 1, q.z || 1], (i * 4 + j) * 4); Cn.set(CR[j], (i * 4 + j) * 2); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('aV', new T.BufferAttribute(V, 3)); g.setAttribute('aS', new T.BufferAttribute(A, 4)); g.setAttribute('aC', new T.BufferAttribute(Cn, 2)); g.setIndex(ix);
+    const c = o.c || ['#f4f0ff', '#6c68a8'], m = new T.Mesh(g, K.shader(SLOR_V, SLOR_F, { tPuff: K.uv(puffTex(T)), uT0: K.uv(o.t0 || 0), uG: K.uv(o.g || 0), uDrag: K.uv(o.drag || 0), uNear: K.uv(o.near || 0), uSpin: K.uv(o.spin == null ? 0.25 : o.spin), uStr: K.uv(o.str || 0),
+      uSz: K.uv(new T.Vector2(o.sz0 == null ? 0.6 : o.sz0, o.sz1 == null ? 1.8 : o.sz1)), uLd: K.uv(new T.Vector2(-0.5, 0.85)), uWnd: K.uv(new T.Vector3(...(o.wind || [0, 0, 0]))), uC0: K.uv(K.u3(c[0])), uC1: K.uv(K.u3(c[1])), uA: K.uv(o.a == null ? 0.8 : o.a), uFade: K.uv(o.fade == null ? 0.55 : o.fade), uEro: K.uv(o.ero == null ? 1 : o.ero) },
+      Object.assign(K.blend.soft(), { side: T.DoubleSide }))); m.frustumCulled = false; return m; };
+
   /* ---------- Stedet: innsjøen, snølandet rundt, granskogen, fjellene og himmelen. Bygges likt for filmen og arenaen. ---------- */
   const terrH = (x, z) => { const r = hyp(x, z), a = Math.atan2(z, x), e = max(0, r - RL); return io(c01(e / 70)) * (5 + 3.5 * sin(a * 3 + 1) + 2.5 * sin(a * 5.3 + 2)) + Math.pow(max(0, e - 30) / 420, 1.35) * (26 + 12 * sin(a * 2.2 + 0.5) + 8 * sin(a * 4.7 + 3)) + (sin(x * 0.045 + 1.3) * sin(z * 0.052 + 0.4) + 0.5 * sin(x * 0.11 + z * 0.07)) * 1.6 * c01(e / 25); };
   const cloneSk = src => { const sl = new Map(), cl = new Map(), c = src.clone(true);   /* en kopi av modellen med sitt eget skjelett (til speilbildet) */
@@ -823,9 +862,13 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float k
         { t0: F(L.roar), drag: 1.2, add: 1, px: 46, c: ['#ffffff', '#dff2ff', '#b8d8ff'], fade: 0.4, a: 0.95 }); S.scene.add(S.rdust);
       /* Runde 3 ('gbrol'; FABLE «Brølet synes i verden», prinsipp 5): brølet blåser snøen av granene rundt hele innsjøen. Fronten går ut fra den i 150 m/s (hver dott tennes når den
          når treet), snøen kastes utover og opp og blir hengende over skogkanten til filmen er slutt: store, myke skyer og små klumper, som snøen fra tretoppene på 0:00. */
-      S.rsnow = K.pts(960, i => { const big = i % 3 === 0, a = rnd(i, 301) * TAU, r = RL + 6 + Math.pow(rnd(i, 302), 1.6) * 80, x = cos(a) * r, z = sin(a) * r, d = hyp(x - H[0], z - H[2]), sp = 3 + rnd(i, 304) * 7;
-          return { p: [x, terrH(x, z) + 7 + rnd(i, 303) * 12, z], v: [(x - H[0]) / d * sp + (rnd(i, 305) - 0.5) * 3, 1 + rnd(i, 306) * 5.5, (z - H[2]) / d * sp + (rnd(i, 307) - 0.5) * 3], b: d / 150 + rnd(i, 308) * 0.3, l: 3.2 + rnd(i, 309) * 2.6, z: big ? 10 + rnd(i, 310) * 15 : 2 + rnd(i, 310) * 4.5 }; },
-        { t0: F(L.roar), g: 3.2, drag: 0.7, px: 96, c: ['#fff4fa', '#f0dcee', '#cabfe6'], fade: 0.25, a: 0.32, sz0: 0.45, sz1: 2.2 }); S.rsnow.frustumCulled = false; S.scene.add(S.rsnow);
+      S.rsnow = mkSlor(T, 300, i => { const a = i % 4 ? -PI / 2 + (rnd(i, 301) - 0.5) * 1.7 : rnd(i, 301) * TAU, r = RL + 8 + Math.pow(rnd(i, 302), 1.5) * 60, x = cos(a) * r, z = sin(a) * r, d = hyp(x - H[0], z - H[2]), sp = 2 + rnd(i, 304) * 4;   /* tre av fire i nord, der bildene ser */
+          return { p: [x, terrH(x, z) + 6 + rnd(i, 303) * 10, z], v: [(x - H[0]) / d * sp + (rnd(i, 305) - 0.5) * 2, 2 + rnd(i, 306) * 3.5, (z - H[2]) / d * sp + (rnd(i, 307) - 0.5) * 2], b: d / 150 + rnd(i, 308) * 0.14, l: 3.6 + rnd(i, 309) * 2, z: 6 + rnd(i, 310) * 6 }; },
+        { t0: F(L.roar), g: 0.6, drag: 0.8, sz0: 0.5, sz1: 2.2, a: 0.85, fade: 0.5, c: ['#f6eefb', '#5e5a9e'] }); S.scene.add(S.rsnow);
+      /* Ringen langs isen: brølet skyver frostrøyken og snøen på isen utover i en front som strekkes langs farten og blir liggende (i stedet for ringen av runde dotter, S.rmist). */
+      S.rring = mkSlor(T, 120, i => { const a = (i / 120) * TAU + (rnd(i, 321) - 0.5) * 0.2, r0 = 2 + rnd(i, 322) * 4, sp = 26 + rnd(i, 323) * 16;
+          return { p: [H[0] + cos(a) * r0, 0.5 + rnd(i, 324) * 0.9, H[2] + sin(a) * r0], v: [cos(a) * sp, 0.5 + rnd(i, 325) * 1.2, sin(a) * sp], b: 0.05 + rnd(i, 326) * 0.16, l: 2 + rnd(i, 327) * 1.2, z: 2.2 + rnd(i, 328) * 2.6 }; },
+        { t0: F(L.roar), drag: 1, sz0: 0.6, sz1: 2.8, a: 0.7, fade: 0.4, spin: 0, str: 1, near: 8, c: ['#f2eefc', '#6a66aa'] }); S.scene.add(S.rring);
       mkTrail('trail3', tipAt2, pvaN); [S.pring2, S.pglint2] = mkPoff(pvaN); S.scene.add(S.pring2); S.scene.add(S.pglint2);   /* ar37: den nye banen (act velger) */
       return S; },
     act(S, t, o) { const s = t - CO, T = S.T, lu = S.lake.material.uniforms, q = S.q = perf(s, T);
@@ -856,7 +899,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float k
       /* Runde 3 ('glys'): mens strålen står, er den lyset: figuren lyses kaldt fra strålen. ('gbrol'): isen får en froststjerne under den i brølet (skyter ut på 0,3 s og blir stående;
          is_sno_vind_lyn.md 5–6), snøen blåses av granene (S.rsnow), og de hvite prikkene (S.rdust) er borte. */
       if (!GML('lys')) { const b = BEAMK(s); if (b > 0) { const U = K.U(); U.uKeyC.value.lerp(new T.Color(0.72, 1.0, 1.4), 0.7 * b); U.uGlow.value += 0.3 * b; } }
-      { const nb = !GML('brol'), a = s - L.roar - 0.04; S.rsnow.visible = nb; S.rdust.visible = !nb; if (nb && a > 0) lu.uStar.value.set(H[0], H[2], 6 + 28 * eo(c01(a / 0.3)), 0.42 * (1 - 0.5 * c01((a - 0.5) / 3))); }
+      { const nb = !GML('brol'), a = s - L.roar - 0.04; S.rsnow.visible = S.rring.visible = nb; S.rdust.visible = S.rmist.visible = !nb; if (nb && a > 0) lu.uStar.value.set(H[0], H[2], 6 + 28 * eo(c01(a / 0.3)), 0.42 * (1 - 0.5 * c01((a - 0.5) / 3))); }
     },
     shots: [
       /* 1 Kald start: lavt over det svarte, rykende vannet, mot skogen i sør og det rosa beltet over jordskyggen. Kameraet glir sakte fram. */
