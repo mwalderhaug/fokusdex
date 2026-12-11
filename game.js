@@ -1094,6 +1094,8 @@ const LNO = {
   'You have to treat yourself today, it is Friday!!!': 'Du må kose deg i dag, det er fredag!!!',
   'The Trainer League is open tonight, as a little extra.': 'Ligaen er åpen i kveld, som en liten ekstra gave.',
   'Thank you!': 'Takk!',
+  'The Expedition has a new look and gives more coins, most of all to young teams.': 'Ekspedisjonen har fått nytt utseende og gir flere mynter, mest til unge lag.',
+  'League coins ×{m} tonight.': 'Myntene i ligaen ×{m} i kveld.',
   'Easy gives better rewards.': 'Easy gir bedre premier.',
   'You can lower the difficulty only once.': 'Du kan senke vanskelighetsgraden bare én gang.',
   'Battle Frontier is rebuilt: draft your team and win packs.': 'Battle Frontier er bygget på nytt: sett sammen laget og vinn pakker.',
@@ -1359,7 +1361,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 116, WN = ['The Expedition has a new look: a living map, shows in the rooms and more to discover.', 'New and improved raid intros.', 'The League has a new look.', 'Bug fixes.'];
+const WNV = 117, WN = ['The Expedition has a new look and gives more coins, most of all to young teams.', 'New and improved raid intros.', 'The League has a new look.', 'Bug fixes.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }

@@ -388,7 +388,12 @@ const WKLOOT = {
   bg: (g, e) => { g('candy', 4); g('maxrev', 1); g('mstone', 1); e({ ids: PSEUDO }); e({ min: 3, luck: 2 }); },
   fl: (g, e) => { g('candy', 2); g('ultra', 2); g('stone', 1); e({ min: 3, luck: 2 }); }
 };
-const wkCoins = (R, base, sm) => Math.round(base * (sm || wkSm()) * diff().coin * (1 + WKWKND * (R.st || 0)) * purseM());
+/* MYNTENE I EKSPEDISJONEN (Jazz 11.12: «juster mye opp» og «Ekspedisjon skal være en sånn ekstra kickstart for de med lavere nivå på sitt lag»):
+   det største av to løft. Ferske lag: ×(1 + WKKICK) på nivå WKKL0 og lavere, jevnt ned til ×1 på WKKL1 (laget i løpet, R.lv). Sterke lag: divisjonen som i
+   Frontier (facDv, fra Platinum og opp) med vekten WKDVK. Målt 11.12 med uke_run.js (pro, Hard, 5 billetter): før 32 000–60 000 i alle divisjoner. */
+const WKDVK = 0.6, WKKICK = 1, WKKL0 = 30, WKKL1 = 80;
+const wkDv = R => { const lv = (R && R.lv) || WKKL1, k = 1 + WKKICK * Math.max(0, Math.min(1, (WKKL1 - lv) / (WKKL1 - WKKL0))); return Math.max(k, typeof facDv === 'function' ? facDv() * WKDVK : 1); };
+const wkCoins = (R, base, sm) => Math.round(base * (sm || wkSm()) * diff().coin * (1 + WKWKND * (R.st || 0)) * purseM() * wkDv(R));
 function finishWeek(B) {
   const W = wkSt(), R = W.run, win = B.over === 'win', res = { mode: 'wk', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: B.k, nk: B.nk };
   if (!R) return res;

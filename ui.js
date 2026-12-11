@@ -445,7 +445,7 @@ function friSheet() {
   const F = S.fri; if (!F || !F.n || S.timer || !$('#ov').hidden || !$('#sheet').hidden) return false;
   delete F.n; save(true);
   const got = F.add > 0 ? `<li>${tl('Today counts as 6 hours of study: +{x} XP, +{c} coins and {e} new encounters in the grass.', { x: F.xp, c: F.c, e: F.e })}</li>` : `<li>${tl('You already studied 6 hours today. Well done!')}</li>`;
-  openSheet(`<div style="text-align:center;font-size:46px;line-height:1.1" aria-hidden="true">🎁</div><h2 style="margin:6px 0 4px;text-align:center">${tl('A special Friday gift!')}</h2><p style="text-align:center;margin:0 0 10px"><b>${tl('You have to treat yourself today, it is Friday!!!')}</b></p><ul class="wnl">${got}<li>${tl('The Trainer League is open tonight, as a little extra.')}</li></ul><button type="button" class="btn wide gold" data-a="wnok" style="margin-top:14px">${tl('Thank you!')}</button>`);
+  openSheet(`<div style="text-align:center;font-size:46px;line-height:1.1" aria-hidden="true">🎁</div><h2 style="margin:6px 0 4px;text-align:center">${tl('A special Friday gift!')}</h2><p style="text-align:center;margin:0 0 10px"><b>${tl('You have to treat yourself today, it is Friday!!!')}</b></p><ul class="wnl">${got}<li>${tl('The Trainer League is open tonight, as a little extra.')}</li>${typeof friLg === 'function' && friLg() ? `<li>${tl('League coins ×{m} tonight.', { m: DAYCOIN })}</li>` : ''}</ul><button type="button" class="btn wide gold" data-a="wnok" style="margin-top:14px">${tl('Thank you!')}</button>`);
   return true;
 }
 function giftSheet() {
