@@ -307,7 +307,7 @@ function wkPunSheet() {
   openSheet(`<div class="wkih" style="--wc:#c58bff">${wkEmb('#c58bff')}<div class="sp"><div class="wk-k">Shadow Snag</div><h2 class="h" style="margin:0">${tl('The shadow has lifted')}</h2></div></div>
     ${l.map(m => `<button type="button" class="wkshl pu" data-a="mon" data-u="${m.u}">${spr(m.id, { sh: m.sh, s: '56px', ani: 1 })}<span class="sp"><b>${esc(mName(m))}</b><span class="sm tn">Lv ${m.lv} · ${judge(m).t}</span><span class="sm">${tl('It is in your box, with the mark of the purified.')}</span></span>${icn('chev')}</button>`).join('')}
     <button type="button" class="btn wide gold" data-a="close">Close</button>`);
-  sfx.found();
+  wkSndChime(1);
 }
 
 /* ---------- Symbolene, Mints og Gold Bottle Cap (steg 1d.5) ---------- */
@@ -422,7 +422,7 @@ const WA = {
   },
   wkpick: el => {
     const o = wkDo(+el.dataset.k, +el.dataset.i); if (!o) { snd('warn'); return; }
-    if (o.bo) wkSndChime(1); else if (o.coins) sfx.coin(); else sfx.ok();
+    if (o.bo) wkSndChime(1); else sfx.ok();
     if (o.end) closeOv(); else wkScreen(1); wkResultSheet(o);
   },
   wkleave: el => { if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.textContent = 'Tap again: the expedition ends'; snd('warn'); return; } if (wkLeave()) { closeSheet(); wkEndScreen(); } },
@@ -435,19 +435,19 @@ const WA = {
     if (!wkSt().run) return wkStart(go);
     go();
   },
-  wkstop: el => { clearInterval(WKBD.t); const id = +el.dataset.k, k = wkSpin(id, WKBD.i); if (!k) { snd('warn'); return; } (WKARC[k].g > 0 ? sfx.found : WKARC[k].g < 0 ? sfx.bad || sfx.tap : sfx.ok)(); buzz(14); wkBoardSheet(id); },
+  wkstop: el => { clearInterval(WKBD.t); const id = +el.dataset.k, k = wkSpin(id, WKBD.i); if (!k) { snd('warn'); return; } (WKARC[k].g > 0 ? () => wkSndChime(0) : WKARC[k].g < 0 ? () => tone(82, 0, 0.35, 0.04, 'sine', 55) : sfx.ok)(); buzz(14); wkBoardSheet(id); },
   wkcp: () => wkCastleSheet(), wkcps: el => wkCastleSheet(el.dataset.k),
   wkcpb: el => { const k = el.dataset.k; if (!wkBuy(k, +el.dataset.u || 0)) { snd('warn'); return toast('That does nothing right now.'); } (k === 'see' ? sfx.ok : sfx.heal)(); wkScreen(); wkCastleSheet(); if (k === 'see') toast('The valet tells you who waits ahead. It shows when you get there.'); },
   wkbag: () => wkBagSheet(), wkbags: el => wkBagSheet(el.dataset.k),
   wkbagu: el => { if (!wkUse(el.dataset.k, +el.dataset.u || 0)) { snd('warn'); return toast('That does nothing right now.'); } sfx.heal(); wkScreen(); wkBagSheet(); },
   wkdepth: () => wkDepthSheet(0),
-  wksnag: el => { const end = !!el.closest('.wkend'), s = wkSnag(); if (!s) { snd('warn'); return toast('You have no Snag Ball left.'); } sfx.found(); buzz(20); if (end || !BT.res) return wkEndScreen(); BT.res.snagged = s; overview(); },
+  wksnag: el => { const end = !!el.closest('.wkend'), s = wkSnag(); if (!s) { snd('warn'); return toast('You have no Snag Ball left.'); } wkSndChime(1); buzz(20); if (end || !BT.res) return wkEndScreen(); BT.res.snagged = s; overview(); },
   wksnags: () => wkSnagSheet(), wkpun: () => wkPunSheet(),
   wkchest: () => wkOpenChest(), wkchall: () => wkOpenAll(),
   wksym: el => wkSymSheet(el.dataset.k), wkitems: () => wkItemSheet(),
   wkmint: el => wkMintSheet(+el.dataset.u), wkmintp: el => wkMintSheet(+el.dataset.u, +el.dataset.k),
   wkmintok: el => { const m = monBy(+el.dataset.u), n = +el.dataset.k; if (!wkMint(m, n)) { snd('warn'); return; } sfx.ok(); render(); monSheet(m); toast(`${mName(m)} is now ${NAT[n]}.`); },
-  wkcap: el => { const m = monBy(+el.dataset.u); if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.textContent = 'Tap again to use it'; return; } if (!wkCap(m)) { snd('warn'); return; } sfx.coin(); render(); trainSheet(m); toast('All six stats are Hyper trained.'); },
+  wkcap: el => { const m = monBy(+el.dataset.u); if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.textContent = 'Tap again to use it'; return; } if (!wkCap(m)) { snd('warn'); return; } sfx.ok(); render(); trainSheet(m); toast('All six stats are Hyper trained.'); },
   sbxwki: () => { if (!sbxEnter()) return; S.items.mint = (S.items.mint || 0) + 1; S.items.gcap = (S.items.gcap || 0) + 1; sbxIn('Sandbox: a Mint and a Gold Bottle Cap are in the copy.', () => {}); },
   sbxwkp: () => { if (!SBX) return; for (const x of (S.wk && S.wk.snag) || []) x.d = '2000-01-01'; const d = new Date(); for (let i = 1; i <= WKPURE; i++) { const k = dayKey(addDays(d, -i)); S.log[k] = S.log[k] || { m: 0, s: 0, f: {} }; S.log[k].m = Math.max(S.log[k].m || 0, OPENMIN); } wkPure(); sbxIn('Sandbox: the shadow has lifted.', () => {}); },
   wkend: () => { closeSheet(); wkEndScreen(); },
@@ -710,7 +710,7 @@ function wkIsleRun(cv, o) {
 /* ---------- Lyden og musikken ----------
    Portalen: et sus som stiger, og et smell når du lander. På øya går «The Underground» fra pakken (i ormehullet «Distortion World»);
    uten pakken den innebygde låta «isle» (music.js). Kampene har sine egne låter, og musikken tones ut når du forlater øya (closeOv i ui.js). */
-const wkWarpSnd = sec => { tone(84, 0, sec, 0.035, 'triangle', 760); noise(0, sec, 0.03, 380, 6200); noise(sec, 0.4, 0.09, 520, 90); tone(132, sec, 0.45, 0.07, 'triangle', 48); [1319, 1760, 2349].forEach((f, i) => tone(f, sec + 0.05 + i * 0.07, 0.3, 0.02, 'triangle')); };
+const wkWarpSnd = sec => { tone(70, 0, sec, 0.03, 'sine', 300); noise(0, sec, 0.025, 300, 2200); noise(sec, 0.4, 0.09, 520, 90); tone(132, sec, 0.45, 0.07, 'triangle', 48); }; /* (Lyse pling på slutten tatt ut 11.12.) */
 let WKAMB = 0;
 const wkAmbScreen = () => !!document.querySelector('#ov .wkisw, #ov #wkmap, #ov .wkend');
 async function wkAmb(ty) {
@@ -820,7 +820,7 @@ function wkIntroRun(N, T) {
   const tix = N.played ? 0 : N.tix, M = wkMap(N.r, N.ty), b = T.fac ? wkBoss(M) : null;
   if (b) wkPort([POOL[b[0]][b[1]][1]], () => { const x = $('#wkint .tsb'); if (x) x.outerHTML = tsprite(POOL[b[0]][b[1]][1]); });
   if (calm()) return;
-  for (let i = 0; i < tix; i++) setTimeout(() => { if ($('#wkint')) sfx.chip(); }, 1900 + i * 260);
+  for (let i = 0; i < tix; i++) setTimeout(() => { if ($('#wkint')) tone(165 + 12 * i, 0, 0.3, 0.02, 'sine'); }, 1900 + i * 260);
 }
 
 /* ---------- Menyen: Rewards, Symbols og stedene på øya ---------- */
@@ -853,7 +853,7 @@ const wkSiteSheet = k => { if (!WKT[k]) return; if (WKT[k].fac) return wkSymShee
    om skjermen lukkes midt i. U.wkrv = hvor mange åpne kister som vises (resten rister ennå). */
 const wkRare = o => !!o && (o.k === 'gcap' || o.k === 'mint' || o.k === 'pseudo' || o.k === 'tutor');
 const wkVaultRe = () => { const v = wkSt().vault, el = $('#ov .wkvault'); if (v && el) el.outerHTML = wkVaultEl(v); };
-function wkChestSnd(o, m) { if (wkRare(o)) { noise(0, 0.16, 0.05, 900, 4600); seq([659, 880, 1109, 1319, 1760], 0.07, 0.18, 0.045, 'triangle'); tone(2637, 0.42, 0.5, 0.025, 'triangle'); } else sfx.fpop(2 + m); }
+function wkChestSnd(o, m) { if (wkRare(o)) wkSndChime(2); else wkSndThud(m); }
 /* Steg 7: kista rister tre ganger, sterkere for hver, og gløder i fargen til det som ligger i den (signalet før innholdet: blått vanlig,
    lilla sjeldent, gull det beste), så spretter den opp med gnister. Innholdet er trukket og lagret før noe vises. */
 const wkTier = o => wkRare(o) ? 2 : o && (o.enc || o.fl || o.k === 'mstone' || o.k === 'stone') ? 1 : 0, WKTC = ['#cfe3ff', '#c9a3ff', '#ffd27a'];
@@ -863,17 +863,17 @@ function wkOpenChest() {
   const i = v.open.length, o = wkChest(); if (!o) return;
   if (calm()) { U.wkco = i; wkChestSnd(o, v.m); buzz(12); wkVaultRe(); U.wkco = -1; return; }
   U.wkbusy = 1; U.wkrv = i; const b = () => document.querySelectorAll('#ov .wkchs > *')[i], t = wkTier(o), e0 = b(); if (e0) e0.style.setProperty('--gc', WKTC[t]);
-  [0, 260, 520].forEach((ms, j) => setTimeout(() => { const e = b(); if (!e) return; e.classList.remove('shk1', 'shk2', 'shk3'); void e.offsetWidth; e.classList.add('shk' + (j + 1)); if (j === 2) e.classList.add('glow'); tone(300 * Math.pow(1.26, j) * (t ? 1.12 : 1), 0, 0.08, 0.035, 'square'); buzz(6 + 5 * j); }, ms));
+  [0, 260, 520].forEach((ms, j) => setTimeout(() => { const e = b(); if (!e) return; e.classList.remove('shk1', 'shk2', 'shk3'); void e.offsetWidth; e.classList.add('shk' + (j + 1)); if (j === 2) e.classList.add('glow'); wkSndThud(j); buzz(6 + 5 * j); }, ms));
   setTimeout(() => { U.wkbusy = 0; U.wkrv = null; U.wkco = i; wkChestSnd(o, v.m); buzz(wkRare(o) ? [14, 40, 22] : 14); wkVaultRe(); U.wkco = -1; wkChestFx(b(), o); }, 880);
 }
 function wkOpenAll() {
   const v = wkSt().vault; if (!v || U.wkbusy) return;
   const i0 = v.open.length; while (wkChest()); const n = v.open.length;
-  if (calm() || n - i0 < 1) { sfx.coin(); return wkVaultRe(); }
+  if (calm() || n - i0 < 1) { wkSndThud(0); return wkVaultRe(); }
   U.wkbusy = 1; U.wkrv = i0; wkVaultRe();
   const b = i => document.querySelectorAll('#ov .wkchs > *')[i];
   const next = i => { if (!$('#ov .wkvault')) { U.wkbusy = 0; U.wkrv = null; return; }
-    const o = v.open[i], t = wkTier(o), e = b(i); if (e) { e.style.setProperty('--gc', WKTC[t]); e.classList.add('shk3', 'glow'); } tone(300 * Math.pow(1.12, i - i0), 0, 0.08, 0.03, 'square');
+    const o = v.open[i], t = wkTier(o), e = b(i); if (e) { e.style.setProperty('--gc', WKTC[t]); e.classList.add('shk3', 'glow'); } wkSndThud(1);
     setTimeout(() => { U.wkrv = i + 1; U.wkco = i; wkChestSnd(o, v.m); buzz(12); wkVaultRe(); U.wkco = -1; wkChestFx(b(i), o);
       if (i + 1 < n) setTimeout(() => next(i + 1), 260); else { U.wkbusy = 0; U.wkrv = null; } }, 340); };
   setTimeout(() => next(i0), 200);
@@ -1175,7 +1175,7 @@ const wkMid = el => { if (!el) return [window.innerWidth / 2, window.innerHeight
 /* ---------- Lydene fra pakken (11.12) ----------
    De store øyeblikkene har lydeffekter i pakken (pack/wk/, fra Epidemic Sound; Jazz 11.12: «Ja bare laste ned alt som trengs»). De hentes med
    PACK.url og dekodes når kartet vises første gang (når lyden alt er låst opp). Uten pakken, eller før de er klare, spilles syntesen under. */
-const WKSF = { reveal: 'wk/reveal.mp3', boss: 'wk/boss.mp3', fire: 'wk/fire.mp3', zone: 'wk/zone.mp3', seal: 'wk/seal.mp3', chest: 'wk/chest.mp3', spring: 'wk/spring.mp3', bless: 'wk/bless.mp3' };
+const WKSF = { reveal: 'wk/reveal.mp3', boss: 'wk/boss.mp3', fire: 'wk/fire.mp3', zone: 'wk/zone.mp3', seal: 'wk/seal.mp3', spring: 'wk/spring.mp3', bless: 'wk/bless.mp3' };
 const WKSB = {};
 function wkSfWarm() {
   if (!S.sound || typeof PACK === 'undefined' || !PACK.ok || !AC) return;
@@ -1187,12 +1187,14 @@ function wkSf(k, vol) {
   try { const o = out(); if (!o) return false; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = d; g.gain.value = vol == null ? 0.9 : vol; s.connect(g); g.connect(o); s.start(); return true; } catch (_) { return false; }
 }
 
-/* ---------- Lydene (syntese, ingen filer) ---------- */
-const wkSndStep = i => tone(180 + 30 * (i % 2), 0, 0.05, 0.02, 'triangle', 120);
-const wkSndBoom = () => { tone(70, 0, 0.6, 0.07, 'sine', 38); noise(0, 0.45, 0.05, 420, 70); };
-const wkSndRise = n => { for (let i = 0; i < n; i++) tone(392 * Math.pow(1.122, i), i * 0.07, 0.16, 0.03, 'triangle'); };
-const wkSndChime = r => { const b = [784, 988, 1175][r] || 784; seq([b, b * 1.26, b * 1.5, b * 2], 0.07, 0.3, 0.035, 'triangle'); if (r >= 2) tone(b * 3, 0.32, 0.6, 0.02, 'sine'); };
-const wkSndFire = () => { noise(0, 0.5, 0.05, 900, 300); tone(110, 0, 0.4, 0.04, 'sawtooth', 70); };
+/* ---------- Lydene (syntese, ingen filer) ----------
+   Jazz 11.12: «Alle de lyse plingelydene osv for penger og effekter kan også bli alt for mye». Bare dype og myke toner (sinus under 400 Hz),
+   ingen lyse pling ved skatter, premier og mynter. wkSndThud = et mykt dunk (kista som rister, hvelvet); wkSndChime = en lav, rolig klang (r = hvor stor). */
+const wkSndStep = i => tone(150 + 20 * (i % 2), 0, 0.05, 0.015, 'sine', 110);
+const wkSndThud = i => tone(92 + 8 * (i || 0), 0, 0.22, 0.045, 'sine', 64);
+const wkSndBoom = () => { tone(70, 0, 0.6, 0.07, 'sine', 38); noise(0, 0.45, 0.04, 380, 70); };
+const wkSndChime = r => { const b = [131, 147, 165][r || 0] || 131; tone(b, 0, 1.1, 0.03, 'sine'); tone(b * 1.5, 0.06, 1, 0.016, 'sine'); if ((r || 0) >= 2) tone(b * 2, 0.12, 1.2, 0.01, 'sine'); };
+const wkSndFire = () => { noise(0, 0.5, 0.04, 700, 220); tone(98, 0, 0.4, 0.035, 'sine', 62); };
 
 /* ---------- Følgeren går, og kameraet følger ---------- */
 const wkOvEl = () => document.getElementById('ov');
@@ -1232,7 +1234,7 @@ function wkReveal(V, then) {
   (sc.parentNode || document.body).appendChild(el);
   let done = 0; const end = () => { if (done) return; done = 1; el.classList.add('gone'); setTimeout(() => el.remove(), 360); wkCam(V.at >= 0 ? G.y(M.nodes[V.at]) : G.H - 40, 0); then(); };
   el.addEventListener('click', end);
-  wkCam(70, 0); if (!wkSf('reveal')) { wkSndBoom(); setTimeout(() => { if (!done) tone(1319, 0, 0.5, 0.02, 'triangle'); }, 300); }
+  wkCam(70, 0); if (!wkSf('reveal', 0.85)) wkSndBoom();
   setTimeout(() => { if (done) return; wkCam(V.at >= 0 ? G.y(M.nodes[V.at]) : G.H - 40, 1700, () => setTimeout(end, 250)); }, 1350);
   setTimeout(end, 4200);
 }
@@ -1268,7 +1270,6 @@ function wkBlSheet(then) {
     <div class="wkbls lock">${R.bo.ks.map(wkBlCard).join('')}</div>
     ${(R.bl || []).length ? `<p class="sm tn wkblf">${tl('Your blessings')}: ${R.bl.map(k => esc(WKBL[k].n)).join(' · ')}</p>` : ''}`);
   setTimeout(() => { const s = $('#sheet .wkbls'); if (s) s.classList.remove('lock'); }, calm() ? 0 : 520);
-  const top = Math.max(...R.bo.ks.map(k => WKBL[k].r)); wkSndRise(3 + top);
 }
 function wkBlListSheet() {
   const R = wkSt().run; if (!R) return;
@@ -1295,7 +1296,7 @@ function wkFxLayer(cls, html) {
 }
 function wkRoomFx(o, then) {
   const k = o.nd.k, V = wkView(), col = (V && V.T.c) || '#c9a3ff';
-  if (calm() || !['tz', 'sp', 'en', 'sr'].includes(k)) { (k === 'sp' ? sfx.heal || sfx.found : o.coins ? sfx.coin : sfx.found)(); return then(); }
+  if (calm() || !['tz', 'sp', 'en', 'sr'].includes(k)) { if (k === 'sp') (sfx.heal || sfx.ok)(); else wkSndThud(0); return then(); }
   const html = k === 'tz' ? `<div class="wkfx-c"><div class="wkfx-ray"></div><div class="wkfx-ch"><i class="lid"></i><i class="bx"></i><i class="lk"></i></div><p class="wkfx-t">${tl('Treasure')}</p></div>`
     : k === 'sp' ? `<div class="wkfx-c"><i class="wkfx-wave"></i><i class="wkfx-wave w2"></i><i class="wkfx-wave w3"></i><div class="wkfx-drop">${wkGl('sp')}</div><p class="wkfx-t">${tl('A spring')}</p></div>`
     : k === 'en' ? `<div class="wkfx-c"><div class="wkfx-sil">${o.encs[0] ? spr(o.encs[0].id, { s: '110px' }) : ''}</div><div class="wkfx-gr"><i></i><i></i><i></i><i></i></div><b class="wkfx-ex">!</b><p class="wkfx-t">${tl('Something rare')}</p></div>`
@@ -1306,25 +1307,25 @@ function wkRoomFx(o, then) {
   el.addEventListener('click', end);
   const mid = () => wkMid(el.querySelector('.wkfx-ch, .wkfx-drop, .wkfx-sil, .wkfx-seal'));
   if (k === 'tz') {
-    [220, 440, 660].forEach((ms, i) => at(ms, () => { el.classList.remove('s1', 's2', 's3'); void el.offsetWidth; el.classList.add('s' + (i + 1)); tone(330 * Math.pow(1.26, i), 0, 0.08, 0.04, 'square'); buzz(8 + i * 6); }));
-    at(900, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 34, c: ['#ffe9b0', '#ffffff'], sp: 5, up: 2, life: 1000, sz: 2.6 }); if (!wkSf('chest')) wkSndChime(0); buzz([16, 30]); });
+    [220, 440, 660].forEach((ms, i) => at(ms, () => { el.classList.remove('s1', 's2', 's3'); void el.offsetWidth; el.classList.add('s' + (i + 1)); wkSndThud(i); buzz(8 + i * 6); }));
+    at(900, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 34, c: ['#ffe9b0', '#ffffff'], sp: 5, up: 2, life: 1000, sz: 2.6 }); noise(0, 0.4, 0.025, 700, 180); wkSndThud(2); buzz([16, 30]); });
     at(1750, end);
   } else if (k === 'sp') {
-    at(420, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y + 30, { n: 28, c: ['#7fe0d6', '#d8fffb'], sp: 4, up: 3, gr: 0.08, life: 1200, sz: 2.4 }); if (!wkSf('spring')) { (sfx.heal || sfx.found)(); wkSndRise(5); } });
+    at(420, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y + 30, { n: 28, c: ['#7fe0d6', '#d8fffb'], sp: 4, up: 3, gr: 0.08, life: 1200, sz: 2.4 }); if (!wkSf('spring', 0.7)) (sfx.heal || sfx.ok)(); });
     at(1350, end);
   } else if (k === 'en') {
-    (sfx.rustle || sfx.found)(); at(700, () => { el.classList.add('ex'); (sfx.appear || sfx.found)(); buzz(12); });
+    (sfx.rustle || sfx.tap)(); at(700, () => { el.classList.add('ex'); tone(147, 0, 0.3, 0.03, 'sine'); buzz(12); });
     at(1000, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 18, c: ['#9fe08a', '#e6ffd8'], sp: 4, up: 1.5, life: 800, sz: 2.2 }); });
     at(1850, end);
   } else {
-    [700, 1150, 1600].forEach((ms, i) => at(ms, () => { el.classList.add('h' + (i + 1)); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); wkSndBoom(); tone(220 + 70 * i, 0, 0.12, 0.05, 'square'); buzz(14 + 8 * i); const [x, y] = mid(); wkBurst(x, y, { n: 18 + 10 * i, c: ['#e2c8ff', '#ffffff'], sp: 4 + i, life: 600, sz: 2.2 }); }));
-    at(2050, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 120, c: ['#ffd27a', '#e2c8ff', '#ffffff', '#b56cff'], sp: 8, up: 1.5, life: 1500, sz: 3, ring: 140 }); if (wkSf('seal', 0.7)) wkSndChime(2); else { wkSndChime(2); noise(0, 0.5, 0.06, 2600, 200); } buzz([30, 40, 60]); });
+    [700, 1150, 1600].forEach((ms, i) => at(ms, () => { el.classList.add('h' + (i + 1)); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); wkSndBoom(); buzz(14 + 8 * i); const [x, y] = mid(); wkBurst(x, y, { n: 18 + 10 * i, c: ['#e2c8ff', '#ffffff'], sp: 4 + i, life: 600, sz: 2.2 }); }));
+    at(2050, () => { el.classList.add('open'); const [x, y] = mid(); wkBurst(x, y, { n: 120, c: ['#ffd27a', '#e2c8ff', '#ffffff', '#b56cff'], sp: 8, up: 1.5, life: 1500, sz: 3, ring: 140 }); if (!wkSf('seal', 0.6)) noise(0, 0.5, 0.05, 1800, 160); wkSndChime(2); buzz([30, 40, 60]); });
     at(3300, end);
   }
 }
 /* En sone er klar (etter kampen som avslutter den): banneret, laget som får pusten igjen, og kameraet til neste sone. */
 function wkZoneFx(V, z, then) {
-  const R = V.R, M = V.M; if (calm()) { sfx.found(); return then(); }
+  const R = V.R, M = V.M; if (calm()) { wkSndChime(1); return then(); }
   const nx = z < 5 ? wkZn(V.ty, z + 1) : '', more = R && z < V.t;
   const el = wkFxLayer('zone', `<div class="wkfx-c"><div class="wkfx-ray"></div><span class="wk-k">${tl('Zone {n} cleared', { n: z })}</span><h1 class="wkfx-h">${esc(wkZn(V.ty, z))}</h1>${more ? `<p class="wkfx-t">${tl('Your team catches its breath. The way to {n} is open.', { n: esc(nx) })}</p>` : ''}</div>`);
   el.style.setProperty('--wc', V.T.c);
@@ -1333,7 +1334,7 @@ function wkZoneFx(V, z, then) {
     const nz = M.nodes.filter(n => n.z === z + 1); if (more && nz.length && WKGEO) wkCam(WKGEO.y(nz[0]), 900, then); else then(); };
   el.addEventListener('click', end);
   setTimeout(() => { if (done) return; el.classList.add('open'); const [x, y] = wkMid(el.querySelector('.wkfx-h')); wkBurst(x, y, { n: 64, c: [V.T.c, '#ffffff'], sp: 7, up: 2, life: 1300, sz: 2.8, ring: 120 }); }, 120);
-  if (!wkSf('zone', 0.85)) { wkSndBoom(); seq([523, 659, 784, 1047], 0.1, 0.35, 0.04, 'triangle'); } buzz([20, 40, 30]);
+  if (!wkSf('zone', 0.75)) { wkSndBoom(); wkSndChime(1); } buzz([20, 40, 30]);
   setTimeout(end, 2100);
 }
 
