@@ -1527,6 +1527,9 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
 .bwi-go{position:absolute;left:0;right:0;bottom:calc(var(--u)*5);text-align:center;font-size:calc(var(--u)*9);letter-spacing:.12em;opacity:0;text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #000}
 .bwi.go .bwi-s .bwi-cls{opacity:0}
 .bwi.go .bwi-go{animation:bwiGo 1.15s ease-in-out infinite}
+/* «Press to enter»: klassen go på #bwi skal ikke arve den store Start-knappen (.go), som ga feltene over og under båndene temafargen og runde hjørner. */
+.ov.battle .bwi.go,.bwi.go{background:#000;border-radius:0;box-shadow:none;min-height:0;color:inherit;font-weight:inherit;transition:none}
+.ov.battle .bwi.go:active,.bwi.go:active{transform:none}
 @keyframes bwiGo{0%,100%{opacity:.4}50%{opacity:1}}
 .bwi-n{position:absolute;bottom:calc(var(--u)*7);display:flex;flex-direction:column;gap:calc(var(--u)*2);text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #000,0 0 calc(var(--u)*4) rgba(0,0,0,.6);max-width:60%}
 .bwi-bar.foe .bwi-n{left:calc(var(--u)*10)}
