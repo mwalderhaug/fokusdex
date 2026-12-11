@@ -1047,6 +1047,6 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
       if (!GML('lys')) { const d = DUSK(s), b = BEAMK(s); P.bloom = 0.24 - 0.1 * d; P.vig = 0.34 + 0.18 * d; P.vigc = '#060618';   /* runde 3: dypere skumring, og kaldt mens strålen står */
         P.grade = { tint: [mix(1.02, 0.9, d) - 0.1 * b, mix(0.98, 0.95, d), mix(1.05, 1.15, d) + 0.08 * b], con: mix(1.05, 1.2, d), sat: mix(1.06, 1.14, d) + 0.1 * b, exp: mix(1, 0.62, d) }; } },
     over: (x, t, o) => X.plate(x, t - (TNN), Object.assign({ name: 'Articuno', lv: 60, skin: 'ice' }, o)),
-    fx(S, t, P) { const s = t - CO; speedFx(S, s, t); beamFx(S, s, t); splatFx(s); if (!GML('straale')) chargeFx(S, s, t);
+    fx(S, t, P) { const s = t - CO; speedFx(S, s, t); if (!(S.fx && !GML('fx') && !GML('straale'))) beamFx(S, s, t);   /* runde 3: kassas stråle har formen selv, så 2D-laget (spiralen, krystallene, de runde røykdottene) er av */ splatFx(s); if (!GML('straale')) chargeFx(S, s, t);
       lensFrost(eo(seg(s, L.roar - 0.04, L.roar + 1.0)) * 0.7 * (1 - 0.14 * seg(s, L.name, L.name + 1.5)), 0.92 * seg(s, L.roar - 0.06, L.roar + 0.2) * (1 - 0.45 * seg(s, L.name + 0.4, L.name + 2.4))); } });
 })();
