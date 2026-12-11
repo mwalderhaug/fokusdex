@@ -741,7 +741,7 @@ void main(){ float r2 = dot(vQ, vQ); if (r2 > 1.) discard; vec2 w = vQ * 1.35 + 
     if (t >= Q.LIFT) { const k = sm5(b / 1.2); R.uRa.value.set(0.06, b < 0 ? 0 : 1.0 + 0.5 * (S.rw || 0), b < 0 ? 0 : 1.2 * (1 - sm5((b - 0.9) / 0.6)), b < 0 ? 30 : mix(26, -4, k)); R.uRb.value.set(60, 0.25 * hit(t, Q.ROAR, 1.5), 0.1, 0); S.chg = 0; return; }
     const pulse = a < 0 ? LYN.reduce((m, q) => max(m, 0.95 * q[1] * Math.exp(-max(0, t - q[0]) / 0.7) * stp(t, q[0])), 0) : 0, zap = STRIKE.reduce((m, q) => m + (t >= q ? 0.22 + 0.6 * Math.exp(-(t - q) / 0.35) : 0), 0);
     let gf = 60, kam = a < 0 ? 0 : 1.6 * (1 - sm5((a - 0.5) / 0.5)), chg = 0, kg = 0; Q.STAIR.forEach((q, i) => { if (t >= q) { const u = sm5((t - q) / 0.14); gf = mix(i ? [19, 12.5, 6][i - 1] : 27, [19, 12.5, 6, -4][i], u); chg = (i + u) / 4; kg = 1.8 * Math.exp(-(t - q) / 0.25); } });
-    const nearK = 1 - 0.24 * sm5((t - Q.HERO + 0.3) / 0.4) * (1 - sm5((t - Q.A1 + 0.3) / 0.4));
+    const nearK = 1 - 0.5 * sm5((t - Q.HERO + 0.3) / 0.4) * (1 - sm5((t - Q.A1 + 0.3) / 0.4));   /* kontrollen 11.12: ringene er dempet tett på */
     R.uRa.value.set(0, a < 0 ? 0 : (1.05 + min(0.7, 0.6 * zap) + 0.35 * chg) * nearK, kam, a < 0 ? 30 : mix(26, -4, sm5(a / 0.72))); R.uRb.value.set(gf, pulse, 0.12 + 0.2 * chg, kg); S.chg = chg; };
 
   G3D.def('c3:384', {
