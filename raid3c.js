@@ -20,7 +20,7 @@ const G3C = (() => {
   /* Til bakgrunnen (raidvarselet, raidkortet): artens fil, motoren og modellene til introen og kampen hentes, uten at noe bygges eller tegnes. */
   X.warm = id => X.load(id).then(() => G3D.warm('c3:' + id)).then(() => G3D.has('c3:' + id + 'b') ? G3D.warm('c3:' + id + 'b').catch(() => 0) : 0).then(() => true);
   /* DEPS (4.7 Dialga): filer i c3/ som flere arter deler (Spear Pillar, c3/sp.js: Dialga og Palkia). De hentes én gang, foran artens egen fil. */
-  X.DEPS = { 483: ['sp'], 484: ['sp'] }; { const load0 = X.load, dj = {}, dep = n => dj[n] || (dj[n] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = X.base + n + '.js'; s.onload = () => res(true); s.onerror = () => { dj[n] = null; s.remove(); rej(new Error('c3 ' + n)); }; document.head.appendChild(s); }));
+  X.DEPS = { 483: ['sp'], 484: ['sp'], 144: ['fx'] }; { const load0 = X.load, dj = {}, dep = n => dj[n] || (dj[n] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = X.base + n + '.js'; s.onload = () => res(true); s.onerror = () => { dj[n] = null; s.remove(); rej(new Error('c3 ' + n)); }; document.head.appendChild(s); }));
     X.load = id => { const d = ok && X.DEPS[+id]; return d ? Promise.all(d.map(dep)).then(() => load0(id)) : load0(id); }; }
   if (!ok) return X;
   const K = G3D.K, C = CINE.kit, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, back, hit, rnd, hex } = K, kf = C.kf;

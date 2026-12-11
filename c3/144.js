@@ -836,6 +836,15 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
   G3D.def('c3:144', {
     len: LEN, hold: 1, R: F(L.roar), at: -CO, mus: { bed: 'sfx/natur/articuno_intro.mp3' },   /* lydsengen følger filmens klokke (work/raids3d/articuno/lyd/bed.py) */ fig: 2, models: ['articuno'], edge: null, env: { rim: '#ffd0e6', glow: '#a8d0ff', fog: '#9978ad', glowH: 9, ink: '#141a3a' },
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(K, T, S);
+      /* Runde 3 ('gfx'): den felles verktøykassa (c3/fx.js, runde 0; hentes foran denne fila med G3C.DEPS). To verktøy herfra:
+         · strålen (F.straale): et bånd mot kameraet med bred kappe, mettet rør og tynn kjerne, og mørke tråder som renner langs den, så den leses som en stråle og ikke en hvit
+           stripe (kontrollen 11.12: «2D-krystallene i strålen byttes med fx.straale»). Lyset blomstrer utover isen der den treffer, og gnister i strålens farger spruter ut.
+         · snøen (F.korn 'sno') i de rolige bildene (den kalde starten, og fra Ice Beam og ut): flak med form og dybde rundt kameraet, noen store tett på linsa, i laget oppå,
+           så de også faller foran fuglen, oppå prikkene langt unna (S.snow). Ikke i flukten (bildene som følger den): kassas korn strekkes ikke av kameraets fart.
+         Uten kassa (fila mangler) tegnes alt som før. */
+      if (G3C.fx) { const Fx = S.fx = G3C.fx.kit(T, S);
+        S.fstr = Fx.straale({ r: [0.42, 0.75], farger: ['#2448e8', '#58a6ff', '#eef8ff'], fart: 1.7, flate: [0, 1, 0], blomst: 3.6, gnister: { n: 110 }, gulv: 0.02, royk: 0, seed: 4 });
+        S.fsno = Fx.korn('sno', { n: 900, felt: [26, 16, 26], str: [0.025, 0.065], a: 0.85, seed: 7 }); }   /* tett nok til at 40–50 flak er i bildet, de fleste innen 13 m */
       const gl = K.model('articuno'), src2 = cloneSk(gl.scene);   /* kopien til speilbildet, før figuren tar over modellen */
       const g = S.gr = K.figure(gl); g.root.scale.setScalar(SC); S.scene.add(g.root); S.figs.push(g); S.bd = X.fly(g, BIRD);
       /* Speilbildet: samme skuespill, speilet om flaten (en gruppe med y = −1), i omgivelsenes lag. */
@@ -943,7 +952,7 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
       mkTrail('trail4', tipAt2, pvaB);   /* glitteret etter vingespissene langs den nye banen i bremsen */
       mkTrail('trail3', tipAt2, pvaN); [S.pring2, S.pglint2] = mkPoff(pvaN); S.scene.add(S.pring2); S.scene.add(S.pglint2);   /* ar37: den nye banen (act velger) */
       return S; },
-    act(S, t, o) { const s = t - CO, T = S.T, lu = S.lake.material.uniforms, q = S.q = perf(s, T);
+    act(S, t, o) { const s = t - CO, T = S.T, lu = S.lake.material.uniforms, q = S.q = perf(s, T); if (S.fx) S.fx.bilde(t);
       light(S, T, s >= L.top);
       { const ny = !q.nw ? 0 : 1; S.trail.visible = !ny; S.trail3.visible = !!ny; S.wmist.visible = !ny; S.wmist2.visible = !!ny;
         S.pring2.visible = S.pglint2.visible = true; lu.uBeat.value.x = CO + B0 + (ny ? 0.02 : 0.05); }   /* den nye spissen er nede rett etter slaget (lite etterslep) */
@@ -960,6 +969,9 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
       S.bfx = { O, I, a: ba };   /* til frostlynene og spiralen (beamFx) */
       for (const m of S.beam) { m.visible = ba > 0.01; if (!m.visible) continue; const d = I.clone().sub(O), Ln = d.length(), r = m.userData.r * (0.96 + 0.04 * sin(t * 23 + m.userData.r * 9));
         m.position.copy(O); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); m.scale.set(r, Ln, r); m.material.uniforms.uL.value = Ln; m.material.uniforms.uA.value = m.userData.a0 * ba; }
+      if (S.fx) { const nf = !GML('fx'), ns = nf && !GML('straale'), calm = s < -0.03 || s >= L.back;   /* runde 3: strålen og snøen fra verktøykassa */
+        if (ns) { S.fstr.ender([O.x, O.y, O.z], [I.x, I.y, I.z]); S.fstr.fyr(t, F(BM.on), F(BM.end), { dod: BM.off - BM.end + 0.25 }); for (const m of S.beam) m.visible = false; } else S.fstr.fyr(t, 1e9, 1e9);
+        S.spray.visible = !ns; S.fsno.o3.visible = nf && calm; }   /* prikkene langt unna (S.snow) står: kassas flak er laget nær linsa */
       S.gMz.position.copy(O); S.gMz.material.uniforms.uA.value = 1.15 * ba;   /* ingen lading i lyset: i bildet før ser den mot kameraet, og ansiktet skal være fritt */ S.gIm.position.copy(I); S.gIm.material.uniforms.uA.value = 0.5 * ba;   /* treffet er nær kameraet: ikke en hvit kule */
       lu.uBK.value.set(max(0.001, bu), s >= BM.sw ? 1 : 0, ba); const ra = s - BM.on;
       lu.uMark.value.set(BA[0], BA[1], ra > 0 ? 2 + 7 * eo(c01(ra / 0.9)) : 0, ra > 0 ? 1 : 0);
