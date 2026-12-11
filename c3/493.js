@@ -47,7 +47,8 @@
        'gsegl'     seglet og løftene slik de var (ingen ring i speilet og støv for hvert løft, ingen glimt i rissene, glasset svart ovenfra)
        'ghall'     hallen slik den var (søylene hvitglødende mens de stiger, mer lysstøv, ingen lyssjakter fra egget)
        'gflak'     gullet uten de tunge flakene som lander på glasset
-       'gfx'       uten verktøykassa (c3/fx.js): glitteret etter smellet og støvet i dommen som runde prikker
+     GODKJENT av Jazz 11.12 («Arceus er godkjent»): filmen over er standard. Det som er bygget etterpå, er AV til ordet står i G3D.alt[493]:
+       'nskaar'    glitteret etter smellet som skår av lys fra verktøykassa (c3/fx.js, F.korn; 49,67–59)
        'v150'      alle over sammen. PREA='G3D.alt={493:"v150"}' gir v150 over den nye. */
   const G7 = w => GN(w) || ord('v150');
   /* ---------- Tidene (filmens tid) ---------- */
@@ -788,7 +789,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
     S.inhp.visible = t > SW[0] - 0.3 && t < BANG; if (tb < 0 && inh > 0) lu.uFr.value[0].set(mix(64, 4, inh), 1.5 * inh * (1 - seg(inh, 0.9, 1)), 1.3, 0);
     /* SMELLET (49,67): stjernen av stråler, glitteret, tre store ringer ut i kosmos i glorienes plan, fronten over gulvet (150 m/s) og søylene som blinker idet den går forbi. */
     S.star.visible = tb >= 0 && tb < 1.1; if (S.star.visible) { const u = S.star.material.uniforms; u.uLen.value = 0.22 + 1.0 * eo(c01(tb / 0.32)); u.uA.value = (GN('egg') ? 1.15 : 1.5) * Math.pow(1 - c01(tb / 1.1), 2); u.uWd.value = 1 + 0.8 * c01(tb / 1.1); }
-    { const nf = !!S.fx && !G7('fx'); S.shell.visible = tb >= 0 && tb < 9.4 && !nf; if (S.fx) S.fsk.o3.visible = nf && tb >= 0 && tb < 9.6; }   /* runde 11.12: skår av lys (kassa) i stedet for glitteret */ S.bdust.visible = !G7('fodt') && tb >= 0 && tb < 6;
+    { const nf = !!S.fx && ord('nskaar'); S.shell.visible = tb >= 0 && tb < 9.4 && !nf; if (S.fx) S.fsk.o3.visible = nf && tb >= 0 && tb < 9.6; }   /* 'nskaar' (bygget etter godkjenningen 11.12, av som standard): skår av lys fra kassa i stedet for glitteret */ S.bdust.visible = !G7('fodt') && tb >= 0 && tb < 6;
     S.shock.visible = tb >= 0 && tb < 0.8; if (S.shock.visible) { const R = (5 + 150 * tb) / ER; S.shock.scale.set(R, R, R); S.shock.material.uniforms.uA.value = (GM('blink') ? 1.5 : GN('egg') ? 0.8 : G7('fodt') ? 0.35 : 0.5) * seg(tb, -0.02, 0.1) * (1 - seg(tb, 0.3, 0.8)); }   /* trykkbølgen: samme radius som fronten over gulvet */
     if (tb >= 0 && tb < 2.4) { const R = 5 + 150 * tb, f = 1 - seg(tb, 0.8, 1.6);
       if (GM('blink')) { lu.uFr.value[0].set(R, 1.5 * f, 2.0, 0); us.uBl.value.set(R, 2.6 * (1 - seg(tb, 0.5, 1.3)), 6); } else if (G7('fodt')) { lu.uFr.value[0].set(R, 0.4 * f, 4.0, 0); us.uBl.value.set(R, (GN('egg') ? 0.8 : 0.3) * (1 - seg(tb, 0.5, 1.3)), 26); } else { lu.uFr.value[0].set(R, 0.8 * f, 3.0, 0); us.uBl.value.set(R, 0.42 * (1 - seg(tb, 0.5, 1.3)), 15); }   /* runde 11.12 (punkt 4): fronten har kropp: en ring i speilet, og hver søyle lyses idet den går forbi */   /* WCAG: en mykere front, så hver søyle ikke blinker idet den går forbi */ setv(S.wr[4], [0, 0.25, 0], [PI / 2, 0, 0], R); ringA(S.wr[4], (GM('blink') ? 0.3 : 0.1) * f * (26 / max(26, R)));
@@ -898,7 +899,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
     S.post.sh = X.tatt(S, (1.8 * hit(t, DROP + st, 1.0) + 1.0 * hit(t, DROP + JB, 0.8) + 0.5 * seg(t, DROP + 0.7, DROP + 1.4) * (1 - seg(t, DROP + 2.4, DROP + 3.4))) * kh + nh * mix(1.5, 0.5, hd));
     X.ev(S, 'e', t - DROP - st, 2.4 * kh, [0, 0.3, 2.4], 1.1); X.ev(S, 's', t - DROP - JB, 1.0 * kh); X.rv(S, 0.5 * seg(t, DROP + 0.7, DROP + 1.4) * (1 - seg(t, DROP + 2.4, DROP + 3.4)) * kh, 2.0);
     NEAR.forEach(h => X.ev(S, 's', t - h[2], mix(1.5, 0.5, hd), [h[0], 0, h[1]]));
-    S.post.fl = 0.22 * hit(t, DROP, 0.12); S.post.flc = '#ffe6b0'; };   /* bare kontakten blinker: blinket da kula brast (65,61) ga et fjerde blink per felt nede i bildet, og lyset fra senit kommer som farge (endLook) */
+    S.post.fl = max(0.3 * hit(t, DROP, 0.12), 0.28 * hit(t, DROP + JB, 0.25)); S.post.flc = '#ffe6b0'; };
   const shot8n = (S, t) => { if (!G7('dom')) return shot8v(S, t); const v = GN('svar') ? (cam8n = cam8n || camLive(t => pathAt(t, K8N()), { t0: BRE - 0.05, f: 2.0, z: 0.85, rig: 'kran', seed: 8, tEnd: NAME + 0.6 }))(t)
       : (cam8s = cam8s || camLive(t => pathAt(t, K8S()), { t0: CUT8, f: 2.0, z: 0.85, rig: 'kran', seed: 8, tEnd: NAME + 0.6 }))(t); cam(v[0], v[1], v[2], v[3], v[4], v[5], v[6]); mouth(S, DROP, t);
     const hd = S.hd || 0, nh = NEAR.reduce((q, h) => q + hit(t, h[2], 0.4), 0), kh = 1 - 0.45 * hd;
