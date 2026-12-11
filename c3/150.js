@@ -107,7 +107,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
   vec3 c = mix(mix(blue, neg, uNeg), dark, dr)`);
   /* r2 (11.12, gjennomgangen punkt 5 og «Svaret kommer ett slag etter brølet»): krystallene rundt ham etter smellet. Før: oransje kjegler med to flate toner, tent i samme bilde
      som smellet. Nå svart glass: nesten ingenting rett forfra, en hard oransjehvit kant i flat vinkel, og et dypt indre lys som slår i hjertets takt (61 slag/min, hver sin fase).
-     En front går ut fra ham ett slag (0,6 s) etter smellet og tenner de nærmeste først. uR2 = [på, tiden for smellet]; 0 = som før ('gr2krys', hula og Mewtwo). */
+     En front går ut fra ham ett slag (0,6 s) etter smellet og tenner de nærmeste først. uR2 = [på, tiden for smellet]; 0 = som før (standard, hula og Mewtwo); på bak 'r2krys' eller 'r2b'. */
   const XF3 = XF2.replace('uniform float uNeg, uMode, uDark, uEmb, uCold;', 'uniform float uNeg, uMode, uDark, uEmb, uCold; uniform vec2 uR2;')
     .replace('c *= 1. - uDark;', `if (uR2.x > .5 && uMode > .5) { float tf = uTime - (uR2.y + .6 + length(vW.xz) / 28.), on = smoothstep(0., .12, tf), pk = on * 1.5 * exp(-max(0., tf) * 2.2), hb = .5 + .5 * sin(uTime * 6.39 + vI.w * 6.28);
     vec3 glass = vec3(.022, .012, .014) + uO * (pow(f, 2.6) * 1.75 + (1. - f) * (1. - f) * (.09 + .17 * hb)) + vec3(1., .86, .7) * pow(f, 6.) * .5;
@@ -843,6 +843,9 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
      bredest ved ham og hårfin ytterst, med mørk kjerne og en tynn, het kant som slukner; greinene er tynne kiler. De kommer på ett bilde, står i rommet (festet i et punkt i
      verden, ikke i brystet hans) og blir stående gjennom navnet: himmelen er sprukket. 'gr2smell': rørene, klumpene og fargesplitten som før. */
   const R2S = () => !GM('r2smell');
+  /* DEL TO av runden (11.12 natt) er IKKE sett av Jazz: han godkjente utgaven med r2kropp, r2pose og r2smell («shadow mewtwo er godkjent»), og den er standard. Det som kom etterpå,
+     ligger bak ordet r2b i G3D.alt[150] (alt på én gang), eller hver for seg: r2kam, r2glass, r2krys, r2pigg, r2royk. Uten ordene er alt som i den godkjente. */
+  const N2 = w => !(ord('fm') || ord('gammel')) && (ord('r2b') || ord('r2' + w));
   const kile = (P, w0, w1) => { const n = P.length, L = [], Rr = []; for (let i = 0; i < n; i++) { const a = P[max(0, i - 1)], b = P[min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = 0.5 * (w1 + (w0 - w1) * Math.pow(1 - i / (n - 1), 1.35));
       L.push([P[i][0] - dy / l * w, P[i][1] + dx / l * w]); Rr.push([P[i][0] + dy / l * w, P[i][1] - dx / l * w]); } return L.concat(Rr.reverse()); };
   const RIFT2 = RIFT.map(q => ({ m: kile(q.pts, q.re ? 7.2 : 5.2, 0.3), b: q.br.map(b => kile(b, 1.9, 0.25)) }));
@@ -880,7 +883,7 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
       { t0, add: 1, g: 4, drag: 1.5, px: 80, c: ['#fff4dc', '#ff9a3c', '#a82408'], fade: 0.7 }));
     S.scene.add(K.pts(150, i => { const d = dir(i + 900), v = 1 + 5 * rnd(i, 713); return { p: [d[0] * 1.2, y * 0.6 + d[1] * 0.8, d[2] * 1.2], v: [d[0] * v, 0.5 + 1.6 * rnd(i, 714), d[2] * v], b: 0.1 + 0.5 * rnd(i, 715), l: 2.5 + 3.5 * rnd(i, 716), z: 0.05 + 0.1 * rnd(i, 717) }; },
       { t0, add: 1, g: -0.5, drag: 1.1, px: 70, sway: 0.6, c: ['#ffd9a0', '#ff7a24', '#7a1404'], fade: 0.8 }));
-    S.scene.add(K.pts(30, i => { const d = dir(i + 400), v = 1.5 + 5 * rnd(i, 707); if (!GM('r2royk') && d[2] > -0.1) d[2] = -0.1 - 0.9 * abs(d[2]);   /* r2 (gjennomgangen punkt 9): den mørke røyken går bakover og til sidene, aldri mot kameraet (en dott i linsa svartet ut 3D-bildet i ti bilder i fase 2, 14,57–14,87 s). 'gr2royk': som før */ return { p: [d[0] * 0.6, y + d[1] * 0.4, d[2] * 0.6], v: [d[0] * v, abs(d[1]) * v * 0.6 + 0.8, d[2] * v], b: 0.05 + 0.3 * rnd(i, 708), l: 1.8 + 2 * rnd(i, 709), z: 0.6 + 0.9 * rnd(i, 710) }; },
+    S.scene.add(K.pts(30, i => { const d = dir(i + 400), v = 1.5 + 5 * rnd(i, 707); if (N2('royk') && d[2] > -0.1) d[2] = -0.1 - 0.9 * abs(d[2]);   /* r2 (gjennomgangen punkt 9): den mørke røyken går bakover og til sidene, aldri mot kameraet (en dott i linsa svartet ut 3D-bildet i ti bilder i fase 2, 14,57–14,87 s). Bak 'r2royk' eller 'r2b'; standard: som før */ return { p: [d[0] * 0.6, y + d[1] * 0.4, d[2] * 0.6], v: [d[0] * v, abs(d[1]) * v * 0.6 + 0.8, d[2] * v], b: 0.05 + 0.3 * rnd(i, 708), l: 1.8 + 2 * rnd(i, 709), z: 0.6 + 0.9 * rnd(i, 710) }; },
       { t0, g: -0.7, drag: 1.4, px: 220, sz0: 0.5, sz1: 2.4, c: ['#3a180a', '#180a06', '#060303'], fade: 0.5, a: 0.5 }));
     S.shd = K.shards(52, i => { const a = PI * (0.92 + 1.16 * rnd(i, 721)), r = 0.9 + 2.2 * rnd(i, 722), v = 3.5 + 8 * rnd(i, 723);   /* bakover og til sidene: et skår forbi linsa er et blink (hasj.js --blink) */ return { p: [cos(a) * r, 0.05, sin(a) * r], v: [cos(a) * v, 5 + 9 * rnd(i, 724), sin(a) * v], r: [3 + 6 * rnd(i, 725), 2 + 5 * rnd(i, 726), 4 * rnd(i, 727)], s: rnd(i, 728), b: 0.06 * rnd(i, 729), l: 3.2, z: 0.08 + 0.2 * rnd(i, 730) ** 1.5 }; },
       { c: '#1a1216', grey: 0.2, em: 0, seed: 21, sy: 0.3 }); S.shd.visible = false; S.scene.add(S.shd); S.shdT = t0; };
@@ -888,8 +891,8 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
      ring: tre plater, 25 middels skår og resten flis (bitstørrelsene følger en potenslov: mange små, og det meste av massen i de største). De ligger flatt i første bilde, løftes
      og vipper, og blir HENGENDE (kraften er psykisk), mens flisene faller. Svart glass speiler nesten ingenting rett forfra og mye i flat vinkel (Schlick), så hver bit er svart
      til en kant vender mot ringen: da går en hard, oransjehvit strek langs den. De store går bak og til sidene (et stort skår forbi linsa er et blink). Skallet: en boble som
-     vokser fra ham med mørkt innenfor en tynn, het kant, og er borte før den når kameraet. 'gr2glass': de 52 flakene som før. */
-  const R2G = () => !GM('r2glass'), GN = 300;
+     vokser fra ham med mørkt innenfor en tynn, het kant, og er borte før den når kameraet. Bak 'r2glass' eller 'r2b'; standard: de 52 flakene som før. */
+  const R2G = () => N2('glass'), GN = 300;
   const GLS = Array.from({ length: GN }, (_, i) => { const big = i < 3, mid = !big && i < 28, sz = big ? 1.05 - 0.2 * i : mid ? 0.1 + 0.42 * Math.pow(i - 2, -0.45) : 0.035 + 0.1 * rnd(i, 1203) ** 2;
     const a = big || mid ? PI * (0.95 + 1.1 * rnd(i, 1201)) : TAU * rnd(i, 1201), r0 = big ? 1.6 + 0.9 * i : mid ? 1.0 + 2.6 * rnd(i, 1202) : 0.5 + 3.2 * rnd(i, 1202);
     return { sz, a, r0, big, hang: big || mid || rnd(i, 1211) > 0.55, v: big ? 2.2 + rnd(i, 1204) : mid ? 2.5 + 4.5 * rnd(i, 1204) : 4 + 13 * rnd(i, 1204) ** 1.5, up: big ? 2.4 + 0.8 * rnd(i, 1205) : mid ? 2.5 + 4 * rnd(i, 1205) : 1.5 + 9 * rnd(i, 1205),
@@ -953,7 +956,7 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
       const hf = HFX(), dy = hf ? io(seg(t, DIE + 0.4, S5 - 0.2)) : 0;   /* sm21: lyset dør med ham */
       if (S.mote) { S.mote.visible = S.life.visible = !cosm; S.mote.material.uniforms.uA.value = 0.8 * (1 - 0.8 * dy); }
       if (hf && S.cv.isl.material.uniforms.uCv) { const iu = S.cv.isl.material.uniforms, dn = seg(t, IMP() - 0.1, IMP() + 0.3); iu.uCv.value = cosm ? 0 : 1 - 0.55 * dy; iu.uSh.value.set(0, mix(0.1, 0.55, dn), mix(0.6, 1.25, dn), cosm ? 0 : 0.9); }
-      { const u2 = S.cv.cr.material.uniforms.uR2; if (u2) u2.value.set(GM('r2krys') || !cosm ? 0 : 1, EXP5); }
+      { const u2 = S.cv.cr.material.uniforms.uR2; if (u2) u2.value.set(!N2('krys') || !cosm ? 0 : 1, EXP5); }
       caveSet(S, t, !cosm ? { mode: 1, cold: 1, dark: 0, up: 1 - 0.45 * dy, upc: '#3a9ad8', gl: 1 - 0.5 * dy, col: (cu ? 0.02 : 0.12) * (hf ? (cu ? 2.2 : 1.25) * (1 - 0.85 * dy) : 1), emb: 0 }
         : !ex ? { mode: 1, dark: 1, up: 0, gl: 0, col: 0, emb: LFX() ? (1.2 * seg(t, ARR0 - 0.2, ARR0 + 0.3) + 5 * min(1.6, G)) * (1 - 0.9 * bn) : 0 } : { mode: 1, dark: 0, up: 1.3, upc: '#ff7a2a', gl: 0, col: 0, emb: 1, or: 1 });
       const c = S.cv; c.wall.visible = c.roof.visible = c.st.visible = !cosm; S.tw.visible = cosm;
@@ -1036,10 +1039,10 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
       [COS5, (S, u, a, t) => kam4(S, t)],
       /* r2 (11.12, gjennomgangen punkt 3 og funn 2: «ti sekunder med stillestående totalbilde … vi ser ikke hva ladningene gjør med ham»): under ladningen går filmen tett på i to lange
          bilder, på låtas slag (0,6 s fra smellet): hånda i gulvet der årene når fingrene (22,01–25,01), og lavt, skrått forfra, med hullet over skulderen hans (25,01–27,41). Så det vide igjen for de tetteste
-         ladningene, der han er liten mot hullet, før kjøringen inn. Han står stille og synes bare i ladningene, som før. 'gr2kam': totalbildet hele veien. */
-      [EXP5 - 16 * 0.6, (S, u, a, t) => { if (GM('r2kam') || !S.hand) return kam4(S, t); const k = io(u), h = S.hand; K.cam(h[0] - 1.12 + 0.1 * k, 0.17 + 0.02 * k, h[2] + 0.92 - 0.1 * k, h[0] + 0.1, 0.27, h[2] - 0.06, 38);
+         ladningene, der han er liten mot hullet, før kjøringen inn. Han står stille og synes bare i ladningene, som før. Bak 'r2kam' eller 'r2b'; standard: totalbildet hele veien. */
+      [EXP5 - 16 * 0.6, (S, u, a, t) => { if (!N2('kam') || !S.hand) return kam4(S, t); const k = io(u), h = S.hand; K.cam(h[0] - 1.12 + 0.1 * k, 0.17 + 0.02 * k, h[2] + 0.92 - 0.1 * k, h[0] + 0.1, 0.27, h[2] - 0.06, 38);
         S.post.sh = NOVA5.reduce((s, q) => s + X.hk(S, t, q.t, 0.5, 0.12 * q.app * (1 - q.di), 'e'), 0); }],
-      [EXP5 - 11 * 0.6, (S, u, a, t) => { if (GM('r2kam')) return kam4(S, t); const k = io(u); K.cam(1.5 - 0.22 * k, 0.36 + 0.04 * k, 3.05 - 0.4 * k, -0.12, 1.08, 0, 40);
+      [EXP5 - 11 * 0.6, (S, u, a, t) => { if (!N2('kam')) return kam4(S, t); const k = io(u); K.cam(1.5 - 0.22 * k, 0.36 + 0.04 * k, 3.05 - 0.4 * k, -0.12, 1.08, 0, 40);
         S.post.sh = NOVA5.reduce((s, q) => s + X.hk(S, t, q.t, 0.5, 0.12 * q.app * (1 - q.di), 'e'), 0); }],
       [EXP5 - 7 * 0.6, (S, u, a, t) => kam4(S, t)],
       /* 5 Skyv inn til ansiktet; han løfter hodet og ser på deg. */
@@ -1108,8 +1111,8 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
     for (const q of SPK) { if (Math.hypot(q.x - S.camP[0], q.z - S.camP[2]) < 4) continue; const u = io(c01((s - q.d) / 0.18)); if (u <= 0) continue;
       if (nw && Math.hypot(q.x - S.camP[0], q.z - S.camP[2]) < cd && abs(K.proj(q.x, 0, q.z).x - cq.x) < 85) continue;   /* sm27b: ikke foran ham i klipp 7 forfra */
       const b0 = K.proj(q.x - q.w, 0, q.z), b1 = K.proj(q.x + q.w, 0, q.z), tp = K.proj(q.x + q.lean * q.h, q.h * u, q.z); if (b0.z > 1 || tp.z > 1) continue;
-      /* r2 (gjennomgangen punkt 9): en pigg tett ved kameraet ble en svart trekant over hele bildet i ti bilder (14,57–14,87 s). En pigg som dekker mer enn en femdel av bildet, eller har et hjørne bak linsa, tegnes ikke. 'gr2pigg': som før. */
-      if (!GM('r2pigg') && (b1.z > 1 || abs((b1.x - b0.x) * (tp.y - b0.y) - (tp.x - b0.x) * (b1.y - b0.y)) * 0.5 > 0.2 * 512 * 384)) continue;
+      /* r2 (gjennomgangen punkt 9): en pigg tett ved kameraet ble en svart trekant over hele bildet i ti bilder (14,57–14,87 s). En pigg som dekker mer enn en femdel av bildet, eller har et hjørne bak linsa, tegnes ikke. Bak 'r2pigg' eller 'r2b'; standard: som før. */
+      if (N2('pigg') && (b1.z > 1 || abs((b1.x - b0.x) * (tp.y - b0.y) - (tp.x - b0.x) * (b1.y - b0.y)) * 0.5 > 0.2 * 512 * 384)) continue;
       g.beginPath(); g.moveTo(b0.x, b0.y); g.lineTo(tp.x, tp.y); g.lineTo(b1.x, b1.y); g.closePath(); g.fillStyle = 'rgba(8,6,8,.95)'; g.fill(); g.strokeStyle = 'rgba(255,150,60,.8)'; g.lineWidth = 1.2; g.stroke(); } };
   const cracksP6 = (g, S, t) => { const k = t < HIT6 ? 0.55 * seg(t, RUN6, HIT6) ** 1.3 + 0.12 * seg(t, RUN6, RUN6 + 0.4) : 1.2 * (1 - seg(t, HIT6 + 0.2, HIT6 + 2.4)); if (k <= 0.01) return;
     g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
@@ -1247,7 +1250,7 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
     state(S, t, o, st) { const U = K.U(), u = S.su, c = S.cv, { p2, fT, pk, pr } = st, hb = 0.5 + 0.5 * sin(TAU * t / 0.98), cam = { x: S.cp[0], y: S.cp[1], z: S.cp[2] };
       const fa = fT < 98 ? fT : -1, chg = fa >= 0 && fa < 0.45 ? fa / 0.45 : 0, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 4.5) : 0, h = o.hit, hk = h && h[2] >= 0 && h[2] < 2 ? Math.exp(-h[2] * 3.5) : 0, fh = o.fh == null ? 99 : o.fh, fk = fh < 3 ? Math.exp(-fh * 2.6) : 0;
       lightCave(U, { key: '#ffb070', sh: '#2a1208', fog: '#0a0402', fogK: 0.6, rim: 1.0, rimc: '#ffd0a0', glowc: '#ff7a2a', glow: 0.45 }); if (U.uDisB) U.uDisB.value = 0;
-      { const u2 = S.cv.cr.material.uniforms.uR2; if (u2) u2.value.set(GM('r2krys') ? 0 : 1, -99); }
+      { const u2 = S.cv.cr.material.uniforms.uR2; if (u2) u2.value.set(N2('krys') ? 1 : 0, -99); }
       caveSet(S, t, { mode: 1, dark: 0.45 + 0.15 * pk - 0.3 * zap, up: 0.9 + 0.5 * p2 + 1.2 * zap, upc: '#ff7a2a', gl: 0, col: 0, emb: 1 + 2 * zap, or: 1 });
       c.wall.visible = c.roof.visible = c.st.visible = false; S.tw.visible = true;
       /* Rommet: hullet bak ham, matet i hjertets takt; etter fase 2 er stjernene borte og hullet er skya (den mørke auraen). */
@@ -1303,7 +1306,7 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
     act(S, t, o) { const U = K.U(), qk = seg(t, QU[0], QU[0] + 1.5) * (1 - seg(t, HIT6, HIT6 + 0.4)), br = t >= HIT6;
       { const bk = io(seg(t, RUN6 + 0.6, EYE6 - 0.3)) * (TREFF() ? 1 - 0.5 * io(seg(t, HIT6 + 0.5, HIT6 + 1.6)) : 1 - seg(t, HIT6, HIT6 + 0.25)),   /* sm38: lyset blir bak ham gjennom treffet */ lc = lerpHex('#ffb070', '#4a2410', bk), ls = lerpHex('#2a1208', '#0c0503', bk), h2 = c => '#' + c.map(v => (v < 16 ? '0' : '') + v.toString(16)).join('');   /* lyset flytter seg bak ham når strålen nærmer seg: han blir en mørk skikkelse med lys kant, og øynene tennes i mørket */
         lightCave(U, { key: h2(lc), sh: h2(ls), fog: '#0a0402', fogK: 0.6, rim: 1.0 + 1.5 * qk + 1.6 * seg(t, EYE6 - 1.5, HIT6), rimc: '#ffd0a0', glowc: '#ff7a2a', glow: 0.45 * (1 - 0.6 * qk) }); if (U.uDisB) U.uDisB.value = 0; }   /* fase 2 er i rommet: ingen luftdis fra null */
-      { const u2 = S.cv.cr.material.uniforms.uR2; if (u2) u2.value.set(GM('r2krys') ? 0 : 1, -99); }
+      { const u2 = S.cv.cr.material.uniforms.uR2; if (u2) u2.value.set(N2('krys') ? 1 : 0, -99); }
       caveSet(S, t, { mode: 1, dark: 0.55 * qk, up: 1.3 * (1 - 0.5 * qk) + (TREFF() ? 0.6 : 1.5) * hit(t, HIT6, 1.2), upc: '#ff7a2a', gl: 0, col: 0, emb: 1, or: 1 });
       const c = S.cv; c.wall.visible = c.roof.visible = c.st.visible = false; S.tw.visible = true; S.fk.material.uniforms.uUp.value = 0.45;   /* flakene holder seg mørke (de ble gule flater i lyset fra treffet) */
       if (S.mx) { fallClip(S, 99); S.eyk = 1; } else { fallM(S, 99, FALL); S.M.add(EYELID(1), 1); } S.M.root.visible = GM('lik');   /* sm12: ikke i fase 2 (Jazz 1.12) */
