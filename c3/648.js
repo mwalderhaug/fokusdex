@@ -445,7 +445,7 @@ float fHole(vec2 q, float soft){ float a = atan(q.y, q.x), r = length(q), R = uM
   k *= smoothstep(.11, .11 + soft * 1.3, abs(q.x * .96 + q.y * .28 - .28)); k *= smoothstep(.06, .06 + soft * 1.3, abs(q.x * -.35 + q.y * .94 + .9)); k *= smoothstep(.05, .05 + soft * 1.3, abs(q.x * .52 + q.y * .85 - 1.25)); return k; }
 void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(vec2(dot(r_, uMoonU), dot(r_, uMoonV)), .1 + .02 * max(dot(r_, uMoonD), 0.))) * uMoon.y; lit = mix(uShC, mix(uShC * 1.3, uKeyC, sk_), tn); }
   vec3 col = base * lit;
-  { float f1 = (dot(N, normalize(uFgF.xyz)) * .7 + .3) * uFgF.w; col += base * vec3(1., .6, .25) * (step(.1, f1) * .1 + step(.3, f1) * .15 + step(.55, f1) * .2);
+  { float f1 = (dot(N, normalize(uFgF.xyz)) * .7 + .3) * uFgF.w; col += base * vec3(1., .6, .25) * (step(.1, f1) * .06 + step(.3, f1) * .09 + step(.55, f1) * .12);
     float f2 = (dot(N, normalize(uFgCh.xyz - vW)) * .7 + .3) * uFgCh.w; col += base * vec3(1., .74, .38) * (step(.08, f2) * .14 + step(.3, f2) * .2 + step(.58, f2) * .24); col += base * uFgA.rgb * uFgA.w; }`);
       Object.assign(m.uniforms, U); m.needsUpdate = true; } return U; };
   const mkFig = (K, T, S) => { const gl = K.model('meloetta'); if (!gl) throw new Error('meloetta.glb mangler i pakken');
@@ -499,7 +499,7 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
     /* døra bak i salen */
     { const op = ramp(t, Q.DOOR, Q.DOOR + 1.7) * (1 - ramp(t, Q.SHUT - 1.1, Q.SHUT)); L.uDoor.value.set(ar ? 0 : 1.15 * op, 0.06 + 0.66 * op, 0, 0.012); }
     /* rampelysene */
-    { const F = L.uFt.value; for (let i = 0; i < 11; i++) F[i] = ar ? 0.26 + 0.04 * sin(t * 1.7 + i * 2) : memOn ? ramp(t, Q.SLAM + 0.02 + 0.03 * abs(i - 5), Q.SLAM + 0.25 + 0.03 * abs(i - 5)) * (1 - ramp(t, Q.LOW + 0.7 + 0.08 * abs(i - 5), Q.LOW + 1.5 + 0.08 * abs(i - 5))) : footAt(i, t); S.ftSum = F.reduce((p, q) => p + q, 0) / 11; if (S.FG) { let w = 0, lx = 0; for (let i = 0; i < 11; i++) { const dx = i - 5 - S.hp[0], dz = zFront(i - 5) - 0.18 - S.hp[2], k = F[i] / (1 + (dx * dx + dz * dz) * 0.3); w += k; lx += k * dx; } S.FG.uFgF.value.set(w > 0 ? lx / w : 0, -0.85, 1.3, min(1.25, w * 0.9)); } }
+    { const F = L.uFt.value; for (let i = 0; i < 11; i++) F[i] = ar ? 0.26 + 0.04 * sin(t * 1.7 + i * 2) : memOn ? ramp(t, Q.SLAM + 0.02 + 0.03 * abs(i - 5), Q.SLAM + 0.25 + 0.03 * abs(i - 5)) * (1 - ramp(t, Q.LOW + 0.7 + 0.08 * abs(i - 5), Q.LOW + 1.5 + 0.08 * abs(i - 5))) : footAt(i, t); S.ftSum = F.reduce((p, q) => p + q, 0) / 11; if (S.FG) { let w = 0, lx = 0; for (let i = 0; i < 11; i++) { const dx = i - 5 - S.hp[0], dz = zFront(i - 5) - 0.18 - S.hp[2], k = F[i] / (1 + (dx * dx + dz * dz) * 0.3); w += k; lx += k * dx; } S.FG.uFgF.value.set(w > 0 ? lx / w : 0, -0.85, 1.3, min(1, w * 0.7)); } }
     /* minnet og de fem linjene i bølgens front */
     L.uMemO.value.set(S.hp[0], 1.0, S.hp[2]); L.uMem.value.set(memOn ? waveR(b) : 0, 1.3, drainY, memOn ? 1 : 0); L.uRing.value = memOn ? 1.3 * (1 - ramp(b, 0.95, 1.6)) : 0;
     { const emb = ar ? 1 : ramp(t, Q.LOW + 0.9, Q.LOW + 3.0); S.emb = emb; if (chan > 0.01 || emb <= 0) L.uCh.value.set(PC[0], PC[1] + 0.1, PC[2], 1.0 * chan); else L.uCh.value.set(S.hp[0] + 0.3, 1.9, S.hp[2] + 1.0, 0.34 * emb * (1 + 0.06 * sin(t * 1.3)));
@@ -617,7 +617,7 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
     /* 4 det vide bildet fra siden: krystallene løfter seg, én per tone */
     t => { const k = c01((t - CUT[3]) / (CUT[4] - CUT[3])); return [-2.35 + 0.35 * k, 0.55, 4.5 - 0.2 * k, 0.1, 1.25 + 0.12 * k, 1.9, 40]; },
     /* 5 bak og over henne, ut mot salen: flekkene feier over losjene */
-    t => { const k = eo(c01((t - CUT[4]) / (CUT[5] - CUT[4]))); return [-1.25 + 0.25 * k, 1.95 + 0.3 * k, -0.25, 0.7, 2.25, 14, 56]; },
+    t => { const k = eo(c01((t - CUT[4]) / (CUT[5] - CUT[4]))); return [-1.15 + 0.25 * k, 1.9 + 0.25 * k, -0.35, 0.55, 2.0, 14, 56]; },
     /* 6 fra graven, langs rampelysene */
     t => { const k = io(c01((t - CUT[5]) / (CUT[6] - CUT[5]))); return [-5.9 + 0.7 * k, 0.42, 2.75, 2.5, 0.72, 3.3, 38]; },
     /* 7 forfra: hun trekker seg tilbake og synker sammen */
