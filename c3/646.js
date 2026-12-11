@@ -695,7 +695,7 @@ void main(){ float sd = aS.x; vec3 p = aP * uBox + uOff * (.75 + .5 * sd); p.x +
   if (p.y < 0.) return; vec3 v = uVel * (.75 + .5 * sd), pt = p - v * uSn.w; vec4 hv = viewMatrix * vec4(p, 1.), tv = viewMatrix * vec4(pt, 1.); if (hv.z > -.3 || tv.z > -.3) return;
   float r = aS.y * uSn.z, upx = projectionMatrix[1][1] * uRes.y * .5, rpx = r * upx / -hv.z, wpx = max(rpx, uPx);
   vec4 hc = projectionMatrix * hv, tc = projectionMatrix * tv; vec2 hs = hc.xy / hc.w, ts = tc.xy / tc.w, d = (hs - ts) * uRes * .5; float dl = length(d), al = smoothstep(.4 * wpx, 1.6 * wpx, dl);
-  vec2 dir = dl > 1e-4 ? d / dl : vec2(1., 0.); float hl = wpx + .5 * dl * al; vec2 cs = mix(hs, .5 * (hs + ts), al), off = dir * position.x * hl + vec2(-dir.y, dir.x) * position.y * wpx;
+  vec2 dir = dl > 1e-4 ? d / dl : vec2(1., 0.); float hl = wpx + .5 * dl * al; wpx *= mix(1., .62, al); vec2 cs = mix(hs, .5 * (hs + ts), al), off = dir * position.x * hl + vec2(-dir.y, dir.x) * position.y * wpx;
   gl_Position = vec4(cs + off * 2. / uRes, hc.z / hc.w, 1.); vQ = position.xy; vec3 e = abs(p - cameraPosition) / (.5 * uBox);
   vI = vec4(sd, wpx, hl / wpx, min(1., rpx / uPx) * (1. - smoothstep(.8, 1., max(e.x, max(e.y, e.z))))); vZ = -hv.z; }`;
   const SN10F = () => `varying vec2 vQ; varying vec4 vI; varying vec3 vW; varying float vZ; uniform vec4 uFire; uniform vec3 uFireC; uniform float uA, uAur;
@@ -704,10 +704,10 @@ ${X.fx.GLSL.DEP}
 ${X.fx.GLSL.LYS}
 void main(){ float sd = vI.x, rpx = max(vI.y, 1.), asp = max(vI.z, 1.), blur = clamp((rpx - 4.5) / 14., 0., 1.);
   vec2 p = vec2(vQ.x * asp, vQ.y); float e = asp - 1., dc = length(vec2(max(abs(p.x) - e, 0.), p.y)), an = atan(vQ.y, vQ.x), lob = 1. - .2 * blur * (.5 + .5 * cos(an * 6. + sd * 30.));
-  float a = (1. - smoothstep(mix(.4, .08, blur) * lob, lob, dc)) * mix(1., .42, blur);
+  float a = (1. - smoothstep(mix(.4, .08, blur) * lob, lob, dc)) * mix(1., .42, blur) * (1. - .75 * smoothstep(.15, 1., abs(vQ.x)) * step(1.3, asp));
   float A = a * uA * vI.w * fxSoft(vZ, .25) * smoothstep(.45, 1.5, vZ); if (A < .004) discard;
   vec3 Lp = uFire.xyz - vW; float lf = uFire.w / (1. + dot(Lp, Lp) * .045);
-  vec3 col = vec3(.62, .7, .84) * (uShC * 1.5 + uKeyC * 1.2) + vec3(.05, .064, .09) + uFireC * lf * 1.1 + fxLys(vW) * .35 + vec3(.1, .42, .34) * uAur * .03;
+  vec3 col = vec3(.62, .7, .84) * (uShC * 1.5 + uKeyC * 1.2) + vec3(.05, .064, .09) + uFireC * lf * 1.1 + fxLys(vW) * .16 + vec3(.1, .42, .34) * uAur * .03;
   col = mix(col, uFogC, fogK(vW) * .8);
   gl_FragColor = vec4(col * A, A * .8); }`;
 
@@ -741,17 +741,17 @@ void main(){ float sd = vI.x, rpx = max(vI.y, 1.), asp = max(vI.z, 1.), blur = c
       const P = new Float32Array(n * 3), A = new Float32Array(n * 2); for (let i = 0; i < n; i++) { P.set([rnd(i, seed), rnd(i, seed + 1), rnd(i, seed + 2)], i * 3); A[i * 2] = rnd(i, seed + 3); A[i * 2 + 1] = min(3.2, Math.pow(max(rnd(i, seed + 4), 0.02), -0.45)); }
       g.setAttribute('aP', new T.InstancedBufferAttribute(P, 3)); g.setAttribute('aS', new T.InstancedBufferAttribute(A, 2)); g.instanceCount = n;
       const u = Object.assign({ uBox: K.uv(V3(box[0], box[1], box[2])), uOff: K.uv(V3(0, 0, 0)), uVel: K.uv(V3(0, 0, 0)), uSn: K.uv(V4(0, 1, sz, 0.045)), uPx: K.uv(1.1), uA: K.uv(0.8) }, S.LU), m = new T.Mesh(g, F.mat(SN10V, SN10F(), u, { lag: 2 })); F.inn(m, 2, 34); return { m, u }; };
-    x10.sno = [mkSnow(1000, [44, 20, 44], 0.024, 11), mkSnow(240, [15, 9, 15], 0.02, 651)];
+    x10.sno = [mkSnow(1000, [44, 20, 44], 0.024, 11), mkSnow(240, [15, 9, 15], 0.015, 651)];
     /* disen langs bakken: ett teppe, regnet langs siktet. Bålet lyser i den */
     x10.teppe = F.teppe({ y: 0, hoyde: 2.6, farge: '#8496b4', skygge: '#222a3a', a: 0, vind: [-0.35, 0.9], frekv: 0.03, hull: 0.4, topp: 1.1, langt: 80 });
     /* frostrøyken som velter av kroppen: flakene fødes langs veien hans, synker, og blir liggende og brer seg. I suget dras de inn mot brystet. (fra, til) = når de fødes */
     const roykSted = (t0b, t1b, y0a, y0b, fa, fb, sp) => (i, tau, t, q) => { const cy = t / q.life + q.ph, k = cy - floor(cy), age = k * q.life, tb = t - age; if (tb < t0b || tb > t1b) return null; if (t > R10 - 0.1 && tb < R10 + 0.5) return null;
-      const h = hipAt(tb), y0 = mix(y0a, y0b, q.u), vf = mix(fa, fb, q.u2), rr = q.sz * Math.sqrt(1 + age / 1.5), tg = max(0, (y0 - rr * 0.45) / vf), ag = max(0, age - tg), yy = age < tg ? y0 - vf * age : rr * 0.45, e = 1 - Math.exp(-ag * 0.8), ro = 2.4 + 2.2 * q.u3;
+      const h = hipAt(tb), y0 = mix(y0a, y0b, q.u), vf = mix(fa, fb, q.u2), rr = q.sz * Math.sqrt(1 + age / 3), tg = max(0, (y0 - rr * 0.45) / vf), ag = max(0, age - tg), yy = age < tg ? y0 - vf * age : rr * 0.45, e = 1 - Math.exp(-ag * 0.8), ro = 2.4 + 2.2 * q.u3;
       let p = [h[0] + cos(q.a) * (ro + sp * e) - 0.35 * ag, yy, h[2] - 1 + sin(q.a) * (ro + sp * e) + 0.6 * ag]; const s = sucK(t), s2 = s * s; if (s > 0) p = mix3(p, CH, 0.94 * s2);
       const cp = K.camPos(), hn = hipAt(t), dx = hn[0] - cp.x, dz = hn[2] - cp.z, dl = Math.hypot(dx, dz) || 1, fr = ((p[0] - cp.x) * dx + (p[2] - cp.z) * dz) / dl < dl - 0.5 ? 1 : 0, vk = 1 - 0.78 * fr * sm5((yy - 2.2) / 3);   /* foran ham og over knærne: nesten borte */
       return { p, r: rr * (1 - 0.65 * s2), rot: q.a * 3 + q.sgn * 0.3 * age, a: sm5(k / 0.1) * (1 - sm5((k - 0.45) / 0.55)) * (1 - s2 * s) * vk, k }; };
-    x10.royk = F.slor('damp', { modus: 'egen', n: 64, seed: 11, liv: [5, 8.5], str: [2.0, 3.8], farge: '#95a8c8', skygge: '#262e3e', kjerne: 0.72, alb: 0.85, a: 0.5, tett: 1.35, taer: 1.9, kant: 0.6, gjen: 0.3, tak: 2.4, myk: 0.7, sted: roykSted(12.4, 1e9, 3, 11, 1.0, 2.4, 2.2) });
-    x10.lekk = F.slor('damp', { modus: 'egen', n: 30, seed: 12, liv: [2.4, 3.6], str: [1.8, 3.2], farge: '#a8bcdc', skygge: '#2c3648', kjerne: 0.75, alb: 0.85, a: 0.62, tett: 1.4, taer: 1.8, kant: 0.55, gjen: 0.3, tak: 2.4, myk: 0.7, sted: roykSted(Q.LEAK, R10 - 0.9, 7, 15, 3.2, 5.5, 6) });
+    x10.royk = F.slor('damp', { modus: 'egen', n: 64, seed: 11, liv: [5, 8.5], str: [1.3, 2.5], farge: '#c2d0e8', skygge: '#3a465c', kjerne: 0.72, alb: 1, a: 0.62, tett: 1.35, taer: 1.9, kant: 0.6, gjen: 0.3, tak: 2.4, myk: 0.7, sted: roykSted(12.4, 1e9, 3, 11, 1.0, 2.4, 2.2) });
+    x10.lekk = F.slor('damp', { modus: 'egen', n: 30, seed: 12, liv: [2.4, 3.6], str: [1.3, 2.4], farge: '#c8d6ee', skygge: '#3a465c', kjerne: 0.75, alb: 1, a: 0.66, tett: 1.4, taer: 1.8, kant: 0.55, gjen: 0.3, tak: 2.4, myk: 0.7, sted: roykSted(Q.LEAK, R10 - 0.9, 7, 15, 3.2, 5.5, 6) });
     /* varmen holder ikke: det han tok fra bålet, lekker ut av ham som hvit damp (oppover) i to sekunder, mens kulda velter ned */
     x10.damp = F.slor('damp', { n: 14, seed: 13, kilde: [GLC[0] + 0.6, 11, GLC[1] + 0.4], r0: 1.7, opp: 3.4, brems: 1.5, spre: 0.3, liv: [1.5, 2.4], str: [0.8, 1.5], a: 0.4, t0: Q.LEAK + 0.12 }).stopp(Q.LEAK + 1.9);
     /* kastet: kulda går foran ham som en vegg av fokk ned gata og gjennom leiren */
@@ -805,7 +805,7 @@ void main(){ float sd = vI.x, rpx = max(vI.y, 1.), asp = max(vI.z, 1.), blur = c
     x.flame.m.visible = ice && aF > 0; x.flame.u.uT.value = aF; x.flame.u.uFl.value = aF > 0 ? Math.exp(-aF / 0.4) : 0; x.flame.u.uEmb.value = !ar && aF > 0 ? 0.95 * Math.exp(-aF / 2.2) : 0;
     if (ice) { S.spikes.visible = false; S.frost.visible = false; S.fflame.visible = false; }
     if (!F) return; const sno = on('sno9'), ryk = on('royk9'), bal = on('bal9');
-    F.lys(0, [0, 0.9 + 3.2 * S.dk, 0], FIREC, 6.5, n10 ? 1.5 * I * (S.fl || 1) : 0); F.lys(1, [GLC[0], 3, GLC[1]], '#a8dcff', 16, n10 && aG > 0 ? 1.4 * Math.exp(-aG / 0.35) : 0);
+    F.lys(0, [0, 0.9 + 3.2 * S.dk, 0], FIREC, 11, n10 ? 2.1 * I * (S.fl || 1) : 0); { const h = MOT[8].hip(t), au = S.au ? S.au[0] : 0.4; F.lys(2, [h[0] + AUR[0] * 22, 7, h[2] + AUR[2] * 22], '#6fd8c0', 26, n10 ? 1.5 * au : 0); }   /* nordlyset bak ham lyser gjennom røyken: han står som en mørk form mot den */ F.lys(1, [GLC[0], 3, GLC[1]], '#a8dcff', 20, n10 && aG > 0 ? 2.4 * Math.exp(-aG / 0.5) : 0);
     /* snøen */
     { const o = SNT10(t), v = snowV10(t), still = (t > 12.6 && t < Q.STING) || (t >= Q.FREEZE && t < Q.LEAK) ? 0 : 1, emp = 1 - sm5((t - (R10 - 0.5)) / 0.35) * (1 - sm5((t - R10 - 0.15) / 0.4));
       const A = [0.85 * emp, (0.55 * sm5((t - Q.STING) / 3.5) + 0.3 * sm5((t - Q.LEAK) / 1.5) + 0.12) * emp];
