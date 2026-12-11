@@ -3884,6 +3884,20 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 /* ---------- NIGHTFALL (nf3, 11.12): seglene, vokterne, kartet over natta, entréen og banene. Alt tegnet i kode. ---------- */
 .nfsg{width:1.2em;height:1.2em;vertical-align:-.22em;flex:none}
 .tsb.nfw{background:#0c0b12}.tsb.nfw svg{position:relative;width:100%;height:100%;display:block}
+/* nf11: VOKTERNE SOM FOLK (nfWardenFig). Figuren fra pakken står skarp på bunnen, med lyset i vokterens farge bak. På kortet i lyset, i VS og på
+   trenerplassen fritt som trenerne (med et svakt skjær i fargen), i entréen stor og uten ramme (silhuetten tennes i fargen), og ved kista til høyre for pakkene. */
+.nfwi{position:relative;display:block;width:100%;height:100%}
+.nfwi .nfwi-l{position:absolute;inset:0;background:radial-gradient(56% 50% at 50% 60%,color-mix(in srgb,var(--wc) 46%,transparent),color-mix(in srgb,var(--wc) 10%,transparent) 66%,transparent 84%)}
+.nfwi .nfwi-i{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;image-rendering:pixelated;-webkit-user-drag:none;user-select:none}
+.nfwc-p .nfwi .nfwi-i{top:7%;height:93%}
+.trn .nfwi-l,.bwi .nfwi-l,.nfent-p .nfwi-l{display:none}
+.trn .nfwi .nfwi-i,.bwi .nfwi .nfwi-i{filter:drop-shadow(0 0 1.5px color-mix(in srgb,var(--wc) 80%,transparent)) drop-shadow(0 0 6px color-mix(in srgb,var(--wc) 35%,transparent))}
+.nfent-p.pic{width:min(56vw,216px);border-radius:0;overflow:visible;box-shadow:none;animation-name:nfentpf}
+@keyframes nfentpf{0%{opacity:0;transform:translateY(18px) scale(.94);filter:brightness(0) drop-shadow(0 0 0 var(--wc))}30%{opacity:1;filter:brightness(0) drop-shadow(0 0 5px var(--wc))}100%{opacity:1;transform:none;filter:brightness(1) drop-shadow(0 0 12px color-mix(in srgb,var(--wc) 45%,transparent))}}
+.nfcache.pic{position:relative;padding-right:112px;min-height:138px;overflow:hidden}
+.nfcache-w{position:absolute;right:8px;bottom:0;width:100px;height:124px;pointer-events:none}
+.nfcache-w .nfwi-l{background:radial-gradient(60% 46% at 50% 72%,color-mix(in srgb,var(--wc) 40%,transparent),transparent 78%)}
+@media (prefers-reduced-motion:reduce){.nfent-p.pic{filter:none}}
 /* Kartet: en nattscene i begge temaer (himmelen er framdriften). */
 .nflad{margin:6px 0 2px}.nflad p{margin:8px 2px 0}
 .nfmap{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:360/300;background:#080a1b;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 14px 34px rgba(0,0,0,.34)}

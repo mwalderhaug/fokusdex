@@ -2505,7 +2505,9 @@ function fbPkBox(res) {
   /* nf4: VOKTERENS KISTE. Når en vokter er slått, legges pakkene kampen ga, fram én og én (høyst ti), med en tone som stiger for hver. Én gang per kort (res._nfc). */
   const bo = res.roundDone && res.win && typeof facBossOf === 'function' ? facBossOf(res.round) : null, wd = bo && POOL.warden[bo.wd] ? POOL.warden[bo.wd] : null;
   const won = wd ? (res.pk || []).reduce((l, [k, n]) => l.concat(Array.from({ length: n }, () => k)), []).filter(k => PACKS[k]).slice(0, 10) : [];
-  const cache = !won.length ? '' : `<div class="nfcache" style="--wc:${wd[6].cc}"><span class="nfcache-h">${tl("{n}'s cache", { n: wd[0] })}</span><div class="nfcache-r">${won.map((k, i) => `<span class="nfcache-p" style="--i:${i};--pc:${PACKS[k].c}" title="${esc(PACKS[k].n)}"><span class="pk-ic pt${PACKS[k].tr || 0}"><i></i></span></span>`).join('')}</div><span class="nfcache-n tn">${(res.pk || []).filter(([k]) => PACKS[k]).map(([k, n]) => `${n} × ${esc(PACKS[k].n)}`).join(' · ')}</span></div>`;
+  /* nf11: med pakken står vokteren ved kista (figuren fra pakken). */
+  const wp = won.length ? nfWardenPic(bo.wd) : '';
+  const cache = !won.length ? '' : `<div class="nfcache${wp ? ' pic' : ''}" style="--wc:${wd[6].cc}">${wp ? `<span class="nfcache-w" aria-hidden="true">${nfWardenFig(bo.wd, wp)}</span>` : ''}<span class="nfcache-h">${tl("{n}'s cache", { n: wd[0] })}</span><div class="nfcache-r">${won.map((k, i) => `<span class="nfcache-p" style="--i:${i};--pc:${PACKS[k].c}" title="${esc(PACKS[k].n)}"><span class="pk-ic pt${PACKS[k].tr || 0}"><i></i></span></span>`).join('')}</div><span class="nfcache-n tn">${(res.pk || []).filter(([k]) => PACKS[k]).map(([k, n]) => `${n} × ${esc(PACKS[k].n)}`).join(' · ')}</span></div>`;
   if (cache && !res._nfc) { res._nfc = 1; if (!calm()) won.forEach((k, i) => setTimeout(() => { if (!$('#ov .nfcache')) return; try { tone(392 * Math.pow(2, i * 2 / 12), 0, 0.16, 0.05, 'triangle'); noise(0, 0.05, 0.025, 3000, 900); } catch (_) {} buzz(10); }, 900 + i * 170)); }
   const ks = Object.keys(kk).filter(k => PACKS[k] && kk[k] > 0).sort((a, b) => PACKS[a].p - PACKS[b].p);
   const rows = ks.map(k => { const P = PACKS[k]; return `<span class="fbpk-k" style="--pc:${P.c}"><span class="pk-ic pt${P.tr || 0}"><i></i></span><b class="tn">${kk[k]} × ${P.n}</b>${now[k] ? `<em class="tn">+${now[k]}</em>` : ''}</span>`; }).join('');
@@ -2525,8 +2527,24 @@ const nfSigil = (n, cls) => `<svg class="nfsg${cls ? ' ' + cls : ''}" viewBox="0
    Skoll er et ulvehode med skrå øyne og hoggtenner foran den synkende sola, Mani en hettekledd skikkelse foran fullmånen med en månesigd som maske,
    Mara har hår som driver oppover og ett øye som aldri lukkes, og Dag står med hjelm og visir foran sola som bryter fram.
    Gløden er en uskarp kopi under de skarpe formene (SVG-filter, så det virker likt i Safari). NFU gir hvert bilde egne navn på filtre og overganger. */
+/* nf11 (11.12, Jazz: «… så får man folk istedet for ikonene bare»): VOKTERNE SOM FOLK. Med pakken står hver vokter som en trenerfigur fra pakken
+   (manifest.trainers['nf:<nr>'], skaper, kilde og vilkår i kredittfila ved bildene): i entréen, på kortet, i VS, på trenerplassen i kampen og ved kista.
+   Uten pakke, eller til bildet er hentet, er det tegningen (nfWarden under), og der en tegning står, byttes figuren inn når bildet kommer (data-nfp).
+   nfWardenPic(i) = adressen til figuren når den er hentet, ellers '' (og alle fire hentes på én gang). nfWardenFig(i, u) = figuren i lyset i vokterens farge. */
+const nfWardenSrc = i => { const T = PACK.ok && PACK.man && PACK.man.trainers; return (T && T['nf:' + i]) || ''; };
+let NFWP = null;
+function nfWardenPic(i) {
+  if (!nfWardenSrc(i)) return '';
+  const u = PACK.portrait('nf:' + i); if (u || NFWP) return u;
+  NFWP = Promise.all([0, 1, 2, 3].map(k => nfWardenSrc(k) ? PACK.url(nfWardenSrc(k)) : '')).then(() => {
+    NFWP = null; document.querySelectorAll('svg.nfwd[data-nfp]').forEach(s => { const k = +s.dataset.nfp, p = PACK.portrait('nf:' + k); if (p && s.parentNode) s.outerHTML = nfWardenFig(k, p); });
+  });
+  return '';
+}
+const nfWardenFig = (i, u) => { const d = POOL.warden[i] || POOL.warden[0]; return `<span class="nfwi w${i}" style="--wc:${(d[6] || {}).cc || '#ffffff'}" role="img" aria-label="${esc(d[0])}"><i class="nfwi-l" aria-hidden="true"></i><img class="nfwi-i" alt="" src="${u}" draggable="false"></span>`; };
 let NFU = 0;
 function nfWarden(i) {
+  const pic = nfWardenPic(i); if (pic) return nfWardenFig(i, pic);
   const d = POOL.warden[i] || POOL.warden[0], c = (d[6] || {}).cc || '#ffffff', u = 'nfw' + (++NFU), ink = '#07060c', body = `url(#${u}c)`, rim = `url(#${u}r)`;
   /* back = lyset bak skikkelsen, fig = skikkelsen (mørk, med kantlys), lit = det som lyser (tegnes to ganger: uskarpt og skarpt), dark = mørke streker oppå det lyse. */
   let back = '', fig = '', lit = '', dark = '';
@@ -2558,7 +2576,7 @@ function nfWarden(i) {
       <path d="M48 24 37 30 33 44 38 60H58L63 44 59 30Z" fill="${ink}"/>`;
     lit = `<path d="M35 41H61L59 48H37Z" fill="${c}"/><circle cx="48" cy="32" r="2.6" fill="${c}"/><path d="M45 53H51L50 58H46Z" fill="${c}" opacity=".7"/>`;
   }
-  return `<svg class="nfwd w${i}" viewBox="0 0 96 96" role="img" aria-label="${esc(d[0])}"><defs><radialGradient id="${u}g" cx="50%" cy="46%" r="62%"><stop offset="0" stop-color="${c}" stop-opacity=".42"/><stop offset=".6" stop-color="${c}" stop-opacity=".08"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient><linearGradient id="${u}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262330"/><stop offset="1" stop-color="#0a090f"/></linearGradient><linearGradient id="${u}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".85"/><stop offset="1" stop-color="${c}" stop-opacity=".12"/></linearGradient><filter id="${u}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter><filter id="${u}s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+  return `<svg class="nfwd w${i}"${nfWardenSrc(i) ? ` data-nfp="${i}"` : ''} viewBox="0 0 96 96" role="img" aria-label="${esc(d[0])}"><defs><radialGradient id="${u}g" cx="50%" cy="46%" r="62%"><stop offset="0" stop-color="${c}" stop-opacity=".42"/><stop offset=".6" stop-color="${c}" stop-opacity=".08"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient><linearGradient id="${u}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262330"/><stop offset="1" stop-color="#0a090f"/></linearGradient><linearGradient id="${u}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".85"/><stop offset="1" stop-color="${c}" stop-opacity=".12"/></linearGradient><filter id="${u}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter><filter id="${u}s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs>
     <rect class="nfw-bg" width="96" height="96" fill="#0b0a11"/><rect class="nfw-bg" width="96" height="96" fill="url(#${u}g)"/><g filter="url(#${u}s)" opacity=".7">${back}</g>${back}${fig}
     <g filter="url(#${u}b)" opacity=".95">${lit}</g>${lit}${dark}</svg>`;
 }
@@ -2615,7 +2633,7 @@ function nfMapEl(R, o = {}) {
 function nfEntrance(i) {
   const o = $('#ov'), d = POOL.warden[i]; if (!o || !d || calm()) return;
   const e = d[6] || {}, el = document.createElement('button'); el.type = 'button'; el.className = 'nfent w' + i; el.dataset.a = 'nfentskip'; el.style.setProperty('--wc', e.cc); el.setAttribute('aria-label', `${d[0]}, ${e.ep}. Tap to skip.`);
-  el.innerHTML = `<span class="nfent-sg">${nfSigil(i + 1)}</span><span class="nfent-rg" aria-hidden="true"></span><span class="nfent-p">${nfWarden(i)}</span><span class="nfent-k">${esc(e.cn.toUpperCase())}</span><b class="nfent-n">${esc(d[0].toUpperCase())}</b><span class="nfent-e">${esc(e.ep)}</span><span class="nfent-q">“${esc(tl(NFQ[i]))}”</span><small class="nfent-s">${tl('tap to skip')}</small>`;
+  el.innerHTML = `<span class="nfent-sg">${nfSigil(i + 1)}</span><span class="nfent-rg" aria-hidden="true"></span><span class="nfent-p${nfWardenSrc(i) ? ' pic' : ''}">${nfWarden(i)}</span><span class="nfent-k">${esc(e.cn.toUpperCase())}</span><b class="nfent-n">${esc(d[0].toUpperCase())}</b><span class="nfent-e">${esc(e.ep)}</span><span class="nfent-q">“${esc(tl(NFQ[i]))}”</span><small class="nfent-s">${tl('tap to skip')}</small>`;
   o.appendChild(el); BT.nfent = setTimeout(nfEntEnd, 3900);
   try {
     /* Slaget kommer 0,9 s inn, sammen med navnet. Før det: en lav tone som stiger. Etter: vokterens egen klang. */
