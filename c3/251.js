@@ -98,7 +98,7 @@ void main(){ vec2 w = vW.xz; float r = length(w), fw = max(length(dFdx(w)), leng
   vec3 col = alb * (uShC * (.8 + .2 * N.y) + uKeyC * sun * (max(dot(N, uKey), 0.) * .9 + .25));
   col += celLit(alb, vW) * 1.4 + vec3(${LEAFS}) * veins * 1.1;
   for (int i = 0; i < 8; i++) { vec4 q = uRing[i]; float a = uTime - q.z; if (a < 0. || a > 1.2 || q.w <= 0.) continue; float d = length(w - q.xy), rr = 4. + a * 70.;
-    col += (vec3(${LEAFS}) * .7 + alb * 1.5) * exp(-pow((d - rr) / (1.6 + a * 7.), 2.)) * exp(-a / .3) * q.w + alb * vec3(${LEAFS}) * 2.4 * exp(-d * d / 260.) * exp(-a / .22) * q.w; }
+    col += (vec3(${LEAFS}) * .7 + alb * 1.5) * exp(-pow((d - rr) / (1.6 + a * 7.), 2.)) * exp(-a / .3) * q.w + alb * vec3(${LEAFS}) * 1.3 * exp(-d * d / 260.) * exp(-a / .3) * q.w; }
   { vec2 dv = w - uSh.xy; col *= 1. - uSh.w * exp(-dot(dv, dv) / (uSh.z * uSh.z)); }
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
 
@@ -458,9 +458,17 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
   const posAt = (t, i) => { const F = fol(), tw = i ? t - 1 / 30 : t; if (tw < Q.BASS) return RIP; let p = F.A[i](t);
     if (tw > Q.G0) p = mix3(p, F.G[i](t), sm5((tw - Q.G0) / 1.2)); if (tw > Q.G1) p = mix3(p, F.E[i](t), sm5((tw - Q.G1) / 1.5)); return p; };
   const SPINS = [Q.SPIN, Q.DEMO + 1.0];
+  /* DEN KORTE UTGAVEN (det andre forsøket på raidet: ingen felle, briefen): filmen starter OFF sekunder inne, ved krusningen. Celebi kommer på bassen, snurrer og flyr
+     rett til plassen i kampen. Ingen spill, ingen kraft. MODE.short settes av X.pre (bui.js kaller den før filmen hentes) eller av verktøyene (window.CESHORT). */
+  const MODE = { short: dbg().CESHORT ? 1 : 0 }, OFF = Q.L5 + 1.2, QS = { CRY: Q.BASS + 4.7 }; QS.NAME = QS.CRY + 0.75; QS.LEN = QS.NAME + 1.6 - OFF;
+  const pathS = t => stepK(t, [[0, RIP], [Q.BASS + 0.02, HV1], [Q.BASS + 2.7, HA]]), FOLS = [X.follow(pathS, { f: 1.75, z: 0.62, t0: Q.BASS }), X.follow(t => pathS(t - 1 / 30), { f: 1.75, z: 0.62, t0: Q.BASS + 1 / 30 })];
+  const celShort = t => { const vis = t >= Q.BASS, p = t < Q.BASS ? RIP : FOLS[0](t), p0 = t < Q.BASS + 1 / 30 ? RIP : FOLS[1](t), vel = mul(sub(p, p0), 30), sp = len(vel), fl = sm5((sp - 14) / 60), blink = t % 3.3 > 3.18;
+    const sc = t < Q.BASS + 0.3 ? 0.25 + 0.75 * bk((t - Q.BASS) / 0.3, 1.2) : 1, spin = t > Q.SPIN ? 360 * sm5((t - Q.SPIN) / 0.52) : 0, glad = pulse(t, Q.SPIN - 0.1, 0.12, 0.6), cr = pulse(t, QS.CRY - 0.06, 0.08, 0.75);
+    const yaw = sp > 6 ? Math.atan2(vel[0], vel[2]) / RAD * fl : 0, pitch = 46 * fl * (vel[1] < 0 ? 1 + min(0.5, -vel[1] / max(sp, 1)) : 1 - 0.5 * max(0, vel[1] / max(sp, 1)));
+    return { p, yaw: yaw + spin, pitch, roll: 0, arm: -9 + 34 * glad + 34 * cr, back: 26 * fl, tuck: fl, look: [0, -10 * cr], eye: glad > 0.35 ? [1, 1] : blink ? [0, 2] : t > QS.CRY - 0.8 ? [1, 0] : [0, 0], mouth: glad > 0.2 || cr > 0.12 ? [0, 2] : [0, 0], glad, vis, sc, fl, sp, sh: 0 }; };
 
   /* Celebi på tiden t: { p, yaw, pitch, roll, arm: armene opp (+) eller ned (−) i grader, back: armene feid bak, tuck: beina slept bak, look: [gir, stup], eye, mouth, glad } */
-  const celAt = (S, t) => { const vis = t >= Q.BASS, p = posAt(t, 0), p0 = posAt(t, 1), vel = mul(sub(p, p0), 30), sp = len(vel), fl = sm5((sp - 14) / 60), blink = t % 3.3 > 3.18;
+  const celAt = (S, t) => { if (MODE.short) return celShort(t); const vis = t >= Q.BASS, p = posAt(t, 0), p0 = posAt(t, 1), vel = mul(sub(p, p0), 30), sp = len(vel), fl = sm5((sp - 14) / 60), blink = t % 3.3 > 3.18;
     let look = [0, 0], arm = -9, eye = null, mouth = null, glad = 0, sc = 1, spin = 0, sh = 0, roll = 0;
     if (t < Q.BASS + 0.3) sc = 0.25 + 0.75 * bk((t - Q.BASS) / 0.3, 1.2);
     /* i flukt: lent fram med hodet først, armene ut og litt bak, beina slept (kortet: rundt 45°) */
@@ -508,13 +516,13 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
   const DRT = 5.6, drFront = t => t < Q.DRAIN ? 1e4 : max(-40, 215 * (1 - (t - Q.DRAIN) / DRT));
   const dimAt = (t, pw) => sm5((t - Q.DRAIN) / 1.6) * (0.3 + 0.5 * pw) * (1 - 0.72 * sm5((t - Q.EYES - 0.4) / 2.4));
   const glowAt = (t, pw) => sm5((t - Q.DRAIN - 0.8) / 4.6) * (0.16 + 0.84 * pw);
-  const stage = (S, t, ar) => { const U = K.U(), LU = S.LU, W = dbg(), kp = (W.CESF ? W.CESF(t) : W.CES) || null, pw = PLAY.pow, dn = PLAY.done;
-    const dy = kp && kp.day != null ? kp.day : ar ? 1 : dayAt(t), sn = kp && kp.sun != null ? kp.sun : ar ? 1 : sunAtT(t), sep = ar || kp ? 0 : sm5((t - Q.L5 - 0.4) / 3.2) * (1 - sm5((t - Q.BASS) / 0.22));
+  const stage = (S, t, ar) => { const U = K.U(), LU = S.LU, W = dbg(), kp = (W.CESF ? W.CESF(t) : W.CES) || (MODE.short && !ar ? { day: dayAt(t), sun: sunAtT(t) } : null), pw = PLAY.pow, dn = PLAY.done;
+    const dy = kp && kp.day != null ? kp.day : ar ? 1 : dayAt(t), sn = kp && kp.sun != null ? kp.sun : ar ? 1 : sunAtT(t), sep = ar || (kp && !MODE.short) ? 0 : sm5((t - Q.L5 - 0.4) / 3.2) * (1 - sm5((t - Q.BASS) / 0.22));
     const dim = kp ? kp.dim || 0 : ar ? 0.28 * (0.3 + 0.5 * pw) * dn : dimAt(t, pw), glow = kp ? kp.glow || 0 : ar ? (0.16 + 0.84 * pw) * dn : glowAt(t, pw), drk = ar ? 0.55 * dn : kp ? 0 : sm5((t - Q.DRAIN) / 0.7) * (1 - 0.45 * sm5((t - Q.EYES - 0.4) / 2.4));
     S.dy = dy; S.sn = sn; S.sep = sep; S.dim = dim; S.glow = glow; S.pw = pw;
     const cq = ar ? HA : S.q && S.q.vis ? S.q.p : TOP;
     LU.uDy.value.set(dy, sn, dim, sep); LU.uSpot.value.set(0, -22, 168, 1 - 0.8 * dim); LU.uCg.value.set(cq[0], cq[2], glow * 1.7, cq[1]);
-    LU.uDr.value.set(ar ? -40 : kp ? 1e4 : drFront(t), drk, ar || kp ? 0 : drk * (1 - sm5((t - Q.DRAIN - DRT) / 0.8)), 0); LU.uCel.value.set(ar ? HA[0] : TOP[0], ar ? HA[1] : TOP[1], ar ? HA[2] : TOP[2]); LU.uTo.value = ar ? 1e4 : 0;
+    LU.uDr.value.set(ar ? -40 : kp ? 1e4 : drFront(t), drk, ar || kp ? 0 : drk * (1 - sm5((t - Q.DRAIN - DRT) / 0.8)), 0); LU.uCel.value.set(ar ? HA[0] : TOP[0], ar ? HA[1] : TOP[1], ar ? HA[2] : TOP[2]); LU.uTo.value = ar ? 1e4 : 0; { const hide = MODE.short && !ar; S.trees.geometry.instanceCount = hide ? 0 : S.trees.cap; S.bushes.geometry.instanceCount = hide ? 0 : S.bushes.cap; }   /* den korte utgaven: ingenting av det som ble plantet */
     LU.uWd.value.set(0.94, 0.34, 0.016 + 0.01 * sin(t * 0.5) + 0.008 * sin(t * 1.3 + 1), 0);
     U.uKey.value.set(SUN[0], SUN[1], SUN[2]); U.uRim.value.set(SUN[0], 0.25, SUN[2]).normalize(); U.uRimK.value = (0.4 + 0.6 * sn) * (1 - 0.5 * dim);
     const kc = mul(mix3([0.3, 0.42, 0.56], [1.5, 1.28, 0.9], sn), 1 - 0.72 * dim), sc = mix3(mix3([0.11, 0.16, 0.2], [0.5, 0.62, 0.5], dy), [0.16, 0.26, 0.3], dim * 0.9), fc = mix3(mix3([0.1, 0.15, 0.19], [0.6, 0.72, 0.46], dy), [0.07, 0.14, 0.16], dim * 0.95), rc = mix3([0.4, 0.55, 0.7], [1.0, 0.92, 0.6], sn);
@@ -592,6 +600,7 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
     if (on && S.q) { const cp = K.camPos(), d = nrm([cp.x - S.q.p[0], 0, cp.z - S.q.p[2]]), kf = nrm([d[0] * 0.62 - d[2] * 0.42, 0.66, d[2] * 0.62 + d[0] * 0.42]); f.set('uKf', kf); S.RB.uCt.value.set(S.q.p[0], S.q.p[1], S.q.p[2]); } };
   const SHOTS = CUT.map((c, i) => [c, (S, u, a, t) => { const W = dbg(), q = (W.CECAMF ? W.CECAMF(t) : W.CECAM) || (i === 13 ? acam(S) : LIVE[i](t)); K.far(q[7] || 1800); K.near(q[8] || 0.5); K.cam(q[0], q[1], q[2], q[3], q[4], q[5], q[6]); S.fov = q[6]; late(S, t); const P = S.post; P.vig = 0.4;
     if (i === 0) P.fade = 1 - seg(t, 0.15, 2.4);
+    if (MODE.short && i === 6) P.fade = 1 - seg(t - OFF, 0.05, 0.9);
     if (i === 7) P.sh = X.hk(S, t, Q.BASS, 0.5, 0.9, 'e', RIP);
     if (i === 10 || i === 11) P.sh = X.rk(S, 0.22 * (S.glow || 0) * (t < Q.DRAIN + DRT ? sm5((t - Q.DRAIN) / 2) : 0), 2.2);
     if (W.HOOK) W.HOOK(S); }]);
@@ -602,14 +611,17 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
   const figLit = (S, t) => { const f = S.f, g = S.glow || 0, pu = 0.5 + 0.5 * sin(t * 2.4), k = 1 + g * (0.1 + 0.05 * pu); f.set('uMul', [0.9 * k, 1.06 * k, 0.94 * k]);
     for (const m of f.eyes) m.uniforms.uEmis.value = 0.3 + 0.5 * g * (t >= Q.EYES ? 1 : 0); f.set('uFlK', 0.1 * g * (0.6 + 0.4 * pu)); f.set('uFlC', '#c8ff8a'); };
 
-  G3D.def('c3:251', { len: Q.LEN, hold: 1, R: Q.CRY, at: -PRE, mus: { song: 'Wrapped Up', auto: Q.NAME + 40, next: { fade: 0.5, gap: 0.4, at: 3.9, hit: 5.96 } },
+  const SHOTS_S = [[0, 6], [Q.BASS - OFF, 7], [Q.BASS + 2.9 - OFF, 13]].map(([c, i]) => [c, (S, u, a, t) => SHOTS[i][1](S, u, a, t + OFF)]);
+  const MUS_L = { song: 'Wrapped Up', auto: Q.NAME + 40, next: { fade: 0.5, gap: 0.4, at: 3.9, hit: 5.96 } }, MUS_S = { song: 'Wrapped Up', auto: QS.NAME - OFF + 30, next: { fade: 0.5, gap: 0.4, at: 3.9, hit: 5.96 } };
+  G3D.def('c3:251', { get len() { return MODE.short ? QS.LEN : Q.LEN; }, hold: 1, get R() { return MODE.short ? QS.CRY - OFF : Q.CRY; }, get at() { return MODE.short ? OFF - PRE : -PRE; }, get mus() { return MODE.short ? MUS_S : MUS_L; },
     fig: 2, models: ['celebi'], edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); mkFig(K, T, S); return S; },
-    act(S, t, o) { const U = K.U(), W = dbg(); playSync(S, t); setCel(S, t); stage(S, t, 0); growAt(S, t, 0); ribSync(S, t); figLit(S, t);
+    act(S, t, o) { const U = K.U(), W = dbg(); if (MODE.short) { t += OFF; if (PLAY.n || PLAY.key === 0) { playReset(); S.pop.clear(); } PLAY.tLast = -1; setCel(S, t); stage(S, t, 0); growAt(S, min(t, Q.DEMO - 0.05), 0); S.rib.visible = false; figLit(S, t); S.lw = 0; S.GU.uSh.value.w = 0; return; }
+      playSync(S, t); setCel(S, t); stage(S, t, 0); growAt(S, t, 0); ribSync(S, t); figLit(S, t);
       S.lw = sm5((t - Q.DRAIN - 3.5) / 0.9) * (1 - 0.35 * sm5((t - Q.EYES - 0.6) / 2));
       if (S.q && S.q.vis) S.GU.uSh.value.set(S.q.p[0] - SUN[0] / SUN[1] * S.q.p[1] * 0.25, S.q.p[2] - SUN[2] / SUN[1] * S.q.p[1] * 0.25, 5 + S.q.p[1] * 0.08, 0.3 / (1 + S.q.p[1] * 0.03) * (1 - (S.dim || 0))); else S.GU.uSh.value.w = 0;
       if (W.CEL) { U.uKeyC.value.setRGB(1, 1, 1); U.uShC.value.setRGB(0.5, 0.52, 0.55); U.uFog.value.set(900, 5000, 0.5); } },
-    shots: SHOTS });
+    get shots() { return MODE.short ? SHOTS_S : SHOTS; } });
 
   /* ---------- Filmen i CINE: målet, tekstene, navnet, lyset og lydene ---------- */
   const SKIN = { bg: '#0a160c', top: '#b8f070', bot: '#2a5a2a', cap: '#d8ffb0', grad: ['#ffffff', '#d4ffa0', '#7ad060'], lv: '#f2ffe0', ink: [6, 16, 8] };
@@ -654,11 +666,12 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
   X.sfx.push('Ominous Wind', 'Grass Knot', 'Heal Bell', 'Future Sight', 'Magical Leaf', 'Growth', 'Synthesis', 'Whirlwind', 'Giga Drain', 'Leaf Storm');
   const CUES = [[0.3, 'cevind'], [3.4, 'cerasl'], [Q.L2 + 0.6, 'ceklokke'], [Q.L2 + 1.4, 'cerasl'], [Q.L3 + 0.4, 'ceklokke'], [Q.HUSH + 0.3, 'cespol'], [Q.BASS, 'cepop'], [Q.SPIN, 'cesnurr'], [Q.DEMO, 'cegro'], [Q.DEMO + 1.0, 'cesnurr'],
     [Q.T2, 'cetrinn'], [Q.T3, 'cetrinn'], [Q.G1 + 0.8, 'cestig'], [Q.DRAIN, 'cesug'], [Q.DRAIN + 3.5, 'cevinger'], [Q.OUT - 0.6, 'cebro'], [Q.CRY, 'cry']];
-  X.reg('c3:251', { spid: 251, skin: SKIN, get cues() { return dbg().CEGHOST ? CUES.concat(GHOST.map((g, i) => [g[0], 'cetap', [g[0], i + 1]])).sort((a, b) => a[0] - b[0]) : CUES; }, roar: () => 1e9,
-    look(S, t, P, q) { const dy = S.dy || 0, sn = S.sn || 0, dim = S.dim || 0, g = S.glow || 0; P.bloom = 0.2 + 0.06 * sn + 0.3 * g * (t < Q.EYES + 2 ? 1 : 0.6); P.bloomT = 0.8 - 0.18 * dim; P.vig = (q.vig == null ? 0.4 : q.vig) * mix(0.9, 0.45, dy) + 0.5 * dim; P.vigc = '#04100a'; P.grain = 0.022;
+  const CUES_S = [[Q.HUSH + 0.3 - OFF, 'cespol'], [Q.BASS - OFF, 'cepop'], [Q.SPIN - OFF, 'cesnurr'], [QS.CRY - OFF, 'cry']], tm = t => MODE.short ? t + OFF : t;
+  const regFilm = () => X.reg('c3:251', { spid: 251, skin: SKIN, get cues() { return MODE.short ? CUES_S : dbg().CEGHOST ? CUES.concat(GHOST.map((g, i) => [g[0], 'cetap', [g[0], i + 1]])).sort((a, b) => a[0] - b[0]) : CUES; }, roar: () => 1e9,
+    look(S, t, P, q) { t = tm(t); const dy = S.dy || 0, sn = S.sn || 0, dim = S.dim || 0, g = S.glow || 0; P.bloom = 0.2 + 0.06 * sn + 0.3 * g * (t < Q.EYES + 2 ? 1 : 0.6); P.bloomT = 0.8 - 0.18 * dim; P.vig = (q.vig == null ? 0.4 : q.vig) * mix(0.9, 0.45, dy) + 0.5 * dim; P.vigc = '#04100a'; P.grain = 0.022;
       P.grade = { sat: mix(1.12, 0.34, S.sep || 0) + 0.1 * dim, con: 1.02 + 0.08 * dim, exp: 1 }; },
-    over: (x, t, o) => { hud(x, t); return X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Celebi', skin: SKIN })); },
-    fx(S, t, P, q) { const cp = K.camPos(), zf = d => 192 / Math.tan((S.fov || 40) * RAD / 2) / max(d, 1);
+    over: (x, t, o) => { if (MODE.short) return X.plate(x, t + OFF - QS.NAME, Object.assign({}, o, { name: 'Celebi', skin: SKIN })); hud(x, t); return X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Celebi', skin: SKIN })); },
+    fx(S, t, P, q) { t = tm(t); const cp = K.camPos(), zf = d => 192 / Math.tan((S.fov || 40) * RAD / 2) / max(d, 1);
       /* krusningen i tiden: ringer som trekker seg innover mens løvet spoler, og én som slår ut med fargene brutt i kanten når Celebi kommer */
       if (t > Q.L5 && t < Q.BASS + 0.9) { const c = K.proj(RIP[0], RIP[1], RIP[2]), z = zf(Math.hypot(cp.x - RIP[0], cp.y - RIP[1], cp.z - RIP[2])); if (c.z < 1) { const sk = P.shock || (P.shock = []);
           if (t < Q.BASS) { const k = sm5((t - Q.L5) / 2.6), hush = t > Q.HUSH ? 1.6 : 1; for (let i = 0; i < 3; i++) { const ph = 1 - ((t * 0.5 * hush + i / 3) % 1); sk.push({ x: c.x, y: c.y, r: (3 + ph * 40) * z, w: 12 + 8 * ph, a: (3 + 8 * (1 - ph)) * k }); } }
@@ -666,7 +679,10 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
       /* sola gjennom løvet: stråler i bildet når den er i eller like utenfor det */
       { const s2 = K.proj(cp.x + SUN[0] * 1e4, cp.y + SUN[1] * 1e4, cp.z + SUN[2] * 1e4); if (s2.z < 1 && s2.x > -220 && s2.x < 732 && s2.y > -300 && s2.y < 420) P.rays = { x: s2.x, y: s2.y, a: 0.34 * (S.sn || 0) * (1 - (S.dim || 0)), len: 0.8 }; }
       /* suget: lufta trekkes inn mot Celebi */
-      if (S.q && S.q.vis && t > Q.DRAIN && t < Q.DRAIN + DRT + 0.6) { const c = K.proj(S.q.p[0], S.q.p[1], S.q.p[2]); if (c.z < 1) { const sk = P.shock || (P.shock = []), k = sm5((t - Q.DRAIN) / 1.5) * (0.3 + 0.7 * (S.pw || 0)); for (let i = 0; i < 2; i++) { const ph = 1 - ((t * 0.8 + i / 2) % 1); sk.push({ x: c.x, y: c.y, r: 10 + ph * 230, w: 30, a: 10 * k * (1 - ph) }); } } } } });
+      if (!MODE.short && S.q && S.q.vis && t > Q.DRAIN && t < Q.DRAIN + DRT + 0.6) { const c = K.proj(S.q.p[0], S.q.p[1], S.q.p[2]); if (c.z < 1) { const sk = P.shock || (P.shock = []), k = sm5((t - Q.DRAIN) / 1.5) * (0.3 + 0.7 * (S.pw || 0)); for (let i = 0; i < 2; i++) { const ph = 1 - ((t * 0.8 + i / 2) % 1); sk.push({ x: c.x, y: c.y, r: 10 + ph * 230, w: 30, a: 10 * k * (1 - ph) }); } } } } });
+  regFilm(); X.celReg = regFilm; X.celShort = v => { MODE.short = v ? 1 : 0; regFilm(); };   /* til verktøyene: PRE='window.CEGHOST=1; G3C.celReg()' (spøkelsets trykk i lydsporet) og PRE='G3C.celShort(1)' (den korte utgaven) */
+  /* bui.js kaller denne før filmen hentes: det andre forsøket på raidet får den korte utgaven */
+  X.pre = (id, B) => { if (+id !== 251) return; const sh = B && B.mode === 'raid' && !B.show && typeof S !== 'undefined' && S && S.raid && S.raid.tries > 0 ? 1 : 0; if (sh !== MODE.short) { MODE.short = sh; regFilm(); } };
 
   /* ---------- Arenaen i kampen ('c3:251a'): lysningen slik filmen sluttet, med alt spilleren fikk til å gro. Celebi svever til høyre, med åpen skog og dis bak, og din
      Pokémon står på skogbunnen. Jo mer som grodde, jo tettere står skogen, og jo sterkere lyser Celebi over den. ---------- */
