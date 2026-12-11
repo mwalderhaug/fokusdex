@@ -844,7 +844,8 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
      verden, ikke i brystet hans) og blir stående gjennom navnet: himmelen er sprukket. 'gr2smell': rørene, klumpene og fargesplitten som før. */
   const R2S = () => !GM('r2smell');
   /* DEL TO av runden (11.12 natt) er IKKE sett av Jazz: han godkjente utgaven med r2kropp, r2pose og r2smell («shadow mewtwo er godkjent»), og den er standard. Det som kom etterpå,
-     ligger bak ordet r2b i G3D.alt[150] (alt på én gang), eller hver for seg: r2kam, r2glass, r2krys, r2pigg, r2royk. Uten ordene er alt som i den godkjente. */
+     ligger bak ordet r2b i G3D.alt[150] (alt på én gang), eller hver for seg: r2kam, r2glass, r2krys, r2royk. Uten ordene er alt som i den godkjente, bortsett fra
+     rettingen av piggen som dekket hele bildet i ti bilder i fase 2 (r2pigg): den er standard, og 'gr2pigg' gir feilen tilbake. */
   const N2 = w => !(ord('fm') || ord('gammel')) && (ord('r2b') || ord('r2' + w));
   const kile = (P, w0, w1) => { const n = P.length, L = [], Rr = []; for (let i = 0; i < n; i++) { const a = P[max(0, i - 1)], b = P[min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = 0.5 * (w1 + (w0 - w1) * Math.pow(1 - i / (n - 1), 1.35));
       L.push([P[i][0] - dy / l * w, P[i][1] + dx / l * w]); Rr.push([P[i][0] + dy / l * w, P[i][1] - dx / l * w]); } return L.concat(Rr.reverse()); };
@@ -1111,8 +1112,8 @@ float dvSN(vec3 v){ const vec2 C = vec2(1. / 6., 1. / 3.); const vec4 D = vec4(0
     for (const q of SPK) { if (Math.hypot(q.x - S.camP[0], q.z - S.camP[2]) < 4) continue; const u = io(c01((s - q.d) / 0.18)); if (u <= 0) continue;
       if (nw && Math.hypot(q.x - S.camP[0], q.z - S.camP[2]) < cd && abs(K.proj(q.x, 0, q.z).x - cq.x) < 85) continue;   /* sm27b: ikke foran ham i klipp 7 forfra */
       const b0 = K.proj(q.x - q.w, 0, q.z), b1 = K.proj(q.x + q.w, 0, q.z), tp = K.proj(q.x + q.lean * q.h, q.h * u, q.z); if (b0.z > 1 || tp.z > 1) continue;
-      /* r2 (gjennomgangen punkt 9): en pigg tett ved kameraet ble en svart trekant over hele bildet i ti bilder (14,57–14,87 s). En pigg som dekker mer enn en femdel av bildet, eller har et hjørne bak linsa, tegnes ikke. Bak 'r2pigg' eller 'r2b'; standard: som før. */
-      if (N2('pigg') && (b1.z > 1 || abs((b1.x - b0.x) * (tp.y - b0.y) - (tp.x - b0.x) * (b1.y - b0.y)) * 0.5 > 0.2 * 512 * 384)) continue;
+      /* r2 (gjennomgangen punkt 9): en pigg tett ved kameraet ble en svart trekant over hele bildet i ti bilder (14,57–14,87 s). En pigg som dekker mer enn en femdel av bildet, eller har et hjørne bak linsa, tegnes ikke. Standard fra 11.12 (en feilretting, koordinatoren: «gjør den til standard»); 'gr2pigg': som før. */
+      if (!GM('r2pigg') && (b1.z > 1 || abs((b1.x - b0.x) * (tp.y - b0.y) - (tp.x - b0.x) * (b1.y - b0.y)) * 0.5 > 0.2 * 512 * 384)) continue;
       g.beginPath(); g.moveTo(b0.x, b0.y); g.lineTo(tp.x, tp.y); g.lineTo(b1.x, b1.y); g.closePath(); g.fillStyle = 'rgba(8,6,8,.95)'; g.fill(); g.strokeStyle = 'rgba(255,150,60,.8)'; g.lineWidth = 1.2; g.stroke(); } };
   const cracksP6 = (g, S, t) => { const k = t < HIT6 ? 0.55 * seg(t, RUN6, HIT6) ** 1.3 + 0.12 * seg(t, RUN6, RUN6 + 0.4) : 1.2 * (1 - seg(t, HIT6 + 0.2, HIT6 + 2.4)); if (k <= 0.01) return;
     g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
