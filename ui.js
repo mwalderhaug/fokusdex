@@ -408,6 +408,9 @@ function render() {
   /* Før «Done for today» finnes bare Focus, uten faner (dayOpenQ). */
   if (typeof giftCheck === 'function' && giftCheck()) setTimeout(() => { if (!giftSheet()) return; }, 60);
   if (typeof giftBack === 'function' && giftBack()) setTimeout(() => { giftSheet(); }, 60);
+  if (typeof jzCheck === 'function' && jzCheck()) setTimeout(() => toast(tl('1 h 30 min of study is logged for today, with its rewards.')), 900);
+  if (typeof friCheck === 'function') friCheck();
+  if (S.fri && S.fri.n) setTimeout(() => { friSheet(); }, 150);
   if (typeof jFriend === 'function') jFriend();
   if (typeof examCheck === 'function' && examCheck()) save(true);
   const open = dayOpenQ(); if (!open || (U.tab === 'butikk' && jOn() && !has('shop'))) U.tab = 'fokus'; $('#nav').hidden = !open;
@@ -437,6 +440,14 @@ const admRow = () => isAdmin() ? `<div class="admrow"><button type="button" clas
 const studyFoot = () => `<button type="button" class="btn wide st-done" data-a="dn"><b>Done for today</b>${jOn() ? `<small>${tl('opens battles and the tabs')}</small>` : ''}</button>`;
 /* Raidet vises ellers først når dagen er åpnet; gaveraidet (ev) vises med en gang. */
 const raidGo = () => dayOpenQ() || !!(S.raid && S.raid.ev);
+/* Fredagsgaven (friCheck i league.js): vises én gang, når ingenting annet står framme (altså når du har gått ut av ekspedisjonen). */
+function friSheet() {
+  const F = S.fri; if (!F || !F.n || S.timer || !$('#ov').hidden || !$('#sheet').hidden) return false;
+  delete F.n; save(true);
+  const got = F.add > 0 ? `<li>${tl('Today counts as 6 hours of study: +{x} XP, +{c} coins and {e} new encounters in the grass.', { x: F.xp, c: F.c, e: F.e })}</li>` : `<li>${tl('You already studied 6 hours today. Well done!')}</li>`;
+  openSheet(`<div style="text-align:center;font-size:46px;line-height:1.1" aria-hidden="true">🎁</div><h2 style="margin:6px 0 4px;text-align:center">${tl('A special Friday gift!')}</h2><p style="text-align:center;margin:0 0 10px"><b>${tl('You have to treat yourself today, it is Friday!!!')}</b></p><ul class="wnl">${got}<li>${tl('The Trainer League is open tonight, as a little extra.')}</li></ul><button type="button" class="btn wide gold" data-a="wnok" style="margin-top:14px">${tl('Thank you!')}</button>`);
+  return true;
+}
 function giftSheet() {
   if (S.timer || !$('#ov').hidden || !$('#sheet').hidden) return false;
   if (S.gxn) return backSheet();

@@ -625,7 +625,29 @@ const MODESN = 1;
 /* LIGADAGEN (lg9, Jazz 8.12 kl. 23.2x: «Sett sånn at alle får liga på neste dag nå.»): v131 kom først kl. 23.12 den 8.12, da datoen ga ligaen. Kampdagen LGDAY
    gir ligaen som dagens bonus (dayBoost), og ligaen er åpen for alle den dagen i tillegg til modusen de velger (modeOn, som gaven lg2), uten lg1 sine ekstra
    premier. S.dbx går foran. Velgeren og «Today» viser det (lgOpen). */
-const LGDAY = '2026-12-09', lgOpen = () => !!S.lad.day && S.lad.day === LGDAY;
+const LGDAY = '2026-12-09', lgOpen = () => !!S.lad.day && (S.lad.day === LGDAY || friOn());
+/* FREDAGSGAVEN 11.12 (Jazz: «må kose seg i dag, det er fredag!!!»): når ekspedisjonen er ferdig i dag, teller dagen som 6 timer studert (med belønningene,
+   som en vanlig økt: grant) og ligaen er åpen i kveld i tillegg (lgOpen). Arket om gaven (friSheet i ui.js) kommer når du går ut av ekspedisjonen.
+   S.fri = { k, d, n: arket er ikke vist, add, xp, c, e }. JZ: Jazz glemte å logge 1 t 30 min 11.12; gis én gang til eieren (isAdmin). */
+const FRI = { k: 'f1211', d: '2026-12-11', min: 360 }, JZ = { k: 'j1211', d: '2026-12-11', min: 90 };
+const friOn = () => !!S.fri && S.fri.k === FRI.k && !!S.lad.day && S.fri.d === S.lad.day;
+const friBusy = () => !!S.timer || (typeof SBX !== 'undefined' && !!SBX) || (typeof BT !== 'undefined' && !!BT.B);
+function friFag() { const fs = Object.keys(S.fag || {}); return (S.last && S.last.fag && (!fs.length || S.fag[S.last.fag]) ? S.last.fag : null) || fs.find(k => isSubj(k)) || fs[0] || null; }
+function friGrant(min) {
+  const fag = friFag(), k = dayKey();
+  if (fag) return grant(fag, min, true, min, { t: Date.now() - min * 60000 });
+  const d = S.log[k] || (S.log[k] = { m: 0, s: 0, f: {} }); d.m = (d.m || 0) + min; save(true); return { xp: 0, coins: 0, enc: 0 };
+}
+function jzCheck() {
+  if (!S.started || S.jz === JZ.k || dayKey() !== JZ.d || friBusy() || typeof isAdmin !== 'function' || !isAdmin()) return false;
+  S.jz = JZ.k; const R = friGrant(JZ.min); S.jzr = { xp: R.xp, c: R.coins, e: R.enc }; save(true); return true;
+}
+function friCheck() {
+  if (!S.started || !S.party.length || dayKey() !== FRI.d || (S.fri && S.fri.k === FRI.k) || friBusy() || typeof wkSt !== 'function') return false;
+  const W = wkSt(); if (!W || W.run || !W.last || W.last.d !== FRI.d) return false;
+  const k = dayKey(), add = Math.max(0, FRI.min - ((S.log[k] || {}).m || 0)), R = add > 0 ? friGrant(add) : { xp: 0, coins: 0, enc: 0 };
+  S.fri = { k: FRI.k, d: k, n: 1, add, xp: R.xp, c: R.coins, e: R.enc }; save(true); return true;
+}
 const modeSt = () => { const d = S.lad.day; if (d && (!S.mode || S.mode.day !== d)) S.mode = { day: d, ks: [] }; return S.mode && S.mode.day === d ? S.mode : { day: d, ks: [] }; };
 const modeOn = k => !!S.lad.day && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'league' && (ladGx() || lgOpen())));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* lg2: gaven åpner ligaen */
 const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : Math.max(0, MODESN - modeSt().ks.length);
