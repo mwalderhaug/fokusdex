@@ -648,12 +648,17 @@ function friCheck() {
   const k = dayKey(), add = Math.max(0, FRI.min - ((S.log[k] || {}).m || 0)), R = add > 0 ? friGrant(add) : { xp: 0, coins: 0, enc: 0 };
   S.fri = { k: FRI.k, d: k, n: 1, add, xp: R.xp, c: R.coins, e: R.enc }; save(true); return true;
 }
-const modeSt = () => { const d = S.lad.day; if (d && (!S.mode || S.mode.day !== d)) S.mode = { day: d, ks: [] }; return S.mode && S.mode.day === d ? S.mode : { day: d, ks: [] }; };
-const modeOn = k => !!S.lad.day && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'league' && (ladGx() || lgOpen())));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* lg2: gaven åpner ligaen */
+/* Fredagen 11.12 (Jazz: «Sikre at alle må ta expedition i dag»): så lenge ekspedisjonen står åpen (wkOffer), er den dagens eneste modus, og et annet valg
+   som alt var tatt, byttes ut. Når den er ferdig, åpner fredagsgaven (friCheck) ligaen med 6 timer studert. */
+const friLock = () => S.lad.day === FRI.d && typeof wkOffer === 'function' && !!wkOffer();
+const modeSt = () => { const d = S.lad.day; if (d && (!S.mode || S.mode.day !== d)) S.mode = { day: d, ks: [] }; const M = S.mode && S.mode.day === d ? S.mode : { day: d, ks: [] };
+  if (M === S.mode && d === FRI.d && (M.ks.length !== 1 || M.ks[0] !== 'week') && friLock()) M.ks = ['week'];
+  return M; };
+const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'league' && (ladGx() || lgOpen())));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* lg2: gaven åpner ligaen */
 const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : Math.max(0, MODESN - modeSt().ks.length);
 function modePick(k) {
   /* Ekspedisjonen (week.js) er et fjerde valg på dager den står åpen. Den har ingen special event: uka er lik for alle. */
-  const M = modeSt(), wk = k === 'week' && typeof wkOffer === 'function' && !!wkOffer(); if (!S.lad.day || !(MODES.includes(k) || wk) || M.ks.includes(k) || M.ks.length >= MODESN) return false;
+  const M = modeSt(), wk = k === 'week' && typeof wkOffer === 'function' && !!wkOffer(); if (k !== 'week' && friLock()) return false; if (!S.lad.day || !(MODES.includes(k) || wk) || M.ks.includes(k) || M.ks.length >= MODESN) return false;
   M.ks.push(k); if (!wk) evRoll(k); stamp(); save(); return true;
 }
 /* Myntgangeren i en modus akkurat nå: studiebonusen, dagens event og dagens bonusmodus. */

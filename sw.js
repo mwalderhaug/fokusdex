@@ -1,6 +1,6 @@
 /* Fokusdex – lagrer appen på enheten så den åpner uten nett. Bildene fra PokeAPI og Showdown mellomlagres første gang de vises.
    Øk versjonsnummeret når fillista endres. */
-const CACHE = 'fokusdex-v156', IMG = 'fokusdex-img-v1';
+const CACHE = 'fokusdex-v157', IMG = 'fokusdex-img-v1';
 /* QUIET = stille oppdatering (v110, 1.12; Jazz: den skal ikke komme som «new update»). Når den er sann, kaller install skipWaiting bare ved den første
    installasjonen (ingen aktiv versjon fra før). En app som står åpen, beholder da versjonen den har: siden får ingen controllerchange, så appen verken lastes på
    nytt eller viser stripa med «Reload» (updReady i ui.js). Den nye versjonen venter og tar over neste gang appen åpnes etter at alle vinduene er lukket.
