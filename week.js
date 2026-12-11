@@ -39,7 +39,8 @@ const wkPast = () => { const t = dayKey(); return wkIdx(t) - (wkDow(t) === 0 ? 2
 const wkSt = () => S.wk || (S.wk = { bw: wkPast(), bank: 0, w: -1, run: null, sym: {}, n: 0 });
 /* Sandkassa (show.js): SBX.wk = { t: billetter, ty: ukestype } overstyrer uka, billettene og at det må være fredag. */
 const wkSbx = () => (typeof SBX !== 'undefined' && SBX && SBX.wk) || null;
-function wkOn() { if (wkSbx()) return true; const W = wkSt(); if (!W.on && studyDays() >= WKDAY) W.on = 1; return !!W.on; }
+/* Fredagen 11.12 (Jazz: «alle må ta expedition i dag»): åpen for alle den dagen, også før WKDAY studiedager (uten at den låses opp for godt). */
+function wkOn() { if (wkSbx()) return true; const W = wkSt(); if (!W.on && studyDays() >= WKDAY) W.on = 1; return !!W.on || (!!WKF.d && (S.lad.day || dayKey()) === WKF.d); }
 /* Billettene som er spart: uker som er helt over (også lørdagen etter), legges til banken hvis løpet ikke ble spilt, og nuller den hvis det ble det.
    Før modusen er åpnet, spares ingenting. Et løp som står igjen etter at vinduet er over, avsluttes der det sto (wkExpire). */
 function wkSettle() {
