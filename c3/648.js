@@ -147,7 +147,7 @@ void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; float k = vK, 
   const BOF = `${HEAD}${PAL}uniform sampler2D tMir; uniform vec4 uMir, uRip[6], uPud[4]; uniform vec2 uRes;
 vec3 envR(vec3 w, vec3 R){ float tt = (${CEIL.toFixed(1)} - w.y) / max(R.y, .04); vec3 hp = w + R * tt; float hk = shaftK(hp);
   vec3 sky = vec3(.04, .07, .15) + uMoonC * smoothstep(.9972, .9988, dot(R, -uMoonD)) * 2.4, ce = uAmbC * (.55 + .5 * vn(hp.xz * .4));
-  vec3 q = (w + R * 2.5) - uMoonH; q -= uMoonD * dot(q, uMoonD); return mix(ce, sky, hk) + uMoonC * uMoon.y * .22 / (1. + dot(q, q) * .45) + uChC * uCh.w * .5 * smoothstep(.985, .999, dot(R, normalize(uCh.xyz - w))); }
+  vec3 q = (w + R * 2.5) - uMoonH; q -= uMoonD * dot(q, uMoonD); return mix(ce, sky, hk) + uAmbC * .6 + uMoonC * uMoon.y * .4 / (1. + dot(q, q) * .3) + uChC * uCh.w * .5 * smoothstep(.985, .999, dot(R, normalize(uCh.xyz - w))); }
 void main(){ vec2 p = vW.xz; if (p.y > 4. - .035 * p.x * p.x) discard; vec3 N = vec3(0., 1., 0.), V = normalize(cameraPosition - vW); float m = memK(vW);
   float bi = floor(p.x / .17), bx = fract(p.x / .17), h = h21(vec2(bi, 3.)), jn = step(.99, fract(p.y / (2.2 + h * 1.6) + h * 7.));
   float gap = smoothstep(0., .07, bx) * smoothstep(1., .93, bx) * (1. - jn), grain = vn(vec2(p.x * 9., p.y * .9) + h * 30.), n1 = vn(p * 1.3), n2 = vn(p * 4.7 + 9.);
@@ -161,7 +161,8 @@ void main(){ vec2 p = vW.xz; if (p.y > 4. - .035 * p.x * p.x) discard; vec3 N = 
     g += uMir.y * vec2(sin(p.x * 67. + p.y * 21. + uTime * 13.), cos(p.y * 59. - p.x * 17. - uTime * 11.)) * (.6 + .4 * n2);
     vec3 Nw = normalize(vec3(g.x * .5, 1., g.y * .5)), R = reflect(-V, Nw), rf = envR(vW, R);
     if (uMir.x > .5) { vec2 suv = gl_FragCoord.xy / uRes; suv.y = 1. - suv.y; suv += g * vec2(.05, .09); vec4 f = texture2D(tMir, suv); rf = mix(rf, f.rgb * .85, step(.5, f.a) * uMir.z); }
-    float fz = .32 + .68 * pow(1. - max(V.y, 0.), 3.); col = mix(col, mix(vec3(.012, .016, .028), rf, fz) + vec3(.7, .8, 1.) * dot(g, g) * 3. * uMoon.y * shaftK(vW), pk); }
+    float fz = .32 + .68 * pow(1. - max(V.y, 0.), 3.); col = mix(col, mix(vec3(.012, .016, .028), rf, fz) + vec3(.7, .8, 1.) * dot(g, g) * 5. * uMoon.y * (.35 + shaftK(vW)), pk);
+    col += uMoonC * uMoon.y * smoothstep(0., .3, pk) * smoothstep(.7, .3, pk) * (.07 + .2 * shaftK(vW)); }
   ${OUT} }`;
 
   /* Gulvet i salen: en falmet løper i midtgangen og tre under stolene, med støv og puss som har falt ned. */
@@ -514,6 +515,8 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
     /* støvet: puffene fra de tre siste tonene, innpusten og smellet */
     { const D = S.DU, P = D.uPf.value; let k = 0; for (let i = NOTES.length - 1; i >= 0 && k < 3; i--) if (t >= NOTES[i][0]) { P[k].set(S.sa[0], S.sa[1] + 0.1, S.sa[2] + 0.15, t - NOTES[i][0]); k++; } for (; k < 3; k++) P[k].set(0, 0, 0, -1);
       D.uMth.value.set(S.hp[0], S.sa[1] + 0.1, S.hp[2]); D.uIn.value = t < Q.SLAM ? Math.pow(inh, 1.3) : 0; D.uBl.value = b > 0 ? (1 - Math.exp(-5 * b)) * (1 - ramp(t, Q.SLAM + 2.5, Q.SLAM + 8)) : 0; D.uDs.value.set(ar ? 0.8 : 1 - 0.3 * S.gold, t < Q.SLAM ? 1 : 0, 5, 0); }
+    { const Rp = S.BU.uRip.value, ev = [[2.8, PUD[0][0] + 0.25, PUD[0][1] - 0.15, 0.9], [6.5, PUD[0][0] - 0.1, PUD[0][1] + 0.2, 0.9]]; for (const n of NOTES) if (n[0] < Q.SLAM) ev.push([n[0], S.hp[0] + 0.8, S.hp[2] + 0.12, 1]); ev.sort((p, q) => p[0] - q[0]);
+      let k = 0; for (let i = ev.length - 1; i >= 0 && k < 6; i--) { const a = t - ev[i][0]; if (a >= 0 && a < 3.5) { Rp[k].set(ev[i][1], ev[i][2], a, ev[i][3]); k++; } } for (; k < 6; k++) Rp[k].set(0, 0, 0, 0); }
     S.WU.uDw.value.set(ar ? -1 : b, 1, 0, 0);
     /* krystallene, glimtene, flammene og bladene */
     { const d = S.dum, G = S.cryG, GC = S.glC, GG = S.glG, warm = t < Q.SLAM ? 0 : t < Q.LOW ? ramp(t, Q.SLAM, Q.SLAM + 0.3) : 0.55; S.CRU.uCw.value = warm;
