@@ -634,7 +634,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
   const glyph = (g, x, y, s, k, ch, col) => { g.save(); g.translate(x, y); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 3;
     if (k < 1) { g.globalAlpha = 1 - k; g.beginPath(); for (let i = 0; i < 4; i++) { const a = rnd(i, ch.charCodeAt(0)) * TAU; g.moveTo(cos(a) * s * 0.5, sin(a) * s * 0.5); g.lineTo(cos(a + 2.3) * s * 0.45, sin(a + 2.3) * s * 0.45); } g.stroke(); }
     g.globalAlpha = c01(k); g.font = `700 ${s}px ui-monospace, Menlo, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 0, 0); g.restore(); };
-  X.reg('c3:386', { spid: 386, skin: SKIN, cues: CUES, roar: () => Q.ROAR, back: sky,
+  const REG = { spid: 386, skin: SKIN, cues: CUES, roar: () => Q.ROAR, back: sky,
     look(S, t, P, q, sn) { P.bloom = t < Q.CRATER ? 0.5 : 0.42; P.bloomT = 0.66; P.vig = q.vig == null ? 0.4 : q.vig; P.grain = 0; },
     over: (x, t, o) => X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Deoxys', skin: SKIN, cap: 'Mythical Pokémon' })),
     fx(S, t, P, q, sn) { const g = C.g; if (t < Q.CRATER) { track(g, S, t);
@@ -648,7 +648,16 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); float tn = tone3(dot
           const r = px * (0.16 + 0.5 * build * pu * (rv ? 0.3 + 0.7 * veil : 1) + (rv ? 0.16 : 0.35) * hit(t, Q.BUILT, 0.5) + 0.3 * hit(t, Q.ROAR, 0.9)); C.blob(p.x, p.y, r * 2.6, '#b060ff', min(1, 0.4 * ck + 0.5 * build) * (rv ? 0.5 + 0.5 * veil : 1), 1); C.blob(p.x, p.y, r * (rv ? 0.4 + 0.7 * veil : 1.1), '#f0dcff', min(1, 0.45 * ck + 0.55 * build * veil), 1); } }
       power(g, t); appPower(t);
       if (GM('dna')) { const FQ = QF(), n = t < FQ[0] ? 0 : t < FQ[1] ? 1 : t < FQ[2] ? 2 : 3; if (n > 0 && t < Q.ROAR + 0.6) for (let i = 1; i <= n; i++) { const k = seg(t, FQ[i - 1], FQ[i - 1] + 0.3); g.save(); g.globalAlpha = 1 - seg(t, Q.ROAR - 0.2, Q.ROAR + 0.6); glyph(g, 178 + (i - 1) * 78, 330, 46, k, 'DNA'[i - 1], i === n ? '#ffd0c0' : 'rgba(255,208,192,.55)'); g.restore(); } }
-    } });
+    } };
+  /* ---------- Forrige utgave bak en nøkkel: G3D.alt[386] = 'v1' (live: &gammel=v1) spiller hele filmen slik den var før v2 (c3/386v1.js, hentes bare da;
+     de gamle nøklene virker sammen med den: 'v1 ghopp'). Den finnes også alene som 'c3:v1_386' når fila er hentet (til verktøyene). Arenaen er alltid den nye. ---------- */
+  const grab = (id, d) => { const f0 = C.film; let cap = null; C.film = (i, o) => { cap = o; return f0(i, o); }; try { X.reg(id, d); } finally { C.film = f0; } return cap; };
+  X.f386 = X.f386 || {}; X.r386 = (ver, d) => { X.f386[ver] = grab('c3:' + ver + '_386', d); };
+  let v1J = null; const V1 = () => ord('v1'), v1Load = () => v1J || (v1J = new Promise((res, rej) => { if (X.f386.v1) return res(true); const s = document.createElement('script'); s.src = X.base + '386v1.js'; s.onload = () => res(true); s.onerror = () => { v1J = null; rej(new Error('c3 386v1')); }; document.head.appendChild(s); }));
+  { const F = grab('c3:386', REG), draw0 = F.draw, pre0 = F.pre, cues0 = F.cues, old = () => V1() && X.f386.v1 && G3D.isReady('c3:v1_386') ? X.f386.v1 : null;
+    F.pre = () => V1() ? v1Load().then(() => G3D.ready('c3:v1_386')) : pre0();
+    F.draw = (t, P, cur) => { const A = old(); return A ? A.draw(t, P, cur) : draw0(t, P, cur); };
+    Object.defineProperty(F, 'cues', { get: () => { const A = old(); return A ? A.cues : cues0; }, configurable: true }); }
 
   /* ---------- Arenaen i kampen ('c3:386a'): krateret der filmen sluttet (Jazz 23.11: kampen står «På månen»). Samme kamera som filmens siste bilde: han oppe til høyre,
      bakken et gulv bak ham, jorda som stiger over kraterkanten bak og over, galaksen og få stjerner. Stedet lever i hans puls (4,2 s): krystallens lys i støvet under ham,
