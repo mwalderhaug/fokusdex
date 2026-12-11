@@ -2680,9 +2680,10 @@ function facScreen() {
     <div class="acts"><button type="button" class="btn gold" data-a="fgo">${wd ? tl('Face {n}', { n: wd[0] }) : 'Start battle'}</button></div>`, 'tint fbbg nfbg a' + act, 'var(--t8)');
   if (BT.nfwalk && !calm()) { try { tone(294, 0.55, 0.12, 0.035, 'triangle'); tone(440, 0.68, 0.2, 0.03, 'triangle'); } catch (_) {} }
   BT.nfwalk = 0;
-  if (wd && BT.fbrSeen !== R.round + ':' + R.w) { BT.fbrSeen = R.round + ':' + R.w; nfEntrance(f.i); }
+  if (!R.t0) R.t0 = Date.now();
+  if (wd && BT.fbrSeen !== R.t0 + ':' + R.round + ':' + R.w) { BT.fbrSeen = R.t0 + ':' + R.round + ':' + R.w; nfEntrance(f.i); }
   /* nf7: aktkortet første gang kartet vises i en ny akt (R.w === 0), én gang per akt i løpet. */
-  if (!wd && R.w === 0 && BT.nfact !== (R.t0 || (R.t0 = Date.now())) + ':' + act) { BT.nfact = R.t0 + ':' + act; nfActCard(act); }
+  if (!wd && R.w === 0 && BT.nfact !== R.t0 + ':' + act) { BT.nfact = R.t0 + ':' + act; nfActCard(act); }
   if (BT.fmarch) { BT.fmarch = 0; if (!calm()) [0, 1, 2, 3].forEach(i => setTimeout(() => { if ($('#ov .lineup.march')) { tone(330 * Math.pow(2, i * 4 / 12), 0, 0.1, 0.045, 'triangle'); buzz(12); } }, 140 + i * 130)); }
 }
 /* Typene minst to på laget er svake mot. */
