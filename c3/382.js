@@ -1354,10 +1354,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       camLive(t => { const e = io(seg(t, QP.SH, QP.UP)), e2 = ei(seg(t, QP.UP, QP.C)); return [GL[0] + mix(4.5, 3.5, e), mix(9.5, 8.5, e) - 1.2 * e2, GL[1] + mix(16, 13, e) - 2 * e2, GL[0], 0, GL[1] - 1, mix(50, 54, e2), 0.02]; }, { t0: QP.SH - 0.03, rig: 'heli', seed: 46 }),
       camLive(t => [23, 1.3, 54, 0, mix(7.5, 9.5, io(uOf(t, QP.C - 0.02, QP.B1))), 4, 48, -0.04], { t0: QP.C - 0.02, rig: 'baat', seed: 47 }),
       camLive(t => { const u = uOf(t, QP.S - 0.01, QP.B2); return [mix(58, 55, u), 7, mix(104, 100, u), 0, mix(9, 5, u), 4, 27, -0.02]; }, { t0: QP.S - 0.01, rig: 'heli', seed: 48 }),
-      camLive(t => { const e = io(seg(t, QP.L, QP.E)); return [mix(15, 12.5, e), mix(5.1, 4.5, e), mix(30, 26, e), -0.5, mix(4.5, 4.1, e), 2, 50, -0.03]; }, { t0: QP.L - 0.01, rig: 'heli', seed: 49 }),
-      /* 9 (runde 2, feilrettelse): dronen i bilde 2. Fjæren i camLive leser banens fart 1/240 s før klippet, og der står stormfronten 160 enheter lenger ute (zfN hopper
-         på klippet): kameraet ble slengt ut av bildet og brukte 0,25 s på å komme tilbake (5,47–5,67 s var en flat, lys flate). Her er banen den samme på begge sider av klippet. */
-      camLive(t => { const tt = max(t, QP.DR - 0.02), e = io(uOf(tt, QP.DR - 0.02, QP.DV - 0.05)), cx = mix(66, 44, e), cy = mix(19, 15.5, e), cz = zfN(tt) - 30; return [cx, cy, cz, cx - 80, 9, cz + 9, 52, 0.02]; }, { t0: QP.DR - 0.02, rig: 'heli', seed: 42 })];
+      camLive(t => { const e = io(seg(t, QP.L, QP.E)); return [mix(15, 12.5, e), mix(5.1, 4.5, e), mix(30, 26, e), -0.5, mix(4.5, 4.1, e), 2, 50, -0.03]; }, { t0: QP.L - 0.01, rig: 'heli', seed: 49 })];
     G3D.def('c3:382p', {
       len: QP.E, R: QP.L, at: 195.7, mus: { bed: 'sfx/natur/kyogre_primal.mp3' }, models: ['kyogre', 'kyogre_primal'], edge: 'sea', env: { rim: '#a8c8ff', glow: '#2a8acc', fog: '#16222e', glowH: 3 },
       make(K, T) { const S = storm(T), g = S.gr = kyFig(), p = S.pg = kypFig(); S.scene.add(g.root); S.scene.add(p.root); S.figs.push(g, p); S.T = T; S.pl = primLys(p, T);
@@ -1393,7 +1390,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         const L = [], BL = []; let lit = null;
         if (!black && outside) for (const [tb, kb, x, zz] of BOLTS) { const d = t - tb; if (d < 0 || d > 0.7) continue; const a = flick1(d) * kb; BL.push({ d, k: kb, x, z: S.zf + zz, s: floor(tb * 41) });
           if (!lit || a > lit.a) lit = { a, x, z: S.zf + zz }; L.push({ d, k: kb * 0.3, a: PI, s: floor(tb * 41) }); }
-        if (!black && !outside) { for (const q of strikes(t, t < QP.DEEP ? 0.9 : t < QP.L ? 0.3 : 1.4, 81)) L.push({ d: t - q[0], k: q[1] * 0.8, a: q[2], s: q[3], near: false });
+        if (!black && !outside) { for (const q of strikes(t, t < QP.DEEP ? 0.9 : t < QP.L ? 0.3 : NYP ? 0.5 : 1.4, 81)) L.push({ d: t - q[0], k: q[1] * 0.8, a: q[2], s: q[3], near: false });
           for (const [tb, kk2, a, nr] of [[QP.DV, 1, -1.35, 0], [QP.DEEP, 0.9, -0.2, 0], [QP.SH, 1, 0.25, 0], [QP.UP + 0.2, 0.8, -0.6, 0],
               [QP.C - 0.01, 1, -0.42, 1], [QP.C + 0.02, 0.95, 0.45, 1], [QP.C + 0.45, 0.9, -0.5, 1], [QP.C + 0.5, 0.85, 0.55, 1], [QP.S, 0.9, 0.7, 0],
               [QP.L, 1, -0.8, 1], [QP.L + 0.35, 0.95, 0.85, 1], [QP.L + 0.6, 0.85, -0.65, 1], [QP.L + 0.95, 0.85, 0.95, 1], [QP.L + 1.25, 0.85, -0.95, 1], [QP.L + 1.55, 0.8, 0.7, 1], [QP.L + 1.9, 0.8, -0.75, 1]]) {   /* mandag: 0,6 s mellom lynene på samme side */
@@ -1444,7 +1441,8 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
           else if (t >= QP.L) fw = { fin: EV(QP.L - 0.6, 3.2), tail: 0.6 * EV(QP.L - 0.6, 2.5), jaw: EV(QP.L - 0.3, 2.6), body: 0.8 * EV(QP.L - 0.6, 3) };
           if (fw && !black) { f.apply(); const r = f.root; rennKy(S, f, fw, Hs, [r.position.x, r.position.y, r.position.z, r.rotation.y], 0.12); } else S.renn.set([]);
           const bk = black ? 0 : t >= QP.C - 0.02 ? 0.5 : dlk > 0 ? 0.22 : 0; lysVann(S, [GL[0], 3, GL[1], 17], [0.08 * bk, 0.42 * bk, 0.95 * bk]);
-          S.rov.visible = S.rof.visible = !black && t >= QP.L - 0.05 && t < QP.E + 0.1; S.fx(S.rov, QP.L - 0.2, HOME[0], 0, HOME[2] + 2); S.fx(S.rof, QP.L - 0.2, HOME[0], 0, HOME[2] + 2); }
+          S.rov.visible = S.rof.visible = !black && t >= QP.L - 0.05 && t < QP.E + 0.1; S.fx(S.rov, QP.L - 0.2, HOME[0], 0, HOME[2] + 2); S.fx(S.rof, QP.L - 0.2, HOME[0], 0, HOME[2] + 2);
+          S.rov.material.uniforms.uA.value = S.rof.material.uniforms.uA.value = 0.36 * (1 - 0.85 * sm5((t - 30.95) / 0.4)); }   /* kontrollen: havet som reiser seg, tones ut før skiltet 31,36 */
         else if (S.renn) { S.renn.set([]); if (S.rov) S.rov.visible = S.rof.visible = false; }
         S.fx(S.brk, QP.C - 0.12, GL[0], 0, GL[1]); S.fx(S.sheet, QP.C + 0.05, GL[0], 4, GL[1]); S.fx(S.col, QP.S + 0.5, HOME[0], 0, HOME[2] + 8); S.fx(S.wallp, QP.L - 0.32, HOME[0], 0, HOME[2] + 3); S.col.visible = t < QP.B2; S.brk.visible = t < QP.B1;   /* dråpene fra forrige bilde skal ikke henge som snø foran ham i brølet */ S.fx(S.dsp, QP.DV + 1.0, HOME[0], 0, HOME[2] - 7);
         S.dcr.at(t, QP.DV + DVT, HOME[0], 0, HOME[2] + DVZ); S.dfp.forEach((q, i) => q.at(t, QP.DV + 0.75, HOME[0] + (i ? 10 : -10), 0, HOME[2] + 4)); S.dnp.at(t, QP.DV + 0.8, HOME[0], 0, HOME[2] + 7);
@@ -1471,7 +1469,7 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
         [0, (S, u, a, t) => { camRid(S, CAMQ[0](t), t, 0.5, 0); S.post.fade = 1 - seg(t, 0, 0.5); }],   /* skrått mot fronten, så den forsvinner mot horisonten til venstre (IMG_6596) */
         /* 2 Dronen følger stormen (3:21,14), vinkelen fra skisse 3 (Jazz: «var bedre»): høyt og skrått langs fronten mot vest. Stormen til venstre presser inn mot arenaen foran;
            havet under den er mørkt og grovt, utenfor grått og roligere. Fronten er forbi arenaen på 3:27,54. */
-        [QP.DR - 0.02, (S, u, a, t) => { camV((GM('primal') ? CAMQ[1] : CAMQ[9])(t)); }],
+        [QP.DR - 0.02, (S, u, a, t) => { camV(CAMQ[1](t)); }],
         /* 3 Han stuper (3:29,1): lavt bak ham, halefinnen slår en bue over kameraet, og sprut skyller over. */
         [QP.DV - 0.05, (S, u, a, t) => {   /* finpuss 2: over dønningene (Jazz: «man kommer under vannet der. kamera må litt opp») */
           camRid(S, CAMQ[2](t), t, 1, 0); S.post.sh = X.hk(S, t, QP.DV + 1.1, 0.8, 2.2); S.post.fl = 0.35 * hit(t, QP.DV + 1.2, 0.35); S.post.flc = '#dde8ee'; }],
