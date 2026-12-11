@@ -575,7 +575,18 @@ void main(){ vec2 w = vW.xz; float t = uTime, fw = max(length(dFdx(w)), length(d
      et ru, hvitt arr der strålen gikk, bregnefrost som gror ut til sidene (1,2 → 8,7 m på rundt 2,5 s), et rimslør innerst, og en vekstfront som glitrer mens den går.
      Samme uniformer som de andre (pluss uBT); act velger. */
   const LAKE_F3 = (() => { const a = LAKE_F2.indexOf('  if (uBK.y > 0.) {'), b = LAKE_F2.indexOf('  /* Snøkrystallen under plassen'); if (a < 0 || b < a) throw new Error('c3:144 runde 3: fant ikke Ice Beam-sporet i innsjøen');
-    return 'uniform vec4 uBT;\n' + LAKE_F2.slice(0, a) + `  if (uBK.y > 0.) { vec2 a = uBA.xy, b = mix(uBA.xy, uBA.zw, uBK.x), ab = b - a; float h = clamp(dot(w - a, ab) / max(dot(ab, ab), 1e-4), 0., 1.), bd0 = length(w - a - ab * h);
+    return 'uniform vec4 uBT; uniform float uCrk;\n' + LAKE_F2.slice(0, a) + `  /* Runde 3 ('gfrys'; gjennomgangen 10.12: innsjøen som fryser, «leses som skyer»; is_sno_vind_lyn.md 5–6: et slag gir radielle sprekker og så ringer, og de piler ut).
+     Fra der det tunge slaget traff på aksenten: elleve sprekker som stråler ut med fronten (buktende, med greiner lenger ute) og brutte ringer på tvers. Strekene er minst en
+     piksel brede på alle avstander, så de synes ovenfra, hvitest der isen er ferskest. uCrk = styrken (0 = uten). */
+  if (uCrk > 0. && uFR.w > 0. && fd >= 0.) { vec2 dv = w - uFR.xy; float Lr = length(dv), an = atan(dv.y, dv.x), lw = .12 + fw * 1.1; vec2 ad = vec2(cos(an), sin(an));
+    float aw = an * 1.7507 + (vn(vec2(Lr * .035, 3.)) - .5) * .9 + (vn(vec2(Lr * .16, sin(an) * 3.)) - .5) * .25, dr = abs(fract(aw) - .5) * .5712 * Lr;
+    float radial = (1. - smoothstep(lw * .5, lw * 1.6, dr)) * smoothstep(3., 12., Lr) * (.55 + .45 * h21(vec2(mod(floor(aw), 11.), 7.)));
+    float aw2 = an * 3.5014 + (vn(vec2(Lr * .05, 9.)) - .5) * 1.4, dr2 = abs(fract(aw2) - .5) * .2856 * Lr;
+    radial = max(radial, (1. - smoothstep(lw * .4, lw * 1.3, dr2)) * smoothstep(40., 70., Lr) * step(.45, h21(vec2(mod(floor(aw2), 22.), 3.))) * .7);
+    float rq = Lr / 23. + (vn(ad * 2.5 + 5.) - .5) * .5, dq = abs(fract(rq) - .5) * 23., ringc = (1. - smoothstep(lw * .5, lw * 1.5, dq)) * step(.42, vn(ad * 4. + floor(rq) * 7.3)) * .6;
+    float born = clamp((uFR.z - Lr) / 40., 0., 1.), ck = max(radial, ringc * smoothstep(.1, .6, born)) * smoothstep(0., 6., uFR.z - Lr);
+    col = mix(col, uFoamC, ck * (.5 + .4 * (1. - born)) * uCrk); }
+  if (uBK.y > 0.) { vec2 a = uBA.xy, b = mix(uBA.xy, uBA.zw, uBK.x), ab = b - a; float h = clamp(dot(w - a, ab) / max(dot(ab, ab), 1e-4), 0., 1.), bd0 = length(w - a - ab * h);
     float ug = h * uBK.x, tp = uBT.x + pow(clamp(ug / uBT.z, 0., 1.), 1. / uBT.w) * uBT.y, age = max(uTime - tp, 0.);   /* når strålen gikk forbi dette punktet */
     float gw = 1.2 + 7.5 * (1. - exp(-age * 1.1)), kc = .35 + .65 * smoothstep(6., 26., length(cameraPosition.xz - w));
     float bd = bd0 + (fbm(w * .45) - .5) * 2.2 - fn.g * 2.4;
@@ -693,7 +704,7 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
     /* Del 2: himmelen og innsjøen med ringen rundt sola og isnålene (egne shadere med de samme uniformene; act velger etter bryteren). Bare i filmen. */
     if (!o.all) { S.dome2 = add(new T.Mesh(S.dome.geometry, K.shader(DOME_V, DOME_F2, S.dome.material.uniforms, { side: T.BackSide, depthWrite: false }))); S.dome2.renderOrder = -10; S.dome2.visible = false;
       S.lake2 = add(new T.Mesh(S.lake.geometry, K.shader(null, LAKE_F2, S.lake.material.uniforms, { depthWrite: false }))); S.lake2.renderOrder = -5; S.lake2.visible = false;
-      S.lake.material.uniforms.uBT = K.uv(new T.Vector4(F(BM.sw), BM.cam - BM.sw, UC, BP)); S.lake3 = add(new T.Mesh(S.lake.geometry, K.shader(null, LAKE_F3, S.lake.material.uniforms, { depthWrite: false }))); S.lake3.renderOrder = -5; S.lake3.visible = false; }   /* runde 3: sporet etter Ice Beam som lever */
+      S.lake.material.uniforms.uBT = K.uv(new T.Vector4(F(BM.sw), BM.cam - BM.sw, UC, BP)); S.lake.material.uniforms.uCrk = K.uv(1); S.lake3 = add(new T.Mesh(S.lake.geometry, K.shader(null, LAKE_F3, S.lake.material.uniforms, { depthWrite: false }))); S.lake3.renderOrder = -5; S.lake3.visible = false; }   /* runde 3: sporet etter Ice Beam som lever */
     /* Snølandet: en ring fra bredden og opp i åsene, med samme høyde som trærne står på. */
     { const RR = [0, 3, 8, 16, 28, 44, 64, 90, 120, 160, 210, 270, 340, 420, 520, 640].map(e => RL + e), N = 144, pos = [], idx = [];
       for (let j = 0; j < RR.length; j++) for (let i = 0; i <= N; i++) { const a = (i % N) / N * TAU, x = cos(a) * RR[j], z = sin(a) * RR[j]; pos.push(x, terrH(x, z) + 0.03, z); }
@@ -917,6 +928,12 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
       S.bbrake = mkSlor(T, 96, i => { const bi = i % 4, bt = [L.cam, L.cam + 0.694, L.hov, L.hov + 0.694][bi], c = pvaB(bt).p, a = rnd(i, 371) * TAU, r0 = 1 + rnd(i, 372) * 2.5, sp = (9 + rnd(i, 373) * 8) * (bi === 0 ? 1.2 : 1);
           return { p: [c[0] + cos(a) * r0, 0.4 + rnd(i, 374) * 0.6, c[2] + sin(a) * r0], v: [cos(a) * sp, 0.4 + rnd(i, 375) * 1.0, sin(a) * sp], b: bt - L.cam + 0.2 + rnd(i, 376) * 0.14, l: 1.9 + rnd(i, 377) * 1.3, z: 1.6 + rnd(i, 378) * 1.5 }; },
         { t0: F(L.cam), drag: 1, sz0: 0.6, sz1: 2.6, a: 0.58, fade: 0.4, spin: 0, str: 1, flat: 0.55, near: 8, c: ['#eef2fd', '#7078b4'] }); S.scene.add(S.bbrake);
+      /* Runde 3 ('gkorn'; tillegget 10.12, funn 6: fokksnø under vingeslaget): lavt over isen blåser hvert nedslag en stripe snø bakover og ut til sidene langs isen, så verden
+         kjenner vekten (prinsipp 5). Flak strukket langs farten og flate mot isen, født like etter bunnen av slaget (B0 + k · HP) under den der den var. */
+      { const FK = []; for (let k = 0; ; k++) { const s0 = B0 + k * HP; if (s0 > 11.2) break; if (s0 < 4.3 || KK2(s0) < 1.5) continue; for (let j = 0; j < 9; j++) FK.push([s0, j]); }
+        S.fokk = mkSlor(T, FK.length, i => { const [s0, j] = FK[i], q = pvaO(s0 + 0.05), sp = hyp(q.v[0], q.v[2]) || 1, fx = q.v[0] / sp, fz = q.v[2] / sp, sd = (j % 2 ? 1 : -1) * (0.8 + rnd(i, 381) * 4.6), bk = 2 + rnd(i, 382) * 5;
+            return { p: [q.p[0] - fz * sd, 0.3 + rnd(i, 383) * 0.3, q.p[2] + fx * sd], v: [-fx * bk - fz * sd * 0.9, 0.3 + rnd(i, 384) * 0.7, -fz * bk + fx * sd * 0.9], b: s0 + 0.1 + rnd(i, 385) * 0.12, l: 1.4 + rnd(i, 386) * 1.0, z: 1.1 + rnd(i, 387) * 1.2 }; },
+          { t0: CO, drag: 0.8, sz0: 0.5, sz1: 2.4, a: 0.62, fade: 0.35, spin: 0, str: 1.2, flat: 0.5, near: 5, c: ['#f4f6ff', '#7c82bc'] }); S.scene.add(S.fokk); }
       mkTrail('trail4', tipAt2, pvaB);   /* glitteret etter vingespissene langs den nye banen i bremsen */
       mkTrail('trail3', tipAt2, pvaN); [S.pring2, S.pglint2] = mkPoff(pvaN); S.scene.add(S.pring2); S.scene.add(S.pglint2);   /* ar37: den nye banen (act velger) */
       return S; },
@@ -949,6 +966,7 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
          is_sno_vind_lyn.md 5–6), snøen blåses av granene (S.rsnow), og de hvite prikkene (S.rdust) er borte. */
       if (!GML('lys')) { const b = BEAMK(s); if (b > 0) { const U = K.U(); U.uKeyC.value.lerp(new T.Color(0.72, 1.0, 1.4), 0.7 * b); U.uGlow.value += 0.3 * b; } }
       { const ns = !GML('straale'); S.bslor.visible = ns; S.bmist.visible = !ns; if (S.lake3) { S.lake3.visible = ns; if (ns) S.lake2.visible = false; } if (ns) S.gMz.material.uniforms.uA.value *= 0.4; }   /* runde 3: sporet som lever, frostrøyken som slør, og stjerna av is i stedet for en rund glød i nebbet */
+      S.fokk.visible = !GML('korn'); if (lu.uCrk) lu.uCrk.value = GML('frys') ? 0 : 1;   /* runde 3: fokksnøen og sprekkene */
       { const nk = !GML('brems'); S.bbrake.visible = nk; S.blast.visible = !nk; if (nk) { S.trail4.visible = S.trail3.visible; S.trail3.visible = false; [L.cam + 0.69, L.hov].forEach((b, i) => { const p = pvaB(b).p; lu.uRing.value[i + 1].x = p[0]; lu.uRing.value[i + 1].y = p[2]; }); } else S.trail4.visible = false; }   /* runde 3: bremsen */
       { const nb = !GML('brol'), a = s - L.roar - 0.04; S.rsnow.visible = S.rring.visible = nb; S.rdust.visible = S.rmist.visible = !nb; if (nb && a > 0) lu.uStar.value.set(H[0], H[2], 6 + 28 * eo(c01(a / 0.3)), 0.42 * (1 - 0.5 * c01((a - 0.5) / 3))); }
     },
