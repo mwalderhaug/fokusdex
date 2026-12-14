@@ -432,17 +432,17 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
       L.push([t, cx + 26 * (rnd(k, 71) - 0.5), cz + 26 * (rnd(k, 72) - 0.5)]); t += [0.62, 0.5, 0.4][tier] * (0.7 + 0.6 * rnd(k, 73)) + (rnd(k, 74) < 0.06 ? 0.9 : 0); k++; } return L; })();
   const ghostOn = () => !G3D.ptr || !!dbg().CEGHOST || /spok/.test(alt());
   const NOTES_A = [587.33, 659.25, 739.99, 880, 987.77, 1174.66], NOTES_B = [622.25, 698.46, 783.99, 932.33, 1046.5, 1244.51];   /* låta står i D/A-dur til rundt 150 s, så i Ess-dur */
-  const tapSnd = (t, n) => { if (typeof tone !== 'function') return; const N = t < s2t(150) ? NOTES_A : NOTES_B, f = N[(n * 2 + floor(n / 3)) % N.length]; tone(f, 0, 0.1, 0.03, 'triangle'); tone(f * 2, 0.015, 0.06, 0.01, 'sine'); };
+  const tapSnd = (t, n) => { if (typeof tone !== 'function') return; const N = t < s2t(150) ? NOTES_A : NOTES_B, f = N[(n * 2 + floor(n / 3)) % N.length] / 2; tone(f, 0, 0.075, 0.04, 'sine', f * 0.7); };   /* et mykt, lavt «tupp» i låtas toneart (ingen lyse pling, koordinatoren 14.12) */
   const emitPop = (S, e, t) => { const P = S.pop; for (let k = 0; k < 10; k++) { const i = P.i++ % P.n, a = rnd(i + PLAY.key * 7, 5 + k) * TAU, sp = 12 + 30 * rnd(i, 6 + k), kd = k < 4 ? 1 : k < 7 ? 2 : 0;
       P.put(i, { p: [e.x + cos(a) * 2, 2 + 3 * rnd(i, 8), e.z + sin(a) * 2], v: [cos(a) * sp, 20 + 44 * rnd(i, 7 + k), sin(a) * sp], b: t + 0.02 * k, l: 0.55 + 0.6 * rnd(i, 9), z: kd === 1 ? 2.4 + 2.6 * rnd(i, 10) : kd === 2 ? 1.5 + 1.4 * rnd(i, 10) : 0.8 + 0.8 * rnd(i, 10), k: kd, g: kd === 2 ? 60 : 30 }); } P.commit(); };
-  const playSync = (S, t) => { if (t < PLAY.tLast - 0.05 || PLAY.key === 0) { playReset(); S.pop.clear(); S.pop.i = 0; }
+  const playSync = (S, t) => { if (t < PLAY.tLast - 3 || PLAY.key === 0) { playReset(); S.pop.clear(); S.pop.i = 0; }   /* bare når filmen starter på nytt: et lite rykk bakover i klokka (låtas klokke mot veggklokka, opptil 1,5 s i raid.js) skal aldri ta skogen fra spilleren */
     if (ghostOn()) { while (PLAY.gi < GHOST.length && GHOST[PLAY.gi][0] <= t) { const g = GHOST[PLAY.gi++], e = addEv(g[0], g[1], g[2]); if (t - g[0] < 1.2) emitPop(S, e, g[0]); } }
-    else { const p = G3D.ptr; if (t >= Q.G0 && t < Q.G1 && (p.n !== PLAY.pn || (p.on && Math.hypot(p.x - PLAY.px, p.y - PLAY.py) > 18)) && t - PLAY.tTap > 0.085) { const w = K.ray(p.x, p.y, 0);
-        if (w.k > 0 && Math.hypot(w.x, w.z) < RG + 45) { const e = addEv(t, w.x, w.z); emitPop(S, e, t); tapSnd(t, PLAY.n); if (typeof buzz === 'function') buzz(8); } PLAY.px = p.x; PLAY.py = p.y; }
+    else { const p = G3D.ptr; if (t >= Q.G0 && t < Q.G1 && (p.n !== PLAY.pn || (p.on && Math.hypot(p.x - PLAY.px, p.y - PLAY.py) > 18)) && abs(t - PLAY.tTap) > 0.085) { const w = K.ray(p.x, p.y, 0);
+        if (w.k > 0 && Math.hypot(w.x, w.z) < RG + 45) { const e = addEv(max(t, ALL.length > NF ? ALL[ALL.length - 1].t : 0), w.x, w.z); emitPop(S, e, t); tapSnd(t, PLAY.n); if (typeof buzz === 'function') buzz(8); } PLAY.px = p.x; PLAY.py = p.y; }
       PLAY.pn = p.n; }
     if (t >= Q.DRAIN) PLAY.done = 1; PLAY.tLast = t; };
   /* Det appen leser etter filmen (bui.js): kraften Celebi tok, 0–1. Bare når suget er sett: Skip før det gir 0. */
-  X.cel = { pow: () => (PLAY.done ? PLAY.pow : 0), grown: () => PLAY.pow, reset: () => playReset() };
+  X.cel = { pow: () => (PLAY.done ? PLAY.pow : 0), grown: () => PLAY.pow, reset: () => playReset(), dbg: () => ({ t: +PLAY.tLast.toFixed(2), n: PLAY.n, key: PLAY.key, done: PLAY.done }) };
 
   /* ---------- Bevegelsen: hvor Celebi er og hva den gjør, som rene funksjoner av tiden og av det som har grodd ---------- */
   const HV1 = [5, 31, -50], HV2 = [-8, 27, 30], CEN = [0, 36, -22], HA = [24, 27, 90];   /* der den bremser etter krusningen · der den venter på oss · midten · plassen i kampen */
@@ -522,7 +522,7 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
     S.dy = dy; S.sn = sn; S.sep = sep; S.dim = dim; S.glow = glow; S.pw = pw;
     const cq = ar ? HA : S.q && S.q.vis ? S.q.p : TOP;
     LU.uDy.value.set(dy, sn, dim, sep); LU.uSpot.value.set(0, -22, 168, 1 - 0.8 * dim); LU.uCg.value.set(cq[0], cq[2], glow * 1.7, cq[1]);
-    LU.uDr.value.set(ar ? -40 : kp ? 1e4 : drFront(t), drk, ar || kp ? 0 : drk * (1 - sm5((t - Q.DRAIN - DRT) / 0.8)), 0); LU.uCel.value.set(ar ? HA[0] : TOP[0], ar ? HA[1] : TOP[1], ar ? HA[2] : TOP[2]); LU.uTo.value = ar ? 1e4 : 0; { const hide = MODE.short && !ar; S.trees.geometry.instanceCount = hide ? 0 : S.trees.cap; S.bushes.geometry.instanceCount = hide ? 0 : S.bushes.cap; }   /* den korte utgaven: ingenting av det som ble plantet */
+    LU.uDr.value.set(ar ? -40 : kp ? 1e4 : drFront(t), drk, ar || kp ? 0 : drk * (1 - sm5((t - Q.DRAIN - DRT) / 0.8)), 0); LU.uCel.value.set(ar ? HA[0] : TOP[0], ar ? HA[1] : TOP[1], ar ? HA[2] : TOP[2]); LU.uTo.value = ar ? 1e4 : 0; { const hide = !!MODE.short; S.trees.geometry.instanceCount = hide ? 0 : S.trees.cap; S.bushes.geometry.instanceCount = hide ? 0 : S.bushes.cap; }   /* den korte utgaven: ingenting av det som ble plantet, heller ikke i arenaen etterpå (det første treet ble aldri plantet i den) */
     LU.uWd.value.set(0.94, 0.34, 0.016 + 0.01 * sin(t * 0.5) + 0.008 * sin(t * 1.3 + 1), 0);
     U.uKey.value.set(SUN[0], SUN[1], SUN[2]); U.uRim.value.set(SUN[0], 0.25, SUN[2]).normalize(); U.uRimK.value = (0.4 + 0.6 * sn) * (1 - 0.5 * dim);
     const kc = mul(mix3([0.3, 0.42, 0.56], [1.5, 1.28, 0.9], sn), 1 - 0.72 * dim), sc = mix3(mix3([0.11, 0.16, 0.2], [0.5, 0.62, 0.5], dy), [0.16, 0.26, 0.3], dim * 0.9), fc = mix3(mix3([0.1, 0.15, 0.19], [0.6, 0.72, 0.46], dy), [0.07, 0.14, 0.16], dim * 0.95), rc = mix3([0.4, 0.55, 0.7], [1.0, 0.92, 0.6], sn);
@@ -652,10 +652,10 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
   const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
   X.snd.cevind = () => { pks('Ominous Wind', 0.14, { rate: 0.55, len: 6.5, fade: 4 }); return []; };
   X.snd.cerasl = () => { pks('Grass Knot', 0.1, { rate: 0.8, len: 0.9, fade: 0.6 }); return []; };
-  X.snd.ceklokke = () => { pks('Heal Bell', 0.1, { rate: 1.25, len: 1.6, fade: 1.2 }); return []; };
+  X.snd.ceklokke = () => { pks('Gust', 0.08, { rate: 1.5, len: 1.2, fade: 0.9 }); return []; };
   X.snd.cespol = () => { pks('Future Sight', 0.2, { rate: 0.8, len: 1.9, fade: 0.5 }); return []; };
   X.snd.cepop = () => { pks('Magical Leaf', 0.5, { len: 1.6, fade: 1 }); if (hasT()) tone(62, 0, 0.9, 0.16, 'sine', 40); return [60, 30, 120]; };
-  X.snd.cesnurr = () => { pks('Heal Bell', 0.16, { rate: 1.5, len: 0.9, fade: 0.6 }); return [20, 20, 20]; };
+  X.snd.cesnurr = () => { pks('Gust', 0.12, { rate: 1.7, len: 0.55, fade: 0.4 }); return [20, 20, 20]; };
   X.snd.cegro = () => { pks('Growth', 0.3, { len: 1.2, fade: 0.8 }); return [30]; };
   X.snd.cetrinn = () => { pks('Synthesis', 0.22, { len: 2.2, fade: 1.4 }); return [20, 40, 20]; };
   X.snd.cestig = () => { pks('Whirlwind', 0.16, { rate: 0.5, len: 5, fade: 3.5 }); return []; };
@@ -663,7 +663,7 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
   X.snd.cevinger = () => { pks('Synthesis', 0.3, { rate: 0.7, len: 2.6, fade: 1.6 }); if (hasT()) tone(38, 0, 1.8, 0.24, 'sine', 26); return [120]; };
   X.snd.cebro = () => { pks('Ominous Wind', 0.2, { rate: 0.4, len: 3.2, fade: 2 }); if (hasT()) tone(52, 0, 2.4, 0.12, 'sine', 34); return []; };
   X.snd.cetap = v => { tapSnd(v[0], v[1]); return [8]; };
-  X.sfx.push('Ominous Wind', 'Grass Knot', 'Heal Bell', 'Future Sight', 'Magical Leaf', 'Growth', 'Synthesis', 'Whirlwind', 'Giga Drain', 'Leaf Storm');
+  X.sfx.push('Ominous Wind', 'Grass Knot', 'Gust', 'Future Sight', 'Magical Leaf', 'Growth', 'Synthesis', 'Whirlwind', 'Giga Drain', 'Leaf Storm');
   const CUES = [[0.3, 'cevind'], [3.4, 'cerasl'], [Q.L2 + 0.6, 'ceklokke'], [Q.L2 + 1.4, 'cerasl'], [Q.L3 + 0.4, 'ceklokke'], [Q.HUSH + 0.3, 'cespol'], [Q.BASS, 'cepop'], [Q.SPIN, 'cesnurr'], [Q.DEMO, 'cegro'], [Q.DEMO + 1.0, 'cesnurr'],
     [Q.T2, 'cetrinn'], [Q.T3, 'cetrinn'], [Q.G1 + 0.8, 'cestig'], [Q.DRAIN, 'cesug'], [Q.DRAIN + 3.5, 'cevinger'], [Q.OUT - 0.6, 'cebro'], [Q.CRY, 'cry']];
   const CUES_S = [[Q.HUSH + 0.3 - OFF, 'cespol'], [Q.BASS - OFF, 'cepop'], [Q.SPIN - OFF, 'cesnurr'], [QS.CRY - OFF, 'cry']], tm = t => MODE.short ? t + OFF : t;
@@ -695,7 +695,7 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
     place(K, T, fig) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); return S; },
     dress(S, K, T, fig, m) { S.meG = [m.x, 0, m.z]; },
     state(S, t, o, st) { const { p2, fT } = st, rg = sm5(p2), fa = fT < 98 ? fT - 0.45 : -1, zap = fa >= 0 ? Math.exp(-fa * 1.6) : 0;
-      S.q = null; stage(S, t, 1); growAt(S, 1e6, 1); S.sky.position.set(S.cp[0], S.cp[1], S.cp[2]); S.WG.forEach(m => { m.visible = false; }); S.LW.forEach(m => { m.visible = false; }); S.rib.visible = false;
+      S.q = null; stage(S, t, 1); growAt(S, MODE.short ? Q.DEMO - 0.05 : 1e6, 1); S.sky.position.set(S.cp[0], S.cp[1], S.cp[2]); S.WG.forEach(m => { m.visible = false; }); S.LW.forEach(m => { m.visible = false; }); S.rib.visible = false;
       S.LU.uCg.value.z = (S.glow || 0) * 1.5 + 0.6 * zap + 0.5 * rg; S.LU.uWd.value.z = 0.02 + 0.03 * rg + 0.06 * zap; S.rg = rg; S.zap = zap; },
     scene(As, S3, sn, q) { const P = q.P, rg = S3.rg || 0, zap = S3.zap || 0, g = S3.glow || 0, pu = 0.5 + 0.5 * sin(TAU * As.t / 4.6);
       C.lightSet({ amb: C.blend('#dfe8d0', '#e8f0c8', rg), sat: 1.06, lift: '#06100a', lights: [{ col: '#fff0b0', a: 0.14 + 0.05 * pu + 0.2 * zap, h: 0.55, top: 1 }, { col: '#b8ff80', a: 0.1 * g + 0.12 * rg + 0.2 * zap, h: 0.4 }], rim: [{ col: '#fff4c0', dx: -0.6, dy: -0.8, a: 0.8 }, { col: '#b8ff80', dx: 0.5, dy: 0.6, a: 0.2 + 0.4 * g }],
