@@ -253,7 +253,7 @@ void main(){ vec2 q = gl_PointCoord - .5; float k = 1.; if (vS > 2.4) { float an
   gl_FragColor = vec4(uMoonC * vA * k * (vS > 2.4 ? .55 : .8), 0.); }`;
   /* Messingen i vraket: mørk bronse med irr, og et smalt blankt skjær der månen treffer. */
   const BRF = `${HEAD}${PAL}void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 V = normalize(cameraPosition - vW); float n1 = vn3(vW * 6.), m = memK(vW);
-  vec3 alb = mix(vec3(.22, .16, .08), vec3(.1, .2, .17), smoothstep(.45, .75, n1)), col = shade(alb, GILTM, N, vW, .8);
+  vec3 alb = mix(vec3(.22, .16, .08), vec3(.1, .2, .17), smoothstep(.45, .75, n1)), col = shade(alb, GILTM * .7, N, vW, .8);
   col += uMoonC * uMoon.y * shaftK(vW) * pow(max(dot(reflect(uMoonD, N), V), 0.), 18.) * .9 + uChC * uCh.w * pow(max(dot(reflect(-normalize(uCh.xyz - vW), N), V), 0.), 14.) * .5; ${OUT} }`;
   /* Krystallene: slipte dråper. Hver fasett har én tone (normalen regnes per flate), og den som speiler lyset mot kameraet, blinker. aG = (lys 0–1: ringer eller henger tent,
      frø, glød inni 0–1, synlig). Fargen går fra månehvitt til krona sitt varme lys med uCw. */
@@ -524,7 +524,7 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
     { const FC = S.flC, FG = S.flG, cnt = [0, 8, 12, 8, 0]; let k = 0; for (let l = 1; l <= 3; l++) for (let j = 0; j < cnt[l]; j++, k++) { const q = pathP(UR + (1 - UR) * ((j + 0.5) / cnt[l]), l, S.sa, ringRot(t)); FC[k * 3] = q[0]; FC[k * 3 + 1] = q[1] + 0.1; FC[k * 3 + 2] = q[2];
         const on = Q.G2 + (l === 2 ? 0 : 0.18) + 0.25 * rnd(k, 51), off = Q.LOW - 0.1 + 0.7 * rnd(k, 52); FG[k * 2] = ar ? 0 : ramp(t, on, on + 0.25) * (1 - ramp(t, off, off + 0.3)) * (1 + 0.4 * hit(t, Q.TOP + 0.25, 1.1)); FG[k * 2 + 1] = rnd(k, 53); }
       S.flames.geometry.attributes.aC.needsUpdate = true; S.flames.geometry.attributes.aG.needsUpdate = true; S.flames.visible = !ar && t > Q.G2 - 0.1 && t < Q.LOW + 1.2; }
-    { const lit = t >= Q.FS - 0.02 && t < Q.LOW + 1.3; S.staff.visible = !ar && lit; S.SU.uA.value.set(S.sa[0], S.sa[1], S.sa[2]); S.SU.uSt.value.set(c01((t - Q.FS) / 0.66), lit ? (0.55 + 0.75 * chan) * (1 - ramp(t, Q.LOW, Q.LOW + 1.2)) + 0.5 * hit(t, Q.FS, 0.8) : 0, ringRot(t), 0.028); }
+    { const lit = t >= Q.FS - 0.02 && t < Q.LOW + 1.3; S.staff.visible = !ar && lit; S.SU.uA.value.set(S.sa[0], S.sa[1], S.sa[2]); S.SU.uSt.value.set(c01((t - Q.FS) / 0.66), lit ? (0.55 + 0.75 * chan) * (1 - ramp(t, Q.LOW, Q.LOW + 1.2)) + 0.22 * hit(t, Q.FS, 0.8) : 0, ringRot(t), 0.028); }
     { const d = S.dum, G = S.petG; for (let i = 0; i < NPET; i++) { const q = PET[i], a = min(t - q.t0, q.land), on = t >= q.t0, dr = (1 - Math.exp(-1.4 * max(a, 0))) / 1.4, fl = a < q.land ? 1 : 0;
         d.position.set(q.p0[0] + q.v[0] * dr + fl * 0.16 * sin(a * (3 + 2 * q.sd) + q.sd * 9), q.p0[1] - q.vy * max(a, 0), q.p0[2] + q.v[2] * dr + fl * 0.16 * cos(a * (2.6 + 2 * q.sd) + q.sd * 5));
         d.rotation.set(fl ? a * (2 + 3 * q.sd) : -PI / 2, q.sd * 20 + (fl ? a * 1.3 : 0), fl ? a * (1.5 + 2 * q.sd) : 0); d.scale.setScalar(1); d.updateMatrix(); S.pet.setMatrixAt(i, d.matrix); G[i * 4] = on ? 1 : 0; }
