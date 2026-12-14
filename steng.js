@@ -1,7 +1,8 @@
 'use strict';
 /* Fokusdex – STENGESKJERMEN (vinterpause, Jazz 14.12: «stenge appen etter helgen … la oss si søndag»; V2_PLAN, åpne spørsmål 3).
    Lastes i <head> rett etter look.js, før alt annet. Fra datoen STENG.AT (lokal dato, søndag 20.12) vises en rolig skjerm i stedet for appen:
-   «Winter break», to linjer tekst og en teaser for v2 som bare er bilder (to verdener, kveldsbyen og en ny modus), uten lyd.
+   «Winter break» over kveldsbyen i hele skjermen, med Pokémon som sover under lyktene, og en teaser for v2 som bare er bilder (stjernebilder: to
+   verdener, kveldsbyen og en ny modus, og til slutt tennes «January»), uten lyd.
    LAGRINGEN ER URØRT: når appen er stengt (STENG.on), lastes ikke lagringen (load i ui.js), synken kobles ikke til (ghLoad), og save(), ghPull() og
    ghPush() i game.js gjør ingenting. Det som ligger i localStorage (fokusdex.v1) og i vennens repo, står som det var, så v2 kan fortsette derfra
    eller starte på nytt.
@@ -35,147 +36,165 @@ const STENG = {
     if (s === '0') return false;
     return STENG.due() && !STENG.beta() && !STENG.admin();
   },
-  /* ---------- Bildene: tre scener i en sløyfe på 21 s (7 s hver), uten tekst ---------- */
-  svg() {
-    const R = (a, b) => a + Math.random() * (b - a);
-    /* 1. TO VERDENER: dagen (studiet) til venstre, kvelden til høyre. Et lys går fra boka gjennom porten og inn i kvelden. */
-    let st1 = ''; for (let i = 0; i < 16; i++) st1 += `<circle class="st-tw" cx="${R(170, 312).toFixed(0)}" cy="${R(12, 110).toFixed(0)}" r="${R(.6, 1.5).toFixed(1)}" style="animation-delay:${R(-4, 0).toFixed(1)}s"/>`;
-    const town = (x0, y0, k, lit) => {
-      /* Hus med svungne tak (kveldsbyen): [x, bredde, høyde] */
-      let s = '';
-      [[0, 26, 30], [30, 22, 44], [56, 30, 26], [90, 24, 38], [118, 28, 30]].forEach(([x, w, h], i) => {
-        const X = x0 + x * k, W = w * k, H = h * k, Y = y0 - H;
-        s += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#2a2148"/>`;
-        s += `<path d="M${X - 6 * k},${Y + 2 * k} Q${X + 2 * k},${Y} ${X + 5 * k},${Y - 7 * k} L${X + W - 5 * k},${Y - 7 * k} Q${X + W - 2 * k},${Y} ${X + W + 6 * k},${Y + 2 * k} Z" fill="#1f1838"/>`;
-        for (let j = 0; j < (H > 34 * k ? 2 : 1); j++) s += `<rect class="${lit ? 'st-win' : 'st-w0'}" x="${X + W / 2 - 3.5 * k}" y="${Y + (8 + j * 14) * k}" width="${7 * k}" height="${6 * k}" rx="${1.2 * k}" style="animation-delay:${lit ? (7.4 + (i * 2 + j) * .32).toFixed(2) : 0}s"/>`;
-      });
+  /* ---------- Bildet: kveldsbyen i hele skjermen ----------
+     Bakgrunnen er kveldsbyen (svungne tak, et tårn, fjell bak), og under lyktene på plassen sover en Snorlax med en Munchlax ved siden av, mens en Eevee
+     sitter ved lyktestolpen og blunker sakte. Bildene av Pokémon hentes fra PokeAPI når skjermen vises, som resten av appen (ui.js: SPR), og ligger
+     ikke i repoet. Uten nett vises byen uten dem (øyelokkene og z-ene vises bare når bildet er lastet: klassen ok).
+     TEASEREN er stjernebilder over byen, tegnet som lys, ett om gangen i en sløyfe på 24 s (STENG.T): to verdener (0 s), kveldsbyen (6 s, vinduene i
+     byen tennes samtidig ett og ett), merket med åtte typeplasser som fylles (12 s), og til slutt tennes «January» i teksten som et lys (18 s). Ingen lyd. */
+  T: 24,
+  SPR: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/',
+  town() {
+    const R = (a, b) => a + Math.random() * (b - a), T = STENG.T;
+    const roof = (x, y, w, d, c) => `<path d="M${x - d},${y + 4} Q${x + 2},${y + 2} ${x + 6},${y - 10} L${x + w - 6},${y - 10} Q${x + w - 2},${y + 2} ${x + w + d},${y + 4} Z" fill="${c}"/>`;
+    /* Husene: [x, bredde, høyde] langs plassen. Bakerste rad lysere og mindre, fremste rad (på sidene) mørkere. Vinduene: noen lyser hele tiden,
+       noen tennes ett og ett mens kveldsbyen tegnes på himmelen (st-wl). */
+    let back = '', front = '', wi = 0;
+    const house = (x, w, h, base, body, rc, k) => {
+      const y = base - h; let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${body}"/>` + roof(x, y, w, 12 * k, rc);
+      const n = Math.max(1, Math.floor(w / 26)), rows = h > 70 ? 2 : 1;
+      for (let r = 0; r < rows; r++) for (let j = 0; j < n; j++) {
+        const lit = (x * 7 + j * 3 + r) % 3 !== 0, cx = x + (j + .5) * w / n - 5 * k, cy = y + 16 + r * 30;
+        s += lit ? `<rect class="st-w" x="${cx.toFixed(1)}" y="${cy}" width="${10 * k}" height="${9 * k}" rx="2"/>` : `<rect class="st-wl" x="${cx.toFixed(1)}" y="${cy}" width="${10 * k}" height="${9 * k}" rx="2" style="animation-delay:${(6.8 + (wi++ % 12) * .38).toFixed(2)}s"/>`;
+      }
       return s;
     };
-    const s1 = `<g class="st-sc st-s1">
-      <g clip-path="url(#stL)"><rect width="320" height="220" fill="url(#stDay)"/>
-        <circle cx="64" cy="56" r="30" fill="#fff6d8" opacity=".55"/><circle cx="64" cy="56" r="17" fill="#ffe39a"/>
-        <path d="M-10,178 Q60,128 170,170 L170,230 L-10,230 Z" fill="#a9d79a"/><path d="M-10,196 Q80,160 170,192 L170,230 L-10,230 Z" fill="#8cc485"/>
-        <path d="M66,160 q12,-6 24,0 v14 q-12,-6 -24,0 Z" fill="#fffaf0"/><path d="M90,160 q12,-6 24,0 v14 q-12,-6 -24,0 Z" fill="#f4ecdc"/><path d="M90,160 v14" stroke="#d8cbb1" stroke-width="1"/>
-        <path class="st-spark" d="M90,134 l2.6,6.4 6.4,2.6 -6.4,2.6 -2.6,6.4 -2.6,-6.4 -6.4,-2.6 6.4,-2.6 Z" fill="#f2c45a"/>
-      </g>
-      <g clip-path="url(#stR)"><rect width="320" height="220" fill="url(#stEve)"/>${st1}
-        <circle cx="262" cy="50" r="15" fill="#fbf0d0"/><circle cx="270" cy="45" r="14" fill="#4a3a78"/>
-        ${town(176, 196, .92, false)}
-        <path d="M150,196 Q240,186 330,198 L330,230 L150,230 Z" fill="#e7def3"/>
-      </g>
-      <rect x="157" y="0" width="6" height="220" fill="url(#stSeam)" class="st-seam"/>
-      <circle cx="160" cy="128" r="17" fill="none" stroke="#f6d27a" stroke-width="2" class="st-gate"/>
-      <circle cx="160" cy="128" r="11" fill="#ffe8b0" opacity=".35" class="st-gate"/>
-      <g class="st-orb"><circle r="9" fill="#ffe7a6" opacity=".35"/><circle r="4" fill="#fff6d6"/></g>
-    </g>`;
-    /* 2. KVELDSBYEN: rolig og koselig, svungne tak, et tårn, lykter på en snor og vinduene som tennes ett og ett. */
-    let lan = ''; [34, 82, 130, 178, 226, 274].forEach((x, i) => { const y = 34 + Math.sin(x / 320 * Math.PI) * 14;
-      lan += `<g class="st-lan" style="transform-origin:${x}px ${y}px;animation-delay:${(-i * .7).toFixed(1)}s"><line x1="${x}" y1="${y}" x2="${x}" y2="${y + 6}" stroke="#5b4673" stroke-width="1"/>
-        <circle cx="${x}" cy="${y + 13}" r="10" fill="#ffb36b" opacity=".22"/><rect x="${x - 6}" y="${y + 6}" width="12" height="14" rx="5" fill="${i % 2 ? '#f08a5d' : '#f4a259'}"/>
-        <rect x="${x - 3}" y="${y + 5}" width="6" height="2" fill="#7a4a3a"/><rect x="${x - 3}" y="${y + 19}" width="6" height="2" fill="#7a4a3a"/></g>`; });
-    let tw2 = ''; for (let i = 0; i < 12; i++) tw2 += `<circle class="st-tw" cx="${R(8, 312).toFixed(0)}" cy="${R(8, 70).toFixed(0)}" r="${R(.6, 1.3).toFixed(1)}" style="animation-delay:${R(-4, 0).toFixed(1)}s"/>`;
-    const roof = (cx, y, w) => `<path d="M${cx - w / 2 - 9},${y + 3} Q${cx - w / 2},${y} ${cx - w / 2 + 4},${y - 8} L${cx + w / 2 - 4},${y - 8} Q${cx + w / 2},${y} ${cx + w / 2 + 9},${y + 3} Z" fill="#1d1634"/>`;
-    const s2 = `<g class="st-sc st-s2"><rect width="320" height="220" fill="url(#stTown)"/>${tw2}
-      <circle cx="262" cy="86" r="18" fill="#fff3d6" opacity=".22"/><circle cx="262" cy="86" r="10" fill="#fff0cf"/>
-      <path d="M-10,150 L40,112 L78,140 L130,100 L190,146 L240,118 L330,150 L330,230 L-10,230 Z" fill="#5d4a86" opacity=".55"/>
-      <rect x="146" y="92" width="28" height="104" fill="#2a2148"/>${roof(160, 92, 28)}${roof(160, 122, 34)}${roof(160, 152, 40)}
-      <rect class="st-win" x="156" y="100" width="8" height="10" rx="2" style="animation-delay:7.3s"/><rect class="st-win" x="156" y="130" width="8" height="10" rx="2" style="animation-delay:7.6s"/><rect class="st-win" x="155" y="162" width="10" height="12" rx="2" style="animation-delay:7.9s"/>
-      ${town(-4, 198, 1, true)}${town(186, 198, .95, true)}
-      <path d="M0,30 Q160,58 320,30" fill="none" stroke="#5b4673" stroke-width="1.2"/>${lan}
-      <path d="M-10,196 Q160,186 330,198 L330,230 L-10,230 Z" fill="#efe7f6"/>
-      <ellipse cx="160" cy="204" rx="60" ry="5" fill="#ffd9a0" opacity=".35"/>
-    </g>`;
-    /* 3. EN NY MODUS: et merke bak frostet glass (lyset glir over det) og åtte plasser rundt som fylles med farger, én etter én. */
-    const col = ['#f08a5d', '#5aa9f2', '#6cc67a', '#f2cf4a', '#e98ad0', '#7fd6e6', '#9a7bea', '#c9a27a'];
-    let bd = ''; col.forEach((c, i) => { const a = Math.PI * (1.06 - i / 7 * 1.12), x = 160 + Math.cos(a) * 112, y = 104 - Math.sin(a) * 78;
-      bd += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#2c2550" stroke="#8a7fc0" stroke-width="1.2"/><circle class="st-bdg" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="${c}" style="animation-delay:${(15 + i * .45).toFixed(2)}s"/>`; });
-    const shield = 'M160,46 L200,60 Q202,112 160,140 Q118,112 120,60 Z';
-    const s3 = `<g class="st-sc st-s3"><rect width="320" height="220" fill="url(#stMode)"/>
-      <ellipse cx="160" cy="186" rx="70" ry="10" fill="#4c3f86"/><ellipse cx="160" cy="180" rx="50" ry="7" fill="#5e50a0"/>
-      <path d="${shield}" fill="url(#stGold)"/>
-      <path d="M160,72 l6.5,16 16,6.5 -16,6.5 -6.5,16 -6.5,-16 -16,-6.5 16,-6.5 Z" fill="#fff3c8" opacity=".9"/>
-      <g clip-path="url(#stSh)"><rect x="110" y="40" width="100" height="110" fill="#d9d3f2" opacity=".42"/><rect class="st-sweep" x="96" y="30" width="16" height="130" fill="#fff" opacity=".55" transform="skewX(-18)"/></g>
-      <path d="${shield}" fill="none" stroke="#fff0c4" stroke-width="1.5" opacity=".8"/>${bd}
-    </g>`;
-    return `<svg class="st-svg" viewBox="0 0 320 220" aria-hidden="true" focusable="false"><defs>
-      <clipPath id="stL"><rect width="160" height="220"/></clipPath><clipPath id="stR"><rect x="160" width="160" height="220"/></clipPath><clipPath id="stSh"><path d="${shield}"/></clipPath>
-      <linearGradient id="stDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe2f6"/><stop offset="1" stop-color="#fff2dc"/></linearGradient>
-      <linearGradient id="stEve" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f2a5e"/><stop offset=".7" stop-color="#7a5a96"/><stop offset="1" stop-color="#e6a993"/></linearGradient>
-      <linearGradient id="stTown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2656"/><stop offset=".55" stop-color="#7b5b95"/><stop offset="1" stop-color="#f0b495"/></linearGradient>
-      <radialGradient id="stMode" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#4a3d86"/><stop offset="1" stop-color="#231d45"/></radialGradient>
-      <linearGradient id="stGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dc8f"/><stop offset="1" stop-color="#d79b4e"/></linearGradient>
-      <linearGradient id="stSeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe8b0" stop-opacity="0"/><stop offset=".55" stop-color="#ffe8b0"/><stop offset="1" stop-color="#ffe8b0" stop-opacity="0"/></linearGradient>
-    </defs>${s1}${s2}${s3}</svg>`;
+    [[10, 70, 70], [92, 56, 96], [160, 80, 60], [252, 60, 84], [322, 70, 66], [404, 52, 92], [466, 78, 62], [770, 64, 80], [846, 78, 58], [936, 56, 94], [1004, 80, 64], [1096, 60, 86], [1166, 50, 64]]
+      .forEach(([x, w, h]) => { back += house(x, w, h, 296, '#3d3068', '#2f2654', 1); });
+    [[150, 96, 120], [262, 120, 96], [830, 110, 110], [956, 124, 90], [1092, 100, 118]].forEach(([x, w, h]) => { front += house(x, w, h, 312, '#271f45', '#1c1634', 1.2); });
+    /* Tårnet (pagoden) bak lyktene */
+    let pag = `<rect x="676" y="104" width="48" height="192" fill="#33295c"/>`;
+    [[104, 48], [152, 60], [206, 72]].forEach(([y, w], i) => { pag += roof(700 - w / 2, y, w, 16, '#221a40'); pag += `<rect class="st-w" x="694" y="${y + 14}" width="12" height="16" rx="3"/>`; });
+    pag += `<path d="M700,104 L700,80" stroke="#221a40" stroke-width="3"/><circle cx="700" cy="78" r="3" fill="#f2cf74"/>`;
+    /* Lyktesnora mellom to stolper, og lyktene som henger fra den (en kvadratisk kurve fra P0 via P1 til P2). */
+    const P0 = [450, 142], P1 = [605, 178], P2 = [760, 142], B = t => [0, 1].map(k => (1 - t) * (1 - t) * P0[k] + 2 * (1 - t) * t * P1[k] + t * t * P2[k]);
+    let lan = ''; [.12, .26, .4, .54, .68, .82].forEach((t, i) => { const [x, y] = B(t);
+      lan += `<g class="st-lan" style="transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px;animation-delay:${(-i * .8).toFixed(1)}s"><line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 7).toFixed(1)}" stroke="#4b3b6c" stroke-width="1.5"/>
+        <circle cx="${x.toFixed(1)}" cy="${(y + 17).toFixed(1)}" r="24" fill="url(#stLg)"/><rect x="${(x - 8).toFixed(1)}" y="${(y + 7).toFixed(1)}" width="16" height="20" rx="7" fill="${i % 2 ? '#f08a5d' : '#f4a259'}"/>
+        <rect x="${(x - 4).toFixed(1)}" y="${(y + 6).toFixed(1)}" width="8" height="3" fill="#6d3f33"/><rect x="${(x - 4).toFixed(1)}" y="${(y + 25).toFixed(1)}" width="8" height="3" fill="#6d3f33"/></g>`; });
+    const post = x => `<rect x="${x - 3}" y="136" width="6" height="168" fill="#221a3d"/><rect x="${x - 7}" y="132" width="14" height="6" rx="2" fill="#221a3d"/>`;
+    /* Pokémon: bildene er 96 × 96 pikselkunst, tegnet skarpt. Pusten: en langsom skalering fra føttene (st-br). Eevee er speilvendt (ser mot de som sover),
+       og øyelokkene hennes er små rektangler i pelsfargen over øynene i bildet (piksel 33–35 og 42–44), som vises et øyeblikk av og til (st-bl). */
+    const img = (id, w) => `<image href="${STENG.SPR}${id}.png" width="${w}" height="${w}" class="st-px" onload="this.closest('.st-pk').classList.add('ok')"/>`;
+    const mons = `
+      <ellipse cx="578" cy="304" rx="58" ry="8" fill="#1d1638" opacity=".35"/><ellipse cx="676" cy="306" rx="26" ry="5" fill="#1d1638" opacity=".35"/><ellipse cx="478" cy="306" rx="24" ry="5" fill="#1d1638" opacity=".35"/>
+      <g class="st-pk" transform="translate(500,174)"><g class="st-br" style="animation-duration:4.8s">${img(143, 150)}</g>
+        <g class="st-zz"><text x="116" y="46" style="animation-delay:0s">z</text><text x="116" y="46" style="animation-delay:1.6s">z</text><text x="116" y="46" style="animation-delay:3.2s">z</text></g></g>
+      <g class="st-pk" transform="translate(616,216)"><g class="st-br" style="animation-duration:3.9s;animation-delay:-1.2s">${img(446, 120)}</g></g>
+      <g class="st-pk" transform="translate(540,222) scale(-1.25,1.25)"><g class="st-br" style="animation-duration:5.4s;animation-delay:-2s">${img(133, 96)}
+        <g class="st-bl"><rect x="33" y="42" width="3" height="4" fill="#d59c4a"/><rect x="33" y="44" width="3" height="1" fill="#523120"/><rect x="42" y="43" width="3" height="5" fill="#d59c4a"/><rect x="42" y="46" width="3" height="1" fill="#523120"/></g></g></g>`;
+    return `<svg class="st-town" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><defs>
+        <linearGradient id="stGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9bde6"/><stop offset=".3" stop-color="#8f80bd"/><stop offset=".75" stop-color="#43386c"/><stop offset="1" stop-color="#2a2350"/></linearGradient>
+        <radialGradient id="stLg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffc47e" stop-opacity=".6"/><stop offset=".45" stop-color="#ffb36b" stop-opacity=".2"/><stop offset="1" stop-color="#ffb36b" stop-opacity="0"/></radialGradient>
+        <radialGradient id="stPool" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd59a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd59a" stop-opacity="0"/></radialGradient></defs>
+      <path d="M0,256 L120,182 L262,236 L410,164 L560,226 L700,150 L866,222 L1010,170 L1200,246 L1200,300 L0,300 Z" fill="#6a5896" opacity=".5"/>
+      ${back}${pag}
+      <path d="M0,300 Q600,284 1200,300 L1200,500 L0,500 Z" fill="url(#stGr)"/>
+      <ellipse class="st-pool" cx="605" cy="306" rx="230" ry="34" fill="url(#stPool)"/>
+      ${front}${post(450)}${post(760)}
+      <path d="M${P0[0]},${P0[1]} Q${P1[0]},${P1[1]} ${P2[0]},${P2[1]}" fill="none" stroke="#4b3b6c" stroke-width="1.6"/>${lan}
+      ${mons}
+    </svg>`;
   },
-  css: `
+  /* Stjernebildene (teaseren): tegnes som lys med stroke-dashoffset (pathLength 1), ett om gangen. */
+  cons() {
+    const c = 'M%x,%y a%r,%r 0 1,0 %d,0 a%r,%r 0 1,0 -%d,0'.replace(/%r/g, 36).replace(/%d/g, 72);
+    const circ = (x, y) => c.replace('%x', x - 36).replace('%y', y);
+    const ln = (d, k) => `<path class="st-ln" pathLength="1" d="${d}" style="animation-delay:${k}s"/>`;
+    const dot = (x, y, r, k) => `<circle class="st-sd" cx="${x}" cy="${y}" r="${r}" style="animation-delay:${k}s"/>`;
+    /* 1. To verdener: dagen (stråler) og natten (en månesigd), som overlapper i midten. */
+    let rays = ''; for (let i = 0; i < 7; i++) { const a = Math.PI * (.62 + i / 6 * .76), x1 = 108 + Math.cos(a) * 42, y1 = 92 - Math.sin(a) * 42, x2 = 108 + Math.cos(a) * 52, y2 = 92 - Math.sin(a) * 52;
+      rays += `M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} `; }
+    const c1 = `<g class="st-c" style="animation-delay:0s">${ln(circ(108, 92), 0)}${ln(circ(192, 92), .4)}${ln(rays, .9)}${ln('M206,68 A26,26 0 1,0 206,116 A32,32 0 0,1 206,68', 1.2)}
+      ${dot(150, 63, 2.6, 1.6)}${dot(150, 121, 2.6, 1.7)}${dot(108, 92, 1.8, 1.8)}${dot(226, 74, 1.4, 1.9)}</g>`;
+    /* 2. Kveldsbyen: husene med svungne tak og tårnet. */
+    const town = 'M24,132 L276,132 M32,132 L32,106 Q36,106 40,98 L62,98 Q66,106 70,106 L70,132 M78,132 L78,98 Q82,98 86,90 L104,90 Q108,98 112,98 L112,132 ' +
+      'M132,132 L132,108 Q124,108 122,104 L178,104 Q176,108 168,108 L168,132 M136,104 L136,84 Q128,84 126,80 L174,80 Q172,84 164,84 L164,104 M140,80 L140,62 Q133,62 131,58 L169,58 Q167,62 160,62 L160,80 M150,58 L150,42 ' +
+      'M188,132 L188,100 Q192,100 196,92 L216,92 Q220,100 224,100 L224,132 M232,132 L232,110 Q236,110 240,102 L262,102 Q266,110 270,110 L270,132';
+    let wn = ''; [[51, 116], [95, 108], [95, 122], [150, 120], [150, 94], [150, 72], [206, 110], [206, 122], [251, 120]].forEach(([x, y], i) => { wn += dot(x, y, 2, 6 + 1.6 + i * .32); });
+    const c2 = `<g class="st-c" style="animation-delay:6s">${ln(town, 6)}${wn}${dot(150, 40, 2.4, 8.4)}</g>`;
+    /* 3. Merket (den nye modusen) med åtte typeplasser i en bue, som fylles med farger én etter én. */
+    const col = ['#f08a5d', '#5aa9f2', '#6cc67a', '#f2cf4a', '#e98ad0', '#7fd6e6', '#9a7bea', '#c9a27a'];
+    let sl = ''; col.forEach((cl, i) => { const a = Math.PI * (1.1 - i / 7 * 1.2), x = 150 + Math.cos(a) * 112, y = 92 - Math.sin(a) * 74;
+      sl += `<path class="st-ln" pathLength="1" d="M${(x - 7).toFixed(1)},${y.toFixed(1)} a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" style="animation-delay:${(12.6 + i * .12).toFixed(2)}s"/><circle class="st-ty" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${cl}" style="animation-delay:${(14 + i * .42).toFixed(2)}s"/>`; });
+    const c3 = `<g class="st-c" style="animation-delay:12s">${ln('M150,40 L184,52 Q186,104 150,132 Q114,104 116,52 Z', 12)}${ln('M150,66 l6,14 14,6 -14,6 -6,14 -6,-14 -14,-6 14,-6 Z', 12.8)}${sl}</g>`;
+    return `<svg class="st-cons" viewBox="0 0 300 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">${c1}${c2}${c3}</svg>`;
+  },
+  css() { return `
 html.steng-on,html.steng-on body{background:#2a2552;overflow:hidden}
 html.steng-on body>*:not(#steng){display:none!important}
-#steng{position:fixed;inset:0;z-index:2147483000;overflow:auto;color:#fbf7ff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;
-  background:radial-gradient(120% 55% at 50% 0%,#4b3f86 0%,transparent 70%),linear-gradient(180deg,#2a2552 0%,#5a4785 52%,#c98f93 88%,#e9b39a 100%);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 28px);box-sizing:border-box;text-align:center}
-#steng .st-in{position:relative;z-index:1;width:100%;max-width:400px;display:flex;flex-direction:column;align-items:center}
-#steng .st-brand{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;letter-spacing:.02em;opacity:.85;margin-bottom:18px}
+#steng{position:fixed;inset:0;z-index:2147483000;overflow:hidden;color:#fbf7ff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;
+  background:radial-gradient(90% 40% at 50% 0%,#3f3577 0%,transparent 75%),linear-gradient(180deg,#221d47 0%,#3b3170 34%,#6c5592 58%,#b88896 74%,#d9a596 82%)}
+#steng .st-stars{position:absolute;left:0;right:0;top:0;height:56%;pointer-events:none}
+#steng .st-stars i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:#fff;animation:stTw var(--t) ease-in-out var(--d) infinite}
+#steng .st-moon{position:absolute;top:calc(env(safe-area-inset-top) + 64px);right:9%;width:30px;height:30px;border-radius:50%;box-shadow:inset -9px 4px 0 0 #fff0cf,0 0 24px 4px rgba(255,236,200,.18)}
+#steng .st-brand{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 16px);display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;letter-spacing:.02em;opacity:.85}
 #steng .st-brand svg{width:22px;height:22px}
-#steng .st-frame{width:100%;aspect-ratio:320/220;border-radius:22px;overflow:hidden;box-shadow:0 18px 40px rgba(20,12,40,.35),0 0 0 1px rgba(255,255,255,.14) inset;background:#2b2656}
-#steng .st-svg{display:block;width:100%;height:100%}
-#steng .st-dots{display:flex;gap:7px;margin:12px 0 22px}
-#steng .st-dots i{width:6px;height:6px;border-radius:3px;background:#fff;opacity:.28;animation:stDot 21s infinite}
-#steng .st-dots i:nth-child(2){animation-delay:7s}#steng .st-dots i:nth-child(3){animation-delay:14s}
-#steng h1{font-size:30px;line-height:1.1;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
-#steng p{margin:0 0 10px;font-size:16px;line-height:1.45;color:rgba(255,250,255,.9);max-width:330px}
-#steng p.st-save{font-size:14px;color:rgba(255,250,255,.78)}
-#steng .st-end{margin-top:8px;font-size:14px;color:rgba(255,248,240,.85)}
-#steng .st-end b{color:#f6d27a;font-weight:400}
-#steng .st-snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#steng .st-cons{position:absolute;left:0;right:0;margin:auto;top:calc(env(safe-area-inset-top) + 66px);width:min(100%,460px);height:36vh;filter:drop-shadow(0 0 3px rgba(255,220,150,.75))}
+#steng .st-town{position:absolute;left:0;bottom:0;width:100%;height:64vh}
+/* Korte skjermer (iPhone SE): byen litt større, så Pokémon står over teksten. */
+@media (max-height:720px){#steng .st-town{height:73vh}#steng .st-cons{height:30vh;top:calc(env(safe-area-inset-top) + 52px)}}
+#steng .st-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #steng .st-snow i{position:absolute;top:-12px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:var(--o);animation:stFall var(--t) linear var(--d) infinite;will-change:transform}
-.st-sc{opacity:0;animation:stScene 21s infinite}
-.st-s2{animation-delay:7s}.st-s3{animation-delay:14s}
-.st-tw{fill:#fff;animation:stTw 3.2s ease-in-out infinite}
-.st-win{fill:#ffcf7a;opacity:.12;animation:stWin 21s infinite}
-.st-w0{fill:#ffcf7a;opacity:.85}
-.st-lan{animation:stSway 4.2s ease-in-out infinite}
-.st-orb{animation:stOrb 21s ease-in-out infinite}
-.st-spark{transform-origin:90px 143px;animation:stSpark 2.6s ease-in-out infinite}
-.st-gate{transform-origin:160px 128px;animation:stGate 3s ease-in-out infinite}
-.st-seam{animation:stSeam 3s ease-in-out infinite}
-.st-sweep{animation:stSweep 21s ease-in-out 14s infinite}
-.st-bdg{opacity:0;animation:stBdg 21s infinite}
-@keyframes stScene{0%{opacity:0}5%{opacity:1}31%{opacity:1}37%{opacity:0}100%{opacity:0}}
-@keyframes stDot{0%{opacity:.28}4%{opacity:.95}31%{opacity:.95}35%{opacity:.28}100%{opacity:.28}}
-@keyframes stTw{0%,100%{opacity:.25}50%{opacity:1}}
-@keyframes stWin{0%{opacity:.12}3%{opacity:1}26%{opacity:1}33%{opacity:.12}100%{opacity:.12}}
-@keyframes stSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
-@keyframes stOrb{0%,6%{transform:translate(90px,150px);opacity:0}9%{opacity:1}18%{transform:translate(160px,128px)}22%{transform:translate(160px,128px)}30%{transform:translate(236px,160px);opacity:1}34%,100%{transform:translate(236px,160px);opacity:0}}
-@keyframes stSpark{0%,100%{transform:scale(.8);opacity:.7}50%{transform:scale(1.15);opacity:1}}
-@keyframes stGate{0%,100%{transform:scale(.94);opacity:.75}50%{transform:scale(1.06);opacity:1}}
-@keyframes stSeam{0%,100%{opacity:.55}50%{opacity:1}}
-@keyframes stSweep{0%,6%{transform:skewX(-18deg) translateX(-40px)}24%,100%{transform:skewX(-18deg) translateX(190px)}}
-@keyframes stBdg{0%{opacity:0;transform:scale(.4)}3%{opacity:1;transform:scale(1)}26%{opacity:1}31%{opacity:0}100%{opacity:0}}
+#steng .st-txt{position:absolute;left:0;right:0;bottom:0;padding:44px 22px calc(env(safe-area-inset-bottom) + 22px);text-align:center;
+  background:linear-gradient(180deg,rgba(34,27,64,0) 0%,rgba(34,27,64,.5) 40%,rgba(30,24,58,.72) 100%);text-shadow:0 1px 10px rgba(20,12,40,.55)}
+#steng .st-txt>*{max-width:360px;margin-left:auto;margin-right:auto;text-wrap:balance}
+#steng h1{font-size:28px;line-height:1.1;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
+#steng p{margin:0 0 6px;font-size:15px;line-height:1.4;color:rgba(255,250,255,.92)}
+#steng p.st-save{font-size:13.5px;color:rgba(255,250,255,.78)}
+#steng .st-end{margin-top:8px;font-size:13px;color:rgba(255,248,240,.85)}
+#steng .st-end b{color:#f6d27a;font-weight:400}
+#steng .st-jan{animation:stJan ${STENG.T}s ease-in-out 18s infinite;border-radius:6px}
+.st-c{opacity:0;animation:stC ${STENG.T}s ease-in-out infinite}
+.st-ln{fill:none;stroke:#fff1c8;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1;animation:stDraw ${STENG.T}s ease-in-out infinite}
+.st-sd{fill:#fff6da;opacity:0;animation:stSd ${STENG.T}s ease-in-out infinite}
+.st-ty{opacity:0;animation:stSd ${STENG.T}s ease-in-out infinite}
+.st-w{fill:#ffcf7a;opacity:.85}
+.st-wl{fill:#ffcf7a;opacity:.14;animation:stWl ${STENG.T}s ease-in-out infinite}
+.st-lan{animation:stSway 4.4s ease-in-out infinite}
+.st-pool{animation:stPool 5s ease-in-out infinite}
+.st-px{image-rendering:-webkit-optimize-contrast;image-rendering:pixelated}
+.st-br{transform-box:fill-box;transform-origin:50% 100%;animation:stBr 4.8s ease-in-out infinite}
+.st-bl{opacity:0;animation:stBl 7s steps(1) infinite}
+.st-pk:not(.ok) .st-bl,.st-pk:not(.ok) .st-zz{display:none}
+.st-zz text{font:600 14px -apple-system,system-ui,sans-serif;fill:#efe6ff;opacity:0;animation:stZ 4.8s ease-out infinite}
+@keyframes stC{0%{opacity:0}3%{opacity:1}22%{opacity:1}26.5%{opacity:0}100%{opacity:0}}
+@keyframes stDraw{0%{stroke-dashoffset:1}10%{stroke-dashoffset:0}100%{stroke-dashoffset:0}}
+@keyframes stSd{0%{opacity:0;transform:scale(.3)}3%{opacity:1;transform:scale(1)}100%{opacity:1}}
+@keyframes stWl{0%{opacity:.14}2%{opacity:1}22%{opacity:1}28%{opacity:.14}100%{opacity:.14}}
+@keyframes stJan{0%{color:inherit;text-shadow:0 1px 10px rgba(20,12,40,.55)}8%{color:#ffd77e;text-shadow:0 0 12px rgba(255,205,120,.9),0 0 26px rgba(255,190,110,.55)}18%{color:#ffd77e;text-shadow:0 0 12px rgba(255,205,120,.9),0 0 26px rgba(255,190,110,.55)}24%{color:inherit;text-shadow:0 1px 10px rgba(20,12,40,.55)}100%{color:inherit}}
+@keyframes stTw{0%,100%{opacity:.25}50%{opacity:.95}}
+@keyframes stSway{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}
+@keyframes stPool{0%,100%{opacity:.8}50%{opacity:1}}
+@keyframes stBr{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.03)}}
+@keyframes stBl{0%{opacity:0}90%{opacity:1}93%{opacity:0}}
+@keyframes stZ{0%{opacity:0;transform:translate(0,0)}15%{opacity:.85}70%{opacity:0;transform:translate(10px,-26px)}100%{opacity:0;transform:translate(10px,-26px)}}
 @keyframes stFall{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(18px,110vh,0)}}
-.st-bdg{transform-box:fill-box;transform-origin:center}
+.st-sd,.st-ty,.st-zz text{transform-box:fill-box;transform-origin:center}
 @media (prefers-reduced-motion:reduce){
-  .st-sc,.st-win,.st-lan,.st-orb,.st-spark,.st-gate,.st-seam,.st-sweep,.st-bdg,.st-tw,#steng .st-dots i,#steng .st-snow i{animation:none!important}
-  .st-s2{opacity:1}.st-win{opacity:1}#steng .st-snow{display:none}#steng .st-dots{display:none}
-}`,
+  .st-c,.st-ln,.st-sd,.st-ty,.st-wl,.st-lan,.st-pool,.st-br,.st-bl,.st-zz text,#steng .st-jan,#steng .st-stars i,#steng .st-snow i{animation:none!important}
+  .st-c{display:none}#steng .st-snow{display:none}.st-wl{opacity:.85}#steng .st-jan{color:#ffe3a0}
+}`; },
   show() {
     STENG.on = true;
     const r = document.documentElement; r.classList.add('steng-on');
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#2a2552');
-    const st = document.createElement('style'); st.id = 'steng-css'; st.textContent = STENG.css; document.head.appendChild(st);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#221d47');
+    const st = document.createElement('style'); st.id = 'steng-css'; st.textContent = STENG.css(); document.head.appendChild(st);
     const draw = () => {
       if (document.getElementById('steng')) return;
-      const ph = innerWidth <= 480; let sn = '';
-      for (let i = 0, n = ph ? 16 : 26; i < n; i++) sn += `<i style="--x:${((i + Math.random()) * 100 / n).toFixed(1)}%;--s:${(2 + Math.random() * 3.5).toFixed(1)}px;--o:${(.35 + Math.random() * .45).toFixed(2)};--t:${(9 + Math.random() * 8).toFixed(1)}s;--d:${(-Math.random() * 17).toFixed(1)}s"></i>`;
+      const ph = innerWidth <= 480, Rn = Math.random; let sn = '', sk = '';
+      for (let i = 0, n = ph ? 14 : 24; i < n; i++) sn += `<i style="--x:${((i + Rn()) * 100 / n).toFixed(1)}%;--s:${(2 + Rn() * 3).toFixed(1)}px;--o:${(.3 + Rn() * .4).toFixed(2)};--t:${(10 + Rn() * 8).toFixed(1)}s;--d:${(-Rn() * 18).toFixed(1)}s"></i>`;
+      for (let i = 0, n = ph ? 22 : 40; i < n; i++) sk += `<i style="--x:${(Rn() * 100).toFixed(1)}%;--y:${(Rn() * 100).toFixed(1)}%;--s:${(1 + Rn() * 1.6).toFixed(1)}px;--t:${(2.6 + Rn() * 3).toFixed(1)}s;--d:${(-Rn() * 5).toFixed(1)}s"></i>`;
       const el = document.createElement('div'); el.id = 'steng'; el.setAttribute('role', 'main');
-      el.innerHTML = `<div class="st-snow" aria-hidden="true">${sn}</div><div class="st-in">
+      el.innerHTML = `<div class="st-stars" aria-hidden="true">${sk}</div><div class="st-moon" aria-hidden="true"></div>
+        ${STENG.town()}${STENG.cons()}<div class="st-snow" aria-hidden="true">${sn}</div>
         <div class="st-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2.4"/><path d="M12 2.5 A9.5 9.5 0 1 1 3.6 16.4" fill="none" stroke="#9fd59a" stroke-width="2.4" stroke-linecap="round"/><path d="M12 7.2l1.5 3.3 3.3 1.5-3.3 1.5-1.5 3.3-1.5-3.3-3.3-1.5 3.3-1.5z" fill="#f2cf74"/></svg>Fokusdex</div>
-        <div class="st-frame">${STENG.svg()}</div>
-        <div class="st-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-        <h1>Winter break</h1>
-        <p>Fokusdex is resting until the new semester. Version 2 arrives in January.</p>
-        <p class="st-save">Your save is safe. In v2 you can keep your team or start fresh.</p>
-        <div class="st-end">See you then <b>✦</b></div>
-      </div>`;
+        <div class="st-txt">
+          <h1>Winter break</h1>
+          <p>Fokusdex is resting until the new semester. Version 2 arrives in <span class="st-jan">January</span>.</p>
+          <p class="st-save">Your save is safe. In v2 you can keep your team or start fresh.</p>
+          <div class="st-end">See you then <b>✦</b></div>
+        </div>`;
       document.body.appendChild(el);
     };
     if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw);
