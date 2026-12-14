@@ -147,7 +147,7 @@ float pulseK(vec2 p){ float dd = distance(p, uPu.xy) - uPu.z, w = 1.1 + uPu.z * 
 float sunLit(vec3 w){ return smoothstep(uLine - .3, uLine + .3, w.y) * uSun.w; }
 float cloudK(vec3 d){ float h = max(d.y, .02); vec2 q = d.xz / (h + .16); float n = fbm(q * vec2(.42, .9) + vec2(uTime * .005, 3.)); return smoothstep(.47, .74, n) * smoothstep(.015, .11, d.y) * (1. - smoothstep(.4, .85, d.y)); }
 vec3 skyBase(vec3 d){ float h = clamp(d.y, 0., 1.), cs = max(dot(d, uSun.xyz), 0.); vec3 c = mix(uSkyH, uSkyZ, pow(h, .5));
-  c += uSunC * (pow(cs, 8.) * .07 + pow(cs, 48.) * .16) * (.4 + .6 * uSun.w); return c; }
+  c += uSunC * (pow(cs, 8.) * .045 + pow(cs, 48.) * .12) * (.4 + .6 * uSun.w); return c; }
 vec3 skyC(vec3 d, float cl){ d = normalize(d); vec3 c = skyBase(d);
   if (cl > 0.) { float k = cloudK(d) * cl * uCld, cs = max(dot(d, uSun.xyz), 0.); vec3 lit = mix(vec3(1., .80, .78), uSunC * 1.2, .3 + .7 * pow(cs, 2.)), sh = mix(uSkyZ, vec3(.60, .52, .66), .55);
     c = mix(c, mix(sh, lit, clamp(1.5 - 1.6 * k, 0., 1.)), min(k * 1.2, .92)); }
@@ -239,14 +239,14 @@ void main(){ vec2 p = vW.xz; float t = uTime; vec3 Vv = cameraPosition - vW; flo
   a = mix(a, mix(.95, .58, thin), wall * steep * smoothstep(.0, .12, upw / top));
   vec3 col = mix(body, skyC(R, .5), F * (1. - .55 * thin * steep));
   float rs = max(dot(R, uSun.xyz), 0.), spk = smoothstep(.62, .8, vn(p * 13. + t * vec2(1.7, 1.1))) * smoothstep(.5, .7, vn(p * 3.1 - t * .6));
-  col += uSunC * (pow(rs, 400.) * 2.2 + pow(rs, 50.) * 2.4 * spk + pow(rs, 16.) * .07) * uSun.w * (1. - .6 * thin);
+  col += uSunC * (pow(rs, 400.) * 1.6 + pow(rs, 60.) * 1.5 * spk + pow(rs, 16.) * .035) * uSun.w * (1. - .6 * thin);
   /* skummet: blonder langs berget, i fronten og etter den, og en hvit leppe på kammen */
   float lc = lace(p, t), shore = smoothstep(.3, .02, d) * (.35 + .65 * lc) * smoothstep(0., .03, d);
   float fr = pm > .5 ? 0. : (vS < 0. ? (exp(vS / 46.) * .5 + exp(vS / 9.) * .5) * step(-900., uTd.z) * smoothstep(0., -3., vS) : 0.);
   float toe = wall * exp(-pow((vW.y - gy) / .5, 2.)) * step(0., vS) * .9;                                                             /* foten av veggen: skummet den skyver foran seg */
   float lip = smoothstep(.86, .985, upw / top) * wall * (.6 + .4 * lc) + smoothstep(.72, .9, upw / top) * wall * step(.62, strk) * .35;
   float foam = clamp(shore * .9 + fr * lc * (1. - pm) + toe * (.5 + .5 * lc) + lip + rgF * .8, 0., 1.);
-  col = mix(col, vec3(.96, .98, .97) * (uAmbC * 1.25 + uSunC * .55 * uSun.w), foam); a = max(a, foam * .95); a = max(a, F * .9);
+  col = mix(col, vec3(.96, .98, .97) * (uAmbC * 1.15 + uSunC * .45 * uSun.w), foam); a = max(a, foam * .95); a = max(a, F * .9);
   col += vec3(1., .5, .74) * pulseK(p) * .5; col = mix(col, uFogC, fogK(vW)); gl_FragColor = vec4(col * a, a); }`;
   /* Det som har sin egen plass i scenen (staken, fyret, steinene): uC = fargen, uC2 = fargen på båndene (uBn = antall bånd i høyden, 0 = ingen), uEm = eget lys. */
   const VSI = `varying vec3 vW, vN, vO; varying vec2 vUv;
@@ -277,7 +277,7 @@ void main(){ float a = uTime - uT0 - aS.x; if (uLoop > .5) a = mod(a, aS.y); flo
   vec3 v = aV + uWnd * a + vec3(0., -uG * a, 0.), p = uOrg + aP + aV * a + uWnd * a * a * .5 + vec3(0., -.5 * uG * a * a, 0.);
   if (p.y < uFloor) on = 0.;
   vec4 mv = viewMatrix * vec4(p, 1.); vec3 vv = mat3(viewMatrix) * v; float sp = length(vv.xy); vec2 dir = sp > 1e-4 ? vv.xy / sp : vec2(0., 1.);
-  float w = aS.z * .5, l = w + min(sp * uStr * .5, aS.z * 9.);
+  float nr = smoothstep(.5, 3.2, -mv.z), w = aS.z * .5 * nr, l = w + min(sp * uStr * .5, aS.z * 9.) * nr;
   mv.xy += dir * position.y * 2. * l + vec2(-dir.y, dir.x) * position.x * 2. * w;
   vQ = position.xy * 2.; vA = on * smoothstep(0., .03, a) * (1. - smoothstep(aS.y * .55, aS.y, a)) * uA; vSd = aS.w;
   gl_Position = on > .5 ? projectionMatrix * mv : vec4(2., 2., 2., 1.); }`;
@@ -382,7 +382,7 @@ void main(){ if (vA < .5) discard; vec3 c = mix(vec3(.94, .94, .9), vec3(.2, .2,
     { const n = 256, A = new Uint16Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) A[j * n + i] = halfF(groundH((i + 0.5) / n * 64 - 32, (j + 0.5) / n * 64 - 32));
       const tx = new T.DataTexture(A, n, n, T.RedFormat, T.HalfFloatType); tx.magFilter = T.LinearFilter; tx.minFilter = T.LinearFilter; tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping; tx.needsUpdate = true; S.tGH = tx; }
     /* berget */
-    { const g = gridGeo(T, lin(-21, 21, 211), lin(-21, 21, 211), rockH); g.computeVertexNormals(); S.rock = addM(g, sh(`varying vec3 vW, vN; void main(){ vN = normal; vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, ROCKF, {})); }
+    { const g = gridGeo(T, lin(-21, 21, 211), lin(-21, 21, 211), rockH); g.computeVertexNormals(); S.rock = addM(g, sh(`varying vec3 vW, vN; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, ROCKF, {})); }
     /* sanden */
     { const g = gridGeo(T, [-2500, 2500], [-2500, 2500], sandH); S.sand = addM(g, sh(`varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`, SANDF, {})); }
     /* havet: tegnes bakfra og fram (z stigende), så veggen legger seg riktig over det som er bak */
@@ -414,7 +414,7 @@ void main(){ if (vA < .5) discard; vec3 c = mix(vec3(.94, .94, .9), vec3(.2, .2,
     /* føyka fra kammen før bølgen kommer (i sløyfe; uOrg følger fronten) */
     S.spWind = stk(240, i => ({ p: [(rr(i, 21) - 0.5) * 60, 1.5 + 9 * rr(i, 22), -3 + 5 * rr(i, 23)], v: [(rr(i, 24) - 0.5) * 3, -2.2 + 1.5 * rr(i, 25), 15 + 12 * rr(i, 26)], b: 1.3 * rr(i, 27), l: 0.75 + 0.5 * rr(i, 28), z: 0.022 + 0.05 * rr(i, 29) }), { loop: 1, t0: 0, g: 3, str: 0.05 });
     /* delingen: to vifter av sprut fra baugen av skjæret, og skodda som blir hengende */
-    S.spBow = stk(760, i => { const sd = i % 2 ? 1 : -1, w = rr(i, 31); return { p: [sd * (0.6 + 2.4 * rr(i, 32)), 0.2 * rr(i, 38), -1.6 + 3.4 * rr(i, 33)], v: [sd * (3 + 15 * w), 4 + 12 * rr(i, 34) * (1.15 - 0.5 * w), 3 + 9 * rr(i, 35)], b: 0.5 * rr(i, 36) * rr(i, 39), l: 1.4 + 1.5 * rr(i, 37), z: 0.03 + 0.1 * rr(i, 30) * rr(i, 40) }; }, { t0: Q.HIT + 0.02, org: [0, HIGH, -5.2], floor: HIGH - 0.05, str: 0.03 });
+    S.spBow = stk(760, i => { const sd = i % 2 ? 1 : -1, w = rr(i, 31); return { p: [sd * (0.6 + 2.4 * rr(i, 32)), 0.2 * rr(i, 38), -1.6 + 3.4 * rr(i, 33)], v: [sd * (3 + 15 * w), 4 + 12 * rr(i, 34) * (1.15 - 0.5 * w), 0.5 + 5.5 * rr(i, 35)], b: 0.5 * rr(i, 36) * rr(i, 39), l: 1.4 + 1.5 * rr(i, 37), z: 0.03 + 0.1 * rr(i, 30) * rr(i, 40) }; }, { t0: Q.HIT + 0.02, org: [0, HIGH, -5.2], floor: HIGH - 0.05, str: 0.03 });
     S.mBow = stk(24, i => { const sd = i % 2 ? 1 : -1; return { p: [sd * (1.5 + 3.5 * rr(i, 41)), 0.4 + 1.2 * rr(i, 42), -3 + 4 * rr(i, 43)], v: [sd * (3 + 8 * rr(i, 44)), 2 + 4.5 * rr(i, 45), 1 + 5 * rr(i, 46)], b: 0.45 * rr(i, 47), l: 1.8 + 1.8 * rr(i, 48), z: 1.1 + 2.0 * rr(i, 49) }; }, { mist: 1, t0: Q.HIT + 0.02, org: [0, HIGH, -5.2], floor: HIGH + 0.3, grow: 0.5, c: '#f4fbff', a: 0.36 });
     /* fisken hopper fri */
     S.spFish = stk(46, i => { const a = ang(i, 51), r = 0.4 + 1.3 * rr(i, 52); return { p: [0, 0, 0], v: [cos(a) * r + 0.6, 1.6 + 2.6 * rr(i, 53), sin(a) * r - 0.5], b: 0.08 * rr(i, 54), l: 0.5 + 0.4 * rr(i, 55), z: 0.014 + 0.025 * rr(i, 56) }; }, { t0: Q.FREE + 0.02, org: [FISHP[0], HIGH, FISHP[1]], floor: HIGH - 0.03 });
@@ -438,15 +438,19 @@ void main(){ if (vA < .5) discard; vec3 c = mix(vec3(.94, .94, .9), vec3(.2, .2,
     /* blåsten (en busk av dråper og skodde over blåsehullet), og bruddet langt ute */
     { const b = whaleAt(Q.WHALE + 0.45), o = [b.top[0] + WDIR[0] * 3.2, HIGH + 0.9, b.top[2] + WDIR[1] * 3.2];
       S.spBlow = stk(110, i => { const a = ang(i, 101), r = 0.3 + 1.6 * rr(i, 102); return { p: [cos(a) * 0.2, 0, sin(a) * 0.2], v: [cos(a) * r + WDIR[0] * 1.5, 5 + 5 * rr(i, 103), sin(a) * r + WDIR[1] * 1.5], b: 0.5 * rr(i, 104), l: 0.9 + 0.7 * rr(i, 105), z: 0.03 + 0.05 * rr(i, 106) }; }, { t0: Q.WHALE + 0.45, org: o, floor: HIGH - 0.05, wnd: [1.2, 0, 0.6] });
-      S.mBlow = stk(12, i => ({ p: [(rr(i, 111) - 0.5) * 0.6, 0.4 + 0.8 * rr(i, 112), (rr(i, 113) - 0.5) * 0.6], v: [(rr(i, 114) - 0.5) * 1.6 + WDIR[0] * 2, 2.4 + 2.4 * rr(i, 115), (rr(i, 116) - 0.5) * 1.6 + WDIR[1] * 2], b: 0.4 * rr(i, 117), l: 1.6 + 1.2 * rr(i, 118), z: 0.55 + 0.7 * rr(i, 119) }), { mist: 1, t0: Q.WHALE + 0.45, org: o, floor: HIGH, grow: 0.7, c: '#f4fbff', a: 0.5, wnd: [0.9, 0.3, 0.5] });
-      S.spBr = stk(260, i => { const a = ang(i, 121), r = 3 + 16 * rr(i, 122); return { p: [cos(a) * 3, 0, sin(a) * 3], v: [cos(a) * r, 8 + 16 * rr(i, 123), sin(a) * r], b: 0.3 * rr(i, 124), l: 1.8 + 1.4 * rr(i, 125), z: 0.25 + 0.5 * rr(i, 126) }; }, { t0: Q.BREACH + 0.92, org: [BRP[0], HIGH, BRP[1]], floor: HIGH - 0.2, str: 0.04 });
-      S.mBr = stk(16, i => { const a = ang(i, 131); return { p: [cos(a) * 4, 1 + 3 * rr(i, 132), sin(a) * 4], v: [cos(a) * 9, 6 + 9 * rr(i, 133), sin(a) * 9], b: 0.3 * rr(i, 134), l: 2.6 + 1.8 * rr(i, 135), z: 5 + 7 * rr(i, 136) }; }, { mist: 1, t0: Q.BREACH + 0.92, org: [BRP[0], HIGH, BRP[1]], floor: HIGH + 1, grow: 0.5, c: '#f4fbff', a: 0.55 }); }
+      S.mBlow = stk(12, i => ({ p: [(rr(i, 111) - 0.5) * 0.6, 0.4 + 0.8 * rr(i, 112), (rr(i, 113) - 0.5) * 0.6], v: [(rr(i, 114) - 0.5) * 1.6 + WDIR[0] * 2, 2.4 + 2.4 * rr(i, 115), (rr(i, 116) - 0.5) * 1.6 + WDIR[1] * 2], b: 0.5 * rr(i, 117), l: 1.3 + 1.0 * rr(i, 118), z: 0.4 + 0.5 * rr(i, 119) }), { mist: 1, t0: Q.WHALE + 0.45, org: o, floor: HIGH, grow: 0.9, c: '#f4fbff', a: 0.26, wnd: [1.4, 0.3, 0.7] }); }
     /* måkene */
     { const n = 34, Pp = new Float32Array(n * 4), Vv = new Float32Array(n * 4), Qq = new Float32Array(n);
       for (let i = 0; i < n; i++) { const fl = i < 24; if (fl) { const x = -26 + 30 * rr(i, 141), z = -44 + 34 * rr(i, 142); Pp.set([x, sandH(x, z) + 0.15, z, 0.9 * rr(i, 143)], i * 4); Vv.set([1 + 3.5 * rr(i, 144), 1.4 + 1.6 * rr(i, 145), 5 + 5 * rr(i, 146), rr(i, 147)], i * 4); }
         else { Pp.set([0, 7 + 5 * rr(i, 148), -3, rr(i, 149)], i * 4); Vv.set([rr(i, 150) - 0.4, 0, 0, rr(i, 147)], i * 4); } Qq[i] = fl ? 0 : 1; }
       const g0 = new T.BufferGeometry(); g0.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, 0, 0, 0.16, 0, 0, -0.14, 0, 1, 0, 0, 0, -0.14, 0, 0, 0.16, 0]), 3));
       S.BD = { uBd: K.uv(V4(-99, 0, 0, 0)) }; S.birds = addM(inst(g0, n, { aP: [Pp, 4], aV: [Vv, 4], aQ: [Qq, 1] }), sh(BDV, BDF, S.BD, { side: T.DoubleSide })); }
+    { const F = S.fx = G3C.fx ? G3C.fx.kit(T, S) : null; if (F) { const wc = { skum: '#f4fcff', kropp: '#5fc6cc' };
+        S.pl = [F.vann.plask(Object.assign({ p: [SLP[0], POOLY, SLP[2]], R: 0.3, hoyde: 0.45, soyle: 0.14, seed: 2, t0: Q.UP + 0.09 }, wc)), F.vann.plask(Object.assign({ p: [ENTRY[0], HIGH, ENTRY[2]], R: 0.34, hoyde: 0.6, soyle: 0.9, seed: 3, t0: T_ENT }, wc)),
+          F.vann.plask(Object.assign({ p: [LEAP0[0], HIGH, LEAP0[2]], R: 0.5, hoyde: 1.1, soyle: 2.3, seed: 4, t0: Q.LEAP }, wc)), F.vann.plask(Object.assign({ p: [BRP[0], HIGH, BRP[1]], R: 7, hoyde: 12, soyle: 20, seed: 5, t0: Q.BREACH + 0.92 }, wc))];
+        for (let i = 0; i < 3; i++) S.pl[i].dis.t0(1e9);   /* disen fra de små plaskene ble stående som dotter: bare bruddet langt ute har den */
+        S.rn = F.vann.renn({ n: 8, fall: 0.55, bredde: 0.05, skum: '#eafcff', a: 0.8 });
+        const az = SUNAZ * RAD, el = 13 * RAD, mot = [PC[0], POOLY, PC[1]]; S.sj = F.sjakt({ fra: [mot[0] + sin(az) * cos(el) * 26, mot[1] + sin(el) * 26, mot[2] - cos(az) * cos(el) * 26], mot, r: 1.7, farge: '#ffd9a8', a: 0.5, pol: 0.55, bakke: POOLY, stov: 0.5 }); } }
     const ob = (c, o) => sh(VSI, OBF, { uC: K.uv(K.u3(c)), uC2: K.uv(K.u3((o && o.c2) || '#ffffff')), uBn: K.uv((o && o.bn) || 0), uEm: K.uv((o && o.em) || 0), uRu: K.uv((o && o.ru) || 0) }, { side: T.DoubleSide });
     /* jernstaken med seilingsmerke på naboskjæret: 2,6 m, med hvite og svarte bånd, en rusten bolt i berget og en viser som peker ut leia */
     { const G = new T.Group(), y0 = rockH(POLE[0], POLE[1]); G.position.set(POLE[0], y0 - 0.05, POLE[1]); G.rotation.set(0.03, 0.5, -0.045); S.scene.add(G); S.pole = G;
@@ -497,7 +501,7 @@ void main(){ if (vA < .5) discard; vec3 c = mix(vec3(.94, .94, .9), vec3(.2, .2,
   const PSI2 = lerpK([[Q.BACK + 0.15, 318], [Q.BACK + 0.85, 368], [38.05, 368], [38.55, 532], [39.2, 532], [39.85, 728]]);
   const AV = X.follow(t => t >= Q.CALL && t < Q.HIT ? 1 : 0, { f: 3.0, z: 0.42, t0: Q.CALL - 0.5 });          /* antennene svinger opp i V-en, litt forbi, og faller på plass */
   const SW = X.follow(t => t >= Q.HIT ? 1 : 0, { f: 4.2, z: 0.42, t0: Q.HIT - 0.3 });                          /* armene slås fra hverandre */
-  const idleB = t => { const f = TAU * t / 1.36; return [0.035 * (0.5 - 0.5 * cos(f)), 2.2 * sin(f), 0.07 * Math.pow(max(0, cos(f)), 3)]; };   /* små sprett som i spillene: [høyden, vuggen, sammenpresset] */
+  const idleB = t => { const f = TAU * t / 1.36; return [0, 2.0 * sin(f), 0.17 * (0.5 + 0.5 * cos(f)), sin(f - 0.9)]; };   /* hvilen som i spillene (kortet): kroppen duver 4–5 % på 1,36 s med føttene på bakken: [løft, vuggen, sammenpresset, antennenes takt] */
   /* Alt om Manaphy på tiden t: punktet, kursen, stigningen, rullen, holdningen, antennene, ansiktet og kraften. */
   const manAt = t => { const p = posAt(t), v = velAt(t), vh = Math.hypot(v[0], v[2]), el = Math.atan2(v[1], max(vh, 0.4)) / RAD, W = {}, A = {}, e = { al: [0, 0, 0], ar: [0, 0, 0] }, M = { p, v, W, A, e };
     let psi = 150, th = 0, ph = 0, mid = 0, eye = 'open', mouth = 'smile', sq = 0, pow = 0, hx = 0, hy = 0, hz = 0, thAbs = null, idle = 0;
@@ -528,13 +532,14 @@ void main(){ if (vA < .5) discard; vec3 c = mix(vec3(.94, .94, .9), vec3(.2, .2,
     else { psi = PSI2(t)[0]; W.stand = 1; A.rest = 1; sq = 0.95 * pls(t, Q.BACK, 0.04, 0.1); idle = sm5((t - Q.BACK - 0.5) / 0.4);
       const nm = pls(t, Q.NAME - 0.05, 0.12, 0.7); W.joy = 1.6 * nm; A.perk = nm; p[1] += 0.2 * bump((t - Q.NAME + 0.05) / 0.5); mouth = t > 38.4 && t < 39.3 ? 'open' : t >= Q.NAME - 0.1 ? 'big' : 'smile'; eye = nm > 0.5 ? 'glad' : 'open'; const bl = (t - Q.BACK - 1.1) % 2.7; if (bl > 0 && bl < 0.12 && nm < 0.3) eye = 'shut'; }
     /* de små sprettene, vuggen og hodet fra side til side når den står i ro */
-    if (idle > 0.01 && !mid) { const b = idleB(t); p[1] += b[0] * idle; ph += b[1] * idle; sq += b[2] * idle; hz += 5 * sin(TAU * t / 2.05) * idle; }
+    if (idle > 0.01 && !mid) { const b = idleB(t); ph += b[1] * idle; sq += b[2] * idle; hz += 5 * sin(TAU * t / 2.05) * idle; M.sway = b[3] * idle; }
     /* antennene: etterslepet fra farten (roten kjenner den raskt, kulene sent), bølgen som alltid går i dem, vinden, og pisken når den rister seg */
     { const vf = t > 7 ? VF(t) : [0, 0, 0], vs = t > 7 ? VS(t) : [0, 0, 0], aw = [[], []], water = t < Q.UP ? 1 : 0, lx = cos(psi * RAD), lz = -sin(psi * RAD);
       for (let s = 0; s < 2; s++) for (let i = 0; i < 10; i++) { const k = i / 9, q = mix3(vf, vs, k), g = (0.03 + 0.085 * k) * (mid ? 1.5 : 1), d = [-q[0] * g, -q[1] * g * 0.8, -q[2] * g];
         const lf = (0.02 + 0.05 * k) * (1 + 3 * water); d[0] += lf * sin(t * (1.5 + 0.4 * s) - i * 0.7 + s * 2); d[2] += lf * cos(t * 1.2 - i * 0.6 + s);
         if (wk > 0) { const fl = 0.75 + 0.35 * sin(t * 21 - i * 0.9 + s * 1.7); d[2] += wk * (0.25 + 1.5 * k) * fl; d[1] += wk * 0.25 * k * sin(t * 17 - i + s); d[0] += wk * 0.22 * k * sin(t * 13 - i * 0.8 + s * 3); }
         if (M.whip) { const w = M.whip * (0.25 + 1.3 * k) * sin(M.whipPh - 1.1 - 2.6 * k); d[0] += lx * w; d[2] += lz * w; }
+        if (M.sway) { const w = M.sway * 0.13 * k * (s ? -1 : 1); d[0] += lx * w; d[2] += lz * w; d[1] += abs(M.sway) * 0.05 * k; }
         aw[s].push(d); } e.aw = aw; }
     e.hx = hx; e.hy = hy; e.hz = hz; e.hl = [hx * 0.7, hy * 0.8, hz * 0.9]; e.sq = min(0.95, sq); e.mid = mid; M.psi = psi; M.th = th; M.ph = ph; M.thAbs = thAbs; M.eye = eye; M.mouth = mouth; M.pow = pow; M.wk = wk; M.mid = mid; M.el = el; return M; };
 
@@ -553,14 +558,15 @@ void main(){ if (vA < .5) discard; vec3 c = mix(vec3(.94, .94, .9), vec3(.2, .2,
     return { on: 0, c: [0, -99, 0], ry: 0, rx: 0, win: 0, top: [0, 0, 0] }; };
 
   /* arena: 0 = filmen, 1 = kampen (stedet slik filmen sluttet) */
-  const stage = (S, t, arena, A) => { const U = K.U(), f = S.f, EU = S.EU, M = arena ? null : manAt(t); A = A || {};
+  const stage = (S, t, arena, A) => { const U = K.U(), f = S.f, EU = S.EU, M = arena ? null : manAt(t); A = A || {}; if (S.fx) S.fx.bilde(t);
     if (M && f) { const o = blend(M.W), pp = M.mid ? [M.p[0], M.p[1] + MH, M.p[2]] : M.p; setBody(S, o, pp, M.psi, M.thAbs == null ? M.th : M.thAbs - o.th, M.ph, Object.assign({ A: ablend(M.A) }, M.e)); face(S, M.eye, M.mouth); S.M = M; }
     /* sola */
     { const el = arena ? 9 : SUNEL(t)[0], az = SUNAZ * RAD, ce = cos(el * RAD), up = c01((el + 0.9) / 1.6), day = c01((el + 1) / 5), hi = c01((el - 1) / 8);
       EU.uSun.value.set(sin(az) * ce, sin(el * RAD), -cos(az) * ce, up); S.sunEl = el; S.day = day;
-      EU.uSunC.value.set(1.0, mix(0.55, 0.84, hi), mix(0.34, 0.62, hi)); EU.uSkyH.value.set(mix(0.80, 0.86, day), mix(0.55, 0.70, day), mix(0.52, 0.56, day)); EU.uSkyZ.value.set(mix(0.26, 0.24, day), mix(0.34, 0.46, day), mix(0.55, 0.74, day));
+      EU.uSunC.value.set(1.0, mix(0.55, 0.84, hi), mix(0.34, 0.62, hi)); EU.uSkyH.value.set(mix(0.78, 0.76, day), mix(0.53, 0.62, day), mix(0.50, 0.52, day)); EU.uSkyZ.value.set(mix(0.26, 0.24, day), mix(0.34, 0.46, day), mix(0.55, 0.74, day));
       EU.uSeaF.value.set(mix(0.56, 0.60, day), mix(0.52, 0.66, day), mix(0.58, 0.72, day)); EU.uAmbC.value.set(mix(0.44, 0.52, day), mix(0.44, 0.56, day), mix(0.56, 0.68, day));
-      EU.uLine.value = arena ? -9 : mix(3.2, -3.5, sm5((t - 5.3) / 2.6)) - Y0; }
+      EU.uLine.value = arena ? -9 : mix(3.2, -3.5, sm5((t - 5.3) / 2.6)) - Y0;
+      if (S.fx) { const su = EU.uSun.value, sc = EU.uSunC.value; S.fx.lys(0, [su.x * 3000, su.y * 3000 + 200, su.z * 3000], [sc.x, sc.y, sc.z], 9000, 0.9 * up + 0.35); if (S.sj) { const k = arena ? 0 : win(t, 6.1, 8.05, 0.45); S.sj.o3.visible = k > 0.01; S.sj.k(0.9 * k); } } }
     /* tidevannet */
     { const fa = A.fa == null ? -1 : A.fa, q = arena ? (fa >= 0 && fa < 2.6 ? [mix(-95, 70, fa / 2.0), 2.5 * bump(c01(fa / 2.3) * 0.9 + 0.05), 6, 22, 15 * win(fa, 0.85, 1.5, 0.3)] : [5000, 0, 30, 90, 0]) : TDK(t); EU.uTd.value.set(HIGH, arena ? HIGH : LOW, q[0], q[1]); EU.uTd2.value.set(0.0016, q[4], q[2], q[3]); EU.uTd3.value.set(arena ? 0.05 + 0.1 * (A.rg || 0) : 0.02 + 0.04 * sm5((t - Q.HIT) / 3), 5.2, q[4] > 0.5 ? 0.93 : 0); S.zf = q[0];
       S.wetK = arena ? 0.3 + 0.6 * (fa >= 0.8 ? Math.exp(-(fa - 0.8) / 4) : 0) : sm5((t - Q.HIT + 0.1) / 0.8) * (1 - 0.55 * sm5((t - Q.HIT - 8) / 14)); EU.uWet.value = S.wetK; }
@@ -591,7 +597,7 @@ void main(){ if (vA < .5) discard; vec3 c = mix(vec3(.94, .94, .9), vec3(.2, .2,
 
   /* ---------- Kameraene: [start, [px, py, pz, tx, ty, tz, fov] som funksjon av tiden, riggen] ---------- */
   const CAMM = [2.2, 0.55, 9.6, -1.44, 0.86, -1.6, 22];   /* det siste bildet, og kampens vinkel */
-  const CUT = [0, 4.4, 7.96, 9.5, 10.3, Q.CALL - 0.06, 12.25, 13.45, 14.68, 17.0, 18.5, 21.7, Q.WHALE - 0.1, Q.FLIP - 0.3, 31.4, Q.LEAP - 0.15, Q.BACK - 0.12];
+  const CUT = [0, 4.4, 7.96, 9.5, 10.3, Q.CALL - 0.06, 12.25, 13.45, 14.68, 17.0, 18.5, 21.7, Q.WHALE - 0.1, Q.FLIP - 0.3, 31.55, Q.LEAP - 0.15, Q.BACK - 0.12];
   const SRC = [
     /* 0 stedet: fjære sjø før sola, lavt over de våte flatene. Skjæret med jernstaken, fyret langt ute */
     t => { const k = t / 4.4; return [mix(10.6, 9.3, k), mix(-0.42, -0.3, k), mix(17.6, 15.6, k), -1.5, 0.35, -6, 33]; },
@@ -622,14 +628,16 @@ void main(){ if (vA < .5) discard; vec3 c = mix(vec3(.94, .94, .9), vec3(.2, .2,
     /* 13 saltoen: fra siden */
     t => { const p = posAt(t); return [5.5, 0.5, -3.3, mix(-0.2, p[0], 0.4), 0.85 + 0.3 * max(0, p[1] - HOMEY), mix(-3.4, p[2], 0.5), 34]; },
     /* 14 svømmer med stimen: fra baugen av skjæret, panorerer etter den mot sola */
-    t => { const p = posAt(t - 0.12); return [0.9, 0.46, -4.4, p[0], 0.3, p[2], 24]; },
+    t => { const p = posAt(t - 0.12); return [2.7, 0.5, -3.1, p[0], 0.3, p[2], 24]; },
     /* 15 spranget: lavt, med sola rett bak toppen av buen */
     t => { const p = posAt(t); return [5.5, 0.22, 2.0, mix(2.2, p[0], 0.4), mix(2.0, p[1] + Y0 + 0.3, 0.5), -4.0, 34]; },
     /* 16 navnet: kampens vinkel */
     t => CAMM.slice()];
   const RIG = ['kran', 'kran', 'hand', 'stativ', 'hand', 'kran', 'heli', 'stativ', 'stativ', 'heli', 'hand', 'hand', 'hand', 'hand', 'hand', 'stativ', 'stativ'];
   const LIVE = SRC.map((f, i) => X.camLiv(f, { t0: CUT[i], rig: RIG[i], seed: 3 + 7 * i, f: 1.8, z: 1, amp: i === 7 ? 0.25 : i === 1 ? 0.5 : 0.8 }));
-  const late = (S, t, q) => { S.sky.position.copy(K.camPos()); };
+  const WETN = ['LArm4', 'RArm4', 'LAnt10', 'RAnt10', 'LArm2', 'RArm2', 'Pelvis', 'LAnt6'];
+  const late = (S, t, q) => { S.sky.position.copy(K.camPos()); if (!S.rn) return; const wet = S.f && !S.db ? max(pls(t, Q.UP + 0.3, 0.1, 0.9) * (t < Q.SHAKE + 0.45 ? 1 : 0.25), pls(t, Q.HIT + 0.35, 0.3, 1.3) * 0.55, pls(t, Q.BACK - 0.05, 0.06, 1.5)) : 0; S.rn.k(wet);
+    if (wet > 0.01) { const v = S.v3 || (S.v3 = new S.T.Vector3()); WETN.forEach((n, i) => { S.f.at(n, v); S.rn.feste(i, [v.x, v.y, v.z]); }); } };
   const SHOTS = CUT.map((c, i) => [c, (S, u, a, t) => { const q = S.db ? S.dbc : LIVE[i](t), dy = S.db ? 0 : Y0; K.far(4000); K.cam(q[0], q[1] - dy, q[2], q[3], q[4] - dy, q[5], q[6], 0); S.fov = q[6]; late(S, t, q); const P = S.post; P.vig = 0.3; if (S.db) return;
     if (i === 0) P.fade = 1 - seg(t, 0.1, 1.8);
     if (i === 8) P.sh = X.hk(S, t, Q.HIT, 1.1, 1.5, 'e', [0, 1, -6]) + X.rk(S, 0.3 * sm5((t - Q.D[3]) / 0.8) * (t < Q.HIT ? 1 : Math.exp(-(t - Q.HIT) / 0.7)), 2.4);
@@ -652,16 +660,16 @@ void main(){ if (vA < .5) discard; vec3 c = mix(vec3(.94, .94, .9), vec3(.2, .2,
      work/raids3d/manaphy/fable.md lister det som mangler. Boblene har ingen lyd (heller ingen lyd enn en som høres feil ut). ---------- */
   const LINE = 'Where the prince wakes, the sea returns.', CPS = 20, LT0 = 1.2, LOUT = 4.2;
   const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
-  X.snd.mntekst = () => { if (hasT()) { let k = 0; for (let i = 0; i < LINE.length; i++) { if (LINE[i] === ' ') continue; if (k++ % 2 === 0) tone(i % 5 === 0 ? 1319 : 1047, i / CPS, 0.04, 0.05, 'square'); } } return []; };
+  X.snd.mntekst = () => { if (hasT()) { let k = 0; for (let i = 0; i < LINE.length; i++) { if (LINE[i] === ' ') continue; if (k++ % 2 === 0) tone(i % 5 === 0 ? 660 : 523, i / CPS, 0.04, 0.035, 'triangle'); } } return []; };
   X.snd.mnplask = k => { pks('Splash', 0.1 + 0.05 * (k || 0), { rate: k ? 0.9 : 1.25, len: 0.9, fade: 0.5 }); return [12]; };
-  X.snd.mnkall = () => { pks('Heal Bell', 0.2, { rate: 1.15, len: 2.2, fade: 1.4 }); pks('Heart Swap', 0.14, { rate: 1.0, len: 1.6, fade: 1.0 }); return [20, 30, 20]; };
+  X.snd.mnkall = () => { pks('Heart Swap', 0.16, { rate: 0.85, len: 1.8, fade: 1.2 }); if (hasT()) tone(196, 0, 0.9, 0.06, 'sine', 262); return [20, 30, 20]; };
   X.snd.mndunk = k => { if (hasT()) { const v = 0.14 + 0.03 * (k || 0); tone(52, 0, 0.55, v, 'sine', 36); tone(104, 0, 0.22, v * 0.3, 'triangle', 70); } return [30 + 8 * (k || 0)]; };
   X.snd.mnvind = () => { pks('Gust', 0.16, { rate: 0.7, len: 2.4, fade: 1.2 }); pks('Surf', 0.22, { rate: 0.6, len: 2.6, fade: 0.5 }); return [15, 15, 15, 15]; };
   X.snd.mnslag = () => { pks('Surf', 0.5, { rate: 0.8, len: 3.4, fade: 2.4 }); pks('Hydro Pump', 0.3, { rate: 0.7, len: 2.2, fade: 1.6 }); if (hasT()) { tone(42, 0, 2.2, 0.32, 'sine', 24); tone(84, 0, 0.9, 0.12, 'triangle', 40); } return [220, 40, 180]; };
   X.snd.mnblaas = () => { pks('Mist', 0.2, { rate: 0.6, len: 1.6, fade: 1.1 }); if (hasT()) tone(70, 0.1, 1.2, 0.1, 'sine', 48); return [40]; };
   X.snd.mnsprang = () => { pks('Waterfall', 0.2, { rate: 1.3, len: 1.1, fade: 0.7 }); return [25]; };
   X.snd.mndronn = () => { pks('Surf', 0.2, { rate: 0.5, len: 2.6, fade: 2.0 }); if (hasT()) { tone(38, 0, 1.8, 0.24, 'sine', 24); tone(76, 0, 0.6, 0.08, 'triangle', 40); } return [120, 60, 80]; };
-  X.sfx.push('Splash', 'Heal Bell', 'Heart Swap', 'Gust', 'Surf', 'Hydro Pump', 'Mist', 'Waterfall');
+  X.sfx.push('Splash', 'Heart Swap', 'Gust', 'Surf', 'Hydro Pump', 'Mist', 'Waterfall');
   const CUES = [[LT0, 'mntekst'], [Q.UP + 0.08, 'mnplask', 0], [Q.CALL, 'mnkall']].concat(Q.D.map((q, i) => [q, 'mndunk', i]), [[Q.D[2] + 0.1, 'mnvind'], [Q.HIT, 'mnslag'], [Q.HIT, 'cry'], [Q.FREE + 0.02, 'mnplask', 0], [Q.WHALE + 0.45, 'mnblaas'], [T_ENT, 'mnplask', 1], [Q.LEAP, 'mnsprang'], [Q.BACK, 'thud'], [Q.NAME - 0.05, 'mndronn']]);
 
   /* ---------- Filmen i CINE: lyset, det som tegnes oppå, navnet og lydene ---------- */
@@ -669,10 +677,10 @@ void main(){ if (vA < .5) discard; vec3 c = mix(vec3(.94, .94, .9), vec3(.2, .2,
   const lineDraw = (x, t) => { const a = t - LT0; if (a < 0 || t > LOUT + 0.4) return; const f = C.fontN(), n = min(LINE.length, floor(a * CPS) + 1), n0 = t > LOUT ? floor((t - LOUT) / 0.4 * LINE.length) : 0; if (n0 >= n) return;
     x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `${f[1]}12px ${f[0]}`; const ws = [...LINE].map(c => x.measureText(c).width + 1), Wd = ws.reduce((p, q) => p + q, 0) - 1; let xx = Math.round(128 - Wd / 2);
     x.fillStyle = '#fff2e2'; for (let i = 0; i < n; i++) { if (i >= n0) x.fillText(LINE[i], xx, 176); xx += ws[i]; } };
-  const lookOf = (P, q) => { P.bloom = 0.16; P.bloomT = 0.86; P.vig = (q == null ? 0.3 : q) * 0.6; P.vigc = '#0a1830'; P.grain = 0.02; P.grade = { tint: '#fff6ea', sat: 1.08, con: 1.04, lift: '#0a1420', exp: 1.0 }; };
+  const lookOf = (P, q) => { P.bloom = 0.11; P.bloomT = 0.9; P.vig = (q == null ? 0.3 : q) * 0.6; P.vigc = '#0a1830'; P.grain = 0.02; P.grade = { tint: '#fff6ea', sat: 1.1, con: 1.06, lift: '#0a1420', exp: 0.93 }; };
   /* sola i linsa (en liten, tett glød og stråler gjennom skodda) og fyrlykta */
   const glows = (S, t, P, arena) => { const su = S.EU.uSun.value, cp = K.camPos(), sp = K.proj(cp.x + su.x * 1e4, cp.y + su.y * 1e4, cp.z + su.z * 1e4), hid = arena ? 0 : win(t, 15.1, Q.HIT + 0.05, 0.25) * (S.shot === 8 ? 1 : 0);
-    if (sp.z < 1 && su.w > 0.05 && sp.x > -80 && sp.x < 592 && sp.y > -80 && sp.y < 464) { const k = su.w * (1 - 0.8 * hid); C.blob(sp.x, sp.y, 34, '#fff0d0', 0.3 * k, 1); C.blob(sp.x, sp.y, 150, '#ffb878', 0.09 * k, 1); P.rays = { x: sp.x, y: sp.y, a: 0.2 * k, len: 0.8 }; }
+    if (sp.z < 1 && su.w > 0.05 && sp.x > -80 && sp.x < 592 && sp.y > -80 && sp.y < 464) { const k = su.w * (1 - 0.8 * hid); C.blob(sp.x, sp.y, 26, '#fff0d0', 0.22 * k, 1); C.blob(sp.x, sp.y, 120, '#ffb878', 0.05 * k, 1); P.rays = { x: sp.x, y: sp.y, a: 0.12 * k, len: 0.8 }; }
     if (!arena && S.lampK > 0.02) { const lp = K.proj(LHOUSE[0], LOW - 0.4 + 14.3, LHOUSE[1]); if (lp.z < 1) { C.blob(lp.x, lp.y, 5, '#fff2c0', 0.8 * min(1, S.lampK), 1); C.blob(lp.x, lp.y, 22, '#ffc870', 0.25 * min(1, S.lampK), 1); } } };
   X.reg('c3:490', { spid: 490, skin: SKIN, cues: CUES, roar: () => -99,
     look(S, t, P, q) { if (S.db === 1) { P.vig = 0; return; } lookOf(P, q.vig); },
