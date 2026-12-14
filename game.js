@@ -1086,6 +1086,7 @@ const LNO = {
   'Expedition: choose blessings along the way, and Fridays always give the full bonus.': 'Ekspedisjonen: velg velsignelser underveis, og fredager gir alltid full bonus.',
   'New events and trials on the Expedition.': 'Nye hendelser og prøver på ekspedisjonen.',
   'New and improved raid intros.': 'Nye og forbedrede raidintroer.',
+  'Battle Frontier is now Nightfall: fight through the night, from dusk to daybreak.': 'Battle Frontier heter nå Nightfall: kjemp deg gjennom natta, fra skumring til daggry.',
   'The League has a new look.': 'Ligaen har fått nytt utseende.',
   '1 h 30 min of study is logged for today, with its rewards.': '1 t 30 min studier er logget for i dag, med belønningene.',
   'Today counts as 6 hours of study: +{x} XP, +{c} coins and {e} new encounters in the grass.': 'I dag teller som 6 timer studert: +{x} XP, +{c} mynter og {e} nye møter i gresset.',
@@ -1361,7 +1362,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 117, WN = ['The Expedition has a new look and gives more coins, most of all to young teams.', 'New and improved raid intros.', 'The League has a new look.', 'Bug fixes.'];
+const WNV = 117, WN = ['Battle Frontier is now Nightfall: fight through the night, from dusk to daybreak.', 'New and improved raid intros.', 'Bug fixes.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
@@ -2206,7 +2207,7 @@ const ACH = [
   { g: 'League', k: 'champ', n: 'Champion slayer', u: 'Champions beaten', v: () => achInit().ch || 0, t: [1, 3, 10], r: [{ c: 600, k: 2 }, { c: 1500, k: 3 }, { c: 4000, m: 1 }] },
   { g: 'League', k: 'cynthia', n: 'The Sinnoh Champion', u: 'Beat Cynthia in the last battle of a League lap', v: () => (S.spw || {}).Cynthia || 0, t: [1], r: [{ c: 3000, k: 5 }] },
   { g: 'League', k: 'ghetsis', n: 'No mercy', u: 'Beat Ghetsis, Champions Edition, in the last battle of a League lap', v: () => (S.spw || {}).Ghetsis || 0, t: [1], r: [{ c: 3000, k: 5 }] },
-  { g: 'Nightfall and cups', k: 'fstreak', n: 'Nightfall streak', f: (v, n, s) => s.done >= s.max ? `Best run: ${v} wins in a row` : `Best run: ${v} of ${n} wins in a row`, v: () => Math.max(S.fac.best || 0, (S.fac.run || {}).streak || 0), t: [5, 10, 20, 30] },
+  { g: 'Nightfall and cups', k: 'fstreak', n: 'Nightfall streak', f: (v, n, s) => s.done >= s.max ? `Best run: ${v} wins in a row` : `Best run: ${v} of ${n} wins in a row`, v: () => Math.max(S.fac.best || 0, (S.fac.run || {}).streak || 0), t: [5, 10, 16] },
   { g: 'Nightfall and cups', k: 'fsym', n: 'Night Sigils', f: (v, n, s) => v >= 4 ? 'Sun Sigil: the night is yours' : v ? `${FACSYM[v]} Sigil · next: the Warden of ${FACACT[v + 1]}` : 'Beat the Warden of Dusk for the Wolf Sigil', v: () => S.fac.sym || 0, t: [1, 2, 3, 4], r: [{ c: 600, k: 2 }, { c: 1500, k: 3 }, { c: 3000, k: 3, m: 1 }, { c: 8000, k: 5, m: 1 }] },
   { g: 'Nightfall and cups', k: 'cup', n: 'Trophies', u: 'cups won in the World Tournament', v: () => (S.pwt || {}).won || 0, t: [1, 5, 15, 40] },
   { g: 'Raids', k: 'raid', n: 'Raid victories', u: 'legendary raids won', v: () => achInit().rw || 0, t: [1, 3, 8, 15], r: [{ c: 600, k: 2 }, { c: 1500, k: 3 }, { c: 4000, k: 5 }, { c: 8000, m: 1 }] },
