@@ -1098,7 +1098,7 @@ void main(){ float y = vUv.y, x = vUv.x * 6.2832; vec2 c = vec2(cos(x), sin(x));
        på toppen og tumler ned foran, og gløden synes der de faller av (research/lava_stein.md 5 og strid 6). Veggen siger på halv fart (RHO) og velter fram på de sterke
        slagene i låta (FB: 56,59 · 59,41 · 62,24), og det siste rykket slår inn i hælene hans på HIT (63,62). twF er veggens egen tid: wallZ(x, twF(t)) er fronten, og
        twInv gir når et sted nås (bakken, trærne og krystallene går under når veggen faktisk er der: arrive2). SURG = [start, varighet, hvor mye tid rykket tar igjen]. */
-    const RHO = 0.5, SURG = [[56.56, 0.5, 1.05], [59.38, 0.5, 1.1], [62.21, 0.5, 1.1], [63.22, 0.4, 0.98]];
+    const RHO = 0.5, SURG = [[56.56, 0.36, 1.05], [59.38, 0.36, 1.1], [62.21, 0.36, 1.1], [63.3, 0.32, 0.98]];   /* gb56: rykkene raskere (0,36 s, før 0,5) */
     const twF = t => t <= TSH0 || t >= Q.HIT ? t : TSH0 + RHO * (t - TSH0) + SURG.reduce((s, q) => s + q[2] * io(seg(t, q[0], q[0] + q[1])), 0);
     const TWT = Array.from({ length: 900 }, (_, i) => twF(TSH0 + i * 0.01));
     const twInv = T => { if (T <= TSH0 || T >= Q.HIT) return T; let lo = 0, hi = TWT.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (TWT[m] <= T) lo = m; else hi = m; } return TSH0 + (lo + (T - TWT[lo]) / max(1e-6, TWT[hi] - TWT[lo])) * 0.01; };
@@ -1782,7 +1782,9 @@ void main(){
           const TR2 = [13.4, -14.6]; S.tree2 = tree(3.4, 1900); S.tree2.position.set(TR2[0], 0.12, TR2[1]); S.tree2.rotation.y = 2.1; S.tree2.visible = false; S.scene.add(S.tree2); S.tree2T = arrive2(TR2[0], TR2[1]); S.dbgW = { wallZ, twF, arrive2, zEdge, surgeAt };   /* dbgW: til målinger i prøveverktøyet, brukes ikke av appen */
           const TR = S.ruin.filter(r => r.tilt === 0.7 && r.h >= 2.4 && !(r.x === 10.2 && r.z === 6.2)).map(r => ({ x: r.x, z: r.z, h: r.h, T: r.T2 })).concat([{ x: TR2[0], z: TR2[1], h: 3.4, T: S.tree2T }]);
           const FL = TR.map((r, i) => { const t0 = max(r.T - 3.2, min(r.T - 0.9, arrive2(r.x, r.z - 5.5))) - 0.1 * rnd(i, 4501);   /* tar fyr når veggen er rundt 5 enheter unna */ return { p: [r.x, 0.1, r.z], w: 1.5 + 0.3 * r.h, h: r.h * 1.4, t0, d: r.T + 1.5 - t0, s: rnd(i, 4502) }; });
-          S.flam = flammer(FL); S.flam.visible = false; S.scene.add(S.flam);
+          S.flam = flammer(FL); S.flam.visible = false; S.scene.add(S.flam); S.FL = FL;
+          /* gb56: flammene fra den felles verktøykassa (G3C.fx, c3/fx.js): F.ild per tre, uten kassas glør og røyk (Groudon har sine egne streker, S.flamE) */
+          if (G3C.fx) { const F = S.fxk = G3C.fx.kit(T, S); S.ild2 = FL.map((f, i) => { const q = F.ild({ p: [f.p[0], 0.15, f.p[2]], r: 0.4, bredde: 0.85, hoyde: f.h * 1.25, n: 5, seed: 40 + i, mpu: 1.76, glor: 0, royk: 0, farger: ['#ffd27a', '#ffa226', '#f0560e', '#7a1404'] }); q.o3.visible = false; q.H = f.h * 1.25; return q; }); }
           S.flamE = korn(FL.length * 12, i => { const f = FL[floor(i / 12)], a = rnd(i, 4511) * TAU; return { p: [f.p[0] + cos(a) * 0.4, 0.4 + rnd(i, 4512) * f.h * 0.8, f.p[2] + sin(a) * 0.4], v: [cos(a) * 0.9 + 0.5, 2.2 + rnd(i, 4513) * 3.6, sin(a) * 0.9], b: f.t0 + 0.3 + rnd(i, 4514) * (f.d - 0.8), l: 0.9 + rnd(i, 4515) * 0.9, z: 0.045 + rnd(i, 4516) * 0.06 }; },
             { t0: 0, g: -1.5, str: 0.06, c: hc, fade: 0.55, near: 1.5 }); S.flamE.visible = false; S.scene.add(S.flamE); }
         /* ---------- RUNDE 11.12 ('nutbr'): utbruddet som klumper, streker og en mørk askesøyle (se «RUNDE 11.12» øverst i fila) ---------- */
@@ -2024,6 +2026,9 @@ void main(){
             { const r = S.ruin.find(q => q.x === 10.2 && q.z === 6.2); if (r && t >= Q.S6 - 0.03) r.m.visible = false; }   /* treet som sto rett foran linsa i bildet ved hælen (60,8–63,6) */
             /* treet i veien for veggen: står til lavaen når det, og tipper og synker som de andre */
             { const a = t - S.tree2T, m = S.tree2; m.visible = t > Q.S5 && a < 2.6; m.position.y = 0.12 - 3.4 * 1.15 * (a > 0 ? io(seg(a, 0.05, 2.4)) : 0); m.rotation.x = 0.7 * io(seg(a, -0.2, 1.1)); } } }
+        /* gb56 ('nild'): flammene på trærne er kassas F.ild (tunger med mørke mellomrom i takten 1,5 / √bredde). Flammen klatrer fra rota (0,55 s) og dør ned når treet går under. */
+        if (S.ild2) { S.fxk.bilde(t); const on = S.nv && N2('nild') && t > Q.S5; if (on) S.flam.visible = false;
+          S.ild2.forEach((q, i) => { const f = S.FL[i], a = t - f.t0, ok = on && a >= 0 && a <= f.d; q.o3.visible = ok; if (ok) { const gr = sm5(c01(a / 0.55)), die = 1 - sm5(seg(a, f.d - 0.9, f.d)); q.u.uH.value = q.H * (0.3 + 0.7 * gr) * (0.5 + 0.5 * die); q.u.uA.value = min(1, a / 0.12) * die; } }); }
         /* RUNDE 11.12 ('nvarsel'): forvarselet i det vide bildet (støv og småstein av lyktene på bass-slagene, glør over dalen), og ('nbrol2') brølets glør og sprut som streker */
         { const nv = N2('nvarsel'), BT = [29.78, 32.6, 34.54]; S.v2d.forEach((m, k) => { const a = t - BT[k]; m.visible = nv && a > 0 && a < 2.8; }); S.v2p.forEach((m, k) => { const a = t - BT[k]; m.visible = nv && a > 0 && a < 1.2; });
           S.v2e.visible = nv && t > FT1 && t < Q.S5; S.v2e.material.uniforms.uA.value = 0.5 + 0.5 * seg(t, Q.S3, Q.OV);
