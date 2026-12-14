@@ -18,8 +18,11 @@
   /* NØKLENE i G3D.alt[144] (runde 3, Fable 11.12, etter gjennomgangen 10.12; work/raids3d/articuno/fable.md «Runde 3»). Det nye er standard; ordet gir forrige utgave (v150) for
      den delen, og 'gammel' gir alle: 'glys' lyset (dypere skumring, mørkest rett før Ice Beam, strålen farger bildet kaldt, svakere lyssøyle) · 'gbrol' svaret på brølet (snøen
      blåses av granene i en ring som blir hengende, isen får en froststjerne under den, den synker i holdet og løftes av de neste slagene; de hvite strekene varer kort, prikkene er borte).
-     Live: &gammel=<ord>; verktøyene: PRE='G3D.alt={144:"<ord>"}'. */
+     Live: &gammel=<ord>; verktøyene: PRE='G3D.alt={144:"<ord>"}'.
+     'gfx2' (14.12) er omvendt: Jazz godkjente runde 3 slik den sto i den første videoen 11.12 (appen f333fb8: alt over, uten verktøykassa), og den er standard. Det som kom
+     etterpå og som han ikke har sett, kassas stråle og snø (c3/fx.js, fxMake), slås PÅ med ordet 'gfx2' ('gammel' vinner over det). */
   const GML = w => { const a = String((G3D.alt && G3D.alt[144]) || ''); return new RegExp('(^|[^a-z])(gammel|g' + w + ')([^a-z]|$)').test(a); };
+  const FX2 = () => { const a = String((G3D.alt && G3D.alt[144]) || ''); return /(^|[^a-z0-9])gfx2([^a-z0-9]|$)/.test(a) && !/(^|[^a-z])gammel([^a-z]|$)/.test(a); };
   const CO = 2.774, F = s => s + CO;                               /* kald start: to takter (2 × 1,387 s) */
   const B0 = 0.036, BT = 0.3468, HP = 2 * BT;                      /* første slag, slaget, og vingeslaget (annethvert slag, 1,44 Hz) */
   const L = { riff: 5.584, top: 9.745, acc: 13.906, up: 16.68, back: 22.23, sw: 23.617, cam: 25.004, hov: 26.391, roar: 27.778, name: 29.165 };
@@ -823,6 +826,14 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
     const Rs = pm * (0.5 + 1.5 * st) * (0.9 + 0.1 * sin(t * 37)), rot = 0.2 + t * 0.6; for (let j = 0; j < 6; j++) { const a = rot + j * PI / 3, len = Rs * (j % 2 ? 0.62 : 1), gr = g.createLinearGradient(o.x, o.y, o.x + cos(a) * len, o.y + sin(a) * len);
       gr.addColorStop(0, `rgba(240,250,255,${0.95 * st})`); gr.addColorStop(1, 'rgba(150,205,255,0)'); g.strokeStyle = gr; g.lineWidth = max(0.8, pm * 0.07); g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(o.x + cos(a) * len, o.y + sin(a) * len); g.stroke(); }
     g.restore(); };
+  /* Verktøykassa bak 'gfx2' (c3/fx.js, runde 0; hentes foran denne fila med G3C.DEPS). Settet lages første gang ordet står der (act), aldri ellers. To verktøy:
+     · strålen (F.straale): et bånd mot kameraet med bred kappe, mettet rør og tynn kjerne, og mørke tråder som renner langs den, så den leses som en stråle og ikke en hvit
+       stripe (kontrollen 11.12: «2D-krystallene i strålen byttes med fx.straale»). Lyset blomstrer utover isen der den treffer, og gnister i strålens farger spruter ut.
+     · snøen (F.korn 'sno') i de rolige bildene (den kalde starten, og fra Ice Beam og ut): flak med form og dybde rundt kameraet, noen store tett på linsa, i laget oppå,
+       så de også faller foran fuglen, oppå prikkene langt unna (S.snow). Ikke i flukten (bildene som følger den): kassas korn strekkes ikke av kameraets fart. */
+  const fxMake = (S, T) => { const Fx = S.fx = G3C.fx.kit(T, S);
+    S.fstr = Fx.straale({ r: [0.42, 0.75], farger: ['#2448e8', '#58a6ff', '#eef8ff'], fart: 1.7, flate: [0, 1, 0], blomst: 3.6, gnister: { n: 110 }, gulv: 0.02, royk: 0, seed: 4 });
+    S.fsno = Fx.korn('sno', { n: 900, felt: [26, 16, 26], str: [0.025, 0.065], a: 0.85, seed: 7 }); };   /* tett nok til at 40–50 flak er i bildet, de fleste innen 13 m */
   let endTg = null;
   /* 7 Brølet (ar45: en funksjon, så klippet kan vare til skiltet): e er innkjøringen (0–1). */
   const shot7 = (S, t, e) => { const s = t - CO; camLv(mix(-4.6, -4.1, e), mix(6.6, 7.0, e), mix(-9, -11.5, e), H[0] - 0.2, H[1] + 2.0, H[2], 36, 0, t, 17, 1); X.mouth(S, S.gr, F(L.roar), t, GML('brol') ? 0 : 0.55); S.post.sh = X.hk(S, s, L.roar, 1.2, 2.2, 'b'); S.post.fl = 0.35 * hit(s, L.roar, 0.1); S.post.flc = '#e8f4ff'; };
@@ -836,15 +847,7 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
   G3D.def('c3:144', {
     len: LEN, hold: 1, R: F(L.roar), at: -CO, mus: { bed: 'sfx/natur/articuno_intro.mp3' },   /* lydsengen følger filmens klokke (work/raids3d/articuno/lyd/bed.py) */ fig: 2, models: ['articuno'], edge: null, env: { rim: '#ffd0e6', glow: '#a8d0ff', fog: '#9978ad', glowH: 9, ink: '#141a3a' },
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(K, T, S);
-      /* Runde 3 ('gfx'): den felles verktøykassa (c3/fx.js, runde 0; hentes foran denne fila med G3C.DEPS). To verktøy herfra:
-         · strålen (F.straale): et bånd mot kameraet med bred kappe, mettet rør og tynn kjerne, og mørke tråder som renner langs den, så den leses som en stråle og ikke en hvit
-           stripe (kontrollen 11.12: «2D-krystallene i strålen byttes med fx.straale»). Lyset blomstrer utover isen der den treffer, og gnister i strålens farger spruter ut.
-         · snøen (F.korn 'sno') i de rolige bildene (den kalde starten, og fra Ice Beam og ut): flak med form og dybde rundt kameraet, noen store tett på linsa, i laget oppå,
-           så de også faller foran fuglen, oppå prikkene langt unna (S.snow). Ikke i flukten (bildene som følger den): kassas korn strekkes ikke av kameraets fart.
-         Uten kassa (fila mangler) tegnes alt som før. */
-      if (G3C.fx) { const Fx = S.fx = G3C.fx.kit(T, S);
-        S.fstr = Fx.straale({ r: [0.42, 0.75], farger: ['#2448e8', '#58a6ff', '#eef8ff'], fart: 1.7, flate: [0, 1, 0], blomst: 3.6, gnister: { n: 110 }, gulv: 0.02, royk: 0, seed: 4 });
-        S.fsno = Fx.korn('sno', { n: 900, felt: [26, 16, 26], str: [0.025, 0.065], a: 0.85, seed: 7 }); }   /* tett nok til at 40–50 flak er i bildet, de fleste innen 13 m */
+      /* Verktøykassa (c3/fx.js) lages ikke her: bare når 'gfx2' står i G3D.alt[144] (fxMake, kalt fra act). Standarden er runde 3 slik Jazz godkjente den. */
       const gl = K.model('articuno'), src2 = cloneSk(gl.scene);   /* kopien til speilbildet, før figuren tar over modellen */
       const g = S.gr = K.figure(gl); g.root.scale.setScalar(SC); S.scene.add(g.root); S.figs.push(g); S.bd = X.fly(g, BIRD);
       /* Speilbildet: samme skuespill, speilet om flaten (en gruppe med y = −1), i omgivelsenes lag. */
@@ -952,7 +955,7 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
       mkTrail('trail4', tipAt2, pvaB);   /* glitteret etter vingespissene langs den nye banen i bremsen */
       mkTrail('trail3', tipAt2, pvaN); [S.pring2, S.pglint2] = mkPoff(pvaN); S.scene.add(S.pring2); S.scene.add(S.pglint2);   /* ar37: den nye banen (act velger) */
       return S; },
-    act(S, t, o) { const s = t - CO, T = S.T, lu = S.lake.material.uniforms, q = S.q = perf(s, T); if (S.fx) S.fx.bilde(t);
+    act(S, t, o) { const s = t - CO, T = S.T, lu = S.lake.material.uniforms, q = S.q = perf(s, T); if (!S.fx && G3C.fx && FX2()) fxMake(S, T); if (S.fx) S.fx.bilde(t);
       light(S, T, s >= L.top);
       { const ny = !q.nw ? 0 : 1; S.trail.visible = !ny; S.trail3.visible = !!ny; S.wmist.visible = !ny; S.wmist2.visible = !!ny;
         S.pring2.visible = S.pglint2.visible = true; lu.uBeat.value.x = CO + B0 + (ny ? 0.02 : 0.05); }   /* den nye spissen er nede rett etter slaget (lite etterslep) */
@@ -969,7 +972,7 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
       S.bfx = { O, I, a: ba };   /* til frostlynene og spiralen (beamFx) */
       for (const m of S.beam) { m.visible = ba > 0.01; if (!m.visible) continue; const d = I.clone().sub(O), Ln = d.length(), r = m.userData.r * (0.96 + 0.04 * sin(t * 23 + m.userData.r * 9));
         m.position.copy(O); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); m.scale.set(r, Ln, r); m.material.uniforms.uL.value = Ln; m.material.uniforms.uA.value = m.userData.a0 * ba; }
-      if (S.fx) { const nf = !GML('fx'), ns = nf && !GML('straale'), calm = s < -0.03 || s >= L.back;   /* runde 3: strålen og snøen fra verktøykassa */
+      if (S.fx) { const nf = FX2(), ns = nf && !GML('straale'), calm = s < -0.03 || s >= L.back;   /* runde 3: strålen og snøen fra verktøykassa */
         if (ns) { S.fstr.ender([O.x, O.y, O.z], [I.x, I.y, I.z]); S.fstr.fyr(t, F(BM.on), F(BM.end), { dod: BM.off - BM.end + 0.25 }); for (const m of S.beam) m.visible = false; } else S.fstr.fyr(t, 1e9, 1e9);
         S.spray.visible = !ns; S.fsno.o3.visible = nf && calm; }   /* prikkene langt unna (S.snow) står: kassas flak er laget nær linsa */
       S.gMz.position.copy(O); S.gMz.material.uniforms.uA.value = 1.15 * ba;   /* ingen lading i lyset: i bildet før ser den mot kameraet, og ansiktet skal være fritt */ S.gIm.position.copy(I); S.gIm.material.uniforms.uA.value = 0.5 * ba;   /* treffet er nær kameraet: ikke en hvit kule */
@@ -1047,6 +1050,6 @@ void main(){ float rr = dot(vR, vR); if (rr > 1.) discard;
       if (!GML('lys')) { const d = DUSK(s), b = BEAMK(s); P.bloom = 0.24 - 0.1 * d; P.vig = 0.34 + 0.18 * d; P.vigc = '#060618';   /* runde 3: dypere skumring, og kaldt mens strålen står */
         P.grade = { tint: [mix(1.02, 0.9, d) - 0.1 * b, mix(0.98, 0.95, d), mix(1.05, 1.15, d) + 0.08 * b], con: mix(1.05, 1.2, d), sat: mix(1.06, 1.14, d) + 0.1 * b, exp: mix(1, 0.62, d) }; } },
     over: (x, t, o) => X.plate(x, t - (TNN), Object.assign({ name: 'Articuno', lv: 60, skin: 'ice' }, o)),
-    fx(S, t, P) { const s = t - CO; speedFx(S, s, t); if (!(S.fx && !GML('fx') && !GML('straale'))) beamFx(S, s, t);   /* runde 3: kassas stråle har formen selv, så 2D-laget (spiralen, krystallene, de runde røykdottene) er av */ splatFx(s); if (!GML('straale')) chargeFx(S, s, t);
+    fx(S, t, P) { const s = t - CO; speedFx(S, s, t); if (!(S.fx && FX2() && !GML('straale'))) beamFx(S, s, t);   /* runde 3: kassas stråle har formen selv, så 2D-laget (spiralen, krystallene, de runde røykdottene) er av */ splatFx(s); if (!GML('straale')) chargeFx(S, s, t);
       lensFrost(eo(seg(s, L.roar - 0.04, L.roar + 1.0)) * 0.7 * (1 - 0.14 * seg(s, L.name, L.name + 1.5)), 0.92 * seg(s, L.roar - 0.06, L.roar + 0.2) * (1 - 0.45 * seg(s, L.name + 0.4, L.name + 2.4))); } });
 })();
