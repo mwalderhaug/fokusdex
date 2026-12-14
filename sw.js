@@ -1,6 +1,6 @@
 /* Fokusdex – lagrer appen på enheten så den åpner uten nett. Bildene fra PokeAPI og Showdown mellomlagres første gang de vises.
    Øk versjonsnummeret når fillista endres. */
-const CACHE = 'fokusdex-v150', IMG = 'fokusdex-img-v1';
+const CACHE = 'fokusdex-v159', IMG = 'fokusdex-img-v1';
 /* QUIET = stille oppdatering (v110, 1.12; Jazz: den skal ikke komme som «new update»). Når den er sann, kaller install skipWaiting bare ved den første
    installasjonen (ingen aktiv versjon fra før). En app som står åpen, beholder da versjonen den har: siden får ingen controllerchange, så appen verken lastes på
    nytt eller viser stripa med «Reload» (updReady i ui.js). Den nye versjonen venter og tar over neste gang appen åpnes etter at alle vinduene er lukket.
@@ -11,7 +11,7 @@ const CACHE = 'fokusdex-v150', IMG = 'fokusdex-img-v1';
    iPhone (en antakelse, ikke prøvd): lagrer Safari bare aktive versjoner, kan den nye installeres (hele FILES) og vente på nytt ved hver kaldstart, fram til
    et vanlig slipp. */
 const QUIET = CACHE === 'fokusdex-v110';
-const FILES = ['./', './index.html', './style.css', './look.js', './data.js', './data2.js', './game.js', './battle.js', './league.js', './week.js', './bfx.js', './ebx.js', './ebxp.js', './raid.js', './raidf.js', './raidx.js', './fxgl.js', './raidk.js', './arena.js', './raid2.js', './raid1.js', './raid3d.js', './raid3c.js', './c3/383.js', './c3/382.js', './c3/144.js', './c3/493.js', './c3/150.js', './c3/491.js', './c3/249.js', './c3/250.js', './c3/386.js', './c3/384.js', './c3/487.js', './c3/483.js', './c3/sp.js', './c3/484.js', './c3/646.js', './bossf.js', './darkf.js', './music.js', './pack.js', './bui.js', './help.js', './show.js', './weekui.js', './pkshow.js', './ui.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './eng.js'];
+const FILES = ['./', './index.html', './style.css', './look.js', './data.js', './data2.js', './game.js', './battle.js', './league.js', './week.js', './bfx.js', './ebx.js', './ebxp.js', './raid.js', './raidf.js', './raidx.js', './fxgl.js', './raidk.js', './arena.js', './raid2.js', './raid1.js', './raid3d.js', './raid3c.js', './c3/383.js', './c3/382.js', './c3/144.js', './c3/493.js', './c3/150.js', './c3/491.js', './c3/249.js', './c3/250.js', './c3/386.js', './c3/384.js', './c3/487.js', './c3/483.js', './c3/sp.js', './c3/484.js', './c3/646.js', './c3/643.js', './c3/644.js', './bossf.js', './darkf.js', './music.js', './pack.js', './bui.js', './help.js', './show.js', './weekui.js', './pkshow.js', './ui.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './eng.js', './c3/649.js', './c3/385.js', './c3/647.js', './c3/492.js'];
 /* cache: 'reload' = hent filene fra nettet, ikke fra nettleserens egen mellomlagring (GitHub Pages kan ellers gi den gamle versjonen i ti minutter). */
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => { if (!QUIET || !self.registration.active) return self.skipWaiting(); })); });
 /* De gamle versjonene av appen slettes. Bildene (IMG) og ressurspakken (fokusdex-pack i pack.js: lagret under pakkens egen utgave og ryddet der) står. */
@@ -35,3 +35,7 @@ self.addEventListener('fetch', e => {
 });
 /* Filene i c3/ som flere arter deler, og som G3C.DEPS henter foran artens egen fil: Brendan, personen i introene (c3/br.js; Rayquaza del 3). */
 FILES.push('./c3/br.js');
+/* Den felles verktøykassa for effekter i 3D (c3/fx.js, G3C.fx; runde 0): hentes av G3C.DEPS foran artens fil når arten står der med 'fx'. */
+FILES.push('./c3/fx.js');
+/* liga.js (lig1): ligaen på skjermen. På en egen linje, så FILES-linja over ikke kolliderer mellom grenene. */
+FILES.push('./liga.js');

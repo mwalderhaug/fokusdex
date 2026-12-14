@@ -1082,6 +1082,20 @@ const LNO = {
   'Bug fixes.': 'Feilrettinger.',
   'Show the Spotlight Pokémon': 'Vis Spotlight-Pokémonene',
   'Battle Frontier: open every ball before you pick, and rarer stars to find.': 'Battle Frontier: åpne alle ballene før du velger, og finn sjeldnere stjerner.',
+  'The Expedition has a new look: a living map, shows in the rooms and more to discover.': 'Ekspedisjonen har fått nytt utseende: et levende kart, show i rommene og mer å oppdage.',
+  'Expedition: choose blessings along the way, and Fridays always give the full bonus.': 'Ekspedisjonen: velg velsignelser underveis, og fredager gir alltid full bonus.',
+  'New events and trials on the Expedition.': 'Nye hendelser og prøver på ekspedisjonen.',
+  'New and improved raid intros.': 'Nye og forbedrede raidintroer.',
+  'The League has a new look.': 'Ligaen har fått nytt utseende.',
+  '1 h 30 min of study is logged for today, with its rewards.': '1 t 30 min studier er logget for i dag, med belønningene.',
+  'Today counts as 6 hours of study: +{x} XP, +{c} coins and {e} new encounters in the grass.': 'I dag teller som 6 timer studert: +{x} XP, +{c} mynter og {e} nye møter i gresset.',
+  'You already studied 6 hours today. Well done!': 'Du har alt studert 6 timer i dag. Bra jobba!',
+  'A special Friday gift!': 'En spesiell fredagsgave!',
+  'You have to treat yourself today, it is Friday!!!': 'Du må kose deg i dag, det er fredag!!!',
+  'The Trainer League is open tonight, as a little extra.': 'Ligaen er åpen i kveld, som en liten ekstra gave.',
+  'Thank you!': 'Takk!',
+  'The Expedition has a new look and gives more coins, most of all to young teams.': 'Ekspedisjonen har fått nytt utseende og gir flere mynter, mest til unge lag.',
+  'League coins ×{m} tonight.': 'Myntene i ligaen ×{m} i kveld.',
   'Easy gives better rewards.': 'Easy gir bedre premier.',
   'You can lower the difficulty only once.': 'Du kan senke vanskelighetsgraden bare én gang.',
   'Battle Frontier is rebuilt: draft your team and win packs.': 'Battle Frontier er bygget på nytt: sett sammen laget og vinn pakker.',
@@ -1347,7 +1361,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 113, WN = ['Battle Frontier: open every ball before you pick, and rarer stars to find.', 'Easy gives better rewards.', 'You can lower the difficulty only once.', 'Bug fixes.'];
+const WNV = 117, WN = ['The Expedition has a new look and gives more coins, most of all to young teams.', 'New and improved raid intros.', 'The League has a new look.', 'Bug fixes.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
