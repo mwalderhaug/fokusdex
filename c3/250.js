@@ -839,7 +839,7 @@ void main(){ float n = fbm(vUv * 1.6 + vec2(vSd * 31., vSd * 17. - uTime * 2.2))
       if (BRN() && t >= Q.face && t < Q.roar - 0.07) { const ch = S.fire ? sfe : 0; U.uKeyC.value.multiplyScalar(1 - 0.1 * ch);
         U.uRim.value.set(0.42, -0.4, 0.82).normalize(); U.uRimC.value.setRGB(mix(1, 1.6, ch), mix(0.86, 0.9, ch), mix(0.5, 0.32, ch)); U.uRimK.value = 1 + 0.8 * ch; U.uFog.value.set(mix(70, 14, ch), mix(1000, 170, ch), mix(0.6, 0.92, ch)); U.uFogC.value.setRGB(mix(0.66, 0.3, ch), mix(0.68, 0.33, ch), mix(0.8, 0.47, ch)); U.uDisB.value = mix(1, 0.1, ch); }
       /* skyggen hans på bakken (vekten synes i verden: den går over veien og plassen før han kommer, og står under ham når han henger) */
-      if (S.grU.uSh) { const p = t >= Q.draw ? path(t) : null, l = p ? p[1] / -AS[1] : 0; if (p) S.grU.uSh.value.set(p[0] + AS[0] * l, p[2] + AS[2] * l, 6.5 + p[1] * 0.1, 0.42 * c01(1.15 - p[1] / 70) * seg(t, Q.draw, Q.draw + 0.5)); else S.grU.uSh.value.w = 0; }
+      if (S.grU.uSh) { const p = t >= Q.draw && !GM('skygge') ? path(t) : null, l = p ? p[1] / -AS[1] : 0; if (p) S.grU.uSh.value.set(p[0] + AS[0] * l, p[2] + AS[2] * l, 6.5 + p[1] * 0.1, 0.42 * c01(1.15 - p[1] / 70) * seg(t, Q.draw, Q.draw + 0.5)); else S.grU.uSh.value.w = 0; }
       S.mistM.uniforms.uMA.value = t < Q.draw ? 0.8 : t < Q.top ? 0.6 : mix(0.95, 0.16, sm5(seg(t, Q.low - 0.1, Q.low + 0.1)));
       S.drip.material.uniforms.uA.value = 0.8 * (1 - seg(t, Q.quiet, Q.see));
       /* tåka åpner seg under ham: der han er nå og sju steder bak ham langs banen (0,45 s mellom), større og svakere jo eldre */
