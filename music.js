@@ -311,7 +311,55 @@ const MUSIC = (() => {
         'c6 - - c6 - - e6 - g6 - - - e6 - c6 -',
         'd6 - - d6 - - f#6 - a5 - - - d6 - f#6 -',
         'g6 - - - d6 - b5 - g5 - - - b5 - d6 -',
-        'a5 - d6 - f#6 - d6 - a5 - d6 - f#6 - a5 -'] } } }
+        'a5 - d6 - f#6 - d6 - a5 - d6 - f#6 - a5 -'] } } },
+
+    /* Nightfall (nf6): kampene i natta. Mørk og jagende: d-moll, med akkordbrytning på etterslagene. */
+    night: { bpm: 152, tp: -3, seq: ['i', 'a', 'b', 'a', 'b'], loop: 1, sec: {
+      i: { ch: 'Dm Dm', bs: 'pedal', ar: 'none', dr: ['tick', 'build1'], ld: [
+        'd5 . . . a4 . . . d5 . . . f5 . . .',
+        'a5 - - - g5 - f5 - e5 - d5 - c#5 - e5 -'] },
+      a: { ch: 'Dm Dm Bb C Dm Dm Bb A', bs: 'drive', ar: 'off', dr: 'ride', ld: [
+        'd5 - - - a5 - - g5 f5 - - - e5 - d5 -',
+        'f5 - - e5 - - d5 - a4 - - - - - . .',
+        'bb4 - - d5 - - f5 - bb5 - - - a5 - g5 -',
+        'e5 - - g5 - - c6 - bb5 - - - a5 - g5 -',
+        'a5 - - - d6 - - c6 a5 - - - g5 - f5 -',
+        'g5 - - f5 - - e5 - d5 - - - f5 - a5 -',
+        'bb5 - - a5 - - g5 - f5 - - - d5 - f5 -',
+        'e5 - - - c#5 - - - a4 - c#5 - e5 - a5 -'] },
+      b: { ch: 'Gm Dm C F Gm Dm Bb|A Dm', bs: 'gallop', ar: 'up', dr: 'drive', ld: [
+        'g5 - bb5 - d6 - bb5 - g5 - bb5 - d6 - g6 -',
+        'f5 - a5 - d6 - a5 - f5 - a5 - d6 - f6 -',
+        'e5 - g5 - c6 - g5 - e5 - g5 - c6 - e6 -',
+        'f6 - - e6 - - c6 - a5 - - - c6 - - -',
+        'd6 - - bb5 - - g5 - bb5 - - - d6 - - -',
+        'a5 - - f5 - - d5 - f5 - - - a5 - - -',
+        'bb5 - - d6 - - f6 - e6 - - c#6 - - a5 -',
+        'd6 - - - - - - - . . a5 d6 f6 a6 d6 -'] } } },
+
+    /* Nightfall (nf6): vokterne. Tyngre og større: e-moll, riff i bassen og tammer i opptakten. */
+    warden: { bpm: 140, tp: -5, seq: ['i', 'a', 'b', 'a', 'b'], loop: 1, sec: {
+      i: { ch: 'Em Em', bs: 'long', ar: 'none', dr: ['toms', 'fill2'], ld: [
+        'e4 - - - - - - - b4 - - - - - - -',
+        'e5 - - - d5 - - - b4 - - - d#5 - f#5 -'] },
+      a: { ch: 'Em Em C D Em Em C B', bs: 'riff', ar: 'stab2', dr: 'heavy', ld: [
+        'e5 - - e5 - - g5 - f#5 - - - e5 - b4 -',
+        'e5 - - e5 - - g5 - a5 - - - b5 - - -',
+        'c6 - - b5 - - g5 - e5 - - - g5 - c6 -',
+        'd6 - - a5 - - f#5 - a5 - - - d6 - f#6 -',
+        'e6 - - e6 - - g6 - f#6 - - - e6 - b5 -',
+        'e6 - - d6 - - b5 - g5 - - - b5 - e6 -',
+        'c6 - - e6 - - g6 - e6 - - - c6 - g5 -',
+        'b5 - - - d#6 - - - f#6 - - - b6 - - -'] },
+      b: { ch: 'Am Em D G Am Em C|B Em', bs: 'octs', ar: 'high', dr: 'fast', ld: [
+        'a5 - c6 - e6 - c6 - a5 - c6 - e6 - a6 -',
+        'g5 - b5 - e6 - b5 - g5 - b5 - e6 - g6 -',
+        'f#5 - a5 - d6 - a5 - f#5 - a5 - d6 - f#6 -',
+        'g6 - - f#6 - - d6 - b5 - - - d6 - - -',
+        'e6 - - c6 - - a5 - c6 - - - e6 - - -',
+        'b5 - - g5 - - e5 - g5 - - - b5 - - -',
+        'c6 - - e6 - - g6 - f#6 - - d#6 - - b5 -',
+        'e6 - - - - - - - . . b5 e6 g6 b6 e6 -'] } } }
   };
 
   /* ---------- Fra tekst til steg ----------

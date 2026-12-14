@@ -45,7 +45,7 @@ const SHOP = {
   heal: { n: 'Full Heal', p: 40, d: 'Cures poison, burn, sleep and the rest', img: 'full-heal', bc: '#e3c577', bt: 1 },
   revive: { n: 'Revive', p: 120, d: 'Brings back a fainted Pokémon with half its HP', img: 'revive', bc: '#e3c577', bt: 1 },
   maxrev: { n: 'Max Revive', p: 300, d: 'Brings back a fainted Pokémon with all its HP', img: 'max-revive', bc: '#e3c577', bt: 1 },
-  fseal: { n: 'Fortune Seal', p: 0, d: 'Battle Frontier: break it before the first ball of a draft, and every ball for the rest of the run holds a better Pokémon. Won by beating the bosses of the later rounds.', img: 'lucky-egg', bc: '#ffd75e', max: 9 },
+  fseal: { n: 'Fortune Seal', p: 0, d: 'Nightfall: break it before the first ball of a draft, and every ball for the rest of the run holds a better Pokémon. Won from the Wardens deep in the night.', img: 'lucky-egg', bc: '#ffd75e', max: 9 },
   ash: { n: 'Sacred Ash', p: 4000, d: 'Raids only: every fainted Pokémon is back with half its HP. You can carry two · trainer level 16', lv: 16, img: 'sacred-ash', bc: '#e3c577', bt: 1, max: 2 },
   incense: { n: 'Incense', p: 80, d: 'Next session: one extra encounter and rarer finds', img: 'odd-incense', bc: '#b28fe0' },
   lure: { n: 'Lure', p: 350, d: 'One more encounter in each of your next 3 sessions · trainer level 6', lv: 6, img: 'lure', bc: '#7fa8e6' },
@@ -172,9 +172,9 @@ const PACKS = {
   master: { n: 'Master Pack', p: 6000, c: '#b295e6', d: 'Six Pokémon. Three are rare or better, the last one is often epic, and now and then legendary. Shiny odds ×2.', slots: [{ luck: 0, f: 1 }, { luck: 0, f: 1 }, { luck: 0, f: 1 }, { min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, ep: 0.47, leg: 0.0225 }], shm: 2, lv: 8, evo: 0.55, god: 0.02, tr: 3 },
   /* Ligapakken (steg 7, område 2): følger divisjonen (bel1: PACKS.div er en getter i league.js; denne raden holder plassen etter Master). */
   /* Battle Frontier (fbp1, 9.12): pakkene du vinner der. fr = vises ikke i butikken. p = verdien (som prisen på de andre). */
-  fr: { n: 'Frontier Pack', p: 2000, c: '#5ec8ff', fr: 1, d: 'Won in Battle Frontier. Four Pokémon: one rare or better, and the last one is sometimes epic. Shiny odds ×1.5.', slots: [{ luck: 0.5 }, { min: 1, luck: 1 }, { min: 2, luck: 1.5 }, { min: 2, luck: 2, ep: 0.22, leg: 0.004 }], shm: 1.5, evo: 0.5, god: 0.02 },
-  fsym: { n: 'Symbol Pack', p: 7500, c: '#f2cc5b', fr: 1, d: 'For beating the boss of a Frontier round. Six Pokémon, all rare or better, the last two often epic. Shiny odds ×2.', slots: [{ min: 2, luck: 1.5 }, { min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, ep: 0.4 }, { min: 2, luck: 2, ep: 0.6, leg: 0.03 }], shm: 2, evo: 0.6, god: 0.03 },
-  fbr: { n: 'Brain Pack', p: 12000, c: '#b48cff', fr: 1, d: 'For beating a Frontier Brain. Six Pokémon, all rare or better, one sure epic, and a real chance of a legendary. Shiny odds ×2.5.', slots: [{ min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, ep: 0.5 }, { min: 2, luck: 2, ep: 0.5 }, { min: 3, luck: 2 }, { min: 2, luck: 2, ep: 0.7, leg: 0.08 }], shm: 2.5, evo: 0.7, god: 0.05 },
+  fr: { n: 'Night Pack', p: 2000, c: '#5ec8ff', fr: 1, d: 'Won in Nightfall. Four Pokémon: one rare or better, and the last one is sometimes epic. Shiny odds ×1.5.', slots: [{ luck: 0.5 }, { min: 1, luck: 1 }, { min: 2, luck: 1.5 }, { min: 2, luck: 2, ep: 0.22, leg: 0.004 }], shm: 1.5, evo: 0.5, god: 0.02 },
+  fsym: { n: 'Sigil Pack', p: 7500, c: '#f2cc5b', fr: 1, d: 'From the first Warden of Nightfall, and from the hardest battles. Six Pokémon, all rare or better, the last two often epic. Shiny odds ×2.', slots: [{ min: 2, luck: 1.5 }, { min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, ep: 0.4 }, { min: 2, luck: 2, ep: 0.6, leg: 0.03 }], shm: 2, evo: 0.6, god: 0.03 },
+  fbr: { n: 'Warden Pack', p: 12000, c: '#b48cff', fr: 1, d: 'For beating a Warden deep in the night. Six Pokémon, all rare or better, one sure epic, and a real chance of a legendary. Shiny odds ×2.5.', slots: [{ min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, ep: 0.5 }, { min: 2, luck: 2, ep: 0.5 }, { min: 3, luck: 2 }, { min: 2, luck: 2, ep: 0.7, leg: 0.08 }], shm: 2.5, evo: 0.7, god: 0.05 },
   div: { n: 'League Pack', p: 9000, c: '#ff9a4a', d: 'Six Pokémon from the top of the League. Every one is rare or better, two are often epic, and the last one is now and then legendary. Shiny odds ×2.', slots: [{ min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2 }, { min: 2, luck: 2, ep: 0.5 }, { min: 2, luck: 2.5, ep: 0.7, leg: 0.06 }], shm: 2, lv: 8, dv: 7, evo: 0.6, god: 0.025, tr: 3 },
   /* DE DYRE PAKKENE (steg 7, område 4a; Jazz 8.12: «bedre og mer spennende pakker som koster mer»). Færre åpninger per kveld med mer i hver: alle kortene er
      rare eller bedre, nw = en art du ikke har fanget (så lenge det finnes en i områdene dine; ellers plassens vanlige trekk), st = minst så mange stjerner,
@@ -1089,6 +1089,7 @@ const LNO = {
   'Expedition: choose blessings along the way, and Fridays always give the full bonus.': 'Ekspedisjonen: velg velsignelser underveis, og fredager gir alltid full bonus.',
   'New events and trials on the Expedition.': 'Nye hendelser og prøver på ekspedisjonen.',
   'New and improved raid intros.': 'Nye og forbedrede raidintroer.',
+  'Battle Frontier is now Nightfall: fight through the night, from dusk to daybreak.': 'Battle Frontier heter nå Nightfall: kjemp deg gjennom natta, fra skumring til daggry.',
   'The League has a new look.': 'Ligaen har fått nytt utseende.',
   '1 h 30 min of study is logged for today, with its rewards.': '1 t 30 min studier er logget for i dag, med belønningene.',
   'Today counts as 6 hours of study: +{x} XP, +{c} coins and {e} new encounters in the grass.': 'I dag teller som 6 timer studert: +{x} XP, +{c} mynter og {e} nye møter i gresset.',
@@ -1364,7 +1365,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 117, WN = ['The Expedition has a new look and gives more coins, most of all to young teams.', 'New and improved raid intros.', 'The League has a new look.', 'Bug fixes.'];
+const WNV = 117, WN = ['Battle Frontier is now Nightfall: fight through the night, from dusk to daybreak.', 'New and improved raid intros.', 'Bug fixes.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
@@ -2209,9 +2210,9 @@ const ACH = [
   { g: 'League', k: 'champ', n: 'Champion slayer', u: 'Champions beaten', v: () => achInit().ch || 0, t: [1, 3, 10], r: [{ c: 600, k: 2 }, { c: 1500, k: 3 }, { c: 4000, m: 1 }] },
   { g: 'League', k: 'cynthia', n: 'The Sinnoh Champion', u: 'Beat Cynthia in the last battle of a League lap', v: () => (S.spw || {}).Cynthia || 0, t: [1], r: [{ c: 3000, k: 5 }] },
   { g: 'League', k: 'ghetsis', n: 'No mercy', u: 'Beat Ghetsis, Champions Edition, in the last battle of a League lap', v: () => (S.spw || {}).Ghetsis || 0, t: [1], r: [{ c: 3000, k: 5 }] },
-  { g: 'Frontier and cups', k: 'fstreak', n: 'Frontier streak', f: (v, n, s) => s.done >= s.max ? `Best run: ${v} wins in a row` : `Best run: ${v} of ${n} wins in a row`, v: () => Math.max(S.fac.best || 0, (S.fac.run || {}).streak || 0), t: [5, 10, 20, 30] },
-  { g: 'Frontier and cups', k: 'fsym', n: 'Frontier Symbols', f: (v, n, s) => v >= 4 ? 'Diamond Symbol: Frontier conquered' : v ? `${['', 'Bronze', 'Silver', 'Gold'][v]} Symbol · next: the boss of round ${[0, 3, 4, 6][v]}` : 'Beat the boss of round 2 for the Bronze Symbol', v: () => S.fac.sym || 0, t: [1, 2, 3, 4], r: [{ c: 600, k: 2 }, { c: 1500, k: 3 }, { c: 3000, k: 3, m: 1 }, { c: 8000, k: 5, m: 1 }] },
-  { g: 'Frontier and cups', k: 'cup', n: 'Trophies', u: 'cups won in the World Tournament', v: () => (S.pwt || {}).won || 0, t: [1, 5, 15, 40] },
+  { g: 'Nightfall and cups', k: 'fstreak', n: 'Nightfall streak', f: (v, n, s) => s.done >= s.max ? `Best run: ${v} wins in a row` : `Best run: ${v} of ${n} wins in a row`, v: () => Math.max(S.fac.best || 0, (S.fac.run || {}).streak || 0), t: [5, 10, 16] },
+  { g: 'Nightfall and cups', k: 'fsym', n: 'Night Sigils', f: (v, n, s) => v >= 4 ? 'Sun Sigil: the night is yours' : v ? `${FACSYM[v]} Sigil · next: the Warden of ${FACACT[v + 1]}` : 'Beat the Warden of Dusk for the Wolf Sigil', v: () => S.fac.sym || 0, t: [1, 2, 3, 4], r: [{ c: 600, k: 2 }, { c: 1500, k: 3 }, { c: 3000, k: 3, m: 1 }, { c: 8000, k: 5, m: 1 }] },
+  { g: 'Nightfall and cups', k: 'cup', n: 'Trophies', u: 'cups won in the World Tournament', v: () => (S.pwt || {}).won || 0, t: [1, 5, 15, 40] },
   { g: 'Raids', k: 'raid', n: 'Raid victories', u: 'legendary raids won', v: () => achInit().rw || 0, t: [1, 3, 8, 15], r: [{ c: 600, k: 2 }, { c: 1500, k: 3 }, { c: 4000, k: 5 }, { c: 8000, m: 1 }] },
   { g: 'Raids', k: 'dark', n: 'The shadow', u: 'Catch Shadow Mewtwo', v: () => S.mons.some(m => m.id === 150 && m.sh === 2) ? 1 : 0, t: [1], r: [{ c: 5000, m: 1 }] },
   { g: 'Raids', k: 'ring', n: 'The Mega Ring', u: 'Earn the Mega Ring', v: () => S.ring ? 1 : 0, t: [1], r: [{ c: 1000, k: 2 }] }

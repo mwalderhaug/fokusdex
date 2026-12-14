@@ -115,7 +115,7 @@ const PACK = (() => {
     gym: ['black_tower_1_2', 'building', 'black_tower_3_5'], evilteam: ['building', 'cave'], eviladmin: ['black_tower_3_5', 'cave'], e4: ['caitlin', 'grimsley'], rival: ['pwt', 'black_tower_3_5'],
     evilboss: ['kyurem_cave', 'black_tower_10'], champ: ['black_tower_10', 'black_tower_1_2'], supreme: ['kyurem_cave', 'black_tower_10'], brain: ['pwt', 'black_tower_1_2'] };
   P.sceneFor = B => {
-    if (!P.ok) return '';
+    if (!P.ok || B.tr.nf) return '';   /* nf3: Nightfall har sine egne baner (a-nf1 … a-nf4 i style.css) */
     const tr = B.tr, own = tr.boss && (P.man.scenes[tr.sc] || P.man.scenes[tr.n.toLowerCase()]); if (own) return own;
     const l = SCENE[tr.boss ? tr.kind : tr.fr ? 'factory' : tr.arena] || SCENE.field, s = l[(tr.v + tr.n.length) % l.length]; return P.man.scenes[s] || '';
   };
@@ -133,6 +133,8 @@ const PACK = (() => {
     let re = null, l = [], h = B.lap || 0;
     for (const q of String(tr.mre || '').split('>>')) { if (!q) continue; try { const r = new RegExp(q); if (!re) re = r; if (M.some(x => r.test(x.t))) { re = r; break; } } catch (_) {} }
     if (tr.kind === 'legend') { l = by('legend', re); if (!l.length) l = by('legend'); }
+    /* nf3: Nightfall låner de vanlige kamplåtene, stigende gjennom natta (trener, leder, Elite Four, mester), og vokterne de store. Aldri Frontier-mappa. */
+    else if (tr.nf) { const lv = (B.w || 0) + 2 * Math.max(0, (B.round || 1) - 1); l = tr.kind === 'warden' ? by((B.round || 1) >= 3 ? 'champ' : 'e4') : lv < 2 ? by('trainer') : lv < 4 ? by('gym') : lv < 6 ? by('e4') : by('champ'); h = (B.w || 0) + (B.round || 0) * 3; }
     else if (tr.kind === 'brain') { l = by('frontier', re); if (!l.length) l = by('frontier', /Frontier Brain/); }
     else if (tr.boss) { if (re) { l = by(tr.kind, re); for (const c of FALL[tr.kind] || []) if (!l.length) l = by(c, re); } if (!l.length) l = by(tr.kind); }
     /* Battle Frontier stiger gjennom runden og fra runde til runde: trinnet er hvilken trener i runden (w, 0–3) pluss to for hver runde etter den første.
