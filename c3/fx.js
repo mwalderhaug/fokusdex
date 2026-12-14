@@ -17,7 +17,8 @@
      make(K, T) { const S = { scene, figs }, F = S.fx = G3C.fx.kit(T, S); S.glor = F.korn('glor', { kilde: { p: [0, 0, 0], r: 0.4 } }); S.royk = F.slor('royk', { … }); … }
      act(S, t)  { const F = S.fx; F.bilde(t); F.lys(0, [0, 1, 0], '#ff8a30', 6, 1.2); … }      (bilde(t) først i act: setter tiden og slukker lysene)
    Hvert verktøy gir et objekt med .u (uniformene), .sett({ … }) og .o3 (det som står i scenen; .o3.visible slår det av).
-   Verktøyene (i den rekkefølgen de bygger på hverandre): korn · slor (og teppe) · ring · brudd · lyn · straale · vann · ild · lys · hold. Hvert står forklart der det er laget. */
+   Verktøyene (i den rekkefølgen de bygger på hverandre): korn · slor (og teppe) · ring · brudd · lyn · straale · vann · ild · lys · hold. Hvert står forklart der det er laget.
+   Lagt til 15.12 (Opus, «Før Fable 2.0»): 11. skalaen, føttene, stegene og hoppet (FX.skala, FX.fot, FX.gang, FX.hopp), for kroppen som hold. */
 (() => {
   if (typeof G3C === 'undefined' || typeof G3D === 'undefined' || !G3D.K || G3C.fx) return;
   const X = G3C, K = G3D.K, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, hex } = K, CO = K.GLSL.COMMON, uv = K.uv;
@@ -800,4 +801,96 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(camera
     oppspill(t, t0, o) { o = o || {}; const inn = o.inn == null ? 0.9 : o.inn, hold = o.hold == null ? 0.5 : o.hold, ut = o.ut == null ? 2.4 : o.ut, st = o.steg == null ? 1 / 30 : o.steg, a = t - t0, opp = a < 0 ? sm5((a + inn + hold) / inn) : 0;
       const sl = d => { const b = a - d; return b < 0 ? 0 : K.back(c01(b / 0.2), 2.1) * (1 - sm5((b - ut + 0.9) / 0.9)); }; return { opp, slag: sl(0), hofte: sl(0), bryst: sl(st), hode: sl(2 * st), armer: sl(3 * st) }; },
     vandre(t, t0, o) { o = o || {}; const n = o.n || 4, hz = min(o.hz || 2.6, 2.9), a = o.a == null ? 0.05 : o.a, lag = o.lag == null ? 0.07 : o.lag, dm = o.demp == null ? 3.2 : o.demp, out = []; for (let i = 0; i < n; i++) { const b = t - t0 - i * lag; out.push(b < 0 ? 0 : a * (0.6 + 0.4 * i / max(1, n - 1)) * Math.exp(-dm * b) * sin(TAU * hz * b)); } return out; } };
+
+  /* =====================================================================================================================================================================
+     11. SKALAEN, FØTTENE, STEGENE OG HOPPET (Opus 15.12, «Før Fable 2.0»; Jazz 14.12: «forsikre at fable har nok verktøy»). For det som har sviktet mest i bevegelsen: føtter
+     som sklir og svever (Dialga, Palkia, Kyurem), knær som vipper over (Kyurem), bølger og hopp i feil fart for størrelsen (Manaphy), og små arter som hopper stivt (Victini).
+     Rene funksjoner av tiden. Ingenting her tegner noe: arten legger tallene på sine egne ben, og FX.fot retter beina til slutt.
+     SKALAEN: FX.skala(mpu) med mpu = meter per enhet i filmen. Tyngden i filmens enheter, og tidene som følger av den. Det øyet kjenner igjen, er fallet: en ting som faller
+       h meter, bruker √(2h / 9,81) s uansett hvem som slipper den (kjemper.md: tid ∝ √størrelse).
+       FX.skala(mpu) → { g, fall(h), lufttid(h), v0(h), takt(H, Hs), bolge(λ, dyp) }   h, λ og dyp i filmens enheter. lufttid(h) = et hopp med toppen h over der det lettet.
+         takt(H, Hs) = hvor mye langsommere en kropp på H meter beveger seg enn en på Hs (√(H / Hs)): spillets Regigigas er 3,7 m; er filmens 25 m, går brølet 2,6 ganger så sakte.
+         bolge(λ, dyp) → { c (fart, enheter/s), T (periode, s) } for en bølge med lengden λ: ω² = g·k·tanh(k·dyp) (dypt vann uten dyp). En dønning på 100 m går 12,5 m/s med 8 s.
+     FOTEN: FX.fot(fig, o) løser lår, legg og fot etter at posene og riggen er skrevet: ankelen står der filmen sier, kneet peker mot polen, og foten ligger flatt langs bakken
+       med figurens retning. Lengdene og fotens hvile måles én gang (figuren i hvile). Lårets vridning fra posen beholdes, så kneet bøyer seg i polens plan uten å vri flaten.
+       const ik = FX.fot(fig, { bein: [['LThigh', 'LLeg', 'LFoot'], ['RThigh', 'RLeg', 'RFoot']], pol: [[0.5, 0, 1], [-0.5, 0, 1]], rig })
+         pol: kneets retning i figurens ramme (X venstre, Y opp, Z fram); Regigigas peker knærne ut og fram. rig: X.rig-en hvis arten har en (løses i rig.post), ellers fig.late.
+       ik.sett(i, [x, y, z], { vekt, flat, rull, normal })   ankelen i verden (vekt 0–1 mot posen), flat 0–1 (foten langs bakken), rull (rad: hælen opp, foten dreies om tåa),
+                                                           normal (bakkens normal, standard [0, 1, 0]). Gjelder bare dette bildet: uten sett() står benet som posen.
+       ik.saale(i) → ankelens høyde over sålen i hvile (i verden), så en fot på bakken y har ankelen i y + saale.  ik.lengde(i) → [lår, legg] i verden.
+     STEGENE: FX.gang(o) gir føttenes baner fra en liste med avtrykk. Foten står til den løftes (hælen opp, rull), svinger i en bue og settes ned på tiden. Tung (Regigigas):
+       løftes raskt, bæres høyt og settes ned langsomt og flatt; lett: en jevn bue og hælen først. kropp(t) gir dyppet etter hvert nedslag (kroppen synker og fjærer opp) og
+       hvilken fot som bærer (vekten flyttes over støttefoten før den andre løftes), så hofta kan følge.
+       const G = FX.gang({ start: [[xL, yL, zL], [xR, yR, zR]], steg: [{ t, fot: 0 | 1, p: [x, y, z], sving, loft, rull }], sving: 0.8, loft: 0.35, tung: 1, dypp: 0.06 })
+       G.fot(i, t) → { p, luft (0–1 i svingen, 0 når den står), rull }   G.kropp(t) → { dypp (enheter, negativ ned), side (0 = venstre bærer, 1 = høyre) }   G.nedslag = [t, …]
+     HOPPET: FX.hopp(t, o) gir et hopp med sats, en bane med ekte tyngde og en landing som fjærer. Satsen er kort og dyp, kroppen strekkes i lufta etter farten, og landingen
+       klemmer sammen og fjærer ut med et lite overskudd. Armene, ørene og halen legges på fra fasene (u), med X.follow og X.chain.
+       FX.hopp(t, { t0 (når føttene slipper), fra, til, h (toppen over det høyeste av fra og til), g, sats: 0.14, land: 0.26, dypp: 0.1, klem: 0.16, strekk: 0.1 }) →
+         { p (figurens rot), fase ('ro' | 'sats' | 'luft' | 'land' | 'etter'), u (0–1 i fasen), sq (1 = som i hvile, < 1 klemt, > 1 strukket), dypp (roten ned i sats og landing),
+           fot (1 = føttene i bakken), tuck (0–1 beina trukket opp, størst på toppen), fart: [vx, vy, vz], lufttid, t1 (landingen) }
+       FX.hopp.rekke(t, hopp, o) → det samme for en rekke hopp fra o.fra: hopp = [{ t0, til, h, … }], hvert fra der det forrige landet. */
+  FX.skala = mpu => { mpu = mpu || 1; const g = 9.81 / mpu;
+    return { mpu, g, fall: h => Math.sqrt(2 * max(h, 0) / g), lufttid: h => 2 * Math.sqrt(2 * max(h, 0) / g), v0: h => Math.sqrt(2 * g * max(h, 0)), takt: (H, Hs) => Math.sqrt(H / (Hs || 1)),
+      bolge: (lam, dyp) => { const k = TAU / lam, w = Math.sqrt(g * k * (dyp ? Math.tanh(k * dyp) : 1)); return { c: w / k, T: TAU / w }; } }; };
+  FX.fot = (f, o) => { o = o || {}; const T = G3D.T(), B = f.bones, bein = o.bein || [['LThigh', 'LLeg', 'LFoot'], ['RThigh', 'RLeg', 'RFoot']], n = bein.length;
+    const L = bein.map(l => l.map(k => B[k])); for (const l of L) if (l.some(b => !b)) throw new Error('FX.fot: ben mangler (' + bein.map(x => x.join('/')).join(', ') + ')');
+    const pol = bein.map((_, i) => new T.Vector3(...((o.pol && o.pol[i]) || [0, 0, 1])).normalize()), Y = new T.Vector3(0, 1, 0);
+    const A = new T.Vector3(), Bk = new T.Vector3(), C = new T.Vector3(), Kn = new T.Vector3(), Tg = new T.Vector3(), D = new T.Vector3(), P = new T.Vector3(), u0 = new T.Vector3(), u1 = new T.Vector3(), v0 = new T.Vector3(), v1 = new T.Vector3(), w0 = new T.Vector3(), w1 = new T.Vector3(), sc = new T.Vector3();
+    const q = new T.Quaternion(), q0 = new T.Quaternion(), q1 = new T.Quaternion(), qr = new T.Quaternion(), qp = new T.Quaternion(), qw = new T.Quaternion(), qy = new T.Quaternion(), qt = new T.Quaternion(), M = new T.Matrix4(), inv = new T.Matrix4();
+    /* hvilen: figuren uten poser og uten rigg, målt i figurens ramme (rotens), så filmen kan flytte og skalere figuren etterpå */
+    const late0 = f.late; f.late = null; if (f.clear) f.clear(); if (f.apply) f.apply(); f.late = late0; f.root.updateWorldMatrix(true, true); inv.copy(f.root.matrixWorld).invert();
+    const loc = (b, v) => b.getWorldPosition(v).applyMatrix4(inv), box = new T.Box3().setFromObject(f.root), y0 = box.min.clone().applyMatrix4(inv).y;
+    f.root.getWorldQuaternion(qr); const qri = qr.clone().invert();
+    const R = L.map(([t, l, fo]) => { const a = loc(t, new T.Vector3()), b = loc(l, new T.Vector3()), c = loc(fo, new T.Vector3()); const ch = fo.children.find(x => x.isBone), fl = ch ? loc(ch, new T.Vector3()).setY(c.y).distanceTo(c) : 0.35 * b.distanceTo(c);
+      return { l1: a.distanceTo(b), l2: b.distanceTo(c), saale: c.y - y0, fl, fq: qri.clone().multiply(fo.getWorldQuaternion(new T.Quaternion())) }; });
+    const goal = bein.map(() => ({ on: false, p: new T.Vector3(), vekt: 1, flat: 1, rull: 0, normal: new T.Vector3(0, 1, 0) }));
+    const setW = (b, qn) => { b.parent.getWorldQuaternion(qp); b.quaternion.copy(qp.invert().multiply(qn)); b.updateWorldMatrix(false, true); };   /* benets dreining i verden */
+    const solve = () => { if (!goal.some(g => g.on)) return; f.root.updateWorldMatrix(true, true); f.root.matrixWorld.decompose(D, qw, sc); const s = sc.x;
+      const fw = new T.Vector3(0, 0, 1).applyQuaternion(qw); qy.setFromAxisAngle(Y, Math.atan2(fw.x, fw.z));   /* bare figurens retning rundt loddlinja: foten følger ikke en lent kropp */
+      for (let i = 0; i < n; i++) { const g = goal[i]; if (!g.on) continue; g.on = false; const [bt, bl, bf] = L[i], l1 = R[i].l1 * s, l2 = R[i].l2 * s;
+        bt.getWorldPosition(A); bl.getWorldPosition(Bk); bf.getWorldPosition(C); Tg.copy(C).lerp(g.p, c01(g.vekt));
+        if (g.rull) { const ax = new T.Vector3(1, 0, 0).applyQuaternion(qy), fwd = new T.Vector3(0, 0, 1).applyQuaternion(qy), pv = Tg.clone().addScaledVector(fwd, R[i].fl * s).addScaledVector(Y, -R[i].saale * s);   /* tåa står: ankelen dreies om den */
+          Tg.sub(pv).applyQuaternion(qt.setFromAxisAngle(ax, g.rull)).add(pv); }
+        D.subVectors(Tg, A); let d = D.length(); if (d < 1e-6) continue; D.multiplyScalar(1 / d); d = min(max(d, abs(l1 - l2) + 1e-4 * s), (l1 + l2) * 0.9995);
+        P.copy(pol[i]).applyQuaternion(qw); P.addScaledVector(D, -P.dot(D)); if (P.lengthSq() < 1e-8) P.set(0, 0, 1).applyQuaternion(qw).addScaledVector(D, -D.z); P.normalize();
+        const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), hh = Math.sqrt(max(0, l1 * l1 - a * a)); Kn.copy(A).addScaledVector(D, a).addScaledVector(P, hh); Tg.copy(A).addScaledVector(D, d);
+        /* låret: fra (retningen, polen) nå til (retningen, polen) i løsningen, så vridningen fra posen står */
+        u0.subVectors(Bk, A).normalize(); v0.copy(P).addScaledVector(u0, -P.dot(u0)); if (v0.lengthSq() < 1e-8) v0.set(0, 1, 0).addScaledVector(u0, -u0.y); v0.normalize(); w0.crossVectors(u0, v0);
+        u1.subVectors(Kn, A).normalize(); v1.copy(P).addScaledVector(u1, -P.dot(u1)).normalize(); w1.crossVectors(u1, v1);
+        q0.setFromRotationMatrix(M.makeBasis(u0, v0, w0)); q1.setFromRotationMatrix(M.makeBasis(u1, v1, w1)); q.copy(q1).multiply(q0.invert());
+        bt.getWorldQuaternion(qt); setW(bt, q.multiply(qt));
+        /* leggen: rett mot ankelens mål */
+        bl.getWorldPosition(Bk); bf.getWorldPosition(C); u0.subVectors(C, Bk).normalize(); u1.subVectors(Tg, Bk).normalize(); q.setFromUnitVectors(u0, u1); bl.getWorldQuaternion(qt); setW(bl, q.multiply(qt));
+        /* foten: flat langs bakken i figurens retning (hvilen), dreid om tåa med rull, og blandet med posen etter flat */
+        if (g.flat > 0) { bf.getWorldQuaternion(qt); q.copy(qy).multiply(R[i].fq); if (g.normal.y < 0.9999) q.premultiply(q0.setFromUnitVectors(Y, g.normal)); if (g.rull) q.premultiply(q1.setFromAxisAngle(new T.Vector3(1, 0, 0).applyQuaternion(qy), g.rull)); setW(bf, qt.slerp(q, c01(g.flat))); } } };
+    if (o.rig) { const p0 = o.rig.post; o.rig.post = () => { if (p0) p0(); solve(); }; } else { const l0 = f.late; f.late = F_ => { if (l0) l0(F_); solve(); }; }
+    return { sett(i, p, q_) { const g = goal[i]; q_ = q_ || {}; g.on = true; g.p.set(p[0], p[1], p[2]); g.vekt = q_.vekt == null ? 1 : q_.vekt; g.flat = q_.flat == null ? 1 : q_.flat; g.rull = q_.rull || 0; if (q_.normal) g.normal.set(...q_.normal).normalize(); else g.normal.set(0, 1, 0); return this; },
+      saale: i => { f.root.updateWorldMatrix(true, false); f.root.matrixWorld.decompose(D, qw, sc); return R[i].saale * sc.y; }, lengde: i => { f.root.matrixWorld.decompose(D, qw, sc); return [R[i].l1 * sc.x, R[i].l2 * sc.x]; }, solve }; };
+  FX.gang = o => { o = o || {}; const steg = (o.steg || []).slice().sort((a, b) => a.t - b.t), sw0 = o.sving || 0.8, lf0 = o.loft == null ? 0.35 : o.loft, tung = o.tung == null ? 1 : o.tung, dp0 = o.dypp == null ? 0.06 : o.dypp;
+    const per = [0, 1].map(i => { const l = [{ t: -1e9, p: (o.start || [[0, 0, 0], [0, 0, 0]])[i] }]; for (const s of steg) if (s.fot === i) l.push({ t: s.t, p: s.p, sw: s.sving || sw0, lf: s.loft == null ? lf0 : s.loft, rl: s.rull == null ? 0.35 : s.rull, dp: s.dypp == null ? dp0 : s.dypp }); return l; });
+    const G = { nedslag: steg.map(s => s.t) };
+    G.fot = (i, t) => { const l = per[i]; let k = 0; while (k + 1 < l.length && l[k + 1].t <= t) k++; const nx = l[k + 1];
+      if (!nx || t < nx.t - nx.sw) { const r = nx ? sm5((t - (nx.t - nx.sw * 1.35)) / (nx.sw * 0.35)) * nx.rl : 0; return { p: l[k].p.slice(), luft: 0, rull: r }; }   /* står; hælen løftes rett før svingen */
+      const u = c01((t - (nx.t - nx.sw)) / nx.sw), a = l[k].p, b = nx.p, e = tung ? sm5(Math.pow(u, 0.9)) : sm5(u), up = tung ? Math.sin(PI * Math.pow(u, 0.7)) : Math.sin(PI * u);
+      const rull = nx.rl * (1 - sm5(u / 0.45)) - (tung ? 0 : 0.18 * sm5((u - 0.6) / 0.4) * (1 - sm5((u - 0.95) / 0.05)));
+      return { p: [mix(a[0], b[0], e), mix(a[1], b[1], e) + nx.lf * up, mix(a[2], b[2], e)], luft: u, rull }; };
+    G.kropp = t => { let dy = 0; for (let i = 0; i < 2; i++) for (const s of per[i]) { const a = t - s.t; if (s.t < -1e8 || a < 0 || a > 1.6) continue; const w = 7.5, x = w * a; dy -= (s.dp || 0) * x * Math.exp(1 - x) * (1 + 0.12 * Math.sin(TAU * a * 2.2) * Math.exp(-3 * a)); }
+      const st = [0, 1].map(i => G.fot(i, t).luft > 0 ? 0 : 1); let side = 0.5; if (st[0] && !st[1]) side = 0; else if (st[1] && !st[0]) side = 1;
+      else { const nl = [0, 1].map(i => { for (const s of per[i]) if (s.t > t) return s.t - s.sw; return 1e9; }), nx = nl[0] <= nl[1] ? 0 : 1, k = sm5(1 - (nl[nx] - t) / 0.5);
+        side = nl[nx] > 1e8 ? 0.5 : 0.5 + (nx === 0 ? 0.5 : -0.5) * k; }   /* begge står: vekten går over på foten som blir stående før den andre løftes */
+      return { dypp: dy, side }; };
+    return G; };
+  FX.hopp = (t, o) => { const g = o.g || 9.81, fra = o.fra || [0, 0, 0], til = o.til || fra, h = max(o.h == null ? 0.3 : o.h, 1e-4), t0 = o.t0 || 0, sats = o.sats == null ? 0.14 : o.sats, land = o.land == null ? 0.26 : o.land;
+    const dp = o.dypp == null ? 0.1 : o.dypp, kl = o.klem == null ? 0.16 : o.klem, str = o.strekk == null ? 0.1 : o.strekk, top = max(fra[1], til[1]) + h, tu = Math.sqrt(2 * (top - fra[1]) / g), td = Math.sqrt(2 * (top - til[1]) / g), TT = tu + td, t1 = t0 + TT, vy0 = g * tu;
+    const vx = (til[0] - fra[0]) / TT, vz = (til[2] - fra[2]) / TT, R = { lufttid: TT, t1, fart: [0, 0, 0] };
+    if (t < t0 - sats) return Object.assign(R, { p: fra.slice(), fase: 'ro', u: 0, sq: 1, dypp: 0, fot: 1, tuck: 0 });
+    if (t < t0) { const u = (t - (t0 - sats)) / sats, c = sm5(u / 0.62) * (1 - sm5((u - 0.62) / 0.38)), push = sm5((u - 0.62) / 0.38);   /* ned i knærne, så strekket i avsparket */
+      return Object.assign(R, { p: [fra[0], fra[1] - dp * c, fra[2]], fase: 'sats', u, sq: 1 - kl * c + str * push, dypp: dp * c, fot: 1, tuck: 0 }); }
+    if (t < t1) { const a = t - t0, u = a / TT, vy = vy0 - g * a; return Object.assign(R, { p: [fra[0] + vx * a, fra[1] + vy0 * a - 0.5 * g * a * a, fra[2] + vz * a], fase: 'luft', u, sq: 1 + str * min(1, abs(vy) / vy0), dypp: 0, fot: 0, tuck: Math.sin(PI * u), fart: [vx, vy, vz] }); }
+    if (t < t1 + land) { const u = (t - t1) / land, imp = min(1.4, Math.sqrt(2 * g * (top - til[1])) / max(vy0, 1e-3)), c = (u < 0.22 ? sm5(u / 0.22) : Math.cos(PI * 1.25 * (u - 0.22) / 0.78) * Math.exp(-3.2 * (u - 0.22))) * imp;   /* klemmet, et lite overskudd og ro */
+      return Object.assign(R, { p: [til[0], til[1] - dp * max(c, 0), til[2]], fase: 'land', u, sq: 1 - kl * c, dypp: dp * max(c, 0), fot: 1, tuck: 0 }); }
+    return Object.assign(R, { p: til.slice(), fase: 'etter', u: 1, sq: 1, dypp: 0, fot: 1, tuck: 0 }); };
+  FX.hopp.rekke = (t, hopp, o) => { o = o || {}; let fra = o.fra || [0, 0, 0], r = null;
+    for (let i = 0; i < hopp.length; i++) { const hp = Object.assign({}, o, hopp[i], { fra }), nx = hopp[i + 1]; r = FX.hopp(t, hp); r.i = i; if (!nx || t < nx.t0 - (nx.sats == null ? (o.sats == null ? 0.14 : o.sats) : nx.sats)) return r; fra = hp.til || fra; }
+    return r || FX.hopp(t, Object.assign({}, o, { fra })); };
 })();
