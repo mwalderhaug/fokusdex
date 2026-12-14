@@ -430,15 +430,20 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
   /* spøkelset: en spiller som maler seg rundt i lysningen, fortere for hvert trinn i låta */
   const GHOST = (() => { const L = []; let t = Q.G0 + 1.5, k = 0; while (t < Q.G1 - 0.25) { const tier = tierAt(t), tau = t - Q.G0, cx = 98 * sin(0.21 * tau + 0.6) * cos(0.063 * tau), cz = 12 + 96 * sin(0.157 * tau + 2.0) * cos(0.049 * tau + 1);
       L.push([t, cx + 26 * (rnd(k, 71) - 0.5), cz + 26 * (rnd(k, 72) - 0.5)]); t += [0.62, 0.5, 0.4][tier] * (0.7 + 0.6 * rnd(k, 73)) + (rnd(k, 74) < 0.06 ? 0.9 : 0); k++; } return L; })();
+  const GSPIN = (() => { playReset(); for (const g of GHOST) addEv(g[0], g[1], g[2]); const L = PLAY.spins.slice(); playReset(); PLAY.key = 0; return L; })();
   const ghostOn = () => !G3D.ptr || !!dbg().CEGHOST || /spok/.test(alt());
   const NOTES_A = [587.33, 659.25, 739.99, 880, 987.77, 1174.66], NOTES_B = [622.25, 698.46, 783.99, 932.33, 1046.5, 1244.51];   /* låta står i D/A-dur til rundt 150 s, så i Ess-dur */
-  const tapSnd = (t, n) => { if (typeof tone !== 'function') return; const N = t < s2t(150) ? NOTES_A : NOTES_B, f = N[(n * 2 + floor(n / 3)) % N.length] / 2; tone(f, 0, 0.075, 0.04, 'sine', f * 0.7); };   /* et mykt, lavt «tupp» i låtas toneart (ingen lyse pling, koordinatoren 14.12) */
+  /* Trykkene: pakkens lyder (Epidemic Sound 14.12: blader og gress som rives løs, og en myk pop for hvert tredje trykk), litt sterkere når låta er sterkere. Uten dem
+     (ingen pakke, eller lyden er ikke hentet ennå): et mykt, lavt «tupp» i låtas toneart. Ingen lyse pling (koordinatoren 14.12). */
+  const tapSnd = (t, n) => { const k = [1, 1.3, 1.6][tierAt(t)], pop = n % 3 === 0;
+    if (typeof c3p === 'function' && c3p(pop ? 'Celebi Sprout 4' : 'Celebi Sprout ' + (1 + (n * 7 + floor(n / 3)) % 3), (pop ? 0.14 : 0.42) * k, { rate: 0.92 + 0.16 * rnd(n, 97) })) return;
+    if (typeof tone !== 'function') return; const N = t < s2t(150) ? NOTES_A : NOTES_B, f = N[(n * 2 + floor(n / 3)) % N.length] / 2; tone(f, 0, 0.075, 0.04, 'sine', f * 0.7); };
   const emitPop = (S, e, t) => { const P = S.pop; for (let k = 0; k < 10; k++) { const i = P.i++ % P.n, a = rnd(i + PLAY.key * 7, 5 + k) * TAU, sp = 12 + 30 * rnd(i, 6 + k), kd = k < 4 ? 1 : k < 7 ? 2 : 0;
       P.put(i, { p: [e.x + cos(a) * 2, 2 + 3 * rnd(i, 8), e.z + sin(a) * 2], v: [cos(a) * sp, 20 + 44 * rnd(i, 7 + k), sin(a) * sp], b: t + 0.02 * k, l: 0.55 + 0.6 * rnd(i, 9), z: kd === 1 ? 2.4 + 2.6 * rnd(i, 10) : kd === 2 ? 1.5 + 1.4 * rnd(i, 10) : 0.8 + 0.8 * rnd(i, 10), k: kd, g: kd === 2 ? 60 : 30 }); } P.commit(); };
   const playSync = (S, t) => { if (t < PLAY.tLast - 3 || PLAY.key === 0) { playReset(); S.pop.clear(); S.pop.i = 0; }   /* bare når filmen starter på nytt: et lite rykk bakover i klokka (låtas klokke mot veggklokka, opptil 1,5 s i raid.js) skal aldri ta skogen fra spilleren */
     if (ghostOn()) { while (PLAY.gi < GHOST.length && GHOST[PLAY.gi][0] <= t) { const g = GHOST[PLAY.gi++], e = addEv(g[0], g[1], g[2]); if (t - g[0] < 1.2) emitPop(S, e, g[0]); } }
     else { const p = G3D.ptr; if (t >= Q.G0 && t < Q.G1 && (p.n !== PLAY.pn || (p.on && Math.hypot(p.x - PLAY.px, p.y - PLAY.py) > 18)) && abs(t - PLAY.tTap) > 0.085) { const w = K.ray(p.x, p.y, 0);
-        if (w.k > 0 && Math.hypot(w.x, w.z) < RG + 45) { const e = addEv(max(t, ALL.length > NF ? ALL[ALL.length - 1].t : 0), w.x, w.z); emitPop(S, e, t); tapSnd(t, PLAY.n); if (typeof buzz === 'function') buzz(8); } PLAY.px = p.x; PLAY.py = p.y; }
+        if (w.k > 0 && Math.hypot(w.x, w.z) < RG + 45) { const ns = PLAY.spins.length, e = addEv(max(t, ALL.length > NF ? ALL[ALL.length - 1].t : 0), w.x, w.z); emitPop(S, e, t); tapSnd(t, PLAY.n); if (PLAY.spins.length > ns && typeof c3p === 'function') c3p('Celebi Spin', 1.5, { at: 0.2 }); if (typeof buzz === 'function') buzz(8); } PLAY.px = p.x; PLAY.py = p.y; }
       PLAY.pn = p.n; }
     if (t >= Q.DRAIN) PLAY.done = 1; PLAY.tLast = t; };
   /* Det appen leser etter filmen (bui.js): kraften Celebi tok, 0–1. Bare når suget er sett: Skip før det gir 0. */
@@ -612,7 +617,7 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
     for (const m of f.eyes) m.uniforms.uEmis.value = 0.3 + 0.5 * g * (t >= Q.EYES ? 1 : 0); f.set('uFlK', 0.1 * g * (0.6 + 0.4 * pu)); f.set('uFlC', '#c8ff8a'); };
 
   const SHOTS_S = [[0, 6], [Q.BASS - OFF, 7], [Q.BASS + 2.9 - OFF, 13]].map(([c, i]) => [c, (S, u, a, t) => SHOTS[i][1](S, u, a, t + OFF)]);
-  const MUS_L = { song: 'Wrapped Up', auto: Q.NAME + 40, next: { fade: 0.5, gap: 0.4, at: 3.9, hit: 5.96 } }, MUS_S = { song: 'Wrapped Up', auto: QS.NAME - OFF + 30, next: { fade: 0.5, gap: 0.4, at: 3.9, hit: 5.96 } };
+  const MUS_L = { song: 'Wrapped Up', get bed() { return iPakken(BED) ? BED : ''; }, auto: Q.NAME + 40, next: { fade: 0.5, gap: 0.4, at: 3.9, hit: 5.96 } }, MUS_S = { song: 'Wrapped Up', auto: QS.NAME - OFF + 30, next: { fade: 0.5, gap: 0.4, at: 3.9, hit: 5.96 } };
   G3D.def('c3:251', { get len() { return MODE.short ? QS.LEN : Q.LEN; }, hold: 1, get R() { return MODE.short ? QS.CRY - OFF : Q.CRY; }, get at() { return MODE.short ? OFF - PRE : -PRE; }, get mus() { return MODE.short ? MUS_S : MUS_L; },
     fig: 2, models: ['celebi'], edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); mkFig(K, T, S); return S; },
@@ -649,13 +654,19 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
       if (dr > 2.2) { const k = sm5((dr - 2.2) / 3.2), v = Math.round(pw * 100 * k); x.font = F(24); x.fillStyle = k >= 1 && (t * 3) % 1 < 0.5 ? '#ffffff' : '#ffe060'; x.fillText('POWER ' + v + ' %', 128, 163); }
       if (dr > 6.3) { x.font = F(10); x.fillStyle = '#e4ecd4'; typed(x, 'There was never a reward.', dr - 6.3, 99, 128, 178, 'center'); } } };
   /* Lydene: plassholdere av pakkens egne lyder, lagt på bildet der de hører til. Det som mangler (skogen i grålysningen, vekstlyder, suget), står i fable.md. */
+  /* LYDSENGEN (pack/sfx/natur/celebi_intro.mp3, bygget av work/raids3d/celebi/lyd/bed.py av lydene fra Epidemic Sound 14.12): alt som har fast tid i filmen, målt mot låta
+     (skogen i forspillet, glimtet, spolingen, ankomsten, treet, løftene, suget, lysvingene og broen). Den følger filmens klokke (def.mus.bed). Med den i pakken er signalene
+     under bare skriket, rystelsen i mobilen og det spilleren selv utløser. Uten den går plassholderne (CUES). Den korte utgaven har ingen seng: der spilles de tre lydene hver for seg. */
+  const BED = 'sfx/natur/celebi_intro.mp3', iPakken = f => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !!(m && m.sfx) && Object.values(m.sfx).indexOf(f) >= 0; } catch (_) { return false; } };
   const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
   X.snd.cevind = () => { pks('Ominous Wind', 0.14, { rate: 0.55, len: 6.5, fade: 4 }); return []; };
   X.snd.cerasl = () => { pks('Grass Knot', 0.1, { rate: 0.8, len: 0.9, fade: 0.6 }); return []; };
   X.snd.ceklokke = () => { pks('Gust', 0.08, { rate: 1.5, len: 1.2, fade: 0.9 }); return []; };
   X.snd.cespol = () => { pks('Future Sight', 0.2, { rate: 0.8, len: 1.9, fade: 0.5 }); return []; };
-  X.snd.cepop = () => { pks('Magical Leaf', 0.5, { len: 1.6, fade: 1 }); if (hasT()) tone(62, 0, 0.9, 0.16, 'sine', 40); return [60, 30, 120]; };
-  X.snd.cesnurr = () => { pks('Gust', 0.12, { rate: 1.7, len: 0.55, fade: 0.4 }); return [20, 20, 20]; };
+  X.snd.cespol2 = () => { pks('Celebi Rewind', 0.56) || pks('Future Sight', 0.2, { rate: 0.8, len: 1.9, fade: 0.5 }); return []; };
+  X.snd.cepop = () => { pks('Celebi Arrive', 4.3) || pks('Magical Leaf', 0.5, { len: 1.6, fade: 1 }); if (hasT()) tone(56, 0, 0.9, 0.16, 'sine', 40); return [60, 30, 120]; };
+  X.snd.cesnurr = () => { pks('Celebi Spin', 1.5) || pks('Gust', 0.12, { rate: 1.7, len: 0.55, fade: 0.4 }); return [20, 20, 20]; };
+  X.snd.cebz = v => v || [30];   /* bare rystelsen i mobilen: lyden ligger i sengen */
   X.snd.cegro = () => { pks('Growth', 0.3, { len: 1.2, fade: 0.8 }); return [30]; };
   X.snd.cetrinn = () => { pks('Synthesis', 0.22, { len: 2.2, fade: 1.4 }); return [20, 40, 20]; };
   X.snd.cestig = () => { pks('Whirlwind', 0.16, { rate: 0.5, len: 5, fade: 3.5 }); return []; };
@@ -663,11 +674,13 @@ void main(){ float x = abs(vQ.x - .5) * 2., core = pow(max(1. - x, 0.), 3.), bod
   X.snd.cevinger = () => { pks('Synthesis', 0.3, { rate: 0.7, len: 2.6, fade: 1.6 }); if (hasT()) tone(38, 0, 1.8, 0.24, 'sine', 26); return [120]; };
   X.snd.cebro = () => { pks('Ominous Wind', 0.2, { rate: 0.4, len: 3.2, fade: 2 }); if (hasT()) tone(52, 0, 2.4, 0.12, 'sine', 34); return []; };
   X.snd.cetap = v => { tapSnd(v[0], v[1]); return [8]; };
-  X.sfx.push('Ominous Wind', 'Grass Knot', 'Gust', 'Future Sight', 'Magical Leaf', 'Growth', 'Synthesis', 'Whirlwind', 'Giga Drain', 'Leaf Storm');
+  X.sfx.push('Celebi Sprout 1', 'Celebi Sprout 2', 'Celebi Sprout 3', 'Celebi Sprout 4', 'Celebi Spin', 'Celebi Rewind', 'Celebi Arrive', 'Ominous Wind', 'Grass Knot', 'Gust', 'Future Sight', 'Magical Leaf', 'Growth', 'Synthesis', 'Whirlwind', 'Giga Drain', 'Leaf Storm');
   const CUES = [[0.3, 'cevind'], [3.4, 'cerasl'], [Q.L2 + 0.6, 'ceklokke'], [Q.L2 + 1.4, 'cerasl'], [Q.L3 + 0.4, 'ceklokke'], [Q.HUSH + 0.3, 'cespol'], [Q.BASS, 'cepop'], [Q.SPIN, 'cesnurr'], [Q.DEMO, 'cegro'], [Q.DEMO + 1.0, 'cesnurr'],
     [Q.T2, 'cetrinn'], [Q.T3, 'cetrinn'], [Q.G1 + 0.8, 'cestig'], [Q.DRAIN, 'cesug'], [Q.DRAIN + 3.5, 'cevinger'], [Q.OUT - 0.6, 'cebro'], [Q.CRY, 'cry']];
-  const CUES_S = [[Q.HUSH + 0.3 - OFF, 'cespol'], [Q.BASS - OFF, 'cepop'], [Q.SPIN - OFF, 'cesnurr'], [QS.CRY - OFF, 'cry']], tm = t => MODE.short ? t + OFF : t;
-  const regFilm = () => X.reg('c3:251', { spid: 251, skin: SKIN, get cues() { return MODE.short ? CUES_S : dbg().CEGHOST ? CUES.concat(GHOST.map((g, i) => [g[0], 'cetap', [g[0], i + 1]])).sort((a, b) => a[0] - b[0]) : CUES; }, roar: () => 1e9,
+  const CUES_S = [[Q.BASS - 2.0 - OFF, 'cespol2'], [Q.BASS - OFF, 'cepop'], [Q.SPIN - 0.1 - OFF, 'cesnurr'], [QS.CRY - OFF, 'cry']], tm = t => MODE.short ? t + OFF : t;
+  const CUES_B = [[Q.BASS, 'cebz', [60, 30, 120]], [Q.SPIN, 'cebz', [20, 20, 20]], [Q.DEMO, 'cebz', [30]], [Q.T2, 'cebz', [20, 40, 20]], [Q.T3, 'cebz', [20, 40, 20]], [Q.DRAIN, 'cebz', [40, 60, 40, 60, 40, 60, 200]], [Q.DRAIN + 3.5, 'cebz', [120]], [Q.CRY, 'cry']];
+  const cuesL = () => { const L = iPakken(BED) ? CUES_B : CUES; return dbg().CEGHOST ? L.concat(GHOST.map((g, i) => [g[0], 'cetap', [g[0], i + 1]]), GSPIN.map(q => [q - 0.05, 'cesnurr'])).sort((a, b) => a[0] - b[0]) : L; };
+  const regFilm = () => X.reg('c3:251', { spid: 251, skin: SKIN, get cues() { return MODE.short ? CUES_S : cuesL(); }, roar: () => 1e9,
     look(S, t, P, q) { t = tm(t); const dy = S.dy || 0, sn = S.sn || 0, dim = S.dim || 0, g = S.glow || 0; P.bloom = 0.2 + 0.06 * sn + 0.3 * g * (t < Q.EYES + 2 ? 1 : 0.6); P.bloomT = 0.8 - 0.18 * dim; P.vig = (q.vig == null ? 0.4 : q.vig) * mix(0.9, 0.45, dy) + 0.5 * dim; P.vigc = '#04100a'; P.grain = 0.022;
       P.grade = { sat: mix(1.12, 0.34, S.sep || 0) + 0.1 * dim, con: 1.02 + 0.08 * dim, exp: 1 }; },
     over: (x, t, o) => { if (MODE.short) return X.plate(x, t + OFF - QS.NAME, Object.assign({}, o, { name: 'Celebi', skin: SKIN })); hud(x, t); return X.plate(x, t - Q.NAME, Object.assign({}, o, { name: 'Celebi', skin: SKIN })); },
