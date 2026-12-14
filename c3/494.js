@@ -158,7 +158,7 @@ void main(){ vec3 N = normalize(vN); vec2 w = vW.xz; float slope = 1. - N.y, n1 
   vec3 grass = mix(vec3(.15, .29, .08), vec3(.33, .44, .12), n1) * (.75 + .5 * n2); grass = mix(grass, vec3(.42, .40, .16), smoothstep(.5, .8, n2 * n1 * 2.2) * .5);
   vec3 rock = mix(vec3(.26, .24, .23), vec3(.42, .38, .33), n2) * (.7 + .5 * n3);
   vec3 alb = mix(grass, rock, smoothstep(.10, .26, slope + (n2 - .5) * .12)); alb = mix(alb, rock * .45, smoothstep(-4.2, -5.2, vW.y));
-  float sc = uScorch.w * (1. - smoothstep(uScorch.z * .45, uScorch.z, distance(w, uScorch.xy) + (n2 - .5) * 1.3)); alb = mix(alb, vec3(.04, .032, .028), sc * .85);
+  float sc = uScorch.w * (1. - smoothstep(uScorch.z * .45, uScorch.z, distance(w, uScorch.xy) + (n2 - .5) * 1.3)); alb = mix(alb, vec3(.085, .06, .04), sc * .6);
   vec3 lit = ambL(N) + uSunC * max(dot(N, uSunD) * .6 + .4, 0.) * uSunG * (1. - towSh(w)) + min(fireL(vW, N) * .45, vec3(1.5)) + lampL(vW, N) * .6 + doorL(vW, N);
   vec3 col = alb * lit + FIREC * sc * smoothstep(.6, .82, fbm(w * 5. + uTime * .04)) * (.5 + .3 * sin(uTime * 1.7 + n3 * 20.));
   for (int i = 0; i < 4; i++) { float q = (distance(w, uRing[i].xy) - uRing[i].z) / .4; col += FIREC * uRing[i].w * uRgl * exp(-q * q) * .45 * (1. - smoothstep(.1, .3, slope)); }
@@ -178,7 +178,7 @@ ${CO}
 ${LIT}
 void main(){ if (distance(cameraPosition, vW) < .5 + .3 * fract(vSd * 13.)) discard; vec3 base = mix(vec3(.11, .24, .06), vec3(.46, .58, .17), vY) * (.8 + .4 * fract(vSd * 3.7)); base = mix(base, vec3(.62, .56, .24), step(.8, fract(vSd * 11.3)) * vY * .7);
   vec3 N = vec3(0., 1., 0.), V = normalize(cameraPosition - vW); float back = pow(max(dot(-V, uSunD), 0.), 3.);
-  float sc = uScorch.w * (1. - smoothstep(uScorch.z * .4, uScorch.z * .9, distance(vW.xz, uScorch.xy))); base = mix(base, vec3(.05, .04, .03), sc * .8);
+  float sc = uScorch.w * (1. - smoothstep(uScorch.z * .4, uScorch.z * .9, distance(vW.xz, uScorch.xy))); base = mix(base, vec3(.11, .08, .045), sc * .55);
   vec3 lit = ambL(N) * (.55 + .45 * vY) + uSunC * uSunG * (1. - towSh(vW.xz)) * (.55 + 1.3 * back * vY) + min(fireL(vW, N) * (.5 + .5 * vY) * .45, vec3(1.5)) + lampL(vW, N) * .5 + doorL(vW, N);
   gl_FragColor = vec4(mix(base * lit, uFogC, fogK(vW)), 1.); }`;
   /* Det som har sin egen plass (steinene, trappa, galleriet, rekkverket, taket): farge med korn, og eget lys (uEm) for lampa over døra. */
@@ -324,7 +324,7 @@ void main(){ vec3 c = vec3(.86, .85, .83) * (1. - .45 * smoothstep(.6, 1., vS)) 
     for (const k in attrs) g.setAttribute(k, new T.InstancedBufferAttribute(attrs[k][0], attrs[k][1])); g.instanceCount = n; return g; };
   const place = (T, S) => { const V4 = (x, y, z, w) => new T.Vector4(x, y, z, w), V3 = (x, y, z) => new T.Vector3(x, y, z);
     const LU = S.LU = { uSunD: K.uv(V3(SUN[0], 0.02, SUN[1]).normalize()), uSunC: K.uv(V3(1, 0.7, 0.4)), uSkyA: K.uv(V3(0.4, 0.45, 0.6)), uSkyB: K.uv(V3(0.3, 0.27, 0.2)), uSk: K.uv(V4(0, 0, 0, 0)), uFire: K.uv(V4(HOME[0], 1, HOME[2], 0)),
-      uLamp: K.uv(V4(LAMP[0], LAMP[1], LAMP[2], 0)), uBm: K.uv(V4(0, 0, 0, 0)), uDoor: K.uv(V4(DLAMP[0], DLAMP[1], DLAMP[2], 0)), uScorch: K.uv(V4(HOME[0], HOME[2], 1.9, 0)), uVic: K.uv(V4(HOME[0], HOME[2], 0.4, 0)),
+      uLamp: K.uv(V4(LAMP[0], LAMP[1], LAMP[2], 0)), uBm: K.uv(V4(0, 0, 0, 0)), uDoor: K.uv(V4(DLAMP[0], DLAMP[1], DLAMP[2], 0)), uScorch: K.uv(V4(HOME[0], HOME[2], 1.5, 0)), uVic: K.uv(V4(HOME[0], HOME[2], 0.4, 0)),
       uRing: K.uv([0, 1, 2, 3].map(() => V4(0, 0, 0, 0))), uShY: K.uv(-9), uSunG: K.uv(1), uRgl: K.uv(0) };
     const sh = (vs, fs, u, o) => K.shader(vs, fs, Object.assign(u || {}, LU), o), addM = (g, m, par) => { const q = new T.Mesh(g, m); q.frustumCulled = false; (par || S.scene).add(q); return q; };
     S.sky = addM(new T.SphereGeometry(700, 40, 24), sh(VSD, SKYF, {}, { side: T.BackSide, depthTest: false, depthWrite: false })); S.sky.renderOrder = -10;
@@ -380,6 +380,12 @@ void main(){ vec3 c = vec3(.86, .85, .83) * (1. - .45 * smoothstep(.6, 1., vS)) 
     /* støvet */
     { const E = [], Qq = []; DUST.forEach((ev, ei) => { const n = ev[3] > 1.5 ? 22 : ev[3] > 0.8 ? 14 : 8; for (let k = 0; k < n; k++) { const i = ei * 31 + k; E.push(ev[1], ev[2], ev[0], ev[3]); Qq.push((k + rnd(i, 131)) / n * TAU, (1.1 + 1.3 * rnd(i, 132)) * (ev[3] > 1.5 ? 2.2 : 1), rnd(i, 133), 0.34 + 0.3 * rnd(i, 134)); } });
       S.dust = addM(inst(T, new T.PlaneGeometry(1, 1), E.length / 4, { aE: [new Float32Array(E), 4], aQ: [new Float32Array(Qq), 4] }), sh(DSV, DSF, {}, Object.assign(K.blend.soft(), { side: T.DoubleSide, depthTest: true }))); S.dust.renderOrder = 5; }
+    /* verktøykassa (c3/fx.js, runde 0): støvet der den lander og i kastet (ringer av dis med form, lyst av stedet og ilden), og gressrusket som rives opp i kastet.
+       Kassas ild og gnister ble for store og hvite i denne målestokken (prøvd 14.12): flammene og glørne er artens egne bånd og streker. */
+    if (X.fx) { const F = S.fx = X.fx.kit(T, S), hp = [HOME[0], 0, HOME[2]], dus = { farge: '#d2c8ba', skygge: '#6c6474', liv: [0.7, 1.6] };
+      S.rLand = F.ring('dis', Object.assign({ p: hp, R: 2.4, hoyde: 0.3, tf: 0.2 }, dus)); S.rDrop = F.ring('dis', { p: hp, R: 11, hoyde: 1.5, tf: 0.42, farge: '#e0a676', skygge: '#5c3424', liv: [1.2, 2.6] });
+      S.rTouch = F.ring('dis', Object.assign({ p: [TD[0], 0, TD[2]], R: 3.2, hoyde: 0.45, tf: 0.24 }, dus));
+      S.blad = F.korn('blader', { n: 90, loop: 0, liv: [1.4, 3.2], kilde: { p: hp, r: [1.7, 0.1, 1.7], form: 'ring' }, fart: { dir: [0, 1, 0], v: [3, 10], spre: 1.1, opp: 3 }, farger: ['#b9d06a', '#6f9a34', '#3a641a', '#142c0a'], str: [0.035, 0.08] }); }
     /* fyrstrålene */
     S.beam = addM(inst(T, new T.PlaneGeometry(1, 1, 1, 1).translate(0, 0.5, 0), 2, { aA: [new Float32Array([0, PI]), 1] }), sh(BMV, BMF, {}, Object.assign(K.blend.add(), { side: T.DoubleSide, depthTest: true }))); S.beam.renderOrder = 4;
     /* måkene */
@@ -504,7 +510,10 @@ void main(){ vec3 c = vec3(.86, .85, .83) * (1. - .45 * smoothstep(.6, 1., vS)) 
         rib(c, mul(d, -1), 8 * gr * far, 1.6 * far, 1.3, 0.95, die); fireW = max(fireW, 4.5 * (1 - die)); firP = c; }
       if (t >= Q.TOUCH) fireW = max(fireW, 3 * Math.exp(-(t - Q.TOUCH) / 0.4)); }
     RB.rt.needsUpdate = RB.ax.needsUpdate = RB.wf.needsUpdate = true; S.rib.visible = RB.k > 0;
-    LU.uFire.value.set(firP[0], firP[1], firP[2], fireW); LU.uRgl.value = arena ? 1 : t > Q.ROLL && t < Q.DROP + 2.6 ? 1 : 0; S.fireW = fireW; S.firP = firP; S.ringK = ringK;
+    if (S.fx) { const F = S.fx; F.bilde(t); F.lys(0, firP, '#ff7a1e', 12, min(1.6, fireW / 4)); F.lys(1, LAMP, '#ffd690', 46, 0.7 * lampK); F.lys(2, DLAMP, '#ffcf8a', 7, dl);
+      if (arena) { S.rDrop.t0(A.fa >= 0 ? t - A.fa : -1e5); for (const q of [S.blad, S.rLand, S.rTouch]) q.t0(-1e5); }
+      else { S.rLand.t0(Q.LAND); S.rDrop.t0(Q.DROP); S.rTouch.t0(Q.TOUCH); S.blad.t0(Q.DROP); } }
+    LU.uFire.value.set(firP[0], firP[1], firP[2], fireW); LU.uRgl.value = arena ? 0.35 : t > Q.ROLL && t < Q.DROP + 2.6 ? 1 : 0; S.fireW = fireW; S.firP = firP; S.ringK = ringK;
     S.SWC.value.set(fpos[0], fpos[1] + 0.12, fpos[2], swK); for (const m of S.swirl) m.visible = swK > 0.01;
     /* ringene gjennom gresset: de fire sterkeste av trommeslagene, landingene og kastet */
     { const R = []; const put = (x, z, r, s) => { if (s > 0.01) R.push([x, z, r, s]); };
@@ -514,7 +523,7 @@ void main(){ vec3 c = vec3(.86, .85, .83) * (1. - .45 * smoothstep(.6, 1., vS)) 
       else if (A.fa >= 0 && A.fa < 1.6) put(HOME[0], HOME[2], 0.6 + 9 * A.fa, 1.1 * (1 - A.fa / 1.6));
       R.sort((a, b) => b[3] - a[3]); for (let i = 0; i < 4; i++) { const q = R[i]; if (q) LU.uRing.value[i].set(q[0], q[1], q[2], q[3]); else LU.uRing.value[i].set(0, 0, 1, 0); } }
     if (M) { const hov = t > Q.ROLL && t < Q.DROP ? sm5((t - Q.ROLL) / 1) : 0; LU.uVic.value.set(M.p[0], M.p[2], M.fly ? 0.3 : mix(0.55, 1.25, hov), M.fly ? 0 : mix(0.9, 0.5 + 0.4 * sn, hov)); } else LU.uVic.value.set(HOME[0], HOME[2], 0.4, 0);
-    S.emb.visible = !arena; S.dust.visible = !arena; S.emb2.visible = arena || t > Q.DROP + 0.4;
+    S.emb.visible = !arena; S.dust.visible = !arena && !S.fx; S.emb2.visible = arena || t > Q.DROP + 0.4;
     /* figurens lys: himmelen ovenfra og forfra, sola eller etterglødet i kanten, ilden nedenfra i oppspillet, og lykta og dørlampa til slutt */
     if (f) { const fk = arena ? 0 : min(1, fireW / 5), kc = mix3(mix3([0.98, 0.90, 0.76], [0.88, 0.82, 0.84], du), [1.0, 0.74, 0.46], fk), sc = mix3(mix3([0.60, 0.50, 0.54], [0.45, 0.41, 0.54], du), [0.42, 0.20, 0.22], fk), lw = 0.12 * lampK;
       U.uKeyC.value.setRGB((kc[0] + lw) * dk, (kc[1] + lw * 0.8) * dk, (kc[2] + lw * 0.4) * dk); U.uShC.value.setRGB(sc[0] * dk + lw * 0.5, sc[1] * dk + lw * 0.4, sc[2] * dk + lw * 0.2);
@@ -581,21 +590,20 @@ void main(){ vec3 c = vec3(.86, .85, .83) * (1. - .45 * smoothstep(.6, 1., vS)) 
   const BED = 'sfx/natur/victini_intro.mp3', iPakken = f => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !!(m && m.sfx) && Object.values(m.sfx).indexOf(f) >= 0; } catch (_) { return false; } };
   const LINE = 'The lighthouse has been dark for 200 years.', CPS = 20, LT0 = 1.2, LOUT = 4.6;
   const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
-  X.snd.vitekst = () => { if (hasT()) { let k = 0; for (let i = 0; i < LINE.length; i++) { if (LINE[i] === ' ') continue; if (k++ % 2 === 0) tone(i % 5 === 0 ? 1047 : 880, i / CPS, 0.04, 0.05, 'square'); } } return []; };
-  X.snd.vihop = k => { if (hasT()) tone(k ? 392 : 330, 0, 0.06, 0.04, 'sine', k ? 262 : 220); return [8]; };
+  X.snd.vitekst = () => { if (hasT()) { let k = 0; for (let i = 0; i < LINE.length; i++) { if (LINE[i] === ' ') continue; if (k++ % 2 === 0) tone(i % 5 === 0 ? 523 : 440, i / CPS, 0.04, 0.035, 'triangle'); } } return []; };
+  X.snd.vihop = k => { if (hasT()) tone(k ? 147 : 131, 0, 0.07, 0.05, 'sine', k ? 98 : 87); return [8]; };
   X.snd.visats = () => { pks('Bounce', 0.25, { rate: 1.2, len: 0.7, fade: 0.4 }); return [20]; };
   X.snd.viland = k => { pks('Stomp', 0.22 + 0.1 * (k || 0), { rate: 1.3, len: 0.5, fade: 0.3 }); if (hasT()) tone(70, 0, 0.25, 0.1, 'sine', 40); return [30]; };
   X.snd.vilad = () => { pks('Fire Spin', 0.3, { rate: 0.8, len: 3.4, fade: 0.5 }); pks('Flame Charge', 0.22, { rate: 0.7, len: 3.2, fade: 0.4 }); return [10, 20, 10, 20, 10, 20, 10]; };
   X.snd.vivaap = () => { pks('Flame Burst', 0.4, { rate: 1.1, len: 0.6, fade: 0.3 }); return [40]; };
   X.snd.vicreate = () => { pks('V create', 0.8, { rate: 1, len: 3, fade: 1.2 }); if (hasT()) { tone(46, 0, 1.4, 0.26, 'sine', 30); tone(92, 0, 0.6, 0.1, 'triangle', 50); } return [180, 40, 120]; };
   X.snd.vitreff = () => { pks('Overheat', 0.55, { rate: 0.9, len: 2.2, fade: 1.2 }); if (hasT()) tone(54, 0, 1.0, 0.2, 'sine', 34); return [120, 30, 90]; };
-  X.snd.vifyr = () => { pks('Morning Sun', 0.4, { rate: 0.9, len: 2.4, fade: 1.4 }); pks('Flash', 0.25, { rate: 0.8, len: 1.2, fade: 0.8 }); return [30, 30, 60]; };
+  X.snd.vifyr = () => { pks('Morning Sun', 0.36, { rate: 0.7, len: 2.6, fade: 1.6 }); if (hasT()) tone(98, 0, 1.6, 0.1, 'sine', 73); return [30, 30, 60]; };
   X.snd.viforbi = () => { pks('Flame Wheel', 0.45, { rate: 1.2, len: 1.0, fade: 0.5 }); return [40]; };
-  X.snd.vivindu = k => { if (hasT()) tone([1568, 1319, 1175, 988, 784][k || 0], 0, 0.22, 0.05, 'sine'); return [6]; };
-  X.snd.viv = () => { pks('Heal Bell', 0.22, { rate: 1.25, len: 1.2, fade: 0.8 }); return [20, 20, 20]; };
-  X.sfx.push('Bounce', 'Stomp', 'Fire Spin', 'Flame Charge', 'Flame Burst', 'V create', 'Overheat', 'Morning Sun', 'Flash', 'Flame Wheel', 'Heal Bell');
+  X.snd.vivindu = k => { if (hasT()) { const f = [196, 175, 165, 147, 131][k || 0]; tone(f, 0, 0.3, 0.07, 'sine', f * 0.94); tone(f * 2, 0, 0.12, 0.018, 'triangle'); } return [6]; };
+  X.sfx.push('Bounce', 'Stomp', 'Fire Spin', 'Flame Charge', 'Flame Burst', 'V create', 'Overheat', 'Morning Sun', 'Flame Wheel');
   const CUES = [[LT0, 'vitekst']].concat(Q.PICK.map((q, i) => [q, 'vihop', i % 2]), [[Q.KICK, 'visats'], [Q.LAND, 'viland', 1], [Q.ROLL, 'vilad'], [Q.VOPEN, 'vivaap'], [Q.DROP, 'vicreate'], [Q.HIT, 'vitreff'], [Q.BEAM, 'vifyr'], [Q.PASS - 0.12, 'viforbi'], [Q.TOUCH, 'viland', 2]],
-    Q.WIN.map((q, i) => [q, 'vivindu', i]), [[Q.DOOR, 'vivindu', 4], [Q.VSIGN, 'viv'], [Q.NAME, 'cry']]);
+    Q.WIN.map((q, i) => [q, 'vivindu', i]), [[Q.DOOR, 'vivindu', 4], [Q.NAME, 'cry']]);
 
   /* ---------- Filmen i CINE: lyset, det som tegnes oppå, navnet og lydene ---------- */
   const SKIN = { bg: '#1a0c08', top: '#ffb347', bot: '#8a2f12', cap: '#ffd9a0', grad: ['#fff6d8', '#ffc24a', '#f2621e'], lv: '#ffe9c4', ink: [26, 10, 6] };
@@ -603,13 +611,13 @@ void main(){ vec3 c = vec3(.86, .85, .83) * (1. - .45 * smoothstep(.6, 1., vS)) 
     x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `${f[1]}12px ${f[0]}`; const ws = [...LINE].map(c => x.measureText(c).width + 1), Wd = ws.reduce((p, q) => p + q, 0) - 1; let xx = Math.round(128 - Wd / 2);
     x.fillStyle = '#fff2dc'; for (let i = 0; i < n; i++) { if (i >= n0) x.fillText(LINE[i], xx, 176); xx += ws[i]; } };
   const lookOf = (S, P, q) => { const du = S.du || 0, dk = S.dk == null ? 1 : S.dk; P.bloom = 0.3 - 0.06 * (1 - du); P.bloomT = 0.66 + 0.1 * min(1, (S.fireW || 0) / 4); P.vig = (q == null ? 0.35 : q) * (0.5 + 0.5 * du); P.vigc = '#0a0612'; P.grain = 0.025;
-    P.grade = { tint: du < 0.5 ? '#fff6ea' : '#f0f0ff', sat: 1.08, con: 1.03, lift: du < 0.5 ? '#100a06' : '#060812', exp: mix(0.84, 1.08, du) * (0.5 + 0.5 * dk) }; };
+    P.grade = { tint: du < 0.5 ? '#fff6ea' : '#f0f0ff', sat: 1.08, con: 1.03, lift: du < 0.5 ? '#100a06' : '#060812', exp: mix(0.78, 1.08, du) * (0.5 + 0.5 * dk) }; };
   /* lysene som har en kilde: solskiva, lykta, dørlampa og ilden. Små og tette (ingen store kuler), og bare når kilden er i bildet */
   const glows = (S, t, P, arena) => { const cp = K.camPos(), zf = 0.5 / Math.tan((S.fov || 40) * RAD / 2), pxAt = p => 384 * zf / max(0.5, Math.hypot(cp.x - p[0], cp.y - p[1], cp.z - p[2]));
     { const fr = S.fr || 0, D = S.LU.uSunD.value, p = K.proj(cp.x + D.x * 600, cp.y + D.y * 600, cp.z + D.z * 600); if (fr > 0.02 && p.z < 1) { C.blob(p.x, p.y, 46, '#ffb866', 0.16 * fr, 1); C.blob(p.x, p.y + 4, 190, '#ff8a3a', 0.05 * fr, 1, 0.3); } }
     { const lk = S.lampK || 0, p = K.proj(LAMP[0], LAMP[1], LAMP[2]), px = pxAt(LAMP); if (lk > 0.02 && p.z < 1) { C.blob(p.x, p.y, min(60, max(5, 1.5 * px)), '#ffe6b0', 0.5 * min(1.3, lk), 1); C.blob(p.x, p.y, min(230, max(16, 6 * px)), '#ffb45a', 0.12 * min(1.5, lk), 1);
         /* strålen som sveiper forbi oss: et kort, varmt blaff (høyst ett annenhver takt) */
-        const dv = Math.atan2(cp.x, cp.z), dd = abs(sin(dv - S.ba)), fl = Math.exp(-dd * dd / 0.0032) * (S.bk || 0) * (cos(dv - S.ba) > 0 || true ? 1 : 0); if (fl > 0.02) { C.blob(p.x, p.y, min(380, max(60, 26 * px)), '#fff0c8', 0.5 * min(1, fl), 1); P.fl = max(P.fl || 0, 0.2 * min(1, fl)); P.fc = '#ffe9c0'; } } }
+        const dv = Math.atan2(cp.x, cp.z), dd = abs(sin(dv - S.ba)), fl = Math.exp(-dd * dd / 0.0032) * (S.bk || 0) * (cos(dv - S.ba) > 0 || true ? 1 : 0); if (fl > 0.02) { C.blob(p.x, p.y, min(300, max(50, 20 * px)), '#fff0c8', 0.22 * min(1, fl), 1); P.fl = max(P.fl || 0, 0.08 * min(1, fl)); P.fc = '#ffe9c0'; } } }
     { const dl = S.dl || 0, p = K.proj(DLAMP[0], DLAMP[1], DLAMP[2]), px = pxAt(DLAMP); if (dl > 0.02 && p.z < 1) { C.blob(p.x, p.y, min(16, max(2.5, 0.22 * px)), '#ffe9b8', 0.75 * min(1, dl), 1); C.blob(p.x, p.y, min(90, max(8, 1.3 * px)), '#ffa84a', 0.16 * min(1.2, dl), 1); } }
     { const w = S.fireW || 0, q = S.firP || HOME, p = K.proj(q[0], q[1], q[2]), px = pxAt(q); if (w > 0.1 && p.z < 1) C.blob(p.x, p.y, min(220, max(14, 2.2 * px)), '#ff6a1c', 0.03 * min(6, w) * (arena ? 0.6 : 1), 1); } };
   X.reg('c3:494', { spid: 494, skin: SKIN, get cues() { return iPakken(BED) ? [[LT0, 'vitekst'], [Q.NAME, 'cry']] : CUES; }, roar: () => -99,
@@ -635,8 +643,8 @@ void main(){ vec3 c = vec3(.86, .85, .83) * (1. - .45 * smoothstep(.6, 1., vS)) 
     state(S, t, o, st) { const { p2, fT } = st, rg = sm5(p2), fa = fT < 98 ? fT - 0.45 : -1, zap = fa >= 0 ? Math.exp(-fa * 1.6) : 0;
       stage(S, t, 1, { fa, rg, zap }); S.sky.position.set(S.cp[0], S.cp[1], S.cp[2]); S.rg = rg; S.zap = zap; S.fov = S.fv; },
     scene(As, S3, sn, q) { const P = q.P, rg = S3.rg || 0, zap = S3.zap || 0, dv = Math.atan2(S3.cp[0], S3.cp[2]), dd = abs(sin(dv - (S3.ba || 0))), bf = Math.exp(-dd * dd / 0.02);
-      C.lightSet({ amb: C.blend('#8f8fb4', '#b08a8a', 0.5 * rg + 0.5 * zap), sat: 1, lift: '#070812', lights: [{ col: '#ffd9a0', a: 0.1 + 0.22 * bf + 0.1 * rg, h: 0.5 }, { col: '#ff8a3a', a: 0.3 * zap + 0.12 * rg, h: 0.2 }], rim: [{ col: '#ff9a6a', dx: 0.35, dy: -0.8, a: 0.55 + 0.2 * rg }, { col: '#ffe2a8', dx: -0.8, dy: -0.5, a: 0.35 + 0.4 * bf }],
-        me: { amb: '#7c7ea6', sat: 0.98, lights: [{ col: '#ffd9a0', a: 0.12 + 0.2 * bf + 0.25 * zap, h: 0.6, top: 1 }], rim: [{ col: '#ff9a6a', dx: 0.5, dy: -0.8, a: 0.45 }] } });
+      C.lightSet({ amb: C.blend('#cfc6d4', '#d8b8a8', 0.5 * rg + 0.5 * zap), sat: 1, lift: '#070812', lights: [{ col: '#ffd9a0', a: 0.1 + 0.22 * bf + 0.1 * rg, h: 0.5 }, { col: '#ff8a3a', a: 0.3 * zap + 0.12 * rg, h: 0.2 }], rim: [{ col: '#ff9a6a', dx: 0.35, dy: -0.8, a: 0.55 + 0.2 * rg }, { col: '#ffe2a8', dx: -0.8, dy: -0.5, a: 0.35 + 0.4 * bf }],
+        me: { amb: '#b4aec6', sat: 0.98, lights: [{ col: '#ffd9a0', a: 0.12 + 0.2 * bf + 0.25 * zap, h: 0.6, top: 1 }], rim: [{ col: '#ff9a6a', dx: 0.5, dy: -0.8, a: 0.45 }] } });
       C.contact(As.foe[0], As.foe[1] + 2, 40 * As.fk, { a: 0.5, col: '#05060c', sy: 0.2 }); C.contact(As.me[0], As.me[1] - 3, 58 * As.mk, { a: 0.42, col: '#05060c', sy: 0.2 });
       glows(S3, As.t, P, 1); lookOf(S3, P, 0.3 + 0.1 * rg); if (zap > 0.5) P.sh = (P.sh || 0) + 0.9 * zap; } });
 })();

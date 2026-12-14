@@ -27,6 +27,7 @@ const G3C = (() => {
   X.DEPS[487] = ['br'];   /* Giratina runde 2 (Opus 8.12): treneren er Brendan-standarden */
   X.DEPS[150] = ['br'];   /* Mewtwo 4.6: treneren på hylla */
   X.DEPS[384] = ['br'];   /* Brendan, personen i introen (c3/br.js, G3C.br; Rayquaza del 3, Opus 8.12). En art som vil ha ham, legges til her med 'br' */
+  X.DEPS[494] = ['fx'];   /* Victini 5.9: verktøykassa (flammeringen i oppspillet, støvringene der den lander, glørne og gressrusket i kastet) */
 
   /* ---------- Småting alle bruker ---------- */
   X.lerpC = (u, a, b, k) => { const x = hex(a), y = hex(b); u.value.setRGB(mix(x[0], y[0], k), mix(x[1], y[1], k), mix(x[2], y[2], k)); };
