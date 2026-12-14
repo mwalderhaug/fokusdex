@@ -650,7 +650,7 @@
      skikkelsen som viser seg på sin egen måte, og så navnet. Alle følger samme løp: den viser seg på R (rundt 4.5 sekunder), lagt på et slag i låta.
      Hver rad: sted, mørkning (farge og styrke), stemning, måten den kommer på, og låta (TR: hvor i låta filmen starter, og når den viser seg).
      De fleste har egne låter fra 14.11; der er starten valgt så den viser seg på et tydelig slag. Filmene lages på nytt i stegene. */
-  const TR = { Raikou: [4.49, 4.5], Birds: [9.72, 4.5], Mew: [5.19, 4.5], Suicune: [9.35, 4.5], Celebi: [2.84, 4.5], Regis: [2.28, 4.5], Regigigas: [2.09, 4.5],
+  const TR = { Raikou: [4.49, 4.5], Birds: [9.72, 4.5], Mew: [5.19, 4.5], Suicune: [9.35, 4.5], Celebi: [1.46, 4.5], Regis: [2.28, 4.5], Regigigas: [2.09, 4.5],
     Latios: [2.62, 4.5], Jirachi: [2.87, 4.5], Crescent: [7.47, 4.5], Manaphy: [0.27, 4.5], Shaymin: [7.01, 4.5], Victini: [3.71, 4.5], Swords: [3.07, 4.5],
     Forces: [3.21, 4.5], Meloetta: [28.05, 4.5], Genesect: [6.32, 4.5], Lugia: [8.3, 4.6], 'Ho-oh': [4.6, 4.5], Mewtwo: [5.1, 4.47], Heatran: [2.2, 4.49], Rayquaza: [0.9, 4.34], Deoxys: [0, 3.91], Uxie: [1.0, 4.49], Entei: [0.3, 4.61], Reshiram: [1.9, 4.49], Cobalion: [1.4, 4.43] };
   const CALM = {
