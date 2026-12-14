@@ -784,6 +784,10 @@ void main(){ float sd = vI.x, rpx = max(vI.y, 1.), asp = max(vI.z, 1.), blur = c
     /* bålet: glør som streker som kjøles, og glørne som suges opp i munnen hans når han drar i flammen */
     x10.glor = F.korn('glor', { n: 36, seed: 3, kilde: { p: [0, 0.45, 0], r: [0.26, 0.1, 0.26], form: 'skive' }, fart: { dir: [0, 1, 0], v: [0.7, 2.3], spre: 0.45 }, liv: [1.1, 2.5], str: [0.01, 0.026], strekk: 0.03, lang: 1.5 });
     x10.sug = F.korn('glor', { n: 70, seed: 5, strekk: 0.03, kilde: { p: [0, 0.6, 0], r: [0.32, 0.25, 0.32], form: 'skive' }, fart: { dir: [0, 1, 0], v: [1, 3], spre: 0.7 }, liv: [0.7, 1.5], str: [0.014, 0.038], turb: [0.25, 0.6, 0.6, 0.5], sug: { til: [0, 8, 0], k: 1.7 }, kjol: 0.6, t0: Q.DRAW - 0.1 });
+    /* flammen i laget oppå, tegnet etter røyken (flammen skriver ikke dybde, så røyk bak bålet ble ellers tegnet over den), med dybden lest som resten av kassa */
+    { const vs = FLV.replace('varying vec2 vQ;', 'varying vec2 vQ; varying float vZ;').replace('gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }', 'vZ = -(viewMatrix * vec4(w, 1.)).z; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }');
+      const fs = FLF.replace('varying vec2 vQ;', 'varying vec2 vQ; varying float vZ;').replace('float tng(', X.fx.GLSL.DEP + 'float tng(').replace('void main(){', 'void main0(){') + '\nvoid main(){ main0(); gl_FragColor.rgb *= fxSoft(vZ, .35); }';
+      x10.ild = new T.Mesh(S.flame.geometry, F.mat(vs, fs, S.FL, { lag: 2, bl: 'add' })); F.inn(x10.ild, 2, 36); x10.ild.visible = false; }
     /* røyktråden som står rett opp av den frosne flammen */
     x10.traad = F.slor('royk', { n: 10, seed: 17, kilde: [0.05, 1.7, 0], r0: 0.04, opp: 1.1, brems: 3, spre: 0.05, liv: [3, 4.5], str: [0.1, 0.2], tg: 3, a: 0.5, farge: '#8a8f9c', skygge: '#20242c', t0: Q.FREEZE + 0.15 }).stopp(Q.FREEZE + 6); };
 
@@ -822,6 +826,7 @@ void main(){ float sd = vI.x, rpx = max(vI.y, 1.), asp = max(vI.z, 1.), blur = c
     { const b = x.brudd, vis = ice && aG > -0.05; b.o3.visible = vis; if (b.stov) b.stov.o3.visible = vis; if (b.grus) b.grus.o3.visible = vis;
       const lv = ice && aG >= 0, n = floor(aG * 30 + 1e-6); x.lys.k(ice ? (t < R10 ? sm5((t - (R10 - 0.85)) / 0.8) : 1.3 * Math.exp(-aG / 0.1)) : 0); x.lys.o3.scale.setScalar(t < R10 ? 0.9 + 1.7 * sm5((t - (R10 - 0.85)) / 0.8) : 2.6); for (const L of x.sprekk) { const u = L.u; L.o3.visible = lv; if (lv) { u.uFront.value = n < 1 ? 0.5 : 1; u.uBr.value = 1; u.uLead.value = 0; u.uCore.value = n < 2 ? 1.2 : 0.05 + 0.5 * Math.exp(-(aG - 0.07) / 0.45); u.uGlo2.value = n < 2 ? 0.8 : 0.25 * Math.exp(-aG / 0.45); u.uTrace.value = 0.1; } } }
     /* bålet */
+    x.ild.visible = bal && S.flame.visible; if (bal) S.flame.visible = false;
     x.glor.o3.visible = bal && I > 0.05; x.glor.u.uA.value = min(1, I * I) * (1 - sm5((t - Q.FREEZE + 0.7) / 0.6));   /* glørne dør før frosten kommer */ { const ln = leanAt(t); x.glor.u.uWind.value.set(ln[0] * 3, 0.3, ln[2] * 3); } if (bal) { S.embers.visible = false; S.emb9.visible = false; }
     x.sug.o3.visible = bal && t > Q.DRAW - 0.1 && t < Q.FREEZE; x.skaar.o3.visible = bal && aF > 0; };
 
