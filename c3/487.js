@@ -202,7 +202,7 @@
     vec3 bz = mix(vec3(.02, .013, .006), vec3(.07, .046, .015), tn); bz = mix(bz, mix(vec3(.05, .03, .009), vec3(.2, .125, .034), tn) * (.6 + .6 * lum), on); bz += vec3(.34, .24, .1) * uMoonF * floor(clamp(ml * uAxS.w, 0., 1.) * 3. + .5) / 3. + (uGlF * gl + uUndF * ud) * vec3(1., .7, .4); bz = mix(bz, uRimC * vec3(.9, .7, .34), rm * uRimK * (1. - on)); bz = mix(bz, uBkC * vec3(1., .8, .45), bk);
     vec3 go = mix(bz, mix(vec3(.82, .5, .12), vec3(1., .84, .46), step(1.25, igk)), step(.5, igk * ln));
     /* det røde er glør i fire trinn. Stripene på kroppen lyser bare i kantene (tynne linjer); kloa ytterst på en tentakel er rød i seg selv */
-    float pu = .5 + .5 * sin(vAl * 30. - uTime * 2.2), eh = (uEmb + uEmK * step(vO.z + 1.3 * (vn3(vO * 1.1) - .5), uEmZ) * (1. - tt)) * (.55 + .65 * mix(1., pu, tt)), el = max(er, tt), lv = max(floor(clamp(eh, 0., .99) * 4.), tt);
+    float pu = .5 + .5 * sin(vAl * 30. - uTime * 2.2), eh = (uEmb + uEmK * step(vO.z + 1.3 * (vn3(vO * 1.1) - .5), uEmZ) * step(-2.6, vO.z) * (1. - tt)) * (.55 + .65 * mix(1., pu, tt)), el = max(er, tt), lv = max(floor(clamp(eh, 0., .99) * 4.), tt);
     vec3 ec = lv < .5 ? vec3(.05, .006, .008) : lv < 1.5 ? vec3(.2, .018, .018) : lv < 2.5 ? vec3(.5, .045, .04) : mix(vec3(1., .27, .1), vec3(.86, .13, .06), tt);
     vec3 em = mix(vec3(.035, .004, .006), ec, el);
     vec3 c2 = mix(dk, go, gd); c2 = mix(c2, em, rd); col = mix(c2, uRimC * .7 * rm * uRimK, uBlk); }
@@ -287,7 +287,7 @@ void main(){ vec3 ro = cameraPosition - uOff, rd = vL - ro; float tb = length(rd
     vec3 w = p + uOff; float dust = .5 + 1.1 * vn3(vec3(w.x * .45, w.y * .2 - uTime * .11, w.z * .45)) * vn3(vec3(w.x * 1.6, w.y * .7 - uTime * .3, w.z * 1.6));
     float lit = 1.; if (uShK > .01 && w.y < uShTop) { vec4 q = uSM * vec4(w, 1.); lit = 1. - shd1(q.xy / q.w * .5 + .5) * uShK; }
     s += k * dust * lit * mix(1., .4, smoothstep(0., 45., h)); }
-  float ph = pow(max(dot(rd, normalize(uB0 + uAxD * uPil.y - ro)), 0.), 3.), a = s / 14. * (t1 - t0) * mix(.55, 1.5, ph) * .085; a = (1. - exp(-1.6 * a)) * .29 * uPil.z;
+  float ph = pow(max(dot(rd, normalize(uB0 + uAxD * uPil.y - ro)), 0.), 3.), a = s / 14. * (t1 - t0) * mix(.55, 1.5, ph) * .085; a = (1. - exp(-1.6 * a)) * .21 * uPil.z;
   gl_FragColor = vec4(uPilC * a * (1. - fogK(ro + rd * t0 + uOff)), 0.);
 }`;
   const VSC = `attribute vec3 aR; attribute float aE; varying vec3 vW, vN, vO; varying vec2 vUv; varying float vE;
@@ -458,7 +458,7 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
     /* runde 4: de seks kuttene. Seks øyer rundt ham som brølet deler i to: trykkbølgen når dem (95 m/s), halvdelene glir fra hverandre langs et snitt som peker mot ham, og det
        gløder i snittet og blir stående. I kampen står de delt. [x, y, z, størrelse] */
     S.kut = KUT.map((q, i) => { const g = new T.Group(), r = vn([q[0] - HOME[0], 0, q[2] - HOME[2]]), mk = sg => { const m = K.boulder(1, 300 + i * 2 + (sg > 0 ? 1 : 0), { d: 1, j: 0.34, sy: 0.8, mat: S.rockM }); m.scale.set(q[3], q[3] * 0.8, q[3] * 0.55); m.frustumCulled = false; g.add(m); return m; };
-      const a = mk(-1), b = mk(1), sm = new T.Mesh(new T.PlaneGeometry(1, 1), K.shader(VSD, EMF, { uC: K.uv(K.u3('#ff5a2a')), uSoft: K.uv(1), uA: K.uv(0) }, Object.assign(K.blend.add(), { side: T.DoubleSide }))); sm.scale.set(q[3] * 2.3, q[3] * 2.0, 1); sm.frustumCulled = false; g.add(sm);
+      const a = mk(-1), b = mk(1), sm = new T.Mesh(new T.PlaneGeometry(1, 1), K.shader(VSD, EMF, { uC: K.uv(K.u3('#ff5a2a')), uSoft: K.uv(1), uA: K.uv(0) }, Object.assign(K.blend.add(), { side: T.DoubleSide }))); sm.scale.set(q[3] * 3.0, q[3] * 2.6, 1); sm.frustumCulled = false; g.add(sm);
       g.position.set(q[0], q[1], q[2]); g.lookAt(q[0] - r[2], q[1] + 0.2 * (rnd(i, 331) - 0.5), q[2] + r[0]); g.K = { a, b, sm, q, d: Math.hypot(q[0] - HOME[0], q[1] - 12, q[2] - HOME[2]) }; S.scene.add(g); return g; });
     /* runde 4: søylen av måneskinn (se PILF) */
     { const b0 = [AX[0], 0, AX[1]], ax = vs(TEAR, b0), Lc = vl(ax), ad = vn(ax), ge = new T.CylinderGeometry(6.2, 6.2, Lc, 24, 1, false); ge.translate(0, Lc / 2, 0); ge.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(0, 1, 0), V3(ad[0], ad[1], ad[2]))); ge.translate(b0[0], b0[1], b0[2]);
@@ -486,8 +486,8 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
     S.emb = korn(T, S, 150, i => { const c = CELLS[1 + (i % (CELLS.length - 1))], a = rnd(i, 111) * TAU, e = c.P[i % c.P.length], p0 = i % 3 === 0 ? [D0[0] + 2.4 * cos(a) * rnd(i, 112), -0.5, D0[2] + 2.4 * sin(a) * rnd(i, 112)] : [e[0] + 0.3 * (rnd(i, 113) - 0.5), -0.3, e[1] + 0.3 * (rnd(i, 114) - 0.5)];
         return { p: p0, v: [0.5 * (rnd(i, 114) - 0.5), 1.5 + 3.5 * rnd(i, 115), 0.5 * (rnd(i, 116) - 0.5)], b: 7 * rnd(i, 117), l: 2.2 + 2.6 * rnd(i, 118), z: 0.03 + 0.05 * rnd(i, 119), g: 1.2 + 2.5 * rnd(i, 110) }; },
       { loop: 1, mode: 1, emb: 1, str: 1.4, sway: 0.25, min: 1.2 });
-    S.rk1 = mkRocks(T, S, 60, 201, i => { const big = i < 14, a = rnd(i, 141) * TAU, sp = big ? 1 + 4 * rnd(i, 142) : 2 + 9 * rnd(i, 142), up = big ? 5 + 11 * rnd(i, 143) : 7 + 26 * rnd(i, 143) * rnd(i, 144), rk = big ? 1 : 3; return { p: [D0[0] + cos(a) * 1.2 * rnd(i, 145), 0.2, D0[2] + sin(a) * 1.2 * rnd(i, 146)], v: [cos(a) * sp, up, sin(a) * sp], r: [rk * (rnd(i, 147) - 0.5), rk * (rnd(i, 148) - 0.5), rk * (rnd(i, 149) - 0.5)], b: 0.02 + 0.22 * rnd(i, 150), l: (big ? 2.2 : 1.5) + 1.8 * rnd(i, 151), z: big ? 0.9 + 1.4 * rnd(i, 152) : 0.22 + 1.1 * rnd(i, 152) * rnd(i, 153) }; });   /* runde 4: de fjorten første er tunge stykker av biten han traff */
-    S.rk2 = mkRocks(T, S, 96, 202, i => { const big = i < 16, a0 = rnd(i, 161) * TAU, r = 9 * Math.sqrt(rnd(i, 162)), a = Math.hypot(cos(a0) * r + 3.2, sin(a0) * r * 0.84 - 0.6 - 7.4) < (big ? 9 : 4.5) ? PI + rnd(i, 166) * PI : a0, sp = big ? 2 + 7 * rnd(i, 163) : 3 + 15 * rnd(i, 163), up = big ? 5 + 14 * rnd(i, 164) : 5 + 30 * rnd(i, 164) * rnd(i, 165), rk = big ? 1 : 3; return { p: [cos(a) * r, -0.6, sin(a) * r * 0.84 - 0.6], v: [cos(a) * sp, up, sin(a) * sp * 0.9 - 2], r: [rk * (rnd(i, 167) - 0.5), rk * (rnd(i, 168) - 0.5), rk * (rnd(i, 169) - 0.5)], b: 0.3 * rnd(i, 170), l: (big ? 2.8 : 2) + 2.4 * rnd(i, 171), z: big ? 1.0 + 1.7 * rnd(i, 172) : 0.28 + 1.9 * rnd(i, 172) * rnd(i, 173) }; });
+    S.rk1 = mkRocks(T, S, 60, 201, i => { const big = i < 8, a = rnd(i, 141) * TAU, sp = big ? 1 + 4 * rnd(i, 142) : 2 + 9 * rnd(i, 142), up = big ? 5 + 11 * rnd(i, 143) : 7 + 26 * rnd(i, 143) * rnd(i, 144), rk = big ? 1 : 3; return { p: [D0[0] + cos(a) * 1.2 * rnd(i, 145), 0.2, D0[2] + sin(a) * 1.2 * rnd(i, 146)], v: [cos(a) * sp, up, sin(a) * sp], r: [rk * (rnd(i, 147) - 0.5), rk * (rnd(i, 148) - 0.5), rk * (rnd(i, 149) - 0.5)], b: 0.02 + 0.22 * rnd(i, 150), l: (big ? 2.2 : 1.5) + 1.8 * rnd(i, 151), z: big ? 0.9 + 1.4 * rnd(i, 152) : 0.22 + 1.1 * rnd(i, 152) * rnd(i, 153) }; });   /* runde 4: de åtte første er tunge stykker av biten han traff */
+    S.rk2 = mkRocks(T, S, 96, 202, i => { const big = i < 7, a0 = rnd(i, 161) * TAU, r = 9 * Math.sqrt(rnd(i, 162)), a = Math.hypot(cos(a0) * r + 3.2, sin(a0) * r * 0.84 - 0.6 - 7.4) < (big ? 9 : 4.5) ? PI + rnd(i, 166) * PI : a0, sp = big ? 2 + 7 * rnd(i, 163) : 3 + 15 * rnd(i, 163), up = big ? 5 + 14 * rnd(i, 164) : 5 + 30 * rnd(i, 164) * rnd(i, 165), rk = big ? 1 : 3; return { p: [cos(a) * r, -0.6, sin(a) * r * 0.84 - 0.6], v: [cos(a) * sp, up, sin(a) * sp * 0.9 - 2], r: [rk * (rnd(i, 167) - 0.5), rk * (rnd(i, 168) - 0.5), rk * (rnd(i, 169) - 0.5)], b: 0.3 * rnd(i, 170), l: (big ? 2.8 : 2) + 2.4 * rnd(i, 171), z: big ? 0.9 + 1.1 * rnd(i, 172) : 0.28 + 1.5 * rnd(i, 172) * rnd(i, 173) }; });
     /* slaget: den andre sidens lys skyter opp gjennom alle sprekkene */
     /* runde 2: grus spruter opp der kloa slår (Q.ROLL) og der klørne griper kanten (Q.ACC), og blir hengende (her faller ingenting ned) */
     S.tap = K.pts(60, i => { const j = floor(i / 12), a = rnd(i, 191) * TAU, sp = 0.7 + 2.2 * rnd(i, 192); return { p: [-0.3 + 0.14 * cos(a), 0.05, -2.0 + 0.14 * sin(a)], v: [cos(a) * sp, 1.0 + 3.0 * rnd(i, 193), sin(a) * sp], b: Q.ROLL[j] - Q.ROLL[0] + 0.012 * rnd(i, 194), l: 0.6 + 0.8 * rnd(i, 195), z: 0.5 + 1.0 * rnd(i, 196) }; },
@@ -529,7 +529,7 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
   const GD = mkPath([[19, 128, -27], [14, 80, -18], [10, 46, -12], [6.4, 25, -8.6], [2.8, 13, -6.6], HV, [D0[0], 0, D0[2]], [-1.9, -26, -5.6], [-2.2, -80, -7]]);
   const GH = mkPath(holdPts(HOME, FYAW));
   /* runde 4: oppspillet og brølet. Han bøyer seg fram over avgrunnen og senker hodet mot oss, så ansiktet og tentaklene fyller bildet i kampens vinkel mens kroppen står der den sto */
-  const ROARP = [[-19, 5, 4.6], [-16, 8, 3.7], [-11.5, 12, 1.9], [-6, 14, 0.4], [-0.5, 13.6, -0.4], [4.8, 11.4, -0.3], [9.4, 8.4, 0.2], [13.4, 6, 0.5], [17, 4.4, 0.5], [20.4, 3.6, 0.3]], RYAW = FYAW + 0.5;   /* kampens vinkel har ikke plass over ham: han senker hodet mot oss (midt i bildet), med kroppen i en bue bak og over seg */
+  const ROARP = [[-19, 0, 4.6], [-16, 3, 3.7], [-11.5, 7, 1.9], [-6, 9, 0.4], [-0.5, 8.6, -0.4], [4.8, 6.4, -0.3], [9.4, 3.4, 0.2], [13.4, 1, 0.5], [17, -0.6, 0.5], [20.4, -1.4, 0.3]], RYAW = FYAW + 0.5;   /* kampens vinkel har ikke plass over ham: han senker hodet mot oss (midt i bildet), med kroppen i en bue bak og over seg */
   const GR = mkPath((() => { const f = frameOf(RYAW); return ROARP.map(q => [HOME[0] + f.F[0] * q[0] + f.S[0] * q[2], HOME[1] + q[1], HOME[2] + f.F[2] * q[0] + f.S[2] * q[2]]); })());
   /* runde 4: lyset hans under hella vandrer (før sto det nesten stille): fra hullet, inn under biten treneren står på, og ut mot kanten der klørne kommer opp */
   const GPK = [[Q.CRASH, [D0[0], -6, D0[2]]], [Q.CRASH + 1.2, [-3.6, -7, -1.2]], [Q.LIFT + 0.1, [-2.2, -6, 2.4]], [Q.LIFT + 0.75, [1.6, -5.5, 2.6]], [Q.ACC + 0.1, [4.4, -6.5, -1.8]], [Q.ACC + 1.0, [3.2, -8, -7.5]], [Q.HIT, [E0[0], -9, E0[2] + 6]]];
@@ -569,7 +569,7 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
   const RIMC = RIM0.map(p => { let b = 0, bd = 1e9; SEED.forEach((s, i) => { const d = Math.hypot(p[0] - s[0], p[2] - s[1]); if (d < bd) { bd = d; b = i; } }); return b; });   /* biten hvert punkt ligger på */
   const rimAt = (j, t) => { const c = CELLS[RIMC[j]], o = chunkAt(c, t), p = RIM0[j], v = rotXZ([p[0] - c.c[0], p[1], p[2] - c.c[1]], o[3], o[4]); return [v[0] + c.c[0] + o[0], v[1] + o[1], v[2] + c.c[1] + o[2]]; };
   const RIM = [[1.6, 0.25, -6.7], [-2.2, 0.25, -6.6], [5.0, 0.25, -5.0], [-5.6, 0.25, -4.8], [7.6, 0.25, -2.0], [-7.9, 0.25, -1.6]], RIMK = [2, 5, 1, 4, 0, 3];   /* punktene på kanten, og hvilken tentakel som tar hvert */
-  const VIFT = [[15, 22, 3], [-35, 21, 6], [-150, 19, 8], [75, 19, 2], [125, 22, 3], [170, 23, 5]];   /* runde 4, vifta: for hver tentakel vinkelen i bildet (grader, 0 = høyre), lengden fra skuldrene (m) og hvor langt mot kameraet */
+  const VIFT = [[25, 13, -14], [50, 12, -18], [75, 11, -16], [155, 13, -13], [130, 12, -19], [105, 11, -17]];   /* runde 4, krona i oppspillet: for hver tentakel vinkelen i bildet (grader, 0 = høyre, 90 = opp), hvor langt ut fra skuldrene (m) og hvor langt mot kameraet (minus = bakover). Opp og bak i ujevne buer, som flammer, aldri ut til sidene eller ned (kontrollen 11.12, bevegelseskortet) */
   const TAKE = [
     { id: 'over', a: 0, b: Q.S2, st(t) { const sH = SA + 10.5 * (t - Q.H2); return { cl: s => GA.at(sH - s), uw: upY, look: vn(vs(TEAR, GA.at(sH))), lk: 0.35 * sm3(seg(t, Q.H1, Q.H2)) * (1 - sm3(seg(t, Q.H2 + 0.6, Q.H2 + 2.4))), W: { slep: 0.88, krone: 0.12 }, gd: GDN }; } },
     { id: 'forbi', a: Q.S2, b: Q.BASS[0], st(t) { const sH = SB + 9.5 * (t - Q.S2 - 0.15), h = GB.at(sH); return { cl: s => { const p = GB.at(sH - s), w = 0.5 * sin(TAU * (s / 26 - t / 5.2)) * c01(s / 14); return [p[0], p[1] + w, p[2]]; }, uw: upY, look: vn(vs([AX[0], 1.5, AX[1]], h)), lk: 0.5 * sm3(seg(t, Q.S2 + 0.6, Q.S2 + 1.8)) * (1 - sm3(seg(t, Q.S2 + 3.4, Q.S2 + 5))), W: { slep: 0.8, krone: 0.2 }, gd: GDN }; } },
@@ -595,7 +595,7 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
         return { cl, sag, lvl: 0.95 * up4, uw: vn([-FH.F[0], 1, -FH.F[2]]), look: vn(va(vn(vs([EYE0[0], EYE0[1] + 3, EYE0[2]], h)), [0, 0.9 * rk0 + 0.4 * inh - 0.8 * sag, 0])), lk: 0.85 * sm3(seg(a, 0.5, 1.6)), W: { slep: max(0, 1 - spn - kr - hg - inh - rk), spenn: spn, vifte: inh * (1 - rk) + 0.45 * rk, krone: kr, heng: hg, brol: 0.55 * rk }, gd: GDN, rw: rk, jaw: 0.35 * hit(t, Q.HIT + 0.1, 1.2) + rk0 + 0.2 * inh,
           claw: (t, Tn) => { const j = RIMK.indexOf(Tn.k), t0 = Q.ACC + 0.19 * j, o = G1();
             /* runde 4: vifta. I oppspillet og brølet står de seks tuppene i en vifte rundt hodet, i bildets plan sett fra kampens kamera: omrisset går fra kant til kant */
-            if (t > Q.ROAR - 1.0) { const wF = sm3(seg(t, Q.ROAR - 1.0, Q.ROAR - 0.35)) * (1 - sm3(seg(t, Q.ROAR + 1.0, Q.NAME + 0.6))), th = VIFT[Tn.k][0] * RAD + 0.05 * sin(TAU * 1.3 * t + Tn.k), ro = VIFT[Tn.k][1] * (1 + 0.16 * rk), c = cl(9);
+            if (t > Q.ROAR - 1.0) { const wF = sm3(seg(t, Q.ROAR - 1.0, Q.ROAR - 0.35)) * (1 - sm3(seg(t, Q.ROAR + 1.0, Q.NAME + 0.6))), th = VIFT[Tn.k][0] * RAD + 0.07 * sin(TAU * 0.9 * t + 1.7 * Tn.k), ro = VIFT[Tn.k][1] * (1 + 0.16 * rk + 0.05 * sin(TAU * 1.4 * t + Tn.k)), c = cl(9);
               return wF > 0 ? { p: [c[0] + (cos(th) * 0.993 - sin(th) * 0.007) * ro - 0.08 * VIFT[Tn.k][2], c[1] + sin(th) * 0.9965 * ro - 0.084 * VIFT[Tn.k][2], c[2] + (cos(th) * 0.08 + sin(th) * 0.084) * ro + 0.993 * VIFT[Tn.k][2]], w: wF, lift: 0.04 } : null; }
             if (!(t > t0 - 0.5 && a < (o ? 0.2 : 0.45))) return null;
             const w = sm3(seg(t, t0 - 0.5, t0)) * (1 - (o ? sm3(seg(a, -0.03, 0.12)) : sm3(seg(a, 0.2, 0.42)))); return { p: o ? RIM[j] : rimAt(j, t), w, hit: o ? 0 : w, lift: 0.22 }; }, fk: 1.5 }; } }];
@@ -718,12 +718,12 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
       AO = S.ar ? S.AO || { p2: 0, fa: -1, fk: 0 } : null, p2 = AO ? AO.p2 : 0, ff = AO && AO.fa >= 0 ? Math.exp(-1.4 * AO.fa) : 0;
     U.uFog.value.set(90, 700, 0.92); U.uDisB.value = 0.5; U.uFogC.value.setRGB(mix(0.13, 0.12, rv), mix(0.072, 0.05, rv), mix(0.105, 0.055, rv));
     { const fl = S.ar ? 0 : a2 > 0 ? Math.exp(-0.7 * a2) : 0, fl1 = S.ar || a1 <= 0 ? 0 : Math.exp(-a1 / 0.4), chg = S.ar ? 0 : CHG(t);   /* fl1: i stupet lyser den andre siden opp bak ham et øyeblikk (han og hella svarte mot rødt) */
-      A.uRev.value = S.ar ? 0.6 : max(rv * (0.55 + 0.45 * fl), 0.7 * fl1); A.uHz.value = S.ar ? (0.78 + 0.25 * p2 + 0.2 * ff) * 0.8 : mix(1, 0.78, c01(rv * 2)) + 0.5 * fl + 1.1 * fl1 + 0.3 * chg * (0.5 + 0.5 * sin(TAU * 2.2 * t)); lc(A.uHaze, '#521d14', p2 > 0.5 ? '#7a1c0c' : '#64200f', rv); }
+      A.uRev.value = S.ar ? 0.6 : max(rv * (0.55 + 0.45 * fl), 0.7 * fl1); A.uHz.value = S.ar ? (0.78 + 0.25 * p2 + 0.2 * ff) * 0.8 : mix(1, 0.78, c01(rv * 2)) + 0.5 * fl + 1.1 * fl1 + 0.3 * chg; lc(A.uHaze, '#521d14', p2 > 0.5 ? '#7a1c0c' : '#64200f', rv); }
     /* lyset i stripa: kveles i oppspillet før stupet, og kommer svakere tilbake når støvet har lagt seg */
-    const choke = S.ar ? 0 : sm3(seg(t, Q.CRASH - 1.0, Q.CRASH - 0.35)) * (1 - 0.6 * sm3(seg(a1, 0.5, 2.5))), pl = (1 - 0.88 * choke) * (1 - 0.3 * rv) * (1 - 0.75 * p2);
-    /* runde 4: revnen gror igjen etter stupet: stripa av måneskinn smalner til under halvparten (slik står den i kampen) */
-    const tk = S.ar ? 1 : sm3(seg(t, Q.CRASH + 0.4, Q.HIT + 1.2)), PR = 4.6 * (1 - 0.52 * tk), fw = S.ar ? 0 : sm3(seg(t, Q.CRASH - 1.1, Q.CRASH - 0.2));   /* fw: forvarselet før stupet */
-    L.uPool.value.set(PR, pl, 0, 0); S.beam.material.uniforms.uA.value = 0.1 * pl * (1 - tk); if (S.pil) { S.pilU.uPil.value.x = PR; S.pilU.uPil.value.z = pl * (1 + 2.2 * tk); S.pilU.uOff.value.copy(S.pil.position); } if (S.FU) S.FU.uAxS.value.z = PR; S.tearU.uA.value = 1; S.haloU.uA.value = 0.55 * (0.4 + 0.6 * pl);
+    const choke = S.ar ? 0 : sm3(seg(t, Q.CRASH - 1.0, Q.CRASH - 0.35)) * (1 - 0.6 * sm3(seg(a1, 0.5, 2.5))), pl = (1 - 0.88 * choke) * (1 - 0.3 * rv) * (1 - p2);
+    /* runde 4: revnen gror igjen etter stupet: stripa av måneskinn smalner til en tråd (slik står den i navnebildet og i kampen, og den slukner først i raseriet) */
+    const tk = S.ar ? 1 : sm3(seg(t, Q.CRASH + 0.4, Q.HIT + 1.2)), PR = 4.6 * (1 - 0.8 * tk), fw = S.ar ? 0 : sm3(seg(t, Q.CRASH - 1.1, Q.CRASH - 0.2));   /* fw: forvarselet før stupet */
+    L.uPool.value.set(PR, pl, 0, 0); S.beam.material.uniforms.uA.value = 0.1 * pl * (1 - tk); if (S.pil) { S.pilU.uPil.value.x = PR; S.pilU.uPil.value.z = pl * Math.pow(4.6 / PR, 1.3); S.pilU.uOff.value.copy(S.pil.position); } if (S.FU) S.FU.uAxS.value.z = PR; S.tearU.uA.value = 1; S.haloU.uA.value = 0.55 * (0.4 + 0.6 * pl);
     /* sprekkene og lyset under hella */
     const ck = S.ar ? 0.45 + 0.5 * p2 + 1.2 * ff + 0.4 * AO.fk : a1 < 0 ? 0 : 1.0 * Math.exp(-1.2 * a1) + 0.4 + 0.5 * sm3(seg(t, Q.LIFT, Q.ACC)) + (a2 > 0 ? 1.3 * Math.exp(-0.9 * a2) : 0.5 * sm3(seg(t, Q.ACC, Q.HIT)));
     L.uCrk.value.set(D0[0], D0[2], S.ar ? 99 : a1 < 0 ? 5.5 * fw : 30 * Math.pow(c01(a1 / 0.55), 0.7), a1 < 0 && !S.ar ? 0.3 * fw : ck);   /* runde 4: hårfine røde sprekker under ham før stupet (forvarselet) */
@@ -744,7 +744,7 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
     /* runde 4: de seks kuttene (se build), og bryterne for det som koster mest: 'nosoyle' (søylen og skyggen fra revnen), 'noslor' (støvflakene), 'nokutt' (øyene deles ikke) */
     { const ra = t - Q.ROAR, nk = ord('nokutt'); S.kut.forEach((g, i) => { const k = g.K, tau = nk ? -1 : S.ar ? 30 : ra - k.d / 95, o = tau > 0 ? 1 - Math.exp(-0.8 * tau) : 0, s = k.q[3], z0 = 0.24 * s, gap = tau > 0 ? s * (0.04 + 0.2 * o) + 0.04 * min(tau, 8) : 0;
         k.a.position.set(0, 0.06 * o * s, -(z0 + gap)); k.b.position.set(0, -0.04 * o * s, z0 + gap); k.a.rotation.x = -0.14 * o; k.b.rotation.x = 0.14 * o; g.position.y = k.q[1] + 0.8 * sin(t * 0.13 + i * 1.7);
-        k.sm.material.uniforms.uA.value = tau > 0 ? (1.4 * Math.exp(-2.4 * tau) + 0.4) * min(1, tau * 10) : 0; }); }
+        k.sm.material.uniforms.uA.value = tau > 0 ? (1.4 * Math.exp(-2.4 * tau) + 0.6) * min(1, tau * 10) : 0; }); }
     if (ord('nosoyle')) { S.pil.visible = false; L.uShK.value = 0; } else S.pil.visible = true; if (ord('noslor')) S.dus.visible = S.cd.visible = S.du2.visible = false;
     S.sky.position.copy(K.camPos());
     if (D && D.bg) { lc(A.uTop, D.bg, D.bg, 0); lc(A.uLow, D.bg, D.bg, 0); A.uHz.value = 0; U.uFog.value.set(900, 4000, 0); U.uDisB.value = 0; for (const m of S.scene.children) if (m !== S.sky && m !== (g && g.root)) m.visible = false; }
@@ -761,7 +761,7 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
       const rc = [mix(0.36, 0.78, rv), mix(0.44, 0.5, rv), mix(0.66, 0.46, rv)]; U.uRimC.value.setRGB(rc[0], rc[1], rc[2]);   /* runde 4: kanten blir blek og litt varm, ikke rust (0,9 · 0,42 · 0,2 før): det røde står der det lyser selv */
       /* runde 4: treneren står i skyggen hans når kroppen er mellom ham og revnen (strålen fra hodet hans mot revnen mot hvert ledd) */
       { const H = [BRP[0], 1.7, BRP[2]], d = vn(vs(TEAR, H)); let s = 0; for (const n in B.J) { const r = vs(B.J[n], H), al = vd(r, d); if (al < 3) continue; s = max(s, 1 - sm3(seg(vl(vs(r, vm(d, al))), 1.5, 3.8))); }
-        S.trSh = s; const kl = pl * (1 - 0.85 * s); U.uKeyC.value.setRGB(0.7 * kl + 0.07, 0.82 * kl + 0.07, 1.08 * kl + 0.09); }
+        S.trSh = s; const kl = pl * (1 - 0.85 * s); U.uKeyC.value.setRGB(mix(0.7 * kl + 0.07, 0.46, tk), mix(0.82 * kl + 0.07, 0.17, tk), mix(1.08 * kl + 0.09, 0.13, tk)); U.uKey.value.set(0.1, mix(0.95, -0.7, tk), 0.2).normalize(); }   /* når tråden er alt som er igjen, lyses han og treneren nedenfra av det røde */
       /* skyggen hans i stripa: det leddet som står nærmest lysets akse over hella */
       { let bd = 1e9, bp = null; for (const n in B.J) { const p = B.J[n]; if (p[1] < 2) continue; const k = p[1] / TEAR[1], ax = AX[0] + (TEAR[0] - AX[0]) * k, az = AX[1] + (TEAR[2] - AX[1]) * k, d = Math.hypot(p[0] - ax, p[2] - az); if (d < bd) { bd = d; bp = [p[0] - (ax - AX[0]), p[2] - (az - AX[1])]; } }
         S.shade = bp ? 1 - sm3(seg(bd, 3, 9)) : 0;
@@ -776,7 +776,7 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
       { const cg = CHG(t); if (cg > 0) { const c = vma(vma(hd, B.D.Head, 7), [0, -1, 0], 7), q = F.uGlP.value; q.set(mix(q.x, c[0], cg), mix(q.y, c[1], cg), mix(q.z, c[2], cg)); F.uGlF.value.set(mix(0.55 * gk, 0.8, cg), mix(0.12 * gk, 0.13, cg), mix(0.07 * gk, 0.08, cg)); } }   /* runde 4: ladningen lyser ansiktet nedenfra og forfra */ { const k = (0.4 + 0.6 * rv) * (1 + 1.6 * CHG(t)); F.uUndF.value.set(0.13 * k, 0.04 * k, 0.03 * k); }
       F.uBk.value = G.i === 0 ? 0.9 : G.i === 3 ? 0.8 * (1 - sm3(seg(a1, 0, 0.3))) : G.i === 4 ? 0.9 * sm3(seg(a2, 0.8, 1.8)) : 0; lc(F.uBkC, '#56689c', '#a488a0', G.i === 4 ? 1 : 0);   /* runde 4: en blek kant rundt hele omrisset når han står i det røde (tentaklene leses mot mørket) */   /* runde 4: masken har en tydeligere kald kant mot lyset (0,5 før) */
       { const sg = st.sag || 0; F.uEmb.value = (0.12 + 0.6 * see) * (1 - 0.8 * sg) + (a1 > 0 ? 0.6 * Math.exp(-1.2 * a1) : 0) + (a2 > 0 ? 0.9 * Math.exp(-0.8 * a2) + 0.15 * (1 - sg) : 0) + (st.rw ? 0.7 * st.rw : 0);
-        F.uEmK.value = 1.3 * CHG(t); F.uEmZ.value = mix(-11.5, 6.8, sm3(seg(t, Q.ROAR - 1.15, Q.ROAR - 0.15))); F.uBlk.value = 0; }   /* runde 4: han slukner når han siger, og ladningen kryper fra halen til strupen */
+        F.uEmK.value = 1.3 * CHG(t); F.uEmZ.value = mix(-2.6, 6.8, sm3(seg(t, Q.ROAR - 1.15, Q.ROAR - 0.15))); F.uBlk.value = 0; }   /* runde 4: han slukner når han siger, og ladningen kryper fra buken til strupen som én rampe som holder (ingen glød i halen) */
       const op = t >= Q.B21 + 1.7 ? 1 : 0; g.eye(0, op ? 0 : 0.75, op ? 0.9 + 0.3 * see : 0.25); S.eyeK = op ? 1 : 0.25;
       g.set('uKf', [0, 0, 0]);
       const hk = F.uIg.value * 0.5; L.uHp.value.set(hd[0], hd[1], hd[2]); L.uHpC.value.set(1.5 * hk, 0.78 * hk, 0.24 * hk);
@@ -794,13 +794,13 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
   const setCam = (S, c, t) => { const D = dbg(); if (D && D.cam) c = D.cam;
     if (!S.ar && S.gr && S.sh && S.LU.uShK.value > 0 && !ord('nosoyle')) { const b = S.br && S.br.root, v = b && b.visible; if (b) b.visible = false; K.snap(S.sh, S.scene, S.lcam, 1); if (b) b.visible = v; }   /* runde 4: omrisset hans sett fra revnen (treneren er ikke med) */
     K.cam(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]); S.fov = c[6]; S.sky.position.copy(K.camPos()); S.sky.updateMatrixWorld(true); if (S.halo) S.halo.lookAt(K.camPos());
-    { const ra = t - Q.ROAR, cp = K.camPos(), h = S.B ? S.B.J.Head : HOME, v = vn([h[0] - cp.x, h[1] - cp.y, h[2] - cp.z]); S.SU.uWv.value.set(v[0], v[1], v[2], ra > 0 ? 0.04 + 1.5 * (1 - Math.exp(-1.6 * ra)) : 0); S.SU.uWvA.value.set(ra > 0 && !S.ar ? 1.6 * Math.exp(-1.5 * ra) : 0, 0.05 + 0.05 * max(ra, 0), 0, 0); } };
+    { const ra = t - Q.ROAR, cp = K.camPos(), h = S.B ? S.B.J.Head : HOME, v = vn([h[0] - cp.x, h[1] - cp.y, h[2] - cp.z]); S.SU.uWv.value.set(v[0], v[1], v[2], ra > 0 ? 0.04 + 1.5 * (1 - Math.exp(-1.6 * ra)) : 0); S.SU.uWvA.value.set(ra > 0 && !S.ar && ord('ring') ? 1.6 * Math.exp(-1.5 * ra) : 0, 0.05 + 0.05 * max(ra, 0), 0, 0); } };
   const dcam = (c, t, sd, rig, amp) => X.liv(c, t, { fov: c[6], rig: rig || 'stativ', seed: sd || 1, amp: amp == null ? 1 : amp });
   const post = (S, t) => { const D = dbg(); if (D && D.post) D.post(S, t); };
   const LOCK = [3.6, 0.9, 6.5, -0.4, 4.5, -2.2, 56];   /* det låste bildet: lavt bak treneren, opp mot der masken kommer ned */
   const CB = [2.0, 1.8, 9.6], CBT0 = [6, 6, -40], CBF = 42, KQ = 0.14, AFOE = [377, 198], HOMEG = [HOME[0], 0, HOME[2]];   /* kampens vinkel */
   const aimB = S => { if (S.cbt) return S.cbt; const tg = CBT0.slice(); for (let i = 0; i < 14; i++) { K.cam(CB[0], CB[1], CB[2], tg[0], tg[1], tg[2], CBF); const p = K.proj(HOMEG[0], HOMEG[1], HOMEG[2]); tg[0] -= (AFOE[0] - p.x) * KQ; tg[1] += (AFOE[1] - p.y) * KQ; } return (S.cbt = tg); };
-  const KUT = [[-38, 20, -150, 13], [12, -14, -120, 10], [52, -10, -130, 12], [-70, 46, -190, 15], [-12, 40, -210, 16], [34, -30, -170, 14]];
+  const KUT = [[-22, 12.7, -86.2, 7.8], [8, -7.7, -68.2, 6], [32, -5.3, -74.2, 7.2], [-41.2, 28.3, -110.2, 9], [-6.4, 24.7, -122.2, 9.6], [21.2, -17.3, -98.2, 8.4]];
   const KW = [-17.5, 1.7, 3.5, -0.5, 3.2, -3.6, 50];   /* runde 4: det vide bildet av krasjet, fra siden */
   const camB = (S, t, d, amp) => { const g = aimB(S); setCam(S, dcam([g[0] + (CB[0] - g[0]) * d, g[1] + (CB[1] - g[1]) * d, g[2] + (CB[2] - g[2]) * d, g[0], g[1], g[2], CBF], t, 19, 'stativ', amp), t); };
   const shots = [
@@ -827,12 +827,12 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
     /* 9 Lavt igjen: klørne kommer over kanten, én etter én, og holder. På låtas sterkeste slag river han hella fra hverandre og stiger. */
     [Q.ACC, (S, u, a, t) => { setCam(S, dcam([-3.2, 0.95, 7.4, 3.4, 5.2, -16, 56], t, 17, 'stativ', 2), t); S.post.sh = X.hks(S, t, RIM.map((_, j) => Q.ACC + 0.19 * j), 0.16, 0.4, 'f') + X.hk(S, t, Q.HIT, 1.0, 2.6, 'e', [E0[0], 0, E0[2]]); post(S, t); }],
     /* 10 Kampens vinkel: han står over det som er igjen, og siger. Kameraet trekker seg ut. */
-    [Q.HIT + 1.15, (S, u, a, t) => { camB(S, t, 0.86 + 0.14 * sm5(seg(t, Q.HIT + 1.15, Q.ROAR - 1.2)), 2); post(S, t); }],
+    [Q.HIT + 1.15, (S, u, a, t) => { camB(S, t, 0.86 + 0.14 * sm5(seg(t, Q.HIT + 1.15, Q.ROAR - 0.95)), 2); post(S, t); }],
     /* 10b (runde 4) Ansiktet, én gang, rett vei: lang linse fra der treneren står. Ladningen kryper opp stripene og lyser masken nedenfra, og brystet fylles. */
-    [Q.ROAR - 1.2, (S, u, a, t) => { if (!S.fc) { const B = poseOf(4, Q.ROAR - 0.7).B, h = vma(B.J.Head, B.D.Head, 2.2), q = vma(vma(h, B.D.Head, 15), [0, -1, 0], 2.4); S.fc = [q[0], q[1], q[2], h[0], h[1] + 0.4, h[2]]; }
-      const k = seg(t, Q.ROAR - 1.2, Q.ROAR - 0.42); setCam(S, dcam(S.fc.concat([29 - 3 * k]), t, 21, 'stativ', 2), t); post(S, t); }],
-    /* 10c (runde 4) Det vide tablået: kameraet står. Det største omrisset holdes, bildet går ett trinn mørkere, og så brølet: vi ser hva det gjør med verden. */
-    [Q.ROAR - 0.42, (S, u, a, t) => { camB(S, t, 1, 0); const hold = sm3(seg(t, Q.ROAR - 0.42, Q.ROAR - 0.12)) * (1 - sm3(seg(t, Q.ROAR - 0.03, Q.ROAR + 0.05))); S.post.fade = 0.22 * hold; S.post.fadec = '#000000';
+    [Q.ROAR - 0.95, (S, u, a, t) => { if (!S.fc) { const B = poseOf(4, Q.ROAR - 0.4).B, h = vma(B.J.Head, B.D.Head, 2.2), q = vma(vma(h, B.D.Head, 15), [0, -1, 0], 2.4); S.fc = [q[0], q[1], q[2], h[0], h[1] + 0.4, h[2]]; }
+      const k = seg(t, Q.ROAR - 0.95, Q.ROAR); setCam(S, dcam(S.fc.concat([29 - 3 * k]), t, 21, 'stativ', 2), t); S.post.fade = 0.2 * sm3(seg(t, Q.ROAR - 0.4, Q.ROAR - 0.1)); S.post.fadec = '#000000'; post(S, t); }],   /* bildet går ett trinn mørkere i holdet, rett før brølet */
+    /* 10c (runde 4) Det vide tablået, klippet inn PÅ brølet: kameraet står, og vi ser krona og hva brølet gjør med verden. */
+    [Q.ROAR, (S, u, a, t) => { camB(S, t, 1, 0);
       S.post.sh = X.hk(S, t, Q.ROAR, 1.5, 1.9, 'b', HOME) + X.hk(S, t, Q.BANG, 0.4, 0.9, 's'); if (S.gr) X.mouth(S, S.gr, Q.ROAR, t, 1.4); S.post.spd *= 0.14; S.post.spc = '#ffb070'; post(S, t); }]
   ];
   G3D.def('c3:487', { len: Q.LEN, hold: 1, R: Q.ROAR, at: -(PRE + SONG), mus: { seq: [['Interference', PRE, [PRE + SONG, PRE + SONG + 0.7]]] },   /* låta går jevnt hele filmen: hullene i miksen før stupet og før slaget er tatt bort (del 7d og 7e: Jazz hørte låta dukkes og komme tilbake) */
@@ -856,6 +856,13 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
       puff(i % 2 ? 'r' : 'm', i, c.x + cos(th) * R, c.y + sin(th) * R * 0.7 - 26 * b, (36 + 90 * rnd(i, 314)) * (0.4 + 0.6 * min(1, b * 1.2)), 0.17 * min(1, b * 4) * Math.exp(-0.75 * b) * out, rnd(i, 315) * 6 + 0.25 * b); }
     const B = S.B; if (B && S.gr && S.gr.root.visible) { const J = FRONT.concat(BACK); for (let i = 0; i < 26; i++) { const j = B.J[J[i % J.length]], b = a - 0.2 - 0.06 * (i % J.length) - 0.5 * floor(i / J.length); if (b <= 0 || b > 1.7) continue;
         const q = pjS(S, [j[0] + 1.6 * (rnd(i, 321) - 0.5), j[1] - 1 - 5.5 * b, j[2] + 1.6 * (rnd(i, 322) - 0.5)]); if (!q.ok) continue; puff(i % 3 ? 'm' : 'r', i, q.x, q.y, (1.6 + 2.2 * rnd(i, 323)) * (0.6 + 0.7 * b) * q.ppm, 0.22 * min(1, b * 5) * (1 - b / 1.7) * out, rnd(i, 324) * 6); } } };
+  /* runde 4: brølets svar er seks blad av skygge, ett fra hver tentakkeltupp ut til øya det deler (KUT). Mørke, med en smal, lys rand, og borte når de har truffet.
+     (Kontrollen 11.12: bladene er brølets ene svar, så ringen i disen er tatt ut; den ligger bak nøkkelen 'ring'.) */
+  const bladeFx = (S, t) => { const ra = t - Q.ROAR; if (ra <= 0 || ra > 2.8 || S.ar || S.shot !== 12 || ord('nokutt') || !S.tips) return; const g = C.g;
+    S.kut.forEach((G, i) => { const k = G.K, f = ra / (k.d / 95); if (f > 1.25) return; const a0 = K.proj(S.tips[i][0], S.tips[i][1], S.tips[i][2]), b0 = K.proj(k.q[0], k.q[1], k.q[2]); if (!(a0.z < 1) || !(b0.z < 1)) return;
+      const u1 = min(1, f), u0 = max(0, f - 0.4), x0 = mix(a0.x, b0.x, u0), y0 = mix(a0.y, b0.y, u0), x1 = mix(a0.x, b0.x, u1), y1 = mix(a0.y, b0.y, u1), L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L, w = 3.5 + 5.5 * (1 - u1), al = f > 1 ? 1 - (f - 1) / 0.25 : 1;
+      g.save(); g.globalAlpha = 0.9 * al; g.fillStyle = '#06030a'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 + nx * w, y1 + ny * w); g.lineTo(x1 - nx * w, y1 - ny * w); g.closePath(); g.fill();
+      g.globalAlpha = 0.55 * al; g.strokeStyle = '#d2502c'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 + nx * w, y1 + ny * w); g.stroke(); g.restore(); }); };
   const roarDust = (S, t) => { const a = t - Q.ROAR; if (a <= 0.04 || a > 1.7 || S.ar || !S.B) return; const h = S.B.J.Head, p = K.proj(h[0], h[1], h[2]); if (!(p.z < 1)) return; const k = 1 - sm3(seg(a, 0.9, 1.7));
     for (let i = 0; i < 46; i++) { const th = rnd(i, 191) * TAU, sp = 240 + 420 * rnd(i, 192), r = 14 + sp * (1 - Math.exp(-1.5 * max(0, a - 0.1 * rnd(i, 193)))), x = p.x + cos(th) * r, y = p.y + sin(th) * r * 0.8 + 30 * a; if (x < -90 || x > 600 || y < -90 || y > 470) continue;
       puff(i % 3 ? 'm' : 'r', i, x, y, 20 + 0.22 * r * (0.6 + rnd(i, 194)), (0.22 + 0.24 * rnd(i, 195)) * k * c01(r / 90), th + 0.4 * a); } };   /* runde 4: dotter med form (før: runde kuler) */
@@ -925,7 +932,7 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
   const REG = { spid: 10007, skin: SKIN, cues: CUES, roar: () => Q.ROAR, back: () => { const g = C.g; g.fillStyle = '#010104'; g.fillRect(0, 0, 512, 384); return null; },
     look(S, t, P, p) { P.bloom = 0.16; P.bloomT = 0.78; P.grade = { con: 1.06, sat: 1.0 }; P.vig = 0.3; P.vigc = '#000104'; P.grain = 0.014; const D = dbg(); if (D && D.bg) { P.bloom = 0; P.vig = 0; P.fade = 0; P.grain = 0; } },
     over: (x, t, o) => { const a = t - Q.NAME; if (a < 0) return; X.plate(x, a, Object.assign({}, o, { name: 'Giratina', skin: SKIN })); },
-    fx(S, t, P, p) { eyeGlow(S, t); crashFx(S, t); hitFx(S, t); roarDust(S, t); const D = dbg(); if (D && D.fx) D.fx(S, t, P, C); } };
+    fx(S, t, P, p) { eyeGlow(S, t); crashFx(S, t); hitFx(S, t); bladeFx(S, t); roarDust(S, t); const D = dbg(); if (D && D.fx) D.fx(S, t, P, C); } };
 
   /* ---------- Arenaen i kampen ('c3:487a'): stedet slik filmen sluttet, fra filmens siste kamera. Hella er revet fra hverandre, og bitene henger i mørket over
      den rustne disen, med sprekkene som glør. Din Pokémon står på biten vi sto på, i stripa av måneskinn fra revnen: det siste lyset fra vår side. Han svever over
