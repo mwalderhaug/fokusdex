@@ -456,7 +456,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
   const EYEC = [0.1, 1.2, 12.4], LOOK = spl([[0, 0, 0, 0, 0], [17.3, RISE[0], 0, RISE[2], 0], [17.9, RISE[0] + 0.3, 0, RISE[2] + 0.6, 0.8], [Q.BASS + 0.4, RISE[0] + 0.3, 0.1, RISE[2] + 0.8, 0.8], [Q.BASS + 0.8, RISE[0], 1.4, RISE[2] + 2, 0], [Q.SEE - 0.1, RISE[0], 1.2, RISE[2] + 2, 0],
     [Q.SEE + 0.12, EYEC[0], EYEC[1], EYEC[2], 1], [Q.LAMP - 0.3, LANT[0], LANT[1], LANT[2], 1], [Q.LAMP + 0.55, LANT[0], LANT[1] - 0.05, LANT[2], 1], [Q.LAMP + 0.85, EYEC[0], EYEC[1], EYEC[2], 1], [Q.GAP - 0.25, EYEC[0], EYEC[1], EYEC[2], 1], [Q.GAP - 0.1, LANT[0], LANT[1], LANT[2], 1], [Q.GAP + 0.15, LANT[0], LANT[1], LANT[2], 0.6],
     [Q.GAP + 0.6, EYEC[0], EYEC[1], EYEC[2], 0.5], [Q.PULSE[0], EYEC[0], EYEC[1], EYEC[2], 1], [Q.LEN + 30, EYEC[0], EYEC[1], EYEC[2], 1]]);
-  const LOOKF = X.follow(t => LOOK(t), { f: 2.6, z: 0.55, t0: 16 });
+  const LOOKF = X.follow(t => LOOK(t), { f: 2.6, z: 0.55, t0: 16 }), LOOKB = X.follow(t => LOOK(t), { f: 1.0, z: 0.85, t0: 16 });   /* runde 3: hodet leder (raskt), kroppen kommer etter (tregt) */
   const wrap = a => Math.atan2(sin(a), cos(a));
   const BLINK = [Q.BASS + 0.55, s2t(11.0), Q.SEE + 0.5, Q.LAMP + 0.42, Q.LAMP + 1.2, Q.FULL];
   const beatAt = t => { let b = 0; for (const q of Q.PULSE) b += pls(t, q, 0.05, 0.42) + 0.55 * pls(t, q + 0.35, 0.05, 0.36); return min(1.3, b); };
@@ -465,7 +465,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     const lk = LOOKF(t), tgt = [lk[0], lk[1], lk[2]], lw = c01(lk[3]);
     /* kursen: langs farten når den flyr, og mot det den ser på når den svever */
     const wv = sm5((sp - 0.5) / 1.6), ua = loopU(t), inLoop = ua > 0 && ua < 1;
-    const kp = t < Q.SEE ? FACE0 * RAD : Math.atan2(tgt[0] - p[0], tgt[2] - p[2]), dv = [sin(kp), cos(kp)], fv = sp > 0.05 ? [v[0] / (Math.hypot(v[0], v[2]) || 1), v[2] / (Math.hypot(v[0], v[2]) || 1)] : dv;
+    const lb = V1() || V2() ? tgt : LOOKB(t), kp = t < Q.SEE ? FACE0 * RAD : Math.atan2(lb[0] - p[0], lb[2] - p[2]), dv = [sin(kp), cos(kp)], fv = sp > 0.05 ? [v[0] / (Math.hypot(v[0], v[2]) || 1), v[2] / (Math.hypot(v[0], v[2]) || 1)] : dv;
     const wk2 = t > Q.GAP && t < Q.PULSE[0] ? 0 : inLoop ? 0 : wv * (t < 16.4 ? 1 : 1 - sm5((t - 16.4) / 0.6)), dx = mix(dv[0], fv[0], wk2), dz = mix(dv[1], fv[1], wk2); M.psi = Math.atan2(dx, dz) / RAD;
     /* stigningen og rullen: nesen følger banen opp og ned, og kroppen legger seg inn i svingene */
     const ac = (() => { const a = velAt(t - 0.07), b = velAt(t + 0.07); return [(b[0] - a[0]) / 0.14, (b[2] - a[2]) / 0.14]; })(), lat = (ac[0] * cos(M.psi * RAD) - ac[1] * sin(M.psi * RAD));
@@ -481,9 +481,18 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     const cu = sm5((t - Q.HUSH - 0.1) / 0.5) * (t < Q.BLOOM ? 1 : 0), op = OPEN(t); if (cu > 0) W.open = 6 * cu; if (op > 0.001) { W.curl = 9 * op; W.open = 0; }
     /* pusten: to sinuser (svevende.md 6); mye når den leker, nesten ingenting når den står som den mektige */
     const bob = (sin(TAU * t / 2.0) + 0.4 * sin(TAU * t / 0.87 + 1)) * mix(0.03, 0.006, still) * (1 - fast); p[1] += bob; M.bob = bob;
+    /* Runde 3 (Jazz 14.12: «han må finjusteres på hos bevegelsene»; kortet: mer flyt og vekt). Vekt: kroppen dupper og nikker når den stanser (der den har steget, ved
+       lykta, over lagunen) og når den lander etter hoppene, med knærne som gir etter, og den dukker seg før hvert hopp. Flyt: i svevet glir den sakte sidelengs, brystet
+       puster, og beina, armene og ørene henger etter pusten hver i sin takt. */
+    if (!V1() && !V2()) { const hov = (1 - fast) * (1 - 0.7 * still), dsin = (a, A0, d, f0) => a <= 0 ? 0 : A0 * Math.exp(-d * a) * sin(f0 * a);
+      let dip = 0, bend = 0; for (const q of [[17.9, 0.05], [Q.LAMP, 0.045], [Q.PULSE[0], 0.075], [SPL[0], 0.07], [SPL[1], 0.07]]) { const a = t - q[0]; dip += dsin(a, q[1], 5, 9); if (a > 0 && a < 0.6) bend += q[1] * 300 * Math.exp(-6 * a) * sin(PI * min(1, a / 0.35)); }
+      for (const h of HOPS) dip += 0.06 * bump((t - h + 0.66) / 0.26);
+      p[1] -= dip; p[0] += 0.02 * sin(TAU * t / 5.3 + 1) * hov; M.th += 1.8 * sin(TAU * t / 2.0 - 0.9) * hov + dip * 80;
+      e.ll = [e.ll[0] + 5 * sin(TAU * t / 2.0 - 1.4) * hov, e.ll[1] + bend]; e.lr = [e.lr[0] + 5 * sin(TAU * t / 2.0 - 1.7) * hov, e.lr[1] + bend];
+      e.al = [e.al[0] + 3 * sin(TAU * t / 2.0 - 0.7) * hov, e.al[1], e.al[2]]; e.ar = [e.ar[0] + 3 * sin(TAU * t / 2.0 - 0.9) * hov, e.ar[1], e.ar[2]]; e.ears = [3 * sin(t * 1.3), 3 * sin(t * 1.3 + 0.6)]; }
     /* hodet: mot det den ser på, så langt nakken rekker. Resten tar øynene. */
     { const dxh = tgt[0] - p[0], dyh = tgt[1] - (p[1] + 0.25), dzh = tgt[2] - p[2], yw = wrap(Math.atan2(dxh, dzh) - M.psi * RAD) / RAD, pt = Math.atan2(dyh, Math.hypot(dxh, dzh)) / RAD;
-      e.hy = max(-62, min(62, yw)) * lw * (inLoop ? 0 : 1); e.hx = max(-30, min(34, -pt)) * lw * (inLoop ? 0 : 1); M.ix = max(-1, min(1, (yw - e.hy) / 40)) * lw; M.iy = max(-1, min(1, (-pt - e.hx) / 30)) * lw;
+      e.hy = max(-62, min(62, yw)) * lw * (inLoop ? 0 : 1) + (V1() || V2() ? 0 : max(-26, min(26, lat * 2.2)) * wk2);   /* runde 3: i flukt ser hodet inn i svingen før kroppen legger seg */ e.hx = max(-30, min(34, -pt)) * lw * (inLoop ? 0 : 1); M.ix = max(-1, min(1, (yw - e.hy) / 40)) * lw; M.iy = max(-1, min(1, (-pt - e.hx) / 30)) * lw;
       e.hz = 13 * sin(TAU * (t - Q.LAMP - 0.35) / 1.5) * sm5((t - Q.LAMP - 0.35) / 0.3) * (1 - sm5((t - Q.GAP + 0.25) / 0.2)) - 9 * sm5((t - Q.SEE - 0.05) / 0.2) * (1 - sm5((t - Q.SEE - 0.5) / 0.3)); }
     /* halen: bølgen som alltid går i den, og slepet fra farten (roten kjenner den raskt, tuppen sent) */
     { const vf = VF(t), vs = VS(t), tw = [], td = []; for (let i = 0; i < 7; i++) { const k = i / 6, am = (2 + 7 * k) * (1 - 0.6 * still) * (1 - 0.5 * fast);
@@ -498,7 +507,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
     M.lid = lid; M.mouth = t > Q.GAP - 0.2 && t < Q.GAP + 0.05 ? 1 : cu > 0.6 ? 2 : t >= Q.BLOOM && t < Q.BLOOM + 0.5 ? 3 : 0;
     /* lyset: det den selv lyser med (brystet, haletippen) */
     const bt = beatAt(t), hush = sm5((t - Q.HUSH) / 0.45) * (t < Q.SWELL ? 1 : 0), sw = sm5((t - Q.SWELL) / (Q.BLOOM - Q.SWELL)), bl = t < Q.BLOOM ? 0 : 1;
-    M.own = t < Q.PULSE[0] ? (VER() === 3 ? 0.62 : 0.16) * sm5((t - Q.BASS + 0.4) / 0.6) * (1 - (VER() === 3 ? 0.2 : 0.6) * sm5((t - Q.SEE) / 0.4)) : (0.16 + 0.75 * bt) * (1 - hush) * (1 - sw) * (1 - bl) + 1.1 * sw * (1 - bl) + bl * (0.45 + 1.0 * Math.exp(-(t - Q.BLOOM) / 0.8));
+    M.own = t < Q.PULSE[0] ? (VER() === 3 ? 0.62 : 0.16) * sm5((t - Q.BASS + 0.4) / 0.6) * (1 - (VER() === 3 ? 0.45 : 0.6) * sm5((t - Q.SEE) / 0.4)) : (0.16 + 0.75 * bt) * (1 - hush) * (1 - sw) * (1 - bl) + 1.1 * sw * (1 - bl) + bl * (0.45 + 1.0 * Math.exp(-(t - Q.BLOOM) / 0.8));
     M.beat = bt; M.still = still; M.cu = cu; M.op = op; return M; };
   /* utløsningen: sammen på tre bilder, litt forbi, og sakte ut igjen til den svever oppreist med hendene foran brystet */
   const OPEN = X.follow(t => t >= Q.BLOOM && t < Q.BLOOM + 0.62 ? 1 : 0, { f: 4.2, z: 0.5, t0: Q.BLOOM - 0.5 });
@@ -545,7 +554,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
       const kc = V1() ? [0.3, 0.29, 0.38] : V2() ? [0.74, 0.7, 0.88] : [0.44, 0.38, 0.52], sc = V1() ? [0.075, 0.065, 0.11] : V2() ? [0.3, 0.25, 0.42] : [0.15, 0.11, 0.21]; U.uKeyC.value.setRGB(kc[0], kc[1], kc[2]); U.uShC.value.setRGB(sc[0], sc[1], sc[2]); U.uKey.value.set(0.2, 0.85, 0.5).normalize();
       U.uRimC.value.setRGB(mix(0.2, 1, pk), mix(0.75, 0.32, pk), mix(0.68, 0.62, pk)); U.uRimK.value = mix(0.85 * teal + 0.15, 0.35 + 0.65 * lv, pk); U.uRim.value.set(0, 0.25, -1).normalize();
       U.uLavaC.value.setRGB(mix(0.1, 1, pk), mix(0.8, 0.28, pk), mix(0.7, 0.58, pk)); U.uGlow.value = mix(1.0 * teal, 0.5 * lv, pk);
-      if (S.FU) { const dq = M ? sub(LANT, M.p) : [0, 1, 0], d2 = dq[0] * dq[0] + dq[1] * dq[1] + dq[2] * dq[2], lk = min(1, li * 1.5 / (1 + d2 * 0.9)), dn = nrm([dq[0], dq[1] + 0.25, dq[2]]);
+      if (S.FU) { const dq = M ? sub(LANT, M.p) : [0, 1, 0], d2 = dq[0] * dq[0] + dq[1] * dq[1] + dq[2] * dq[2], lk = min(1, li * 1.5 / (1 + d2 * 0.9)) * (g3 ? 0.6 : 1), dn = nrm([dq[0], dq[1] + 0.25, dq[2]]);
         f.set('uKf', lk > 0.03 ? dn : [0, 0, 0]); U.uGlow.value *= 1 - 0.9 * lk; U.uRimK.value *= 1 - 0.65 * lk;   /* i lyktelyset er det flammen som lyser den: lyset nedenfra og kanten dempes, så kroppen ikke blir stripete */ U.uKeyC.value.setRGB(mix(kc[0], 0.95, lk), mix(kc[1], S.pkl ? 0.62 : 0.74, lk), mix(kc[2], S.pkl ? 0.82 : 0.6, lk)); U.uShC.value.setRGB(mix(sc[0], 0.24, lk), mix(sc[1], 0.16, lk), mix(sc[2], 0.2, lk));
         S.FU.uPl.value.set(LANT[0], LANT[1], LANT[2], li * 0.35); S.FU.uOwn.value.set(own, own * 0.8, 0, 0); S.FU.uVis.value.set(M ? M.vis : 9, 0.3, M && M.vis < 8 ? 1 : 0, 1); S.GH.uGh.value.set(M ? M.gh : 0, 0.75 * teal, 0.12, 0); } }
     if (V1()) U.uFog.value.set(26, 170, 0.9); else { const L = LU.uLife.value, pkf = min(1, (L.x > 30 ? 1 : L.x / 30) * L.z) * (arena ? 0.6 : 1); if (g3) { U.uFog.value.set(20, 150, 0.9); U.uFogC.value.setRGB(mix(0.012, 0.1, 0.5 * pkf), mix(0.035, 0.03, 0.5 * pkf), mix(0.06, 0.09, 0.5 * pkf)); } else { U.uFog.value.set(12, 120, 0.9); U.uFogC.value.setRGB(mix(0.07, 0.2, 0.5 * pkf), mix(0.2, 0.12, 0.5 * pkf), mix(0.25, 0.24, 0.5 * pkf)); } } };   /* runde 2: lys, blågrønn dis som blir rosa når skogen svarer */
