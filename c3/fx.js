@@ -18,7 +18,8 @@
      act(S, t)  { const F = S.fx; F.bilde(t); F.lys(0, [0, 1, 0], '#ff8a30', 6, 1.2); … }      (bilde(t) først i act: setter tiden og slukker lysene)
    Hvert verktøy gir et objekt med .u (uniformene), .sett({ … }) og .o3 (det som står i scenen; .o3.visible slår det av).
    Verktøyene (i den rekkefølgen de bygger på hverandre): korn · slor (og teppe) · ring · brudd · lyn · straale · vann · ild · lys · hold. Hvert står forklart der det er laget.
-   Lagt til 15.12 (Opus, «Før Fable 2.0»): 11. skalaen, føttene, stegene og hoppet (FX.skala, FX.fot, FX.gang, FX.hopp), for kroppen som hold. */
+   Lagt til 15.12 (Opus, «Før Fable 2.0»): 11. skalaen, føttene, stegene og hoppet (FX.skala, FX.fot, FX.gang, FX.hopp), for kroppen som hold, og 12. havet (F.hav med ringer og
+   dønningen som brekker, FX.sprang for en kropp som bryter flaten), med farten fra fysikken. */
 (() => {
   if (typeof G3C === 'undefined' || typeof G3D === 'undefined' || !G3D.K || G3C.fx) return;
   const X = G3C, K = G3D.K, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, hex } = K, CO = K.GLSL.COMMON, uv = K.uv;
@@ -821,11 +822,15 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(camera
      STEGENE: FX.gang(o) gir føttenes baner fra en liste med avtrykk. Foten står til den løftes (hælen opp, rull), svinger i en bue og settes ned på tiden. Tung (Regigigas):
        løftes raskt, bæres høyt og settes ned langsomt og flatt; lett: en jevn bue og hælen først. kropp(t) gir dyppet etter hvert nedslag (kroppen synker og fjærer opp) og
        hvilken fot som bærer (vekten flyttes over støttefoten før den andre løftes), så hofta kan følge.
-       const G = FX.gang({ start: [[xL, yL, zL], [xR, yR, zR]], steg: [{ t, fot: 0 | 1, p: [x, y, z], sving, loft, rull }], sving: 0.8, loft: 0.35, tung: 1, dypp: 0.06 })
+       const G = FX.gang({ start: [[xL, yL, zL], [xR, yR, zR]], steg: [{ t, fot: 0 | 1, p: [x, y, z], sving, loft, rull }], sving: 0.8, loft: 0.35, tung: 1, dypp: 0.06, dyppT: 0.15, rull: 0.35 })
+         dyppT: sekunder fra nedslaget til kroppen er lavest (Regigigas i GO: 0,3–0,5 s med 0,8 s per steg; ganget med FX.skala().takt for filmens størrelse). rull: hælen opp før
+         svingen (0 = foten løftes flatt, som Regigigas i GO).
        G.fot(i, t) → { p, luft (0–1 i svingen, 0 når den står), rull }   G.kropp(t) → { dypp (enheter, negativ ned), side (0 = venstre bærer, 1 = høyre) }   G.nedslag = [t, …]
      HOPPET: FX.hopp(t, o) gir et hopp med sats, en bane med ekte tyngde og en landing som fjærer. Satsen er kort og dyp, kroppen strekkes i lufta etter farten, og landingen
        klemmer sammen og fjærer ut med et lite overskudd. Armene, ørene og halen legges på fra fasene (u), med X.follow og X.chain.
-       FX.hopp(t, { t0 (når føttene slipper), fra, til, h (toppen over det høyeste av fra og til), g, sats: 0.14, land: 0.26, dypp: 0.1, klem: 0.16, strekk: 0.1 }) →
+       FX.hopp(t, { t0 (når føttene slipper), fra, til, h (toppen over det høyeste av fra og til), g, sats: 0.14, land: 0.26, dypp: 0.1, klem: 0.16, strekk: 0.1, daleg: 1, dal: [h, s] }) →
+         daleg: tyngden på vei ned som del av g (1 = et vanlig kast; Victini daler: opp 0,45 s og ned 0,65 s i leiren gir daleg ≈ 0,48). dal: den siste høyden h tas mykt over s
+         sekunder (GO: Victini daler den siste 0,1 · høyden over 0,6 s). Victini lander uten klem: klem 0, dypp 0, sats 0–0,3 (satsen er hodet og hendene, ikke knærne).
          { p (figurens rot), fase ('ro' | 'sats' | 'luft' | 'land' | 'etter'), u (0–1 i fasen), sq (1 = som i hvile, < 1 klemt, > 1 strukket), dypp (roten ned i sats og landing),
            fot (1 = føttene i bakken), tuck (0–1 beina trukket opp, størst på toppen), fart: [vx, vy, vz], lufttid, t1 (landingen) }
        FX.hopp.rekke(t, hopp, o) → det samme for en rekke hopp fra o.fra: hopp = [{ t0, til, h, … }], hvert fra der det forrige landet. */
@@ -866,31 +871,152 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(camera
     if (o.rig) { const p0 = o.rig.post; o.rig.post = () => { if (p0) p0(); solve(); }; } else { const l0 = f.late; f.late = F_ => { if (l0) l0(F_); solve(); }; }
     return { sett(i, p, q_) { const g = goal[i]; q_ = q_ || {}; g.on = true; g.p.set(p[0], p[1], p[2]); g.vekt = q_.vekt == null ? 1 : q_.vekt; g.flat = q_.flat == null ? 1 : q_.flat; g.rull = q_.rull || 0; if (q_.normal) g.normal.set(...q_.normal).normalize(); else g.normal.set(0, 1, 0); return this; },
       saale: i => { f.root.updateWorldMatrix(true, false); f.root.matrixWorld.decompose(D, qw, sc); return R[i].saale * sc.y; }, lengde: i => { f.root.matrixWorld.decompose(D, qw, sc); return [R[i].l1 * sc.x, R[i].l2 * sc.x]; }, solve }; };
-  FX.gang = o => { o = o || {}; const steg = (o.steg || []).slice().sort((a, b) => a.t - b.t), sw0 = o.sving || 0.8, lf0 = o.loft == null ? 0.35 : o.loft, tung = o.tung == null ? 1 : o.tung, dp0 = o.dypp == null ? 0.06 : o.dypp;
-    const per = [0, 1].map(i => { const l = [{ t: -1e9, p: (o.start || [[0, 0, 0], [0, 0, 0]])[i] }]; for (const s of steg) if (s.fot === i) l.push({ t: s.t, p: s.p, sw: s.sving || sw0, lf: s.loft == null ? lf0 : s.loft, rl: s.rull == null ? 0.35 : s.rull, dp: s.dypp == null ? dp0 : s.dypp }); return l; });
+  FX.gang = o => { o = o || {}; const steg = (o.steg || []).slice().sort((a, b) => a.t - b.t), sw0 = o.sving || 0.8, lf0 = o.loft == null ? 0.35 : o.loft, tung = o.tung == null ? 1 : o.tung, dp0 = o.dypp == null ? 0.06 : o.dypp, dT = o.dyppT || 0.15, rl0 = o.rull == null ? 0.35 : o.rull;
+    const per = [0, 1].map(i => { const l = [{ t: -1e9, p: (o.start || [[0, 0, 0], [0, 0, 0]])[i] }]; for (const s of steg) if (s.fot === i) l.push({ t: s.t, p: s.p, sw: s.sving || sw0, lf: s.loft == null ? lf0 : s.loft, rl: s.rull == null ? rl0 : s.rull, dp: s.dypp == null ? dp0 : s.dypp }); return l; });
     const G = { nedslag: steg.map(s => s.t) };
     G.fot = (i, t) => { const l = per[i]; let k = 0; while (k + 1 < l.length && l[k + 1].t <= t) k++; const nx = l[k + 1];
       if (!nx || t < nx.t - nx.sw) { const r = nx ? sm5((t - (nx.t - nx.sw * 1.35)) / (nx.sw * 0.35)) * nx.rl : 0; return { p: l[k].p.slice(), luft: 0, rull: r }; }   /* står; hælen løftes rett før svingen */
       const u = c01((t - (nx.t - nx.sw)) / nx.sw), a = l[k].p, b = nx.p, e = tung ? sm5(Math.pow(u, 0.9)) : sm5(u), up = tung ? Math.sin(PI * Math.pow(u, 0.7)) : Math.sin(PI * u);
       const rull = nx.rl * (1 - sm5(u / 0.45)) - (tung ? 0 : 0.18 * sm5((u - 0.6) / 0.4) * (1 - sm5((u - 0.95) / 0.05)));
       return { p: [mix(a[0], b[0], e), mix(a[1], b[1], e) + nx.lf * up, mix(a[2], b[2], e)], luft: u, rull }; };
-    G.kropp = t => { let dy = 0; for (let i = 0; i < 2; i++) for (const s of per[i]) { const a = t - s.t; if (s.t < -1e8 || a < 0 || a > 1.6) continue; const w = 7.5, x = w * a; dy -= (s.dp || 0) * x * Math.exp(1 - x) * (1 + 0.12 * Math.sin(TAU * a * 2.2) * Math.exp(-3 * a)); }
+    G.kropp = t => { let dy = 0; for (let i = 0; i < 2; i++) for (const s of per[i]) { const a = t - s.t; if (s.t < -1e8 || a < 0 || a > 10 * dT) continue; const x = a / dT; dy -= (s.dp || 0) * x * Math.exp(1 - x) * (1 + 0.12 * Math.sin(TAU * a * 2.2) * Math.exp(-3 * a)); }
       const st = [0, 1].map(i => G.fot(i, t).luft > 0 ? 0 : 1); let side = 0.5; if (st[0] && !st[1]) side = 0; else if (st[1] && !st[0]) side = 1;
       else { const nl = [0, 1].map(i => { for (const s of per[i]) if (s.t > t) return s.t - s.sw; return 1e9; }), nx = nl[0] <= nl[1] ? 0 : 1, k = sm5(1 - (nl[nx] - t) / 0.5);
         side = nl[nx] > 1e8 ? 0.5 : 0.5 + (nx === 0 ? 0.5 : -0.5) * k; }   /* begge står: vekten går over på foten som blir stående før den andre løftes */
       return { dypp: dy, side }; };
     return G; };
-  FX.hopp = (t, o) => { const g = o.g || 9.81, fra = o.fra || [0, 0, 0], til = o.til || fra, h = max(o.h == null ? 0.3 : o.h, 1e-4), t0 = o.t0 || 0, sats = o.sats == null ? 0.14 : o.sats, land = o.land == null ? 0.26 : o.land;
-    const dp = o.dypp == null ? 0.1 : o.dypp, kl = o.klem == null ? 0.16 : o.klem, str = o.strekk == null ? 0.1 : o.strekk, top = max(fra[1], til[1]) + h, tu = Math.sqrt(2 * (top - fra[1]) / g), td = Math.sqrt(2 * (top - til[1]) / g), TT = tu + td, t1 = t0 + TT, vy0 = g * tu;
+  FX.hopp = (t, o) => { const g = o.g || 9.81, gn = g * (o.daleg == null ? 1 : o.daleg), fra = o.fra || [0, 0, 0], til = o.til || fra, h = max(o.h == null ? 0.3 : o.h, 1e-4), t0 = o.t0 || 0, sats = o.sats == null ? 0.14 : o.sats, land = o.land == null ? 0.26 : o.land;
+    const dp = o.dypp == null ? 0.1 : o.dypp, kl = o.klem == null ? 0.16 : o.klem, str = o.strekk == null ? 0.1 : o.strekk, dal = o.dal || [0, 0], dH = min(max(dal[0], 0), h * 0.9), dT = max(dal[1], 0), top = max(fra[1], til[1]) + h;
+    const tu = Math.sqrt(2 * (top - fra[1]) / g), td = Math.sqrt(2 * max(top - til[1] - dH, 0) / gn), TT = tu + td + (dH > 0 ? dT : 0), t1 = t0 + TT, vy0 = g * tu, vd = gn * td;   /* opp med g, ned med gn, så den siste biten (dal) mykt */
     const vx = (til[0] - fra[0]) / TT, vz = (til[2] - fra[2]) / TT, R = { lufttid: TT, t1, fart: [0, 0, 0] };
     if (t < t0 - sats) return Object.assign(R, { p: fra.slice(), fase: 'ro', u: 0, sq: 1, dypp: 0, fot: 1, tuck: 0 });
     if (t < t0) { const u = (t - (t0 - sats)) / sats, c = sm5(u / 0.62) * (1 - sm5((u - 0.62) / 0.38)), push = sm5((u - 0.62) / 0.38);   /* ned i knærne, så strekket i avsparket */
       return Object.assign(R, { p: [fra[0], fra[1] - dp * c, fra[2]], fase: 'sats', u, sq: 1 - kl * c + str * push, dypp: dp * c, fot: 1, tuck: 0 }); }
-    if (t < t1) { const a = t - t0, u = a / TT, vy = vy0 - g * a; return Object.assign(R, { p: [fra[0] + vx * a, fra[1] + vy0 * a - 0.5 * g * a * a, fra[2] + vz * a], fase: 'luft', u, sq: 1 + str * min(1, abs(vy) / vy0), dypp: 0, fot: 0, tuck: Math.sin(PI * u), fart: [vx, vy, vz] }); }
-    if (t < t1 + land) { const u = (t - t1) / land, imp = min(1.4, Math.sqrt(2 * g * (top - til[1])) / max(vy0, 1e-3)), c = (u < 0.22 ? sm5(u / 0.22) : Math.cos(PI * 1.25 * (u - 0.22) / 0.78) * Math.exp(-3.2 * (u - 0.22))) * imp;   /* klemmet, et lite overskudd og ro */
+    if (t < t1) { const a = t - t0, u = a / TT; let y, vy;
+      if (a < tu) { y = fra[1] + vy0 * a - 0.5 * g * a * a; vy = vy0 - g * a; }
+      else if (a < tu + td) { const b = a - tu; y = top - 0.5 * gn * b * b; vy = -gn * b; }
+      else { const c = c01((a - tu - td) / dT), m0 = max(-vd * dT, -3 * dH), y0 = til[1] + dH, c2 = c * c, c3 = c2 * c;   /* Hermite fra farten i fallet til ro på bakken */
+        y = (2 * c3 - 3 * c2 + 1) * y0 + (c3 - 2 * c2 + c) * m0 + (-2 * c3 + 3 * c2) * til[1]; vy = ((6 * c2 - 6 * c) * y0 + (3 * c2 - 4 * c + 1) * m0 + (-6 * c2 + 6 * c) * til[1]) / max(dT, 1e-3); }
+      return Object.assign(R, { p: [fra[0] + vx * a, y, fra[2] + vz * a], fase: 'luft', u, sq: 1 + str * min(1, abs(vy) / vy0), dypp: 0, fot: 0, tuck: Math.sin(PI * min(1, a / (tu + td))), fart: [vx, vy, vz] }); }
+    if (t < t1 + land) { const u = (t - t1) / land, imp = dH > 0 ? 0.3 : min(1.4, Math.sqrt(2 * gn * (top - til[1])) / max(vy0, 1e-3)), c = (u < 0.22 ? sm5(u / 0.22) : Math.cos(PI * 1.25 * (u - 0.22) / 0.78) * Math.exp(-3.2 * (u - 0.22))) * imp;   /* klemmet, et lite overskudd og ro */
       return Object.assign(R, { p: [til[0], til[1] - dp * max(c, 0), til[2]], fase: 'land', u, sq: 1 - kl * c, dypp: dp * max(c, 0), fot: 1, tuck: 0 }); }
     return Object.assign(R, { p: til.slice(), fase: 'etter', u: 1, sq: 1, dypp: 0, fot: 1, tuck: 0 }); };
   FX.hopp.rekke = (t, hopp, o) => { o = o || {}; let fra = o.fra || [0, 0, 0], r = null;
     for (let i = 0; i < hopp.length; i++) { const hp = Object.assign({}, o, hopp[i], { fra }), nx = hopp[i + 1]; r = FX.hopp(t, hp); r.i = i; if (!nx || t < nx.t0 - (nx.sats == null ? (o.sats == null ? 0.14 : o.sats) : nx.sats)) return r; fra = hp.til || fra; }
     return r || FX.hopp(t, Object.assign({}, o, { fra })); };
+
+  /* =====================================================================================================================================================================
+     12. HAVET (F.hav og FX.sprang; Opus 15.12, «Før Fable 2.0»): bølger i riktig fart for størrelsen. Manaphy v1 hadde en bølge i 400 m/s, og v2 og v3 ble rettet for hånd
+     uten kilder (Jazz 14.12: «bølgene beveger seg ikke slik bølger gjør spesielt ikke på størrelsen der» og «HValen på slutten hopper rart»). Her er farten ikke et tall du
+     velger: den følger av lengden, dypet og skalaen (ω² = g·k·tanh(k·dyp), g = 9,81 / mpu). En dønning på 100 m går 12,5 m/s med 8 s mellom toppene; en krusning på 1 m
+     går 1,25 m/s. Kildene og tallene: work/raids3d/verktoy/vann.md.
+     FLATEN er en sum av Gerstner-bølger (toppene spisse, dalene runde, vannet går i ringer og ikke bortover) rundt en hovedretning, med et spekter rundt den dominerende
+     lengden (Pierson–Moskowitz-formen) og den signifikante høyden Hs. Skummet kommer der flaten folder seg (Jacobi-determinanten under 1: toppene som brekker) og rives opp av
+     støyen; lyset slipper gjennom tynne topper i motlys (grønnblått), himmelen speiles etter vinkelen (Fresnel), og sola glitrer. Nettet er en skive med tette ringer i midten
+     (senter), og bølgene tones ut før kanten. Tett flate i omgivelsenes lag (lag 0).
+       S.hav = F.hav({ mpu: 1, lambda: 40, Hs: 2, retning: [1, 0], spre: 0.6, n: 10, dyp: 0 (dypt), skarp: 0.75, senter: [x, z], r: 600, y: 0, skum: 0.7, glitter: 1,
+                       farger: { dyp: '#0b2a3a', lys: '#2fa39a', himmel: '#9cc4dc', horisont: '#d8e6ee', skum: '#eef6fa', sol: '#fff2d6' }, sol: [x, y, z] (retning), seed })
+       hav.hoyde(x, z, t) → y        hav.punkt(x, z, t) → [x, y, z] der vannet i (x, z) er nå        hav.normal(x, z, t) → [nx, ny, nz]
+       hav.fart(x, z, t) → [vx, vy, vz] vannets fart i flaten (til sprut, skum og det som flyter)   hav.tabell() → [{ lambda, c, T, A, retning }]
+     RINGENE: hav.ring(i, { p: [x, z], t0, A, lambda }) (i 0–7): ringer etter et plask. Fronten går med gruppefarten, toppene med fasefarten (en ring trekker nye ringer etter
+       seg innenfra), og høyden faller med avstanden og tiden. A = 0 slår ringen av.
+     DØNNINGEN: hav.dyning({ t0, s0 (avstand fra land når den starter), H0, T (perioden, s), retning: [x, z] (mot land), land: [x, z] (et punkt på strandlinja), dyp: s → dypet
+       s ut fra land (standard: en strand med helling 0,03), gamma: 0,78 }) gir én lang bølge som kommer inn mot land. Farten er √(g·(dyp + H)) der det er grunt (og bølgens
+       egen fart der det er dypt), høyden følger Greens lov (H ∝ dyp^−¼) mens den grunnes opp, og den brekker når H > gamma · dyp (McCowan): fronten blir bratt, leppa kastes
+       fram og faller fritt på √(2H / g), og det som går videre, er en lavere front av hvitt vann. tilstand(t) → { s, H, c, dyp, brekk (0–1), leppe (0–1) }.
+     SPRANGET (FX.sprang(t, o)): en kropp som bryter flaten (hval, Kyogre, Lugia, Manaphy). Tyngdepunktet går en rett linje under vann og en ballistisk bane over (g fra
+       skalaen), kroppen følger farten med et etterslep og ruller om lengdeaksen, og tidene for plaskene kommer med. Knølhvaler (Segre m.fl. 2020) bryter med 1,1–8,9 m/s i
+       14–82° og ruller opptil 178°; de største kommer nesten loddrett ut. o = { t0 (tyngdepunktet i flaten), p: [x, y, z], v, a (rad over vannrett), retning (rad om loddlinja),
+       L (lengden), g, rull (radianer i lufta), etter (sekunder med etterslep i pitch) } → { p, yaw, pitch, rull, fase ('under' | 'ut' | 'luft' | 'ned' | 'etter'), ute (0–1),
+       tHode (hodet bryter flaten), tTopp, tNed (tyngdepunktet ned i flaten), topp (høyde over flaten) } */
+  const HAV = `uniform vec4 uW[12], uWp[12]; uniform float uNw, uY0, uHs; uniform vec2 uC, uFade; uniform vec4 uRg[8], uRgK[8]; uniform vec4 uDy, uDy2; uniform vec2 uDyL;
+float havCh(float x){ float e = exp(clamp(x, -20., 20.)); return .5 * (e + 1. / e); } float havTh(float x){ float e = exp(clamp(2. * x, -40., 40.)); return (e - 1.) / (e + 1.); }
+void hav(vec2 p, float t, out vec3 d, out vec3 nn, out float J, out float fb){
+  float r0 = length(p - uC), fa = 1. - smoothstep(uFade.x, uFade.y, r0); d = vec3(0.); nn = vec3(0., 1., 0.); fb = 0.; float jxx = 1., jzz = 1., jxz = 0.;
+  for (int i = 0; i < 12; i++) { if (float(i) >= uNw) break; vec4 w = uW[i], q = uWp[i]; float th = w.z * dot(w.xy, p) - q.x * t + q.y, S = sin(th), C = cos(th), A = w.w * fa, QA = q.z * A, WA = w.z * A;
+    d.x += QA * w.x * C; d.z += QA * w.y * C; d.y += A * S; nn.x -= w.x * WA * C; nn.z -= w.y * WA * C; nn.y -= q.z * WA * S;
+    jxx -= q.z * WA * w.x * w.x * S; jzz -= q.z * WA * w.y * w.y * S; jxz -= q.z * WA * w.x * w.y * S; }
+  J = jxx * jzz - jxz * jxz;
+  for (int i = 0; i < 8; i++) { vec4 r = uRg[i]; if (r.w == 0.) continue; vec4 k = uRgK[i]; float a = t - r.z; if (a <= 0.) continue;
+    vec2 dv = p - r.xy; float rr = length(dv) + 1e-3, fr = k.z * a, wd = 3.1416 / k.x + .12 * fr, env = exp(-(rr - fr) * (rr - fr) / (wd * wd)) + .45 * (1. - smoothstep(0., fr + 1e-3, rr)) * smoothstep(0., wd, rr);
+    float amp = r.w * env * inversesqrt(1. + rr * k.x * .25) * exp(-a / k.w), ph = k.x * (rr - k.y * a), dA = -amp * k.x * sin(ph); d.y += amp * cos(ph); nn.xz -= dv / rr * dA; }
+  if (uDy.w > 0.) { vec2 dd = uDy.xy; float u = dot(p - uDyL, dd), x = (u - uDy.z) / uDy2.x, st = uDy2.y, sx = x > 0. ? 1. + 3. * st : 1., xf = x * sx, sh = 1. / havCh(xf), pr = sh * sh;
+    float dn = -.22 * exp(-(x - 1.5) * (x - 1.5) / .5) * (.4 + .6 * st), H = uDy.w * fa, yy = H * (pr + dn), lp = uDy2.z * H * exp(-(x - .15) * (x - .15) / .12) * smoothstep(.35, 1., pr);
+    d.y += yy; d.xz += dd * lp; nn.xz -= dd * H * (-2. * pr * havTh(xf) * sx / uDy2.x + dn * -2. * (x - 1.5) / .5 / uDy2.x); fb += uDy2.w * smoothstep(.35, .85, pr) * (x > -.6 ? 1. : .4); }
+}
+`;
+  const VS_HAV = `varying vec3 vW; varying vec2 vP0; varying float vZ, vH; uniform float uFxT;
+${HAV}
+void main(){ vec4 w0 = modelMatrix * vec4(position, 1.); vec2 p = w0.xz; vec3 d, nn; float J, fb; hav(p, uFxT, d, nn, J, fb); vec3 w = vec3(p.x + d.x, uY0 + d.y, p.y + d.z);
+  vW = w; vP0 = p; vH = d.y; vec4 mv = viewMatrix * vec4(w, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const FS_HAV = `varying vec3 vW; varying vec2 vP0; varying float vZ, vH; uniform float uFxT; uniform sampler2D uTex; uniform vec3 uDeep, uScat, uSky, uHor, uFoamC, uSunC, uSun; uniform float uSkum, uGlit;
+${CO}
+${HAV}
+void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); vec3 N = normalize(nn), V = normalize(cameraPosition - vW), L = normalize(uSun); float nv = dot(N, V); if (nv < .02) { N = normalize(N + V * (.02 - nv)); nv = .02; }
+  float fr = .02 + .98 * pow(1. - nv, 5.); vec3 R = reflect(-V, N), sky = mix(uHor, uSky, pow(clamp(R.y, 0., 1.), .45));
+  float th = clamp(vH / max(uHs, 1e-3) + .35, 0., 1.6), sss = pow(clamp(dot(V, -L) * .5 + .5, 0., 1.), 5.) * th * (1. - fr);
+  vec3 water = uDeep * (uShC * 1.6 + uKeyC * (.25 + .55 * max(dot(N, L), 0.))) + uScat * sss * (uKeyC * .9 + .1);
+  float sp = smoothstep(.62, .8, texture2D(uTex, vP0 * .9 + vec2(uFxT * .07, -uFxT * .05)).b * .6 + texture2D(uTex, vP0 * 2.3 - uFxT * .11).g * .4);   /* glitter i punkter, ikke en flate */
+  vec3 col = mix(water, sky * (.55 + .45 * uKeyC), fr) + uSunC * min(pow(max(dot(R, L), 0.), 220.) * 3.5 * uGlit * sp, 1.4);
+  vec2 fu = vP0 * .09 + vec2(uFxT * .012, 0.); float nz = texture2D(uTex, fu).g * .6 + texture2D(uTex, fu * 3.3 + .27).r * .4, fm = clamp((1. - J) * 2.4 - .22, 0., 1.) + fb;
+  fm = smoothstep(.32, .78, fm * (.5 + .75 * nz)) * uSkum; col = mix(col, uFoamC * (uShC + uKeyC * (.55 + .45 * max(dot(N, L), 0.))), fm);
+  gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
+  TOOLS.hav = (F, T, S) => o => { o = o || {}; const mpu = o.mpu || 1, g = 9.81 / mpu, lp = o.lambda || 40, Hs = o.Hs == null ? 2 : o.Hs, dyp = o.dyp || 0, n = min(12, o.n || 10), sk = o.skarp == null ? 0.75 : o.skarp;
+    const r = rng((o.seed || 7) * 131 + 3), ret = o.retning || [1, 0], a0 = Math.atan2(ret[1], ret[0]), spre = o.spre == null ? 0.6 : o.spre, wp = Math.sqrt(g * TAU / lp), W = [];
+    for (let i = 0; i < n; i++) { const lam = lp * Math.pow(0.32, (i + 0.5) / n - 0.18) * (0.92 + 0.16 * r()), k = TAU / lam, om = Math.sqrt(g * k * (dyp ? Math.tanh(k * dyp) : 1)), wo = Math.sqrt(g * k);
+      const Sw = Math.pow(wo, -5) * Math.exp(-1.25 * Math.pow(wp / wo, 4)), an = a0 + spre * (r() - 0.5) * 2 * (0.5 + 0.5 * i / n); W.push({ lam, k, om, Sw: Sw * wo, d: [cos(an), sin(an)], ph: r() * TAU }); }
+    const sw = W.reduce((s, w) => s + w.Sw, 0) || 1; for (const w of W) { w.A = min(Math.sqrt(w.Sw / sw * Hs * Hs / 8), 0.13 / w.k); w.Q = min(1, sk / (w.k * w.A * n + 1e-6)); }
+    const u = { uW: uv(Array.from({ length: 12 }, (_, i) => W[i] ? new T.Vector4(W[i].d[0], W[i].d[1], W[i].k, W[i].A) : new T.Vector4())), uWp: uv(Array.from({ length: 12 }, (_, i) => W[i] ? new T.Vector4(W[i].om, W[i].ph, W[i].Q, 0) : new T.Vector4())),
+      uNw: uv(n), uY0: uv(o.y || 0), uHs: uv(max(Hs, 1e-3)), uC: uv(new T.Vector2(...(o.senter || [0, 0]))), uFade: uv(new T.Vector2((o.r || 600) * 0.55, (o.r || 600) * 0.92)),
+      uRg: uv(Array.from({ length: 8 }, () => new T.Vector4())), uRgK: uv(Array.from({ length: 8 }, () => new T.Vector4(1, 1, 1, 1))), uDy: uv(new T.Vector4()), uDy2: uv(new T.Vector4(1, 0, 0, 0)), uDyL: uv(new T.Vector2()),
+      uSkum: uv(o.skum == null ? 0.7 : o.skum), uGlit: uv(o.glitter == null ? 1 : o.glitter), uSun: uv(new T.Vector3(...(o.sol || [0.3, 0.25, -1]))) };
+    const fg = Object.assign({ dyp: '#0b2a3a', lys: '#2fa39a', himmel: '#9cc4dc', horisont: '#d8e6ee', skum: '#eef6fa', sol: '#fff2d6' }, o.farger || {});
+    Object.assign(u, { uDeep: uv(col3(T, fg.dyp)), uScat: uv(col3(T, fg.lys)), uSky: uv(col3(T, fg.himmel)), uHor: uv(col3(T, fg.horisont)), uFoamC: uv(col3(T, fg.skum)), uSunC: uv(col3(T, fg.sol)) });
+    /* skiva: ringer med lik faktor mellom (tette i midten) og na sektorer */
+    const R1 = o.r || 600, r0 = max(0.25, o.r0 || lp / 40), nr = o.ringer || 150, na = o.sektorer || 160, f = Math.pow(R1 / r0, 1 / (nr - 1)), pos = [0, 0, 0], idx = [];
+    for (let j = 0; j < nr; j++) { const rr = r0 * Math.pow(f, j); for (let i = 0; i < na; i++) { const an = TAU * i / na; pos.push(cos(an) * rr, 0, sin(an) * rr); } }
+    for (let i = 0; i < na; i++) idx.push(0, 1 + (i + 1) % na, 1 + i);
+    for (let j = 0; j < nr - 1; j++) for (let i = 0; i < na; i++) { const a = 1 + j * na + i, b = 1 + j * na + (i + 1) % na, c = a + na, e = b + na; idx.push(a, b, c, c, b, e); }
+    const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); ge.setIndex(idx);
+    const m = new T.Mesh(ge, F.mat(VS_HAV, FS_HAV, u, { lag: 0, bl: 'tett' })); m.position.set((o.senter || [0, 0])[0], 0, (o.senter || [0, 0])[1]); F.inn(m, 0, o.orden == null ? 1 : o.orden);
+    /* det samme i JavaScript (samme tall som skyggeleggeren): forflytningen i punktet p der vannet var i ro */
+    const Dy = { on: 0, d: [1, 0], uc: 0, H: 0, Lw: 1, st: 0, lip: 0, fb: 0, L: [0, 0] }, RG = Array.from({ length: 8 }, () => null);
+    const D = (px, pz, t) => { const c = u.uC.value, r0_ = Math.hypot(px - c.x, pz - c.y), fa = 1 - sm5((r0_ - u.uFade.value.x) / (u.uFade.value.y - u.uFade.value.x)); let dx = 0, dy = 0, dz = 0;
+      for (const w of W) { const th = w.k * (w.d[0] * px + w.d[1] * pz) - w.om * t + w.ph, A = w.A * fa, QA = w.Q * A; dx += QA * w.d[0] * cos(th); dz += QA * w.d[1] * cos(th); dy += A * sin(th); }
+      for (const q of RG) { if (!q) continue; const a = t - q.t0; if (a <= 0) continue; const vx = px - q.p[0], vz = pz - q.p[1], rr = Math.hypot(vx, vz) + 1e-3, fr = q.cg * a, wd = PI / q.k + 0.12 * fr;
+        const env = Math.exp(-(rr - fr) * (rr - fr) / (wd * wd)) + 0.45 * (1 - sm5(rr / (fr + 1e-3))) * sm5(rr / wd); dy += q.A * env / Math.sqrt(1 + rr * q.k * 0.25) * Math.exp(-a / q.tau) * cos(q.k * (rr - q.cp * a)); }
+      if (Dy.on) { const uu = (px - Dy.L[0]) * Dy.d[0] + (pz - Dy.L[1]) * Dy.d[1], x = (uu - Dy.uc) / Dy.Lw, sx = x > 0 ? 1 + 3 * Dy.st : 1, sh = 1 / Math.cosh(x * sx), pr = sh * sh, dn = -0.22 * Math.exp(-(x - 1.5) * (x - 1.5) / 0.5) * (0.4 + 0.6 * Dy.st), H = Dy.H * fa;
+        dy += H * (pr + dn); const lp_ = Dy.lip * H * Math.exp(-(x - 0.15) * (x - 0.15) / 0.12) * sm5((pr - 0.35) / 0.65); dx += Dy.d[0] * lp_; dz += Dy.d[1] * lp_; }
+      return [dx, dy, dz]; };
+    const p0 = (x, z, t) => { let px = x, pz = z; for (let i = 0; i < 5; i++) { const d = D(px, pz, t); px = x - d[0]; pz = z - d[2]; } return [px, pz]; };
+    const H = { o3: m, u, W, g, mpu };
+    H.punkt = (x, z, t) => { const q = p0(x, z, t), d = D(q[0], q[1], t); return [q[0] + d[0], u.uY0.value + d[1], q[1] + d[2]]; };
+    H.hoyde = (x, z, t) => H.punkt(x, z, t)[1];
+    H.normal = (x, z, t) => { const e = 0.05 * (o.mpu ? 1 / o.mpu : 1), a = H.hoyde(x + e, z, t) - H.hoyde(x - e, z, t), b = H.hoyde(x, z + e, t) - H.hoyde(x, z - e, t); return v3n([-a, 2 * e, -b]); };
+    H.fart = (x, z, t) => { const q = p0(x, z, t), h = 1 / 240, a = D(q[0], q[1], t - h), b = D(q[0], q[1], t + h); return [(b[0] - a[0]) / (2 * h), (b[1] - a[1]) / (2 * h), (b[2] - a[2]) / (2 * h)]; };
+    H.tabell = () => W.map(w => ({ lambda: +(w.lam * mpu).toFixed(2), c: +(w.om / w.k * mpu).toFixed(2), T: +(TAU / w.om).toFixed(2), A: +(w.A * mpu).toFixed(3), retning: [+w.d[0].toFixed(2), +w.d[1].toFixed(2)] }));
+    H.ring = (i, q) => { q = q || {}; if (!q.A) { RG[i] = null; u.uRg.value[i].set(0, 0, 0, 0); return H; } const lam = q.lambda || lp / 8, k = TAU / lam, cp = Math.sqrt(g / k), cg = 0.5 * cp, tau = q.tau || 3 * Math.sqrt(lam / g) * 4;
+      RG[i] = { p: q.p || [0, 0], t0: q.t0 || 0, A: q.A, k, cp, cg, tau }; u.uRg.value[i].set(RG[i].p[0], RG[i].p[1], RG[i].t0, q.A); u.uRgK.value[i].set(k, cp, cg, tau); return H; };
+    /* dønningen: toppens plass og høyde regnes fram i faste steg fra t0 (en ren funksjon av tiden), og skyggeleggeren får tilstanden før hvert bilde */
+    H.dyning = q => { q = q || {}; const dir = v3n([(q.retning || [-1, 0])[0], 0, (q.retning || [-1, 0])[1]]), Ld = q.land || [0, 0], gam = q.gamma || 0.78, Tp = q.T || 8, dypAv = q.dyp || (s => 0.4 + 0.03 * max(s, 0)), t0 = q.t0 || 0;
+      const kd = s => { const k0 = TAU * TAU / (g * Tp * Tp), d = max(dypAv(s), 0.05); return k0 / Math.pow(Math.tanh(Math.pow(k0 * d, 0.75)), 2 / 3); };   /* bølgetallet for perioden Tp i dypet (Fenton og McKee 1990, innen 1,7 %) */
+      const dt = 1 / 60, tab = []; let s = q.s0 == null ? 400 : q.s0; const d0 = max(dypAv(s), 0.05), H0 = q.H0 || 1; let brk = -1, Hb = 0;
+      for (let i = 0; i < 60 * 120 && s > -20; i++) { const d = max(dypAv(s), 0.05), k = kd(s), cLin = Math.sqrt(g / k * Math.tanh(k * d)); let Hh = H0 * Math.pow(d0 / d, 0.25), b = 0;
+        if (brk < 0 && Hh > gam * d) { brk = i * dt; Hb = Hh; } if (brk >= 0) { const tf = Math.sqrt(2 * Hb / g), a = i * dt - brk; b = c01(a / tf); Hh = mix(Hb, max(0.5 * d, 0.06 * Hb), sm5(c01((a - tf * 0.6) / (tf * 3)))); }
+        const c = d < 0.2 * TAU / k ? Math.sqrt(g * (d + Hh)) : cLin; tab.push([s, Hh, c, d, b, TAU / k]); s -= c * dt; }
+      const st = t => { const i = (t - t0) / dt; if (i <= 0) return tab[0]; const j = min(floor(i), tab.length - 2), f_ = i - j, A = tab[j], B = tab[j + 1]; return A.map((v, k_) => mix(v, B[k_], f_)); };
+      const Y = { tab, tBrekk: brk < 0 ? null : t0 + brk, tilstand(t) { const z = st(t), brekk = brk < 0 ? 0 : z[4]; return { s: z[0], H: z[1], c: z[2], dyp: z[3], lambda: z[5], brekk, leppe: brekk * (1 - sm5((t - (t0 + brk) - Math.sqrt(2 * Hb / g) * 1.4) / 0.8)) }; } };
+      F.pre.push(() => { const t = F.t, on = t >= t0 - 0.01, z = Y.tilstand(t); Dy.on = on ? 1 : 0; if (!on) { u.uDy.value.w = 0; return; }
+        Dy.d = [dir[0], dir[2]]; Dy.L = Ld; Dy.uc = -z.s; Dy.H = z.H; Dy.Lw = max(z.lambda / 5.5, 0.4); Dy.st = c01(z.H / (gam * z.dyp)) ** 2; Dy.lip = z.leppe * 1.4; Dy.fb = z.brekk;
+        u.uDy.value.set(Dy.d[0], Dy.d[1], Dy.uc, Dy.H); u.uDy2.value.set(Dy.Lw, Dy.st, Dy.lip, Dy.fb); u.uDyL.value.set(Ld[0], Ld[1]); });
+      return Y; };
+    return H; };
+  FX.sprang = (t, o) => { o = o || {}; const g = o.g || 9.81, v = o.v == null ? 8 : o.v, a = o.a == null ? 1.25 : o.a, L = o.L || 14, yaw = o.retning || 0, t0 = o.t0 || 0, P = o.p || [0, 0, 0], et = o.etter == null ? 0.25 : o.etter;
+    const ch = cos(a), sh = sin(a), dx = Math.sin(yaw) * ch, dz = Math.cos(yaw) * ch, vy = v * sh, tN = 2 * vy / g, tH = t0 - 0.5 * L / max(v, 0.1), topp = vy * vy / (2 * g), a_ = t - t0;
+    let p, vY, fase; if (a_ < 0) { p = [P[0] + v * dx * a_, P[1] + vy * a_, P[2] + v * dz * a_]; vY = vy; fase = t < tH ? 'under' : 'ut'; }
+    else if (a_ < tN) { p = [P[0] + v * dx * a_, P[1] + vy * a_ - 0.5 * g * a_ * a_, P[2] + v * dz * a_]; vY = vy - g * a_; fase = 'luft'; }
+    else { const b = a_ - tN, vd = vy * Math.exp(-2.2 * b); p = [P[0] + v * dx * (tN + 0.6 * (1 - Math.exp(-2 * b))), P[1] - vy * (1 - Math.exp(-2.2 * b)) / 2.2, P[2] + v * dz * (tN + 0.6 * (1 - Math.exp(-2 * b)))]; vY = -vd; fase = b < 0.6 ? 'ned' : 'etter'; }
+    const lag = t => { const b = t - t0; return b < 0 ? vy : b < tN ? vy - g * b : -vy; }, vyL = (lag(t) + lag(t - et) + lag(t - 2 * et)) / 3, pitch = Math.atan2(vyL, v * ch);   /* kroppen følger farten, litt etter */
+    const ru = (o.rull || 0) * sm5(c01(a_ / max(tN, 0.01))), half = 0.5 * L * sin(pitch), ute = c01((p[1] - P[1] + half) / max(2 * abs(half), 1e-3));
+    return { p, yaw, pitch, rull: ru, fase, ute: a_ < 0 && t < tH ? 0 : ute, tHode: tH, tTopp: t0 + vy / g, tNed: t0 + tN, topp }; };
 })();
