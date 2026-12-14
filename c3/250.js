@@ -765,7 +765,8 @@ void main(){ float n = fbm(vUv * 1.6 + vec2(vSd * 31., vSd * 17. - uTime * 2.2))
       /* SACRED FIRE (runde 2, bygget som i spillene: bevegelse_kort.md og kontrollen 11.12): i svevet, med vingene oppe, vokser et lys foran brystet (33,5–34,3) mens glør trekkes
          inn mot det, en ildkule går fra brystet til plassen foran oss (34,3–34,62), og der står ilden i 1,6 s (kassas fx.ild: tunger med mørke mellomrom) før lyset renner ut.
          Glørne kommer bare fra ilden (ingen glør fra vingene: «Flamme dersom han skyter flamme»), og de regner ned lenge etterpå. Ilden lyser ham nedenfra i nærbildet. */
-      if (!GM('ild')) { const V3 = (a, b, c) => new T.Vector3(a, b, c), CH = [];
+      /* Jazz 14.12 om runde 2: «Fjern flammene fra ho-oh, ellers er alt godkjent der.» Sacred Fire (lyset, ildkula, bålet på plassen og glørne) er derfor av, og står bare bak nøkkelen 'ild'. */
+      if (ord('ild')) { const V3 = (a, b, c) => new T.Vector3(a, b, c), CH = [];
         for (let t = SF.t0 - 0.2; t <= SF.t1 + 0.11; t += 0.05) { poseHo2(S, t); g.apply(); g.root.updateMatrixWorld(true); const n1 = g.at('Neck1'), q = S.q; CH.push([n1.x - q.u.x * 1.5, n1.y - q.u.y * 1.5 - 0.9, n1.z - q.u.z * 1.5]); }
         const ch = t => { const x = c01((t - (SF.t0 - 0.2)) / (SF.t1 + 0.1 - (SF.t0 - 0.2))) * (CH.length - 1), i = min(CH.length - 2, floor(x)), f = x - i; return CH[i].map((v, k) => mix(v, CH[i + 1][k], f)); };
         const c1 = ch(SF.t1), TGp = SF.tg, dl = hyp(TGp[0] - c1[0], TGp[1] - c1[1], TGp[2] - c1[2]), dr = [0, 1, 2].map(j => (TGp[j] - c1[j]) / dl), LE = [], LF = [];
