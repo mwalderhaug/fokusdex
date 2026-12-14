@@ -1543,6 +1543,8 @@ let SBX = null;
 function save(quiet) {
   /* Under en simulering av kampdagen (simDay i league.js) står S for en kopi: den skal aldri lagres. */
   if ((typeof SIMRUN !== 'undefined' && SIMRUN) || SBX) return;
+  /* Stengt for vinterpausen (steng.js): lagringen står urørt til v2. */
+  if (typeof STENG !== 'undefined' && STENG.on) return;
   S.rev++; S.at = new Date().toISOString();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {}
   if (!quiet && saveHook) saveHook();
@@ -2514,6 +2516,7 @@ async function ghLink(use, o) {
   if (use !== 'remote') await ghPush();
 }
 async function ghPull() {
+  if ((typeof STENG !== 'undefined' && STENG.on)) return;
   if (!GH || !GH.ok || ghBusy || SBX || S.timer || (S.live && S.live.dev === devId())) return;
   ghBusy = true;
   let push = false, adopted = false, kept = 0;
@@ -2537,6 +2540,7 @@ async function ghPull() {
   if (ghHook) ghHook(adopted, kept);
 }
 async function ghPush() {
+  if ((typeof STENG !== 'undefined' && STENG.on)) return;
   if (!GH || !GH.ok || ghBusy || SBX) return;
   ghBusy = true;
   let again = false;
