@@ -47,13 +47,16 @@
        gdyne2     dyna som klumper av støy; ny: stoff med bein under, folder, vattering og sømmer (blekket løper langs sømmene)
        giris      øyet som en flat cyan flate; ny: iris med dybde og en pupill som trekker seg sammen når lyset treffer i smellet
        gblekk     blekket ovenfra som streker i 2D oppå bildet; ny: dråper som synker i rommet som blekk i vann (klokke, rullet kant, kort stilk), i tre dybder
-       glyd2      lydsporet før runde 2; ny: ni lyder fra Epidemic til de nye øyeblikkene (flikene, flimmeret, hånda på dyna, blekket, suget, lampa, tonen når
+       glyd1      (også glyd2) lydsporet før runde 2; ny: ni lyder fra Epidemic til de nye øyeblikkene (flikene, flimmeret, hånda på dyna, blekket, suget, lampa, tonen når
                   han står der, skogen). Bare lyd: bildet er likt med og uten */
   const GN = w => ord('gammel') || ord('gr2') || ord('g' + w);
   /* Etter kontrollen 11.12. Jazz godkjente runde 2 14.12 («Darkrai er godkjent») fra videoen FØR disse to rettingene, så det godkjente er standard, og her gir ordet det nye:
        karm    armene 30–45° ut fra kroppen i ro, og ingen hånd mot ansiktet ditt over deg (bevegelseskortet, rettet av Opus 10.12: det som står ut over spilleren, er fliken)
        kkrage  gatelyset og gjenskinnet tar fargen av det røde, så kragen er rød bare i smellet (kontrollen 11.12) */
   const KN = w => ord('k' + w);
+  /* Lydsporet: de nye lydene fra runde 2 er standard (Jazz 14.12 godkjente bildet, ikke de gamle lydene, og vil ikke ha lyse pling). Lydsporet fra før ligger bak
+     glyd1 (glyd2 er samme ord fra første utgave, og gr2 og gammel tar det også med seg). */
+  const GL = () => GN('lyd2') || ord('glyd1');
   const RAD = PI / 180, sm5 = k => { k = c01(k); return k * k * k * (k * (k * 6 - 15) + 10); };
 
   /* ---------- Tidene i Born Sinister (målt 22.11, work/raids3d/darkrai/laata_kart_born_sinister.json) ---------- */
@@ -903,18 +906,18 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
   /* Døra som går opp: et knirk per trinn fra pakken (ulike biter av det samme knirket, det siste og lengste på den store åpningen), ellers plassholderen */
   X.snd.dkdoor = v => { v = v || 0; if (pks('Darkrai Door', v >= 1 ? 0.72 : 0.85, { off: v >= 1 ? 2.6 : [2.5, 3.6, 4.1][min(2, Math.round(v / 0.3))], len: v >= 1 ? 2.8 : 1.4, fade: 0.6 })) return [12]; if (hasT()) { noise(0, 0.5 + 0.5 * (v || 0), 0.012 + 0.01 * (v || 0), 900, 180); tone(196 - 30 * (v || 0), 0, 0.5, 0.008, 'sine', 150); } return [12]; };   /* døra som går opp: et lavt knirk */
   X.snd.dkshade = () => { pks('Shadow Sneak', 0.16, { rate: 0.55, len: 2.2, fade: 1.2 }); return [20, 60, 20]; };   /* skyggen over dyna */
-  X.snd.dkstand = k => { if (!GN('lyd2') && pks('Darkrai Stand', 0.15 + 0.045 * (k || 0), { rate: k ? 0.92 : 1, len: 1.5, fade: 0.9 })) return [30]; if (hasT()) tone(k ? 46 : 58, 0, 1.4, 0.05 + 0.02 * (k || 0), 'sine', k ? 40 : 52); return [30]; };   /* han står der: en dyp tone, sterkere jo nærmere (glyd2: den syntetiske) */
+  X.snd.dkstand = k => { if (!GL() && pks('Darkrai Stand', 0.15 + 0.045 * (k || 0), { rate: k ? 0.92 : 1, len: 1.5, fade: 0.9 })) return [30]; if (hasT()) tone(k ? 46 : 58, 0, 1.4, 0.05 + 0.02 * (k || 0), 'sine', k ? 40 : 52); return [30]; };   /* han står der: en dyp tone, sterkere jo nærmere (glyd2: den syntetiske) */
   X.snd.dkshut = () => { pks('Nightmare', 0.3, { rate: 0.7, len: 3.2, fade: 1.6 }); if (hasT()) tone(52, 0, 1.6, 0.09, 'sine', 34); return [60, 40, 140]; };   /* øynene åpnes ikke */
   /* blekket ovenfra: v = 1 er den nye lyden, som starter med blekket 50,65 og svulmer mens det synker i lyset (toppen ved 52,4, der lampa dør); uten v er det
      signalet på tonen 51,5, som bare spiller spillets lyd når den nye ikke er med (glyd2, gblekk, eller en pakke uten den) */
-  X.snd.dkink = v => { const ny = !GN('lyd2') && !GN('blekk'); if (v) { if (ny) pks('Darkrai Ink', 0.34, { off: 0.9, len: 1.75, fade: 0.6 }); return [0]; }
+  X.snd.dkink = v => { const ny = !GL() && !GN('blekk'); if (v) { if (ny) pks('Darkrai Ink', 0.34, { off: 0.9, len: 1.75, fade: 0.6 }); return [0]; }
     if (!(ny && har('Darkrai Ink'))) pks('Hypnosis', 0.14, { rate: 0.5, len: 1.9, fade: 0.9 }); return [10, 40, 10, 40, 10]; };
   X.snd.dkslam = () => { pks('Dark Void', 0.6, { len: 2.6, fade: 1.3 }); pks('Darkrai Slam', 0.62, { len: 3.2, fade: 1.4 }); if (hasT()) { noise(0, 0.22, 0.2, 2600, 240); tone(74, 0, 0.7, 0.2, 'sine', 30); } return [120, 30, 90, 30, 260]; };   /* døra slår opp, og han er der */
-  X.snd.dksug = () => { if (GM('sug')) return [0]; if (!GN('lyd2') && pks('Darkrai Suck', 0.3, { off: 2.14, len: 0.3, fade: 0.03 })) return [10, 20, 40];   /* de siste 0,3 s opp mot toppen (2,44 s inn i klippet), kuttet brått */
+  X.snd.dksug = () => { if (GM('sug')) return [0]; if (!GL() && pks('Darkrai Suck', 0.3, { off: 2.14, len: 0.3, fade: 0.03 })) return [10, 20, 40];   /* de siste 0,3 s opp mot toppen (2,44 s inn i klippet), kuttet brått */
     if (hasT() && typeof swellN === 'function') { swellN(0, 0.3, 0.09, 260, 3200, 1); swell(62, 0, 0.3, 0.07, 'sine', 120, 1); } return [10, 20, 40]; };   /* suget inn: svulmer og stopper rett før smellet */
-  X.snd.dklamp = k => { if (GM('lette')) return [0]; if (!GN('lyd2') && pks('Darkrai Lamp', 0.2 * (k || 1), { len: 0.25, fade: 0.1 })) { pks('Darkrai Flicker', 0.05 * (k || 1), { off: 0.2, len: 0.16, fade: 0.08 }); return [8]; }   /* et dempet klikk og en kort, lav summing */
+  X.snd.dklamp = k => { if (GM('lette')) return [0]; if (!GL() && pks('Darkrai Lamp', 0.2 * (k || 1), { len: 0.25, fade: 0.1 })) { pks('Darkrai Flicker', 0.05 * (k || 1), { off: 0.2, len: 0.16, fade: 0.08 }); return [8]; }   /* et dempet klikk og en kort, lav summing */
     if (hasT()) { noise(0, 0.05, 0.05 * (k || 1), 3800, 1800); tone(100, 0, 0.18, 0.018 * (k || 1), 'sawtooth', 96); } return [8]; };   /* lampa: et klikk og surring */
-  X.snd.dkwood = () => { if (!(!GN('lyd2') && pks('Darkrai Forest', 0.22, { len: 6.5, fade: 3 }))) pks('Ominous Wind', 0.2, { rate: 0.7, len: 4.5, fade: 2.2 }); return [20]; };   /* rommet blir skog: mørk vind (glyd2: spillets) */
+  X.snd.dkwood = () => { if (!(!GL() && pks('Darkrai Forest', 0.22, { len: 6.5, fade: 3 }))) pks('Ominous Wind', 0.2, { rate: 0.7, len: 4.5, fade: 2.2 }); return [20]; };   /* rommet blir skog: mørk vind (glyd2: spillets) */
   X.sfx.push('Shadow Sneak', 'Nightmare', 'Hypnosis', 'Dark Void', 'Ominous Wind');
   /* Lydene fra Epidemic (2.12): skrittene i gangen (svakt før du ser opp, nærmere før skyggen), hviskingen baklengs i blunkene, ruheten som vokser inn mot «øynene åpnes
      ikke» (slutten av tremoloen lander på 45,17), dyna som dras, og pusten over deg og gjennom lokkene. */
@@ -924,17 +927,17 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
   X.snd.dkdyne = v => { pks('Darkrai Sheet', v ? 0.22 : 0.4, { off: v ? 2.2 : 0, len: v ? 2.0 : 1.4, fade: 0.6 }); return [10]; };
   X.snd.dkpust = v => { pks('Darkrai Breath', v ? 0.5 : 0.36, { off: v ? 4.0 : 0.6, len: v ? 4.2 : 1.9, fade: 0.9 }); return [6, 30, 6]; };
   X.sfx.push('Darkrai Door', 'Darkrai Steps', 'Darkrai Whisper', 'Darkrai Tremolo', 'Darkrai Sheet', 'Darkrai Breath', 'Darkrai Slam');
-  /* Lydene til runde 2 (glyd2; Epidemic 14.12, work/raids3d/darkrai/lyder_r2.md, mastret med lyd/lyder.py: saktere, lavpass 1,6–4 kHz, toppen på −3 dBFS; ingen av
+  /* Lydene til runde 2 (standard; glyd1 gir lydsporet fra før; Epidemic 14.12, work/raids3d/darkrai/lyder_r2.md, mastret med lyd/lyder.py: saktere, lavpass 1,6–4 kHz, toppen på −3 dBFS; ingen av
      klippene har energi over 8 kHz, og høyst 2 % over 4 kHz). Hver følger noe som skjer i bildet, og starter på bildet det starter på (FABLE prinsipp 9):
        dkflik   flikene folder seg ut i døra (29,5; klippets topp 1,2 s inn, der utfoldingen går fortest)      dklukk  flikene lukker seg rundt deg (43,05)
        dkflim   pæra i gangen flimrer, seks ganger: en lav summing fra lyset faller, en ny bit av klippet og litt ulik tone hver gang
        dkgrep   hånda hans legger seg på dyna (35,12; kontakten 35,2)
      De tre som hører til holdningen (flikene, hånda), er stille med gholdning, og flimmeret med gflimmer. */
   const har = n => typeof PACK !== 'undefined' && !!PACK.sfxReady && PACK.sfxReady(n);
-  X.snd.dkflik = () => { if (!GN('lyd2') && !GN('holdning')) pks('Darkrai Unfurl', 0.26, { len: 2.4, fade: 0.9 }); return [0]; };
-  X.snd.dklukk = () => { if (!GN('lyd2') && !GN('holdning')) pks('Darkrai Enfold', 0.24, { len: 2.3, fade: 0.9 }); return [0]; };
-  X.snd.dkgrep = () => { if (!GN('lyd2') && !GN('holdning')) pks('Darkrai Grip', 0.2, { len: 0.5, fade: 0.25 }); return [0]; };
-  X.snd.dkflim = v => { if (!GN('lyd2') && !GM('flimmer')) pks('Darkrai Flicker', 0.2, { off: [0.02, 0.34, 0.14, 0.5, 0.24, 0.42][v || 0], rate: [1, 0.94, 1.05, 0.9, 1, 0.96][v || 0], len: 0.27, fade: 0.11 }); return [0]; };
+  X.snd.dkflik = () => { if (!GL() && !GN('holdning')) pks('Darkrai Unfurl', 0.26, { len: 2.4, fade: 0.9 }); return [0]; };
+  X.snd.dklukk = () => { if (!GL() && !GN('holdning')) pks('Darkrai Enfold', 0.24, { len: 2.3, fade: 0.9 }); return [0]; };
+  X.snd.dkgrep = () => { if (!GL() && !GN('holdning')) pks('Darkrai Grip', 0.2, { len: 0.5, fade: 0.25 }); return [0]; };
+  X.snd.dkflim = v => { if (!GL() && !GM('flimmer')) pks('Darkrai Flicker', 0.2, { off: [0.02, 0.34, 0.14, 0.5, 0.24, 0.42][v || 0], rate: [1, 0.94, 1.05, 0.9, 1, 0.96][v || 0], len: 0.27, fade: 0.11 }); return [0]; };
   X.sfx.push('Darkrai Unfurl', 'Darkrai Enfold', 'Darkrai Flicker', 'Darkrai Grip', 'Darkrai Ink', 'Darkrai Suck', 'Darkrai Lamp', 'Darkrai Stand', 'Darkrai Forest');
   const CUES = [[4.62, 'dkskritt', 0], [24.4, 'dkskritt', 1], [PAR[4][0], 'dkhvisk', 0], [PAR[5][0], 'dkhvisk', 1], [PAR[7][0], 'dkhvisk', 2], [31.3, 'dktrem'], [PAR[6][0], 'dkdyne', 0], [stT0(7) + 0.35, 'dkdyne', 1],
     [stT0(9) + 0.35, 'dkpust', 0], [Q.slag + 0.8, 'dkpust', 1], [(PAR[2][0] + PAR[2][1]) / 2 - 0.1, 'dkdoor', 1],
