@@ -14,8 +14,13 @@ const G3C = (() => {
   const X = { ARTS: [383, 382, 144, 493, 150, 491, 249, 250, 386, 384, 487, 483, 484, 646, 643, 644, 649, 385, 647, 492], NOI: [], snd: {}, sfx: [], base: 'c3/' }, jobs = {};   /* NOI: fila finnes, men arten selv har ingen intro i 3D ennå (150: bare Shadow Mewtwo, 'c3:dk150') */
   const ok = typeof G3D !== 'undefined' && typeof CINE !== 'undefined';
   X.has = id => ok && X.ARTS.indexOf(+id) >= 0 && X.NOI.indexOf(+id) < 0; X.hasDk = () => ok && X.ARTS.indexOf(150) >= 0;
+  /* arn1 (arenaløftet 15.12): arter med en fil i c3/ som bare har KAMPARENAEN (introen er sprite-filmen som før). ARN_A og ARN_B er de to Fable-bolkene
+     (dev/raids3d/arena_fable_A.md og _B.md): legg nummeret på din egen linje når fila finnes (og fila i FILES i sw.js). X.arn(id): arten har en slik fil. */
+  X.ARN_A = [];
+  X.ARN_B = [];
+  X.arn = id => ok && !X.has(id) && (X.ARN_A.indexOf(+id) >= 0 || X.ARN_B.indexOf(+id) >= 0);
   /* Henter artens fil (én gang). Feiler den (ikke nett, ikke mellomlagret), kan den prøves igjen senere, og sprite-introen spilles i mellomtiden. */
-  X.load = id => { id = +id; if (!ok || X.ARTS.indexOf(id) < 0) return Promise.reject(new Error('no c3 ' + id));
+  X.load = id => { id = +id; if (!ok || (X.ARTS.indexOf(id) < 0 && !X.arn(id))) return Promise.reject(new Error('no c3 ' + id));
     return jobs[id] || (jobs[id] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = X.base + id + '.js'; s.onload = () => res(true); s.onerror = () => { jobs[id] = null; s.remove(); rej(new Error('c3 ' + id)); }; document.head.appendChild(s); })); };
   /* Til bakgrunnen (raidvarselet, raidkortet): artens fil, motoren og modellene til introen og kampen hentes, uten at noe bygges eller tegnes. */
   X.warm = id => X.load(id).then(() => G3D.warm('c3:' + id)).then(() => G3D.has('c3:' + id + 'b') ? G3D.warm('c3:' + id + 'b').catch(() => 0) : 0).then(() => true);
