@@ -709,18 +709,22 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
     x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `${f[1]}12px ${f[0]}`; const ws = [...LINE].map(c => x.measureText(c).width + 1), Wd = ws.reduce((p, q) => p + q, 0) - 1; let xx = Math.round(128 - Wd / 2);
     x.fillStyle = '#e6e2f2'; for (let i = 0; i < n; i++) { if (i >= n0) x.fillText(LINE[i], xx, 176); xx += ws[i]; } };
   /* Lydene: plassholdere fra pakken (work/raids3d/meloetta/fable.md lister de som mangler). Alt ligger lavt, for stemmen i låta er spinkel: stedets lyder overdøver den aldri. */
-  const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function', NF = [392, 370, 392, 294, 330, 784];
+  const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
   X.snd.metekst = () => { if (hasT()) { let k = 0; for (let i = 0; i < LINE.length; i++) { if (LINE[i] === ' ') continue; if (k++ % 2 === 0) tone(i % 5 === 0 ? 988 : 880, i / CPS, 0.04, 0.05, 'square'); } } return []; };
-  X.snd.medor = () => { pks('Darkrai Door', 0.3, { rate: 0.85, len: 2.4, fade: 0.8 }); pks('Giratina Wind', 0.1, { rate: 0.8, len: 6, fade: 2.5 }); return []; };
-  X.snd.meigjen = () => { if (hasT()) { tone(58, 0, 0.3, 0.16, 'sine', 38); tone(110, 0, 0.08, 0.05, 'triangle'); } return [30]; };
-  X.snd.mekry = k => { pks('Heal Bell', 0.1, { rate: 1 + 0.12 * (k || 0), len: 1.1, fade: 0.8 }); if (hasT()) tone(NF[(k || 0) % 6] * 4, 0, 0.7, 0.022, 'sine'); return []; };
-  X.snd.mealle = () => { pks('Heal Bell', 0.16, { rate: 1.6, len: 2, fade: 1.5 }); if (hasT()) [1568, 1976, 2349].forEach((f, i) => tone(f, i * 0.12, 0.9, 0.018, 'sine')); return []; };
-  X.snd.melampe = () => { if (hasT()) { tone(196, 0, 0.09, 0.035, 'triangle'); tone(98, 0, 0.18, 0.03, 'sine'); } return []; };
-  X.snd.mepust = () => { pks('Gust', 0.12, { rate: 0.6, len: 1.4, fade: 0.3 }); return []; };
-  X.snd.metone = () => { pks('Relic Song', 0.22, { rate: 0.9, len: 2.6, fade: 1.6 }); pks('Whirlwind', 0.2, { rate: 0.7, len: 2.2, fade: 1.6 }); if (hasT()) tone(49, 0, 2.0, 0.2, 'sine', 43); return [160, 30, 90]; };
-  X.snd.mekrone = () => { pks('Heal Bell', 0.2, { rate: 1.25, len: 2.4, fade: 1.8 }); if (hasT()) [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.05, 1.4, 0.02, 'sine')); return [40]; };
-  X.snd.meslipp = () => { pks('Heal Bell', 0.12, { rate: 0.8, len: 2.6, fade: 2.2 }); return []; };
-  X.sfx.push('Darkrai Door', 'Giratina Wind', 'Heal Bell', 'Gust', 'Relic Song', 'Whirlwind');
+  /* Stedets egne lyder (Epidemic, lista i fable.md) spilles når de ligger i pakken under disse navnene; til da går plassholderne. Krystallene er glass som klirrer, mørkt og
+     lavt, aldri en lys pling (koordinatoren 14.12): reserven er Heal Bell spilt langt nede, uten de lyse tonene v1 hadde oppå. */
+  const har = n => { try { return typeof PACK !== 'undefined' && !!PACK.sfxPath(n); } catch (_) { return false; } };
+  X.snd.medor = () => { if (har('Meloetta Door')) pks('Meloetta Door', 0.3, { len: 2.6, fade: 0.9 }); else pks('Darkrai Door', 0.3, { rate: 0.85, len: 2.4, fade: 0.8 });
+    if (har('Meloetta Room')) pks('Meloetta Room', 0.12, { len: 6.5, fade: 2.5 }); else pks('Giratina Wind', 0.1, { rate: 0.8, len: 6, fade: 2.5 }); return []; };
+  X.snd.meigjen = () => { if (har('Meloetta Door Shut')) pks('Meloetta Door Shut', 0.3, { len: 1.8, fade: 1.2 }); else if (hasT()) { tone(58, 0, 0.3, 0.16, 'sine', 38); tone(110, 0, 0.08, 0.05, 'triangle'); } return [30]; };
+  X.snd.mekry = k => { if (har('Meloetta Clink')) pks('Meloetta Clink', 0.16, { rate: [1, 0.94, 1, 0.75, 0.84, 1.12][(k || 0) % 6], len: 0.8, fade: 0.5 }); else pks('Heal Bell', 0.06, { rate: 0.6 + 0.03 * (k || 0), len: 1.1, fade: 0.9 }); return []; };
+  X.snd.mealle = () => { if (har('Meloetta Clinks')) pks('Meloetta Clinks', 0.2, { len: 3.2, fade: 1.8 }); else pks('Heal Bell', 0.09, { rate: 0.7, len: 2, fade: 1.6 }); return []; };
+  X.snd.melampe = () => { if (har('Meloetta Lamp')) pks('Meloetta Lamp', 0.14, { len: 0.8, fade: 0.4 }); else if (hasT()) { tone(196, 0, 0.09, 0.035, 'triangle'); tone(98, 0, 0.18, 0.03, 'sine'); } return []; };
+  X.snd.mepust = () => { if (har('Meloetta Breath')) pks('Meloetta Breath', 0.16, { len: 1.4, fade: 0.3 }); else pks('Gust', 0.12, { rate: 0.6, len: 1.4, fade: 0.3 }); return []; };
+  X.snd.metone = () => { pks('Relic Song', 0.22, { rate: 0.9, len: 2.6, fade: 1.6 }); if (har('Meloetta Wave')) pks('Meloetta Wave', 0.26, { len: 2.8, fade: 1.8 }); else pks('Whirlwind', 0.2, { rate: 0.7, len: 2.2, fade: 1.6 }); if (hasT()) tone(49, 0, 2.0, 0.2, 'sine', 43); return [160, 30, 90]; };
+  X.snd.mekrone = () => { if (har('Meloetta Chandelier')) pks('Meloetta Chandelier', 0.2, { len: 2.7, fade: 1.6 }); else pks('Heal Bell', 0.1, { rate: 0.8, len: 2.4, fade: 1.8 }); if (hasT()) [392, 494, 587].forEach((f, i) => tone(f, i * 0.05, 1.4, 0.016, 'sine')); return [40]; };
+  X.snd.meslipp = () => { if (har('Meloetta Sprinkle')) pks('Meloetta Sprinkle', 0.14, { len: 2.9, fade: 2 }); else pks('Heal Bell', 0.07, { rate: 0.6, len: 2.6, fade: 2.2 }); return []; };
+  X.sfx.push('Darkrai Door', 'Giratina Wind', 'Heal Bell', 'Gust', 'Relic Song', 'Whirlwind', 'Meloetta Door', 'Meloetta Room', 'Meloetta Door Shut', 'Meloetta Clink', 'Meloetta Clinks', 'Meloetta Lamp', 'Meloetta Breath', 'Meloetta Wave', 'Meloetta Chandelier', 'Meloetta Sprinkle');
   const CUES = [[Q.DOOR, 'medor'], [LT0, 'metekst'], [Q.SHUT, 'meigjen']].concat(Q.P3.slice(0, 6).map((q, i) => [q, 'mekry', i]), [[Q.P3[6], 'mealle']], [0, 1, 2, 3, 4, 5].map(d => [[Q.P4[0], Q.P4[1], Q.P4[2], Q.P4[2] + 0.72, Q.P4[2] + 1.4, Q.P4[3]][d], 'melampe']),
     [[Q.HOLE + 0.08, 'mepust'], [Q.SLAM, 'metone'], [Q.G2, 'mekrone'], [Q.LOW, 'meslipp'], [Q.NAME, 'cry']]);
   X.reg('c3:648', { spid: 648, skin: SKIN, cues: CUES, roar: () => 1e9,
