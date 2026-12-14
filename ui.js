@@ -2241,13 +2241,15 @@ function fixViewport() {
 fixViewport();
 window.addEventListener('resize', fixViewport);
 window.addEventListener('orientationchange', () => setTimeout(fixViewport, 300));
-load(); ghLoad();
+/* STENGT (steng.js): stengeskjermen står i stedet for appen. Lagringen lastes ikke og synken kobles ikke til, så ingenting kan skrive over den. */
+if (!(typeof STENG !== 'undefined' && STENG.on)) { load(); ghLoad(); }
 saveHook = ghSoon;
 /* kept = minutter fra økter som fulgte med da to lagringer møttes (jrMerge i game.js). */
 ghHook = (adopted, kept) => { const s = $('#gh-s'); if (s) s.textContent = ghState === 'ok' ? 'Sync is on.' : ghState; if ((adopted || kept) && !S.timer && ($('#ov').hidden || !S.started)) { closeOv(); render(); toast(adopted ? 'Loaded a newer save from another device.' + (kept ? ` Your ${kept} min of focus on this device were kept.` : '') : `${kept} min of focus from another device were added.`); } };
 /* En annen fane av appen har lagret noe nyere (tabSync i game.js): da vises det som gjelder nå. En økt som går, eier skjermen. */
-function tabShow() { if (!tabSync()) return false; if (S.timer) showTimer(); else if ($('#ov').hidden) render(); return true; }
+function tabShow() { if ((typeof STENG !== 'undefined' && STENG.on) || !tabSync()) return false; if (S.timer) showTimer(); else if ($('#ov').hidden) render(); return true; }
 window.addEventListener('storage', ev => { if (ev.key === KEY) tabShow(); });
+if (!(typeof STENG !== 'undefined' && STENG.on)) {
 render();
 clockCheck();
 netTime().then(o => { if (o != null && clockCheck() && $('#ov').hidden) render(); });
@@ -2256,6 +2258,7 @@ ghPull();
 setTimeout(() => PACK.init(), 2500);
 /* Adressen …/#lab åpner demoen direkte. */
 if (location.hash === '#lab' && S.started && !S.timer) setTimeout(() => BA.lab(), 400);
+}
 /* OPPDATERINGER: når en ny versjon er lagt ut, henter service workeren den i bakgrunnen og tar over med en gang (skipWaiting og clients.claim i
    sw.js). Da sier appen fra: rett etter at den er åpnet (og ingenting er i gang) lastes den bare på nytt, ellers kommer en stripe nederst med «Reload».
    Appen ser etter en ny versjon når den åpnes, hver gang den kommer fram igjen, og hvert 30. minutt. hadCtl: den første installasjonen er ikke en oppdatering. */
@@ -2267,6 +2270,8 @@ function updBar() {
   document.body.appendChild(b);
 }
 function updReady() {
+  /* Stengt: ingenting å lagre, den nye versjonen lastes rett inn (v2, eller en ny dato). */
+  if ((typeof STENG !== 'undefined' && STENG.on)) { location.reload(); return; }
   const busy = !!(S.timer || (typeof BT !== 'undefined' && BT.B) || !$('#ov').hidden || !$('#sheet').hidden);
   if (Date.now() - UPD.t0 < 6000 && !busy) { try { save(true); } catch (_) {} location.reload(); return; }
   UPD.on = 1; updBar();
