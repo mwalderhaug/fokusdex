@@ -45,7 +45,7 @@ const SHOP = {
   heal: { n: 'Full Heal', p: 40, d: 'Cures poison, burn, sleep and the rest', img: 'full-heal', bc: '#e3c577', bt: 1 },
   revive: { n: 'Revive', p: 120, d: 'Brings back a fainted Pokémon with half its HP', img: 'revive', bc: '#e3c577', bt: 1 },
   maxrev: { n: 'Max Revive', p: 300, d: 'Brings back a fainted Pokémon with all its HP', img: 'max-revive', bc: '#e3c577', bt: 1 },
-  fseal: { n: 'Fortune Seal', p: 0, d: 'Battle Frontier: break it before the first ball of a draft, and every ball holds a better Pokémon. Won by beating the bosses of the later rounds.', img: 'lucky-egg', bc: '#ffd75e', max: 9 },
+  fseal: { n: 'Fortune Seal', p: 0, d: 'Battle Frontier: break it before the first ball of a draft, and every ball for the rest of the run holds a better Pokémon. Won by beating the bosses of the later rounds.', img: 'lucky-egg', bc: '#ffd75e', max: 9 },
   ash: { n: 'Sacred Ash', p: 4000, d: 'Raids only: every fainted Pokémon is back with half its HP. You can carry two · trainer level 16', lv: 16, img: 'sacred-ash', bc: '#e3c577', bt: 1, max: 2 },
   incense: { n: 'Incense', p: 80, d: 'Next session: one extra encounter and rarer finds', img: 'odd-incense', bc: '#b28fe0' },
   lure: { n: 'Lure', p: 350, d: 'One more encounter in each of your next 3 sessions · trainer level 6', lv: 6, img: 'lure', bc: '#7fa8e6' },
@@ -895,8 +895,8 @@ const LNO = {
   'The number is the rating: how well it does against the field.': 'Tallet er vurderingen: hvor godt den gjør det mot feltet.',
   'Swap them': 'Bytt dem',
   'Use a Fortune Seal': 'Bruk et lykkesegl',
-  'Every ball in this draft holds a better Pokémon.': 'Hver ball i dette utkastet har en bedre Pokémon.',
-  'Fortune Seal: every ball holds a better Pokémon.': 'Lykkesegl: hver ball har en bedre Pokémon.',
+  'Every ball in this run holds a better Pokémon.': 'Hver ball i dette løpet har en bedre Pokémon.',
+  'Fortune Seal: every ball in this run holds a better Pokémon.': 'Lykkesegl: hver ball i dette løpet har en bedre Pokémon.',
   'Frontier Brain defeated': 'Frontier Brain er slått',
   'Round boss defeated': 'Rundens boss er slått',
   'yours for the first time': 'din for første gang',
@@ -1082,6 +1082,20 @@ const LNO = {
   'Bug fixes.': 'Feilrettinger.',
   'Show the Spotlight Pokémon': 'Vis Spotlight-Pokémonene',
   'Battle Frontier: open every ball before you pick, and rarer stars to find.': 'Battle Frontier: åpne alle ballene før du velger, og finn sjeldnere stjerner.',
+  'The Expedition has a new look: a living map, shows in the rooms and more to discover.': 'Ekspedisjonen har fått nytt utseende: et levende kart, show i rommene og mer å oppdage.',
+  'Expedition: choose blessings along the way, and Fridays always give the full bonus.': 'Ekspedisjonen: velg velsignelser underveis, og fredager gir alltid full bonus.',
+  'New events and trials on the Expedition.': 'Nye hendelser og prøver på ekspedisjonen.',
+  'New and improved raid intros.': 'Nye og forbedrede raidintroer.',
+  'The League has a new look.': 'Ligaen har fått nytt utseende.',
+  '1 h 30 min of study is logged for today, with its rewards.': '1 t 30 min studier er logget for i dag, med belønningene.',
+  'Today counts as 6 hours of study: +{x} XP, +{c} coins and {e} new encounters in the grass.': 'I dag teller som 6 timer studert: +{x} XP, +{c} mynter og {e} nye møter i gresset.',
+  'You already studied 6 hours today. Well done!': 'Du har alt studert 6 timer i dag. Bra jobba!',
+  'A special Friday gift!': 'En spesiell fredagsgave!',
+  'You have to treat yourself today, it is Friday!!!': 'Du må kose deg i dag, det er fredag!!!',
+  'The Trainer League is open tonight, as a little extra.': 'Ligaen er åpen i kveld, som en liten ekstra gave.',
+  'Thank you!': 'Takk!',
+  'The Expedition has a new look and gives more coins, most of all to young teams.': 'Ekspedisjonen har fått nytt utseende og gir flere mynter, mest til unge lag.',
+  'League coins ×{m} tonight.': 'Myntene i ligaen ×{m} i kveld.',
   'Easy gives better rewards.': 'Easy gir bedre premier.',
   'You can lower the difficulty only once.': 'Du kan senke vanskelighetsgraden bare én gang.',
   'Battle Frontier is rebuilt: draft your team and win packs.': 'Battle Frontier er bygget på nytt: sett sammen laget og vinn pakker.',
@@ -1347,7 +1361,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 113, WN = ['Battle Frontier: open every ball before you pick, and rarer stars to find.', 'Easy gives better rewards.', 'You can lower the difficulty only once.', 'Bug fixes.'];
+const WNV = 117, WN = ['The Expedition has a new look and gives more coins, most of all to young teams.', 'New and improved raid intros.', 'The League has a new look.', 'Bug fixes.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }

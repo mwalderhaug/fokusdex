@@ -172,7 +172,7 @@ Object.defineProperty(PACKS, 'div', { configurable: true, enumerable: true, get:
 /* Det opprykket sier om pakken: flere kort og nye garantier når trinnet skifter, ellers den høyere sjansen for en legendarisk. */
 function divPkUp(a, b) {
   const A = divPackDef(a), B = divPackDef(b), la = A.slots[A.slots.length - 1].leg, lb = B.slots[B.slots.length - 1].leg; if (B.p === A.p && lb === la) return '';
-  const g = [B.slots.length > A.slots.length ? `${B.slots.length} cards` : '', typeof pkFacts === 'function' && B.slots.filter(x => x.st).length > A.slots.filter(x => x.st).length ? (B.slots.some(x => x.st >= 5) ? '★5' : '★4') : '', B.ace && !A.ace ? "a champion's ace now and then" : '', lb > la ? `legendary ${dvPct(lb)}` : ''].filter(Boolean);
+  const g = [B.slots.length > A.slots.length ? `${B.slots.length} Pokémon` : '', typeof pkFacts === 'function' && B.slots.filter(x => x.st).length > A.slots.filter(x => x.st).length ? (B.slots.some(x => x.st >= 5) ? '★5' : '★4') : '', B.ace && !A.ace ? "a champion's ace now and then" : '', lb > la ? `legendary ${dvPct(lb)}` : ''].filter(Boolean);
   return g.length ? 'League Pack grew: ' + g.join(', ').replace(/, ([^,]*)$/, ' and $1') : '';
 }
 /* Mesteresset i ligapakken (fra Ultra): esset til mesteren i en divisjon du har nådd (den første på laget hans), fullt trent, på taket ditt (aldri over nivået
@@ -583,7 +583,7 @@ const ladLost = () => !!S.lad.lost && S.lad.lost === (S.lad.day || dayKey());
 /* Én runde per ligadag: er runden vunnet i dag, er ligaen ferdig til neste ligadag. */
 const ladDone = () => !!S.lad.lapd && S.lad.lapd === (S.lad.day || dayKey());
 /* Kampene åpnes først når dagen har OPENMIN minutter fokus (før holdt det å starte og stoppe en økt). openNeed = minutter som mangler. */
-const openNeed = () => Math.max(0, OPENMIN - todayMin());
+const openNeed = () => dayKey() === FRI.d ? 0 : Math.max(0, OPENMIN - todayMin());   /* fredagen 11.12: kampene (ekspedisjonen) åpnes uten studiekravet */
 /* Forsøk per dag: i ligaen avslutter et tap hele runden (LIVES; Easy tåler ett tap), Frontier tåler to løp (FACLIVES; tre fra 16.11 til steg 1b.6, mens den var for tung tidlig), turneringen er én cup og
    raidet ett forsøk. Taper du i ligaen, starter du på kamp 1 neste ligadag: det er ingen omkamp mot den som slo deg. */
 /* Veska: så mange gjenstander kan brukes per kamp. Ellers kunne nok Revive vinne enhver kamp. */
@@ -625,17 +625,48 @@ const MODESN = 1;
 /* LIGADAGEN (lg9, Jazz 8.12 kl. 23.2x: «Sett sånn at alle får liga på neste dag nå.»): v131 kom først kl. 23.12 den 8.12, da datoen ga ligaen. Kampdagen LGDAY
    gir ligaen som dagens bonus (dayBoost), og ligaen er åpen for alle den dagen i tillegg til modusen de velger (modeOn, som gaven lg2), uten lg1 sine ekstra
    premier. S.dbx går foran. Velgeren og «Today» viser det (lgOpen). */
-const LGDAY = '2026-12-09', lgOpen = () => !!S.lad.day && S.lad.day === LGDAY;
-const modeSt = () => { const d = S.lad.day; if (d && (!S.mode || S.mode.day !== d)) S.mode = { day: d, ks: [] }; return S.mode && S.mode.day === d ? S.mode : { day: d, ks: [] }; };
-const modeOn = k => !!S.lad.day && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'league' && (ladGx() || lgOpen())));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* lg2: gaven åpner ligaen */
+const LGDAY = '2026-12-09', lgOpen = () => !!S.lad.day && (S.lad.day === LGDAY || friOn());
+/* FREDAGSGAVEN 11.12 (Jazz: «må kose seg i dag, det er fredag!!!»): når ekspedisjonen er ferdig i dag, teller dagen som 6 timer studert (med belønningene,
+   som en vanlig økt: grant) og ligaen er åpen i kveld i tillegg (lgOpen). Arket om gaven (friSheet i ui.js) kommer når du går ut av ekspedisjonen.
+   S.fri = { k, d, n: arket er ikke vist, add, xp, c, e }. JZ: Jazz glemte å logge 1 t 30 min 11.12; gis én gang til eieren (isAdmin). */
+const FRI = { k: 'f1211', d: '2026-12-11', min: 360 }, JZ = { k: 'j1211', d: '2026-12-11', min: 90 };
+const friOn = () => !!S.fri && S.fri.k === FRI.k && !!S.lad.day && S.fri.d === S.lad.day;
+const friBusy = () => !!S.timer || (typeof SBX !== 'undefined' && !!SBX) || (typeof BT !== 'undefined' && !!BT.B);
+function friFag() { const fs = Object.keys(S.fag || {}); return (S.last && S.last.fag && (!fs.length || S.fag[S.last.fag]) ? S.last.fag : null) || fs.find(k => isSubj(k)) || fs[0] || null; }
+function friGrant(min) {
+  const fag = friFag(), k = dayKey();
+  if (fag) return grant(fag, min, true, min, { t: Date.now() - min * 60000 });
+  const d = S.log[k] || (S.log[k] = { m: 0, s: 0, f: {} }); d.m = (d.m || 0) + min; save(true); return { xp: 0, coins: 0, enc: 0 };
+}
+function jzCheck() {
+  if (!S.started || S.jz === JZ.k || dayKey() !== JZ.d || friBusy() || typeof isAdmin !== 'function' || !isAdmin()) return false;
+  S.jz = JZ.k; const R = friGrant(JZ.min); S.jzr = { xp: R.xp, c: R.coins, e: R.enc }; save(true); return true;
+}
+function friCheck() {
+  if (!S.started || !S.party.length || dayKey() !== FRI.d || (S.fri && S.fri.k === FRI.k) || friBusy() || typeof wkSt !== 'function') return false;
+  const W = wkSt(); if (!W || W.run || !W.last || W.last.d !== FRI.d) return false;
+  const k = dayKey(), add = Math.max(0, FRI.min - ((S.log[k] || {}).m || 0)), R = add > 0 ? friGrant(add) : { xp: 0, coins: 0, enc: 0 };
+  /* Jazz 11.12: «liga skal tilbake på null etter expedition»: kvelden i ligaen starter på første kamp, også for den som spilte ligaen før ekspedisjonen i dag. */
+  const L = S.lad; if (L) { L.n = 0; L.next = null; delete L.fork; if (L.lost === k) L.lost = ''; if (L.tries && L.tries.d === k) delete L.tries; }
+  S.fri = { k: FRI.k, d: k, n: 1, add, xp: R.xp, c: R.coins, e: R.enc }; save(true); return true;
+}
+/* Fredagen 11.12 (Jazz: «Sikre at alle må ta expedition i dag»): så lenge ekspedisjonen står åpen (wkOffer), er den dagens eneste modus, og et annet valg
+   som alt var tatt, byttes ut. Når den er ferdig, åpner fredagsgaven (friCheck) ligaen med 6 timer studert. */
+const friLock = () => S.lad.day === FRI.d && typeof wkOffer === 'function' && !!wkOffer();
+const modeSt = () => { const d = S.lad.day; if (d && (!S.mode || S.mode.day !== d)) S.mode = { day: d, ks: [] }; const M = S.mode && S.mode.day === d ? S.mode : { day: d, ks: [] };
+  if (M === S.mode && d === FRI.d && (M.ks.length !== 1 || M.ks[0] !== 'week') && friLock()) M.ks = ['week'];
+  return M; };
+const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'league' && (ladGx() || lgOpen())));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* lg2: gaven åpner ligaen */
 const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : Math.max(0, MODESN - modeSt().ks.length);
 function modePick(k) {
   /* Ekspedisjonen (week.js) er et fjerde valg på dager den står åpen. Den har ingen special event: uka er lik for alle. */
-  const M = modeSt(), wk = k === 'week' && typeof wkOffer === 'function' && !!wkOffer(); if (!S.lad.day || !(MODES.includes(k) || wk) || M.ks.includes(k) || M.ks.length >= MODESN) return false;
+  const M = modeSt(), wk = k === 'week' && typeof wkOffer === 'function' && !!wkOffer(); if (k !== 'week' && friLock()) return false; if (!S.lad.day || !(MODES.includes(k) || wk) || M.ks.includes(k) || M.ks.length >= MODESN) return false;
   M.ks.push(k); if (!wk) evRoll(k); stamp(); save(); return true;
 }
 /* Myntgangeren i en modus akkurat nå: studiebonusen, dagens event og dagens bonusmodus. */
-const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k ? DAYCOIN : 1) * 10) / 10;
+/* Fredagen 11.12 (Jazz): ligaen betaler med dagens bonus (DAYCOIN) for alle utenom eieren og vennen med lagringsrepo på egen konto (de får vanlig). */
+const friLg = () => (S.lad.day || dayKey()) === FRI.d && !(typeof isAdmin === 'function' && isAdmin()) && !(GH && GH.ok && !ADMIN.includes(String(GH.repo || '').split('/')[0].trim().toLowerCase()));
+const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k || (k === 'league' && friLg()) ? DAYCOIN : 1) * 10) / 10;
 
 /* ---------- Kampen som er i gang ----------
    Når en kamp starter, står den i lagringen (S.live = { m: modus, d: kampdag, dev: enheten, at, u: sjelden boss }), og selve kampen lagres på enheten
@@ -750,7 +781,7 @@ const FACGIFT = { '2026-11-16': 1 }, facGift = () => FACGIFT[S.lad.day || dayKey
 /* gv1 (Jazz 9.12): på FACSEALDAY får alle én Fortune Seal når det første løpet er over (tap eller ryddet), én gang (S.fac.sg = dagen). */
 const FACSEALDAY = '2026-12-10';
 function facSealGift(res) { const d = S.lad.day || dayKey(); if (d !== FACSEALDAY || S.fac.sg === d) return; S.fac.sg = d; S.items.fseal = (S.items.fseal || 0) + 1;
-  res.items.push('1 × Fortune Seal'); res.perks.push('A gift for today: a Fortune Seal. Break it before the first ball of your next run, and every ball holds a better Pokémon.'); res.seal = 1; }
+  res.items.push('1 × Fortune Seal'); res.perks.push('A gift for today: a Fortune Seal. Break it before the first ball of your next run, and every ball in that run holds a better Pokémon.'); res.seal = 1; }
 const facXb = () => { const x = S.fac && S.fac.xb, d = S.lad.day || dayKey(); return x && x.d === d ? Math.max(0, x.n | 0) : 0; };
 /* Et heldig løp i Frontier, gitt i lagringen (S.fac.gx = { d, n }; Jazz 1.12, bare eieren; ikke S.gx, som er Electivire-gaven). Neste løp som startes den
    kampdagen, er heldig (facStart: R.gx = 1, og gaven brukes opp), og det er heldig til det er slutt, også over midnatt. Hva det gir, står ved de
@@ -1843,7 +1874,8 @@ function facOffer(r, o) {
   o = o === true ? { mg: 1 } : o || {};
   /* rg = runden leie-Pokémonene trekkes for, rp = sjansene for de sjeldne ballene: begge som før, utenom i et heldig løp (o.gx). Rollene (trappa) trekkes
      alltid for den virkelige runden r (gx7). */
-  const F = S.fac, used = new Set(), tys = {}, free = o.rare == null, rg = o.gx >= 2 ? r + FACGX2R : o.gx ? Math.min(FACEND, r + FACGXR) : r,
+  /* segl1: o.used = arter som ikke skal trekkes (dine fire i det andre utkastet, facOffer2). */
+  const F = S.fac, used = new Set(o.used || []), tys = {}, free = o.rare == null, rg = o.gx >= 2 ? r + FACGX2R : o.gx ? Math.min(FACEND, r + FACGXR) : r,
     rp = o.gx >= 3 ? { leg: 0.2 + 0.05 * (r - 1), sh: 0.25, ace: 1 } : o.gx >= 2 ? { leg: FACRARE.leg * facGxM(o.gx, r), sh: FACRARE.sh * facGxM(o.gx, r), ace: FACRARE.ace * facGxM(o.gx, r) } : o.gx ? FACRAREGX : FACRARE;
   let kind = o.rare || '';
   if (free) { const x = Math.random(); kind = facLuck() >= FACLUCKN ? pickW(FACLUCKW) : x < rp.leg ? 'leg' : x < rp.leg + rp.sh ? 'sh' : x < rp.leg + rp.sh + rp.ace ? 'ace' : '';
@@ -1865,9 +1897,10 @@ function facStart() {
   const gx = facGx() > 0 ? Math.max(1, S.fac.gx.k | 0) : 0; if (gx) S.fac.gx.n = facGx() - 1;   /* k = nivået (gx9) */
   S.fac.pkn = 0; S.fac.pkk = {}; S.fac.fsn = []; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, brain: rnd(POOL.brain.length) }; if (gx) S.fac.run.gx = gx; save();
 }
-/* fd5: det andre utkastet. Sju nye der minst én er et ess, og så dine fire (old) bak dem. */
+/* fd5: det andre utkastet. Sju nye der minst én er et ess, og så dine fire (old) bak dem. segl1: dine fire står i used før trekningen, så ingen av
+   de sju nye er samme art som en av dem (før kunne Dragonite stå både blant de nye og i laget). */
 function facOffer2(r, o, old) {
-  const l = facOffer(r, o);
+  const l = facOffer(r, Object.assign({}, o, { used: (old || []).map(m => m.id) }));
   if (!l.some(m => m.rr === 'ace')) { const i = l.findIndex(m => !m.mega && !facRare(m)), used = new Set(l.map(m => m.id).concat((old || []).map(m => m.id))), a = i >= 0 ? facAce(r, used, null, r, o && o.seal) : null; if (a) { a.early = 1; l[i] = a; } }
   return l.concat(old || []);
 }
@@ -1940,11 +1973,11 @@ function finishFactory(B) {
     /* Sjelden boss: klassens egen belønning på toppen, som i ligaen. */
     res.perks.push(`Round ${r} cleared.`);
     if (B.tr.ultra) { const c = B.tr.ci, extra = Math.round([600, 1000, 2000][c - 7] * sm * (B.dc || 1) * facDv()); res.coins += extra; S.coins += extra; rareLoot(c, res, give, [B.tr.ty], B.tr); if (res.lr) res.perks.push('A legendary raid waits for you: one attempt.'); ringAward(c, res); rarePrize(c, res); res.note = `${B.tr.cn}: extra rewards.`; }
-    { const sp = FACSEALP[r - 1] || 0; if (sp && Math.random() < sp) { S.items.fseal = (S.items.fseal || 0) + 1; res.items.push('1 × Fortune Seal'); res.perks.push('A Fortune Seal: break it before a draft, and every ball holds a better Pokémon.'); res.seal = 1; } }
+    { const sp = FACSEALP[r - 1] || 0; if (sp && Math.random() < sp) { S.items.fseal = (S.items.fseal || 0) + 1; res.items.push('1 × Fortune Seal'); res.perks.push('A Fortune Seal: break it before a draft, and every ball for the rest of the run holds a better Pokémon.'); res.seal = 1; } }
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Symbol. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
     if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'Frontier conquered.'; facSealGift(res); facPkEnd(res); S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
-    R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { const old = R.round > 1 ? R.team.map(x => Object.assign({}, x)) : []; R.team = null; R.offer = facOffer2(R.round, { gx: R.gx }, old); R.old = old; R.open = 0; delete R.seal; }   /* fd4: utkast i runde 1 og 3 */
+    R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { const old = R.round > 1 ? R.team.map(x => Object.assign({}, x)) : []; R.team = null; R.offer = facOffer2(R.round, R.seal ? { gx: Math.max(1, R.gx | 0), seal: 1 } : { gx: R.gx }, old); R.old = old; R.open = 0; }   /* fd4: utkast i runde 1 og 3; segl1: seglet (R.seal) gjelder resten av løpet */
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
   save();
@@ -2239,7 +2272,7 @@ function labMega(B) { B.me.forEach(b => { if (!b.mg && !b.mega) { const o = mega
    Når en runde i ligaen eller i Battle Frontier er fullført, viser en legendarisk Pokémon seg. Den er på et høyt nivå og har flere ganger så mye HP
    som vanlig, så den er umulig i starten. Slår du den, venter den i gresset, og da kan du prøve å fange den.
    LEGD: art, trinn (1 legendarisk, 2 de største, 3 mytisk, 4 Mewtwo og Arceus: de to vanskeligste), søk etter låta i pakken, bane, tema på banen, farge, scenen i filmsnutten og kjennetegnet der. */
-const LEGD = '144,1,Legendary Birds>>Ho-oh,snowy_tall_grass,snow,#bfe6ff,ice,|145,1,Legendary Birds>>Ho-oh,mountain,spark,#ffe14a,bolt,|146,1,Legendary Birds>>Ho-oh,mountain,flame,#ff9a3a,magma,|150,2,Origins>>Mewtwo,cave,shard,#c79bff,void,rings|151,3,Mew Battle>>Origins,tall_grass,petal,#ffb3d9,forest,|243,1,Raikou>>Entei,mountain,spark,#ffe14a,bolt,|244,1,Entei>>Raikou,cave,flame,#ff7a2a,magma,|245,1,Walking Wake>>Entei,shallow_water,bubble,#7ad0ff,sea,|249,2,Lugia,water,bubble,#cfe6ff,sea,whirl|250,2,Ho-Oh>>Ho-oh,mountain,flame,#ffb23a,sky,rainbow|251,3,Celebi>>Ho-oh,pinwheel_road,petal,#9be07a,forest,|377,1,Regirock>>Heatran,cave,shard,#c9a45c,stone,|378,1,Regirock>>Heatran,kyurem_cave,snow,#bfe6ff,ice,|379,1,Regirock>>Heatran,cave,shard,#b4c0d2,stone,|380,1,Latias>>Rayquaza,mountain,spark,#ff7a8a,sky,|381,1,Latias>>Rayquaza,mountain,spark,#6aa8ff,sky,|382,2,Narwhal>>Kyogre,water,bubble,#3f8cff,sea,glyph|383,2,War Lord>>Kyogre,cave,flame,#ff5a2a,magma,glyph|384,2,Rayquaza,mountain,spark,#3fe08a,sky,streak|385,3,Jirachi>>Deoxys,mountain,spark,#ffe680,space,|386,2,Deoxys,black_tower_10,shard,#ff7a4a,space,rings|480,1,Uxie,shallow_water,bubble,#ffe680,sea,|481,1,Uxie,shallow_water,bubble,#ff8ab0,sea,|482,1,Uxie,shallow_water,bubble,#6aa8ff,sea,|483,2,Palkia,black_tower_10,shard,#6aa8ff,time,rings|484,2,Palkia,black_tower_10,shard,#ff8ad0,space,rift|485,1,Heatran,cave,flame,#ff7a2a,magma,|486,1,Regigigas>>Heatran,cave,shard,#e8e0c0,stone,|487,2,Giratina,kyurem_cave,evil,#e0b030,void,stripes|488,1,Crescent>>Uxie,mountain,shard,#ffb3ea,space,|490,3,Manaphy>>Uxie,water,bubble,#5ad0ff,sea,|491,3,Darkrai>>Giratina,kyurem_cave,evil,#b03060,night,|492,3,Shaymin>>Uxie,tall_grass,petal,#8be07a,forest,|493,4,Arceus,black_tower_10,,#ffe9a8,origin,wheel|494,3,Victini>>Reshiram,pwt,flame,#ff9a3a,magma,|638,1,Swords of Justice>>Cobalion,mountain,shard,#6ac0e8,stone,|639,1,Swords of Justice>>Cobalion,cave,shard,#c9a45c,stone,|640,1,Swords of Justice>>Cobalion,pinwheel_road,petal,#8be07a,forest,|641,1,Galarian Zapdos>>Reshiram,mountain,spark,#8be0a0,sky,|642,1,Galarian Zapdos>>Reshiram,mountain,spark,#6aa8ff,bolt,|643,2,Reshiram,black_tower_10,flame,#fff2e0,flame,pillar|644,2,Reshiram,black_tower_10,spark,#4ad0ff,bolt,pillar|645,1,Galarian Zapdos>>Reshiram,cave,shard,#e0903a,stone,|646,2,Kyurem>>Reshiram,kyurem_cave,snow,#bfe6ff,ice,pillar|647,3,Swords of Justice>>Cobalion,shallow_water,bubble,#6ac0ff,sea,|648,3,Frenzied Flame>>Reshiram,pwt,petal,#9be07a,forest,|649,3,Genesect>>Reshiram,black_tower_3_5,shard,#c79bff,space,';
+const LEGD = '144,1,Legendary Birds>>Ho-oh,snowy_tall_grass,snow,#bfe6ff,ice,|145,1,Legendary Birds>>Ho-oh,mountain,spark,#ffe14a,bolt,|146,1,Legendary Birds>>Ho-oh,mountain,flame,#ff9a3a,magma,|150,2,Origins>>Mewtwo,cave,shard,#c79bff,void,rings|151,3,Mew Battle>>Origins,tall_grass,petal,#ffb3d9,forest,|243,1,Raikou>>Entei,mountain,spark,#ffe14a,bolt,|244,1,Entei>>Raikou,cave,flame,#ff7a2a,magma,|245,1,Walking Wake>>Entei,shallow_water,bubble,#7ad0ff,sea,|249,2,Lugia,water,bubble,#cfe6ff,sea,whirl|250,2,Ho-Oh>>Ho-oh,mountain,flame,#ffb23a,sky,rainbow|251,3,Royal Unova>>Ho-oh,pinwheel_road,petal,#9be07a,forest,|377,1,Regirock>>Heatran,cave,shard,#c9a45c,stone,|378,1,Regirock>>Heatran,kyurem_cave,snow,#bfe6ff,ice,|379,1,Regirock>>Heatran,cave,shard,#b4c0d2,stone,|380,1,Latias>>Rayquaza,mountain,spark,#ff7a8a,sky,|381,1,Latias>>Rayquaza,mountain,spark,#6aa8ff,sky,|382,2,Narwhal>>Kyogre,water,bubble,#3f8cff,sea,glyph|383,2,War Lord>>Kyogre,cave,flame,#ff5a2a,magma,glyph|384,2,Rayquaza,mountain,spark,#3fe08a,sky,streak|385,3,Jirachi>>Deoxys,mountain,spark,#ffe680,space,|386,2,Deoxys,black_tower_10,shard,#ff7a4a,space,rings|480,1,Uxie,shallow_water,bubble,#ffe680,sea,|481,1,Uxie,shallow_water,bubble,#ff8ab0,sea,|482,1,Uxie,shallow_water,bubble,#6aa8ff,sea,|483,2,Palkia,black_tower_10,shard,#6aa8ff,time,rings|484,2,Palkia,black_tower_10,shard,#ff8ad0,space,rift|485,1,Heatran,cave,flame,#ff7a2a,magma,|486,1,Regigigas>>Heatran,cave,shard,#e8e0c0,stone,|487,2,Giratina,kyurem_cave,evil,#e0b030,void,stripes|488,1,Crescent>>Uxie,mountain,shard,#ffb3ea,space,|490,3,Manaphy>>Uxie,water,bubble,#5ad0ff,sea,|491,3,Darkrai>>Giratina,kyurem_cave,evil,#b03060,night,|492,3,Shaymin>>Uxie,tall_grass,petal,#8be07a,forest,|493,4,Arceus,black_tower_10,,#ffe9a8,origin,wheel|494,3,Victini>>Reshiram,pwt,flame,#ff9a3a,magma,|638,1,Swords of Justice>>Cobalion,mountain,shard,#6ac0e8,stone,|639,1,Swords of Justice>>Cobalion,cave,shard,#c9a45c,stone,|640,1,Swords of Justice>>Cobalion,pinwheel_road,petal,#8be07a,forest,|641,1,Galarian Zapdos>>Reshiram,mountain,spark,#8be0a0,sky,|642,1,Galarian Zapdos>>Reshiram,mountain,spark,#6aa8ff,bolt,|643,2,Reshiram,black_tower_10,flame,#fff2e0,flame,pillar|644,2,Reshiram,black_tower_10,spark,#4ad0ff,bolt,pillar|645,1,Galarian Zapdos>>Reshiram,cave,shard,#e0903a,stone,|646,2,Kyurem>>Reshiram,kyurem_cave,snow,#bfe6ff,ice,pillar|647,3,Swords of Justice>>Cobalion,shallow_water,bubble,#6ac0ff,sea,|648,3,Frenzied Flame>>Reshiram,pwt,petal,#9be07a,forest,|649,3,Genesect>>Reshiram,black_tower_3_5,shard,#c79bff,space,';
 const LEG = {}; LEGD.split('|').forEach(r => { const q = r.split(','); LEG[+q[0]] = { t: +q[1], mre: q[2], sc: q[3], th: q[4], cc: q[5], bg: q[6], sig: q[7] }; });
 /* ---------- Raid-reglene ----------
    NÅR en legendarisk viser seg: sjelden, og aldri til fast tid (raidRoll). Hver studiedag (dagens første OPENMIN minutter) trekkes det én gang:
