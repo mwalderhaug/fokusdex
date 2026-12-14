@@ -1097,9 +1097,10 @@ void main(){ float r2 = dot(vQ, vQ); if (r2 > 1.) discard; vec2 q = vQ * (1.1 + 
   X.snd.luflate = () => { pks('Waterfall', 0.3, { rate: 0.7, len: 2.2, fade: 1.2 }); return [50, 20, 80]; };                      /* han bryter flaten */
   X.snd.luslag = v => { pks('Aeroblast', v == null ? 0.55 : v, { rate: 0.7, len: 2.6, fade: 1.4 }); if (hasT() && v == null) tone(60, 0, 0.8, 0.16, 'sine', 30); return v == null ? [140, 30, 200] : [25]; };   /* vingeslaget */
   X.sfx.push('Gust', 'Rain Dance', 'Whirlwind', 'Whirlpool', 'Dive', 'Surf', 'Waterfall', 'Aeroblast', 'Rock Slide');
+  /* Jazz 14.12 om v3: «fjern de "slag"-lydene helt på slutten»: svevets slag har ingen lyd (bare låta etter brølet) */
   const CUES = [[Q.v1 - 0.3, 'lukast', 0], [Q.v2 - 0.3, 'lukast', 0.5], [Q.v3 - 0.3, 'lukast', 1], [TFALL, 'lufall'],
     [Q.regn, 'luregn'], [tOut2(7), 'ludamp', 0], [tOut2(5), 'ludamp', 0.4], [tOut2(2), 'ludamp', 0.7], [Q.sl1, 'ludamp', 1], [Q.vind, 'luvind'],
-    [Q.hav + 1.2, 'luvirvel'], [Q.stup, 'lustup'], [Q.hull + 0.5, 'lukall'], [Q.ned - 1, 'luned'], [Q.vaak, 'luvaak'], [TL, 'lustig'], [Q.flate, 'luflate'], [TR0 + 0.2, 'luslag'], [Q.brol, 'cry'], [TH0 + 0.45, 'luslag', 0.16], [TH0 + 0.45 + DUR, 'luslag', 0.1]];
+    [Q.hav + 1.2, 'luvirvel'], [Q.stup, 'lustup'], [Q.hull + 0.5, 'lukall'], [Q.ned - 1, 'luned'], [Q.vaak, 'luvaak'], [TL, 'lustig'], [Q.flate, 'luflate'], [TR0 + 0.2, 'luslag'], [Q.brol, 'cry']];
   const REG = { spid: 249, skin: 'sea', cues: CUES, roar: () => Q.brol,
     over: (x, t, o) => X.plate(x, t - Q.navn, Object.assign({ skin: 'sea' }, o)),
     look(S, t, P) { P.grain = 0.04; P.bloomT = 0.6;
