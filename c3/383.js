@@ -203,7 +203,7 @@ void main(){
     pop += .5 * smoothstep(s.z - 1.2, s.z, a) * (1. - smoothstep(0., 1., d)) + (a < .9 ? (1. - a / .9) * (.6 * (1. - smoothstep(0., .22 + .12 * a, abs(d - .3 - a * 2.))) + .5 * max(0., 1. - a / .3) * (1. - smoothstep(0., .5, d))) : 0.); }
   /* riftene: hvert par av flak har sin egen takt; de aktive er brede og varme, de andre tynne og mørkerøde. Skorpa er tynnest langs en rift, så gløden står som et
      bredt, rødt bånd ut fra den lyse kjernen (det er båndene som leses som glødende striper når sjøen ses lavt og langt). */
-  float eid = fract((cv.z + id2) * 5.37 + cv.z * id2 * 11.3), pul = .5 + .5 * sin(t * (.22 + .38 * eid) + eid * 40.);
+  float eid = fract((cv.z + id2) * 5.37 + cv.z * id2 * 11.3), pul = .5 + .5 * sin(t * (.11 + .19 * eid) + eid * 40.);
   float live = smoothstep(.34, .8, eid + .36 * (pul - .5) + .35 * heat + .6 * rg + .4 * aft + .75 * wd + .5 * wd2 - .55 * uCool);
   float wid = (.02 + .055 * live + .08 * rg + .05 * wd) * (.55 + .9 * nz) + ppx * .8;
   float rift = 1. - smoothstep(wid * .3, wid, ce), core = 1. - smoothstep(0., wid * .45, ce);
@@ -1098,7 +1098,7 @@ void main(){ float y = vUv.y, x = vUv.x * 6.2832; vec2 c = vec2(cos(x), sin(x));
        på toppen og tumler ned foran, og gløden synes der de faller av (research/lava_stein.md 5 og strid 6). Veggen siger på halv fart (RHO) og velter fram på de sterke
        slagene i låta (FB: 56,59 · 59,41 · 62,24), og det siste rykket slår inn i hælene hans på HIT (63,62). twF er veggens egen tid: wallZ(x, twF(t)) er fronten, og
        twInv gir når et sted nås (bakken, trærne og krystallene går under når veggen faktisk er der: arrive2). SURG = [start, varighet, hvor mye tid rykket tar igjen]. */
-    const RHO = 0.5, SURG = [[56.56, 0.36, 1.05], [59.38, 0.36, 1.1], [62.21, 0.36, 1.1], [63.3, 0.32, 0.98]];   /* gb56: rykkene raskere (0,36 s, før 0,5) */
+    const RHO = 0.8, SURG = [[56.2, 1.6, 0.42], [59.0, 1.6, 0.43], [61.8, 1.6, 0.43], [62.6, 1.02, 0.412]];   /* gb57 (Jazz 14.12: «for rappe bevegelser»): veggen siger nesten jevnt og sveller mykt over 1,6 s på slagene (før rykk på 0,36 s) */
     const twF = t => t <= TSH0 || t >= Q.HIT ? t : TSH0 + RHO * (t - TSH0) + SURG.reduce((s, q) => s + q[2] * io(seg(t, q[0], q[0] + q[1])), 0);
     const TWT = Array.from({ length: 900 }, (_, i) => twF(TSH0 + i * 0.01));
     const twInv = T => { if (T <= TSH0 || T >= Q.HIT) return T; let lo = 0, hi = TWT.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (TWT[m] <= T) lo = m; else hi = m; } return TSH0 + (lo + (T - TWT[lo]) / max(1e-6, TWT[hi] - TWT[lo])) * 0.01; };
@@ -1106,7 +1106,7 @@ void main(){ float y = vUv.y, x = vUv.x * 6.2832; vec2 c = vec2(cos(x), sin(x));
       const tf = TF1 + Math.hypot(x - FOOT.x, z - FOOT.z) / VF + 1.4 * (fbm2(x * 0.1, z * 0.1) - 0.5); if (tf < T) T = tf;
       let ts = TSH0 + max(0, z - zEdge(x)) / VSH + lob(x, z); if (ts > Q.HIT + 0.3) ts = Q.HIT + 0.3 + (ts - Q.HIT - 0.3) * 0.12; ts = twInv(ts); if (ts < T) T = ts; if (Math.hypot(x, z) > 74) T = min(T, TSH0 + 4); return T; };
     /* Rykket som styrke (0–1): slår inn på 0,15 s og dør over rundt et sekund (lava mørkner på et sekund: lava_stein.md 7). */
-    const surgeAt = t => SURG.reduce((s, q) => max(s, t < q[0] ? 0 : t < q[0] + 0.15 ? sm5((t - q[0]) / 0.15) : Math.exp(-(t - q[0] - 0.15) / 0.8)), 0);
+    const surgeAt = t => 0.55 * SURG.reduce((s, q) => max(s, t < q[0] ? 0 : t < q[0] + 1.3 ? sm5((t - q[0]) / 1.3) : Math.exp(-(t - q[0] - 1.3) / 2.4)), 0);   /* gb57: gløden stiger over 1,3 s og faller over flere sekunder */
     /* Veggens materiale: vQ.x = 0 bak … 1 ved foten, og flaten rir med beltet (uRoll = hvor langt fronten har rullet, i enheter), så blokkene kommer over kammen, ned
        forsiden og inn under foten. Blokker og klinker (to Voronoi-lag) med høyde, så lyset tar kantene. Gløden innenfra synes bare i LOMMER (et nett av jevne, lyse sprekker
        leses som et mønster, ikke som stein): der blokkene har sklidd fra hverandre, er åpningene brede og en og annen blokk er rødglødende; ellers er sprekkene svarte.
@@ -1284,7 +1284,7 @@ ${FLOWT}
 ${LAVC}
 /* RUNDE 11.12 ('nutbr'): elva som skorpe med rifter. Flakene strekkes nedover, midten renner fortest og er varmest, kantene er størknet, og bølger av varm lava går nedover. */
 float flowT2(float x, float d, float an, float rr, float sp, float ph, float hot, float px){
-  float s = d - uTime * sp, lp = 1. - smoothstep(.3, .9, px);
+  float s = d - uTime * sp * .55, lp = 1. - smoothstep(.3, .9, px);
   vec2 cq = vec2(an * rr * .26, s * .075); cq += (vec2(vn(cq * .31 + 3.), vn(cq * .31 + 9.)) - .5) * 1.4;
   vec3 cv = voro(cq); float ce = cv.y - cv.x;
   float surge = pow(.5 + .5 * sin(s * .11 + ph), 4.), surge2 = pow(.5 + .5 * sin(s * .04 + ph * 1.7 + 1.), 6.), sm = max(surge, surge2);
@@ -2004,7 +2004,7 @@ void main(){
           S.cf2.forEach((m, k) => { const a = t - S.cfnt[k].t2; m.visible = on && a > 0 && a < 1.7; });
           if (on) { S.wall.visible = false; S.wsmk.forEach(w => { w.m.visible = w.e.visible = false; }); S.cfnt.forEach(c => { c.m.visible = false; });
             S.cry2.forEach(c => { const a = t - c.t2; c.mat.uniforms.uPulse.value = 0.1 + 0.6 * c01(a / 0.4) * (1 - seg(a, 1.2, 2.5)); });   /* krystallene gløder opp når lavaen tar dem, uten å bli hvite */
-            const W = S.W2, WX = W.WX, WM = W.WM, PR = W.PR, PN = W.PN, twv = twF(t), roll = (twv - TSH0) * VSH, sg = surgeAt(t);
+            const W = S.W2, WX = W.WX, WM = W.WM, PR = W.PR, PN = W.PN, twv = twF(t), roll = (twv - TSH0) * VSH * 0.35, sg = surgeAt(t);   /* gb57: beltet ruller seigt (en tredel av frontens fart) */
             const hAt = (x, zf) => 4.4 * c01((68 - abs(x)) / 12) * c01((zf - zEdge(x)) / 2.5) * (1 - smooth(0.0, 5.5, zf)) * (0.8 + 0.4 * fbm2(x * 0.08, t * 0.3) + 0.14 * sg);   /* litt høyere enn før, og den reiser seg i rykket */
             if (t > TSH0 && t < Q.HIT + 6) { const P = S.wall2.geometry.attributes.position, A = P.array; let any = 0;
               for (let i = 0; i < WX; i++) { const x = -72 + 144 * i / (WX - 1), zf = wallZ(x, twv), h = hAt(x, zf), kz = 0.55 + 0.45 * h / 4.2, ky = h / 2.95; if (h > 0.02) any = 1;
@@ -2012,7 +2012,7 @@ void main(){
                   /* blokkene buler ut av flaten og rir med beltet (samme rom som skyggeleggeren: x og s · 9 − roll) */
                   const n = h > 0.02 ? (fbm2(x * 0.3 + 11, (s * 9 - roll) * 0.3) - 0.5) * 1.7 * ky * smooth(0, 0.22, s) * (1 - 0.45 * smooth(0.86, 1, s)) : 0;
                   A[k] = x; A[k + 1] = h > 0.02 ? max(-0.3, PR[j][1] * ky + n * PN[j][1]) : -4; A[k + 2] = zf + PR[j][0] * kz + n * PN[j][0]; } }
-              P.needsUpdate = true; S.wall2.visible = any > 0; const wu = S.wall2M.uniforms; wu.uRoll.value = roll; wu.uSurge.value = sg; wu.uHot.value = 1 + 0.05 * sin(t * 5);
+              P.needsUpdate = true; S.wall2.visible = any > 0; const wu = S.wall2M.uniforms; wu.uRoll.value = roll; wu.uSurge.value = sg; wu.uHot.value = 1 + 0.04 * sin(t * 1.6);
               /* blokkene: hver rir fra bak kammen (s 0,3) til foten (s 1) mens beltet ruller 6,3 enheter, spinner med beltet og tumler på forsiden, og går under ved foten */
               if (any) { const d = W.d; let live = 0; S.wblkL.forEach((b, i) => { const zf = wallZ(b.x, twv), h = hAt(b.x, zf); let sc = 0;
                   if (h > 0.7) { const cyc = (((b.s0 + roll / 6.3) % 1) + 1) % 1, s = 0.3 + 0.7 * cyc, kz = 0.55 + 0.45 * h / 4.2, ky = h / 2.95, p = W.prAt(s), p1 = W.prAt(s + 0.02), p0 = W.prAt(s - 0.02), tz = p1[0] - p0[0], ty = p1[1] - p0[1], tl = Math.hypot(tz, ty) || 1, fc = smooth(0.55, 0.7, s);
@@ -2022,7 +2022,7 @@ void main(){
                 S.wblk.instanceMatrix.needsUpdate = true; S.wblk.visible = live > 0; S.wblkM.uniforms.uHot.value = 0.8 + 0.5 * sg; }
               for (const w of S.w2e) { const zf = wallZ(w.x, twv), ok = t > TSH0 + 0.4 && zf - zEdge(w.x) > 2 && zf < 4; w.m.visible = ok; if (ok) { w.m.position.set(w.x, 0, zf); w.m.material.uniforms.uA.value = 0.75 + 0.5 * sg; } }
               for (const w of S.w2s) { const zf = wallZ(w.x, twv), ok = t > TSH0 + 0.6 && zf - zEdge(w.x) > 2.5 && zf < 4.5; w.m.visible = ok; if (ok) w.m.position.set(w.x, 0, zf); }
-              S.w2b.forEach((m, k) => { const a = t - SURG[k][0]; m.visible = a > 0 && a < 2.4; }); }
+              /* gb57: kastene av gnister i rykkene (S.w2b) er tatt bort: de var rappe */ }
             { const r = S.ruin.find(q => q.x === 10.2 && q.z === 6.2); if (r && t >= Q.S6 - 0.03) r.m.visible = false; }   /* treet som sto rett foran linsa i bildet ved hælen (60,8–63,6) */
             /* treet i veien for veggen: står til lavaen når det, og tipper og synker som de andre */
             { const a = t - S.tree2T, m = S.tree2; m.visible = t > Q.S5 && a < 2.6; m.position.y = 0.12 - 3.4 * 1.15 * (a > 0 ? io(seg(a, 0.05, 2.4)) : 0); m.rotation.x = 0.7 * io(seg(a, -0.2, 1.1)); } } }
@@ -2068,17 +2068,17 @@ void main(){
           camV(livI([P0[0] + fx * 9 + fz * 4.5, P0[1] + 2.2, P0[2] + fz * 9 - fx * 4.5, P[0], P[1] + 0.6, P[2], 46], t, 'hand', 37)); S.post.sh = X.hk(S, t, 53.77, 0.5, 0.6, 'e') + X.rk(S, 0.35); dbg(); }],
         /* Det vide bildet (0:55,16): høyt over krateret. Lavafallet står over den høye veggen til venstre, lunta raser ned bekkeleiet, og veggen av lava kommer ut
            under fjellets skjørt bak ham. Livet: 'kran'. */
-        [Q.WALL - 0.03, (S, u, a, t) => { const e = io(seg(t, Q.WALL, 57.4)); camV(livI([mix(15, 11, e), mix(11, 8.5, e), mix(46, 41, e), mix(-16, -11, e), mix(2, 1.5, e), mix(-10, -6, e), 52], t, 'kran', 38, 1.3)); S.post.sh = X.hk(S, t, Q.WALL, 0.8, 1.4, 'e') + X.rk(S, 0.3); if (N2('nvegg')) S.post.sh += X.hk(S, t, SURG[0][0] + 0.03, 0.6, 1.2, 'e'); dbg(); }],
+        [Q.WALL - 0.03, (S, u, a, t) => { const e = io(seg(t, Q.WALL, 57.4)); camV(livI([mix(15, 11, e), mix(11, 8.5, e), mix(46, 41, e), mix(-16, -11, e), mix(2, 1.5, e), mix(-10, -6, e), 52], t, 'kran', 38, 1.3)); S.post.sh = X.hk(S, t, Q.WALL, 0.8, 1.4, 'e') + X.rk(S, 0.3); if (N2('nvegg')) S.post.sh += 0; dbg(); }],
         /* Broa (0:57,3): samme sted som bilde 2, lavt i bekken. Lunta kommer mot oss gjennom buen og knuser den på slaget (0:57,98); steinene kastes mot kameraet. Livet: 'hand'. */
         [57.3, (S, u, a, t) => { const e = seg(t, 57.3, 59.0); camV(livI([-2.6, mix(0.3, 0.7, e), mix(25.2, 26.4, e), -2.3, mix(1.4, 1.7, e), 16, 46, -0.02], t, 'hand', 39)); S.post.sh = X.rk(S, 0.5, 2.0) + X.hk(S, t, Q.BRO, 0.9, 3.4); S.post.fl = 0.3 * hit(t, Q.BRO, 0.12); S.post.flc = '#ffd890'; dbg(); }],
         /* Krystallene (0:59,0): lavt foran veggen av lava der den ruller over sletta. Krystallene i veien velter, lyser opp og går under. Livet: 'hand'. */
         [59.0, (S, u, a, t) => { const zf = wallZ(16.5, t), e = seg(t, 59.0, Q.S6);
           if (N2('nvegg')) { const zc = wallZ(16.5, twF(Q.S6)) + 7.0;   /* runde 11.12: kameraet står (prinsipp 6), og veggen velter mot det på slaget 59,41 */
-            camV(livI([16.0, 0.72, zc + 0.5 * (1 - e), 17.0, mix(2.0, 2.7, io(e)), zc - 9, 56, 0.03], t, 'hand', 40, 0.6)); S.post.sh = X.rk(S, 0.35 + 0.5 * e, 2.0) + X.hk(S, t, SURG[1][0] + 0.03, 0.7, 2.6, 'e'); S.post.heat = 1.2; dbg(); return; } camV(livI([16.2, mix(0.7, 0.95, e), zf + mix(7.6, 6.2, e), 16.9, mix(2.4, 2.0, e), zf - 3, 58, 0.03], t, 'hand', 40)); S.post.sh = X.rk(S, 1.0 + 0.8 * e, 2.0); dbg(); }],
+            camV(livI([16.0, 0.72, zc + 0.5 * (1 - e), 17.0, mix(2.0, 2.7, io(e)), zc - 9, 56, 0.03], t, 'hand', 40, 0.6)); S.post.sh = X.rk(S, 0.35 + 0.5 * e, 2.0) + 0; S.post.heat = 1.2; dbg(); return; } camV(livI([16.2, mix(0.7, 0.95, e), zf + mix(7.6, 6.2, e), 16.9, mix(2.4, 2.0, e), zf - 3, 58, 0.03], t, 'hand', 40)); S.post.sh = X.rk(S, 1.0 + 0.8 * e, 2.0); dbg(); }],
         /* 6 VEGGEN MOT HÆLENE (1:00,8–1:03,6): lavt foran veggen ved hans venstre side; den slår inn i hælene og halen på 1:03,62, der låta går ned et hakk. Livet: 'hand'. */
         [Q.S6, (S, u, a, t) => { const zf = wallZ(3, t), k = seg(t, Q.S6, Q.HIT);
           if (N2('nvegg')) {   /* runde 11.12: kameraet står lavt ved hælen (før rygget det foran veggen), og veggen kommer i to rykk: 62,21 og inn i hælene 63,62 */
-            camV(livI([10.4, 1.05, 7.4, mix(2.7, 2.4, k), mix(1.7, 1.0, k), mix(-8, 0.4, io(k)), 50], t, 'hand', 41, 0.6)); S.post.sh = X.rk(S, 0.4 + 0.9 * k, 2.2) + X.hk(S, t, SURG[2][0] + 0.03, 0.7, 2.2, 'e') + X.hk(S, t, SURG[3][0] + 0.03, 0.5, 2.6, 'e'); S.post.heat = 1.1; dbg(); return; } camV(livI([mix(11, 9.5, k), mix(1.2, 0.9, k), min(zf + 9, 4.0), mix(2, 2.6, k), mix(1.2, 0.9, k), mix(zf - 6, 0.6, io(k)), 50], t, 'hand', 41)); S.post.sh = X.rk(S, 0.6 + 1.2 * k, 2.2); dbg(); }],
+            camV(livI([10.4, 1.05, 7.4, mix(2.7, 2.4, k), mix(1.7, 1.0, k), mix(-8, 0.4, io(k)), 50], t, 'hand', 41, 0.6)); S.post.sh = X.rk(S, 0.4 + 0.9 * k, 2.2) + 0; S.post.heat = 1.1; dbg(); return; } camV(livI([mix(11, 9.5, k), mix(1.2, 0.9, k), min(zf + 9, 4.0), mix(2, 2.6, k), mix(1.2, 0.9, k), mix(zf - 6, 0.6, io(k)), 50], t, 'hand', 41)); S.post.sh = X.rk(S, 0.6 + 1.2 * k, 2.2); dbg(); }],
         /* 7 LYSET, del 1 (1:03,62–1:12,08): bak ham, lavt ved hælen der lavaen traff. Lyset tennes i lavalinja og klatrer jevnt opp beinet, halen og ryggen. Livet: 'kran' (den løftes). */
         [Q.HIT, (S, u, a, t) => { const e = io(u); camV(livI([mix(6.6, 5.4, e), mix(0.7, 3.8, e), mix(-3.2, -5.4, e), mix(2.6, 0.6, e), mix(0.9, 4.2, e), mix(1.0, 0.2, e), 48], t, 'kran', 42, 1.3)); S.post.sh = X.hk(S, t, Q.HIT, 0.5, 1.4); dbg(); }],
         /* 8 LYSET, del 2 (1:12,08–1:21,0): vidt bakfra i det mørke rommet, så hele ryggen står og gløder; fra løftet (1:17,72) går kameraet rundt og opp over
