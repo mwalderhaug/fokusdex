@@ -589,6 +589,7 @@ const openNeed = () => dayKey() === FRI.d ? 0 : Math.max(0, OPENMIN - todayMin()
 /* Veska: så mange gjenstander kan brukes per kamp. Ellers kunne nok Revive vinne enhver kamp. */
 const BAGN = 3, bagN = () => diff().bag;
 const LIVES = 1, ladFails = () => { const t = S.lad.tries, d = S.lad.day || dayKey(); return t && t.d === d ? t.n : 0; };
+const FAC_TWO_RUN_DAY = '2026-12-14';
 const FACLIVES = 2, facFails = () => { const t = S.fac.tries, d = S.lad.day || dayKey(); return t && t.d === d ? t.n : 0; };
 /* Kampdagen kan også stenges uten kamper: «Not today» (S.lad.skip) eller en godtatt simulering (S.lad.simd). Mens en simulering venter på svar
    (simPending), står kampene stille. dayDone = alt som kan spilles denne kampdagen, er spilt, simulert eller hoppet over. */
@@ -791,10 +792,15 @@ const facGx = () => { const x = S.fac && S.fac.gx, d = S.lad.day || dayKey(); re
 const FACSC0 = '2026-11-27', facSc = () => { const d = S.lad.day || dayKey(); return S.fac && S.fac.sc === d ? 1 : 0; };
 function facSecond(d, r) {
   const f = S.fac.far, far = Math.max(f && f.d === d ? f.r | 0 : 0, r | 0); S.fac.far = { d, r: far };
-  if (d < FACSC0 || S.fac.sc === d || far > 1 || facFails() < facLives()) return false;
+  if (d === FAC_TWO_RUN_DAY || d < FACSC0 || S.fac.sc === d || far > 1 || facFails() < facLives()) return false;
   S.fac.sc = d; if (S.fac.lost === d) S.fac.lost = ''; return true;
 }
-const ladLives = () => (diff().lives || LIVES) + (evIs('wind') ? 1 : 0), facLives = () => FACLIVES + (evIs('wind') ? 1 : 0) + facXb() + facGift() + facSc();
+const ladLives = () => (diff().lives || LIVES) + (evIs('wind') ? 1 : 0);
+function facLives() {
+  // Et manuelt tilbakeført forsøk dekker et løp som allerede ble dobbeltført.
+  if ((S.lad.day || dayKey()) === FAC_TWO_RUN_DAY) return FACLIVES + facXb();
+  return FACLIVES + (evIs('wind') ? 1 : 0) + facXb() + facGift() + facSc();
+}
 /* Et tap i ligaen på kampdagen d. Er forsøkene brukt opp, er runden over: ligaen stenger for dagen, og neste ligadag starter du på kamp 1 igjen
    (S.lad.fell = hvor langt du kom). Har du et forsøk igjen (Easy, eller Second Wind), står den samme treneren der til omkamp. Gir forsøk igjen i dag. */
 function ladLose(d, res) {
@@ -1976,7 +1982,15 @@ function finishFactory(B) {
     { const sp = FACSEALP[r - 1] || 0; if (sp && Math.random() < sp) { S.items.fseal = (S.items.fseal || 0) + 1; res.items.push('1 × Fortune Seal'); res.perks.push('A Fortune Seal: break it before a draft, and every ball for the rest of the run holds a better Pokémon.'); res.seal = 1; } }
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Symbol. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
-    if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'Frontier conquered.'; facSealGift(res); facPkEnd(res); S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
+    if (r >= FACEND) {
+      const d = S.lad.day || dayKey(), limit = facLives();
+      const n = d === FAC_TWO_RUN_DAY ? facFails() + 1 : Math.max(facFails(), limit);
+      res.done = 1; res.note = 'Frontier conquered.'; facSealGift(res); facPkEnd(res);
+      S.fac.tries = { d, n };
+      res.left = Math.max(0, limit - n);
+      if (!res.left) S.fac.lost = d;
+      S.fac.run = null; save(); return res;
+    }
     R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { const old = R.round > 1 ? R.team.map(x => Object.assign({}, x)) : []; R.team = null; R.offer = facOffer2(R.round, R.seal ? { gx: Math.max(1, R.gx | 0), seal: 1 } : { gx: R.gx }, old); R.old = old; R.open = 0; }   /* fd4: utkast i runde 1 og 3; segl1: seglet (R.seal) gjelder resten av løpet */
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
