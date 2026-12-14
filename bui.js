@@ -763,9 +763,9 @@ async function legendIntro(B) {
   if (c3 && G3D.has(id3 + 'p')) setTimeout(() => { if (BT.B === B) G3D.ready(id3 + 'p').catch(() => {}); }, 3500);
   G3D.ptr = null;
 }
-/* CELEBI (5.8, fella i introen; Jazz 15.11): det spilleren fikk til å gro i introen, er kraften Celebi tok. Opptil +60 % HP (CELHP) og +25 % styrke (CELATK) ved 100 %,
+/* CELEBI (5.8, fella i introen; Jazz 15.11): det spilleren fikk til å gro i introen, er kraften Celebi tok. Opptil +75 % HP (CELHP) og +35 % styrke (CELATK) ved 100 % (Jazz 14.12: «Celebi skal få litt mer kraft.»; før +60 og +25),
    lineært. Bare i et raid (ikke Sandbox, Films eller showcase), bare på det første forsøket (S.raid.tries = 0; Skip gir 0), og aldri lagret: B.cel lever bare i kampen. */
-const CELHP = 0.6, CELATK = 0.25;
+const CELHP = 0.75, CELATK = 0.35;
 function celPower(B) { const f = B && B.foe && B.foe[0]; if (!f || !B.tr || B.tr.leg !== 251 || B.tr.dk || B.mode !== 'raid' || B.show || typeof G3C === 'undefined' || !G3C.cel) return 0;
   const R0 = S.raid, p = R0 && !(R0.tries > 0) ? Math.max(0, Math.min(1, +G3C.cel.pow() || 0)) : 0; if (!(p > 0.005)) return 0;
   const k = 1 + CELHP * p, a = 1 + CELATK * p; f.max = Math.round(f.max * k); f.hp = f.max; f.big = (f.big || 1) * k; if (f.st) { f.st[1] = Math.round(f.st[1] * a); f.st[3] = Math.round(f.st[3] * a); }
