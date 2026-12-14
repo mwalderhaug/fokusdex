@@ -154,7 +154,7 @@ ${CO}
 ${LIFE}
 ${SKYG}
 float hW(vec2 p){ return vn(p * 1.1 + uTime * vec2(.11, .07)) * .6 + vn(p * 2.9 - uTime * vec2(.16, .1)) * .3 + vn(p * 7.3 + uTime * .3) * .1; }
-float spk(vec2 p, float sc, float dens){ vec2 g = floor(p * sc), f = fract(p * sc) - .5, o = h22(g) - .5; float r = length(f - o * .7), tw = .68 + .32 * sin(uTime * (.8 + 1.7 * h21(g + 3.)) + 40. * h21(g)); return smoothstep(.13, .02, r) * step(1. - dens, h21(g + 7.)) * tw; }
+float spk(vec2 p, float sc, float dens){ vec2 g = floor(p * sc), f = fract(p * sc) - .5, o = h22(g) - .5; float r = length(f - o * .7), td = mix(.32, .1, step(1.5, uGl)), tw = 1. - td + td * sin(uTime * (.8 + 1.7 * h21(g + 3.)) * mix(1., .6, step(1.5, uGl)) + 40. * h21(g)); return smoothstep(.13, .02, r) * step(1. - dens, h21(g + 7.)) * tw; }
 void main(){ vec2 w = vW.xz; vec3 Vv = cameraPosition - vW; float dc = length(Vv); vec3 V = Vv / dc; float lod = 1. - smoothstep(14., 50., dc), lod2 = 1. - smoothstep(40., 120., dc);
   float e = .12, h0 = hW(w); vec2 gr = vec2(hW(w + vec2(e, 0.)) - h0, hW(w + vec2(0., e)) - h0) / e;
   float dM = distance(w, uMew.xz), rp = 0.; for (int i = 0; i < 4; i++) { float q = dM - uFr[i].x; rp += uFr[i].y * sin(q * 2.2) * exp(-q * q * .12); }
@@ -168,8 +168,8 @@ void main(){ vec2 w = vW.xz; vec3 Vv = cameraPosition - vW; float dc = length(Vv
   if (uRf.z > 0.) { vec2 suv = gl_FragCoord.xy / (vec2(512., 384.) * uPs); suv.y = 1. - suv.y; suv += N.xz * vec2(.22, .5) * (.25 + .75 * lod2); vec4 rf = texture2D(tRf, suv); float kf = min(1., F * 1.25 + .1) * uRf.z; col = col * (1. - rf.a * kf) + rf.rgb * kf; }
   vec3 l = life(vec3(w.x, 0., w.y));
   float s1 = spk(w, 7., .5) * lod * smoothstep(1.5, 5., dc) + spk(w, 2.6, .4) * .8 * smoothstep(6., 16., dc), s2 = spk(w + 3.7, 15., .45) * lod + spk(w + 1.3, 31., .4) * (1. - smoothstep(4., 9., dc)), body = fbm(w * .35 + uTime * .02);
-  col += TEAL * min(wk, 2.2) * (.12 + 1.1 * s1 + .7 * s2) * .6 + TEAL * sg * (.5 + 1.5 * s1 + s2);
-  col += lifeC(vec3(l.x * .22, l.y * .85, 0.)) * (s1 * .8 + s2 * .5) * (.35 + .65 * body) + mix(TEAL, VIOL, smoothstep(.45, .7, fbm(w * .13 + 5.))) * l.x * (s1 * .55 + s2 * .45) * body * max(uGl - 1., 0.);
+  col += (TEAL * min(wk, 2.2) * (.12 + 1.1 * s1 + .7 * s2) * .6 + TEAL * sg * (.5 + 1.5 * s1 + s2)) * mix(1., .22 + .78 * smoothstep(1., 5.5, dc), step(1.5, uGl));   /* runde 3: sporet og plasket dempes tett på linsa (blinkene) */
+  col += lifeC(vec3(l.x * .22, l.y * .85, 0.)) * (s1 * .8 + s2 * .5) * (.35 + .65 * body) + mix(TEAL, VIOL, smoothstep(.45, .7, fbm(w * .13 + 5.))) * l.x * (s1 * .55 + s2 * .45) * body * smoothstep(2.5, 8., dc) * max(uGl - 1., 0.);   /* ikke tett på linsa: der blir glitringen blink (målt 4 i sekundet i ett felt) */
   col += mix(PINK, HOT, .5) * l.z * (.22 + 1.2 * s1 + .9 * s2);
   { vec3 Ll = uLamp.xyz - vW; float dl = length(Ll); col += uLampC * uLamp.w * (pow(max(dot(R, Ll / dl), 0.), 80.) * 1.5 + .012 / (1. + dl * dl * .2)) / (1. + dl * .05); }
   { vec3 Lm = normalize(uMew.xyz - vW); col += PINK * uMew.w * pow(max(dot(R, Lm), 0.), 50.) * .9; }
@@ -547,7 +547,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f
       S.EU.uEye.value.set(ex, max(shut, bl), arena ? 1 : 1 + 0.35 * (ab > 0 ? Math.exp(-ab / 0.9) : 0), 0); S.eyes.visible = V1(); S.lil.visible = !V1(); }   /* runde 2: øynene er tatt ut («ga ikke helt mening»), nøkkerosene åpner seg i stedet */
     /* fiskene: samler seg under den når den leker, sprer seg i stillheten, og kommer tilbake rosa og peker alle mot den */
     { const c = arena ? [HOME[0], HOME[2]] : FISHC(t), back = arena ? 1 : sm5((t - Q.PULSE[3]) / 1.2), al = arena ? 0.75 : sm5((t - Q.PULSE[5] - 0.1) / 0.5), gone = arena ? 0 : sm5((t - Q.GAP + 0.1) / 0.5) * (1 - back), hush = arena ? 0 : S.hush * (t < Q.BLOOM ? 1 : 0);
-      S.FS.uSc.value.set(c[0], c[1], t * 1.5 * (1 - 0.8 * al), 1 + 3.5 * gone + (arena ? 0.4 : 0)); S.FS.uSc2.value.set(al, mp[0], mp[2], (arena ? 0.8 : sm5((t - 9.6) / 2) * (1 - gone)) * (1 - hush)); const pk = back; S.FS.uScC.value.set(mix(0.07, 1, pk), mix(0.72, 0.3, pk), mix(0.62, 0.58, pk)); }
+      S.FS.uSc.value.set(c[0], c[1], t * 1.5 * (1 - 0.8 * al), 1 + 3.5 * gone + (arena ? 0.4 : 0)); S.FS.uSc2.value.set(al, mp[0], mp[2], (arena ? 0.8 : sm5((t - 9.6) / 2) * (1 - gone)) * (1 - hush) * (g3 && !arena && t < Q.PULSE[0] ? 0.5 : 1));   /* runde 3: fiskene svakere mens den leker (med den sterkere gløden ble de blink tett på linsa) */ const pk = back; S.FS.uScC.value.set(mix(0.07, 1, pk), mix(0.72, 0.3, pk), mix(0.62, 0.58, pk)); }
     S.BD.uBd.value.x = arena ? -99 : t >= Q.BLOOM + 0.15 ? t - Q.BLOOM - 0.15 + 0.0 : t - Q.PULSE[5] - 0.12; S.bset = t >= Q.BLOOM + 0.15 ? 1 : 0;
     /* figurens lys: natta ovenfra, morilden eller det rosa nedenfra og i kanten, lykta som punktlys, og dens eget */
     { const pk = arena ? 1 : sm5((t - Q.PULSE[0] + 0.1) / 0.3), bt = M ? M.beat : 0.3, lv = arena ? 0.5 : (1 - S.hush * (t < Q.BLOOM ? 1 : 0)) * (t < Q.BLOOM ? 0.25 + 0.75 * bt : 1);
