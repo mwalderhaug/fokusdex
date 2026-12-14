@@ -34,6 +34,7 @@
   const Q = { inn: 2.0, v1: 8.5, v2: 12.4, v3: 15.8, regn: 20.3, naer: 23.0, sl0: 23.4, sl1: 26.0, vind: 28.6, hav: 31.5, stup: 37.0, hull: 39.6, dyp: 41.5, ned: 48.0, stram: 54.2,
     vaak: 59.2, stig: 61.5, hule: 63.0, flate: 64.0, ving: 64.8, brol: 66.0, navn: 67.4 };
   const LEN = Q.navn + 0.7;
+  const BED = 'sfx/natur/lugia_intro.mp3', iPakken = f => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !!(m && m.sfx) && Object.values(m.sfx).indexOf(f) >= 0; } catch (_) { return false; } };   /* v3: lydsengen, når pakken har den */
   const W0 = [420, -2, -2300], SJO = -2, DY = -60, SBUNN = -54;   /* virvelen i havet, havflaten, gulvet i kammeret, og havbunnen under virvelen */
   const HOME = [1.6, 5.0, -7];                                  /* der han svever i hula (kroppens rot) */
   const MOON = (() => { const az = 12 * RAD, el = 11 * RAD; return [sin(az) * cos(el), sin(el), -cos(az) * cos(el)]; })();   /* månen over havet, sett fra byen */
@@ -1072,7 +1073,7 @@ void main(){ float r2 = dot(vQ, vQ); if (r2 > 1.) discard; vec2 q = vQ * (1.1 + 
 
   G3D.def('c3:249', {
     /* Filmen går på Lugia's Song fra 0:00. Continue kommer når navnet står (len), og han svever videre til spilleren trykker (låta er 4:14); kamplåta starter etter, fra 0:00. */
-    len: LEN, hold: 1, R: Q.brol, at: 0, mus: { song: 'Lugia.s Song', next: { fade: 0.6, gap: 0.5, at: 0, hit: 0.28 } },
+    len: LEN, hold: 1, R: Q.brol, at: 0, mus: { song: 'Lugia.s Song', get bed() { return iPakken(BED) ? BED : ''; }, next: { fade: 0.6, gap: 0.5, at: 0, hit: 0.28 } },
     fig: 2, models: ['lugia'], edge: null, env: { rim: '#bfe2ff', glow: '#000000', fog: '#04080f', glowH: 1, ink: '#0a1220' },
     make(K, T) { const S = { scene: new T.Scene(), figs: [] }; S.T = T; rundt(T, S); byen(T, S); dypet(T, S); hula(T, S); makeFig(T, S);
       TGA = sikte(); K.cam(ACAM.cp[0], ACAM.cp[1], ACAM.cp[2], TGA[0], TGA[1], TGA[2], ACAM.fv); const m = K.ray(AME[0], AME[1], 0.5); S.stein.position.set(m.x, -1.2, m.z); ME[0] = m.x; ME[2] = m.z; vannAv(T, S); return S; },
@@ -1101,7 +1102,11 @@ void main(){ float r2 = dot(vQ, vQ); if (r2 > 1.) discard; vec2 q = vQ * (1.1 + 
   const CUES = [[Q.v1 - 0.3, 'lukast', 0], [Q.v2 - 0.3, 'lukast', 0.5], [Q.v3 - 0.3, 'lukast', 1], [TFALL, 'lufall'],
     [Q.regn, 'luregn'], [tOut2(7), 'ludamp', 0], [tOut2(5), 'ludamp', 0.4], [tOut2(2), 'ludamp', 0.7], [Q.sl1, 'ludamp', 1], [Q.vind, 'luvind'],
     [Q.hav + 1.2, 'luvirvel'], [Q.stup, 'lustup'], [Q.hull + 0.5, 'lukall'], [Q.ned - 1, 'luned'], [Q.vaak, 'luvaak'], [TL, 'lustig'], [Q.flate, 'luflate'], [TR0 + 0.2, 'luslag'], [Q.brol, 'cry']];
-  const REG = { spid: 249, skin: 'sea', cues: CUES, roar: () => Q.brol,
+  /* v3: LYDSENGEN (pack/sfx/natur/lugia_intro.mp3, bygget av work/raids3d/lugia/lyd/bed.py): brannen, vindkastene, raset, regnet, dampen, stupet, duren under vann, kallet,
+     frasparket, flaten, vingene i krøket og spruten. Når pakken har den, tier plassholderne, og bare det sengen ikke har, står igjen: vinden og virvelen over havet,
+     virvelen som når ned, tonen når øyet åpnes, og brølet. Etter brølet er det bare låta (Jazz 14.12). Uten sengen i pakken spilles signalene som før. */
+  const CUESB = [[Q.vind, 'luvind'], [Q.hav + 1.2, 'luvirvel'], [Q.ned - 1, 'luned'], [Q.vaak, 'luvaak'], [Q.brol, 'cry']];
+  const REG = { spid: 249, skin: 'sea', get cues() { return iPakken(BED) ? CUESB : CUES; }, roar: () => Q.brol,
     over: (x, t, o) => X.plate(x, t - Q.navn, Object.assign({ skin: 'sea' }, o)),
     look(S, t, P) { P.grain = 0.04; P.bloomT = 0.6;
       if (t < Q.stup) { P.bloom = 0.62; P.vig = 0.5; P.vigc = '#02040a'; }
