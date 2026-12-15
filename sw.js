@@ -27,6 +27,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(IMG).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(res => { if (res && (res.ok || res.type === 'opaque')) c.put(e.request, res.clone()); return res; }))));
     return;
   }
+  if (e.request.mode === 'navigate' && !/^(index\.html)?$/.test(url.pathname.slice(new URL('./', location).pathname.length))) return;   /* v164: v1/ og demo/ har sine egne sider */
   const key = e.request.mode === 'navigate' ? './index.html' : e.request;
   e.respondWith(caches.open(CACHE).then(c => c.match(key, { ignoreSearch: true }).then(hit => {
     const net = fetch(e.request).then(res => { if (res && res.ok) c.put(key, res.clone()); return res; }).catch(() => hit);

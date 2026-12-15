@@ -11,6 +11,7 @@
    4. DEMOLAGRINGEN (bak DEMOINN til Jazz har svart): er demolagringen (fokusdex.demo.v1) nyere enn den ekte (S.at), blir den grunnlaget, og øktene
       fra den gamle appen etter kopien slås inn (load i game.js: carry, syncMerge og jrMerge, som når en annen enhet tar over). Én gang (fokusdex.dflett). */
 (() => {
+  window.EKTE = 1;   /* game.js og ui.js sjekker dette: uten ekte.js skriver de ingenting (se ekte_bygg.py, punkt 4b) */
   const GAMMEL = false, DEMOINN = false;
   const SP = Storage.prototype, g0 = SP.getItem, s0 = SP.setItem, r0 = SP.removeItem;
   let ls = null; try { ls = window.localStorage; } catch (_) {}
