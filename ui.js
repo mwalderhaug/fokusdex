@@ -1090,6 +1090,7 @@ function formCard(m) {
   return `<div class="card2 fmc"><div class="lab" style="margin:0">Forme</div><div class="fms">${o.map(([k, n, need]) => `<button type="button" class="fm" data-a="form" data-u="${m.u}" data-k="${k}" aria-pressed="${(m.mega || 0) === k}"${need ? ' disabled' : ''}>${spr(m.id, { sh: m.sh, mega: k, s: '52px' })}<b>${n}</b>${need ? `<small>${need}</small>` : ''}</button>`).join('')}</div></div>`;
 }
 function monSheet(m, re) {
+  if (typeof lagMon === 'function' && lagMon(m, re)) return;   /* v2-layout: mens rommet for laget står, viser det kortet (lag.js) */
   /* Utropstegnet forsvinner når kortet åpnes, også om angrepet som venter ikke er besvart ennå. */
   const fresh = m.nw; if (seeNews(m)) { renderNav(); document.querySelectorAll(`[data-u="${m.u}"] .bang`).forEach(x => x.remove()); }
   const ed = U.nick === m.u, d = D(m.id), ty = mTypes(m), ev = evoOpts(m), inP = S.party.includes(m.u), lead = S.party[0] === m.u, a = xpAt(m.lv), b = xpAt(m.lv + 1), n = countOf(m.id);
@@ -2051,7 +2052,7 @@ function evoShow(m, from) {
 
 /* ---------- Handlinger ---------- */
 const A = {
-  tab: el => { if (!dayOpenQ()) return; U.tab = el.dataset.k; render(); $('#main').scrollTop = 0; enter(); },
+  tab: el => { if (!dayOpenQ()) return; if (typeof townRoomTab === 'function' && townRoomTab(el.dataset.k)) return; U.tab = el.dataset.k; render(); $('#main').scrollTop = 0; enter(); },
   smore: () => { U.more = !U.more; render(); },
   today: () => todaySheet(),
   pset: el => setSheet(el.dataset.k),
