@@ -994,7 +994,7 @@ function facSecond(d, r) {
   if (d < FACSC0 || S.fac.sc === d || far > 1 || facFails() < facLives()) return false;
   S.fac.sc = d; if (S.fac.lost === d) S.fac.lost = ''; return true;
 }
-const ladLives = () => (diff().lives || LIVES) + (evIs('wind') ? 1 : 0), facLives = () => FACLIVES + (evIs('wind') ? 1 : 0) + facXb() + facGift() + facSc();
+const ladLives = () => (diff().lives || LIVES) + (evIs('wind') ? 1 : 0), facLives = () => FACLIVES + (evIs('wind') ? 1 : 0) + facXb() + facGift() + facSc() + (S.lad.day === '2026-12-15' && facFails() >= 2 ? 1 : 0);   /* nf15b (Jazz 15.12 21.07): ett forsøk til i kveld for den som har brukt begge: totalt 2 minus min(brukt, 1) */
 /* Et tap i ligaen på kampdagen d. Er forsøkene brukt opp, er runden over: ligaen stenger for dagen, og neste ligadag starter du på kamp 1 igjen
    (S.lad.fell = hvor langt du kom). Har du et forsøk igjen (Easy, eller Second Wind), står den samme treneren der til omkamp. Gir forsøk igjen i dag. */
 function ladLose(d, res) {
