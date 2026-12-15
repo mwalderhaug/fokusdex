@@ -2081,7 +2081,8 @@ function facVary(l, r) {
     for (let i = h.length - 1; i >= 0; i--) if (h[i].join() === key) { h.splice(i, 1); h._v = (h._v | 0) + 1; break; }
     R_LAST.length = 0; l.forEach((o, i) => { if (i !== j) R_LAST.push(o.mv.slice()); });
     R_VARY = 1; try { facSet(m, r); } finally { R_VARY = 0; }
-    if (m.mv.includes(jx) && !old.includes(jx)) m.mv = old;   /* aldri verre for dette angrepet enn før */
+    /* Står angrepet der fortsatt (ingen nesten like sterk erstatning), beholdes det gamle settet, også i historikken. */
+    if (m.mv.includes(jx)) { const nk = m.mv.join(); for (let i = h.length - 1; i >= 0; i--) if (h[i].join() === nk) { h.splice(i, 1); break; } h.push(old.slice()); while (h.length > R_HN) h.shift(); h._v = (h._v | 0) + 1; m.mv = old; }
   }
   return l;
 }
