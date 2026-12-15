@@ -955,6 +955,7 @@ const accOf = (B, m, u, t) => !m[3] || (m[6] !== 9 && ((u && ab(u) === 'noguard'
 /* Forventet skade (i HP) for ett angrep og det beste angrepet u har mot t. */
 function estDmg(B, u, t, m) {
   if (m[4] === 0) return 0;
+  if (B && B.tr && B.tr.ai != null && kiFail(u, t, m)) return 0;   /* lg2, K0: angrep som kommer til å feile */
   m = mvEff(B, u, m);
   if (FIXED[m[0]]) return effX(B, u, t, m[1]) === 0 && m[0] !== 'Bide' ? 0 : FIXED[m[0]](u, t, B) || 0;
   if (effX(B, u, t, m[1]) === 0 || abImm(u, t, m)) return 0;
@@ -1193,8 +1194,110 @@ function aiBig(B, u, t, iq, opts) {
     else if (n === 'Haze') o[1] = up ? 50 : 0;
   });
 }
+/* ---------- KI-TRINNENE I LIGAEN (lg2: K0 og trinn 1; briefen 3.7, dev/steg7/v2/LIGA_MOTSTANDERE.md) ----------
+   B.tr.ai (0–5) settes bare av newBattle i ligaen med nøkkelen lg2 (league.js: lgAi). Uten den er alt her av (kiOn), og aiAct, aiNext og byttet etter
+   U-turn er som før. Doble (B.dbl) bruker bare K0 i estDmg.
+   K0, i alle trinn: angrep som kommer til å feile, er verdt 0 (kiFail: Spit Up uten Stockpile, Last Resort før de andre er brukt, Synchronoise uten felles
+   type); når flere slår ut, vinner det sikreste (kiSafe: 100 % treff, prioritet når den er tregere, ingen rekyl, krasj, lading eller senking av egne verdier);
+   «late»-regelen gjelder ikke mot en som sover, er frosset eller må hvile; skaden regnes med tak på 100 % i innsendingen og byttet (kiPick), først
+   «raskere og slår ut», så «tar minst»; heling bare når den heler mer enn den tar per runde; Hyper Beam og Giga Impact bare når de slår ut eller brukeren
+   er ferdig uansett.
+   Trinn 0: det beste med sjansen KIP[0], ellers vektet blant de gode; bytter ikke, og sender inn den neste i rekkefølgen.
+   Trinn 1: det beste med KIP[1]; bytter når den er tregere, blir slått ut og har et trygt bytte på benken (uten 67 %-unntaket og myntkastet i aiSwitch),
+   og sender inn den raskere som slår ut. Trinn 2–5 er ikke bygget ennå (fase 4): de spiller som trinn 1 med taktikken (iq) og byttene fra før, og KIP. */
+const KIP = [0.5, 0.85, 0.92, 0.96, 0.98, 1];
+const kiOn = B => !!B && !!B.tr && B.tr.ai != null && !B.dbl;
+function kiFail(u, t, m) {
+  const n = m[0], V = u.v || {};
+  if (n === 'Spit Up') return !V.stock;
+  if (n === 'Last Resort') { const k = u.mv.findIndex(x => MOVES[x.i][0] === 'Last Resort'); return !(u.mv.length > 1 && u.mv.every((x, j) => j === k || (V.used && V.used[j]))); }
+  if (n === 'Synchronoise') return !(t.ty || []).some(x => x >= 0 && (u.ty || []).includes(x));
+  return false;
+}
+/* Tillegget for et angrep som slår ut: det sikreste vinner (som aiBig). */
+function kiSafe(B, u, t, m, slow) {
+  const n = m[0]; let s = -60 * (1 - accOf(B, m, u, t));
+  if (slow && m[5] > 0) s += 20;
+  if (m[9] < 0) s -= 8;
+  if (n === 'High Jump Kick' || n === 'Jump Kick') s -= 15;
+  if ((CHARGE[n] && !(n === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol'))) || RECHARGE.has(n)) s -= 25;
+  if (m[6] === 7 && m[12].some(x => x[1] < 0)) s -= 6;
+  return s;
+}
+/* Hvem av cand (plasser på benken) som går inn mot den som står inne hos spilleren: den raskere som slår ut (og tar minst tilbake), ellers den som tar
+   minst og gir mest, med skaden regnet med tak på 100 %. */
+function kiPick(B, cand) {
+  const t = B.me[B.a]; if (!t || t.hp <= 0 || !cand.length) return cand[0];
+  const inc = i => Math.min(1, bestDmg(B, t, B.foe[i]) / Math.max(1, B.foe[i].hp)), out = i => Math.min(1, bestDmg(B, B.foe[i], t) / Math.max(1, t.hp));
+  const fk = cand.filter(i => !aiSlow(B, B.foe[i], t) && out(i) >= 1);
+  if (fk.length) return fk.sort((a, b) => inc(a) - inc(b))[0];
+  let best = cand[0], bs = -9;
+  for (const i of cand) { let sc = (1 - inc(i)) + 0.5 * out(i) + Math.random() * 0.05; if (inc(i) >= 1 && aiSlow(B, B.foe[i], t)) sc -= 0.5; if (sc > bs) { bs = sc; best = i; } }
+  return best;
+}
+/* Trinn 1: et trygt bytte når den som står inne er tregere og blir slått ut før den rekker å slå (og ikke selv slår ut med et raskt angrep). Trygt: den nye
+   tar under 40 % av angrepet spilleren ventes å bruke, og overlever runden etter eller er raskere. Gir plassen, eller −1. */
+function kiSwitch(B, bench) {
+  const u = B.foe[B.b], t = B.me[B.a];
+  if (!aiSlow(B, u, t) || bestDmg(B, t, u) < u.hp || t.status === 'slp' || t.status === 'frz' || t.v.rech) return -1;
+  if (u.mv.some(x => x.pp > 0 && MOVES[x.i][5] > 0 && estDmg(B, u, t, MOVES[x.i]) >= t.hp)) return -1;
+  let pm = null, pd = 0; for (const x of t.mv) { if (x.pp <= 0) continue; const d = estDmg(B, t, u, MOVES[x.i]); if (d > pd) { pd = d; pm = MOVES[x.i]; } }
+  const ok = bench.filter(i => { const c = B.foe[i], first = pm ? estDmg(B, t, c, pm) / Math.max(1, c.hp) : 0, inc = Math.min(1, bestDmg(B, t, c) / Math.max(1, c.hp));
+    return first < 0.4 && (first + inc < 1 || !aiSlow(B, c, t)); });
+  return ok.length ? kiPick(B, ok) : -1;
+}
+function kiAct(B) {
+  const u = B.foe[B.b], t = B.me[B.a], V = u.v, ai = Math.max(0, Math.min(5, B.tr.ai | 0)), sk = KIP[ai], iq = ai >= 2 ? aiIq(B) : 0;
+  if (V.rech || V.lock) return { t: 'move', k: V.lock ? V.lock.k : 0 };
+  const bench = B.foe.map((x, i) => i).filter(i => i !== B.b && B.foe[i].hp > 0 && !(B.tr.boss && i === B.foe.length - 1 && B.foe.filter(x => x.hp > 0).length > 2));
+  const slow = aiSlow(B, u, t), threat = t.hp > 0 ? bestDmg(B, t, u) : 0, idle = t.status === 'slp' || t.status === 'frz' || !!t.v.rech, doomed = slow && threat >= u.hp && !idle;
+  if (ai >= 1 && bench.length && !B.nosw && !stuck(B, 'foe') && B.turn - B.aiSw > 1 && t.hp > 0) {
+    const i = kiSwitch(B, bench); if (i >= 0 && Math.random() < (ai >= 2 ? 1 : sk)) return { t: 'switch', i };
+    if (ai >= 2 && i < 0 && !(boosts(u) > 0 && !doomed)) { const j = aiSwitch(B, bench, iq); if (j >= 0 && Math.random() < B.tr.skill - 0.25) return { t: 'switch', i: j }; }
+  }
+  const late = iq > 0 && doomed;
+  const fut = iq > 0 && !!B.sd.me.fut, opts = [];
+  u.mv.forEach((x, k) => {
+    if (x.pp <= 0 || (V.dis && V.dis.k === k) || (V.enc && V.enc.k !== k) || (V.torm && V.last === k && u.mv.length > 1) || (t.v.imprison && t.mv.some(y => y.i === x.i))) return;
+    const m = MOVES[x.i]; let sc;
+    if (m[4] > 0) {
+      const d = estDmg(B, u, t, m), ko = d >= t.hp;
+      sc = Math.min(100, d / Math.max(1, t.hp) * 100) + (ko ? 30 + (m[5] > 0 ? 12 : 0) + kiSafe(B, u, t, m, slow) : 0);
+      if (late && d > 0) sc = m[5] > 0 ? sc + 45 * iq : sc * (1 - 0.6 * iq);
+      if (fut && (m[0] === 'Future Sight' || m[0] === 'Doom Desire')) sc = 0;
+      if (iq > 0 && !ko && m[6] === 7 && m[12].some(s => s[1] < 0 && (s[0] === 2 || s[0] === 4))) sc *= 1 - 0.45 * iq;
+      if (t.v.away) sc = 1;
+      if (BOOM.has(m[0]) || m[0] === 'Final Gambit') sc = u.hp < u.max * 0.25 ? sc * 0.8 : sc * 0.12;
+      if (m[9] < 0 && u.hp < u.max * 0.2) sc *= 0.8;
+      if (RECHARGE.has(m[0])) sc = ko || doomed ? Math.max(1, sc - RECHP) : 0;
+    } else {
+      sc = V.taunt || DEADMV.has(x.i) || aiBounced(u, t, m) ? 0 : aiStatus(B, u, t, m, iq);
+      if (sc > 0 && (m[6] === 3 || m[0] === 'Rest') && (m[0] === 'Rest' ? u.max - u.hp : u.max * 0.5) <= threat) sc = 0;
+    }
+    opts.push([k, sc * (0.97 + Math.random() * 0.06)]);
+  });
+  if (!opts.length) return { t: 'move', k: -1 };
+  opts.sort((a, b) => b[1] - a[1]);
+  if (iq > 0 && opts.length > 1) { const k = aiCover(B, iq, opts); if (k >= 0) return { t: 'move', k }; }
+  if (Math.random() < sk || opts.length === 1) return { t: 'move', k: opts[0][0] };
+  const top = opts[0][1], ok = opts.filter(x => x[1] > 0 && x[1] >= top * 0.4), pool = ok.length ? ok : opts, tot = pool.reduce((a, x) => a + x[1] * x[1] + 1, 0);
+  let r = Math.random() * tot;
+  for (const x of pool) { r -= x[1] * x[1] + 1; if (r <= 0) return { t: 'move', k: x[0] }; }
+  return { t: 'move', k: pool[0][0] };
+}
+/* Etter en besvimelse: trinn 0 sender inn den neste i rekkefølgen, fra trinn 1 kiPick. Esset holdes igjen som før, og kommer tidlig bare fra trinn 2 (iq). */
+function kiNext(B) {
+  const alive = B.foe.map((x, i) => i).filter(i => B.foe[i].hp > 0), t = B.me[B.a], ai = B.tr.ai | 0;
+  if (alive.length < 2 || !t || t.hp <= 0 || ai <= 0) return alive[0];
+  const ace = B.tr.boss ? B.foe.length - 1 : -1, cand = alive.filter(i => i !== ace); if (!cand.length) return alive[0];
+  const best = kiPick(B, cand);
+  if (ai >= 2 && alive.includes(ace)) { const iq = aiIq(B), v = f => Math.min(1, bestDmg(B, f, t) / Math.max(1, t.hp)) - Math.min(1, bestDmg(B, t, f) / Math.max(1, f.hp)), bs = v(B.foe[best]);
+    if (iq >= 0.5 && bs < 0 && v(B.foe[ace]) - bs >= ACEM && Math.random() < ACEP * iq) return ace; }
+  return best;
+}
 /* Gir { t: 'move', k } eller { t: 'switch', i }. skill (0–1) styrer hvor ofte det beste velges, og om treneren bytter ut. */
 function aiAct(B) {
+  if (kiOn(B)) return kiAct(B);   /* lg2: KI-trinnene i ligaen */
   const u = B.foe[B.b], t = B.me[B.a], V = u.v, sk = B.tr.skill, iq = aiIq(B);
   if (V.rech || V.lock) return { t: 'move', k: V.lock ? V.lock.k : 0 };
   /* Steg 7.0: raidbossen er bundet til signaturen den har varslet (B.nosig: ikke i den andre handlingen samme runde, bigAgain). */
@@ -1243,6 +1346,7 @@ function aiAct(B) {
    også da bare noen ganger (ACEP ganger iq), så det aldri er sikkert når det kommer. */
 const ACEM = 0.6, ACEP = 0.6;
 function aiNext(B) {
+  if (kiOn(B)) return kiNext(B);   /* lg2 */
   const alive = B.foe.map((x, i) => i).filter(i => B.foe[i].hp > 0), t = B.me[B.a], iq = aiIq(B);
   if (alive.length < 2 || B.tr.skill < 0.6 || t.hp <= 0) return alive[0];
   const ace = B.tr.boss ? B.foe.length - 1 : -1;
@@ -1325,7 +1429,7 @@ function runQueue(B, q, ev) {
       if (!B.over && act(B, side).hp > 0) {
         if (side === 'me') { if (!B.pass) ev.push({ t: 'msg', s: `${act(B, 'me').name} comes back to you!`, hold: 500 }); B.rest = q; B.need = 2; return false; }
         const c = B.foe.map((x, i) => i).filter(i => i !== B.b && B.foe[i].hp > 0), t = B.me[B.a];
-        if (c.length) { let best = c[0], bs = -9; for (const i of c) { const f = B.foe[i], sc = bestDmg(B, f, t) / Math.max(1, t.hp) - bestDmg(B, t, f) / f.hp; if (sc > bs) { bs = sc; best = i; } } swapTo(B, 'foe', best, ev); B.aiSw = B.turn; }
+        if (c.length) { let best = c[0], bs = -9; if (kiOn(B)) best = kiPick(B, c); else for (const i of c) { const f = B.foe[i], sc = bestDmg(B, f, t) / Math.max(1, t.hp) - bestDmg(B, t, f) / f.hp; if (sc > bs) { bs = sc; best = i; } } swapTo(B, 'foe', best, ev); B.aiSw = B.turn; }
       } else B.pass = null;
     }
   }
