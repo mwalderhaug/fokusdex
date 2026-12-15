@@ -594,7 +594,8 @@ function jAfter() {
 function whatsNew() {
   if (!S.started || (S.wn || 0) >= WNV) return false;
   S.wn = WNV; save(true);
-  openSheet(`<h2 style="margin:0 0 4px">${tl('What\'s new')}</h2><ul class="wnl">${(jOn() && !DEMO ? [WNJ] : []).concat(WN).map(x => `<li>${tl(x)}</li>`).join('')}</ul><button type="button" class="btn wide gold" data-a="wnok" style="margin-top:14px">${tl('Got it')}</button>`);
+  openSheet(`<h2 style="margin:0 0 4px">${tl('What\'s new')}</h2><ul class="wnl">${(jOn() && !DEMO ? [WNJ] : []).concat(WN).map(x => `<li>${tl(x)}${WN.indexOf(x) >= 0 ? `<img class="wnimg" data-wn="${WN.indexOf(x) + 1}" alt="" hidden>` : ''}</li>`).join('')}</ul><button type="button" class="btn wide gold" data-a="wnok" style="margin-top:14px">${tl('Got it')}</button>`);
+  setTimeout(async () => { try { if (typeof PACK === 'undefined' || !(await PACK.init())) return; for (const im of document.querySelectorAll('#sheet img.wnimg')) { const u = await PACK.url('wn/' + im.dataset.wn + '.png'); if (u) { im.src = u; im.hidden = false; } } } catch (_) {} }, 0);   /* demo: bildene i What's new */
   return true;
 }
 /* Kort som sier fra om noe nytt (FEATS), og kortet som står der kampene kommer. */

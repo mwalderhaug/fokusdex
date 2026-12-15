@@ -42,7 +42,8 @@
      Det settes inn på nytt hver gang en side tegnes (render bytter innholdet i #main). Et trykk tar deg tilbake til Fokusdex. */
   const css = () => { if (document.getElementById('democss')) return; const st = document.createElement('style'); st.id = 'democss';
     st.textContent = '.demochip{display:inline-flex;align-items:center;margin-left:10px;vertical-align:middle;font:600 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.02em;'
-      + 'color:inherit;opacity:.8;border:1px solid currentColor;border-radius:999px;padding:4px 8px;text-decoration:none;white-space:nowrap}';
+      + 'color:inherit;opacity:.8;border:1px solid currentColor;border-radius:999px;padding:4px 8px;text-decoration:none;white-space:nowrap}'
+      + '.wnimg{display:block;width:100%;height:auto;border-radius:12px;margin:8px 0 4px}';
     document.head.appendChild(st); };
   const chip = () => { const m = document.getElementById('main'); if (!m) return;
     for (const h of m.querySelectorAll('h1.big')) if (!h.querySelector('.demochip')) { const a = document.createElement('a'); a.className = 'demochip'; a.href = '../'; a.textContent = 'Demo v2 ‹';
