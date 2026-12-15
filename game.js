@@ -2485,11 +2485,12 @@ const STARTERS = { 1: [1, 4, 7], 2: [152, 155, 158], 3: [252, 255, 258], 4: [387
 const REGT = [{ lv: 6, dex: 35 }, { lv: 10, dex: 80 }, { lv: 15, dex: 135 }, { lv: 20, dex: 200 }];
 const regOrder = () => [1, 2, 3, 4, 5].filter(r => r !== (S.rs || 1));
 const regNeed = r => REGT[regOrder().indexOf(r)] || null;
-/* PROGRESJONEN 10.6 (rapport 10.5, Jazz «Ja.» 15.12): alt bak nøkkelen pg (localStorage fokusdex.pg = '1'). PGREG = områdene etter trenernivå eller studiedag
+/* PROGRESJONEN 10.6 (rapport 10.5, Jazz «Ja.» 15.12) med Dex-tempoet 10.7 (Jazz 15.12: «Ja det er bra det»): på som standard i v2; localStorage fokusdex.pg = '0' gir
+   progresjonen som før, og fokusdex.pgdx = '0' tempoet fra 10.6. Uten localStorage (simene som ikke har et) er den av, som før. PGREG = områdene etter trenernivå eller studiedag
    (dager med minutter i loggen), det som kommer først. PGNP = grunnantallet pakker fra Nightfall (ganges med studiefaktoren). */
-let PG = 0; try { PG = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.pg') === '1' ? 1 : 0; } catch (_) {}
+let PG = 0; try { PG = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.pg') !== '0' ? 1 : 0; } catch (_) {}
 const pgOn = () => PG;
-function pgSet(v, keep) { PG = v ? 1 : 0; if (keep) { try { if (PG) localStorage.setItem('fokusdex.pg', '1'); else localStorage.removeItem('fokusdex.pg'); } catch (_) {} } return PG; }
+function pgSet(v, keep) { PG = v ? 1 : 0; if (keep) { try { localStorage.setItem('fokusdex.pg', PG ? '1' : '0'); } catch (_) {} } return PG; }
 const PGREG = [{ lv: 3, d: 2 }, { lv: 7, d: 14 }, { lv: 10, d: 28 }, { lv: 14, d: 56 }], PGNP = 0.5;
 /* pg3 (forslag 4): samlerbonusen. PGDS og PGDL er sporet (arter og legendariske), PGCM per steg. pgCm() = gangeren på myntene, pgSteps() = stegene og det neste. */
 const PGDS = [200, 300, 400, 500, 600], PGDL = [10, 20, 30, 40], PGCM = 0.04;
