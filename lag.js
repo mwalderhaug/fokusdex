@@ -369,7 +369,7 @@ function lgSugs(m) {
 LGV.moves = t => {
   const m = monBy(t.u); if (!m) return LGV.team();
   const best = suggestMoves(m), bN = lgBeats(best).length, B = lgBeats(m.mv), same = best.length && best.every(x => m.mv.includes(x)) && m.mv.length === best.length;
-  return { ice: m.sh === 1, bar: { i: lgI('spark', 25, 1.9, 1), t: tl('Best four'), s: same ? tl('{n} types', { n: bN }) : tl('{n} types, now {m}', { n: bN, m: B.length }), b: same ? null : { t: tl('Pick'), a: 'lgpick', u: m.u } },
+  return { ice: m.sh === 1, bar: { i: lgI('spark', 25, 1.9, 1), t: tl('Best four'), s: same || bN === B.length ? tl('{n} types', { n: bN }) : tl('{n} types, now {m}', { n: bN, m: B.length }), b: same ? null : { t: tl('Pick'), a: 'lgpick', u: m.u } },
     h: `<div class="lg-col">${lgHead('')}<div class="lg-stg"><div class="lg-dz"><span class="lg-fig lg-mfc" data-u="${m.u}">${lgFig(m, 150, 130, 2)}</span>
     <div class="lg-mg">${m.mv.map((x, i) => lgMvBox(x, 'lgslot', i, LG.mv === i)).join('')}${Array.from({ length: Math.max(0, 4 - m.mv.length) }, (_, j) => j ? '<span class="lg-mve" aria-hidden="true"></span>'
       : `<button type="button" class="lg-mve lg-a${LG.mv === m.mv.length ? ' on' : ''}" data-a="lgslot" data-k="${m.mv.length}" aria-label="${tl('Empty')}">${lgI('plus', 26, 2.2)}</button>`).join('')}</div>
