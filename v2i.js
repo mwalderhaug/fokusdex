@@ -257,7 +257,7 @@ const V2I = (() => {
     quad: 'attribute vec2 aQ;void main(){gl_Position=vec4(aQ,0.,1.);}',
     /* Tåka: et svakt bånd formet av mørke støvstriper (aldri en jevn neontåke), og en enda svakere dis utenfor. uA: styrke, vinkel, varme. */
     neb: NOISE + 'uniform vec2 uR,uO;uniform float uT;uniform vec3 uA,uC1,uC2,uC3;void main(){vec2 p=(gl_FragCoord.xy-.5*uR)/uR.x;float ca=cos(uA.y),sa=sin(uA.y);' +
-      'vec2 q=vec2(ca*p.x-sa*p.y,sa*p.x+ca*p.y)+uO;float w=fbm(q*1.7+vec2(uT*.006,0.));float band=exp(-pow((q.y+(w-.5)*.42)/.36,2.));' +
+      'vec2 q=vec2(ca*p.x-sa*p.y,sa*p.x+ca*p.y)+uO;float w=fbm(q*1.7+vec2(uT*.006,0.));float bb=(q.y+(w-.5)*.42)/.36;float band=exp(-bb*bb);' +
       'float cl=fbm(q*3.1+vec2(4.2,1.3)+w*.6);float ln=fbm(q*6.3+vec2(-2.1,8.4)-w*.9+vec2(uT*.004,0.));float d=band*smoothstep(.26,.78,cl);d*=1.-.82*smoothstep(.42,.68,ln);' +
       'float wide=smoothstep(.38,.9,fbm(p*1.3+7.+uO*.5));vec3 col=mix(uC1,uC2,smoothstep(.3,.72,fbm(q*2.1+11.)));col=mix(col,uC3,uA.z*smoothstep(.4,.8,cl));' +
       'gl_FragColor=vec4((col*d+uC1*wide*.16)*uA.x,1.);}',
@@ -277,11 +277,17 @@ const V2I = (() => {
     dustV: 'attribute vec3 aB;attribute vec4 aS;uniform float uZ,uW,uDim,uPx;uniform vec2 uHalf;varying vec2 vQ;varying float vA,vL;' +
       'void main(){float z0=fract(aB.z-uZ);float z1=min(z0+uW*(.4+.6*aS.x),1.);float d0=.12+1.3*z0,d1=.12+1.3*z1;vec2 ph=aB.xy/d0*uHalf.x,pt=aB.xy/d1*uHalf.x;vec2 dv=ph-pt;float L=length(dv);' +
       'vec2 dir=L>.5?dv/L:normalize(ph+vec2(.001,0.));vec2 nr=vec2(-dir.y,dir.x);float hw=(.8+1.9*(1.-z0))*(.6+.8*aS.y)*uPx;vec2 p=mix(ph,pt,aS.z)+nr*aS.w*hw+dir*(aS.z<.5?1.:-1.)*hw;' +
-      'gl_Position=vec4(p/uHalf,0.,1.);vL=L/hw;vQ=vec2(aS.w,aS.z<.5?1.:-vL-1.);vA=smoothstep(0.,.1,z0)*smoothstep(1.,.8,z0)*uDim*(.22+.78*aS.y);}',
+      'gl_Position=vec4(p/uHalf,0.,1.);vL=L/hw;vQ=vec2(aS.w,aS.z<.5?1.:-vL-1.);vA=smoothstep(0.,.1,z0)*(1.-smoothstep(.8,1.,z0))*uDim*(.22+.78*aS.y);}',
     dustF: 'varying vec2 vQ;varying float vA,vL;void main(){float ax=vQ.y>0.?vQ.y:(vQ.y<-vL?vQ.y+vL:0.);float a=max(0.,1.-vQ.x*vQ.x-ax*ax);a*=a;float tl=vL>.05?clamp(1.+vQ.y/vL,0.,1.):1.;gl_FragColor=vec4(vec3(.8,.87,1.)*a*vA*mix(.1,1.,tl),1.);}',
     /* Stjernestøvet: plass, størrelse og farge kommer ferdig regnet fra JS. uK forstørrer (gløden tegnes i kvart oppløsning). */
     partV: 'attribute vec2 aX;attribute float aZ;attribute vec4 aC;uniform vec2 uSc;uniform float uPx,uK;varying vec4 vC;void main(){gl_Position=vec4(aX.x*uSc.x,-aX.y*uSc.y,0.,1.);gl_PointSize=max(1.,aZ*uPx*uK);vC=aC;}',
     partF: 'varying vec4 vC;void main(){vec2 q=gl_PointCoord*2.-1.;float a=exp(-dot(q,q)*4.2);gl_FragColor=vec4(vC.rgb*vC.a*a,1.);}',
+    /* Kloden nederst i bildet (daggryet på høydepunktet): en mørk skive som dekker stjernene bak seg, en hårfin rand av luft (blå, og varm der lyset
+       kommer over kanten) og et svakt lys rett under randen. uC: midten, uL: daggry, hvor på randen, randens styrke, dekning. Tegnes med forhåndsganget alfa. */
+    planet: 'uniform vec2 uC;uniform float uRad,uSc;uniform vec4 uL;void main(){vec2 p=gl_FragCoord.xy-uC;float d=length(p)-uRad;float ins=1.-smoothstep(-1.2,1.2,d);float h=max(d,0.)/uSc;' +
+      'float sx=(gl_FragCoord.x-uC.x-uL.y)/(uSc*11.);float sun=exp(-sx*sx)*uL.x;float rim=exp(-h*7.)+.22*exp(-h*1.5);vec3 atm=mix(vec3(.22,.42,1.),vec3(1.,.6,.28),clamp(sun*1.2,0.,1.));' +
+      'float dep=clamp(-d/uSc,0.,40.);vec3 body=vec3(.011,.012,.026)+mix(vec3(.06,.11,.26),vec3(.5,.26,.1),clamp(sun,0.,1.))*exp(-dep*.55)*(.3+.9*sun)*uL.z;' +
+      'vec3 col=ins*body+(1.-ins)*atm*rim*(.3+1.1*sun)*uL.z;gl_FragColor=vec4(col*uL.w,ins*uL.w);}',
     blur: 'uniform sampler2D uS;uniform vec2 uR,uD;void main(){vec2 uv=gl_FragCoord.xy/uR;vec3 c=texture2D(uS,uv).rgb*.227;c+=(texture2D(uS,uv+uD*1.385).rgb+texture2D(uS,uv-uD*1.385).rgb)*.316;' +
       'c+=(texture2D(uS,uv+uD*3.231).rgb+texture2D(uS,uv-uD*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}',
     add: 'uniform sampler2D uS;uniform vec2 uR;uniform float uA;void main(){gl_FragColor=vec4(texture2D(uS,gl_FragCoord.xy/uR).rgb*uA,1.);}',
@@ -297,7 +303,7 @@ const V2I = (() => {
     const prog = (vs, fs, attrs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, HP + fs)); attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('v2i program: ' + gl.getProgramInfoLog(p)); const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; };
     const PR = { neb: prog(SH.quad, SH.neb, ['aQ']), fin: prog(SH.quad, SH.fin, ['aQ']), star: prog(SH.starV, SH.starF, ['aD', 'aP']), dust: prog(SH.dustV, SH.dustF, ['aB', 'aS']), part: prog(SH.partV, SH.partF, ['aX', 'aZ', 'aC']),
-      blur: prog(SH.quad, SH.blur, ['aQ']), add: prog(SH.quad, SH.add, ['aQ']), flare: prog(SH.quad, SH.flare, ['aQ']) };
+      blur: prog(SH.quad, SH.blur, ['aQ']), add: prog(SH.quad, SH.add, ['aQ']), flare: prog(SH.quad, SH.flare, ['aQ']), planet: prog(SH.quad, SH.planet, ['aQ']) };
     const buf = (data, dyn) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); return b; };
     /* lay = [[plass, antall tall], …] i et sammenflettet buffer */
     const bind = (b, stride, lay) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); let off = 0; for (let i = 0; i < 3; i++) { if (i < lay.length) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, lay[i], gl.FLOAT, false, stride * 4, off * 4); off += lay[i]; } else gl.disableVertexAttribArray(i); } };
@@ -352,6 +358,8 @@ const V2I = (() => {
         gl.uniform1f(u.uT, F.t); gl.uniform1f(u.uIg, F.ign); gl.uniform1f(u.uPx, U * DPR * 0.5 * F.starPx); gl.uniform1f(u.uDim, F.stars); gl.uniform1f(u.uTw, F.twinkle); gl.drawArrays(gl.POINTS, 0, NSTAR);
         if (F.dust > 0.003) { u = use(PR.dust, null); bind(dustB, 7, [3, 4]); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, dustI); gl.uniform1f(u.uZ, F.dustZ); gl.uniform1f(u.uW, F.warp); gl.uniform1f(u.uDim, F.dust); gl.uniform1f(u.uPx, U * DPR * 0.5);
           gl.uniform2f(u.uHalf, Wd / 2, Hd / 2); gl.drawElements(gl.TRIANGLES, NDUST * 6, gl.UNSIGNED_SHORT, 0); }
+        if (F.pl > 0.003) { gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); u = use(PR.planet, null); bind(quad, 2, [2]); gl.uniform2f(u.uC, Wd / 2 + F.plC[0] * U * DPR, Hd / 2 - F.plC[1] * U * DPR); gl.uniform1f(u.uRad, F.plR * U * DPR); gl.uniform1f(u.uSc, 13 * U * DPR);
+          gl.uniform4f(u.uL, F.plSun, F.plSx * U * DPR, F.plRim, F.pl); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.blendFunc(gl.ONE, gl.ONE); }
         u = use(PR.part, null); bind(partB, 7, [2, 1, 4]); gl.uniform2f(u.uSc, sc[0], sc[1]); gl.uniform1f(u.uPx, U * DPR); gl.uniform1f(u.uK, 1); gl.drawArrays(gl.POINTS, 0, pn);
         if (F.bloom > 0.003) { u = use(PR.add, null); bind(quad, 2, [2]); tex(FA); gl.uniform1i(u.uS, 0); gl.uniform2f(u.uR, Wd, Hd); gl.uniform1f(u.uA, F.bloom); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
         if (F.flare > 0.003 || F.rays > 0.003) { u = use(PR.flare, null); bind(quad, 2, [2]); gl.uniform2f(u.uP, Wd / 2 + F.flareP[0] * U * DPR, Hd / 2 - F.flareP[1] * U * DPR); gl.uniform2f(u.uA, F.flare, F.rays); gl.uniform1f(u.uS, F.flareS * U * DPR);
@@ -463,6 +471,7 @@ const V2I = (() => {
         const on = m ? 1 : eo(seg(u, 0, 0.55)), lw = m ? 1 / MINI.s * 0.2 : 1;
         pag.forEach(p => LN(g, p, 0, on, 1.3 * lw, STAR, 0.78, m ? 0 : 0.7)); house.forEach(p => LN(g, p, 0, on, 1.3 * lw, STAR, 0.78, m ? 0 : 0.7)); LN(g, ground, 0, on, 1 * lw, STAR, 0.45); LN(g, rope, 0, on, 1 * lw, STAR, 0.6);
         const wk = m ? 1 : seg(u, 2.3, 2.9); FILL(g, P.rrect(100, 92, 20, 18, 2), WARM, 0.55 * wk, 1); if (!m) GLOW(g, 110, 101, 30, '255,170,90', 0.22 * wk);
+        { const w2 = m ? 1 : seg(u, 1.9, 2.5), w3 = m ? 1 : seg(u, 2.6, 3.2); FILL(g, pag[9], WARM, 0.4 * w2, 1); FILL(g, P.rrect(-97, -8, 14, 18, 2), WARM, 0.5 * w3, 1); FILL(g, house[7], WARM, 0.32 * w3, 1); if (!m) { GLOW(g, -90, 104, 30, '255,170,90', 0.2 * w2); GLOW(g, -90, 1, 24, '255,170,90', 0.18 * w3); } }
         LK.forEach((q, i) => { const k = m ? 1 : seg(u, 0.55 + i * 0.3, 0.8 + i * 0.3), sw = m ? 0 : sin(u * 1.5 + i * 1.3) * 0.07 * (i < 4 ? 1 : 0.5);
           g.save(); g.translate(q[0], q[1]); g.rotate(sw); g.translate(-q[0], -q[1]); const L = lant(q[0], q[1]);
           if (k > 0) { const gr = g.createLinearGradient(q[0], q[1] + 7, q[0], q[1] + 29); gr.addColorStop(0, '#ffe2a6'); gr.addColorStop(1, '#ff9a48'); FILL(g, L[1], gr, 0.92 * k); if (!m) GLOW(g, q[0], q[1] + 18, 40, '255,160,80', 0.3 * k * (0.9 + 0.1 * sin(u * 5 + i * 2.1)) + 0.4 * hit(u, 0.55 + i * 0.3, 0.5)); }
@@ -714,10 +723,21 @@ const V2I = (() => {
     z += 34 * io(seg(t, CUE.gather, CUE.logo)) + 44 * bump(t - CUE.logo, 0.34) - 34 * io(seg(t, CUE.logo, CUE.logo + 4.5));
     return { x: 6 * sin(t * 0.19 + 1), y: 4 * sin(t * 0.14), z, yaw: 0.0021 * t + 0.03 * sin(t * 0.05), pit: 0.018 * sin(t * 0.07 + 2) };
   }
+  /* Kloden: [toppen av randen (y), dekning, daggry]. Den stiger opp nedenfra mens stjernebildene samles, lyset slår over kanten idet stjerna tennes,
+     og den blir liggende lavt i bildet under «your semester», grafen og valget (med gullet fra knappen som det varme lyset). */
+  const PLR = 640, PLX = -36;
+  function planetAt(t) {
+    const w = t - CUE.logo, up = io(seg(t, CUE.gather + 0.6, CUE.logo + 0.4)), low = ST.neu ? 0 : io(seg(t, CUE.calm - 0.2, CUE.calm + 1.6));
+    const top = (mix(520, 274, up) + 54 * low) * KY, a = seg(t, CUE.gather + 0.6, CUE.gather + 1.8) * (ST.neu ? 1 - seg(t, CUE.calm + 0.1, CUE.calm + 1.3) : 1);
+    const sun = w < 0 ? 0.12 * up : 0.5 + 0.6 * Math.exp(-w * 0.55) - 0.2 * low;
+    return [top, a, sun];
+  }
   let keyN = 0, CAM = null, CK = 1;
   /* En klar stjerne (hjørnet i et stjernebilde, lyset på stien, glimtet i merket). Plassen er i bildets plan (z = 0). */
   function key(x, y, sz, a, c) { if (keyN >= KEYN || a <= 0.004) return; const o = (N + keyN++) * 7, p = PAL[c == null ? 1 : c]; pbuf[o] = (x - CAM.x) * CK; pbuf[o + 1] = (y - CAM.y) * CK; pbuf[o + 2] = sz * CK; pbuf[o + 3] = p[0]; pbuf[o + 4] = p[1]; pbuf[o + 5] = p[2]; pbuf[o + 6] = a; }
+  let PLT = 9999, PLA = 0;
   function particles(t) {
+    { const pl = planetAt(t); PLT = pl[0]; PLA = pl[1]; }
     const B = built, TR = B.TR; let j = -1; for (let i = 0; i < TR.length; i++) if (t >= TR[i].t0) j = i;
     const q = j < 0 ? null : TR[j], A = evalForm(q ? q.a : 0, t, SA), Bf = q ? evalForm(q.b, t, SB) : A, cam = CAM, same = !q || t >= q.t1;
     for (let i = 0; i < N; i++) {
@@ -731,6 +751,7 @@ const V2I = (() => {
           x = A.x[i] + dx * e - dy * bow; y = A.y[i] + dy * e + dx * bow; z = mix(A.z[i], Bf.z[i], e) - 60 * sin(e * PI); s = mix(A.s[i], Bf.s[i], e) + 0.5 * sin(e * PI); b = mix(A.b[i], Bf.b[i], e) + 0.25 * sin(e * PI) * max(A.b[i], Bf.b[i]); c0 = A.c[i]; c1 = Bf.c[i]; k = e; }
       }
       const o = i * 7, dz = FOC + z - cam.z;
+      if (PLA > 0.01 && y > PLT) { const dx = x - PLX, yl = PLT + PLR - sqrt(max(0, PLR * PLR - dx * dx)); if (y > yl + 3) b *= 1 - 0.9 * PLA; }
       if (dz < 60 || b <= 0.003) { pbuf[o + 6] = 0; pbuf[o + 2] = 0; continue; }
       const pr = FOC / dz, p0 = PAL[c0], tw = 0.8 + 0.2 * sin(t * (1.1 + rnd(i, 44) * 2.6) + i);
       pbuf[o] = (x - cam.x) * pr; pbuf[o + 1] = (y - cam.y) * pr; pbuf[o + 2] = min(9, s * pr) * 1.38;
@@ -861,7 +882,7 @@ const V2I = (() => {
 
   /* ================= BILDET ================= */
   const F = { t: 0, neb: 0, nebAng: 0.62, nebWarm: 0, nebO: [0, 0], nebC1: [0, 0, 0], nebC2: [0, 0, 0], nebC3: [0, 0, 0], base: [0, 0, 0], vig: 0.5, glow: 0, glowR: 0.05, glowP: [0, 0], glowC: [1, 0.7, 0.4], rot: new Float32Array(9), ign: 0, starPx: 1, stars: 1, twinkle: 0.13,
-    dust: 0, dustZ: 0, warp: 0, bloom: 0.9, flare: 0, rays: 0, flareP: [0, 0], flareS: 120, flareK: [40, 1.6, 2.4], flareC: [1, 0.86, 0.6] };
+    dust: 0, dustZ: 0, warp: 0, bloom: 0.9, pl: 0, plR: 600, plC: [0, 0], plSun: 0, plSx: 0, plRim: 1, flare: 0, rays: 0, flareP: [0, 0], flareS: 120, flareK: [40, 1.6, 2.4], flareC: [1, 0.86, 0.6] };
   function uniforms(t) {
     const cam = CAM, w = t - CUE.logo, lit = seg(t, CUE.chord, CUE.chord + 5), pre = seg(t, CUE.logo - 0.7, CUE.logo - 0.05), gr = ST.neu ? 0 : seg(t, CUE.graph - 0.3, CUE.graph + 1);
     F.t = t; F.ign = (t - CUE.chord) / 2.6; F.base[0] = mix(0.010, 0.019, lit); F.base[1] = mix(0.009, 0.016, lit); F.base[2] = mix(0.018, 0.036, lit);
@@ -883,6 +904,7 @@ const V2I = (() => {
     else if (ch > 0) { F.glow = 0.07 * ch; F.glowR = 0.05; F.glowP[0] = 0; F.glowP[1] = built.G.btnY; F.glowC[0] = 1; F.glowC[1] = 0.74; F.glowC[2] = 0.4; }
     else if (w >= 0) { F.glow = (0.045 + 0.1 * Math.exp(-w * 1.3)) * (1 - 0.7 * L.hk) * (ST.neu ? 1 - seg(t, CUE.calm, CUE.calm + 1.2) : 1); F.glowR = 0.05 * L.ms / MARKS + 0.012; F.glowP[0] = (L.mx - cam.x) * CK; F.glowP[1] = (L.my - cam.y) * CK; F.glowC[0] = 1; F.glowC[1] = 0.76; F.glowC[2] = 0.45; }
     else F.glow = 0;
+    { const pl = planetAt(t); F.pl = pl[1]; F.plR = PLR * CK; F.plC[0] = (PLX - cam.x) * CK; F.plC[1] = (pl[0] + PLR - cam.y) * CK; F.plSun = pl[2]; F.plSx = 70 * CK; F.plRim = 1; }
     /* stjerneglimtet: et lite frø rett før slaget, så strålene, og etterpå et rolig blink i merkets stjerne */
     F.flareP[0] = (L.mx - cam.x) * CK; F.flareP[1] = (L.my - cam.y) * CK; F.flareS = 118 * (w >= 0 ? L.ms / MARKS : 1) * CK;
     if (w < 0) { F.flare = 0.22 * ei(pre); F.rays = 0; }
@@ -911,7 +933,7 @@ const V2I = (() => {
 
   /* ================= KNAPPENE OG ARKET ================= */
   const STAR_SVG = on => `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 1.2Q12.9 9.6 20.2 12Q12.9 14.4 12 22.8Q11.1 14.4 3.8 12Q11.1 9.6 12 1.2Z" fill="currentColor" opacity="${on ? 1 : 0.22}"/></svg>`;
-  const CSS = `#v2i{position:fixed;inset:0;z-index:2147483000;background:#07060d;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;font-family:${FONT};color:#f3f1f8;-webkit-tap-highlight-color:transparent;transition:opacity .55s ease}
+  const CSS = `#v2i{position:fixed;left:0;top:0;width:100%;height:var(--appH,100%);z-index:2147483000;background:#07060d;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;font-family:${FONT};color:#f3f1f8;-webkit-tap-highlight-color:transparent;transition:opacity .55s ease}
 #v2i.out{opacity:0;pointer-events:none}#v2i canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 #v2i button{font-family:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
 #v2i .v2i-skip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;z-index:3;padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(10,9,20,.4);color:rgba(243,241,248,.78);font-size:12.5px;font-weight:500;line-height:1;letter-spacing:.1em;text-transform:uppercase}
@@ -920,7 +942,7 @@ const V2I = (() => {
 #v2i .v2i-fresh{left:-154px;width:308px;height:68px;margin-top:-34px;border-radius:34px;color:#2a2109;font-size:20px;font-weight:700;letter-spacing:.01em;background-image:linear-gradient(105deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.6) 50%,rgba(255,255,255,0) 58%),linear-gradient(180deg,#ffe9b4 0%,#f6cf7e 48%,#e0a646 100%);background-size:260% 100%,100% 100%;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px rgba(255,244,214,.55),inset 0 -6px 14px rgba(160,100,10,.22),0 10px 34px rgba(246,190,90,.3),0 0 54px rgba(246,190,90,.22)}
 #v2i .v2i-fresh .st{display:inline-flex;gap:1px;color:#3a2a06}#v2i .v2i-fresh:active{filter:brightness(.94)}
 #v2i .v2i-keep{left:-112px;width:224px;height:46px;margin-top:-23px;border-radius:23px;border:1px solid rgba(243,241,248,.26);background:rgba(12,11,22,.5);color:#cfcbe0;font-size:15px;font-weight:500;letter-spacing:.02em}
-#v2i .v2i-cf{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(5,4,10,.72);transition:opacity .3s ease}
+#v2i .v2i-cf{position:absolute;left:0;top:0;width:100%;height:100%;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(5,4,10,.72);transition:opacity .3s ease}
 #v2i .v2i-cf[hidden],#v2i .v2i-ch[hidden],#v2i .v2i-skip[hidden]{display:none}
 #v2i .v2i-card{width:min(332px,calc(100% - 32px));padding:22px 20px 18px;border-radius:26px;background:linear-gradient(180deg,#191630,#0f0d1d);border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center}
 #v2i .v2i-card h3{margin:0 0 14px;font-size:21px;font-weight:700;letter-spacing:.01em}
