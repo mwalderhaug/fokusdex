@@ -304,7 +304,7 @@ const FILMDB0 = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c
 const FILMDB1 = { 'c3:383': -1.7, 'c3:383p': -3.4, 'c3:382': 2.6, 'c3:382p': -0.7, 'c3:144': 0.8, 'c3:493': 0.4, 'c3:493p': -1.2, 'c3:dk150': -0.8, 'c3:dk150p': 2.4, 'c3:491': -0.7, 'c3:386': 1.9, 'c3:384': -0.2, 'c3:249': 2.5, 'c3:250': -1.4, 'c3:487': 0.1, 'c3:483': 0.3, 'c3:484': 0.3, 'c3:646': 3.3, 'c3:494': -1.2, 'c3:643': -0.3, 'c3:644': -0.2, 'c3:486': 1.5 };
 const FILMDB = MIXOLD ? FILMDB0 : FILMDB1;
 /* lyd6 (R12): sengen i disse filmene så mange dB lavere i tillegg til PACK.BEDDB (målt: lydmiks_filmer.md). */
-const ROARK = MIXOLD ? {} : { 646: 0.75, 643: 0.89 };   /* lyd8 (R11): brølet per art i filmene (Kyurem −2,5 dB, Reshiram −1 dB) */
+const ROARK = MIXOLD ? {} : { 646: 0.75, 643: 0.89, 483: 1.2 };   /* lyd8 (R11): brølet per art i filmene (Kyurem −2,5 dB, Reshiram −1 dB); 15.12 (stor-b): Dialga +1,6 dB, for det lå 2 dB under låtas topp (taket er 2 over) */
 const BEDFILM = MIXOLD ? {} : { 'c3:494': -1.5, 'c3:643': -11, 'c3:644': -13.5, 'c3:646': [3, 9, -9.5] };
 const filmMus = () => { const m = v => Math.min(1, Math.pow(v / 100, 1.3)), n = m(S.mvol == null ? 70 : S.mvol); return n > 0 ? Math.min(1, m(70) / n) : 1; };
 function filmLvl(id, on, now, dur) {
