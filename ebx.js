@@ -661,11 +661,50 @@ const EBX = (() => {
     bad(`undefined method '${name}' for a table`);
   }
 
+  /* ---------- Klipp (appens egne valg, ikke pakkens) ----------
+     sky2 (v2-kamp 15.12, Jazz om første runde av Sky Drop: «Eneste som kan fjernes er denne her, og heller kutte rett til at machamp blir dragt opp. Droppet var
+     perfekt.»): SKYDROP_UP begynner rett med kula som fanger målet. Ut går innledningen: mørket med fartsstrekene (fp["bg"]), det røde vindstøtet som skyter mot
+     målet (fp["shot"]) og gnistene rundt brukeren (fp["#{i}s"]), og med dem kameraet som fulgte dem. Brukeren blekner bort mens kula kommer (før gjorde den det i
+     mørket), så begge er borte når kula stiger. Kula, rykket og flukten opp er som før, og droppet (SKYDROP_DOWN) er urørt.
+     Klippet tar skriptet fra pakken og lar være å kjøre de delene. Kjenner det ikke igjen formen (en annen pakke), spilles skriptet som det er. */
+  const CUT = {
+    'MOVE:SKYDROP_UP': b => {
+      if (!Array.isArray(b) || b[0] !== 'S') return null;
+      const has = (n, f) => Array.isArray(n) && (f(n) || n.some(x => has(x, f)));
+      /* fp["bg"], fp["shot"] og fp["#{i}s"], lest eller satt */
+      const fx = n => n[0] === 'x' && (n[2] === '[]' || n[2] === '[]=') && Array.isArray(n[1]) && n[1][0] === 'l' && n[1][1] === 'fp' && Array.isArray(n[3]) && Array.isArray(n[3][0])
+        && (n[3][0][0] === 'is' || (n[3][0][0] === 's' && (n[3][0][1] === 'bg' || n[3][0][1] === 'shot')));
+      /* løkka der kula fanger målet: @targetSprite.hidden = true */
+      const grab = n => n[0] === 'x' && n[2] === 'hidden=' && Array.isArray(n[1]) && n[1][0] === 'i' && n[1][1] === '@targetSprite';
+      const out = ['S']; let grabs = 0, loops = 0;
+      for (const s of b.slice(1)) {
+        if (Array.isArray(s) && s[0] === 'for' && has(s, grab) && has(s, fx)) {
+          /* Kula fanger målet: uten vindstøtet og bakgrunnen, og brukeren blekner bort (25 per bilde, som før i mørket). */
+          const body = Array.isArray(s[3]) && s[3][0] === 'S' ? s[3].slice(1) : [s[3]];
+          out.push(['for', s[1], s[2], ['S', ['ox', ['i', '@userSprite'], 'opacity', 'opacity=', '-', 25], ...body.filter(x => !has(x, fx))]]); grabs++; continue;
+        }
+        if (has(s, fx)) { if (Array.isArray(s) && s[0] === 'for') loops++; continue; }
+        out.push(s);
+      }
+      /* Innledningen er tre løkker (mørket, gnistene, vindstøtet) foran den ene der kula fanger målet. */
+      return grabs === 1 && loops === 3 ? out : null;
+    },
+  };
+  const cutM = new WeakMap();
+  /* Skriptet som spilles for animasjonen k: pakkens, eller klippet over (regnet ut én gang per skript). */
+  function animOf(k) {
+    const a = E.data.anims[k]; if (!a || !CUT[k]) return a;
+    let c = cutM.get(a);
+    if (!c) { let b = null; try { b = CUT[k](a.b); } catch (_) { b = null; } c = b ? { p: a.p, b } : a; cutM.set(a, c); }
+    return c;
+  }
+  E.cut = k => !!(E.ok && CUT[k] && E.data.anims[k] && animOf(k) !== E.data.anims[k]);   /* sky2: om klippet er i bruk for k (testene) */
+
   /* ---------- Kjøring ---------- */
   /* Starter én animasjon i scenen: user og target er 0 (din) eller 1 (motstanderens). Blokken får de samme navngitte verdiene som i EBDX. */
   function runAnim(key, S, user, target, hitNum, multiHit, extra) {
     let k = key; for (let i = 0; i < 4 && E.data.alias[k]; i++) k = E.data.alias[k];
-    const a = E.data.anims[k];
+    const a = animOf(k);   /* sky2: klippene */
     if (!a) { R.noanim.push(k); return false; }
     if (++R.depth > 6) bad('animations nested too deep');
     const old = SELF, oldCtl = CTL;
