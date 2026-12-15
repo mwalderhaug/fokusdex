@@ -1556,6 +1556,46 @@ function betSettle(fin, win, res) {
   if (T.pt !== betSig()) { S.coins += T.s; if (res) res.bet = { s: T.s, m: T.m, w: T.s, back: 1 }; return; }
   const w = win ? Math.round(T.s * T.m) : 0; S.coins += w; if (res) res.bet = { s: T.s, m: T.m, w };
 }
+/* VEDDEMÅL I FINALENE (bet1; dev/steg7/v2/bet_finaler.md): «Bet on yourself» i finalen i Nightfall (natt 16), Gym Leader (kamp 6) og turneringen. Samme regler som
+   i ligaen: oddsen betOdds (0,9 / sjansen, høyst ×5, ingen under 8 % eller over 85 %), sjansen fra BETN simulerte finaler med laget, én sats per finale satt før
+   kampen; nytt lag etter satsen gir innsatsen tilbake, og en sats fra en annen dag er tapt. Bare mynter står på spill.
+   NØKKELEN: localStorage 'fokusdex.betf' = '1' (AV til Jazz har valgt). Taket er valg 1 som plassholder: finalens egen myntpremie (cap).
+   S.betf = { md (modusen), k (finalen og laget), s (innsatsen), x (oddsen), p }, S.betfq = { k, w, n, p }. us = lagets u-er i turneringen (du velger dem i oppstillingen). */
+let BETF = 0; try { if (typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.betf') === '1') BETF = 1; } catch (_) {}
+const BETFM = {
+  fac: { fin: () => { const R = S.fac && S.fac.run; return !!R && !!R.team && R.round === FACEND && R.w === FACN - 1; }, sig: () => S.fac.run.team.map(m => m.id + '.' + m.lv).join(','),
+    cap: () => { const sm = smFor('factory'), dc = diff().coin; return Math.round(FACCOIN * (30 + 12 * FACN + 15 * Math.min(3, FACEND - 1)) * sm * dc * purseM() * facDv()) + Math.round(FACROUND(FACEND) * sm * dc * facDv()); },
+    battle: () => facBattle() },
+  gd: { fin: () => { const R = S.gd && gdSt().run; return !!R && !!R.team && R.k === GDN; }, sig: () => gdSt().run.team.map(m => (m.u || m.id) + '.' + m.lv).join(','), cap: () => gdCoins(GDN, false), battle: () => gdBattle() },
+  pwt: { fin: () => { const R = pwtRun(); return !!R && R.r === PWTN - 1; }, sig: us => (us || []).join(','), cap: () => { const R = pwtRun(), f = pwtFoe(); return Math.round(pwtCoins(f.c, R.r) * (f.mys ? DARKF : 1)); },
+    battle: us => pwtBattle(us) },
+};
+const betfKey = (m, us) => (S.lad.day || dayKey()) + ':' + m + ':' + BETFM[m].sig(us);
+const betfCan = (m, us) => !!BETF && !!BETFM[m] && !jOn() && BETFM[m].fin() && !(S.betf && S.betf.k === betfKey(m, us));
+function betfSim(m, n, us) {
+  const C = BETFM[m], k = betfKey(m, us), q = S.betfq && S.betfq.k === k ? S.betfq : (S.betfq = { k, w: 0, n: 0 });
+  if (q.p != null) return q;
+  const real = S, sr = typeof SIMRUN !== 'undefined' ? SIMRUN : 0; let w = 0, i = 0; SIMRUN = 1;
+  try { for (; i < n && q.n + i < BETN; i++) { S = JSON.parse(JSON.stringify(real)); delete S.betfq; delete S.betf; if (autoBattle(C.battle(us))) w++; } }
+  finally { S = real; SIMRUN = sr; }
+  q.w += w; q.n += i; if (q.n >= BETN) q.p = +(q.w / q.n).toFixed(3);
+  return q;
+}
+function betfPlace(m, s, us) {
+  if (!betfCan(m, us)) return null; const q = S.betfq, k = betfKey(m, us);
+  if (!q || q.k !== k || q.p == null) return null;
+  const x = betOdds(q.p); s = Math.floor(s); if (!x || !(s > 0) || s > BETFM[m].cap() || s > S.coins) return null;
+  S.coins -= s; S.betf = { md: m, k, s, x, p: q.p }; save(); return S.betf;
+}
+/* Oppgjøret i finish-funksjonen til modusen (før noe annet endres): fin = kampen var finalen, us = lagets u-er (turneringen). */
+function betfSettle(m, fin, win, res, us) {
+  const T = S.betf; if (!T || T.md !== m) return;
+  if (!T.k.startsWith((S.lad.day || dayKey()) + ':' + m + ':')) { S.betf = null; if (res) res.bet = { s: T.s, m: T.x, w: 0, lost: 1 }; return; }
+  if (!fin) return;
+  S.betf = null;
+  if (T.k !== betfKey(m, us)) { S.coins += T.s; if (res) res.bet = { s: T.s, m: T.x, w: T.s, back: 1 }; return; }
+  const w = win ? Math.round(T.s * T.x) : 0; S.coins += w; if (res) res.bet = { s: T.s, m: T.x, w };
+}
 function finishLeague(B) {
   const win = B.over === 'win', L = S.lad, st = B.st, k = B.k, res = { mode: 'league', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: k, lapDone: false };
   grantXp(B, res);
@@ -2328,6 +2368,7 @@ function facBattle() {
    Er runde FACEND klar, er løpet vunnet (res.done) og Frontier ferdig for dagen. */
 function finishFactory(B) {
   const R = S.fac.run, win = B.over === 'win', res = { mode: 'fac', win, ups: [], items: [], encs: [], coins: 0, round: R.round, w: R.w, swap: null, roundDone: false, streak: R.streak, perks: [], note: '' };
+  if (BETF) betfSettle('fac', R.round === FACEND && R.w === FACN - 1, win, res);   /* bet1 */
   if (R.foe && R.foe.boss && R.foe.k === 'warden') res.wd = R.foe.i; if (nf2() && Array.isArray(R.wd)) res.wds = R.wd.slice();   /* nf12 */
   if (!win) { const d = S.lad.day || dayKey(), n = facFails() + 1; S.fac.best = Math.max(S.fac.best || 0, R.streak); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; res.sc = facSecond(d, R.round); res.left = Math.max(0, facLives() - n); if (R.streak >= FACPKT) fbPacks(res, 'fr', 0, 0, 1); facSealGift(res); facPkEnd(res); S.fac.run = null; raidUnhide(); save(); return res; }
   const sm = B.sm, bm = B.boost.mode === 'factory' ? B.boost.m : 1, r = R.round, roll = p => Math.random() < p * bm;
@@ -2533,6 +2574,7 @@ function finishPwt(B) {
   const P = pwt(), R = pwtRun(), win = B.over === 'win', res = { mode: 'pwt', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', r: B.r, cup: B.cup, done: false };
   if (!R) return res;
   const c = CUPS[R.wd];
+  if (BETF) betfSettle('pwt', R.r === PWTN - 1, win, res, B.me.map(b => b.src && b.src.u));   /* bet1 */
   if (!win) {
     P.run = null;
     res.note = pwtXb() > 0 ? `You are out of the ${c.n}, but you have one more try today: enter the cup again.`
@@ -3725,6 +3767,7 @@ function finishGd(B) {
   const G = gdSt(), R = G.run; if (!R) return { mode: 'gd', win: false, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k: B.k || 0, ty: B.ty || 0, best: 0, left: gdLeft() };   /* forsøket er alt over (gitt opp på en annen enhet) */
   const win = B.over === 'win', k = R.k, T = R.ty, f = R.foe || {};
   const res = { mode: 'gd', win, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k, ty: T, pro: f.pro ? 1 : 0, pi: f.pro ? f.pi : -1 };
+  if (BETF) betfSettle('gd', k === GDN, win, res);   /* bet1 */
   if (!win) { gdLose(); res.best = G.best[T] || 0; res.left = gdLeft(); save(); return res; }
   R.foe = null; gdXp(R, res);
   const q = gdPrize(k), nb = k === GDN && !G.b[T];

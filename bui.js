@@ -2661,6 +2661,23 @@ function betSheet() {
   const step = () => { if (!document.getElementById('betb')) return; const q = betSim(20); if (q.p != null) { save(); const b = document.getElementById('betb'); if (b) b.innerHTML = body(q.p); } else setTimeout(step, 0); };
   setTimeout(step, 80);
 }
+/* bet1: raden og arket for veddemålet i finalen i Nightfall ('fac'), Gym Leader ('gd') og turneringen ('pwt'); us = oppstillingen i turneringen. */
+const betfRow = (m, us) => { if (!BETF || !BETFM[m]) return ''; const T = S.betf; if (T && T.md === m && T.k === betfKey(m, us)) return `<p class="sm tn au bet-on">${icn('cup')}Your bet: ${nb(T.s)} at ×${T.x} on the final</p>`;
+  return betfCan(m, us) ? `<button type="button" class="btn wide nf bet-b" data-a="betf" data-m="${m}">${icn('cup')}Bet on yourself</button>` : ''; };
+function betfSheet(m) {
+  const us = m === 'pwt' ? (BT.wsel || []).slice() : null, cap = () => Math.min(BETFM[m].cap(), S.coins), k = betfKey(m, us), q0 = S.betfq && S.betfq.k === k ? S.betfq : null;
+  const body = p => { const x = betOdds(p); if (!x) return `<div class="bet-o"><span class="bet-p"><b class="tn">${Math.round(p * 100)} %</b><small>your chance</small></span></div><p class="sm">${p > BETMAX ? tl('Too sure a thing for odds. Good luck in the final.') : tl('Too long a shot for odds. Train, and try another day.')}</p>`;
+    const st = [0.1, 0.25, 0.5, 1].map(f => Math.max(10, Math.round(cap() * f / 10) * 10)).filter((v, i, a) => a.indexOf(v) === i);
+    return `<div class="bet-o"><span class="bet-p"><b class="tn">${Math.round(p * 100)} %</b><small>your chance</small></span><span class="bet-p"><b class="tn">×${x}</b><small>pays</small></span></div>
+      <p class="sm">${tl('Played')} ${BETN} ${tl('times with your team')}. ${tl('At most what the final pays.')}</p>
+      <div class="bet-s">${st.map(s => `<button type="button" class="btn" data-a="betfgo" data-m="${m}" data-n="${s}"${s > S.coins ? ' disabled' : ''}><b class="tn">${nb(s)}</b><small>wins ${nb(Math.round(s * x))}</small></button>`).join('')}</div>`; };
+  const html = p => `<div class="shead"><div class="sp"><div class="pn">Bet on yourself</div><div class="sm tn">${{ fac: 'The last night of Nightfall', gd: 'The challenger at the gym', pwt: 'The final of the cup' }[m]}</div></div>${coinEl(S.coins)}</div><div id="betb">${p == null ? `<p class="sm bet-wait">${tl('Playing the final for the odds…')}</p>` : body(p)}</div><div class="acts"><button type="button" class="btn nf" data-a="close">Not this time</button></div>`;
+  if (q0 && q0.p != null) return openSheet(html(q0.p));
+  openSheet(html(null));
+  const step = () => { if (!document.getElementById('betb')) return; const q = betfSim(m, 20, us); if (q.p != null) { save(); const b = document.getElementById('betb'); if (b) b.innerHTML = body(q.p); } else setTimeout(step, 0); };
+  setTimeout(step, 80);
+}
+actReg({ betf: el => betfSheet(el.dataset.m), betfgo: el => { const m = el.dataset.m, T = betfPlace(m, +el.dataset.n, m === 'pwt' ? (BT.wsel || []).slice() : null); if (!T) return toast(tl('The bet could not be placed.')); sfx.coin(); buzz(20); closeSheet(); render(); toast(`Bet placed: ${nb(T.s)} coins at ×${T.x}.`); } });
 const betResEl = res => { const T = res.bet; if (!T) return ''; return T.back ? `<div class="card bet-r"><b>Your bet is back</b><span class="sm tn">${nb(T.s)} coins: the final was played with another team</span></div>`
   : T.w > 0 ? `<div class="card bet-r won"><b>Your bet paid ${nb(T.w)} coins</b><span class="sm tn">${nb(T.s)} at ×${T.m}</span></div>` : `<div class="card bet-r"><b>Your bet is lost</b><span class="sm tn">${nb(T.s)} coins at ×${T.m}${T.lost ? ', on a final that was never played' : ''}</span></div>`; };
 actReg({ bet: () => betSheet(), betgo: el => { const T = betPlace(+el.dataset.n); if (!T) return toast(tl('The bet could not be placed.')); sfx.coin(); buzz(20); closeSheet(); render(); toast(`Bet placed: ${nb(T.s)} coins at ×${T.m}.`); } });
@@ -2712,7 +2729,7 @@ function pwtScreen() {
       <p class="sm blind">${tl("You both see each other's whole team, and both pick {n} in secret. Their ace always comes, but never first.", { n: Math.max(2, R.n) })}</p>
       <p class="sm">Win this round: ${nb(Math.round(pwtCoins(c, R.r) * (f.mys ? DARKF : 1)))} coins.${R.r === PWTN - 1 ? ` Win the cup: a ${f.mys ? 'gold ' : ''}trophy, ${PWTCANDY} Rare Candy and ${aN(PACKS[f.mys ? PKUP[c.pk] : c.pk].n)}, opened ball by ball.` : ''} No Bag, and one loss ends the cup.</p></div>
     <div><div class="lab">Your team · pick ${R.n}, the first one leads</div><div class="lineup">${party.map(m => { const i = sel.indexOf(m.u); return `<button type="button" data-a="wsel" data-u="${m.u}" class="${i >= 0 ? 'lead' : ''}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega })}<span class="sp"><b>${esc(mName(m))}</b><br><span class="sm tn">${m.lv === R.lv ? 'Lv ' + m.lv : `Lv ${m.lv} → ${R.lv}`}</span> ${tyEl(m)} ${evTag(m)}</span>${i >= 0 ? `<span class="pill">${i + 1}</span>` : ''}</button>`; }).join('')}</div></div>
-    <div class="acts"><button type="button" class="btn gold" data-a="wgo"${sel.length === R.n ? '' : ' disabled'}>${sel.length === R.n ? 'Start the ' + ROUNDN[R.r].toLowerCase() : `Pick ${R.n - sel.length} more`}</button></div>`, 'tint', `var(--t${tr.ty})`);
+    ${R.r === PWTN - 1 && sel.length === R.n ? betfRow('pwt', sel) : ''}<div class="acts"><button type="button" class="btn gold" data-a="wgo"${sel.length === R.n ? '' : ' disabled'}>${sel.length === R.n ? 'Start the ' + ROUNDN[R.r].toLowerCase() : `Pick ${R.n - sel.length} more`}</button></div>`, 'tint', `var(--t${tr.ty})`);
 }
 /* Reglene samlet: hva som gir hva, og når det skjer. Tallene hentes fra de samme tabellene som spillet bruker. */
 /* REGELKORTET (steg 1.11): rulesSheet skriver alt som før, og rulesFold folder det etter tema. Hvert tema blir en rad som åpnes, med tabellen
@@ -3116,7 +3133,7 @@ function facScreen() {
     ${foe}
     <div><div class="lab">Your rentals · tap the one that leads</div><div class="lineup${BT.fmarch ? ' march' : ''}">${R.team.map((m, i) => `<button type="button" data-a="flead" data-k="${i}" style="--i:${i}" class="${i ? '' : 'lead'}">${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh })}<span class="sp"><b>${esc(mName(m))}</b> ${rateEl(m, { sm: 1, num: 1 })}<br><span class="sm tn">${m.mv.map(x => esc(MOVES[x][0])).join(', ')}</span></span>${i ? '' : '<span class="pill">Leads</span>'}</button>`).join('')}</div></div>
     <button type="button" class="btn wide nf" data-a="fstats">Stats and moves of your four</button>
-    <div class="acts"><button type="button" class="btn gold" data-a="fgo">${wd ? tl('Face {n}', { n: wd[0] }) : 'Start battle'}</button></div>`, 'tint fbbg nfbg a' + act, 'var(--t8)');
+    ${betfRow('fac')}<div class="acts"><button type="button" class="btn gold" data-a="fgo">${wd ? tl('Face {n}', { n: wd[0] }) : 'Start battle'}</button></div>`, 'tint fbbg nfbg a' + act, 'var(--t8)');
   if (BT.nfwalk && !calm()) { try { tone(294, 0.55, 0.12, 0.035, 'triangle'); tone(440, 0.68, 0.2, 0.03, 'triangle'); } catch (_) {} }
   BT.nfwalk = 0;
   if (!R.t0) R.t0 = Date.now();
@@ -3693,7 +3710,7 @@ function gdScreen() {
     ${sel.length ? `<div class="gdtr"><p class="sm">${tl('Train them before the doors open: Rare Candy, training, moves and items. The team locks at the first battle, until the defense is over.')}</p><div class="gdtrr">${sel.map(monBy).filter(Boolean).map(m => `<button type="button" class="gdtb" data-a="gdtrain" data-u="${m.u}">${spr(m.id, { sh: m.sh, s: '30px' })}<span>${tl('Train')}</span></button>`).join('')}</div></div>` : ''}
     <div class="row gdcnt"><span class="pill tn${nl > 1 ? ' bad' : ''}">${tl('Legendary')} ${nl}/1</span><span class="pill tn${nm > 1 ? ' bad' : ''}">Mega ${nm}/1</span><span class="sp"></span><button type="button" class="btn sm2" data-a="gdsug">${tl('Suggest')}</button></div>
     <div class="gdlist">${list.map(m => { const on = sel.includes(m.u); return `<button type="button" class="gdrow${on ? ' on' : ''}" data-a="gdm" data-u="${m.u}" aria-pressed="${on}">${spr(m.id, { sh: m.sh, s: '40px' })}<span class="sp"><b>${esc(mName(m))}</b><span class="sm tn">Lv ${m.lv}${m.lv !== GDLV ? ' → ' + GDLV : ''}${isLeg(m.id) ? ' · ' + tl('Legendary') : ''}${m.ms ? ' · Mega' : ''}</span></span>${tyEl(m)}</button>`; }).join('')}</div>
-    <div class="acts"><button type="button" class="btn gold" data-a="gdgo"${why ? ' disabled' : ''}>${why ? esc(tl(why)) : tl('Lock the team · open the doors')}</button></div>`, 'tint gdov', `var(--t${T})`);
+    ${why ? '' : betfRow('gd')}<div class="acts"><button type="button" class="btn gold" data-a="gdgo"${why ? ' disabled' : ''}>${why ? esc(tl(why)) : tl('Lock the team · open the doors')}</button></div>`, 'tint gdov', `var(--t${T})`);
 }
 /* Kortet i oversikten etter kampen. */
 function gdResEl(res) {
