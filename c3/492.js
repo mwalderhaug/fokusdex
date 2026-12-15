@@ -670,7 +670,10 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
   /* ---------- Arenaen i kampen ('c3:492a'): enga slik filmen sluttet. Natt, månen oppe til venstre, dammen under den, og Shaymin (Gen 5-bildet, lyst av stedet) på steinen.
      Ingenting står bak bildet av den: bare himmelen og fjellryggen. Når stedet slår til, går et vindkast gjennom enga som en ring fra steinen, og blomstene lyser opp.
      I raseriet blåser det hardere, pollenet tetner og blomstene gløder. ---------- */
-  const AHOME = [-1.41, 0, -33.5];   /* punktet på bakken som ligger bak steinens topp sett fra kameraet: siktet rettes inn etter det, så bildet står på steinen */
+  /* punktet på bakken som ligger bak steinens topp sett fra kameraet: siktet rettes inn etter det, så bildet står på steinen. asj (arenasjekken 15.12, ka2): regnet fra
+     arenakameraet ACAMB og steintoppen LND (der den landet i filmen). Tallet [−1,41, 0, −33,5] var for filmens ACAM, og etter jg1 sto Shaymin 3,4 m bak steinen i enga
+     (steinen havnet nede til høyre bak HP-boksen til din egen, og vindkastringen gikk ut fra steinen og ikke fra Shaymin). */
+  const AHOME = ASJ ? (() => { const c = ACAMB, k = c[1] / (c[1] - LND[1]); return [c[0] + (LND[0] - c[0]) * k, 0, c[2] + (LND[2] - c[2]) * k]; })() : [-1.41, 0, -33.5];
   if (typeof ARENA !== 'undefined') ARENA.def(492, { yh: 196, use: [], pose: { cz: 1.1, k: 0.84, km: 1.9 },
     scene: S => { const g = C.g, gr = g.createLinearGradient(0, 0, 0, 240); gr.addColorStop(0, '#6a96e0'); gr.addColorStop(0.6, '#d0a8bc'); gr.addColorStop(1, '#ffc480'); g.fillStyle = gr; g.fillRect(0, 0, 512, 244);
       C.blob(124, 78, 14, '#fff8dc', 1, 1); C.blob(124, 78, 70, '#ffd89a', 0.35, 1);
@@ -687,8 +690,8 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
       S.GS.uWd.value.set(WIND[0], WIND[2], w * 1.8, 0); S.GS.uGu.value.set(fa >= 0.45 ? 4 + 80 * (fa - 0.45) : 0, fa >= 0.45 ? 1.6 * zap : 0, 0, 0);
       S.pollen.material.uniforms.uA.value = 0.5 + 0.5 * rg; S.pollen.material.uniforms.uWind.value.set(0.4 * rg, 0, 0); S.zap = zap; S.fk = fk; S.rg = rg; S.pu = pu; },
     scene(As, S3, sn, q) { const P = q.P, zap = S3.zap || 0, fk = S3.fk || 0, rg = S3.rg || 0, pu = S3.pu || 0;
-      C.lightSet({ amb: C.blend('#e6dcd8', '#f0dcd0', rg), sat: 1.04, lift: '#080604', lights: [{ col: '#ffe2b0', a: 0.16 + 0.05 * pu + 0.2 * zap + 0.08 * rg, h: 0.55, top: 1 }], rim: [{ col: '#fff0c8', dx: -0.7, dy: -0.7, a: 0.85 }, { col: '#ffc2dc', dx: 0.5, dy: 0.6, a: 0.2 + 0.4 * fk }],
-        me: { amb: '#e0d8d8', sat: 1.02, lights: [{ col: '#ffe2b0', a: 0.14, h: 0.6, top: 1 }], rim: [{ col: '#fff0c8', dx: -0.6, dy: -0.8, a: 0.6 }] } });
+      C.lightSet({ amb: C.blend('#e6dcd8', '#f0dcd0', rg), sat: 1.04, lift: '#080604', lights: [{ col: '#ffe2b0', a: 0.16 + 0.05 * pu + 0.2 * zap + 0.08 * rg, h: 0.55, top: 1 }], rim: [{ col: '#fff0c8', dx: ASJ ? 0.7 : -0.7, dy: ASJ ? 0.7 : -0.7, a: 0.85 }, { col: '#ffc2dc', dx: ASJ ? -0.5 : 0.5, dy: ASJ ? -0.6 : 0.6, a: 0.2 + 0.4 * fk }],
+        me: { amb: '#e0d8d8', sat: 1.02, lights: [{ col: '#ffe2b0', a: 0.14, h: 0.6, top: 1 }], rim: [{ col: '#fff0c8', dx: ASJ ? 0.6 : -0.6, dy: ASJ ? 0.8 : -0.8, a: 0.6 }] } });   /* asj (ka1): kantlyset fra månen lavt til venstre (MOON). dx, dy er retningen lyset GÅR (K.mon i raidk.js, som pu1 i arena.js), så fortegnet er snudd: før lå kanten på undersiden */
       C.contact(As.foe[0], As.foe[1] + 2, 44 * As.fk, { a: 0.4, col: '#1a2410', sy: 0.2 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.34, col: '#1a2410', sy: 0.2 });
       P.bloom = 0.22 + 0.15 * zap; P.bloomT = 0.7; P.vig = 0.12 + 0.1 * rg; P.vigc = '#1a1008'; P.grain = 0.025; P.grade = { sat: 1.1, con: 1.0, exp: 1 }; if (zap > 0.5) P.sh = (P.sh || 0) + 1.0 * zap; } });
 })();

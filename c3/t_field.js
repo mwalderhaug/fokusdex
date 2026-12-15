@@ -42,7 +42,7 @@
     cave: { kind: 'cave', in: 1, zen: '#0c0a08', hor: '#16120e', rdg: '#14100c', hz: '#14100c', sunK: 0, cl: 0, rh: 0, ga: '#6a583e', gb: '#a08a62', wa: '#44382e', wb: '#7a6854', clk: 0, keyC: '#ffe6b8', keyK: 0.8, keyD: [-0.4, 0.9, -0.15], shC: '#2a2622', fogC: '#14100c', fog: [95, 0.9],
       amb: '#dccdb4', lift: '#1a130e', rim: '#ffe6b8', rimA: 0.6, beam: [-22, 34, -30, '#ffe6b8', 0.6], wind: 0, cs: 0, lvk: 0.22, mote: 0.8, bloom: 0.22, vig: 0.36 },
     beach: { kind: 'beach', zen: '#2a74d0', hor: '#c0e4f6', sun: [-0.24, 0.36, -0.9], sunC: '#fff6d8', sunK: 0.45, cl: 0.4, rdg: '#4f8a6a', hz: '#b8dcec', rh: 0.8, rm: [0.14, 0.3], ga: '#c9b078', gb: '#e3cf9c', ca: '#eedcae', clk: 0.5, wa: '#4cc4c4', wb: '#1c68b8', gl: 1.1, shl: 0.3, sha: 0.22,
-      keyC: '#fff6e0', keyK: 0.9, shC: '#6a86a8', fogC: '#c8ecfa', fog: [500, 0.5], amb: '#fffdf2', lift: '#2a4a64', rim: '#fff8d8', rimA: 0.6, cs: 0.2, bloom: 0.1, vig: 0.1 },
+      keyC: '#fff6e0', keyK: 0.9, shC: '#6a86a8', fogC: '#c8ecfa', fog: [500, 0.5], amb: '#fffdf2', lift: ASJ ? '#24384c' : '#2a4a64', rim: '#fff8d8', rimA: 0.6, cs: 0.2, bloom: 0.1, vig: 0.1 },   /* asj: lift med mindre blått, som enga og veiene: '#2a4a64' løftet blåkanalen i varme farger, så oransje og røde ble laksrosa og brune vinger lilla */
     dojo: { kind: 'dojo', in: 1, zen: '#1c120a', hor: '#2a1c10', rdg: '#2a1c10', hz: '#2a1c10', sunK: 0, cl: 0, rh: 0, ga: '#8a5a30', gb: '#b98a55', paper: '#f4e6c4', wood: '#4a2e1a', clk: 1, keyC: '#ffe8c0', keyK: 0.9, keyD: [0.6, 0.6, 0.5], shC: '#6a5444', fogC: '#3a2a1e', fog: [400, 0.3],
       amb: '#fff2dc', lift: '#2c1c10', rim: '#ffe8c0', rimA: 0.4, wind: 0.3, cs: 0, lvk: 0.2, mote: 0.5, bloom: 0.14, vig: 0.22 },
     lab: { kind: 'lab', in: 1, zen: '#10161e', hor: '#1c2430', rdg: '#1c2430', hz: '#1c2430', sunK: 0, cl: 0, rh: 0, ga: '#8e9cb0', gb: '#b8c4d4', wa: '#6a7c94', wb: '#98a8bc', liq: '#4fe0c0', clk: 1, keyC: '#eaf4ff', keyK: 0.85, keyD: [-0.2, 0.9, 0.4], shC: '#6a7890', fogC: '#8496ad', fog: [500, 0.25],
@@ -58,10 +58,14 @@
   const pathX = (Q, z) => Q.path[0] + Q.path[2] * sin(z * 0.021 + 1), patchK = (x, z) => sin(x * 0.11 + 1.3 * sin(z * 0.07)) * sin(z * 0.13 + 1.7 * sin(x * 0.05) + 2), laneD = (x, z) => { const k2 = c01((x * -6.4 + z * 19) / 402); return hypot(x + 6.4 * k2, z - 19 * k2); };
   const nightLd = (x, z) => min((hypot((x - 8) / 20, (z + 1) / 9) - 1) * 9, 15 - z, 12 - x);
   const noShow = () => { try { const c = document.getElementById('bgc'); if (!c || c === noShow.c || typeof FX === 'undefined') return; noShow.c = c; const lv = FX.intensity; if (!lv) return; FX.show(null); FX.intensity = lv; c.getContext('2d').clearRect(0, 0, c.width, c.height); } catch (_) {} };
-  /* Lyset på figurene og skyggene deres. lv = hvor mye av lyset som slipper til akkurat nå (skyer foran sola). Ute i sol: skyggen faller bort fra sola; i motlys mot kameraet. */
-  const dress2 = (S, Q, lv) => { lv = lv == null ? 1 : lv; const back = Q.sun[2] < 0 && !Q.in, dx = Q.in ? 1 : Q.sun[0] < 0 ? -1 : 1, shc = hx(cmul(Q.shC, W1, 0.3));
+  /* Lyset på figurene og skyggene deres. lv = hvor mye av lyset som slipper til akkurat nå (skyer foran sola). Ute i sol: skyggen faller bort fra sola; i motlys mot kameraet.
+     asj (arenasjekken 15.12): kantlyset (dx > 0 lyser venstre kant, K.mon) står på den siden av figuren der lyset er i bildet, og skyggen heller til den andre siden. Står lyset
+     bak (motlys), gjelder hvor det ses på himmelen sett fra motstanderen (AIM); står det foran (bak kameraet), siden det kommer fra. Før var begge speilvendt ute (sola til
+     venstre ga kantlys til høyre og skygge som falt mot sola: enga, skogen, stranda) og i dojoen (lyset fra hagen til høyre ga kantlys til venstre). */
+  const rimDx = d => (d[2] < 0 ? 256 + FPX * d[0] / -d[2] < AIM[0] : d[0] < 0) ? 1 : -1;
+  const dress2 = (S, Q, lv) => { lv = lv == null ? 1 : lv; const back = Q.sun[2] < 0 && !Q.in, dx = ASJ ? rimDx(Q.keyD || Q.sun) : Q.in ? 1 : Q.sun[0] < 0 ? -1 : 1, shc = hx(cmul(Q.shC, W1, 0.3));
     C.lightSet({ amb: hx(cmul(Q.amb, W1, lv)), sat: 1, lift: hx(Q.lift), lights: [], rim: [{ col: hx(Q.rim), dx, dy: 1, a: Q.rimA * lv }], me: { amb: hx(cmul(Q.amb, W1, 0.95 * lv)), lights: [], rim: [{ col: hx(Q.rim), dx, dy: 1, a: Q.rimA * 0.7 * lv }] } });
-    if (C.cur && C.cur.sp && !Q.in) C.monShadow(S.foe[0], S.foe[1] + 1, 1.6 * S.fk, back ? { box: 1, ft: S.ft, len: Q.shl || 0.6, skew: -Q.sun[0] * 0.8, a: (Q.sha || 0.34) * lv, col: shc } : { box: 1, ft: S.ft, len: -0.22, skew: 0.75, a: 0.3 * lv, col: shc });
+    if (C.cur && C.cur.sp && !Q.in) C.monShadow(S.foe[0], S.foe[1] + 1, 1.6 * S.fk, back ? { box: 1, ft: S.ft, len: Q.shl || 0.6, skew: ASJ ? -dx * abs(Q.sun[0]) * 0.8 : -Q.sun[0] * 0.8, a: (Q.sha || 0.34) * lv, col: shc } : { box: 1, ft: S.ft, len: -0.22, skew: ASJ ? -dx * 0.75 : 0.75, a: 0.3 * lv, col: shc });
     C.contact(S.foe[0], S.foe[1] + 2, 54 * S.fk, { a: 0.5, col: shc, sy: 0.16 }); };
   const post2 = (P, Q) => { P.bloom = Q.bloom; P.bloomT = 0.7; P.vig = Q.vig; P.vigc = hx(cmul(Q.shC, W1, 0.25)); P.grain = 0.016; P.grade = { sat: Q.sat, con: 1.03, exp: 1 }; };
   /* Gresset foran føttene til motstanderen (laget mellom de to): den står I gresset, som i Black/White. Strå som går i vinden. */

@@ -310,7 +310,7 @@ const G3C = (() => {
     384: { key: { dx: 0.1, dy: 1, col: '#e4ecff', a: 0.16, sh: '#101628', as: 0.5 }, rim: { col: '#eef4ff', dx: 0.2, dy: 1, a: 0.5 }, rimK: 0.6, haze: { col: '#2a3450', a: 0.1 }, rt: 2, rageK: 0.5,
       p2: { haze: { col: '#1e4a48', a: 0.1 }, rim: { col: '#d8fff0' } } },
     386: { key: { dx: 1, dy: 0.3, col: '#fff4e4', a: 0.24, sh: '#140f1a', as: 0.55 }, rt: 2, rimK: 0.7, skygge: { a: 0.7, sy: 0.13 } },
-    483: { key: { dx: -0.4, dy: 0.9, col: '#cfe0ff', a: 0.16, sh: '#141c36', as: 0.42 }, haze: { col: '#5a72a0', a: 0.11 }, rt: 2, skygge: { a: 0.7, sy: 0.15 } },
+    483: { key: { dx: ASJ ? 0.4 : -0.4, dy: 0.9, col: '#cfe0ff', a: 0.16, sh: '#141c36', as: 0.42 }, haze: { col: '#5a72a0', a: 0.11 }, rt: 2, skygge: { a: 0.7, sy: 0.15 } },   /* asj (ar1): nøkkellyset fra venstre ovenfra, som nøkkellyset i 3D-scenen (uKey −0,35, 0,5, −0,8) og tabellen i stor_arena.md (før dx −0,4: fra høyre); kontaktskyggen forskyves bort fra lyset */
     484: { ev: 0.92, key: { dx: 0.7, dy: 0.7, col: '#ffc6ee', a: 0.16, sh: '#261a40', as: 0.45 }, haze: { col: '#4c4474', a: 0.15 }, rt: 2, skygge: { a: 0.5, sy: 0.15, dy: -2 } },
     487: { key: { dx: 0.6, dy: 0.8, col: '#cfd8ff', a: 0.14, sh: '#1a0a12', as: 0.36 }, bounce: { col: '#c0503a', a: 0.15, h: 0.35 }, haze: { col: '#5a3038', a: 0.12 }, rt: 2, rimK: 0.55, rageK: 0.45,
       p2: { key: { a: 0.04 }, haze: { col: '#6a2a2a', a: 0.15 } } },

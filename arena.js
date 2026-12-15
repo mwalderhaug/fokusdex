@@ -19,6 +19,12 @@
    fx(X, m, sp): artens eget lag oppå den legendariske (Shadow Mewtwos årer, sms1), tegnet i bildets egne piksler etter lyset og bare der bildet er. scene(S) kan
    derfor også tegne skyggen og speilbildet til de to (K.cur.sp = den legendariske, K.cur.sps.me = din egen) i takt med figurene.
    Lar bildet seg ikke hente, står kampskjermens eget bilde som før. */
+/* NØKKELEN TIL ARENASJEKKEN (asj, v2-arenasjekk 15.12): rettingene fra gjennomgangen av alle arenaene er på som standard: kantlyset på den siden lyset kommer fra
+   (raid, trenerhallene, ute og i Nightfall), figurer som sto ved siden av plassen sin (Shadow Mewtwo, Kyogre uten 3D-figuren, Shaymin på steinen), skyggene og
+   speilbildet under føttene i trenerhallene, løperen og fyrfatene hos Elite Four, lyset i skurkebasene og banelinja i 2D-hallen. Det gamle fås med
+   localStorage 'fokusdex.asj' = '0' (leses når siden lastes). I koden: ASJ ? nytt : gammelt; i style.css klassen asj på <html>. */
+const ASJ = (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.asj') === '0' ? 0 : 1; } catch (_) { return 1; } })();
+try { if (ASJ && typeof document !== 'undefined' && document.documentElement) document.documentElement.classList.add('asj'); } catch (_) {}
 const ARENA = (() => {
   const C = CINE, K = C.kit, I = C._, { W, H, max, min, floor, c01, seg, eo } = K, A = { defs: {} };
   A.def = (id, d) => { A.defs[id] = d; d.id = id; if (d.film) K.film(id, Object.assign({ gl: 1, ani: 1, arena: id, use: d.use || [] }, d.film)); };
@@ -27,6 +33,12 @@ const ARENA = (() => {
   A.FOE = [377, 198]; A.ME = [190, 372];
   /* tarn1: i trenerkampene (g5) står din Pokémon som i Black/White (25 %, 106,25 % av arenaen): plassen i bildet før kameraet, for kampens zoom cz. */
   A.meG5 = cz => [230.4 + (128 - 230.4) / cz, 307.2 + (408 - 307.2) / cz];
+  /* asj (arenasjekken 15.12): i trenerkampene (g5) står motstanderen der sprSnap (bui.js) satte bildet, i hele enhetspiksler, ikke i A.FOE (377, 198): bakkelinja ligger
+     2 piksler høyere, og GIF-rammen er flyttet med dx2 og dg (SPRFOT). Skyggene havnet derfor under og ved siden av føttene. Plassene måles i arenaens piksler:
+     foe = [rammens midte i Black/White, bakkelinja] (kontaktskyggen, gresstustene, tåka), foeG = [midten av GIF-rammen, bunnen av den] (silhuettskyggen og speilbildet
+     med box: 1, c3/t_gym.js). Bare med nøkkelen (ASJ). */
+  A.foeG5 = (el, arW) => { const im = el && el.querySelector('img.spr'); if (!im || !arW) return null; const u = arW / W, ex = parseFloat(el.style.left), ey = parseFloat(el.style.top), il = parseFloat(im.style.left), iw = parseFloat(im.style.width), ib = parseFloat(im.style.bottom) || 0;
+    return isFinite(ex) && isFinite(ey) && isFinite(il) && isFinite(iw) ? { foe: [ex / u, ey / u], foeG: [(ex + il + iw / 2) / u, (ey - ib) / u] } : null; };
   /* Størrelsen den legendariske får i kampen: pose = { cz, k } fra kampen (foePose i bui.js), med samme tak som kampskjermen setter (seat i bui.js),
      så den aldri kuttes av kanten eller toppen. sp = bildet (med animasjonen, som har målene til GIF-ruta). */
   A.fit = (pose, sp) => { const an = sp && sp.ani, w = an ? an.gw : sp ? sp.cv.width : 96, h = an ? an.gh : sp ? sp.cv.height : 96, cz = pose.cz, fx = 256 * (0.45 + 0.286 * cz), fy = 192 * (0.8 - 0.285 * cz); return { cz, k: min(pose.k, max(60, min(150, 2 * (256 - fx) - 6)) / (w * 0.8 * cz), max(50, min(106, fy - 5)) / (h * 0.8 * cz)), km: pose.km || 1.9 }; };
@@ -82,7 +94,7 @@ const ARENA = (() => {
       /* Holder ikke enheten 60 bilder i sekundet (målt over tid), tegnes annethvert bilde. */
       if (slow > 30 && (skip = !skip)) return;
       const g5 = arEl && arEl.classList.contains('g5'), czA = g5 ? parseFloat(arEl.style.getPropertyValue('--cz')) || 1.1 : 1;   /* tarn1 */
-      const c0 = performance.now(), T = now(), S = state(T, Object.assign({ cc: cur.cc, ev, hits, val, p2: ev.rage == null ? 0 : eo(seg(T, ev.rage + 0.5, ev.rage + 3.2)), rage: ev.rage != null, ft: dom.foe.ft || 0, ftm: dom.me.ft || 0, fk: kOf(dom.foe, 1), mk: kOf(dom.me, 1.9) }, g5 ? { me: A.meG5(czA), g5: 1 } : null, F3 ? { fig3: 1, foe: F3.foe, me: F3.me } : null));
+      const c0 = performance.now(), T = now(), S = state(T, Object.assign({ cc: cur.cc, ev, hits, val, p2: ev.rage == null ? 0 : eo(seg(T, ev.rage + 0.5, ev.rage + 3.2)), rage: ev.rage != null, ft: dom.foe.ft || 0, ftm: dom.me.ft || 0, fk: kOf(dom.foe, 1), mk: kOf(dom.me, 1.9) }, g5 ? Object.assign({ me: A.meG5(czA), g5: 1 }, ASJ ? A.foeG5(dom.foe.el, arEl.clientWidth) : null) : null, F3 ? { fig3: 1, foe: F3.foe, me: F3.me } : null));
       const rs = K.gl() ? C.RS : 1, B = I.buf(rs), g = B.getContext('2d'), P = I.newP(); cur.p2 = S.p2;   /* pu1: til kantlyset i litDom */
       g.setTransform(rs, 0, 0, rs, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.clearRect(0, 0, W, H);
       I.set(g, T, P, cur, rs);

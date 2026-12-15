@@ -266,7 +266,10 @@ const TOWNPL = {
   raid: { r: [[298, 252, 384, 378]], sign: [339, 364], c: [339, 310] },
   packs: { r: [[0, 518, 152, 686]], sign: [75, 567], c: [75, 620] },
   team: { r: [[244, 518, 390, 742]], sign: [317, 565], c: [317, 640] },
-  study: { r: [[152, 688, 240, 752]], sign: [197, 704], c: [197, 712] }
+  study: { r: [[152, 688, 240, 752]], sign: [197, 704], c: [197, 712] },
+  /* GRESSET (pakke 1, Jazz 15.12: «det må være en enkel måte å fange pokemons i gresset, jeg finner ingen plass å gjøre det»): ved snømannen, under PACKS.
+     Ikke malt: tuene, skiltet og tallet er et DOM-lag over bildet (townGrass), så det lever med S.pend uten at byen males på nytt. */
+  grass: { r: [[4, 690, 150, 756]], sign: [58, 704], c: [62, 730], dom: 1 }
 };
 /* Lyktene per tema, i den rekkefølgen de tennes: x, y og stolpen (0 = på veggen, masta eller greina). */
 const HAVNALAMPS = [[162, 678, 28], [232, 678, 28], [298, 646, 0], [121, 441, 22], [141, 417, 14], [267, 432, 0]], BORGLAMPS = [[180, 656, 0], [214, 656, 0], [150, 540, 16], [240, 500, 16], [166, 410, 0], [226, 410, 0]],
@@ -413,7 +416,8 @@ function townHavnaVinter(K) {
   g.fillStyle = lin(0, 0, 0, 312, [0, '#040817'], [0.3, '#0a1636'], [0.62, '#17305c'], [0.86, '#3d628f'], [1, '#86a6c4']); g.fillRect(0, 0, W, 320);
   g.save(); g.globalCompositeOperation = 'screen'; nordlys(150, 0.12, 0); nordlys(196, 0.08, 40); g.restore();
   for (let i = 0; i < 190; i++) { const x = r() * W, y = r() * 236, b = r(); ell(x, y, b > 0.94 ? 1 : 0.35 + b * 0.4, b > 0.94 ? 1 : 0.35 + b * 0.4, A('#e8f0ff', 0.25 + b * 0.65)); if (b > 0.94) glow(x, y, 6, '#bcd2ff', 0.5); }
-  glow(58, 142, 92, '#7fa6e6', 0.4); g.save(); g.beginPath(); g.arc(58, 142, 17, 0, 7); g.clip(); g.fillStyle = A('#2b4a78', 0.35); g.fillRect(38, 122, 40, 40); g.fillStyle = rad(50, 146, 26, [0, '#fffef8'], [1, '#f6edd0']); g.beginPath(); g.arc(58, 142, 17, 0, 7); g.arc(65, 137.5, 15.2, 0, 7, true); g.fill('evenodd'); g.restore(); glow(50, 147, 26, '#fff2cf', 0.45);
+  /* månen (pakke 1): flyttet fra 58,142 til 100,190, så den ikke ligger rett under avataren og nivået i toppstripa (Jazz sitt bilde 15.12) */
+  glow(100, 190, 92, '#7fa6e6', 0.4); g.save(); g.beginPath(); g.arc(100, 190, 17, 0, 7); g.clip(); g.fillStyle = A('#2b4a78', 0.35); g.fillRect(80, 170, 40, 40); g.fillStyle = rad(92, 194, 26, [0, '#fffef8'], [1, '#f6edd0']); g.beginPath(); g.arc(100, 190, 17, 0, 7); g.arc(107, 185.5, 15.2, 0, 7, true); g.fill('evenodd'); g.restore(); glow(92, 195, 26, '#fff2cf', 0.45);
 
   // ---------- fjellene: lys side mot månen, skygge mot høyre, dis ved foten ----------
   for (const [x, y, w] of [[150, 268, 70], [250, 262, 80], [22, 250, 74], [330, 246, 86]]) fjell(x, y, w, 310 - y, '#7f9dc6', '#48689a', '#86a6c4');
@@ -447,7 +451,7 @@ function townHavnaVinter(K) {
   for (const [x, y, w, h] of [[118, 454, 9, 5], [131, 458, 6, 3.4], [268, 455, 10, 5.5], [254, 459, 6, 3.2]]) { rund([[x - w, y + h * 0.4], [x - w * 0.5, y - h], [x + w * 0.5, y - h * 0.9], [x + w, y + h * 0.4], [x, y + h * 0.8]], lin(x - w, 0, x + w, 0, [0, '#5b6f97'], [1, '#27365a'])); pute(x - w * 0.1, y - h * 0.55, w * 1.5, h * 0.7); }
   townHavnaFyr(K);
   townHavnaLiga(K);
-  skilt(196, 375, 'LEAGUE'); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
+  skilt(196, 375, 'ARENA'); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
 
   // ---------- den snødekte haugen til venstre, granene, gangbrua og biblioteket (Dex) ----------
   const haug = [[-30, 392], [20, 374], [74, 376], [106, 398], [114, 440], [124, 482], [114, 532], [84, 566], [30, 582], [-30, 584]]; myk(5, () => rund(haug.map(([x, y]) => [x + 5, y + 7]), A('#1c3566', 0.5))); rund(haug, lin(0, 376, 118, 580, [0, '#f6faff'], [0.4, '#c9daf3'], [1, '#6f8cc2']));
@@ -509,7 +513,7 @@ function townHavnaVaar(K) {
   // ---------- himmelen: en lys vårkveld, stjerner høyt oppe og månen ----------
   g.fillStyle = lin(0, 0, 0, 312, [0, '#081230'], [0.35, '#16305e'], [0.68, '#4a6fa0'], [0.9, '#c8a2a4'], [1, '#f4c9a0']); g.fillRect(0, 0, W, 320);
   for (let i = 0; i < 110; i++) { const x = r() * W, y = r() * 190, b = r(); ell(x, y, b > 0.94 ? 1 : 0.35 + b * 0.4, b > 0.94 ? 1 : 0.35 + b * 0.4, A('#e8f0ff', (0.25 + b * 0.6) * (1 - y / 230))); }
-  maane(58, 142, 17, 1); g.save(); g.globalCompositeOperation = 'screen'; for (const [x, y, w, a] of [[110, 262, 90, 0.2], [300, 250, 110, 0.18], [210, 278, 70, 0.16]]) myk(5, () => { g.globalAlpha = a; ell(x, y, w, 4, '#ffc9a6'); ell(x + w * 0.2, y + 5, w * 0.6, 2.6, '#ffc9a6'); }); g.restore();
+  maane(100, 190, 17, 1);   /* pakke 1: ut fra under avataren og nivået i toppstripa */ g.save(); g.globalCompositeOperation = 'screen'; for (const [x, y, w, a] of [[110, 262, 90, 0.2], [300, 250, 110, 0.18], [210, 278, 70, 0.16]]) myk(5, () => { g.globalAlpha = a; ell(x, y, w, 4, '#ffc9a6'); ell(x + w * 0.2, y + 5, w * 0.6, 2.6, '#ffc9a6'); }); g.restore();
   // ---------- fjellene: blå, med snø igjen på toppene ----------
   for (const [x, y, w] of [[150, 268, 70], [250, 262, 80], [22, 250, 74], [330, 246, 86]]) fjell(x, y, w, 310 - y, '#8fa0c8', '#4d5f94', '#d6b0a8');
   for (const [x, y, w] of [[74, 262, 66], [-6, 240, 66], [392, 236, 84], [292, 272, 56]]) { fjell(x, y, w, 312 - y, '#a7b6d8', '#54689a', '#e0b9a8'); poly([[x, y], [x - w * 0.2, y + (312 - y) * 0.26], [x - w * 0.06, y + (312 - y) * 0.2], [x + w * 0.04, y + (312 - y) * 0.3], [x + w * 0.16, y + (312 - y) * 0.18]], A('#f4f8ff', 0.85)); }
@@ -526,7 +530,7 @@ function townHavnaVaar(K) {
   myk(5, () => ell(196, 458, 92, 8, A('#0d1d40', 0.6))); rund([[106, 456], [120, 434], [142, 426], [196, 421], [252, 426], [272, 437], [282, 452], [240, 460], [150, 460]], lin(0, 421, 0, 460, [0, '#7fb878'], [0.35, '#4a8a56'], [0.62, '#4d5f86'], [1, '#27365a']));
   for (const [x, y, w, h] of [[118, 454, 9, 5], [131, 458, 6, 3.4], [268, 455, 10, 5.5], [254, 459, 6, 3.2]]) rund([[x - w, y + h * 0.4], [x - w * 0.5, y - h], [x + w * 0.5, y - h * 0.9], [x + w, y + h * 0.4], [x, y + h * 0.8]], lin(x - w, 0, x + w, 0, [0, '#6f82aa'], [1, '#27365a']));
   gress(112, 428, 280, 446, 90, GR); blomst(116, 432, 276, 444, 16);
-  townHavnaFyr(K); townHavnaLiga(K); skilt(196, 375, 'LEAGUE'); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
+  townHavnaFyr(K); townHavnaLiga(K); skilt(196, 375, 'ARENA'); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
   // ---------- den grønne haugen til venstre, granene, gangbrua og biblioteket (Dex) ----------
   const haug = [[-30, 392], [20, 374], [74, 376], [106, 398], [114, 440], [124, 482], [114, 532], [84, 566], [30, 582], [-30, 584]]; myk(5, () => rund(haug.map(([x, y]) => [x + 5, y + 7]), A('#0e2248', 0.5))); rund(haug, lin(0, 376, 118, 580, [0, '#86c27a'], [0.4, '#4f8f56'], [1, '#27563e']));
   g.save(); g.globalAlpha = 0.6; for (const [x, y, a, b, c] of [[96, 440, 13, 34, '#2c6244'], [104, 506, 14, 34, '#245238'], [70, 548, 44, 12, '#2c6244'], [52, 384, 40, 5, '#a8d896']]) myk(5, () => ell(x, y, a, b, c)); g.restore();
@@ -607,7 +611,7 @@ function townBorgVinter(K) {
   for (const x of [124, 240]) { mur(x, 382, 28, 49, { c: ST, tind: 1 }); const fx = x + 14, fy = 372; line([[fx, fy], [fx, fy + 4]], '#141830', 1.8); poly([[fx - 6, fy - 4], [fx + 6, fy - 4], [fx + 3.6, fy + 1], [fx - 3.6, fy + 1]], lin(fx - 6, 0, fx + 6, 0, [0, '#3b4470'], [1, '#141830'])); ell(fx, fy - 4, 5.4, 1.4, '#ff9a3a'); glow(fx, fy - 8, 30, '#ff9a42', 0.5); }
   mur(150, 346, 92, 85, { c: ST, tind: 1 }); townPortal(K);
   for (const [x, w, y] of [[170, 52, 428.6], [165, 62, 432]]) box(x, y, w, 3.6, lin(0, y, 0, y + 3.6, [0, '#93a2c4'], [1, '#52648c']), 1); for (const x of [162, 230]) pute(x, 434, 16, 4.4);
-  skilt(196, 375, 'LEAGUE'); lykt(166, 410, 0); lykt(226, 410, 0); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
+  skilt(196, 375, 'ARENA'); lykt(166, 410, 0); lykt(226, 410, 0); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
 
   // ---------- terrassen til venstre: grana og biblioteket (Dex), og lyktene på hyllene ved trappa ----------
   gran(15, 436, 78); townHusDex(K, { type: 's', c: ['#939fc4', '#6f7ca6', '#3c4874'], tak: '#2c3358', gavl: 0, hjorne: 0 }); skilt(50, 416, 'DEX'); royk(74.5, 368, 86, 30, 0.26); lysflekk(50, 510, 30, 9, 0.5);
@@ -683,7 +687,7 @@ function townFjellVinter(K) {
   hus({ x0: 140, x1: 252, yb: 429, ye: 360, ya: 320, type: 's', c: ['#8c9bbd', '#6d7ca2', '#3d4a72'], tak: '#4a3230', hjorne: 0, T: 12, inn() { townPortal(K); for (const x of [153, 225]) { line([[x - 1, 391], [x + 15, 391]], '#1a1f33', 1.8); pute(x + 7, 390.4, 17, 2.4); } } });
   for (const [x, w, y] of [[170, 52, 428.6], [165, 62, 432]]) box(x, y, w, 3.6, lin(0, y, 0, y + 3.6, [0, '#93a2c4'], [1, '#52648c']), 1); for (const x of [166, 226]) pute(x, 433.5, 14, 4);
   for (const x of [236.5, 263.5]) line([[x, 414], [x, 432]], '#2a2230', 2.6); ell(249, 425, 8, 2.4, '#1c2338'); ell(249, 424.2, 8, 2.4, '#3b4668'); poly([[230, 415.5], [270, 415.5], [267, 408], [233, 408]], lin(0, 408, 0, 416, [0, '#5a3a30'], [1, '#2e1c1c'])); pute(250, 409.6, 39, 5); tapper(232, 268, 416); lykt(271, 419, 0);
-  skilt(196, 375, 'LEAGUE'); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
+  skilt(196, 375, 'ARENA'); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
 
   // ---------- bakken til venstre, granene og biblioteket (Dex) i tømmer ----------
   const haug = [[-30, 392], [20, 374], [74, 376], [106, 398], [114, 440], [124, 482], [114, 532], [84, 566], [30, 582], [-30, 584]]; myk(5, () => rund(haug.map(([x, y]) => [x + 5, y + 7]), A('#1c3566', 0.4))); rund(haug, V ? lin(0, 376, 118, 580, [0, '#f6faff'], [0.4, '#c9daf3'], [1, '#7f9aca']) : lin(0, 376, 118, 580, [0, '#86c27a'], [0.4, '#4f8f56'], [1, '#27563e'])); if (!V) { gress(0, 380, 116, 574, 200); blomst(4, 384, 112, 570, 36); }
@@ -761,7 +765,7 @@ function townLyktVinter(K) {
   for (const [x, w] of [[146, 32], [246, 32], [196, 26]]) pute(x, 441, w, 5.5);
   // den runde døra: karm, åpen dør og varmt lys
   ell(196, 410, 21, 21, lin(175, 0, 217, 0, [0, '#8a6444'], [1, '#3a2418'])); ell(196, 410, 17.5, 17.5, lin(0, 392, 0, 428, [0, '#fff0c4'], [0.5, '#ffc768'], [1, '#f08b38'])); g.save(); g.beginPath(); g.arc(196, 410, 17.5, 0, 7); g.clip(); g.fillStyle = rad(196, 406, 24, [0, '#fffbe6'], [1, A('#ffd88f', 0)]); g.fillRect(176, 390, 40, 40); ell(168, 410, 17.5, 17.5, A('#5a2a12', 0.7)); box(178, 424, 36, 6, A('#7a3a14', 0.4)); g.restore(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.39; ell(196 + Math.cos(a) * 19.2, 410 + Math.sin(a) * 19.2, 0.9, 0.9, '#d9b25c'); } glow(196, 410, 62, '#ffa54c', 0.8); pute(196, 392.4, 30, 3.4);
-  skilt(196, 375, 'LEAGUE'); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
+  skilt(196, 375, 'ARENA'); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
   // løvet om våren: en klynge ved hver greinende, lyst mot månen
   if (!V) for (const [x, y, s] of ENDS) for (let i = 0; i < 3; i++) { const R = 13 + s * 0.9 + r() * 8, cx = x + (r() - 0.5) * 22, cy = y + (r() - 0.5) * 16 - 4; rund([[cx - R, cy], [cx - R * 0.6, cy - R * 0.62], [cx, cy - R * 0.74], [cx + R * 0.66, cy - R * 0.56], [cx + R, cy + 2], [cx + R * 0.5, cy + R * 0.5], [cx - R * 0.5, cy + R * 0.46]], lin(cx - R, cy - R, cx + R * 0.6, cy + R, [0, A('#5f9a5a', 0.92)], [0.5, A('#2f6a44', 0.92)], [1, A('#143a30', 0.9)])); }
   // lyktene i krona: en snor, en liten lykt og gløden (de lever i laget over)
@@ -828,42 +832,56 @@ function townRaid() {
 /* Lyktene: én per hele studietime i dag (todayMin), i rekkefølgen temaet gir. Et kvarter inn i neste time gløder neste lykt svakt (brønnlykta i PLAN.md). */
 function townLit(N, min) { const h = Math.max(0, min) / 60; return Array.from({ length: N }, (_, i) => h >= i + 1 ? 1 : h - i >= 0.25 ? 0.35 : 0); }
 
-/* ---------- Panelet: ett navn, én linje, én knapp ---------- */
-const TOWNIC = { league: 'flag', team: 'box', packs: 'gift', dex: 'box', raid: 'spark', study: 'clock' };
+/* ---------- Panelet: ett navn, én linje, én knapp ----------
+   Et trykk på et sted går rett inn (townTap, pakke 1: «Man trenger bare å trykke på husene for å gå inn»). Panelet vises bare når stedet ikke har noe å gå
+   inn til nå (knappen er av: Raid «Quiet»/«Tomorrow», kampene «Done»/«Rest», gresset uten møter) eller kampene ikke er åpnet ennå (lock: studietid igjen).
+   ic = navnet i icn(), eller 'nav:<fane>' for fanelinjas eget ikon (Team = pota, Dex = rutenettet, som i fanelinja). */
+const TOWNIC = { league: 'flag', team: 'nav:lag', packs: 'gift', dex: 'nav:dex', raid: 'spark', study: 'clock', grass: 'grass' };
+const townIcn = ic => { const n = String(ic).indexOf('nav:') === 0 && typeof NAV !== 'undefined' ? NAV.find(x => x[0] === ic.slice(4)) : null; return n ? `<svg class="icn" viewBox="0 0 24 24" aria-hidden="true">${n[2]}</svg>` : icn(ic); };
+/* Minuttene som står igjen før kampene kan åpnes i kveld (openNeed i league.js), bare før de er åpnet (Go = bdone). */
+const townNeed = M => M && M.go === 'bdone' && typeof openNeed === 'function' ? openNeed() : 0;
 function townCard(k, st) {
   const M = st.mode;
   if (k === 'league') {
+    const need = townNeed(M), ic = typeof UKAIC !== 'undefined' ? UKAIC[M.k] || 'spark' : 'flag';
+    if (need > 0) return { ic, t: M.n, l: tl('{n} min more study opens the battles', { n: need }), b: { a: 'twstudy', t: tl('Study more') }, wk: M.week, lock: 1 };
     const b = M.done ? { t: tl('Done'), off: 1 } : M.go ? { a: M.go === 'bdone' ? 'twgo' : M.go, t: M.go === 'mopen' ? tl('Choose') : tl('Go') } : { t: tl('Rest'), off: 1 };
-    return { ic: typeof UKAIC !== 'undefined' ? UKAIC[M.k] || 'spark' : 'flag', t: M.n, l: M.sub || (M.shut ? tl('No battles tonight') : tl('Coins ×{x} tonight', { x: M.x })), b, wk: M.week };
+    return { ic, t: M.n, l: M.sub || (M.shut ? tl('No battles tonight') : tl('Coins ×{x} tonight', { x: M.x })), b, wk: M.week };
   }
   if (k === 'raid') {
     const q = st.raid;
     if (!q) return { ic: 'spark', t: tl('Raid'), l: tl('No raid right now'), b: { t: tl('Quiet'), off: 1 } };
     if (q.k === 'praid') return { ic: 'spark', t: tl('Raid'), l: q.R.by ? tl('From {n} · one attempt', { n: q.R.by }) : tl('From a pack · one attempt'), b: { a: 'praid', d: q.R.k, t: tl('Face it') } };
     const R = q.R, nt = (R.tries || 0) + 1, V = typeof raidShow === 'function' ? raidShow(R) : { n: '' }, who = R.seen && V.n ? V.n : tl('A legendary Pokémon');
-    return q.k === 'raid' ? { ic: 'spark', t: tl('Raid'), l: `${who} · ${tl('attempt {n} of {m}', { n: nt, m: raidTries(R) })}`, b: { a: 'raid', t: tl('Challenge it') } } : { ic: 'spark', t: tl('Raid'), l: tl('Again tomorrow'), b: { t: tl('Tomorrow'), off: 1 } };
+    return q.k === 'raid' ? { ic: 'spark', t: tl('Raid'), l: `${who} · ${tl('attempt {n} of {m}', { n: nt, m: raidTries(R) })}`, b: { a: 'raid', t: tl('Challenge') } } : { ic: 'spark', t: tl('Raid'), l: tl('Again tomorrow'), b: { t: tl('Tomorrow'), off: 1 } };
   }
+  /* TEAM går alltid til laget (U.lag = 'lag'), og PACKS til pakkene (U.shop = 'packs'): twtab, ikke det fanen sist viste (pakke 1). */
   if (k === 'team') { const ev = S.party.map(monBy).filter(m => m && typeof evoOpts === 'function' && evoOpts(m).some(x => x.ok)).length;
-    return { ic: 'box', t: tl('Team'), l: ev ? tl('{n} ready to evolve', { n: ev }) : tl('{n} in the team · {m} in all', { n: S.party.length, m: nb(S.mons.length) }), b: { a: 'tab', d: 'lag', t: tl('Open') } }; }
+    return { ic: TOWNIC.team, t: tl('Team'), l: ev ? tl('{n} ready to evolve', { n: ev }) : tl('{n} in the team · {m} in all', { n: S.party.length, m: nb(S.mons.length) }), b: { a: 'twtab', d: 'lag', t: tl('Open') } }; }
   if (k === 'packs') { const n = typeof myPacksN === 'function' ? myPacksN() : 0, shop = !(typeof jOn === 'function' && jOn() && !has('shop'));
-    return n ? { ic: 'gift', t: tl('Packs'), l: n === 1 ? tl('1 pack to open') : tl('{n} packs to open', { n }), b: { a: 'claim', t: tl('Open') } } : shop ? { ic: 'gift', t: tl('Packs'), l: tl('The shop · {c} coins', { c: nb(S.coins) }), b: { a: 'tab', d: 'butikk', t: tl('Shop') } } : { ic: 'gift', t: tl('Packs'), l: tl('The shop opens soon'), b: { t: tl('Soon'), off: 1 } }; }
-  if (k === 'dex') { const c = Object.keys(S.caught || {}).length, s = Object.keys(S.seen || {}).length; return { ic: 'box', t: tl('Dex'), l: tl('{c} caught · {s} seen', { c: nb(c), s: nb(Math.max(c, s)) }), b: { a: 'tab', d: 'dex', t: tl('Open') } }; }
-  const td = todayMin(), np = (S.pend || []).length;   /* møtene fra økta venter i gresset: «Catch» fanger dem med en gang (hunt) */
-  return np ? { ic: 'clock', t: tl('Study'), l: np === 1 ? tl('1 in the grass') : tl('{n} in the grass', { n: np }), b: { a: 'hunt', t: tl('Catch') } } : { ic: 'clock', t: tl('Study'), l: tl('{a} of {b} today', { a: hm(td), b: hm(S.cap) }), b: { a: 'twstudy', t: tl('Study more') } };
+    return n ? { ic: 'gift', t: tl('Packs'), l: n === 1 ? tl('1 pack to open') : tl('{n} packs to open', { n }), b: { a: 'claim', t: tl('Open') } } : shop ? { ic: 'gift', t: tl('Packs'), l: tl('The shop · {c} coins', { c: nb(S.coins) }), b: { a: 'twtab', d: 'butikk', t: tl('Shop') } } : { ic: 'gift', t: tl('Packs'), l: tl('The shop opens soon'), b: { t: tl('Soon'), off: 1 } }; }
+  if (k === 'dex') { const c = Object.keys(S.caught || {}).length, s = Object.keys(S.seen || {}).length; return { ic: TOWNIC.dex, t: tl('Dex'), l: tl('{c} caught · {s} seen', { c: nb(c), s: nb(Math.max(c, s)) }), b: { a: 'twtab', d: 'dex', t: tl('Open') } }; }
+  /* GRESSET: møtene fra øktene venter her, og ett trykk går rett i enga (hunt). Uten møter sier panelet hvordan de kommer. */
+  if (k === 'grass') { const np = (S.pend || []).length;
+    return np ? { ic: 'grass', t: tl('Grass'), l: np === 1 ? tl('1 wild Pokémon waiting') : tl('{n} wild Pokémon waiting', { n: np }), b: { a: 'hunt', t: tl('Catch') } } : { ic: 'grass', t: tl('Grass'), l: tl('Quiet · 1 wild Pokémon per 20 min of study'), b: { t: tl('Quiet'), off: 1 } }; }
+  /* STUDY gir alltid «Study more» (pakke 1: før var det bare «Catch» så lenge noe ventet i gresset, og da fantes ingen vei til en ny økt). */
+  return { ic: 'clock', t: tl('Study'), l: tl('{a} of {b} today', { a: hm(todayMin()), b: hm(S.cap) }), b: { a: 'twstudy', t: tl('Study more') } };
 }
 const TOWNDAY = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];   /* to bokstaver, så uka får plass i panelet på 320 px */
 const townEsc = s => typeof esc === 'function' ? esc(s) : String(s);
 function townPanelHtml(k, st) {
   const c = townCard(k, st), b = c.b;
   const wk = c.wk ? `<div class="tw-wk">${c.wk.map(w => `<em class="${w.on ? 'on' : ''}${w.past ? ' past' : ''}" aria-label="${tl(UKADAY[w.dow])}: ${townEsc(tl(w.soon ? 'Gym Leader' : w.n))}"><span>${tl(TOWNDAY[w.dow])}</span>${icn(UKAIC[w.k] || 'spark')}</em>`).join('')}</div>` : '';
-  const RM = TOWNROOMS[k]; if (RM && b.a && !b.off) { b.a = 'twroom'; b.d = k; if (RM.btn) b.t = RM.btn; if (RM.line) { const l = RM.line(st); if (l) c.l = l; } }
-  return `<span class="tw-pic${k === 'league' && !st.mode.done ? ' tn' : ''}">${icn(c.ic)}</span><span class="tw-ptx"><b>${townEsc(c.t)}</b><span>${townEsc(c.l)}</span></span>${wk}`
+  const RM = TOWNROOMS[k]; if (RM && b.a && !b.off && !c.lock) { b.a = 'twroom'; b.d = k; if (RM.btn) b.t = RM.btn; if (RM.line) { const l = RM.line(st); if (l) c.l = l; } }
+  return `<span class="tw-pic${k === 'league' && !st.mode.done && !c.lock ? ' tn' : k === 'grass' && !b.off ? ' gr' : ''}">${townIcn(c.ic)}</span><span class="tw-ptx"><b>${townEsc(c.t)}</b><span>${townEsc(c.l)}</span></span>${wk}`
     + `<button type="button" class="tw-pbtn"${b.a ? ` data-a="${b.a}"` : ''}${b.d != null ? ` data-k="${b.d}"` : ''}${b.off ? ' disabled' : ''}>${townEsc(b.t)}</button>`;
 }
-/* Linja nederst: kveldens modus, gangeren og «Go» (som ukaLine, i byens drakt). Navnet viser uka (med uka) eller LEAGUE-panelet. */
+/* Linja nederst: kveldens modus, gangeren og «Go» (som ukaLine, i byens drakt). Navnet viser uka (med uka) eller LEAGUE-panelet.
+   Før kampene kan åpnes (openNeed), står «{n} min left» avslått der «Go» står (pakke 1: før så «Go» klar ut og ga bare en toast). Gangeren åpner hjelpen om bonusen. */
 function townLineHtml(st) {
-  const M = st.mode, right = M.done ? `<span class="tw-ok" role="img" aria-label="${tl('Done')}">${icn('check')}</span>` : M.go ? `<button type="button" class="tw-go" data-a="${M.go === 'bdone' ? 'twgo' : M.go}">${M.go === 'mopen' ? tl('Choose') : tl('Go')}</button>` : '';
-  return `<button type="button" class="tw-ln" data-a="${M.uka ? 'ukweek' : 'twpl'}" data-k="league" aria-label="${tl('Tonight')}: ${townEsc(M.n)}"><span class="tw-ic">${icn(typeof UKAIC !== 'undefined' ? UKAIC[M.k] || 'spark' : 'flag')}</span><span class="tw-tx"><small>${tl('TONIGHT')}</small><b>${townEsc(M.n)}</b>${M.sub ? `<i>${townEsc(M.sub)}</i>` : ''}</span></button>${M.done || M.shut ? '' : `<span class="tw-x">×${M.x}</span>`}${right}`;
+  const M = st.mode, need = townNeed(M);
+  const right = M.done ? `<span class="tw-ok" role="img" aria-label="${tl('Done')}">${icn('check')}</span>` : need > 0 ? `<button type="button" class="tw-go" disabled>${tl('{n} min left', { n: need })}</button>` : M.go ? `<button type="button" class="tw-go" data-a="${M.go === 'bdone' ? 'twgo' : M.go}">${M.go === 'mopen' ? tl('Choose') : tl('Go')}</button>` : '';
+  return `<button type="button" class="tw-ln" data-a="${M.uka ? 'ukweek' : 'twpl'}" data-k="league" aria-label="${tl('Tonight')}: ${townEsc(M.n)}"><span class="tw-ic">${icn(typeof UKAIC !== 'undefined' ? UKAIC[M.k] || 'spark' : 'flag')}</span><span class="tw-tx"><small>${tl('TONIGHT')}</small><b>${townEsc(M.n)}</b>${M.sub ? `<i>${townEsc(M.sub)}</i>` : ''}</span></button>${M.done || M.shut ? '' : `<button type="button" class="tw-x" data-a="help" data-k="bonus" aria-label="${tl('Coins ×{x} tonight', { x: M.x })}: ${tl('The battle bonus')}">×${M.x}</button>`}${right}`;
 }
 
 /* ---------- Motoren ---------- */
@@ -889,7 +907,7 @@ function townState() {
 }
 function townBuild() {
   const el = document.createElement('div'); el.className = 'town'; el.dataset.a = 'twx'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', tl('Town'));
-  el.innerHTML = `<div class="tw-sc"><canvas class="tw-cv" aria-hidden="true"></canvas><div class="tw-lts" aria-hidden="true"></div><div class="tw-liv" aria-hidden="true"></div><canvas class="tw-fx" aria-hidden="true" hidden></canvas><span class="tw-pt" data-a="twpl" data-k="team" aria-hidden="true"></span><div class="tw-pls"></div><button type="button" class="tw-lapp" data-a="twpl" data-k="league" hidden>${icn('flame')}<b>${tl('Tonight')}</b></button></div>`
+  el.innerHTML = `<div class="tw-sc"><canvas class="tw-cv" aria-hidden="true"></canvas><div class="tw-lts" aria-hidden="true"></div><div class="tw-liv" aria-hidden="true"></div><canvas class="tw-fx" aria-hidden="true" hidden></canvas><div class="tw-gr" aria-hidden="true"></div><span class="tw-pt" data-a="twpl" data-k="team" aria-hidden="true"></span><div class="tw-pls"></div><button type="button" class="tw-lapp" data-a="twpl" data-k="league" hidden>${icn('flame')}<b>${tl('Tonight')}</b></button></div>`
     + `<div class="tw-hud"><div class="tw-panel" data-a="twnop" aria-live="polite"></div><div class="tw-line"></div></div>${TWN.dbg ? '<div class="tw-dbg" aria-hidden="true"></div>' : ''}`;
   TWN.el = el; TWN.sc = el.querySelector('.tw-sc'); TWN.cv = el.querySelector('.tw-cv'); TWN.lts = el.querySelector('.tw-lts'); TWN.fx = el.querySelector('.tw-fx'); TWN.liv = el.querySelector('.tw-liv');
 }
@@ -898,19 +916,46 @@ function townMount() {
   const h = document.getElementById('twh'); if (!h) return;
   if (!TWN.el) townBuild();
   h.replaceWith(TWN.el);
+  /* Kom vi fra noe annet enn byen (en fane, studieskjermen)? Da står ingen panel fra sist (pakke 1), og kameraet går ut fra stedet du var i (townCamOut),
+     bortsett fra etter teleporten (Done), som har sin egen ankomst. */
+  const away = !TWN.pv, tp = TWN.tpx; TWN.tpx = 0; if (away) TWN.sel = '';
   const nav = document.getElementById('nav'); if (nav) nav.hidden = true;
   const st = TWN.st = townState(), th = st.th, se = townSe();
   TWN.el.dataset.th = townPref().th; TWN.el.dataset.se = se; TWN.el.style.setProperty('--twa', th.edge[0]); TWN.el.style.setProperty('--twb', th.edge[1]);
   // stedene: knappene over husene, med navnet for skjermlesere
-  const names = { league: st.mode.n, team: tl('Team'), packs: tl('Packs'), dex: tl('Dex'), raid: tl('Raid'), study: tl('Study') };
-  TWN.el.querySelector('.tw-pls').innerHTML = Object.entries(th.places).map(([k, p]) => p.r.map((q, i) => `<button type="button" class="tw-pl" data-a="twpl" data-k="${k}"${i ? ' aria-hidden="true" tabindex="-1"' : ` aria-label="${townEsc(k === 'league' ? `${tl('League')}: ${names[k]}` : names[k])}"`} style="left:${q[0]}px;top:${q[1]}px;width:${q[2] - q[0]}px;height:${q[3] - q[1]}px"></button>`).join('')).join('');
-  const lp = TWN.el.querySelector('.tw-lapp'), L = th.places.league.lapp; lp.hidden = !st.tonight; lp.style.left = L[0] + 'px'; lp.style.top = L[1] + 'px';
+  const np = (S.pend || []).length, names = { league: st.mode.n, team: tl('Team'), packs: tl('Packs'), dex: tl('Dex'), raid: tl('Raid'), study: tl('Study'), grass: np ? `${tl('Grass')}: ${np === 1 ? tl('1 wild Pokémon waiting') : tl('{n} wild Pokémon waiting', { n: np })}` : tl('Grass') };
+  TWN.el.querySelector('.tw-pls').innerHTML = Object.entries(th.places).map(([k, p]) => p.r.map((q, i) => `<button type="button" class="tw-pl" data-a="twpl" data-k="${k}"${i ? ' aria-hidden="true" tabindex="-1"' : ` aria-label="${townEsc(k === 'league' ? `${tl('Arena')}: ${names[k]}` : names[k])}"`} style="left:${q[0]}px;top:${q[1]}px;width:${q[2] - q[0]}px;height:${q[3] - q[1]}px"></button>`).join('')).join('');
+  /* «Tonight: Nightfall»: lappen sier kveldens modus (pakke 1), og står dempet til kampene kan åpnes (openNeed). */
+  const lp = TWN.el.querySelector('.tw-lapp'), L = th.places.league.lapp, lt = `${tl('Tonight')}: ${st.mode.n}`; lp.hidden = !st.tonight; lp.style.left = L[0] + 'px'; lp.style.top = L[1] + 'px';
+  if (lp.lastChild.textContent !== lt) lp.lastChild.textContent = lt; lp.classList.toggle('lock', townNeed(st.mode) > 0);
+  townGrass(st);
   // partneren står på kaia (appens egen sprite, mykt skalert)
   const p = partner(), pt = TWN.el.querySelector('.tw-pt'), [px, py, pw] = th.partner;
   if (p) { const key = `${p.id}|${p.sh}|${p.mega}`; if (pt.dataset.p !== key) { pt.dataset.p = key; pt.innerHTML = spr(p.id, { ani: 1, sh: p.sh, mega: p.mega, s: pw + 'px' }); } pt.style.left = (px - pw / 2) + 'px'; pt.style.top = (py - pw) + 'px'; pt.style.width = pt.style.height = pw + 'px'; pt.hidden = false; } else pt.hidden = true;
   TWN.el.querySelector('.tw-line').innerHTML = townLineHtml(st);
   if (TWN.sel) townSel(TWN.sel, 1); else townPanel('');
-  townLayout(); townLights(); townGo(); townNews();
+  townLayout();
+  if (away && !tp && TWN.ok) townCamOut(TWN.lt ? TOWNTABPL[TWN.lt] || '' : TWN.from || '');   /* fanen du var i sist, ellers stedet du gikk inn i (et rom) */
+  TWN.from = ''; TWN.lt = '';
+  townLights(); townGo(); townNews();
+}
+/* GRESSET i byen (pakke 1): tuer, et skilt og tallet som venter (engPeek), som et DOM-lag i byens du over bildet, så ingenting males. Tuene rasler så lenge
+   noe venter, og tallet står i en grønn lapp ved skiltet; uten møter står tuene stille og dempet. Plassen er th.places.grass (sign = midten av skiltet). */
+const TOWNTUER = [[16, 747, 1.3], [35, 734, 1.1], [54, 753, 1.4], [74, 739, 1.2], [92, 755, 1.25], [96, 737, 0.95]];
+function townGrass(st) {
+  const g = TWN.el && TWN.el.querySelector('.tw-gr'), p = st && st.th.places.grass; if (!g) return;
+  if (!p) { g.hidden = true; return; } g.hidden = false;
+  const pk = typeof engPeek === 'function' ? engPeek() : { n: (S.pend || []).length, sh: 0 }, n = pk.n || 0, [sx, sy] = p.sign;
+  if (g.dataset.at !== `${sx},${sy}`) { g.dataset.at = `${sx},${sy}`;
+    g.innerHTML = TOWNTUER.map(([x, y, s], i) => `<i class="tw-tue" style="left:${x}px;top:${y}px;--s:${s};--d:-${(i * 0.37 % 1.2).toFixed(2)}s"><b></b><b></b><b></b></i>`).join('')
+      + `<i class="tw-gpost" style="left:${sx}px;top:${sy + 9}px"></i><span class="tw-skilt" style="left:${sx}px;top:${sy}px">GRASS</span><span class="tw-gn" style="left:${sx + 24}px;top:${sy - 25}px">${icn('grass')}<b></b></span>`; }
+  g.classList.toggle('on', n > 0); g.classList.toggle('sh', !!pk.sh); g.querySelector('.tw-gn b').textContent = n ? nb(n) : '';
+}
+/* Ankomsten etter Done: gresset rasler én gang (sfx.rustle), og tuene med, når noe venter der. */
+function townRustle() {
+  const g = TWN.el && TWN.el.querySelector('.tw-gr'); if (!g || !(S.pend || []).length) return;
+  townSnd('gress');
+  g.classList.remove('ras'); void g.offsetWidth; g.classList.add('ras'); setTimeout(() => g.classList.remove('ras'), 1300);
 }
 /* Oppsettet: byen fyller bredden (telefon) eller høyden (bredt vindu), og flyttes så teksten (th.keep, lappen og skiltene) står mellom toppstripa og det høyeste
    panelet nederst, med 6 px luft. Blir byen for liten til å lese (under 0,8), vises stabelen i stedet (townShow, ved neste tegning). */
@@ -1028,26 +1073,84 @@ function townStats() {
     paint: TWN.paintMs, S: TWN.S, k: TWN.k, lay: TWN.lay, filt: townFilt(), live: !!(TWN.st && TWN.st.th.live), th: TWN.key };
 }
 function townDbg() { const d = TWN.el && TWN.el.querySelector('.tw-dbg'); if (!d) return; const s = townStats(); d.textContent = `${s.fps} fps · ${s.ms} ms (p95 ${s.p95}) · paint ${s.paint} ms\n${s.w}×${s.h} (${s.mp} MP, ${s.mb} MB) · ${s.filt ? 'filter' : 'soft'}${s.live ? ' · live' : ''}`; }
-/* Et sted er valgt: panelet tar plassen til linja nederst, og stedet får en myk markering. Samme sted en gang til, eller tomt sted, lukker. */
+/* Et sted er valgt: panelet tar plassen til linja nederst, og stedet får en myk markering. Et tomt sted lukker (med lukkelyden). Samme sted en gang til
+   lukker ikke lenger (pakke 1: «trykk nummer to på samme hus lukker kortet igjen»): panelet står til du trykker utenfor eller går et annet sted. */
 function townSel(k, keep) {
   const pn = TWN.el && TWN.el.querySelector('.tw-panel'); if (!pn) return;
-  if (!keep && TWN.sel === k) k = '';
-  TWN.sel = k; townPanel(k); townSelGlow();
-  if (!keep && k) townSnd('sel');
+  const was = TWN.sel; TWN.sel = k; townPanel(k); townSelGlow();
+  if (!keep && k && k !== was) townSnd('sel'); else if (!keep && !k && was) townSnd('lukk');
+}
+/* ETT TRYKK GÅR INN (pakke 1, Jazz 15.12: «Man trenger bare å trykke på husene for å gå inn, og man kommer seg enklere ut igjen raskt»): townTap kjører
+   knappen stedet ville hatt i panelet (townCard) med en gang, etter at kameraet har gått inn mot huset (townCam). Panelet vises bare når knappen er av eller
+   kampene venter på mer studietid (c.lock), så du ser hvorfor. Rommene til v2-layout (townRoom) går foran, som før. */
+const TOWNTABPL = { lag: 'team', dex: 'dex', butikk: 'packs', study: 'study' };
+function townTap(k) {
+  const st = TWN.st; if (!st || !st.th.places[k] || TWN.busy) return;
+  const c = townCard(k, st), b = c.b;
+  if (b.off || !b.a || c.lock) return townSel(k);
+  if (TOWNROOMS[k]) { TWN.sel = ''; return townEnter(k); }
+  townGoTo(k, b.a, b.d);
+}
+/* Handlingene bak stedene, med kameraet først. Fanene (twtab) og studieskjermen tegnes på nytt (render), og byen er da borte; et overlegg (kampene, raidet,
+   enga) legges over byen, og da settes kameraet tilbake bak det, så byen står som før når overlegget lukkes. */
+function townGoTo(k, a, d) {
+  TWN.sel = ''; townPanel(''); townSelGlow();
+  townSnd(k === 'grass' ? 'gress' : 'dor');
+  if (k === 'team' && typeof preSpr === 'function') S.party.forEach(u => { const m = monBy(u); if (m) preSpr(m.id, { sh: m.sh, mega: m.mega }); });   /* laget står klart når fanen tegnes */
+  townCam(k, () => townRun(a, d, k));
+}
+function townRun(a, d, k) {
+  if (a === 'twtab') return townTabGo(d);
+  if (a === 'twstudy') return townStudyGo();
+  if (a === 'twgo') return townGoNow();
+  const f = (typeof A !== 'undefined' && A[a]) || (typeof BA !== 'undefined' && BA[a]) || (typeof WA !== 'undefined' && WA[a]) || (typeof actFind === 'function' && actFind(a));
+  if (!f) return;
+  const el = document.createElement('button'); el.dataset.a = a; if (d != null) el.dataset.k = d;
+  f(el);   /* trykklyden er alt spilt (townSnd 'dor'), så ikke press() med en til */
+}
+/* Fanene fra byen: TEAM gir alltid laget, PACKS alltid pakkene (pakke 1: «Med U.lag = 'boks' gir TEAM › Open fortsatt 'boks'»). */
+function townTabGo(t) {
+  if (t === 'lag') U.lag = 'lag'; if (t === 'butikk') U.shop = 'packs';
+  U.tab = t; U.tstudy = 0; render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; if (typeof enter === 'function') enter();
+}
+function townStudyGo() { TWN.sel = ''; U.tstudy = 1; U.sopen = 1; render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; if (typeof enter === 'function') enter(); }
+/* KAMERAET (pakke 1: «Sykt viktig at overganger er smooth»): inn mot stedet på 0,42 s (skalaen 2,2 mot midten av stedet, byen tones ut, linja og lappen viker),
+   så then(). Står byen fortsatt etterpå (et overlegg kom over), settes kameraet tilbake med en gang bak det. calm() og TWN.still gir et rett bytte. */
+function townCam(k, then) {
+  const p = TWN.st && TWN.st.th.places[k], sc = TWN.sc, el = TWN.el;
+  if (!p || !sc || !el || !el.isConnected || (typeof calm === 'function' && calm()) || TWN.still) { TWN.from = k; then(); return; }
+  const z = 2.2, kk = TWN.k, [cx, cy] = p.c, tx = TWN.dx + cx * kk * (1 - z), ty = TWN.dy + cy * kk * (1 - z);
+  TWN.busy = 1; el.classList.remove('tw-out'); el.classList.add('tw-in');
+  sc.style.transition = 'transform .42s cubic-bezier(.45,0,.6,1), opacity .42s ease'; sc.style.transform = `translate(${tx}px,${ty}px) scale(${kk * z})`; sc.style.opacity = '0';
+  setTimeout(() => { TWN.busy = 0; TWN.from = k; try { then(); } finally { if (TWN.el && TWN.el.isConnected) townLayout(); } }, 400);
+}
+/* Tilbake fra en fane eller studieskjermen: byen starter inne ved stedet du kom fra og går ut på 0,36 s (linja og lappen kommer etter). Uten et sted
+   (Profile) kommer byen inn fra litt nærmere midten. */
+function townCamOut(k) {
+  const sc = TWN.sc, el = TWN.el; if (!sc || !el || (typeof calm === 'function' && calm()) || TWN.still) return;
+  const p = k && TWN.st.th.places[k], z = p ? 1.7 : 1.06, kk = TWN.k, [cx, cy] = p ? p.c : [195, 470], tx = TWN.dx + cx * kk * (1 - z), ty = TWN.dy + cy * kk * (1 - z), end = sc.style.transform;
+  sc.style.transition = 'none'; sc.style.transform = `translate(${tx}px,${ty}px) scale(${kk * z})`; sc.style.opacity = '0'; void sc.offsetWidth;
+  el.classList.remove('tw-out'); void el.offsetWidth; el.classList.add('tw-out');
+  sc.style.transition = 'transform .36s cubic-bezier(.2,.7,.25,1), opacity .26s ease'; sc.style.transform = end; sc.style.opacity = '';
+  clearTimeout(TWN.ot); TWN.ot = setTimeout(() => { if (TWN.el) TWN.el.classList.remove('tw-out'); if (TWN.sc) TWN.sc.style.transition = ''; }, 700);
 }
 function townPanel(k) {
   const el = TWN.el, pn = el.querySelector('.tw-panel'), ln = el.querySelector('.tw-line');
   if (!k) { pn.classList.remove('on'); pn.innerHTML = ''; ln.classList.remove('off'); return; }
   pn.innerHTML = townPanelHtml(k, TWN.st); pn.classList.toggle('wide', !!(k === 'league' && TWN.st.mode.week)); pn.classList.add('on'); ln.classList.add('off');
 }
-/* Lydene: bare dype og myke (ingen pling): et dempet tretrykk når et sted velges. */
+/* LYDENE (pakke 1): myke og uten pling (Jazz: «ingen lyse pling»), men mellom 300 Hz og 3 kHz og på trykkenes nivå, så de høres i en telefonhøyttaler.
+   Før lå de på 48–225 Hz og ble borte på iPhonen (−63 til −102 dB mot −32 til −36 for vanlige trykk, r1lyd/tlf.js). Trykkene er pakkens egne (sfx: tick,
+   tab, cancel, open_lp, alle normert til trykknivået), gresset rasler (sfx.rustle), og teleporten og lyktene er myke trekanttoner over 300 Hz. */
 function townSnd(k, i = 0) {
-  if (typeof tone !== 'function') return;
-  if (k === 'sel') { tone(150, 0, 0.2, 0.04, 'sine', 108); tone(225, 0.02, 0.24, 0.016, 'triangle', 170); }
-  if (k === 'tp' && typeof swell === 'function') { swell(62, 0, 1.1, 0.035, 'sine', 124, 0.5); if (typeof swellN === 'function') swellN(0, 1.1, 0.016, 160, 480, 0.5); }   /* teleporten: dyp sveip opp */
-  if (k === 'kort' && typeof swell === 'function') swell(70, 0, 0.6, 0.025, 'sine', 110, 0.5);
-  if (k === 'lykt') tone(98 + (i % 3) * 12, 0, 0.5, 0.012, 'sine', 92);   /* en lykt tennes: et svakt, dypt pust */
-  if (k === 'dor' && typeof swell === 'function') { swell(62, 0, 0.55, 0.03, 'sine', 48, 0.3); if (typeof swellN === 'function') swellN(0, 0.55, 0.012, 180, 420, 0.35); }   /* døra */
+  if (typeof sfx === 'undefined') return;
+  if (k === 'sel') sfx.tap();                       /* et panel åpnes (stedet har ingenting å gå inn til nå) */
+  if (k === 'lukk') sfx.close();                    /* panelet lukkes */
+  if (k === 'dor') sfx.tab();                       /* inn i et sted, som en fane */
+  if (k === 'gress' && typeof noise === 'function') { noise(0, 0.2, 1, 1400, 3400); noise(0.22, 0.16, 0.8, 1700, 3800); }   /* gresset rasler (sfx.rustle ligger på −68 dB i en telefon) */
+  if (k === 'kort') sfx.open();
+  if (k === 'tp') { sfx.open(); if (typeof swellN === 'function') swellN(0.05, 0.9, 0.007, 700, 2600, 0.45); }   /* teleporten: åpningen og et mykt sus opp */
+  if (k === 'lykt' && typeof tone === 'function') { const f = [440, 494, 523][i % 3]; tone(f, 0, 0.34, 0.11, 'triangle', f * 0.75); tone(f * 1.5, 0.015, 0.26, 0.044, 'triangle', f * 1.12); }   /* en lykt tennes: et mykt pust */
 }
 
 /* ---------- Kvelden: teleporten fra «Done», «Go», nyhetene og rommene ---------- */
@@ -1059,7 +1162,7 @@ function townTeleport(then, o = {}) {
   const v = document.createElement('div'); v.className = 'tw-tp' + (o.kort ? ' kort' : ''); v.setAttribute('aria-hidden', 'true'); document.body.appendChild(v);
   townSnd(o.kort ? 'kort' : 'tp'); requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add('in')));
   setTimeout(() => {
-    TWN.intro = o.intro ? 1 : 0; then();
+    TWN.intro = o.intro ? 1 : 0; TWN.tpx = 1; then();
     const t0 = performance.now(), ut = () => { const ok = !document.querySelector('.wrap>.town') || (TWN.cv && TWN.cv.classList.contains('on')); if (ok || performance.now() - t0 > 3000) { v.classList.add('ut'); setTimeout(() => v.remove(), 900); } else setTimeout(ut, 50); };
     setTimeout(ut, 60);
   }, o.kort ? 300 : 480);
@@ -1081,6 +1184,7 @@ function townIntro() {
   [...ha, ...gl, ...po].forEach(e => townAnim(e, 0)); townAnim(L.querySelector('.tw-tn'), 0); lp.classList.add('tw-wait');
   let t = 700; st.lit.forEach((a, i) => { if (!a) return; setTimeout(() => { townAnim(ha[i], a, [1, 0.9, 0.97, 0.88, 1], 2300 + (i * 370) % 900, (i * 0.37) % 1); townAnim(gl[i], a); townAnim(po[i], a, [1, 0.9, 0.97, 0.88, 1], 2300 + (i * 370) % 900, (i * 0.37) % 1); townSnd('lykt', i); }, t); t += 380; });
   setTimeout(() => { townLights(); lp.classList.remove('tw-wait'); }, t + 250);
+  setTimeout(townRustle, t + 650);   /* pakke 1: gresset rasler én gang når noe venter der */
 }
 /* «Go» før kampene er åpnet: kveldens kamper åpnes (bdone) og du går rett inn i modusen, uten toasten (PLAN.md: fra Done til kampen er det to trykk, «Go»
    og «Battle»). Står modusvalget eller et ark fram etter bdone (uten uka, eller fredagens frie valg), tar det over. */
@@ -1107,22 +1211,18 @@ const TOWNROOMS = {};
 function townRoom(k, def) { TOWNROOMS[k] = def; if (TWN.el && TWN.el.isConnected && TWN.sel) townPanel(TWN.sel); }
 function townEnter(k) {
   const R = TOWNROOMS[k]; if (!R) return;
-  const p = TWN.st && TWN.st.th.places[k], sc = TWN.sc; townSnd('dor');
-  if (!p || !sc || (typeof calm === 'function' && calm())) return R.open(k);
-  const z = 2.2, kk = TWN.k, [cx, cy] = p.c, tx = TWN.dx + cx * kk * (1 - z), ty = TWN.dy + cy * kk * (1 - z);
-  TWN.el.classList.add('tw-in'); sc.style.transition = 'transform .5s cubic-bezier(.45,0,.6,1), opacity .5s ease'; sc.style.transform = `translate(${tx}px,${ty}px) scale(${kk * z})`; sc.style.opacity = '0';
-  setTimeout(() => R.open(k), 470);
+  townSnd('dor'); townCam(k, () => R.open(k));   /* pakke 1: samme kamera som stedene uten rom */
 }
 /* Tilbake til byen fra et rom (eller fra noe annet om kvelden). */
 function townBack() { U.tab = 'fokus'; U.tstudy = 0; TWN.sel = ''; try { if (typeof closeSheet === 'function') closeSheet(); if (typeof closeOv === 'function') closeOv(); } catch (_) {} render(); }
 
 /* ---------- Krokene i ui.js (én linje hver) ---------- */
 /* VIEW.fokus etter «Done»: byen i stedet for stabelen (toppstripa beholdes). */
-function townPage(top) { if (!townShow()) return ''; queueMicrotask(townMount); return `${top}<div id="twh"></div>`; }
+function townPage(top) { if (!townShow()) return ''; TWN.cur = 1; queueMicrotask(townMount); return `${top}<div id="twh"></div>`; }
 /* Studieskjermen etter STUDY i byen: «Back to town» nederst, der «Done for today» står før Done (fanelinja er skjult der, town.css). */
 const townBar = () => `<button type="button" class="btn wide st-done tw-back" data-a="twback"><b>${tl('Back to town')}</b></button>`;
 /* renderNav: fanen heter «Town» om kvelden når byen er på; studieskjermen etter STUDY gjelder til en annen fane velges. */
-function townTab() { if (!townOn()) return false; if (U.tab !== 'fokus') U.tstudy = 0; return townPref().ev !== 'list' && typeof dayOpenQ === 'function' && dayOpenQ(); }
+function townTab() { if (!townOn()) return false; TWN.pv = TWN.cur; TWN.cur = 0; if (U.tab !== 'fokus') TWN.lt = U.tab; else if (U.tstudy) TWN.lt = 'study'; if (U.tab !== 'fokus') U.tstudy = 0; return townPref().ev !== 'list' && typeof dayOpenQ === 'function' && dayOpenQ(); }
 /* Appearance › Evening town (bare med nøkkelen på). */
 function townLook() {
   if (!townOn()) return '';
@@ -1135,40 +1235,63 @@ function townLook() {
 /* Profile › Admin: bryteren for nøkkelen, så byen kan prøves på telefonen. */
 const townAdm = () => typeof tog === 'function' ? `<div class="tgls">${tog('twkey', townOn(), 'Evening town (test)')}</div>` : '';
 /* Skiltene på skjermen (testene og Fable: står teksten fritt?): midten fra temaet, bredden slik skilt() regner den (Georgia 14 px, 1,6 px mellom bokstavene). */
-const TOWNSIGN = { league: 'LEAGUE', team: 'TEAM', packs: 'PACKS', dex: 'DEX', raid: 'RAID', study: 'STUDY' };
+const TOWNSIGN = { league: 'ARENA', team: 'TEAM', packs: 'PACKS', dex: 'DEX', raid: 'RAID', study: 'STUDY', grass: 'GRASS' };   /* ARENA (pakke 1): stedet har kveldens modus, ikke bare ligaen; GRASS er DOM (townGrass) */
 function townSigns() {
   const st = TWN.st; if (!st || !TWN.el || !TWN.el.isConnected) return [];
   const c = document.createElement('canvas').getContext('2d'); c.font = '700 14px Georgia, serif'; c.letterSpacing = '1.6px';
   const sc = TWN.sc.getBoundingClientRect(), k = TWN.k;
-  return Object.entries(st.th.places).map(([key, p]) => { const w = c.measureText(TOWNSIGN[key]).width + 17, [x, y] = p.sign; return { k: key, x, y, w, l: sc.left + (x - w / 2) * k, t: sc.top + (y - 10.5) * k, r: sc.left + (x + w / 2) * k, b: sc.top + (y + 10.5) * k }; });
+  return Object.entries(st.th.places).map(([key, p]) => { const w = c.measureText(TOWNSIGN[key]).width + 17, [x, y] = p.sign; return { k: key, dom: p.dom ? 1 : 0, x, y, w, l: sc.left + (x - w / 2) * k, t: sc.top + (y - 10.5) * k, r: sc.left + (x + w / 2) * k, b: sc.top + (y + 10.5) * k }; });
 }
 /* For målingene og testene. */
-const TOWN = { on: townOn, set: townSet, pref: townPref, setPref: townPrefSet, season: townSeason, stats: townStats, show: townShow, mode: townMode, T: TOWNT, kit: townKit, state: () => TWN.st, eng: TWN, go: townGo, lights: townLights, signs: townSigns, room: townRoom, back: townBack, enter: townEnter, inn: townIn };
+const TOWN = { on: townOn, set: townSet, pref: townPref, setPref: townPrefSet, season: townSeason, stats: townStats, show: townShow, mode: townMode, T: TOWNT, kit: townKit, state: () => TWN.st, eng: TWN, go: townGo, lights: townLights, signs: townSigns, room: townRoom, back: townBack, enter: townEnter, inn: townIn, sel: townSel, tap: townTap, card: townCard };
 const TOWNPH = 104;   /* det høyeste panelet (LEAGUE med uka): byen holder teksten over det */
 
 actReg({
-  twpl: el => { if (TWN.el && TWN.el.isConnected) townSel(el.dataset.k); },
+  twpl: el => { if (TWN.el && TWN.el.isConnected) townTap(el.dataset.k); },
+  twtab: el => { if (TWN.el && TWN.el.isConnected) townGoTo(TOWNTABPL[el.dataset.k] || '', 'twtab', el.dataset.k); else townTabGo(el.dataset.k); },
   twx: () => { if (TWN.sel) townSel(''); },
   twnop: () => {},
-  twstudy: () => { TWN.sel = ''; townTeleport(() => { U.tstudy = 1; U.sopen = 1; render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; }, { kort: 1 }); },
-  twback: () => townTeleport(() => { U.tstudy = 0; U.sopen = 0; TWN.intro = 0; render(); }, { kort: 1, by: 1 }),
+  twstudy: () => { if (TWN.el && TWN.el.isConnected) townGoTo('study', 'twstudy'); else townStudyGo(); },   /* pakke 1: kameraet inn mot STUDY, som de andre stedene */
+  twback: () => { townSnd('kort'); TWN.from = 'study'; TWN.intro = 0; U.tstudy = 0; U.sopen = 0; render(); },   /* og ut igjen fra STUDY (townCamOut) */
   twgo: () => townGoNow(),
   twroom: el => townEnter(el.dataset.k),
   twth: el => { townPrefSet('th', el.dataset.v); if (typeof setRe === 'function') setRe(); render(); },
   twse: el => { townPrefSet('se', el.dataset.v); if (typeof setRe === 'function') setRe(); render(); },
   twev: el => { townPrefSet('ev', el.dataset.v); if (typeof setRe === 'function') setRe(); render(); },
   twkey: () => { townSet(!townOn(), 1); if (typeof setRe === 'function') setRe(); render(); }
-}, { own: ['twpl', 'twx', 'twnop', 'twstudy', 'twback', 'twgo', 'twroom'] });
+}, { own: ['twpl', 'twtab', 'twx', 'twnop', 'twstudy', 'twback', 'twgo', 'twroom'] });
+/* VINDUET (kv10; Jazz 15.12, Demo v2 på iPhonen: «av og til tegnes hele siden krympet til omtrent 2/3 i øvre venstre hjørne, med svart under og til høyre»).
+   iOS kan la Hjem-skjerm-appen stå zoomet ut etter et appbytte eller en rotasjon (bildet: skala 0,6725 i iOS 26 sitt for korte vindu, 402 × 812 av 874).
+   Appen zoomer aldri ut (minimum-scale=1 i index.html). Står siden likevel under 1, får viewport-taggen startskala 1,0001 med 1 som gulv i to bilder og så den
+   gamle igjen, og motoren regner skalaen på nytt til 1 (townVp; gulv og tak alene flytter ikke en skala som står). Størrelsen som endres mens siden er skjult
+   (kortet i appveksleren), venter til siden vises igjen (townRe): byen rives ikke ned til stabelen og tegnes på nytt i bakgrunnen. Test: work/pw/t_townvp.js. */
+function townVp() {
+  const v = window.visualViewport, m = document.querySelector('meta[name="viewport"]');
+  if (!v || !m || !(v.scale < 0.99) || TWN.vpm) return false;
+  const c = m.getAttribute('content'); TWN.vpm = 1; TWN.vpn = (TWN.vpn || 0) + 1;
+  m.setAttribute('content', c.replace(/,?\s*(initial|minimum|maximum)-scale=[^,]*/g, '') + ',initial-scale=1.0001,minimum-scale=1');
+  requestAnimationFrame(() => requestAnimationFrame(() => { m.setAttribute('content', c); TWN.vpm = 0; }));
+  return true;
+}
+function townRe() {
+  clearTimeout(TWN.rt);
+  TWN.rt = setTimeout(() => {
+    if (document.hidden) return;   /* appbyttet: venter til siden vises (visibilitychange kaller townRe igjen) */
+    townVp();
+    if (TWN.el && TWN.el.isConnected) townLayout(); else if (!TWN.ok && townOn()) { TWN.ok = 1; if (typeof U !== 'undefined' && U.tab === 'fokus' && typeof render === 'function') render(); }
+  }, 120);
+}
 if (typeof window !== 'undefined') {
-  window.addEventListener('resize', () => { clearTimeout(TWN.rt); TWN.rt = setTimeout(() => { if (TWN.el && TWN.el.isConnected) townLayout(); else if (!TWN.ok && townOn()) { TWN.ok = 1; if (typeof U !== 'undefined' && U.tab === 'fokus' && typeof render === 'function') render(); } }, 120); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) townGo(); });
+  ['resize', 'orientationchange', 'pageshow'].forEach(e => window.addEventListener(e, townRe));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', townRe);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { townGo(); townRe(); } });
 }
 
 /* Norsk (S.lang = 'no'): bare ord som ikke alt har en oversettelse. */
 for (const [k, v] of Object.entries({
   'Town': 'Byen', 'Evening town': 'Kveldsbyen', 'Harbour': 'Havna', 'Castle Rock': 'Borgberget', 'Mountain': 'Fjellet', 'Lantern Tree': 'Lyktetreet', 'Winter': 'Vinter', 'Spring': 'Vår', 'List': 'Liste',
   'Auto has snow from December to February and grass the rest of the year. Now: {s}.': 'Auto har snø fra desember til februar og gress resten av året. Nå: {s}.',
-  'League': 'Ligaen', 'Team': 'Laget', 'Packs': 'Pakkene', 'Dex': 'Dex', 'Raid': 'Raid', 'Study': 'Studier', 'Battles': 'Kampene', 'Open': 'Åpne', 'Shop': 'Butikken', 'Soon': 'Snart', 'Quiet': 'Stille', 'Rest': 'Hvile',
+  'League': 'Ligaen', 'Arena': 'Arenaen', 'Team': 'Laget', 'Packs': 'Pakkene', 'Dex': 'Dex', 'Raid': 'Raid', 'Study': 'Studier', 'Battles': 'Kampene', 'Open': 'Åpne', 'Shop': 'Butikken', 'Soon': 'Snart', 'Quiet': 'Stille', 'Rest': 'Hvile',
   'Coins ×{x} tonight': 'Mynter ×{x} i kveld', 'No battles tonight': 'Ingen kamper i kveld', 'Done for tonight': 'Ferdig for i kveld', 'No raid right now': 'Ingen raid nå', 'From a pack · one attempt': 'Fra en pakke · ett forsøk',
   'From {n} · one attempt': 'Fra {n} · ett forsøk', 'A legendary Pokémon': 'En legendarisk Pokémon', 'attempt {n} of {m}': 'forsøk {n} av {m}', 'Challenge it': 'Utfordre', 'Again tomorrow': 'Igjen i morgen', 'Tomorrow': 'I morgen', 'Face it': 'Møt den',
   '{n} ready to evolve': '{n} klare til å utvikle seg', '{n} in the team · {m} in all': '{n} på laget · {m} i alt', '1 pack to open': '1 pakke å åpne', '{n} packs to open': '{n} pakker å åpne', 'The shop · {c} coins': 'Butikken · {c} mynter',
