@@ -88,6 +88,7 @@
 .lg-tile>.strs,.lg-tile>.fgs{position:absolute;left:14px;bottom:13px}
 .lg-tile.opp::before{content:"";position:absolute;left:50%;bottom:51px;width:96px;height:18px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,190,90,.34),rgba(255,190,90,0));pointer-events:none}
 .lg-add{display:grid;place-items:center;color:rgba(251,241,220,.62)}
+.lg-rom .lg-tile.lg-add{border:1.5px dashed rgba(200,218,255,.3);background:rgba(30,46,96,.16)!important;box-shadow:none}   /* en ledig plass: stiplet, som de tomme angrepsplassene */
 .lg-tile.lg-drag{z-index:3;box-shadow:inset 0 0 0 1.5px rgba(255,214,140,.7),0 14px 30px rgba(0,0,0,.55)}
 /* KORTET (15, 16): sonen er y 104–750 i skissene. Litt mindre enn skissen (Jazz 15.12: kortet skal ikke føles for stort): ringen r 120 med sentrum y 276
    (lgRing), figuren 216 × 184 med foten y 392, Lv y 378, navnet y 428 (30 px), stjernene y 476 (36 px), linja y 522 og flisene y 568 (88 px) */
@@ -193,4 +194,9 @@
 .lg-beat em{font-style:normal;font-size:15px;line-height:28px;color:var(--ink3)}
 .lg-sg .lg-emp{padding:0;line-height:118px}
 /* arkene over kortet */
+/* Arkene som åpnes i rommet (Power, Item, «···», All details, See all, bytt på laget) har rommets mørkeblå i stedet for appens tema, så de henger sammen
+   med kortet under (også når et lyst tema er valgt; rommet er alltid natt). Bare de nøytrale fargene byttes; aksentene er temaets. */
+body:has(>.lg-rom:not([hidden])) #sheet{color-scheme:dark;--panel:#141c42;--panel2:#1b2550;--card:rgba(140,170,240,.09);--card2:rgba(140,170,240,.08);--line:rgba(200,218,255,.12);
+  --soft:rgba(120,150,230,.15);--hi:rgba(200,218,255,.16);--ink:#f3f1f8;--ink2:#b8c2dc;--ink3:#7f8aab;--shade:rgba(2,6,22,.6);--track:rgba(200,218,255,.12)}
+body:has(>.lg-rom:not([hidden])) #sheet .sheet{color:var(--ink);background:linear-gradient(#18214b,#0f1736 360px)}
 .lg-mo .btn{justify-content:center;gap:8px}
