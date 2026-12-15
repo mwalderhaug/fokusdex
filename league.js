@@ -2764,7 +2764,7 @@ const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484:
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
    Ho-Oh reiser seg med 35 %, Dialga handler oftere, Palkia og Giratina hjelper laget litt, Thundurus slår hardere i Therian-form). */
-const RAIDMHP = { 250: 0.62, 483: 0.92, 484: 1.08, 487: 1.2, 642: 0.93 };
+const RAIDMHP = { 250: 0.62, 483: 1.04, 484: 1.08, 487: 1.2, 642: 0.93 };   /* 483: 0.92 før hvileturen også kom etter et slag som slår ut (mek1) */
 const mkChip = (ev, s, k) => ev.push({ t: 'chip', side: 'foe', k: k || 'eff', s });
 const mkBan = (ev, n) => ev.push({ t: 'mek', side: 'foe', n });
 const THER = id => MEGA.findIndex(m => m[0] === id && m[1] === 'Therian') + 1;
