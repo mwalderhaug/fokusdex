@@ -720,7 +720,7 @@ async function legendIntro(B) {
   let stop = () => {};
   if (started) music(''); else { PACK.music(''); stop = epicIntro('ultra', info.R); }
   root.classList.add('on'); sfx.appear(); buzz([40, 60, 40]);
-  const cue = (n, v) => { if (gone()) return; if (n === 'cry') { cry(f.id, 0, c3 ? 0.8 : 0.6, c3 ? 1 : 0); buzz([80, 40, 260]); if (!started) battleMusic(B); } else if (c3snd(n)) buzz(c3snd(n)(v) || 30); else if (n === 'slam') { BSFX.slam(); buzz([90, 60, 240]); } else if (n === 'rise') { BSFX.rise(v || 1); buzz([20, 60, 20, 60, 20]); } else if (n === 'boom') buzz([90, 60, 90, 60, 240]); else if (n === 'thud') buzz(45); else buzz(18); };
+  const cue = (n, v) => { if (gone()) return; if (n === 'cry') { cry(f.id, 0, (c3 ? 0.8 : 0.6) * (ROARK[f.id] || 1), c3 ? 1 : 0); buzz([80, 40, 260]); if (!started) battleMusic(B); } else if (c3snd(n)) buzz(c3snd(n)(v) || 30); else if (n === 'slam') { BSFX.slam(); buzz([90, 60, 240]); } else if (n === 'rise') { BSFX.rise(v || 1); buzz([20, 60, 20, 60, 20]); } else if (n === 'boom') buzz([90, 60, 90, 60, 240]); else if (n === 'thud') buzz(45); else buzz(18); };
   const tp0 = performance.now(), now = () => { const c0 = started ? PACK.clock() : -1, c = c0 < 0 ? -1 : c0 + t0f, w = t0f + (performance.now() - tp0) / 1000; return c >= 0 && Math.abs(c - w) < 1.5 ? c : w; };   /* filmens tid nå */
   /* CONTINUE LÅST RUNDT 1 S (steg 0 mandag 30.11; KORT §7, research/boss_introer.md 19): Continue tar ikke imot trykk før det har stått CONTL sekunder (det kommer når filmen
      står, etter skiltet, så navnet har alltid stått minst så lenge), og toner inn i mellomtiden (.lgi-go.lock). Før v108 tok den trykk med en gang. */
