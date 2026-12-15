@@ -963,7 +963,7 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
      forfra (uKf mot din Pokémon, et kaldt måneskinn), med en kald kant fra månen bak ham og et svakt eget lys i øyet; røyken under ham, og ingen trær rett bak ham.
      Stillingene (aksene målt 1.12): står (svever, flikene spredt fra skuldrene som kappen i Gen 5-bildet; hengende rett ned leste de som bein), dukker (krymper seg sammen: hoftene fram, flikene rundt seg) og brøler uten munn (flikene ut,
      håret opp, brystet fram). Kameraet er nærmere enn med Gen 5-bildet, så han fyller øvre høyre del av bildet (oppstillingen fra Black/White). */
-  const AFIG = { fv: 44, cp: [-0.2, 1.5, 0.6], kq: 0.012, tg: [2.3, 1.6, -7.4] }, AK = 1.0, AHOV = 0.35;
+  const AFIG = { fv: 44, cp: [-0.2, 1.5, 0.6], kq: 0.012, tg: [2.3, 1.6, -7.4] }, AK = 0.82, AHOV = 0.35;   /* dk1: AK 1,0 → 0,82 (kammen og armen kuttes ikke) */
   const FSTAND = { '*Shoulder': [0, 0, -0.58], Waist: [0.05, 0, 0], Head: [0, -0.08, 0] },
     FDUCK = { Waist: [0.34, 0, 0], Spine: [0, -0.18, 0], Head: [0, 0.22, 0], '*Shoulder': [0, 0, -0.32] },
     FROAR = { '*FeelerA1': [0, 0, 0.85], '*FeelerA2': [0, 0, 0.3], Hair1: [0, -0.32, 0], Hair2: [0, -0.16, 0], Spine: [0, 0.16, 0], Head: [0, 0.2, 0], Waist: [-0.1, 0, 0] };
@@ -979,7 +979,7 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
      fra siden ble den en lang klump). Jazz 1.12: «Kan gjøre område mer mørk så man ser mindre detaljer av mega darkrai eventuelt»: en mørk silhuett (lite nøkkellys)
      med rødt kantlys ovenfra, kragen (de røde merkene i huden) gløder svakt i hjertets takt (o.glow), og stedet mørkner etter forvandlingen (state).
      Det gamle: 'gmega' (den vanlige figuren med raseriets lys etter forvandlingen) og 'gmork' (stedet som før). */
-  const MCL = { wait: 'battlewait01_loop', mega: 'megaappeal01', hit: 'damage01', atk: 'attack01', faint: 'damage02' }, MK = 1.4, MHOV = 0.3, MTURN = 0.25;
+  const MCL = { wait: 'battlewait01_loop', mega: 'megaappeal01', hit: 'damage01', atk: 'attack01', faint: 'damage02' }, MK = 1.15, MHOV = 0.3, MTURN = 0.45;   /* dk1: MK 1,4 → 1,15 og MTURN 0,25 → 0,45 (vingen kuttes ikke) */
   /* Øyet: Switch-modellens øyetekstur er en maske (magenta flate, hvit ring, blå buer) som spillets skygger farger; her farges den som øyet til den vanlige: cyan iris,
      lys ring og høylys, mørke buer. */
   const megaEye = (T, M) => { const m = M.eyes[0], src = m && m.uniforms.map.value, img = src && src.image; if (!img || !img.width) return;
@@ -1013,7 +1013,7 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
      herfra, ovenfra tegner det de øvre kantene på vingene og fillene på ryggen. Kragen (de røde merkene i huden) gløder svakt i hjertets takt (76 i minuttet, som stedet);
      sterkere ble den et flatt rødt merke. Øyet er bare én skjermpiksel og står bak kragen sett herfra. */
   const megaLys = (S, f, t) => { const U = K.U(), hb = Math.pow(0.5 + 0.5 * sin(TAU * t / 0.79), 3);
-    U.uKeyC.value.setRGB(0.32, 0.32, 0.44); U.uShC.value.setRGB(0.012, 0.01, 0.02); U.uRim.value.set(0.25, 1, 0.1).normalize(); U.uRimC.value.setRGB(1, 0.22, 0.27); U.uRimK.value = 2.5; f.eye(0, 0, 1);
+    U.uKeyC.value.setRGB(0.46, 0.46, 0.6); U.uShC.value.setRGB(0.012, 0.01, 0.02); U.uRim.value.set(0.25, 1, 0.1).normalize(); U.uRimC.value.setRGB(1, 0.22, 0.27); U.uRimK.value = 3.1;   /* dk1: Mega leses på telefonen (før nøkkel 0,32, kant 2,5) */ f.eye(0, 0, 1);
     const m = f.mats.mask; if (m) { m.uniforms.uCrack.value = 0.03 + 0.22 * hb; m.uniforms.uCrackC.value.setRGB(1, 0.12, 0.16); } };
   const figArena = {
     models: ['darkrai', 'darkrai_mega'], at: [362, 228], me: [132, 452], turn: 0.38, sink: 2.6,

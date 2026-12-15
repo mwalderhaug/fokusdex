@@ -872,6 +872,7 @@ void main(){ float a = uMt, x = vW.x, z = vW.z; if (a <= 0.) discard;
       C.blob(As.foe[0], As.foe[1] - 56 * fk, 50 * fk, PEARL, 0.13 + 0.07 * pu + 0.2 * zap + 0.1 * rg, 1);
       C.lightSet({ amb: C.blend('#5e5a86', '#7a5a92', rg), sat: 0.98, lift: '#06040c', lights: [{ col: '#ff7fd2', a: 0.22 + 0.1 * pu + 0.3 * zap + 0.12 * rg, h: 0.55 }], rim: [{ col: '#ff9ad8', dx: -0.6, dy: -0.8, a: 0.5 + 0.2 * rg }, { col: '#9fb0dd', dx: 0.5, dy: -1, a: 0.35 }],
         me: { amb: '#716c98', sat: 1, lights: [{ col: '#ff8fd6', a: 0.18 + 0.1 * pu + 0.3 * zap, h: 0.45 }], rim: [{ col: '#ffa8de', dx: 0.3, dy: -1, a: 0.5 }] } });
-      C.contact(As.foe[0] + 2, As.foe[1] - 3, 60 * fk, { a: 0.75, col: '#020108', sy: 0.15 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.5, col: '#020108', sy: 0.2 });
+      if (C.cur.sp) C.monRefl(As.foe[0], As.foe[1] + 1, 1.6 * fk, { box: 1, ft: As.ft, a: 0.26, len: 0.72, hq: 1 });   /* rf1: speilbildet i vannet */
+      C.contact(As.foe[0] + 2, As.foe[1] - 3, 60 * fk, { a: 0.5, col: '#020108', sy: 0.15 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.5, col: '#020108', sy: 0.2 });
       P.bloom = 0.36 + 0.15 * zap; P.bloomT = 0.6; P.vig = 0.42; P.vigc = '#020104'; P.grain = 0; P.grade = { tint: '#eef0ff', sat: 1.08, con: 1.06, exp: EXP }; if (zap > 0.5) P.sh = (P.sh || 0) + 1.2 * zap; } });
 })();

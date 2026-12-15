@@ -656,7 +656,7 @@
   const CALM = {
     145: ['', '#000', 0, 'bolt', 'fall', 'Birds'], 146: ['loc_mortar', '#2a0600', 0.3, 'fire', 'fall', 'Birds'], 151: ['loc_ilexday', '#1a0a2a', 0.25, 'dream', 'orbit', 'Mew'],
     243: ['loc_burned', '#0a0a04', 0.25, 'bolt', 'dash', 'Raikou'], 244: ['loc_burned', '#1a0400', 0.25, 'fire', 'dash', 'Entei'], 245: ['loc_tohjo', '#041a2a', 0.35, 'water', 'dash', 'Suicune'], 251: ['loc_ilex', '#000', 0, 'forest', 'orbit', 'Celebi'],
-    377: ['loc_alph', '#1a0e04', 0.3, 'regi', 'dots', 'Regis'], 378: ['loc_icepath', '#04122a', 0.5, 'regi', 'dots', 'Regis'], 379: ['loc_alph', '#0a0e14', 0.45, 'regi', 'dots', 'Regis'], 486: ['loc_alph', '#14140a', 0.35, 'regi', 'dots', 'Regigigas'],
+    377: ['loc_alph', '#1a0e04', 0.3, 'rock', 'dots', 'Regis'], 378: ['loc_icepath', '#04122a', 0.15, 'ice', 'dots', 'Regis'], 379: ['loc_alph', '#0a0e14', 0.45, 'steel', 'dots', 'Regis'], 486: ['loc_alph', '#14140a', 0.35, 'regi', 'dots', 'Regigigas'],
     380: ['loc_dragonsden', '#0a1a3a', 0.3, 'wind', 'dash', 'Latios'], 381: ['loc_dragonsden', '#0a1a3a', 0.3, 'wind', 'dash', 'Latios'], 385: ['', '#000', 0, 'star', 'fall', 'Jirachi'],
     480: ['loc_mortar', '#1a1400', 0.3, 'lake', 'orbit', 'Uxie'], 481: ['loc_mortar', '#2a0618', 0.3, 'lake', 'orbit', 'Uxie'], 482: ['loc_mortar', '#04102a', 0.3, 'lake', 'orbit', 'Uxie'],
     485: ['loc_darkcave', '#3a0800', 0.35, 'fire', 'rise', 'Heatran'], 488: ['loc_national', '#0a0a2a', 0.3, 'moon', 'fall', 'Crescent'], 490: ['loc_whirl', '#041a3a', 0.35, 'water', 'orbit', 'Manaphy'], 492: ['loc_ilexday', '#000', 0, 'petal', 'rise', 'Shaymin'],
@@ -713,7 +713,7 @@
       },
       air(t, k, cc) { MOOD[mood](t, 0.75 * k, cc || K.cur.cc); vig(0.35 * k, '#02030a'); },
       /* Stedet i kampen: samme sted som i filmen, som bakvegg over horisonten, med et mørkere gulv foran (plattformene legges på i raidx.js). */
-      bg(t, k, cc) { if (bg) { cover(bg, { z: 1.06, py: -0.25 }) || lin(['#0a0e18', '#1a2434', '#0a0e18']); fill(tc, ta + 0.08); if (bg === 'loc_tohjo') falls(t, 268, 159, 40, 268, 0.7, 0); } else calmBg(mood, t, cc || K.cur.cc); lin([[0, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,.62)']], 1, 146, 384); rect(0, 145, W, 2, '#000', 0.3); }
+      bg(t, k, cc) { if (bg) { cover(bg, { z: 1.06, py: -0.25 }) || lin(['#0a0e18', '#1a2434', '#0a0e18']); fill(tc, ta + 0.08); if (bg === 'loc_tohjo') falls(t, 330, 220, 40, 268, 0.7, 0); } else calmBg(mood, t, cc || K.cur.cc); lin([[0, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,.62)']], 1, 146, 384); rect(0, 145, W, 2, '#000', 0.3); }
     };
   };
   const calmCache = {};
