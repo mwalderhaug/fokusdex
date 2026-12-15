@@ -183,6 +183,47 @@ const ENKA = {
   enkteam: el => { const k = el.dataset.k, u = +el.dataset.u; enkTeam(k === 'praid' ? () => { if (praidBy(u)) praidScreen(u); } : () => { if (S.raid) raidScreen(); }); },
   enkrn: el => { const L = enkRaids(); if (L.length) enkRaidGo(L[((+el.dataset.k || 0) + 1) % L.length]); }
 };
+
+/* ---------- Lista etter slippet (samlingen, huben 15.12 etter v166) ----------
+   Hvert punkt har sin nøkkel: localStorage 'fokusdex.<nøkkel>' = '0' gir det gamle. Testen: dev/pw/t_enk2.js.
+   1 etad: «Add to team» på et kort når laget er fullt går til laget som velger («X comes in»), og ⇄ (eller ruta) på den som går ut bytter (før: arket «Who steps out?»).
+   2 rword: ett ord for raidet, rw() i game.js der tekstene står («Fight» og «Raid»).
+   3 twtb: fanen heter «Town» først når byen finnes (ui.js, renderNav).
+   4 rlist: «Raid 1 of 4 ▾» øverst på raidskjermen viser alle raidene i et ark, og et trykk går til det (før: › viste neste).
+   5 pwpos: styrken på rutene på laget står nede til høyre i stjerneraden, så den aldri dekker figuren (før: oppe til venstre). */
+const enkKey = k => { try { return localStorage.getItem('fokusdex.' + k) !== '0'; } catch (_) { return true; } };
+try { document.documentElement.classList.toggle('enk-pwb', enkKey('pwpos')); } catch (_) {}
+/* 1: laget som velger hvem som går ut for t.inn */
+function enkInn(t, out) {
+  const m = t && monBy(t.inn); if (!m || !out) return;
+  if (typeof locked === 'function' && locked()) { snd('warn'); return toast(tl('Your team is locked during a run.')); }
+  if (!swapParty(out.u, m.u)) return snd('warn');
+  snd('ok'); toast(tl('{a} is in for {b}.', { a: mName(m), b: mName(out) })); LG.st = [{ s: 'team' }]; lgShow('fade');
+}
+if (typeof LGA !== 'undefined' && LGA.lgparty) {
+  const f = LGA.lgparty;
+  LGA.lgparty = el => { const m = lgM(el);
+    if (enkOn() && enkKey('etad') && m && !S.party.includes(m.u) && S.party.length >= 6 && typeof lgOpenQ === 'function' && lgOpenQ()) { try { closeSheet(); } catch (_) {} lgGo({ s: 'team', inn: m.u }, 'fade'); return; }
+    return f(el); };
+}
+if (typeof LGV !== 'undefined' && LGV.team) {
+  const f = LGV.team;
+  LGV.team = t => { const V = f(t); const m = t && t.inn && monBy(t.inn); if (!V || !m) return V;
+    V.bar = { i: lgI('swap', 24, 2.2), t: tl('{n} comes in', { n: lgEsc(mName(m)) }), s: tl('Tap ⇄ on the one who goes out') }; return V; };
+}
+{ const fsw = ENKA.enksw; ENKA.enksw = el => { const t = typeof lgTop === 'function' && lgTop(); if (t && t.s === 'team' && t.inn) return enkInn(t, monBy(+el.dataset.u)); return fsw(el); }; }
+if (typeof LGA !== 'undefined' && LGA.lgmon) { const f = LGA.lgmon; LGA.lgmon = el => { const t = lgTop(); if (t && t.s === 'team' && t.inn && S.party.includes(+el.dataset.u)) return enkInn(t, monBy(+el.dataset.u)); return f(el); }; }
+/* 4: alle raidene i et ark */
+function enkRaidList(cur) {
+  const L = enkRaids(); if (!L.length) return;
+  const row = (x, i) => { const R = x.R, V = x.k === 'raid' && typeof raidShow === 'function' ? raidShow(R) : null, nm = x.k === 'raid' ? (R.seen && V && V.n ? V.n : tl('A legendary Pokémon')) : (R.by ? tl('From {n} · one attempt', { n: R.by }) : tl('From a pack · one attempt'));
+    const sub = x.k === 'raid' ? tl('attempt {n} of {m}', { n: (R.tries || 0) + 1, m: typeof raidTries === 'function' ? raidTries(R) : 1 }) : '';
+    return `<button type="button" class="btn wide enk-rl${i === cur ? ' on' : ''}" data-a="enkrgo" data-k="${i}"><b>${tl('Raid')} ${i + 1}</b><span>${lgEsc(nm)}${sub ? ` · ${lgEsc(sub)}` : ''}</span></button>`; };
+  openSheet(`<h2 class="h" style="margin:0">${tl('{n} raids', { n: L.length })}</h2><div class="stack">${L.map(row).join('')}</div>`);
+}
+{ const frn = ENKA.enkrn; ENKA.enkrn = el => enkOn() && enkKey('rlist') ? enkRaidList(+el.dataset.k || 0) : frn(el); }
+ENKA.enkrgo = el => { const L = enkRaids(), x = L[+el.dataset.k || 0]; try { closeSheet(); } catch (_) {} if (x) enkRaidGo(x); };
+if (typeof enkRaidOv === 'function') { const f = enkRaidOv; enkRaidOv = function (cur) { f.apply(this, arguments); if (!enkKey('rlist')) return; const b = document.querySelector('#ov .enk-rx'); if (b) b.innerHTML = b.innerHTML.replace(/ ›$/, ' ▾'); }; }
 if (typeof actReg === 'function') actReg(ENKA, { lock: ['enksw'] });
 try { enkBadge(); } catch (_) {}   /* byen kan alt stå (ui.js tegnet den før denne fila ble lest) */
 
@@ -190,5 +231,5 @@ try { enkBadge(); } catch (_) {}   /* byen kan alt stå (ui.js tegnet den før d
 if (typeof LNO !== 'undefined') for (const [k, v] of Object.entries({
   'Swap {n}': 'Bytt {n}', 'Tap one to swap in': 'Trykk på en for å bytte inn', 'Tap one to add': 'Trykk på en for å sette på laget', '{a} is in for {b}.': '{a} er inne for {b}.',
   '{a} joined the team.': '{a} ble med på laget.', 'Raid {a} of {b}': 'Raid {a} av {b}', 'Next': 'Neste', 'Edit team': 'Endre laget', '1 raid': '1 raid', '{n} raids': '{n} raid',
-  'Your team is locked during a run.': 'Laget er låst mens et løp pågår.', 'Add to the team': 'Sett på laget', 'power': 'styrke', 'Power': 'Styrke', 'Tap one to grow it': 'Trykk på en for å la den vokse'
+  'Your team is locked during a run.': 'Laget er låst mens et løp pågår.', '{n} comes in': '{n} kommer inn', 'Tap ⇄ on the one who goes out': 'Trykk ⇄ på den som går ut', 'Add to the team': 'Sett på laget', 'power': 'styrke', 'Power': 'Styrke', 'Tap one to grow it': 'Trykk på en for å la den vokse'
 })) if (LNO[k] == null) LNO[k] = v;
