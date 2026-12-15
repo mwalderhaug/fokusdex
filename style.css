@@ -1115,6 +1115,8 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
 .arena.fig3 .bs.foe{left:calc(45% + 25.7%*var(--cz));top:calc(80% - 20.62%*var(--cz))}
 .arena.fig3 .bs.me{left:calc(45% - 19.22%*var(--cz));top:calc(80% + 37.7%*var(--cz) - var(--ly,0%))}
 .arena.fig3 .bs.foe .spr{opacity:0!important;animation:none!important}
+/* ky1: Kyogre har sin egen plass med 3D-figuren (at [330, 200] i c3/382.js), så boksen og treffene følger figuren */
+.arena.fig3.lg382 .bs.foe{left:calc(45% + 19.45%*var(--cz));top:calc(80% - 27.92%*var(--cz))}
 /* Laget til 3D-figuren: over dempingen og effektene bak figurene, under din egen. Følger kameraet som bakgrunnen (.cam og #world). */
 .cam.f3k{z-index:auto;pointer-events:none}.cam.f3k .world{z-index:auto}
 .arena.has-scene .trn{top:11%}
