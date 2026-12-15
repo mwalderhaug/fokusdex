@@ -1229,6 +1229,7 @@ function movePick(m, re) {
 
 /* ---------- Dex ---------- */
 VIEW.dex = () => {
+  if (U.dex === 6 && typeof pgOn === 'function' && pgOn()) return dexShinyView();   /* pg10: shiny-fanen */
   const r = U.dex || S.region, g = REG[r], open = S.regions.includes(r);
   let cells = '';
   for (let id = g.a; id <= g.b; id++) {
@@ -1238,12 +1239,28 @@ VIEW.dex = () => {
   }
   const all = [1, 2, 3, 4, 5].reduce((s, x) => s + dexCount(x), 0);
   return `<div class="row" style="justify-content:space-between"><h1 class="big">Dex</h1><span class="pill tn">${all} of 649</span></div>${typeof pgOn === 'function' && pgOn() ? (q => `<p class="sm tn au" style="margin-top:4px">Coins +${Math.round(q.n * PGCM * 100)} %${q.next ? ` · next +${Math.round(PGCM * 100)} % at ${q.next.at} ${q.next.k} (${q.next.left} to go)` : ''}</p>`)(pgSteps()) : ''}${typeof pgOn === 'function' && pgOn() && pgCrests().length ? `<p class="sm tn" style="margin-top:2px">${pgCrests().map(r => REG[r].n).join(', ')} Crest · shiny +${pgCrests().length * Math.round(PGCR * 100)} %</p>` : ''}${typeof pgOn === 'function' && pgOn() ? (l => { const n = l.length, nx = PGSHP.find(x => n < x[0]), lg = l.filter(id => isLeg(id)).length; return `<p class="sm tn" style="margin-top:2px">Shiny species ${n}${nx ? ` · next prize at ${nx[0]}` : ''} · shiny legendaries ${lg} of 47</p>`; })(pgShinyIds()) : ''}
-    <div class="seg">${[1, 2, 3, 4, 5].map(x => `<button type="button" data-a="dexr" data-k="${x}" aria-pressed="${r === x}">${REG[x].n}</button>`).join('')}</div>
+    <div class="seg">${[1, 2, 3, 4, 5].map(x => `<button type="button" data-a="dexr" data-k="${x}" aria-pressed="${r === x}">${REG[x].n}</button>`).join('')}${typeof pgOn === 'function' && pgOn() ? '<button type="button" data-a="dexr" data-k="6" aria-pressed="false">Shiny</button>' : ''}</div>
     <div class="card"><div class="row" style="justify-content:space-between"><b>${g.n}</b><span class="sm tn">${dexCount(r)} of ${g.b - g.a + 1} caught</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.round(dexCount(r) / (g.b - g.a + 1) * 100)}%"></i></div>
       ${open ? `<div class="row" style="justify-content:space-between;margin-top:10px"><span class="sm">${tl('Wild Pokémon from here show up in your encounters when the route is on.')}</span><button type="button" class="btn sm2${S.routes.includes(r) ? ' pri' : ''}" data-a="reg" data-k="${r}" aria-pressed="${S.routes.includes(r)}">Route ${S.routes.includes(r) ? 'on' : 'off'}</button></div>`
         : `<p class="sm tn" style="margin-top:10px">${icn('lock')} ${regOrder().find(x => !S.regions.includes(x)) === r ? `Opens at trainer level ${regNeed(r).lv} (you are ${tlv()}) or ${regNeed(r).dex} species caught (you have ${dexAll()}).` : `Opens after ${REG[regOrder()[regOrder().indexOf(r) - 1]].n}.`}</p>${regOrder().find(x => !S.regions.includes(x)) === r ? `<div class="bar gold" style="margin-top:6px"><i style="width:${Math.round(Math.min(1, Math.max((tlv() - 1) / Math.max(1, regNeed(r).lv - 1), dexAll() / regNeed(r).dex)) * 100)}%"></i></div>` : ''}`}</div>
     <div class="grid">${cells}</div>`;
 };
+/* pg10 (forslag 6): shiny-samlingen. pgShinyIds() er artene du har hatt som shiny (pg5), PGSHP premiene. */
+const PGLEGS = () => LEGD.split('|').map(s => +s.split(',')[0]).filter(Boolean);
+function dexShinyView() {
+  const l = pgShinyIds().sort((a, b) => a - b), has = new Set(l), n = l.length, nx = PGSHP.find(x => n < x[0]), LG = PGLEGS(), lg = LG.filter(id => has.has(id)).length;
+  const prize = (k, c) => (c > 1 ? c + ' × ' : '') + (k === 'glint' || k === 'gleam' ? SHOP[k].n : k === 'prism' ? 'Prism Lure' : 'Crown Pack');
+  const track = PGSHP.map(([at, k, c]) => `<div class="row" style="justify-content:space-between;padding:5px 0;${n >= at ? '' : 'opacity:.62'}"><span class="sm"><b class="tn">${at}</b> shiny species</span><span class="sm${n >= at ? ' au' : ' tn'}">${n >= at ? icn('star') + ' ' : ''}${prize(k, c)}</span></div>`).join('');
+  const reg = [1, 2, 3, 4, 5].map(x => `${REG[x].n} ${l.filter(id => regOf(id) === x).length}`).join(' · ');
+  const lgRow = LG.map(id => has.has(id) ? `<button type="button" class="cell" data-a="spec" data-k="${id}" aria-label="Shiny ${esc(D(id)[0])}"><span class="n tn">${id}</span>${spr(id, { sh: 1, lazy: 1 })}</button>` : `<span class="cell un"><span class="q tn">${id}</span></span>`).join('');
+  const cells = l.map(id => `<button type="button" class="cell" data-a="spec" data-k="${id}" aria-label="Shiny ${esc(D(id)[0])}"><span class="n tn">${id}</span>${spr(id, { sh: 1, lazy: 1 })}</button>`).join('');
+  return `<div class="row" style="justify-content:space-between"><h1 class="big">Dex</h1><span class="pill tn">${n} shiny</span></div>
+    <div class="seg">${[1, 2, 3, 4, 5].map(x => `<button type="button" data-a="dexr" data-k="${x}" aria-pressed="false">${REG[x].n}</button>`).join('')}<button type="button" data-a="dexr" data-k="6" aria-pressed="true">Shiny</button></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><b>Shiny collection</b><span class="sm tn">${n} species</span></div><div class="bar gold" style="margin-top:8px"><i style="width:${Math.round(Math.min(1, n / (nx ? nx[0] : 400)) * 100)}%"></i></div>
+      <p class="sm tn" style="margin-top:6px">${nx ? `${nx[0] - n} to go for ${prize(nx[1], nx[2])}` : 'Every prize is yours'} · ${reg}</p><div style="margin-top:6px">${track}</div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><b>Shiny legendaries</b><span class="sm tn">${lg} of ${LG.length}</span></div><div class="grid" style="margin-top:8px">${lgRow}</div></div>
+    ${n ? `<div class="grid">${cells}</div>` : '<p class="sm tn">No shiny yet. One in 300 Pokémon is shiny, and more with a Shiny Charm, a Crest or Glint Incense.</p>'}`;
+}
 function specSheet(id) {
   const d = D(id), got = S.caught[id];
   openSheet(`<div class="shead">${spr(id, { ani: got ? 1 : 0, sil: !got })}<div class="sp"><div class="sm tn">No. ${id} · ${REG[regOf(id)].n}</div><div class="pn">${got ? esc(d[0]) : '???'}</div><div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px">${got ? types(id) : ''} ${tierEl(id)}</div></div></div>
