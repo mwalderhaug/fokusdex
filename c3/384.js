@@ -878,7 +878,7 @@ void main(){ float r2 = dot(vQ, vQ); if (r2 > 1.) discard; vec2 w = vQ * 1.35 + 
       /* brølet: en trykkbølge i lufta som går ut fra gapet over hele bildet (kameraet står) */
       if (P.bulge && t >= Q.ROAR) P.bulge.a = 0;   /* linsebulen fra X.roarFx er laget for nærbilder: i det vide bildet blåste den opp hele hodet */
       { const u = t - Q.ROAR - 0.03, m = S.mouth; if (u >= 0 && u < 0.75 && m && m.z < 1) { const sk = P.shock || (P.shock = []); if (sk.length < 4) sk.push({ x: m.x, y: m.y, r: 12 + u * 640, w: 28 + 40 * u, a: 26 * (1 - u / 0.75) }); } }
-      if (P.shock && t >= Q.ROAR) P.shock = P.shock.filter(e => e.r >= 58);   /* ringene bryter lyset: så lenge de er mindre enn hodet i det vide bildet, klemte de hodet sammen i noen bilder (også ringene fra X.roarFx) */
+      if (P.shock && t >= Q.ROAR) P.shock = P.shock.filter(e => e.r >= 58 && (!S.sm || t < Q.ROAR + 0.5));   /* ringene bryter lyset: så lenge de er mindre enn hodet i det vide bildet, klemte de hodet sammen i noen bilder (også ringene fra X.roarFx) */
       /* øynene i dampen: det første vi ser av ham når kameraet er tilbake */
       if (t > Q.LIFT + 1.5 && S.f.root.visible && !S.sm) { const e = S.f.at('Head'), hp = K.proj(e.x, e.y, e.z), k = sm5((t - Q.LIFT - 2.6) / 1.2), ar2 = S.arr || 0; if (hp.z < 1) { C.blob(hp.x, hp.y, 26 + 30 * ar2, '#ffd870', (0.16 + 0.2 * ar2) * k, 1); if (ar2 > 0.02) C.blob(hp.x, hp.y, 7, '#fff0c0', 0.5 * ar2, 1); } }
       /* støvet nær linsa i ankomsten: store, myke banker som fyker forbi fra venstre, tettest når kameraet kommer tilbake */
