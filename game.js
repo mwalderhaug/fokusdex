@@ -2429,7 +2429,14 @@ const STARTERS = { 1: [1, 4, 7], 2: [152, 155, 158], 3: [252, 255, 258], 4: [387
 const REGT = [{ lv: 6, dex: 35 }, { lv: 10, dex: 80 }, { lv: 15, dex: 135 }, { lv: 20, dex: 200 }];
 const regOrder = () => [1, 2, 3, 4, 5].filter(r => r !== (S.rs || 1));
 const regNeed = r => REGT[regOrder().indexOf(r)] || null;
-const regReady = r => { const g = regNeed(r); return !!g && (tlv() >= g.lv || dexAll() >= g.dex); };
+/* PROGRESJONEN 10.6 (rapport 10.5, Jazz «Ja.» 15.12): alt bak nøkkelen pg (localStorage fokusdex.pg = '1'). PGREG = områdene etter trenernivå eller studiedag
+   (dager med minutter i loggen), det som kommer først. PGNP = grunnantallet pakker fra Nightfall (ganges med studiefaktoren). */
+let PG = 0; try { PG = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.pg') === '1' ? 1 : 0; } catch (_) {}
+const pgOn = () => PG;
+function pgSet(v, keep) { PG = v ? 1 : 0; if (keep) { try { if (PG) localStorage.setItem('fokusdex.pg', '1'); else localStorage.removeItem('fokusdex.pg'); } catch (_) {} } return PG; }
+const PGREG = [{ lv: 3, d: 2 }, { lv: 7, d: 14 }, { lv: 10, d: 28 }, { lv: 14, d: 56 }], PGNP = 0.5;
+const pgDays = () => { let n = 0; for (const k in S.log || {}) if (S.log[k] && S.log[k].m > 0) n++; return n; };
+const regReady = r => { if (pgOn()) { const g = PGREG[regOrder().indexOf(r)]; return !!g && (tlv() >= g.lv || pgDays() >= g.d); } const g = regNeed(r); return !!g && (tlv() >= g.lv || dexAll() >= g.dex); };
 function unlockRegions() {
   const out = [];
   for (const r of regOrder()) { if (S.regions.includes(r)) continue; if (!regReady(r)) break; S.regions.push(r); S.regions.sort(); if (!S.routes.includes(r)) { S.routes.push(r); S.routes.sort(); } out.push(REG[r].n); }
