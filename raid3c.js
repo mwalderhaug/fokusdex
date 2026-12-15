@@ -24,7 +24,7 @@ const G3C = (() => {
   X.TARN_C = [];
   X.tFam = tr => !tr || tr.wild ? '' : tr.nf || tr.kind === 'warden' ? 'nf' : tr.kind === 'trainer' ? 'field' : /^evil/.test(tr.kind) ? 'evil' : ['gym', 'e4', 'rival', 'brain'].indexOf(tr.kind) >= 0 ? tr.kind : '';
   X.tHas = tr => ok && !!X.tFam(tr) && X.TARN_C.indexOf(X.tFam(tr)) >= 0;
-  X.tKey = tr => { if (!tr || tr.wild || typeof ARENA === 'undefined') return ''; for (const k of ['t:' + tr.img, 't:' + tr.n, 't:' + tr.kind + ':' + tr.ty, 't:' + tr.kind, 't:' + tr.arena]) if (ARENA.has(k)) return k; return ''; };
+  X.tKey = tr => { if (!tr || tr.wild || typeof ARENA === 'undefined') return ''; for (const k of ['t:' + String(tr.img || '').split('|')[0], 't:' + tr.n, 't:' + tr.kind + ':' + tr.ty, 't:' + tr.kind, 't:' + tr.arena]) if (ARENA.has(k)) return k; return ''; };
   { const tj = {}, src = n => tj[n] || (tj[n] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = X.base + n + '.js'; s.onload = () => res(true); s.onerror = () => { tj[n] = null; s.remove(); rej(new Error('c3 ' + n)); }; document.head.appendChild(s); }));
     X.tLoad = tr => X.tHas(tr) ? ((X.fx || !G3D.K) ? Promise.resolve() : src('fx').catch(() => 0)).then(() => src('t_' + X.tFam(tr))) : Promise.reject(new Error('no t')); }
   /* Henter artens fil (én gang). Feiler den (ikke nett, ikke mellomlagret), kan den prøves igjen senere, og sprite-introen spilles i mellomtiden. */
