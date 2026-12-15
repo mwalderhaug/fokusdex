@@ -1439,9 +1439,9 @@ function migrate19() {
 /* lyd2 (15.12, LYDMIKS.md R18): skyverne går 0–100, der 100 er nivået i reglene. Musikken på den gamle standarden (70) går til 100, skrikene skaleres så dagens nivå
    står (×1,434: Jazz 50 → 72, 70 → 100), og trykkene får sin egen skyver (100). Den gamle miksen (fokusdex.mix = 'gammel') migrerer ikke og regner skrikene tilbake. */
 /* seal1 (15.12, Jazz: «alle får verdi = 1 på fortune seal … neste nightfall skal alle få to sjanser uansett (første med seal og andre uten)»): én gang per
-   lagring (S.fac.sl1): nøyaktig ett Fortune Seal (også for den som hadde flere), dagens forsøk i Nightfall nullstilt, og det første løpet bryter seglet av
+   lagring (S.sl1): nøyaktig ett Fortune Seal (også for den som hadde flere), dagens forsøk i Nightfall nullstilt, og det første løpet bryter seglet av
    seg selv (S.fac.fs1, facStart i league.js). */
-function sealReset() { S.items = S.items || {}; S.items.fseal = 1; S.fac.tries = null; S.fac.lost = ''; S.fac.fs1 = 1; S.fac.sl1 = 1; }
+function sealReset() { S.items = S.items || {}; S.items.fseal = 1; S.fac.tries = null; S.fac.lost = ''; S.fac.fs1 = 1; S.sl1 = 1; }
 function migrate22() {
   if (S.mvol == null || S.mvol === 70) S.mvol = 100;
   S.cvol = Math.min(100, Math.round((S.cvol == null ? 70 : S.cvol) * 1.434));
@@ -1488,7 +1488,7 @@ function adopt(o) {
   if (!o.mig || o.mig < 20) migrate20();
   if (!o.mig || o.mig < 21) migrate21();
   if (!MIXOLD && (!o.mig || o.mig < 22)) migrate22();
-  if (S.fac && !S.fac.sl1 && !(typeof SIMRUN !== 'undefined' && SIMRUN)) sealReset();   /* seal1: én gang per lagring */
+  if (S.fac && !S.sl1 && !(typeof SIMRUN !== 'undefined' && SIMRUN)) sealReset();   /* seal1: én gang per lagring (S.sl1) */
   /* Steg 7, 4a: klassene følger tabellen per linje (TIERL); møtene som venter, får klassen sin på nytt hver gang (det gir det samme svaret, så ingen migrering). */
   for (const e of S.pend || []) if (e && e.id && e.t != null) e.t = tierOf(e.id);
   /* Et forsøk kan ikke være eldre enn raidet selv (S.raid.at = dagen det kom). Et slikt merke kommer fra en eldre appversjon som flettet inn
