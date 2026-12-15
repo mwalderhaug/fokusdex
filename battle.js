@@ -41,7 +41,7 @@ const CHARGE = { 'Fly': ['flew up high!', 1], 'Dig': ['burrowed its way under th
 /* Den som er utenfor rekkevidde (i lufta, under jorda eller under vann), kan likevel treffes av noen få angrep, og da med dobbel styrke for dem i AWAY2. */
 const AIRHIT = ['Gust', 'Twister', 'Thunder', 'Hurricane', 'Sky Uppercut', 'Smack Down'];
 const AWAYHIT = { 'Fly': AIRHIT, 'Bounce': AIRHIT, 'Sky Drop': AIRHIT, 'Dig': ['Earthquake', 'Magnitude', 'Fissure'], 'Dive': ['Whirlpool'] }, AWAY2 = new Set(['Gust', 'Twister', 'Earthquake', 'Magnitude', 'Whirlpool']);
-const awayMv = b => b.v.away && b.v.lock && b.mv[b.v.lock.k] ? MOVES[b.mv[b.v.lock.k].i][0] : '';
+const awayMv = b => b.v.away && b.v.lock ? (b.v.lock.mi != null ? MOVES[b.v.lock.mi][0] : b.mv[b.v.lock.k] ? MOVES[b.mv[b.v.lock.k].i][0] : '') : '';   /* mek4 M1 */
 const reaches = (m, t) => (AWAYHIT[awayMv(t)] || []).includes(m[0]);
 /* Angrep som tiner brukeren, og angrep som slår dobbelt og aldri bommer mot en som har brukt Minimize. */
 const DEFROST = new Set(['Flame Wheel', 'Sacred Fire', 'Flare Blitz', 'Scald', 'Fusion Flare']), STOMP = new Set(['Stomp', 'Steamroller', 'Body Slam', 'Dragon Rush', 'Heavy Slam', 'Heat Crash']);
@@ -659,6 +659,7 @@ function useMove0(B, s, k, ev, ord) {
   /* Signaturen raidbossen samlet kraft til forrige runde (sigCheck): nå slippes den løs. V.sigl = rundene den har handlet, så neste varsel kommer SIGEV runder senere. */
   if (u.big && V.sigq != null && V.sigq === k && slot) { V.sigq = null; V.sigl = (V.acts || 0) + 1; SIGU = u; ev.push({ t: 'msg', s: `${N} unleashes the power it gathered!`, sigq: 0 }); }
   let m = slot ? MOVES[slot.i] : STRUGGLE, mi = slot ? slot.i : -1;
+  if (cont && V.lock.mi != null && MOVES[V.lock.mi]) { mi = V.lock.mi; m = MOVES[mi]; }   /* mek4 M1: låsen gjelder det kalte angrepet */
   if (slot && !cont) {
     if (V.dis && V.dis.k === k) { say(`${N}'s ${m[0]} is disabled!`); return; }
     if (V.taunt && m[4] === 0) { say(`${N} can't use ${m[0]} after the taunt!`); return; }
@@ -680,7 +681,7 @@ function useMove0(B, s, k, ev, ord) {
   if (cont && V.lock.kind === 'charge') { V.lock = null; if (V.away) { V.away = 0; ev.push({ t: 'vanish', side: s, on: 0 }); } }
   /* Bide: lagrer skaden den tar i to runder og gir dobbelt tilbake. */
   if (m[0] === 'Bide') {
-    if (!(cont && V.lock.kind === 'bide')) { V.lock = { k, kind: 'bide', n: 2 }; V.bide = 0; ev.push({ t: 'anim', side: s, mi, self: 1, charge: 1 }); say(`${N} is storing energy!`); return; }
+    if (!(cont && V.lock.kind === 'bide')) { V.lock = { k, mi, kind: 'bide', n: 2 }; V.bide = 0; ev.push({ t: 'anim', side: s, mi, self: 1, charge: 1 }); say(`${N} is storing energy!`); return; }
     if (--V.lock.n > 0) { say(`${N} is storing energy!`); return; }
     const d0 = (V.bide || 0) * 2; V.lock = null; V.bide = null; say(`${N} unleashed its energy!`);
     if (!d0 || t.hp <= 0 || t.v.prot || t.v.away) { say('But it failed!'); return; }
@@ -695,11 +696,11 @@ function useMove0(B, s, k, ev, ord) {
   say(`${N} used ${m[0]}!`);
   /* Angrep som kaller et annet angrep. */
   if (m[0] === 'Metronome') { mi = METRO[rnd(METRO.length)]; m = MOVES[mi]; say(`Waggling a finger let it use ${m[0]}!`); }
-  else if (m[0] === 'Sleep Talk') { const c = u.mv.filter(x => MOVES[x.i][0] !== 'Sleep Talk' && !CHARGE[MOVES[x.i][0]]); if (u.status !== 'slp' || !c.length) return say('But it failed!'); mi = c[rnd(c.length)].i; m = MOVES[mi]; say(`${N} used ${m[0]}!`); }
-  else if (m[0] === 'Me First') { const ti = B.intent ? B.intent[o] : -1; if (ti == null || ti < 0 || (B.moved && B.moved[o]) || MOVES[ti][4] === 0 || CHARGE[MOVES[ti][0]]) return say('But it failed!'); mi = ti; m = MOVES[mi]; V.mefirst = 1; say(`${N} used ${m[0]}!`); }
-  else if (m[0] === 'Assist') { const c = (s === 'me' ? B.me : B.foe).filter(b => b !== u).flatMap(b => b.mv.map(x => x.i)).filter(i => !CALLS.has(MOVES[i][0]) && !CHARGE[MOVES[i][0]] && !DEADMV.has(i) && !['Protect', 'Detect', 'Endure', 'Transform', 'Mimic', 'Sketch', 'Baton Pass', 'Bide', 'Future Sight', 'Doom Desire'].includes(MOVES[i][0])); if (!c.length) return say('But it failed!'); mi = c[rnd(c.length)]; m = MOVES[mi]; say(`${N} used ${m[0]}!`); }
-  else if (m[0] === 'Nature Power') { mi = MOVES.findIndex(x => x[0] === 'Tri Attack'); if (mi < 0) return say('But it failed!'); m = MOVES[mi]; say(`Nature Power turned into ${m[0]}!`); }
-  else if (m[0] === 'Copycat' || m[0] === 'Mirror Move') { const lm = B.lastM[o]; if (lm == null || lm < 0 || MOVES[lm][4] === 0 || CHARGE[MOVES[lm][0]]) return say('But it failed!'); mi = lm; m = MOVES[mi]; say(`${N} used ${m[0]}!`); }
+  else if (m[0] === 'Sleep Talk') { const c = u.mv.filter(x => MOVES[x.i][0] !== 'Sleep Talk' && !CHARGE[MOVES[x.i][0]] && MOVES[x.i][0] !== 'Uproar' && MOVES[x.i][0] !== 'Bide'); if (u.status !== 'slp' || !c.length) { say('But it failed!'); return stop(); }; mi = c[rnd(c.length)].i; m = MOVES[mi]; say(`${N} used ${m[0]}!`); }
+  else if (m[0] === 'Me First') { const ti = B.intent ? B.intent[o] : -1; if (ti == null || ti < 0 || (B.moved && B.moved[o]) || MOVES[ti][4] === 0 || CHARGE[MOVES[ti][0]]) { say('But it failed!'); return stop(); }; mi = ti; m = MOVES[mi]; V.mefirst = 1; say(`${N} used ${m[0]}!`); }
+  else if (m[0] === 'Assist') { const c = (s === 'me' ? B.me : B.foe).filter(b => b !== u).flatMap(b => b.mv.map(x => x.i)).filter(i => !CALLS.has(MOVES[i][0]) && !CHARGE[MOVES[i][0]] && !DEADMV.has(i) && !['Protect', 'Detect', 'Endure', 'Transform', 'Mimic', 'Sketch', 'Baton Pass', 'Bide', 'Future Sight', 'Doom Desire'].includes(MOVES[i][0])); if (!c.length) { say('But it failed!'); return stop(); }; mi = c[rnd(c.length)]; m = MOVES[mi]; say(`${N} used ${m[0]}!`); }
+  else if (m[0] === 'Nature Power') { mi = MOVES.findIndex(x => x[0] === 'Tri Attack'); if (mi < 0) { say('But it failed!'); return stop(); }; m = MOVES[mi]; say(`Nature Power turned into ${m[0]}!`); }
+  else if (m[0] === 'Copycat' || m[0] === 'Mirror Move') { const lm = B.lastM[o]; if (lm == null || lm < 0 || MOVES[lm][4] === 0 || CHARGE[MOVES[lm][0]]) { say('But it failed!'); return stop(); }; mi = lm; m = MOVES[mi]; say(`${N} used ${m[0]}!`); }
   B.lastM[s] = mi;
   m = mvEff(B, u, m);
   /* mek3 M2: Explosion og Self-Destruct: brukeren besvimer også når angrepet ikke treffer (ikke i doble før alle er truffet, B.boomHold).
@@ -830,12 +831,12 @@ function useMove0(B, s, k, ev, ord) {
     if (m[0] === 'Rapid Spin' && u.hp > 0) { const sd = B.sd[s]; if (sd.spikes || sd.tsp || sd.rock || V.seed || V.trap) say(`${N} blew away the hazards!`); sd.spikes = sd.tsp = sd.rock = 0; V.seed = 0; V.trap = 0; }
     if (m[0] === 'Brick Break') { const sd = B.sd[o]; if (sd.ref || sd.ls) { sd.ref = sd.ls = 0; say('It shattered the barrier!'); } }
     if (m[0] === 'Pay Day' && s === 'me') { B.pay += u.lv * 2; say('Coins were scattered everywhere!'); }
-    if (ROLL.has(m[0])) { if (V.roll < 4 && u.hp > 0) V.lock = { k, kind: 'roll' }; else { V.lock = null; V.roll = 0; } }
+    if (ROLL.has(m[0])) { if (V.roll < 4 && u.hp > 0 && u.status !== 'slp') V.lock = { k, mi, kind: 'roll' }; else { V.lock = null; V.roll = 0; } }   /* mek4 M1 */
     if (RAGE.has(m[0]) && u.hp > 0) {
-      if (!cont) V.lock = { k, kind: 'rage', n: 1 + rnd(2) };
+      if (!cont) { if (u.status !== 'slp') V.lock = { k, mi, kind: 'rage', n: 1 + rnd(2) }; }   /* mek4 M1: ikke når den sover (Sleep Talk) */
       else if (--V.lock.n <= 0) { V.lock = null; if (!V.conf) { V.conf = stOn(u) ? RAIDST + 1 : 2 + rnd(4); say(`${N} became confused due to fatigue!`); } }
     }
-    if (m[0] === 'Uproar' && u.hp > 0) { if (!cont) { V.lock = { k, kind: 'uproar', n: 2 }; say(`${N} caused an uproar!`); } else if (--V.lock.n <= 0) { V.lock = null; say(`${N} calmed down.`); } }
+    if (m[0] === 'Uproar' && u.hp > 0) { if (!cont) { if (u.status !== 'slp') { V.lock = { k, mi, kind: 'uproar', n: 2 }; say(`${N} caused an uproar!`); } } else if (--V.lock.n <= 0) { V.lock = null; say(`${N} calmed down.`); } }
     if (t.hp <= 0 && t.v.grudge && slot && u.hp > 0 && !u.big) { slot.pp = 0; say(`${N}'s ${m[0]} lost all its PP due to the grudge!`); }
     if (m[0] === 'Relic Song' && u.id === 648 && u.hp > 0 && total > 0) formTo(B, s, u, u.mega ? 0 : PIROU, ev);
     if (PIVOT.has(m[0]) && (total > 0 || sub) && u.hp > 0 && (s === 'me' ? B.me : B.foe).some(b => b !== u && b.hp > 0)) B.pivot = s;
