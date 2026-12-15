@@ -19,6 +19,14 @@ const G3C = (() => {
   X.ARN_A = [];
   X.ARN_B = [];
   X.arn = id => ok && !X.has(id) && (X.ARN_A.indexOf(+id) >= 0 || X.ARN_B.indexOf(+id) >= 0);
+  /* tarn1 (arenaløftet 15.12, bolk C): ARENAER I TRENERKAMPENE, én fil per familie (c3/t_<familie>.js; dev/raids3d/arena_fable_C.md). TARN_C = familiene som har en fil.
+     tFam(tr): familien til en trener. tKey(tr): den første nøkkelen ARENA har ('t:<bilde>' (rocketgrunt, brock, nf:1 …), 't:<navn>', 't:<klasse>:<type>', 't:<klasse>', 't:<tr.arena>'), ellers ''. */
+  X.TARN_C = [];
+  X.tFam = tr => !tr || tr.wild ? '' : tr.nf || tr.kind === 'warden' ? 'nf' : tr.kind === 'trainer' ? 'field' : /^evil/.test(tr.kind) ? 'evil' : ['gym', 'e4', 'rival', 'brain'].indexOf(tr.kind) >= 0 ? tr.kind : '';
+  X.tHas = tr => ok && !!X.tFam(tr) && X.TARN_C.indexOf(X.tFam(tr)) >= 0;
+  X.tKey = tr => { if (!tr || tr.wild || typeof ARENA === 'undefined') return ''; for (const k of ['t:' + tr.img, 't:' + tr.n, 't:' + tr.kind + ':' + tr.ty, 't:' + tr.kind, 't:' + tr.arena]) if (ARENA.has(k)) return k; return ''; };
+  { const tj = {}, src = n => tj[n] || (tj[n] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = X.base + n + '.js'; s.onload = () => res(true); s.onerror = () => { tj[n] = null; s.remove(); rej(new Error('c3 ' + n)); }; document.head.appendChild(s); }));
+    X.tLoad = tr => X.tHas(tr) ? ((X.fx || !G3D.K) ? Promise.resolve() : src('fx').catch(() => 0)).then(() => src('t_' + X.tFam(tr))) : Promise.reject(new Error('no t')); }
   /* Henter artens fil (én gang). Feiler den (ikke nett, ikke mellomlagret), kan den prøves igjen senere, og sprite-introen spilles i mellomtiden. */
   X.load = id => { id = +id; if (!ok || (X.ARTS.indexOf(id) < 0 && !X.arn(id))) return Promise.reject(new Error('no c3 ' + id));
     return jobs[id] || (jobs[id] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = X.base + id + '.js'; s.onload = () => res(true); s.onerror = () => { jobs[id] = null; s.remove(); rej(new Error('c3 ' + id)); }; document.head.appendChild(s); })); };
