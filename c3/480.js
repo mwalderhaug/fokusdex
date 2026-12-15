@@ -7,9 +7,9 @@
    Jazz 11.12: «søte små pokemons kan ha det mye mer lyst og koselig», så grotta er lys og stille, ikke mørk.
    KAMPEN SYNES: et treff på Uxie slår ringer ut fra den og får krystallene til å blaffe; et treff på din Pokémon sender en ring fra den; stedets hendelse (Raging Tide)
    er en bølge som reiser seg fra speilet og slår over din Pokémon; og i raseriet (fase 2) SPREKKER SPEILET: sprekkene løper ut fra Uxie, bildet i vannet går i
-   stykker og viskes ut flak for flak, skår av speilet løftes og blir hengende rundt den, krystallenes lys slukner nesten, og gullet fra Uxie står igjen som stråler.
+   stykker og viskes ut flak for flak, sju store skår av speilet løftes og blir hengende rundt den og dreier sakte, krystallene blekner, og gullet fra Uxie står igjen som stråler.
    Origo er punktet Uxie svever over (vannet ligger 0,18 under), og kameraet ser mot −z.
-   Verktøykassa c3/fx.js (F): krystall (materialet), korn (dråpene og lysfnuggene), teppe (disen over vannet), glod (strålene), brudd (skårene som henger), ring og vann
+   Verktøykassa c3/fx.js (F): krystall (materialet), korn (dråpene og lysfnuggene), teppe (disen over vannet), glod (strålene), ring og vann
    (bølgen). Alt er en ren funksjon av tiden og hendelsene fra kampen (G3C.state). */
 (() => {
   if (typeof G3D === 'undefined' || typeof G3C === 'undefined' || typeof CINE === 'undefined' || !G3D.K || !G3C.arena) return;
@@ -45,7 +45,7 @@ void main(){ vec3 V = normalize(cameraPosition - vW), Nf = normalize(cross(dFdx(
 ${CO}
 void main(){ vec2 w = vW.xz; vec3 V = normalize(cameraPosition - vW); vec2 g = vec2(0.); float rg = 0.;
   for (int i = 0; i < 8; i++) { vec4 r = uRing[i]; if (r.w > 0.) { vec2 d = w - r.xy; float l = length(d), x = (l - r.z) / (.09 + r.z * .05), e = exp(-x * x) * r.w; g += d / max(l, 1e-3) * e * sin(x * 2.6); rg += e; } }
-  vec2 dv = w - uSp.xy; float dl = length(dv); vec3 c = voro(w * .8 + 3.1); float inn = uSp.w * (1. - smoothstep(uSp.z - .8, uSp.z, dl + (c.z - .5) * 1.2));   /* flakene sprekkene har nådd */
+  vec2 dv = w - uSp.xy; float dl = length(dv); vec3 c = voro(w * .5 + 3.1); float inn = uSp.w * (1. - smoothstep(uSp.z - .8, uSp.z, dl + (c.z - .5) * 1.2));   /* flakene sprekkene har nådd */
   vec2 tilt = (h22(vec2(c.z * 91., c.z * 37.)) - .5) * uSk.x * inn; float crk = (1. - smoothstep(.0, .022, c.y - c.x)) * inn, glemt = step(1. - uSk.y, fract(c.z * 7.31)) * inn;
   vec3 N = normalize(vec3(g.x * .55 + (fbm(w * .7 + uTime * .05) - .5) * .025 + tilt.x, 1., g.y * .55 + (fbm(w * .7 + 7. - uTime * .04) - .5) * .025 + tilt.y));
   float fr = .22 + .78 * pow(1. - max(dot(N, V), 0.), 2.2), dp = fbm(w * .22 + 1.7);
@@ -59,6 +59,20 @@ void main(){ vec2 w = vW.xz; vec3 V = normalize(cameraPosition - vW); vec2 g = v
   col += mix(uLysC, uGull, exp(-rl * rl / 5.)) * rg * .22;                                               /* ringene fanger lyset */
   col += (uGull * 1.3 + vec3(.3)) * crk * (.25 + .75 * uSp.x) + uGull * crk * .12;                        /* sprekkene: gull mens de løper (uSp.x går mot 0), en tynn rand etterpå */
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
+
+  /* ---------- Skårene av speilet (fase 2) ---------- Få, store og rene flak (v2 15.12, hubens notat: v1 hadde 44 små biter som rotet). Hvert flak er en tynn,
+     kantet plate som speiler grotta (tMir) fra sin egen vinkel, med en smal kant av gull og et glimt når det vender mot Uxie. uSa: frø, ., antall kanter. */
+  const FS_SKAAR = `varying vec3 vW, vN, vO; uniform sampler2D tMir; uniform float uPs; uniform vec4 uSa; uniform vec3 uGull, uUxP;
+${CO}
+void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.) N = -N; float fr = pow(1. - max(dot(N, V), 0.), 2.), n = uSa.z;
+  float a = atan(vO.z, vO.x), k = cos(3.14159 / n) / cos(mod(a + 3.14159 / n, 6.28318 / n) - 3.14159 / n), ed = 1. - length(vO.xz) / k;
+  vec2 suv = gl_FragCoord.xy / (vec2(512., 384.) * uPs); vec3 Rf = reflect(-V, N); vec4 m = texture2D(tMir, clamp(vec2(suv.x, 1. - suv.y) + Rf.xy * .2 + vec2(uSa.x * .11 - .2, .08), 0., 1.));
+  vec3 col = mix(vec3(.04, .06, .2), m.rgb * 1.25, .9 * m.a) * (.72 + .28 * abs(N.y)) + vec3(.05, .07, .16) + vec3(.5, .56, .8) * fr * .22;
+  col += uGull * (pow(max(dot(Rf, normalize(uUxP - vW)), 0.), 40.) * 1.2 + fr * .12);
+  col = mix(col, uGull * .62 + .05, (1. - smoothstep(0., .03, ed)) * .85);
+  gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
+  /* x, z, radius, antall kanter, hvor høyt det løftes, og helningen (om x og z) når det henger */
+  const SKAAR = [[-1.7, 0.7, 0.95, 5, 1.05, 0.9, 0.3], [1.7, 1.0, 0.8, 6, 0.7, 0.7, -0.5], [-0.5, 2.1, 1.05, 5, 0.45, 0.5, 0.2], [2.5, -0.8, 0.7, 5, 1.35, 1.0, -0.3], [-2.9, -0.7, 0.85, 6, 1.5, 1.1, 0.5], [0.9, -1.8, 0.75, 5, 1.7, 1.2, -0.2], [-1.3, -2.1, 0.6, 6, 1.2, 1.0, 0.4]];
 
   /* Jevn støy i 3D (til berget), og former satt sammen til én */
   const n3 = (x, y, z, s) => { const i = floor(x), j = floor(y), k = floor(z), f = x - i, g = y - j, h = z - k, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), w = h * h * (3 - 2 * h), q = (a, b, c) => rnd(a + b * 57 + c * 113, s);
@@ -99,9 +113,9 @@ void main(){ vec2 w = vW.xz; vec3 V = normalize(cameraPosition - vW); vec2 g = v
     S.fnugg = F.korn('stov', { n: 64, seed: 5, kilde: { p: [HOME[0] - 0.6, 1.1, HOME[2] + 0.4], r: [3.6, 1.2, 2.6], form: 'boks' }, liv: [5, 9], str: [0.018, 0.045], fart: { dir: [0, 1, 0], v: [0.03, 0.14], spre: 1.4 }, drag: 0.5, turb: [0.35, 0.5, 0.25, 0.5], farger: ['#fff8d6', '#ffdc7a', '#e0a030', '#402808'], glo: 1.25, kjol: 0.7, dekk: 0.2, a: 0.9 });
     S.teppe = F.teppe({ y: WY, hoyde: 0.55, farge: '#b9c2f4', skygge: '#3c3f86', a: 0.1, vind: [0.16, 0.05], frekv: 0.1, hull: 0.45, topp: 0.3, langt: 22 });
     S.glod = F.glod({ form: 'sommer', p: [UX[0], UX[1] + 0.12, UX[2] - 0.3], r: 2.6, farge: '#ffd872', n: 8, a: 1, seed: 4 }); S.skjaer = F.glod({ form: 'fasett', p: [UX[0], UX[1], UX[2] - 0.4], r: 1.5, farge: '#ffd872', n: 6, a: 1, seed: 7 });
-    /* skårene av speilet som løftes i fase 2: en tynn flate i vannskorpa som brytes i flak og blir hengende (psykisk kraft) */
-    S.skaar = F.brudd({ form: [5.2, 0.04, 3.4], at: [HOME[0] - 0.3, WY + 0.01, HOME[2] + 0.5], n: 44, seed: 9, treff: [HOME[0], WY, HOME[2] + 0.2], tett: 0.35, kraft: 0.6, opp: 0.5, spinn: 0.9, g: 3, gulv: WY - 3, stoff: { a: '#070a26', b: '#1a2470', f: '#c9b27a', gloss: 1.4, is: 0.5 }, sprekkf: '#ffd872', sprekkk: 0.55, stov: 0, grus: 0, land: 0 });
-    S.skaar.o3.visible = false;
+    /* skårene av speilet (fase 2): sju flak som løftes av vannet, blir hengende rundt Uxie og dreier sakte */
+    S.skaar = SKAAR.map((q, i) => { const u = { tMir: VU.tMir, uSa: uv(V4(i, 0, q[3], 0)), uGull: VU.uGull, uUxP: uv(V3(UX[0], UX[1], UX[2])) }, m = addM(new T.CylinderGeometry(1, 1, 0.035, q[3], 1), K.shader(VSD, FS_SKAAR, u, { side: T.DoubleSide }));
+      m.scale.set(q[2] * (0.7 + 0.32 * rnd(i, 91)), 1, q[2] * (0.7 + 0.32 * rnd(i, 92))); m.visible = false; return m; });
     /* bølgen (stedets hendelse): en vegg av vann fra Uxie mot din Pokémon, og plasket der den slår ned */
     const an = Math.atan2(5.04, -2.36);
     S.boelge = F.ring('vann', { p: [HOME[0], WY, HOME[2] + 0.3], R: 9, tf: 0.62, hoyde: 1.5, bue: [an - 0.7, an + 0.7], seed: 11, n: 14, nr: 80, liv: [3.5, 5.5] });
@@ -125,10 +139,11 @@ void main(){ vec2 w = vW.xz; vec3 V = normalize(cameraPosition - vW); vec2 g = v
     const h = o.hit; if (h && h[2] < 1.8) R[5].set(h[0], h[1], 0.2 + h[2] * 2.6, 1.2 * (1 - h[2] / 1.8)); else R[5].w = 0;
     { const a = fh < 2.2 ? fh : tre > 0 ? (t * 3.1) % 1 * 0.7 : (t % 3.7) / 3.7 * 2.6, k = fh < 2.2 ? 1.3 * (1 - fh / 2.2) : tre > 0 ? 0.8 * tre : 0.3 * (1 - a / 2.6); R[6].set(HOME[0], HOME[2], 0.1 + a * (fh < 2.2 ? 2.4 : 0.8), k * (1 - 0.7 * p2)); }   /* Uxie svever: en svak ring under den, sterkere når den blir truffet */
     if (ga >= 0 && ga < 2.4) R[7].set(HOME[0], HOME[2] + 0.3, 0.3 + 9 * (1 - Math.exp(-ga / 0.62)), 1.6 * (1 - ga / 2.4)); else R[7].w = 0;
-    const sp = ra < 0.5 ? 0 : 11 * (1 - Math.exp(-(ra - 0.5) / 0.75)); VU.uSp.value.set(HOME[0], HOME[2], sp, ra >= 0.5 ? 1 : 0); VU.uSp.value.x = HOME[0]; VU.uSk.value.set(0.14 * sm5((ra - 0.6) / 2.2), 0.27 * sm5((ra - 1.4) / 3.4), 0, 0);
+    const sp = ra < 0.5 ? 0 : 11 * (1 - Math.exp(-(ra - 0.5) / 0.75)); VU.uSp.value.set(HOME[0], HOME[2], sp, ra >= 0.5 ? 1 : 0); VU.uSp.value.x = HOME[0]; VU.uSk.value.set(0.1 * sm5((ra - 0.6) / 2.2), 0.16 * sm5((ra - 1.4) / 3.4), 0, 0);
     VU.uSp.value.set(HOME[0], HOME[2], sp, ra >= 0.5 ? 1 : 0); S.spx = ra >= 0.5 ? Math.exp(-(ra - 0.5) / 1.1) : 0;
     /* skårene: sprekker på brølet, løftes like etter og blir hengende */
-    S.skaar.o3.visible = ra >= 0.45; if (ra >= 0) { const tR = t - ra; S.skaar.sprekk(tR + 0.5, 0.5); S.skaar.t0(tR + 1e4); S.skaar.heng(1.15, 0.07, 1e4 - 0.9); }
+    S.skaar.forEach((m, i) => { const q = SKAAR[i], a = ra - 0.9 - 0.24 * i, k = sm5(a / 1.8); m.visible = a > 0; if (a <= 0) return;
+      m.position.set(HOME[0] + q[0], WY + 0.03 + q[4] * k + 0.06 * k * sin(t * 0.6 + i * 1.7), HOME[2] + q[1]); m.rotation.set(q[5] * k + 0.1 * k * sin(t * 0.31 + i), 0.7 * i + (0.1 + 0.035 * i) * a, q[6] * k + 0.08 * k * sin(t * 0.27 + 2 * i)); });
     /* lufta */
     S.teppe.u.uA.value = 0.1 * (1 - 0.4 * p2) + 0.1 * wv; S.fnugg.u.uA.value = 0.9; S.draape.o3.visible = p2 < 0.9;
     S.glod.k(0.13 + 0.03 * pu + 0.55 * p2 * (0.85 + 0.15 * sin(t * 2.1)) + 0.5 * cry + 0.25 * fk); S.glod.u.uRot.value = 0.05 * t; S.skjaer.k(0.1 + 0.03 * pu + 0.12 * p2 + 0.2 * fk);
