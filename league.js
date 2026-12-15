@@ -3245,7 +3245,7 @@ const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484:
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
    Ho-Oh reiser seg med 35 %, Dialga handler oftere, Palkia og Giratina hjelper laget litt, Thundurus slår hardere i Therian-form). */
-const RAIDMHP = { 494: 1.08, 380: 0.92, 381: 0.97, 250: 0.62, 483: 0.74, 484: 1.08, 487: 1.2, 642: 0.93 };   /* 483: 0.74 (mek1c): hun hviler aldri, og Roar of Time er et vanlig angrep; T3@100 står der det sto */
+const RAIDMHP = { 494: 1.08, 380: 0.92, 381: 0.97, 250: 0.62, 483: 0.74, 484: 1.08, 487: 1.2, 642: 0.93, 490: 0.9 };   /* stor13b: 490 med hjertebyttet (den lånte holder igjen, HSWX) */   /* 483: 0.74 (mek1c): hun hviler aldri, og Roar of Time er et vanlig angrep; T3@100 står der det sto */
 const mkChip = (ev, s, k) => ev.push({ t: 'chip', side: 'foe', k: k || 'eff', s });
 const mkBan = (ev, n) => ev.push({ t: 'mek', side: 'foe', n });
 const THER = id => MEGA.findIndex(m => m[0] === id && m[1] === 'Therian') + 1;
@@ -3284,10 +3284,11 @@ function eonGuard(B, f, ev) {
 const EON = { varsel: f => `${f.id === 380 ? 'Latios' : 'Latias'} is circling high above…`, chip: 'Its partner guards at ½ HP', raseri: eonGuard };
 /* MANAPHYS HJERTEBYTTE (stor13, STORE_EGENSKAPER nr. 15; Jazz: «prøv det»): din Pokémon går over til Manaphys side i to runder. Varselet på slutten av runde 2
    (den første runden fra 2 der din står inne), byttet runden etter: den som står inne hos deg går over (B.hsw = { i, n }, b.gone), og du sender inn en annen
-   (B.need, afterTurn i battle.js). På slutten av hver av de to neste rundene angriper den lånte den som står inne hos deg med sitt beste angrep, som Future Sight:
+   (B.need, afterTurn i battle.js). På slutten av hver av de to neste rundene angriper den lånte den som står inne hos deg med sitt beste angrep og halv styrke (HSWX: den holder igjen), som Future Sight:
    skaden regnes fra den, uten bivirkninger på den; lade- og hvileangrep, faste skader og OHKO velges ikke. Så kommer den tilbake til benken. Byttet skjer bare
    når du har en annen som står; besvimer alle de andre, kommer den tilbake med en gang. Mens den er borte, kan den ikke velges, få gjenstander eller dras inn
    (bui.js, sendIn, itemOk, forceOut, autoAct, autoBench). RAIDMK[490] (av). */
+const HSWX = 0.5;   /* stor13b: den lånte holder igjen (halv skade); med full styrke ble raidet tyngre på Normal */
 const hswOthers = (B, i) => B.me.some((x, j) => j !== i && x.hp > 0 && !x.gone);
 function hswHit(B, f, ev) {
   const u = B.me[B.hsw.i], t = B.me[B.a]; if (!u || u.hp <= 0 || !t || t.hp <= 0 || t.gone) return;
@@ -3295,10 +3296,10 @@ function hswHit(B, f, ev) {
   for (const y of u.mv) { const m = MOVES[y.i]; if (!(m[4] > 0) || FIXED[m[0]] || m[6] === 9 || CHARGE[m[0]] || RECHARGE.has(m[0])) continue; const d = estDmg(B, u, t, m); if (d > bd) { bd = d; x = y; } }
   const N = u.name, T = t.name;
   if (!x) { ev.push({ t: 'msg', s: `${N} won't attack ${T}.` }); return; }
-  const m = MOVES[x.i]; ev.push({ t: 'msg', s: `${N} attacks for ${f.name}! ${N} used ${m[0]}!` });
+  const m = MOVES[x.i]; ev.push({ t: 'msg', s: `${N} attacks for ${f.name}, but it holds back! ${N} used ${m[0]}!` });
   if (t.v.away && !reaches(m, t)) { ev.push({ t: 'msg', s: `${T} avoided the attack!` }); return; }
   if (Math.random() >= accOf(B, m, u, t)) { ev.push({ t: 'msg', s: `${N}'s attack missed!` }); return; }
-  const e = effX(B, u, t, m[1]), d = Math.max(1, Math.round(dmgOf(B, u, t, m, powOf(B, u, t, m, 0), false, true) * hitsFor(B, u, m, true)));
+  const e = effX(B, u, t, m[1]), d = Math.max(1, Math.round(dmgOf(B, u, t, m, powOf(B, u, t, m, 0), false, true) * hitsFor(B, u, m, true) * HSWX));
   ev.push({ t: 'anim', side: 'foe', mi: x.i, self: 0, ty: m[1] });
   if (t.v.sub) { t.v.sub -= d; ev.push({ t: 'hit', side: 'me', hp: t.hp, e, sub: 1 }); if (t.v.sub <= 0) { t.v.sub = 0; ev.push({ t: 'sub', side: 'me', on: 0 }, { t: 'msg', s: `${T}'s substitute faded!` }); } return; }
   t.hp = Math.max(0, t.hp - d); ev.push({ t: 'hit', side: 'me', hp: t.hp, e });
