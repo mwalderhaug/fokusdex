@@ -3686,7 +3686,8 @@ Object.assign(LNO, {
   'I left my grave for this. Make it worth it.': 'Jeg forlot graven min for dette. Gjør det verdt det.', 'I remember every trainer who fell here.': 'Jeg husker hver trener som falt her.',
   'I drive the sun across the sky. Out of my way.': 'Jeg kjører sola over himmelen. Vekk fra veien min.', 'My mane lights the whole sky. Try to look.': 'Manen min lyser opp hele himmelen. Prøv å se.',
   'Night Owl': 'Nattugla', 'Night Patrol': 'Nattpatruljen', 'Night Shift': 'Nattskiftet', 'Shadow Agent': 'Skyggeagenten', 'Moon Watch': 'Månevakta', 'Night Fishing': 'Nattfiske',
-  'Moonlit Slope': 'Måneskinnsbakken', 'Moonlight Ball': 'Måneskinnsballet', 'Sleepwalker': 'Søvngjengeren', 'Witching Hour': 'Heksetimen', 'Séance': 'Seansen', 'Dawn Drill': 'Morgentreningen', 'Sunrise': 'Soloppgangen'
+  'Moonlit Slope': 'Måneskinnsbakken', 'Moonlight Ball': 'Måneskinnsballet', 'Sleepwalker': 'Søvngjengeren', 'Witching Hour': 'Heksetimen', 'Séance': 'Seansen', 'Dawn Drill': 'Morgentreningen', 'Sunrise': 'Soloppgangen',
+  'Morning Run': 'Morgenløpet', 'Morning Tide': 'Morgenfloen', 'Early Shift': 'Tidligskiftet', 'Sunrise Nursery': 'Morgenbarnehagen'   /* nfo3: de nye nattrenerne (bare med NFO) */
 });
 /* ---------- GYM LEADER (gd1, 15.12): SKJERMENE (dev/steg7/v2/GYM_LEADER.md) ----------
    Kortet på forsiden (gdCard) og i valget av dagens modus (gdModeCard), og gym-skjermen (gdScreen): først typen (merkeskrinet og de 18 typene), så laget

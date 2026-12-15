@@ -549,10 +549,15 @@ Object.defineProperty(POOL, 'warden', { value: WARDEN, enumerable: false });
 let NF2 = 0; try { NF2 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.nf2') === '1' ? 1 : 0; } catch (_) {}
 const nf2 = () => NF2;
 function nf2Set(v, keep) { NF2 = v ? 1 : 0; if (keep) { try { if (NF2) localStorage.setItem('fokusdex.nf2', '1'); else localStorage.removeItem('fokusdex.nf2'); } catch (_) {} } return NF2; }
+/* NFO (v2-nfo, 15.12): motstanderlagene i Nightfall på nytt (nfoFoe og resten står ved facMon). PÅ som standard fra nfo10 (Jazz 15.12 18.30: «Ja de nye
+   nightfall-motsatnderne skal slås på.»); det gamle: localStorage 'fokusdex.nfo' = '0' på enheten, eller nfoSet(0). Virker både med og uten NF2. */
+let NFO = 1; try { NFO = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.nfo') === '0' ? 0 : 1; } catch (_) {}
+const nfo = () => NFO;
+function nfoSet(v, keep) { NFO = v ? 1 : 0; if (keep) { try { if (NFO) localStorage.removeItem('fokusdex.nfo'); else localStorage.setItem('fokusdex.nfo', '0'); } catch (_) {} } return NFO; }
 /* [navn, bilde, tittel, type, artene (de tre første kan være esset), låt, { cn, cc, ep, ace, mg, vwk }]. Plassen i WARDEN (4–11) er bildet 'nf:<plass>'. */
 WARDEN.push(
   ['Hati', 'nf:4', '', 16, [473, 131, 452, 461, 471, 478, 615, 614, 584, 124, 359, 262, 319, 365], '', { cn: 'Warden of Dusk', cc: '#8fe3ff', ep: 'the Moon-Hunter', ace: 3 }],
-  ['Huginn', 'nf:5', '', 2, [430, 630, 628, 178, 528, 164, 169, 561, 18, 22, 277, 97, 203], '', { cn: 'Warden of Dusk', cc: '#ff7f8e', ep: 'the Thought-Raven', ace: 3 }],
+  ['Huginn', 'nf:5', '', 2, [430, 630, 628, 178, 528, 164, 169, 561, 18, 22, 277, 97, 203], '', { cn: 'Warden of Dusk', cc: '#ff7f8e', ep: 'the Thought-Raven', ace: 3, slack: 99 }],   /* nfo0: slack, så Mandibuzz og Braviary ikke blir Vullaby og Rufflet */
   ['Nótt', 'nf:6', '', 16, [197, 468, 479, 210, 184, 430, 452, 435, 609, 122, 593, 426, 282, 36, 429], '', { cn: 'Warden of Midnight', cc: '#9b8cff', ep: 'Night Herself', ace: 3 }],
   ['Hrímfaxi', 'nf:7', '', 14, [130, 376, 260, 131, 365, 473, 395, 530, 212, 227, 437, 471, 503, 589, 615], '', { cn: 'Warden of Midnight', cc: '#cdeeff', ep: 'the Frost-Mane', ace: 3 }],
   ['Draug', 'nf:8', '', 4, [567, 142, 330, 623, 450, 526, 141, 464, 530, 472, 344, 473, 479, 348, 537], '', { cn: 'Warden of the Small Hours', cc: '#97e3a4', ep: 'the Restless', ace: 3 }],
@@ -593,12 +598,15 @@ const NFTR = [
   ['Medium', 'medium', 7, 'night', { ep: 'Séance', a: [3], core: [623, 344, 563, 477, 302, 442] }],
   ['Black Belt', 'blackbelt', 1, 'night', { ep: 'Dawn Drill', a: [4], core: [106, 107, 237, 538, 539, 62, 297, 534] }],
   ['Gentleman', 'gentleman', 9, 'night', { ep: 'Sunrise', a: [4], core: [38, 338, 334, 78, 182, 470, 136] }]];
+/* nfo3: fire nattrenere til, bare med NFO (nfo: 1, nfTrPick hopper over dem), så hver akt har minst fire. Listene deres står i NFONT (ved nfoFoe). */
+NFTR.push(['Jogger', 'jogger', 12, 'night', { ep: 'Morning Run', a: [4], core: [], nfo: 1 }], ['Sailor', 'sailor', 10, 'night', { ep: 'Morning Tide', a: [4], core: [], nfo: 1 }],
+  ['Worker', 'worker', 8, 'night', { ep: 'Early Shift', a: [4], core: [], nfo: 1 }], ['Pokémon Breeder', 'pokemonbreeder', 17, 'night', { ep: 'Sunrise Nursery', a: [3, 4], core: [], nfo: 1 }]);
 /* NFTRP = sjansen for at en vanlig kamp er en nattrener · NFTRW = hvor mye bredere vinduet rundt styrken er for kjernen enn for en trukket art (FACPH) ·
    NFTRIV = høyst så mange IV-poeng opp eller ned, så arten fra kjernen havner på styrken treneren ellers ville hatt. */
 const NFTRP = 0.5, NFTRW = 6, NFTRIV = 8;
 function nfTrPick(a, R) {
   if (Math.random() >= NFTRP) return -1;
-  const last = R && R.nts ? R.nts[R.nts.length - 1] : -1, l = NFTR.map((_, k) => k).filter(k => NFTR[k][4].a.includes(a) && k !== last); if (!l.length) return -1;
+  const last = R && R.nts ? R.nts[R.nts.length - 1] : -1, l = NFTR.map((_, k) => k).filter(k => NFTR[k][4].a.includes(a) && k !== last && !NFTR[k][4].nfo); if (!l.length) return -1;
   const k = l[rnd(l.length)]; if (R) R.nts = (R.nts || []).concat(k).slice(-6); return k;
 }
 /* Én fra kjernen til en trener (w = hvilken trener i akten, dp = som i facMon): innenfor vinduet rundt styrken en trukket art ville hatt, og med
@@ -1727,6 +1735,223 @@ function facMon(r, used, w, tys, wide, ro, dp) {
   used.add(id); if (foe && S.fac) { S.fac.fsn = (S.fac.fsn || []).concat(id).slice(-FACFSNN); } if (tys) tys[D(id)[1]] = (tys[D(id)[1]] || 0) + 1;
   return facSet({ id, lv: FACLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: !foe && Math.random() < FACNATP[ri] ? facNat(id) : rnd(25) }, foe || ro === 0 ? 0 : ro || ri + 1);
 }
+/* ---------- NFO (v2-nfo, 15.12): MOTSTANDERLAGENE I NIGHTFALL ----------
+   Jazz 15.12: «En ting som også må sjekkes i nightfall er motstandernes lag. De er ofte veldig enkle og veldig mye av de samme pokemons hele tiden,
+   er nesten ikke forskjell på lagene.» Gjennomgangen og briefen: NIGHTFALL_MOTSTANDERE.md i det private repoet; tallene står i nfo.md der.
+   Alt her står bak NØKKELEN NFO (ved NF2 over): uten den er lagene og settene de samme som før. Koden nås bare fra Nightfalls motstandersti (facFoe og
+   facStart), aldri fra Gym Leader (gdMon/gdFoe), ligaen eller leie-Pokémonene dine.
+   P1 UTVALGET. De tre ved siden av esset trekkes fra egne vinduer: NFOPF = midten i facPow per akt og trener (Easy og Normal trekker FACFADD fra, som før),
+     NFOPH = halve bredden. Dusk hadde 55 arter (mest Normal og Bug, med Spinda, Smeargle og Ditto), nå rundt 170. Styrken holdes nede med IV-ene (NFOIVF)
+     og ikke med svake arter, som Battle Factory i Emerald. NFOBAN (Ditto, Smeargle, Wobbuffet og Unown) brukes aldri av motstanderne: de kan for lite.
+     Esset trekkes fortsatt som en leie-Pokémon (det er den du kan bytte til deg), men med motstandernes minne i stedet for tilbudene dine (S.fac.seen).
+     REKKEFØLGEN: planen først (hazard, vær eller Trick Room), esset sist bare av og til (NFOLAST), ellers tilfeldig. Før sto den sterkeste sist i 93 %.
+     Kolonne 4 i NFOPF og NFOIVF er Hunter-noden (ett steg senere; den finnes bare med FACFORK).
+   P2 MINNET. Alt motstanderne stiller i et løp (de tre, esset, kjernene og vokterlaget) står i S.fac.fsn og trekkes sjeldnere (FACFSNW), og ingen art står i
+     to kamper på rad (R.nfl = artene i forrige kamp). S.fac.fsx = artene fra de NFOFSXN siste løpene (nyeste først) med vektene NFOFSXW, så runde 2 samme
+     dag og neste kveld ikke møter de samme igjen. facStart legger løpet som var inn i S.fac.fsx før S.fac.fsn tømmes. */
+const NFOBAN = new Set([132, 235, 202, 201]);
+const NFOPF = [[35, 35, 35, 37], [41, 42, 42, 44], [44, 45, 46, 48], [49, 50, 50, 51]], NFOPH = 24, NFOIVF = [[-9, -9, -9, -7], [-8, -8, -8, -6], [-6, -5, -4, -2], [-4, -4, -4, -3]], NFOAIV = [-2, -2, 0, 0], NFOAC = [0, 0, 0, 0], NFOFREE = [8, 8, 0, 0];
+const NFOFSNN = 70, NFOFSNW = 0.04, NFOFSXN = 6, NFOFSXW = [0.2, 0.2, 0.5, 0.5, 0.5, 0.5], NFOLAST = 0.35;
+/* Minnet som vekter (1 = ikke møtt): S.fac.fsn (dette løpet, NFOFSNW) og S.fac.fsx (de siste løpene, ganget sammen). */
+function nfoMem() {
+  const F = S.fac || {}, M = new Map();
+  for (const id of F.fsn || []) M.set(id, NFOFSNW);
+  (Array.isArray(F.fsx) ? F.fsx : []).forEach((l, k) => { for (const id of new Set(Array.isArray(l) ? l : [])) M.set(id, (M.get(id) || 1) * (NFOFSXW[k] == null ? 1 : NFOFSXW[k])); });
+  return M;
+}
+/* Et lag er stilt: inn i minnet for løpet, og husket som forrige kamp. */
+function nfoSeen(R, ids) { if (!S.fac) return; S.fac.fsn = (S.fac.fsn || []).concat(ids).slice(-NFOFSNN); if (R) R.nfl = ids.slice(); }
+/* facStart: løpet som var, inn i S.fac.fsx (nyeste først), før S.fac.fsn tømmes. */
+function nfoRunEnd() { const F = S.fac, l = (F.fsn || []).filter((x, i, a) => a.indexOf(x) === i); if (l.length) F.fsx = [l].concat(Array.isArray(F.fsx) ? F.fsx : []).slice(0, NFOFSXN); }
+/* Én art fra vinduet (midten c, halve bredden h): nær midten trekkes oftest, og minnet (M) trekker ned. ok(id) snevrer inn (en kjerne eller en liste):
+   da holder én kandidat, og vinduet utvides bare én gang. up = leie-vekten (FACPUP) som for esset, xw(id) = en vekt til (esset: trenerens typer). 0 = ingen. */
+function nfoPick(c, h, used, M, ok, up, xw) {
+  for (let g = 0, G = ok ? 2 : 4; g < G; g++, h += 8) {
+    const pool = []; let tot = 0;
+    for (let id = 1; id <= 649; id++) {
+      if (used.has(id) || NFOBAN.has(id) || !facFit(id) || (ok && !ok(id))) continue;
+      const p = facPow(id), dist = Math.abs(p - c); if (dist > h) continue;
+      const wg = (0.5 + 0.5 * (1 - dist / h)) * (M.get(id) || 1) * (up ? Math.pow(FACPUP, (p - c) / 10) : 1) * (xw ? xw(id) : 1); pool.push([id, wg]); tot += wg;
+    }
+    if (pool.length >= (ok ? 1 : 6) || (g === G - 1 && pool.length)) { let x = Math.random() * tot, id = pool[pool.length - 1][0]; for (const [i, wg] of pool) { x -= wg; if (x <= 0) { id = i; break; } } return id; }
+  }
+  return 0;
+}
+/* IV-ene flyttes mot styrken treneren ellers ville hatt, for en art fra en liste langt fra midten (som nfCoreMon). */
+const nfoShift = (c, id) => Math.max(-NFTRIV, Math.min(NFTRIV, Math.round((c - facPow(id)) / FACIVP)));
+/* En Pokémon uten sett: arten, IV-ene og naturen (nfoBase), rollen med trenerens stil (nfoRole, som facSetW) og settet først når laget står (nfoBuild). */
+const nfoBase = (id, ivb, ri) => ({ m: { id, lv: FACLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: Math.random() < FACNATP[ri] ? facNat(id) : rnd(25) } });   /* nfo4: naturen */
+function nfoRole(p, st) {
+  p.K = LEGSET[p.m.id] ? null : rentKit(p.m); if (!p.K) return (p.r = null);
+  const W0 = rentRoleFit(p.m).W, W = {}; for (const k in W0) W[k] = W0[k] * (st && st[k] != null ? st[k] : 1);
+  return (p.r = Object.keys(W).length ? pickW(W) : null);
+}
+function nfoBuild(p) { let mv = null; R_VARY = 1; try { mv = p.r && p.K ? roleBuild(p.K, p.r) : null; } finally { R_VARY = 0; }   /* nfo7: lagregelen som i utkastene */
+  p.m.mv = mv && mv.length === 4 ? mv : rentMoves(p.m); rHistAdd(p.m.mv); return p.m; }
+/* Esset: trukket som en leie-Pokémon fra akten r (FACPB, IV 8 + 3r, naturen som passer med FACNATP), men med motstandernes minne, og helst blant
+   trenerens typer (tys, NFOACEW). nfo6: ba = akten kampen står i; NFOAC[ba] trekker midten ned og NFOAIV[ba] IV-ene (uten å flytte midten), så gapet
+   til de tre holder seg innen 30. */
+function nfoAce(r, used, M, tys, ba) {
+  const ri = Math.max(0, Math.min(FACEND, r) - 1), bi = Math.max(0, Math.min(FACEND, ba || r) - 1), ivb = 8 + 3 * r + (NFOAIV[bi] || 0), c = FACPB[ri] - (NFOAC[bi] || 0) - FACIVP * (Math.max(0, Math.min(31, 8 + 3 * r + 12.5)) - 15);
+  const xw = tys && tys.length ? id => (tys.includes(D(id)[1]) || tys.includes(D(id)[2]) ? NFOACEW : 1) : null;
+  const id = nfoPick(c, FACPH[0], used, M, null, 1, xw) || nfoPick(c, 999, used, M); used.add(id);
+  const p = { m: { id, lv: FACLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: Math.random() < FACNATP[ri] ? facNat(id) : rnd(25) } }; p.m.fa = 1; return p;
+}
+/* Rekkefølgen: planen først (hazard, vær eller Trick Room), esset sist med sjansen NFOLAST, resten tilfeldig. */
+const nfoPlan = m => { const r = roleOfSet(m.mv || []); return r === 'tr' || r === 'wx' || (r === 'support' && (m.mv || []).some(x => R_HAZ.has(MOVES[x][0]))); };
+function nfoOrder(t) {
+  const lead = t.find(nfoPlan) || null, ace = t.find(m => m.fa) || null, last = !!ace && ace !== lead && Math.random() < NFOLAST, rest = t.filter(m => m !== lead && !(last && m === ace));
+  for (let j = rest.length - 1; j > 0; j--) { const q = rnd(j + 1), x = rest[j]; rest[j] = rest[q]; rest[q] = x; }
+  return (lead ? [lead] : []).concat(rest, last ? [ace] : []);
+}
+/* P3 TEMA OG ROLLER. Treneren trekkes før laget: rollelista for natta (R.nfc, nfoCast) gir hver av de tolv vanlige kampene sin trener, uten noe navn to
+     ganger og med hver nattrener høyst én gang (med NF2 er hver kamp en nattrener med sjansen NFTRP). Hver trener har sine akter og sin liste per akt
+     (NFOCLS for klassene i POOL.trainer, NFONT for nattrenerne i NFTR; laget av work/tools/nfocls.js, og ingen art står hos to trenere i samme akt).
+     Laget er NFOTH fra lista (vanlig, uvanlig eller sjelden: NFOTIER), én fri fra vinduet og esset, som trekkes helst blant trenerens typer (NFOACEW).
+     Da hinter klassen om laget uten å røpe det: kortet før kampen har ingen typetekst (Jazz 8.12: «Det skal ikke røpes før kampen»).
+     STILEN (rollevekter, som vokterne i NFSTYLE) legges på rollen hver av de fire får.
+     LAGSJEKKEN: høyst 2 med samme hovedtype (3 hos en trener med typer), høyst 2 som bygger seg opp, og fra Midnight minst én som gjør noe annet enn å
+     angripe. Består ikke laget, trekkes det på nytt (høyst NFOTRY ganger, og det med færrest brudd beholdes). Settene bygges først når laget står, så
+     ingenting ubrukt havner i historikken (S.fac.rh).
+     De nye nattrenerne (Jogger, Sailor, Worker og Pokémon Breeder: nfo: 1 i NFTR) finnes bare med NFO, så hver akt har minst fire. */
+/* NFOCLS[ci] (POOL.trainer) og NFONT[nt] (NFTR): aktene, typene (esset trekkes helst blant dem), stilen (rollevekter, som NFSTYLE) og listene per akt [vanlige, uvanlige, sjeldne]. Laget av work/tools/nfocls.js. */
+const NFOCLS = [
+  { a: [1, 2], t: [0, 2, 6], st: { atk: 1.5, setup: 1.2, wall: 0.7 }, l: { 1: [[20, 28, 162, 166, 203, 206, 234, 242, 264, 267, 295, 402], [], [31, 57]], 2: [[20, 24, 28, 31, 162, 166, 203, 206, 234, 242, 267, 402], [], [34, 217]] } },
+  { a: [1, 2], t: [11, 17, 0], st: { status: 1.4, support: 1.3, atk: 0.9 }, l: { 1: [[40, 71, 154, 182, 189, 192, 275, 301, 332, 547, 549, 573], [], [286, 254]], 2: [[40, 71, 154, 182, 189, 192, 275, 332, 497, 547, 549], [413], [45, 103]] } },
+  { a: [1, 2], t: [6, 11, 3], st: { status: 1.3, setup: 1.2, atk: 1 }, l: { 1: [[12, 15, 47, 49, 168, 213, 269, 291, 313, 314, 416, 542], [], [205, 284]], 2: [[12, 15, 47, 49, 168, 213, 269, 291, 313, 314, 416, 542], [], [205, 284]] } },
+  { a: [1, 2], t: [5, 4, 1], st: { wall: 1.3, support: 1.5, atk: 1 }, l: { 1: [[51, 76, 105, 139, 185, 232, 346, 409, 411, 476], [107, 237], [141, 338]], 2: [[51, 76, 105, 139, 141, 185, 232, 337, 338, 346, 409], [565], [526, 558]] } },
+  { a: [1, 2], t: [10, 14], st: { atk: 1.3, wx: 1.4, support: 0.9 }, l: { 1: [[87, 91, 222, 272, 319, 321, 368, 457, 594], [124, 362, 471], [62, 171]], 2: [[55, 87, 91, 171, 195, 199, 222, 279, 321, 395, 419, 457], [], [73, 516]] } },
+  { a: [1, 2], t: [2, 0], st: { atk: 1.4, support: 1.2, setup: 1 }, l: { 1: [[83, 164, 178, 277, 414, 441, 528], [357, 469, 587], [334, 22]], 2: [[22, 83, 164, 277, 334, 414, 441, 528], [424, 463, 469, 626], [581, 521]] } },
+  { a: [2, 3], t: [1, 5], st: { atk: 1.6, setup: 1.3, status: 0.6 }, l: { 2: [[57, 62, 68, 106, 107, 237, 448, 538], [257, 500], [297, 620]], 3: [[57, 62, 106, 107, 297, 538], [139, 185, 337, 338, 411, 526], [348, 534]] } },
+  { a: [2, 3], t: [13, 7], st: { status: 1.4, tr: 1.6, support: 1.2 }, l: { 2: [[97, 122, 178, 326, 561, 576, 606], [], [475, 80]], 3: [[80, 97, 122, 178, 199, 326, 437, 475, 528, 561, 576, 606], [], [518, 579]] } },
+  { a: [1, 2], t: [10, 4], st: { wall: 1.4, status: 1.1, atk: 1 }, l: { 1: [[119, 211, 224, 279, 342, 367, 369, 550, 565, 618], [623], [344, 464]], 2: [[119, 211, 224, 319, 340, 342, 367, 368, 369, 423, 550, 618], [], [99, 226]] } },
+  { a: [2, 3], t: [12, 8, 3], st: { status: 1.5, support: 1.3, atk: 0.9 }, l: { 2: [[26, 89, 110, 462, 569, 587, 601], [208, 303], [181, 101]], 3: [[26, 89, 101, 110, 310, 462, 569, 587, 601], [24, 171, 317], [466, 523]] } },
+  { a: [3, 4], t: [], st: { atk: 1.2, setup: 1.3, support: 1.1 }, l: { 3: [[38, 392, 395, 407, 428, 461, 471, 497, 545, 549, 571], [596], [212, 508]], 4: [[134, 212, 214, 282, 392, 395, 407, 461, 471, 497, 545, 571], [], [65, 169]] } },
+  { a: [3, 4], t: [], st: { atk: 1.1, support: 1.3, setup: 1.1 }, l: { 3: [[38, 392, 395, 407, 428, 461, 471, 497, 545, 549, 571], [596], [212, 508]], 4: [[134, 212, 214, 282, 392, 395, 407, 461, 471, 497, 545, 571], [], [65, 169]] } },
+  { a: [3, 4], t: [], st: { wall: 1.3, status: 1.2, support: 1.2 }, l: { 3: [[31, 34, 45, 71, 76, 87, 91, 103, 124, 154, 157, 186], [], [160, 131]], 4: [[31, 34, 40, 45, 87, 91, 103, 124, 154, 186, 197, 199], [], [9, 131]] } },
+  { a: [3, 4], t: [], st: { wall: 1.4, support: 1.2, status: 1.1 }, l: { 3: [[31, 34, 45, 71, 76, 87, 91, 103, 124, 154, 157, 186], [], [160, 131]], 4: [[31, 34, 40, 45, 87, 91, 103, 124, 154, 186, 197, 199], [], [9, 131]] } },
+  { a: [2, 3], t: [11, 10, 2], st: { support: 1.3, wall: 1.2, atk: 1 }, l: { 2: [[254, 272, 357, 389, 421, 455, 460, 465, 470, 512, 556, 586], [], [407, 286]], 3: [[189, 192, 254, 272, 275, 357, 389, 455, 460, 465, 512, 586], [], [423, 286]] } },
+  { a: [3, 4], t: [15, 9], st: { setup: 1.5, atk: 1.4, wx: 1.2 }, l: { 3: [[181, 219, 229, 323, 324, 334, 467, 500, 514, 631], [78, 257], [6, 621]], 4: [[219, 229, 323, 324, 334, 500, 514, 621, 631], [], [59, 555]] } },
+  { a: [3, 4], t: [1, 5, 8], st: { setup: 1.6, atk: 1.3, status: 0.7 }, l: { 3: [[68, 237, 454], [141, 208, 227, 303, 306, 346, 409, 476, 560], [620, 448]], 4: [[68, 237, 286, 448, 454, 475, 620], [139, 141, 185, 337, 346], [308, 437]] } }];
+const NFONT = [
+  { a: [1, 2], t: [2], st: { status: 1.3, atk: 1.2 }, l: { 1: [[83, 164, 178, 277, 414, 441, 528], [357, 469, 587], [334, 22]], 2: [[22, 83, 164, 277, 334, 414, 441, 528], [424, 463, 469, 626], [581, 521]] } },
+  { a: [1], t: [16, 0], st: { atk: 1.4, support: 1.2 }, l: { 1: [[53, 229, 262, 359, 432, 505], [352, 586], [461, 626]] } },
+  { a: [1], t: [3, 0, 16], st: { status: 1.6, atk: 1 }, l: { 1: [[24, 89, 317], [335, 351, 400, 531], [591, 454]] } },
+  { a: [1, 2], t: [16, 3], st: { status: 1.4, setup: 1.1 }, l: { 1: [[302, 336, 510, 569, 625], [442], [560, 571]], 2: [[302, 336, 359, 505, 510, 571, 625], [317], [545, 560]] } },
+  { a: [2], t: [16, 3, 8], st: { support: 1.3, status: 1.3 }, l: { 2: [[229, 262, 411, 430, 432, 454, 461, 476], [306], [435, 227]] } },
+  { a: [2], t: [10], st: { wall: 1.3, atk: 1.1 }, l: { 2: [[119, 211, 224, 319, 340, 342, 367, 368, 369, 423, 550, 618], [], [99, 226]] } },
+  { a: [2], t: [14], st: { wx: 1.8, atk: 1.1 }, l: { 2: [[124, 362, 471, 584, 614, 615], [], [365, 478]] } },
+  { a: [2, 3], t: [17, 0, 13], st: { support: 1.3, wall: 1.2 }, l: { 2: [[53, 301, 573], [264, 295, 335, 351, 352, 400, 428, 531], [474, 210]], 3: [[36, 40, 53, 182, 210, 301, 573], [20, 22, 83, 162, 217], [85, 18]] } },
+  { a: [3], t: [13], st: { tr: 1.6, status: 1.2 }, l: { 3: [[80, 97, 122, 178, 199, 326, 437, 475, 528, 561, 576, 606], [], [518, 579]] } },
+  { a: [3, 4], t: [7], st: { status: 1.6, atk: 1 }, l: { 3: [[302, 354, 442, 478, 563], [], []], 4: [[302, 354, 442, 477, 478, 563, 593], [623], [609, 426]] } },
+  { a: [2, 3], t: [7, 13], st: { status: 1.3, wall: 1.3 }, l: { 2: [[344, 354, 442, 477, 563, 623], [], []], 3: [[344, 426, 477, 593, 623], [203], []] } },
+  { a: [3, 4], t: [1], st: { atk: 1.5, setup: 1.3 }, l: { 3: [[57, 62, 106, 107, 297, 538], [139, 185, 337, 338, 411, 526], [348, 534]], 4: [[57, 106, 107, 297, 538], [560], [539, 534]] } },
+  { a: [4], t: [9, 11], st: { wx: 1.5, atk: 1.2 }, l: { 4: [[38, 53, 71, 136, 182, 338, 357, 549], [189, 275, 455, 465], [257, 78]] } },
+  { a: [4], t: [12], st: { atk: 1.5, support: 1.1 }, l: { 4: [[26, 101, 291, 424, 428, 466, 587], [596, 618], [135, 405]] } },
+  { a: [4], t: [10, 1], st: { atk: 1.3, setup: 1.2 }, l: { 4: [[55, 62, 73, 80, 99, 119, 171, 184, 319, 321, 423, 503], [], [121, 160]] } },
+  { a: [4], t: [8, 5, 4], st: { wall: 1.3, support: 1.4 }, l: { 4: [[76, 208, 227, 303, 306, 411, 462, 464, 476, 598, 601], [232], [530, 632]] } },
+  { a: [3, 4], t: [17, 11], st: { wall: 1.4, support: 1.3 }, l: { 3: [[242, 463, 470, 531], [332, 421, 547, 556, 591, 598], [184, 241]], 4: [[36, 210, 241, 242, 272, 463, 470, 531], [389, 421, 460, 512], [115, 143]] } }];
+const NFOTH = 2, NFOTIER = [0.7, 0.25, 0.05], NFOACEW = 2.5, NFOTRY = 8;
+/* Rollelista: [akt][kamp] = [k, i], k = 'c' (POOL.trainer[i]) eller 'n' (NFTR[i]). Akt 4 trekkes først (der er det færrest), og en trener som også kan
+   stå i akten før, trekkes halvparten så ofte (den trengs der). Finnes ingen igjen i akten: en annen klasse som ikke er brukt. */
+function nfoCast(R) {
+  if (Array.isArray(R.nfc) && R.nfc.length === FACEND) return R.nfc;
+  const used = new Set(), cast = [], nm = x => x[0] === 'n' ? NFTR[x[1]][0] : POOL.trainer[x[1]][0];
+  const elig = (k, a) => (k === 'n' ? NFONT : NFOCLS).map((T, i) => [k, i, T]).filter(x => x[2] && x[2].a.includes(a) && (k === 'n' ? NFTR[x[1]] : POOL.trainer[x[1]]));
+  for (let a = FACEND; a >= 1; a--) {
+    const row = [];
+    for (let w = 0; w < FACN - 1; w++) {
+      const want = nf2() && Math.random() < NFTRP ? 'n' : 'c';
+      let l = elig(want, a).filter(x => !used.has(nm(x)));
+      if (!l.length && (want === 'n' || nf2())) l = elig(want === 'n' ? 'c' : 'n', a).filter(x => !used.has(nm(x)));
+      if (!l.length) l = POOL.trainer.map((_, i) => ['c', i, NFOCLS[i]]).filter(x => x[2] && !used.has(nm(x)));
+      const wt = l.map(x => x[2].a.includes(a - 1) ? 0.5 : 1); let r = Math.random() * wt.reduce((s, v) => s + v, 0), pick = l[l.length - 1];
+      for (let j = 0; j < l.length; j++) { r -= wt[j]; if (r <= 0) { pick = l[j]; break; } }
+      row.push([pick[0], pick[1]]); used.add(nm(pick));
+    }
+    cast[a - 1] = row;
+  }
+  return (R.nfc = cast);
+}
+/* Lista til treneren i akten (eller den nærmeste akten treneren har): [vanlige, uvanlige, sjeldne]. */
+const nfoList = (T, a) => T.l[a] || T.l[T.a.reduce((b, x) => Math.abs(x - a) < Math.abs(b - a) ? x : b, T.a[0])] || [[], [], []];
+/* Én fra lista: nivået først (NFOTIER, ganget med snittet av minnet i nivået, så et nivå der alle er møtt, sjelden trekkes; et nivå uten noen i vinduet
+   faller bort), så arten i nivået. 0 = ingen i vinduet. */
+function nfoPickL(L, c, used, M) {
+  const W = {}; NFOTIER.forEach((p, t) => { const l = (L[t] || []).filter(id => !used.has(id) && !NFOBAN.has(id) && facFit(id) && Math.abs(facPow(id) - c) <= NFOPH + 8); if (l.length) W[t] = p * l.reduce((s, id) => s + (M.get(id) || 1), 0) / l.length; });
+  if (!Object.keys(W).length) return 0; const l = L[+pickW(W)];
+  return nfoPick(c, NFOPH, used, M, id => l.includes(id));
+}
+/* Lagsjekken: antall brudd (0 = laget består). th = treneren har typer (da 3 av samme hovedtype). */
+function nfoCheck(plan, th, a) {
+  let v = 0; const ty = {}; for (const p of plan) { const t = D(p.m.id)[1]; ty[t] = (ty[t] || 0) + 1; }
+  if (Math.max(...Object.values(ty)) > (th ? 3 : 2)) v++;
+  if (plan.filter(p => p.r === 'setup').length > 2) v++;
+  if (a >= 2 && plan.every(p => !p.r || p.r === 'atk')) v++;
+  return v;
+}
+/* P4 GJENSTANDER, NATUR OG TAKTIKK. Fra Midnight holder trenerne gjenstander (NFOHN per akt: 1, 2 og 3, ingen like) fra en Nightfall-kopi av ligaens liste
+     (NFOHELD; divHeld brukes ikke): de tre ved siden av esset først (tilfeldig rekkefølge, esset sist, så gapet krymper), og hver får den første i
+     rollens rekkefølge (NFOHR) som ikke er tatt. Naturen passer (facNat)
+     med sjansen FACNATP for akten, som for leie-Pokémonene (før rnd(25)). Den tredje treneren i akten spiller minst NFOSK3, så den kan bytte (battle.js
+     bytter fra 0,6), og fra Midnight bruker den taktikk (NFOIQ). Bare verdiene Nightfall sender inn er endret (nfoSk og nfoIq i facInfo).
+     EV gis ikke: det ville gjort natta tyngre enn grunnlinjen tåler (se nfo.md). */
+const NFOHELD = ['sitrus', 'lifeorb', 'leftovers', 'sash', 'expertbelt', 'lum'], NFOHN = [0, 1, 2, 3], NFOSK3 = 0.62, NFOIQ = 0.15, NFOSKM = [0.4, 0.75, 1, 1], NFOWSK = [0.55, 0.9, 1, 1];
+const NFOHR = { atk: ['lifeorb', 'expertbelt', 'sash', 'sitrus'], setup: ['lum', 'lifeorb', 'sitrus', 'sash'], wall: ['leftovers', 'sitrus', 'lum'], status: ['leftovers', 'sitrus', 'lum', 'sash'],
+  support: ['sash', 'leftovers', 'sitrus'], tr: ['sitrus', 'leftovers', 'lum'], wx: ['sitrus', 'sash', 'leftovers'] };
+function nfoHeld(team, a) {
+  const n = NFOHN[Math.max(0, Math.min(FACEND, a) - 1)] || 0; if (!n) return team;
+  const ace = team.find(m => m.fa), rest = team.filter(m => m !== ace); for (let j = rest.length - 1; j > 0; j--) { const q = rnd(j + 1), x = rest[j]; rest[j] = rest[q]; rest[q] = x; }
+  const got = new Set();
+  for (const m of rest.concat(ace ? [ace] : []).slice(0, n)) { const it = (NFOHR[roleOfSet(m.mv || [])] || []).concat(NFOHELD).find(x => !got.has(x) && HELD[x]); if (it) { m.item = it; got.add(it); } }
+  return team;
+}
+const nfoSk = (r, w) => w >= FACN - 2 ? Math.max(facSk(r, w), NFOSK3) : facSk(r, w) * (NFOSKM[Math.max(0, Math.min(FACEND, r) - 1)] || 1),   /* nfo9: trener 1 og 2 ganget med NFOSKM */
+  nfoIq = (r, w) => Math.max(facIq(r, w), r >= 2 && w >= FACN - 2 ? NFOIQ : 0);   /* nfo8: taktikken bare for trener 3 */
+/* Det vanlige laget med nøkkelen: treneren fra rollelista, NFOTH fra lista, én fri fra vinduet og esset, lagsjekken, settene, rekkefølgen og minnet. */
+function nfoFoe(R, used0, hunt) {
+  const rr = Math.max(1, Math.min(FACEND, R.round)), ri = rr - 1, dd = FACFADD[S.diff == null ? 2 : S.diff] || 0, hw = hunt ? Math.min(FACN - 1, R.w + 1) : R.w, wi = Math.max(0, Math.min(3, hw));
+  const M = nfoMem(), used = new Set(used0); for (const id of R.nfl || []) used.add(id);
+  const c = NFOPF[ri][wi] - (hunt ? 0 : dd), ivb = NFOIVF[ri][wi], [k, i] = nfoCast(R)[ri][Math.max(0, Math.min(FACN - 2, R.w))], T = (k === 'n' ? NFONT : NFOCLS)[i], L = nfoList(T, rr);
+  const ar = Math.min(FACEND, rr + (hunt || (rr > 1 && S.diff !== 0) ? FACFAR : 0));
+  let best = null;
+  for (let g = 0; g < NFOTRY; g++) {
+    const u = new Set(used), plan = [];
+    for (let j = 0; j < NFOTH; j++) { const id = nfoPickL(L, c, u, M); if (!id) break; u.add(id); plan.push(nfoBase(id, ivb + nfoShift(c, id), ri)); }
+    while (plan.length < 3) { const cc = c + (plan.length === 2 ? NFOFREE[ri] || 0 : 0), id = nfoPick(cc, NFOPH, u, M) || nfoPick(cc, 999, u, M); u.add(id); plan.push(nfoBase(id, ivb, ri)); }   /* nfo9: den frie som nestkommanderende (NFOFREE) */
+    plan.push(nfoAce(ar, u, M, T.t, rr));
+    for (const p of plan) nfoRole(p, T.st);
+    const v = nfoCheck(plan, T.t.length > 0, rr);
+    if (!best || v < best.v) best = { plan, v };
+    if (!v) break;
+  }
+  const t = nfoOrder(nfoHeld(best.plan.map(nfoBuild), rr)), cnt = {}; t.forEach(m => { const y = D(m.id)[1]; cnt[y] = (cnt[y] || 0) + 1; });
+  const own = new Set(Object.values(T.l).flat(2)); nfoSeen(R, t.map(m => m.id));
+  const f = { ci: k === 'c' ? i : rnd(POOL.trainer.length), team: t, hint: +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], nfo: 1, th: t.filter(m => own.has(m.id)).length };
+  if (hunt) f.hunt = 1;
+  if (k === 'n') f.nt = i;
+  return f;
+}
+/* P5 VOKTERNE. Med nøkkelen har de åtte nye egne lister (NFOWD i stedet for WARDEN[i][4]; Skoll, Mani, Mara og Dag er som før): ingen art er mulig ess hos to
+     voktere (Sól hadde Charizard som Dag), vokterne i samme akt deler høyst én art (Dag og Sól delte åtte, Mani og Nótt tre, Skoll og Hati tre), og Draug har
+     Cofagrigus, så Trick Room-stilen hans kan slå til (ingen av artene hans kunne ta rollen). Trenerne i en akt bruker ikke vokternes arter i akten (listene
+     fra work/tools/nfocls.js). NFOWIV = IV-poeng til vokteren (plassen i WARDEN): Dusk-vokterne var svakere enn et vanlig ess (57 mot 64 i kortverdi), og
+     Sól mistet de sterkeste ildartene til Dag. Lagt på der vwk legges på (facFoe). */
+const NFOWD = { 4: [473, 131, 452, 461, 471, 478, 615, 614, 584, 124, 460, 362, 319, 365], 6: [197, 468, 479, 210, 184, 430, 452, 435, 609, 122, 429, 630, 461, 547, 623],
+  7: [130, 376, 260, 131, 365, 473, 395, 530, 212, 227, 437, 87, 503, 589, 91], 8: [567, 142, 330, 623, 450, 526, 141, 464, 530, 472, 344, 473, 563, 348, 537],
+  9: [398, 196, 65, 178, 561, 579, 576, 475, 437, 628, 282, 308, 606, 518, 199], 10: [157, 467, 254, 398, 553, 3, 609, 407, 45, 38, 78, 500, 229] };
+const NFOWIV = { 0: 18, 4: 18, 5: 18, 1: -3, 6: -3, 7: -3, 2: -2, 8: -2, 9: -2, 3: -2, 10: 4, 11: -2 };
+const nfoWdList = i => (nfo() && NFOWD[i]) || POOL.warden[i][4];
+/* Vokterens lag med nøkkelen: som facWardenTeam (ett av essene først, resten blant de andre, uten artene dine), men minnet trekker ned det du har møtt,
+   og ingen art fra forrige kamp. */
+function nfoWardenTeam(i, n, used) {
+  const d = POOL.warden[i], L = nfoWdList(i), na = (d[6] || {}).ace || 1, R = S.fac && S.fac.run, M = nfoMem(), ex = new Set(used); for (const id of (R && R.nfl) || []) ex.add(id);
+  let l = L.filter(id => !ex.has(id)); if (l.length < n) l = L.filter(id => !used.has(id)); if (l.length < n) l = L.slice();
+  const wpick = c => { let x = Math.random() * c.reduce((s, id) => s + (M.get(id) || 1), 0); for (const id of c) { x -= M.get(id) || 1; if (x <= 0) return id; } return c[c.length - 1]; };
+  const aces = l.filter(id => L.indexOf(id) < na), ace = aces.length ? wpick(aces) : l[0], out = [ace]; let rest = l.filter(id => id !== ace);
+  while (out.length < Math.max(2, n) && rest.length) { const id = wpick(rest); out.push(id); rest = rest.filter(x => x !== id); }
+  return out;
+}
 /* SETTENE I BATTLE FRONTIER (steg 1c.2). Leie-Pokémon, trenerne og bossene i Frontier kan det formene før lærte og det de tre vanlige lærerne
    lærer bort (som toppene i ligaen), og settet bygges slik «Suggest four» gjør: det beste angrepet i hver av dens egne typer, ett som dekker det
    de ikke biter på, og ett taktisk som passer til resten (boostFits). Det regnes på det den faktisk er: verdiene med natur og IV, Mega-formen, og
@@ -2305,7 +2530,7 @@ function facWardenTeam(i, n, used) {
 /* Er et heldig løp gitt for kampdagen (facGx), brukes én gave, og løpet får R.gx = 1. Uten gaven er løpet som før (og uten feltet gx). */
 function facStart() {
   const gx = facGx() > 0 ? Math.max(1, S.fac.gx.k | 0) : 0; if (gx) S.fac.gx.n = facGx() - 1;   /* k = nivået (gx9) */
-  S.fac.pkn = 0; S.fac.pkk = {}; S.fac.fsn = []; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, map: facMapGen(), path: [], node: null }; if (gx) S.fac.run.gx = gx; if (nf2()) nfWdAt(S.fac.run, 1); save();
+  S.fac.pkn = 0; S.fac.pkk = {}; if (nfo()) nfoRunEnd(); S.fac.fsn = []; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, map: facMapGen(), path: [], node: null }; if (gx) S.fac.run.gx = gx; if (nf2()) nfWdAt(S.fac.run, 1); save();
 }
 /* fd5: det andre utkastet. Sju nye der minst én er et ess, og så dine fire (old) bak dem. segl1: dine fire står i used før trekningen, så ingen av
    de sju nye er samme art som en av dem (før kunne Dragonite stå både blant de nye og i laget). */
@@ -2331,17 +2556,22 @@ function facFoe() {
     const r = Math.max(1, Math.min(FACEND, R.round)), T = facBossOf(r), ultra = !!R.top;
     const k = ultra ? pickUltra(r - 1) : 'warden', live = ultra && typeof poolLive === 'function' ? poolLive(k) : null, i = !ultra ? nfWdAt(R, r) : live && live.length ? live[rnd(live.length)] : rnd(POOL[k].length), u = ultra ? TCL[k].i - 6 : 0;
     /* De sjeldne (u = 1 til 3 for klasse 7 til 9) ligger alltid et hakk eller mer over rundens boss, så de sjeldneste er vanskeligst også her. */
-    const st = { iv: Math.min(31, T.iv + (u ? 4 + 4 * u : 0)), ev: T.ev + 8 * u, q: u ? 2 : T.q, slack: u >= 3 ? 99 : Math.max(T.slack, u ? [6, 14, 99][u - 1] : 0), mg: TCL[k].i >= 8 || (!ultra && !!(POOL.warden[i][6] || {}).mg) };   /* nf8: Dag bærer en Mega-stein */
+    const st = { iv: Math.min(31, T.iv + (u ? 4 + 4 * u : 0)), ev: T.ev + 8 * u, q: u ? 2 : T.q, slack: u >= 3 ? 99 : Math.max(T.slack, u ? [6, 14, 99][u - 1] : 0, ultra ? 0 : (POOL.warden[i][6] || {}).slack | 0),   /* nfo0: vokterens eget slack (Huginn) */ mg: TCL[k].i >= 8 || (!ultra && !!(POOL.warden[i][6] || {}).mg) };   /* nf8: Dag bærer en Mega-stein */
     if (!ultra && nf2()) { S.fac.wl = (Array.isArray(S.fac.wl) ? S.fac.wl : [-1, -1, -1, -1]).slice(0, FACEND); S.fac.wl[r - 1] = i; st.iv = Math.max(0, Math.min(31, st.iv + ((POOL.warden[i][6] || {}).vwk | 0))); }   /* nf12 */
+    if (!ultra && nfo()) st.iv = Math.max(0, Math.min(31, st.iv + (NFOWIV[i] | 0)));   /* nfo5: vokterens IV med NFO */
     const dd = diff(), ez = S.diff === 0 && r === 2; st.iv = Math.round(st.iv * dd.iv * (ez ? FACEZ2.iv : 1)); st.ev = Math.round(st.ev * dd.ev);
-    f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u) * (ez ? FACEZ2.sk : 1), iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : ez ? FACEZ2.mons : T.mons || 4, FACLV, st, true, ultra ? null : facWardenTeam(i, ez ? FACEZ2.mons : T.mons || 4, used)).map(m => ultra ? facSet(m) : facSetW(m, i)), hint: POOL[k][i][3] };
-  } else {
+    f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u) * (ez ? FACEZ2.sk : 1) * (!ultra && nfo() ? NFOWSK[r - 1] || 1 : 1),   /* nfo9: NFOWSK */ iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : ez ? FACEZ2.mons : T.mons || 4, FACLV, st, true, ultra ? null : (nfo() ? nfoWardenTeam : facWardenTeam)(i, ez ? FACEZ2.mons : T.mons || 4, used)).map(m => ultra ? facSet(m) : facSetW(m, i)), hint: POOL[k][i][3] };
+    if (nfo() && !ultra) nfoSeen(R, f.team.map(m => m.id));   /* NFO: vokterlaget i minnet */
+  } else if (nfo()) f = nfoFoe(R, used, hunt);   /* NFO: utvalget, esset, rekkefølgen og minnet (nfoFoe) */
+  else {
     /* a2 (9.12): tre som før (FACFAD lettere) og esset sist, trukket som en leie-Pokémon fra FACFAR runder fram. */
     /* nf1, Hunter: de tre trekkes som for treneren ett steg senere og uten lettelsen (FACFAD), og esset er alltid fra akten etter. */
-    const rr = Math.max(1, Math.min(FACEND, R.round)), dd = FACFADD[S.diff == null ? 2 : S.diff] || 0, hw = hunt ? Math.min(FACN - 1, R.w + 1) : R.w, team = Array.from({ length: FACFA ? 3 : 4 }, () => facMon(rr, used, hw, null, 0, 0, (FACFA && !hunt ? FACFAD : 0) + dd));
-    if (FACFA) { const a = facMon(Math.min(FACEND, rr + (hunt || (rr > 1 && S.diff !== 0) ? FACFAR : 0)), used, null, null, 0, 0, dd); a.fa = 1; team.push(a); }
-    const nt = nf2() && !hunt ? nfTrPick(rr, R) : -1;   /* nf12 */
+    const rr = Math.max(1, Math.min(FACEND, R.round)), dd = FACFADD[S.diff == null ? 2 : S.diff] || 0, hw = hunt ? Math.min(FACN - 1, R.w + 1) : R.w, team = [];
+    /* nfo0: nattreneren trekkes først (nf12), så kjernen, og facMon bare på plassene som står ledige (før ble tre trukket og to overskrevet). */
+    const nt = nf2() && !hunt ? nfTrPick(rr, R) : -1;
     if (nt >= 0) for (let k = 0; k < 2; k++) { const m = nfCoreMon(rr, used, hw, NFTR[nt][4].core, (FACFA ? FACFAD : 0) + dd); if (m) team[k] = m; }
+    for (let k = 0; k < (FACFA ? 3 : 4); k++) if (!team[k]) team[k] = facMon(rr, used, hw, null, 0, 0, (FACFA && !hunt ? FACFAD : 0) + dd);
+    if (FACFA) { const a = facMon(Math.min(FACEND, rr + (hunt || (rr > 1 && S.diff !== 0) ? FACFAR : 0)), used, null, null, 0, 0, dd); a.fa = 1; team.push(a); }
     team.forEach(m => { const t = D(m.id)[1]; cnt[t] = (cnt[t] || 0) + 1; });
     f = { ci: rnd(POOL.trainer.length), team, hint: +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] };
     if (hunt) f.hunt = 1;
@@ -2356,8 +2586,8 @@ function facInfo(f) {
   /* nf1: arenaen følger akten (a-nf1 … a-nf4 i style.css). En Hunter spiller som treneren ett steg senere. */
   const act = Math.max(1, Math.min(FACEND, R.round)), hw = R.w + (f.hunt ? 1 : 0);
   if (f.boss) return trainerOf(f.k, f.i, { skill: (f.sk || 1) * diff().sk, iq: (f.iq || 0) * facIqD(), fr: 1, arena: 'nf' + act, v: 0, nf: act, int: f.k === 'warden' ? 3 : TCL[f.k].i - 1 });
-  if (f.nt != null && NFTR[f.nt]) { const t = NFTR[f.nt]; return trainerOf('trainer', f.ci, { n: t[0], img: t[1], ep: t[4].ep, ntr: 1, ty: f.hint, skill: facSk(R.round, hw) * diff().sk, iq: facIq(R.round, hw) * facIqD(), fr: 1, arena: 'nf' + act, v: 0, nf: act, int: hw >= 2 ? 1 : 0 }); }   /* nf12 */
-  return trainerOf('trainer', f.ci, Object.assign({ ty: f.hint, skill: facSk(R.round, hw) * diff().sk, iq: facIq(R.round, hw) * facIqD(), fr: 1, arena: 'nf' + act, v: 0, nf: act, int: hw >= 2 ? 1 : 0 }, f.hunt ? { cn: 'Hunter', hunt: 1 } : {}));
+  if (f.nt != null && NFTR[f.nt]) { const t = NFTR[f.nt]; return trainerOf('trainer', f.ci, { n: t[0], img: t[1], ep: t[4].ep, ntr: 1, ty: f.hint, skill: (f.nfo ? nfoSk : facSk)(R.round, hw) * diff().sk, iq: (f.nfo ? nfoIq : facIq)(R.round, hw) * facIqD(), fr: 1, arena: 'nf' + act, v: 0, nf: act, int: hw >= 2 ? 1 : 0 }); }   /* nf12 */
+  return trainerOf('trainer', f.ci, Object.assign({ ty: f.hint, skill: (f.nfo ? nfoSk : facSk)(R.round, hw) * diff().sk, iq: (f.nfo ? nfoIq : facIq)(R.round, hw) * facIqD(), fr: 1, arena: 'nf' + act, v: 0, nf: act, int: hw >= 2 ? 1 : 0 }, f.hunt ? { cn: 'Hunter', hunt: 1 } : {}));
 }
 function facBattle() {
   const R = S.fac.run, f = facFoe();

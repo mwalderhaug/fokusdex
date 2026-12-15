@@ -829,7 +829,7 @@ function fresh() {
     fag: {}, extra: ['annet'],
     last: { fag: 'annet', min: 60 }, cap: 360, sound: 0, cries: 1, vol: MIXOLD ? 70 : 100, cvol: MIXOLD ? 70 : 100, mvol: MIXOLD ? 70 : 100, tvol: 100, timer: null,
     lad: { n: 0, lap: 0, best: 0, day: '', lost: '', next: null, seen: [], dv: 1, ds: 1, dsh: 0, dvb: 1, dw: 0, td: 0, dr: 0, dwk: null },
-    fac: { run: null, best: 0, lost: '' },
+    fac: { run: null, best: 0, lost: '', fsx: [] },   /* fsx: NFO, motstandernes arter fra de siste løpene (nfoRunEnd i league.js) */
     fxp: 0,
     /* eng: løpet i enga (steg 7, område 4b; engDay i game.js). d = dagen, k = komboen, kb = dagens beste, n = fanget i dag, m = trinnene som er nådd (bit 1, 2 og 4
        for kombo 10, 20 og 30), sh = shiny-trinnet gjelder resten av dagen, b = beste kombo noensinne, x = felles-XP fra fangsten i dag, st = kast (t) og treff (h)
