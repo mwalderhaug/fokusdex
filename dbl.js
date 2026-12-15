@@ -3,7 +3,8 @@
    To inne på hver side. Motoren i battle.js kjenner bare én per side (act(B, s) = B.me[B.a] / B.foe[B.b]), så dette laget peker den på bruker
    og mål før hvert angrep (B.a og B.b) og leser hendelsene som kommer ut. Da regner motoren treff, skade, evner og gjenstander som før, og én
    mot én er urørt: ingenting her kjøres uten B.dbl, og battle.js er ikke endret.
-   PRØVE: lastes bare fra Sandbox (dblLoad i dblui.js), ikke fra index.html, og ingen kamp spillerne har, går hit.
+   I LIGAEN (v2-kamp, lgd1): dbl.js og dblui.js hentes når en dobbel står for tur (lgdStart i bui.js; de står i sw.js), og ligaens doble spilles her.
+   Sandbox-prøven (dblTest) finnes fortsatt. battle.js kjenner doble bare i skjermfaktoren (B.dbl, mek2 L31) og B.boomHold (mek2 M7).
    Det som ennå ikke er som i spillene (kommer i økt 2, motoren): endTurn går per par (to med to), så Leech Seed og Bad Dreams ser bare motstanderen
    i paret, og Intimidate og de andre evnene ved inngangen treffer bare den ene; «alle ved siden av» (Earthquake, Surf …) treffer ikke partneren;
    ingen angrep kan rettes mot partneren; og Helping Hand, Follow Me, Rage Powder, Wide Guard og Ally Switch finnes ikke ennå.
@@ -14,7 +15,7 @@
    bare motstanderne). Alt annet treffer ett mål, som du velger. Listene er fra kartleggingen (dev/steg7/maal/doble/README.md, 1.12). */
 const DBLT = (() => {
   const o = {};
-  ['Acid', 'Air Cutter', 'Blizzard', 'Bubble', 'Captivate', 'Dark Void', 'Electroweb', 'Eruption', 'Glaciate', 'Growl', 'Heal Block', 'Heat Wave', 'Hyper Voice',
+  ['Acid', 'Air Cutter', 'Blizzard', 'Bubble', 'Captivate', 'Cotton Spore', 'Dark Void', 'Dazzling Gleam', 'Electroweb', 'Eruption', 'Glaciate', 'Growl', 'Heal Block', 'Heat Wave', 'Hyper Voice', 'Incinerate', 'Relic Song',
     'Icy Wind', 'Leer', 'Muddy Water', 'Poison Gas', 'Powder Snow', 'Razor Leaf', 'Razor Wind', 'Rock Slide', 'Snarl', 'String Shot', 'Struggle Bug', 'Swift',
     'Sweet Scent', 'Tail Whip', 'Twister', 'Water Spout'].forEach(n => { o[n] = 'f2'; });
   ['Bulldoze', 'Discharge', 'Earthquake', 'Explosion', 'Self-Destruct', 'Lava Plume', 'Magnitude', 'Searing Shot', 'Sludge Wave', 'Surf', 'Synchronoise',
@@ -84,7 +85,7 @@ function dblFoeActs(B) {
   for (let i = 0; i < 2; i++) {
     const u = dblAt(B, 'foe', i); if (!u) continue;
     const pa = dblAt(B, 'foe', 1 - i), V = u.v;
-    if (V.rech || V.lock) { out.push({ s: 'foe', i, k: V.lock ? V.lock.k : 0, tg: u.dtg == null ? 0 : u.dtg, u }); continue; }
+    if (V.rech || V.lock) { out.push({ s: 'foe', i, k: V.lock ? V.lock.k : 0, tg: V.lock && V.lock.kind === 'rage' ? dblRnd(B, 'foe') : u.dtg == null ? 0 : u.dtg, u }); continue; }   /* mek2 M6 */
     const opts = [];
     u.mv.forEach((x, k) => {
       if (!ok(u, x, k)) return;
@@ -97,19 +98,19 @@ function dblFoeActs(B) {
           let sc = mine.reduce((a, t) => a + (t ? val(estDmg(B, u, t, m) * DBLSPR, t) : 0), 0);
           if (sp === 'a3' && pa) { const e = effX(B, u, pa, m[1]), air = m[1] === 4 && !grounded(pa); if (e > 0 && !air) sc -= Math.min(1, estDmg(B, u, pa, m) * DBLSPR / Math.max(1, pa.hp)) * 120; }
           opts.push({ k, tg: 0, sc, sp: 1 });
-        } else for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; const d = estDmg(B, u, t, m) * (helped.has(u) ? 1.5 : 1); opts.push({ k, tg: j, sc: val(d, t) - (RECHARGE.has(n) ? RECHP : 0), d, t }); }   /* mek1 */
+        } else for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; const d = estDmg(B, u, t, m) * (helped.has(u) ? 1.5 : 1); opts.push({ k, tg: j, sc: val(d, t) - (rechOf(u, n) ? RECHP : 0), d, t }); }   /* mek1 */
       } else {
         for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; dblPt(B, 'foe', i, j); opts.push({ k, tg: j, sc: DEADMV.has(x.i) ? 0 : aiStatus(B, u, t, m, iq) }); }
       }
     });
-    if (!opts.length) { out.push({ s: 'foe', i, k: -1, tg: mine[0] ? 0 : 1, u }); continue; }
+    if (!opts.length) { u.dtg = mine[0] ? 0 : 1; out.push({ s: 'foe', i, k: -1, tg: u.dtg, u }); continue; }
     opts.forEach(o => { o.r = o.sc * (0.92 + Math.random() * 0.16); });
     opts.sort((a, b) => b.r - a.r);
     let pick = opts[0];
     if (Math.random() >= sk && opts.length > 1) { const pool = opts.filter(o => o.sc > 0), tot = pool.reduce((a, o) => a + o.sc * o.sc + 1, 0); let r = Math.random() * tot; for (const o of pool) { r -= o.sc * o.sc + 1; if (r <= 0) { pick = o; break; } } }
     if (pick.t && pick.d) planned.set(pick.t, (planned.get(pick.t) || 0) + pick.d);
     if (pa && pick.k >= 0 && MOVES[u.mv[pick.k].i][0] === 'Helping Hand') helped.add(pa);   /* partneren ser hjelpen når den velger mål */
-    out.push({ s: 'foe', i, k: pick.k, tg: pick.tg, u });
+    u.dtg = pick.tg; out.push({ s: 'foe', i, k: pick.k, tg: pick.tg, u });   /* mek2 M6: andre tur av Fly og de andre går hit */
   }
   return out;
 }
@@ -132,14 +133,14 @@ function dblFoeActs0(B) {
 }
 /* Rekkefølgen for fire: prioritet (Prankster gir statusangrep +1), så fart (Trick Room snur den), så tilfeldig ved likt. */
 function dblOrder(B, q) {
-  const pr = x => { const s = x.k >= 0 && x.u.mv[x.k] ? MOVES[x.u.mv[x.k].i] : null; return s ? s[5] + (s[4] === 0 && ab(x.u) === 'prankster' ? 1 : 0) : 0; };
+  const pr = x => { if (x.u.v.rech) return 0; const s = x.k >= 0 && x.u.mv[x.k] ? MOVES[x.u.mv[x.k].i] : null; return s ? s[5] + (s[4] === 0 && ab(x.u) === 'prankster' ? 1 : 0) : 0; };
   q.forEach(x => { x.pr = pr(x); x.sp = spdB(B, x.u); x.r = Math.random(); });
   return q.sort((a, b) => b.pr - a.pr || (a.sp !== b.sp ? (B.troom ? a.sp - b.sp : b.sp - a.sp) : a.r - b.r));
 }
 /* Hva målet har tenkt (Sucker Punch, Me First) og om det har gått (Payback, flinch): useMove0 leser B.intent[o] og B.moved[o] for den ene. */
 function dblIntent(B, x, t, q) {
   const o = opp(x.s), y = q.find(z => z.u === t);
-  const idx = y && y.k >= 0 && t.mv[y.k] ? t.mv[t.v.enc ? t.v.enc.k : y.k].i : -2;
+  const idx = y && !t.v.rech && y.k >= 0 && t.mv[y.k] ? t.mv[t.v.enc ? t.v.enc.k : y.k].i : -2;   /* mek2 H1b */
   B.intent = { me: -2, foe: -2 }; B.moved = { me: 0, foe: 0 };
   B.intent[o] = y && !y.done ? idx : -2; B.moved[o] = y && y.done ? 1 : 0;
   return y && y.done ? 1 : 0;
@@ -167,8 +168,14 @@ function dblMove(B, x, ev, q) {
   const tgs = sp ? live : [dblAim(B, s, tg0)];
   const hh = B.dhh && B.dhh.has(u) && m && m[4] > 0;
   const groups = [];
+  /* mek2 M7: Explosion og Self-Destruct holder brukeren til alle er truffet (dblBoomOut etterpå). L30: Razor Wind lader med ett kall i første runde; i andre runde
+     ser hvert mål ladingen. */
+  const boom = !!m && BOOM.has(m[0]) && tgs.length > 0, chg = !!m && !!CHARGE[m[0]] && tgs.length > 1, chg1 = chg && !(u.v.lock && u.v.lock.kind === 'charge');
+  if (boom) { B.boomHold = 1; x.boom = 1; }
+  try {
   for (let n = 0; n < tgs.length; n++) {
     const j = tgs[n], t = dblAt(B, o, j); if (!t || u.hp <= 0 || B.over) continue;
+    if (chg && !chg1 && n > 0) u.v.lock = { k: x.k, kind: 'charge' };
     const p = dblPt(B, s, x.i, j), ord = dblIntent(B, x, t, q), g = [], pp = slot ? slot.pp : 0, d0 = dmgOf, a0 = B.a, b0 = B.b;
     if (tgs.length > 1 || hh) dmgOf = (...a) => Math.max(1, Math.floor(d0(...a) * (tgs.length > 1 || sp === 'a3' ? DBLSPR : 1) * (hh ? 1.5 : 1)));
     const f0 = forceOut; forceOut = dblForce;
@@ -177,7 +184,9 @@ function dblMove(B, x, ev, q) {
     /* Roar, Dragon Tail, U-turn: i prøven dras den nye inn på plassen (B.a/B.b er flyttet), og U-turn bytter ikke (B.pivot glemmes). */
     if (B.a !== a0) B.sl.me[p[0]] = B.a; if (B.b !== b0) B.sl.foe[p[1]] = B.b; B.pivot = null;
     settle(B, g); dblTag(g, 0, p); groups.push({ g, t });
+    if (chg1) break;
   }
+  } finally { B.boomHold = 0; }
   x.done = 1;
   /* «Alle ved siden av» treffer også partneren (ikke den som svever mot et Ground-angrep, og ikke den som beskytter seg). */
   const pa = sp === 'a3' ? dblAt(B, s, 1 - x.i) : null;
@@ -263,7 +272,7 @@ function dblStartAb(B) {
 /* Det en av dine må gjøre uten å velge (lading, Outrage, hvile): som autoAct, for plass i. */
 function dblForced(B, i) {
   const b = dblAt(B, 'me', i); if (!b) return null;
-  const V = b.v; return V.rech || V.lock ? { t: 'move', k: V.lock ? V.lock.k : 0, tg: b.dtg == null ? 0 : b.dtg } : null;
+  const V = b.v; return V.rech || V.lock ? { t: 'move', k: V.lock ? V.lock.k : 0, tg: V.lock && V.lock.kind === 'rage' ? dblRnd(B, 'me') : b.dtg == null ? 0 : b.dtg } : null;
 }
 /* LIGAEN (lgd1): veska i doble. Plass i bruker turen sin på gjenstanden a.k på lagets nummer a.i (useItem i battle.js). Står den som får den, inne,
    pekes motoren på plassen dens, så HP-en og statusen vises der. En som besvimte og fortsatt står på en tom plass, og får Revive, går til benken: plassen
@@ -284,6 +293,13 @@ function dblMega(B, acts, q, ev) {
   if (B.tr.wild) return;
   for (const x of q) { if (x.s !== 'foe' || B.over || !dblAt(B, 'foe', x.i) || dblAt(B, 'foe', x.i) !== x.u) continue; const p = dblPt(B, 'foe', x.i, fo('foe')), n0 = ev.length; if (megaEvolve(B, 'foe', ev)) dblTag(ev, n0, p); }
 }
+/* mek2 M6: en tilfeldig motstander som står (Outrage, Thrash og Petal Dance treffer en tilfeldig motstander hver runde). */
+const dblRnd = (B, s) => { const l = [0, 1].filter(j => dblAt(B, opp(s), j)); return l.length ? l[rnd(l.length)] : 0; };
+/* mek2 M7: Explosion og Self-Destruct: brukeren besvimer når alle er truffet (dblMove holdt den med B.boomHold). */
+function dblBoomOut(B, x, ev) {
+  const u = x.u; if (u.hp <= 0) return; const fo = dblAt(B, opp(x.s), 0) ? 0 : 1, p = dblPt(B, x.s, x.i, fo), g = [];
+  u.hp = 0; g.push({ t: 'hit', side: x.s, hp: 0, e: 1, quiet: 1 }); settle(B, g); dblTag(g, 0, p); ev.push(...g);
+}
 /* Én runde. acts = valgene for dine to plasser: { t: 'move', k, tg, mega } (tg = motstanderens plass), { t: 'switch', i } (lagets indeks) eller { t: 'item', k, i }. */
 function dblTurn(B, acts) {
   const ev = []; B.turn++; GRAV = B.grav || 0; WILD = !!B.tr.wild; B.dfm = { me: null, foe: null }; B.dhh = new Set();
@@ -300,7 +316,7 @@ function dblTurn(B, acts) {
   acts.forEach((a, i) => { const u = dblAt(B, 'me', i); if (u && a && a.t === 'move') { q.push({ s: 'me', i, k: a.k, tg: a.tg, u }); u.dtg = a.tg; } });
   if (!B.over) dblMega(B, acts, q, ev);
   dblOrder(B, q);
-  for (const x of q) { if (B.over) break; if (x.u.hp <= 0 || dblSlot(B, x.s, x.u) !== x.i) continue; dblMove(B, x, ev, q); }
+  for (const x of q) { if (B.over) break; if (x.u.hp <= 0 || dblSlot(B, x.s, x.u) !== x.i) continue; dblMove(B, x, ev, q); if (x.boom) dblBoomOut(B, x, ev); }
   if (!B.over) dblEnd(B, ev);
   if (!B.over) dblFoeIn(B, ev);
   return ev;

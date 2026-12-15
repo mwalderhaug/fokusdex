@@ -280,6 +280,79 @@ const G3C = (() => {
     f.set('uStone', 0); f.set('uFlK', max(hf, sf, mw)); f.set('uFlC', mw > 0 || hf >= sf ? '#ffffff' : o.sv < 0 ? '#5a86e0' : '#ffd27a');
     if (G.glow) G.glow(S, f, t, st, pr);
   };
+  /* ---------- STEDSLYSET (lys1–lys2, stor_arena 15.12; Jazz 15.12: «sprites slik at det passer arena med tanke på belysning etc.») ----------
+     Ett system for den legendariske som Gen 5-bilde i arenaen. Etter at arten har satt lyset sitt (C.lightSet i A.scene), legges dette på:
+       tone   { col, k }  fargetonen fra arenaens lys: amb dras mot stedets farge med andelen k; ev ganger styrken (under 1 mørkere), sat tar ned metningen
+       key    { dx, dy, col, a, sh, as }  nøkkellyset fra lyskilden over kroppen: lyset går i retningen (dx, dy) på skjermen; siden det kommer fra, lyses i col (a),
+              og den andre siden går mot skyggefargen sh (as). Det er det som gjør at figuren får samme retning på lyset som stedet.
+       rim    { col, dx, dy, a }  kantlys fra lyskilden (legges foran artens egne kanter); rimK ganger artens egne kanter
+       rt     vakt mot prikkekant: en kant tegnes bare der kroppen er minst rt piksler tykk bak den (Mega Rayquazas tråder og Giratinas tentakler fikk prikker)
+       rageK  raseriets kantlys i artens farge (pu1, arena.js) ganges med denne (standard 0,7), og tegnes bare der kroppen er minst 3 piksler tykk (lys4)
+       ri     kantlyset innenfor konturen (standard 1, lys3): på den andre pikselen fra kanten og blandet som lys, så den mørke konturen står (0: som før, konturen farges)
+       bounce { col, a, h }  lyset fra bakken nedenfra (vann, lava, lys i gulvet)
+       haze   { col, a }  litt dis i dybden: hele bildet dras mot luftas farge, til slutt (ikke på din egen, som står nærmest kameraet)
+       skygge { a, w, dx, dy, sy, col }  en myk kontaktskygge der føttene står (bredden målt fra føttene i bildet, w ganger den), forskjøvet med lyset;
+              artens egen skygge under den legendariske tegnes da ikke (K.contactSkip)
+     X.LYS[art] er standardverdiene, satt fra arkene på 390 px (dev/steg7/v2/stor_arena.md); p2: { … } er det fase 2 går mot (glir med raseriet, As.p2).
+     A.lys i artens X.arena (samme form) overstyrer feltene den har. Din egen Pokémon får artens eget lys som før. 3D-figuren (Groudon, Kyogre, Darkrai) har motorens lys,
+     så systemet gjelder bildet deres bare når 3D-figuren ikke står der.
+     NØKKELEN: localStorage 'fokusdex.lys' = 'alle=0' eller '484=0,487=0', G3D.alt[art] med 'glys', eller G3D.alt.lys = 'gammel': lyset som før (&gammel=glys i _live.html). */
+  X.LYS = {
+    150: { key: { dx: 0.2, dy: 1, col: '#e8f6ff', a: 0.18, sh: '#303a58', as: 0.42 }, bounce: { col: '#cfeeff', a: 0.22, h: 0.4 }, haze: { col: '#8fb4d4', a: 0.08 }, rt: 2, skygge: { a: 0.62 },
+      p2: { key: { col: '#efe6ff', sh: '#3a2e5c' }, bounce: { col: '#e2d4ff' }, haze: { col: '#a898cc', a: 0.1 } } },
+    249: { ev: 0.95, key: { dx: 0.3, dy: 1, col: '#e0f0ff', a: 0.18, sh: '#1c2a44', as: 0.48 }, bounce: { col: '#bcd8ee', a: 0.2, h: 0.35 }, haze: { col: '#5d7590', a: 0.15 }, rt: 2,
+      p2: { key: { a: 0.08, as: 0.52 }, haze: { col: '#4a5a70', a: 0.17 } } },
+    250: { tone: { col: '#ffe6c8', k: 0.22 }, sat: 0.95, key: { dx: 0.7, dy: -0.35, col: '#ffd9a8', a: 0.22, sh: '#3a3a66', as: 0.36 }, haze: { col: '#8890b8', a: 0.08 }, rt: 2, rim: { col: '#cfe0ff', dx: 0.2, dy: 1, a: 0.35 },
+      p2: { tone: { col: '#ffcfa8' }, key: { col: '#ffb47a', a: 0.26 }, haze: { col: '#9a7f9a', a: 0.08 } } },
+    382: { haze: { col: '#2c3a48', a: 0.15 }, rt: 2 },
+    383: { haze: { col: '#5a2a18', a: 0.08 }, rt: 2 },
+    384: { key: { dx: 0.1, dy: 1, col: '#e4ecff', a: 0.16, sh: '#101628', as: 0.5 }, rim: { col: '#eef4ff', dx: 0.2, dy: 1, a: 0.5 }, rimK: 0.6, haze: { col: '#2a3450', a: 0.1 }, rt: 2, rageK: 0.5,
+      p2: { haze: { col: '#1e4a48', a: 0.1 }, rim: { col: '#d8fff0' } } },
+    386: { key: { dx: 1, dy: 0.3, col: '#fff4e4', a: 0.24, sh: '#140f1a', as: 0.55 }, rt: 2, rimK: 0.7, skygge: { a: 0.7, sy: 0.13 } },
+    483: { key: { dx: -0.4, dy: 0.9, col: '#cfe0ff', a: 0.16, sh: '#141c36', as: 0.42 }, haze: { col: '#5a72a0', a: 0.11 }, rt: 2, skygge: { a: 0.7, sy: 0.15 } },
+    484: { ev: 0.92, key: { dx: 0.7, dy: 0.7, col: '#ffc6ee', a: 0.16, sh: '#261a40', as: 0.45 }, haze: { col: '#4c4474', a: 0.15 }, rt: 2, skygge: { a: 0.5, sy: 0.15, dy: -2 } },
+    487: { key: { dx: 0.6, dy: 0.8, col: '#cfd8ff', a: 0.14, sh: '#1a0a12', as: 0.36 }, bounce: { col: '#c0503a', a: 0.15, h: 0.35 }, haze: { col: '#5a3038', a: 0.12 }, rt: 2, rimK: 0.55, rageK: 0.45,
+      p2: { key: { a: 0.04 }, haze: { col: '#6a2a2a', a: 0.15 } } },
+    491: { haze: { col: '#1a2030', a: 0.1 }, rt: 2 },
+    493: { key: { dx: 0.3, dy: 1, col: '#fff6e2', a: 0.12, sh: '#1e1a38', as: 0.3 }, haze: { col: '#2a2848', a: 0.05 }, rt: 2 },
+    643: { ev: 0.92, key: { dx: -1, dy: 0.2, col: '#ffc890', a: 0.18, sh: '#1c1e36', as: 0.3 }, haze: { col: '#3a3448', a: 0.1 }, rt: 2, skygge: { a: 0.65, sy: 0.17 } },
+    644: { key: { dx: 0, dy: 1, col: '#cfe6ff', a: 0.16, sh: '#05070f', as: 0.3 }, haze: { col: '#1a2a44', a: 0.08 }, rt: 2, rimK: 0.85, rageK: 0.5, skygge: { a: 0.65, sy: 0.17 } },
+    646: { key: { dx: 0.2, dy: 1, col: '#d8f0ff', a: 0.14, sh: '#122030', as: 0.38 }, haze: { col: '#2c4458', a: 0.12 }, rt: 2, rimK: 0.85, skygge: { a: 0.65, sy: 0.17 } },
+  };
+  const lysQ = (() => { const o = {}; try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.lys') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a) o[a.trim()] = +b; }); } catch (_) {} return o; })();
+  X.lysOn = id => { const a = (typeof G3D !== 'undefined' && G3D.alt) || {}; return !(a.lys === 'gammel' || /(^|[^a-z0-9])glys([^a-z0-9]|$)/.test(String(a[id] || '')) || lysQ.alle === 0 || lysQ[id] === 0); };
+  /* Verdiene akkurat nå: standarden, A.lys oppå, og fase 2 (p2) blandet inn med raseriet. Tall og farger glir; et felt som bare finnes i p2, kommer med p2 > 0,5. */
+  const lysMix = (a, b, k) => { if (b == null) return a; if (a == null) return k > 0.5 ? b : a; if (typeof b === 'number') return mix(a, b, k); if (typeof b === 'string') return /^#/.test(b) && /^#/.test(String(a)) ? C.blend(a, b, k) : k > 0.5 ? b : a;
+    if (typeof b === 'object') { const o = Object.assign({}, a); for (const n in b) o[n] = lysMix(a[n], b[n], k); return o; } return a; };
+  const lysOf = (id, A, S) => { const d = A.lys || X.LYS[id]; if (!d || !X.lysOn(id)) return null; const b = A.lys && X.LYS[id] ? Object.assign({}, X.LYS[id], A.lys) : d, p = b.p2, k = c01(S.p2 || 0);
+    if (!p || k <= 0) return b; const o = lysMix(b, p, k); delete o.p2; return o; };
+  /* Føttene i bildet (én gang per bilde): venstre og høyre kant av de nederste radene og hvor bunnen står, i bildets piksler fra ankeret (der føttene skal stå). */
+  const fotOf = sp => { if (!sp) return null; if (sp.lysFot !== undefined) return sp.lysFot; let r = null;
+    try { const A = sp.ani, n = A ? A.n : 1, cv = document.createElement('canvas'), sw = A ? A.cw : sp.bw, sh = A ? A.ch : sp.bh; cv.width = sw; cv.height = sh; const x = cv.getContext('2d', { willReadFrequently: true }), ax = A ? A.m + A.gw / 2 - A.x0 : sw / 2, ay = A ? A.m + A.gh - A.y0 : sh, q = [];
+      for (const fi of [0, floor(n / 4), floor(n / 2), floor(3 * n / 4)]) { x.clearRect(0, 0, sw, sh); if (A) x.drawImage(A.sheet, (fi % A.cols) * A.cw, floor(fi / A.cols) * A.ch, sw, sh, 0, 0, sw, sh); else x.drawImage(sp.cv, sp.bx, sp.by, sw, sh, 0, 0, sw, sh);
+        const d = x.getImageData(0, 0, sw, sh).data; let yb = -1; for (let y = sh - 1; y >= 0 && yb < 0; y--) for (let xx = 0; xx < sw; xx++) if (d[(y * sw + xx) * 4 + 3] > 40) { yb = y; break; }
+        if (yb < 0) continue; let x0 = sw, x1 = -1; const bd = max(2, Math.round(sh * 0.07)); for (let y = max(0, yb - bd); y <= yb; y++) for (let xx = 0; xx < sw; xx++) if (d[(y * sw + xx) * 4 + 3] > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; }
+        q.push([x0 - ax, x1 + 1 - ax, yb + 1 - ay]); }
+      if (q.length) r = { l: q.reduce((s, v) => s + v[0], 0) / q.length, r: q.reduce((s, v) => s + v[1], 0) / q.length, b: q.reduce((s, v) => s + v[2], 0) / q.length }; } catch (_) { r = null; }
+    return (sp.lysFot = r); };
+  /* Før artens scene: skal systemet tegne skyggen, hoppes artens egen kontaktskygge under den legendariske over (den nær plassen hennes); din egen står. */
+  let lysF = null;
+  const lysPre = (Y, S) => { lysF = Y.skygge ? S.foe : null; if (lysF && !C.contactSkip) C.contactSkip = (x, y, w, o) => !!(lysF && !(o && o.lys) && abs(x - lysF[0]) < 48 && y > lysF[1] - 40); };
+  const lysPost = (Y, S) => {
+    lysF = null; const L0 = C.P.light; if (!L0) return;
+    const L = Object.assign({}, L0), me = Object.assign({ amb: L0.amb, sat: L0.sat, lights: L0.lights, rim: L0.rim, lift: L0.lift }, L0.me || {}, { haze: null, key: null, rt: 0, ri: 0, rageK: null });   /* din egen: artens lys som før */
+    if (Y.tone && Y.tone.col) L.amb = C.blend(L.amb || '#ffffff', Y.tone.col, Y.tone.k == null ? 0.3 : Y.tone.k);
+    if (Y.ev != null && Y.ev !== 1) L.amb = Y.ev < 1 ? C.blend(L.amb || '#ffffff', '#000000', 1 - Y.ev) : C.blend(L.amb || '#ffffff', '#ffffff', Y.ev - 1);
+    if (Y.sat != null) L.sat = min(L.sat == null ? 1 : L.sat, Y.sat);
+    if (Y.bounce && Y.bounce.a > 0.004) L.lights = (L.lights || []).concat([Y.bounce]);
+    if (Y.rimK != null || Y.rim) L.rim = (Y.rim ? [Y.rim] : []).concat((L.rim || []).map(r => Object.assign({}, r, { a: (r.a == null ? 0.9 : r.a) * (Y.rimK == null ? 1 : Y.rimK) })));
+    L.key = Y.key || null; L.haze = Y.haze || null; L.rt = Y.rt || 0; L.ri = Y.ri == null ? 1 : Y.ri; L.rageK = Y.rageK == null ? 0.7 : Y.rageK; L.me = me;   /* ri: kantlyset innenfor konturen (lys3) */
+    C.lightSet(L);
+    /* Kontaktskyggen: under føttene (bredden fra føttene i bildet), myk, forskjøvet med lyset, og svakere jo høyere bunnen av bildet står over bakken. */
+    if (Y.skygge && C.cur.sp) { const q = Y.skygge, ft = fotOf(C.cur.sp), s = 1.6 * (S.fk || 1), l = ft ? ft.l * s : -30, r = ft ? ft.r * s : 30, up = ft ? max(0, -ft.b * s) : 0, w = max(24, r - l) * (q.w || 1),
+        kd = Y.key ? (Y.key.dx || 0) / (Math.hypot(Y.key.dx || 0, Y.key.dy || 0) || 1) : 0;
+      C.contact(S.foe[0] + (l + r) / 2 + (q.dx || 0) + kd * w * 0.12, S.foe[1] + (q.dy == null ? 2 : q.dy), w * 0.62, { a: (q.a == null ? 0.6 : q.a) * Math.exp(-up / 40), col: q.col || '#000000', sy: q.sy || 0.16, lys: 1 }); }
+  };
   X.arena = (id, A) => {
     const AID = 'c3:' + id + 'a', AIDF = 'c3:' + id + 'b', FG = A.fig || null, home = A.home;
     const def = fig => ({ len: 1e9, models: fig ? FG.models : A.models || [], env: A.env, edge: A.edge,
@@ -307,11 +380,14 @@ const G3C = (() => {
     const scene3 = S => {
       const g = C.g, P = C.P, t = S.t, i3 = aid(S), V = S.val || {}, pT = S.since('primal'), fT = S.since('field'), A3 = G3D.S(i3), fh = G3D.fhAt != null ? (t >= G3D.fhAt ? t - G3D.fhAt : 99) : S.hits.filter(q => q.side !== 'me').map(q => t - q.t).filter(q => q >= 0).sort((a, b) => a - b)[0];   /* G3D.fhAt: filmverkstedet setter tidspunktet for et treff */
       const hs = S.hits.length ? S.hits[S.hits.length - 1] : null, hit3 = hs && A3 ? (hs.side === 'me' ? [A3.me[0], A3.me[2] - 3, t - hs.t] : [home[0], home[2] + 3, t - hs.t]) : null;
-      const c = G3D.frame(i3, t, { p2: S.p2, eT: S.since('enter'), fT, rT: S.since('rage'), pT, hit: hit3, fh, aT: S.since('atk'), ak: V.atk, dT: S.since('faint'), sT: S.since('stat'), sv: V.stat, mT: S.since('mega'), away: V.away }, CINE._.rs()); if (!c) return sc0(S);
+      const sk = { mkT: S.since('mek'), mk: V.mek || '', wx: V.wx || '', wxT: S.since('wx'), pr: V.pr || 0, dw: V.dw || 0, dwT: S.since('dw'), slp: V.slp || 0, slpT: S.since('slp'), fmT: S.since('form'), fm: V.form || 0, p3: V.p3 || 0, p3T: S.since('p3'), slow: V.slow == null ? -1 : V.slow, slowT: S.since('slow'), hold: V.hold || 0, holdT: S.since('hold') };   /* sak1: kampens hendelser til artens state (o.mk …) */
+      const c = G3D.frame(i3, t, { ...sk, p2: S.p2, eT: S.since('enter'), fT, rT: S.since('rage'), pT, hit: hit3, fh, aT: S.since('atk'), ak: V.atk, dT: S.since('faint'), sT: S.since('stat'), sv: V.stat, mT: S.since('mega'), away: V.away }, CINE._.rs()); if (!c) return sc0(S);
       const sn = A.back ? A.back(A3, t) : null; g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, 512, 384);
       if (i3 === AIDF) C.cur.sp = null;   /* figuren er 3D-figuren, så Gen 5-bildet tegnes ikke */
       C.cur.fig3 = i3 === AIDF ? G3D.sprite(i3) : null;   /* 3D-figuren som sprite: arena.js legger den oppå etter etterbehandlingen (A.fig3) */
-      A.scene(S, A3, sn, { P, fig: i3 === AIDF, fT, pT, id: i3 });
+      const LY = i3 === AIDF ? null : lysOf(id, A, S); if (LY) lysPre(LY, S);   /* lys2: stedslyset på bildet (ikke på 3D-figuren) */
+      try { A.scene(S, A3, sn, { P, fig: i3 === AIDF, fT, pT, id: i3 }); } finally { lysF = null; }
+      if (LY) lysPost(LY, S);
     };
     d.scene = S => { if (S.film) return sc0(S); if (S.t < lastT || !on3) on3 = G3D.isReady(aid(S)); lastT = S.t; return on3 ? scene3(S) : sc0(S); };
     d.ev = d.ev || {}; d.ev.primal = { len: 0.1, cues: [] };

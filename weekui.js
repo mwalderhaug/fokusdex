@@ -718,7 +718,7 @@ async function wkAmb(ty) {
   let pk = false; try { pk = typeof PACK !== 'undefined' && !!(await PACK.init()); } catch (_) {}
   if (!WKAMB || !wkAmbScreen()) return;
   const f = pk ? PACK.special(ty && WKT[ty] && WKT[ty].deep ? /Distortion World/ : /Underground/) : '';
-  if (f && await PACK.music(f, { fade: 1.4, out: 0.7 })) { if (WKAMB && wkAmbScreen()) music(''); else wkAmbOff(1); return; }
+  if (f && await PACK.music(f, { fade: 1.4, out: 0.7, lvl: -3 })) {   /* lyd2 (R4): kartet 3 LU under kampen */ if (WKAMB && wkAmbScreen()) music(''); else wkAmbOff(1); return; }
   if (!WKAMB || !wkAmbScreen()) return;
   if (typeof PACK !== 'undefined') PACK.music(''); music('isle', { fade: 1.2, out: 0.6 });
 }

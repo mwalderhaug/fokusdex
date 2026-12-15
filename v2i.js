@@ -4,7 +4,7 @@
    tidspunktet, uten egen tilstand, så filmen kan spoles, hoppes i, tas opp bilde for bilde og holdes i takt med musikken (som CINE i raid.js).
    Rekkefølgen (låst i briefen, dev/steg7/v2/INTRO_V2.md): 1 åpningen (et stjernefelt tennes i et mørkt rom) · 2 det nye, ett bilde per akkord (seks
    stjernebilder) · 3 høydepunktet (stjernebildene samles til logoen) · 4 «your semester» (spillerens egne tall som en lysende sti) · 5 valget som graf ·
-   6 knappene. Tidene står i CUE og er MIDLERTIDIGE til kartet over låta finnes (V2I.cues(kart) legger dem på).
+   6 knappene. Tidene står i CUE og følger låta «Into the Starfield» (kartet: dev/steg7/v2/intro/laata_kart.md).
    Lagene: et WebGL-lerret (himmelen, stjernene, stjernestøvet og gløden), et 2D-lerret oppå (streker, figurer, logoen, tall og tekst) og vanlige knapper
    (Skip og valget). Alt er tegnet i kode: ingen bilder, fonter eller lyder i fila. Figurene til «to side om side» og «seks silhuetter» hentes som ellers i
    appen (spillerens egne Pokémon og trenerbildene), og har en kodetegnet reserve.
@@ -147,22 +147,23 @@ const V2I = (() => {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}"><defs><linearGradient id="fdxg" x1="0" y1="0.2" x2="0" y2="0.8"><stop offset="0" stop-color="#fff3cf"/><stop offset="0.45" stop-color="${gold}"/><stop offset="1" stop-color="#e2a94a"/></linearGradient><radialGradient id="fdxb" cx="0.5" cy="0.46" r="0.8"><stop offset="0" stop-color="#1d1840"/><stop offset="0.6" stop-color="#0e0c1c"/><stop offset="1" stop-color="#07060d"/></radialGradient></defs>${out.join('')}</svg>`;
   };
 
-  /* ================= TIDENE (MIDLERTIDIGE) =================
-     Sekunder fra første bilde. Delene står i den låste rekkefølgen; tallene er en midlertidig klokke til kartet over låta finnes
-     (dev/steg7/v2/intro/laata_kart.md). V2I.cues({ … }) legger de riktige tidene på: alt i filmen regnes ut fra disse navnene. */
+  /* ================= TIDENE (FRA LÅTA) =================
+     Sekunder i låta, som er filmens tid (uten låt går filmen på egen klokke med de samme tidene). Fila i pakken starter 17,66 s inn i originalen,
+     i stillheten rett før første svulming; låta går i 80 slag i minuttet (slag 0,75 s, takt 3 s). Kartet og valgene: dev/steg7/v2/intro/laata_kart.md.
+     V2I.cues({ … }) kan fortsatt legge på andre tider: alt i filmen regnes ut fra disse navnene. */
   const CUE = {
-    chord: 2.0,                                   /* første akkord: stjernefeltet tennes */
-    title: [4.4, 9.2],                            /* «A new semester» inn og ut */
-    pic: [10.0, 14.6, 19.2, 23.8, 28.4, 33.0],    /* det nye, ett bilde per akkord */
-    gather: 38.0,                                 /* stjernebildene løfter seg og går i ring */
-    logo: 42.0,                                   /* høydepunktet: logoen */
-    calm: 50.0,                                   /* «your semester» (nye spillere: filmen slutter her) */
-    node: [51.8, 54.2, 56.6],                     /* timene, trenernivået og laget */
-    graph: 61.0,                                  /* grafen: aksene og den grå linja */
-    white: 63.4,                                  /* den hvite linja (en vanlig ny start) */
-    star: [66.0, 67.6, 69.2, 70.8, 72.4],         /* stjernene, én per slag */
-    back: 74.4,                                   /* feltet over «der du står» tones inn (det du vinner) */
-    choice: 78.0                                  /* knappene kommer på et slag */
+    chord: 2.0,                                   /* første akkord: toppen av første svulming, stjernefeltet tennes */
+    title: [5.04, 9.64],                          /* «A new semester»: bokstavene kommer med andre svulming (slaget 6,0), ut før den tredje */
+    pic: [10.4, 17.25, 23.25, 29.25, 35.25, 41.25],   /* ett bilde per akkord: tredje svulming, så hver andre takt; temaet starter på 23,25; Giratina på slaget 41,25 */
+    gather: 46.5,                                 /* stjernebildene løfter seg mot ringen i den rare E-takten (tritonus) */
+    logo: 50.26,                                  /* høydepunktet: trommeslaget etter opptakten («da-da-BOOM»), temaet igjen i D */
+    calm: 59.25,                                  /* «your semester» på løftet i temaet (nye spillere: filmen slutter 1,5 s etter) */
+    node: [60.75, 63.0, 65.25],                   /* timene, trenernivået og laget, tre slag mellom hver */
+    graph: 68.25,                                 /* grafen: aksene og den grå linja, på C-slaget */
+    white: 71.25,                                 /* den hvite linja (en vanlig ny start) */
+    star: [74.25, 75.75, 77.25, 78.75, 80.25],    /* stjernene, én per annet slag; den første på tonearthoppet til E (det store slaget) */
+    back: 83.25,                                  /* feltet over «der du står» tones inn (det du vinner) */
+    choice: 86.25                                 /* knappene kommer på det sterkeste slaget i E-temaet, frasen starter */
   };
   C.CUE = CUE;
   let built = null;                               /* formene til stjernestøvet (bygges på nytt når tidene eller størrelsen endres) */
@@ -1043,7 +1044,7 @@ const V2I = (() => {
     if (opts.calm) { const e = (performance.now() - t0p) / 1000, t = ST.neu || e < 2.6 ? CUE.logo + 6 : CUE.choice + 4; if (ST.neu && e > 3.2) return finish(); if (t !== calmT) { calmT = t; frame(t); } return; }
     const t = now(); frame(t); if (t >= endAt() && !closing) finish();
   }
-  function skip() { if (ST.neu || opts.replay) return finish(); if (hold) { hold = false; elTap.hidden = true; } tOff = CUE.choice - 0.4; t0p = performance.now(); if (songOn) try { PACK.seek(tOff, { x: 0.05 }); } catch (_) {} }
+  function skip() { if (ST.neu || opts.replay) return finish(); if (hold) { hold = false; elTap.hidden = true; } tOff = CUE.choice - 0.4; t0p = performance.now(); if (songOn) try { PACK.seek(tOff, { x: 0.3 }); } catch (_) {} }
   function onSize() { if (!root) return; size(); calmT = -1; if (recT >= 0 || opts.calm) frame(recT >= 0 ? recT : calmT < 0 ? CUE.choice + 4 : calmT); }
   function preload() {
     try { ST.team.forEach(m => img(sprUrl(m.id, m.sh), 1)); PICS[3].imgs(); } catch (_) {}
@@ -1076,7 +1077,7 @@ const V2I = (() => {
   /* Tegner ett bilde på tidspunktet t og venter til det er vist (til opptak og stillbilder). */
   C.still = t => { if (!root) C.open({ rec: 1, t }); recT = t; frame(t); return new Promise(res => { let n = 0; const f = () => { if (++n >= 2) res(true); else requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => res(true), 120); }); };
   function finish() {
-    if (!root || closing) return; closing = true; root.classList.add('out'); if (songOn) try { stopMusic(1.2); } catch (_) {} songOn = false; hold = false;
+    if (!root || closing) return; closing = true; root.classList.add('out'); if (songOn) try { PACK.music('', { out: 2.4, soft: 1 }); if (typeof music === 'function') music(''); } catch (_) {} songOn = false; hold = false;   /* myk utgang: én jevn rampe over 2,4 s */
     setTimeout(() => { cancelAnimationFrame(raf); window.removeEventListener('resize', onSize); try { const e = R && R.gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } catch (_) {} if (root) root.remove(); root = null; R = null; built = null; closing = false;
       try { if (typeof v2After === 'function') v2After(!!opts.replay); else if (typeof render === 'function') render(); } catch (_) {} }, 580);
   }
