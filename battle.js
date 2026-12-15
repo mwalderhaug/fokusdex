@@ -72,6 +72,14 @@ const uproarOn = B => fieldOf(B).some(([, b]) => (b.v.lock && b.v.lock.kind === 
 function uprWake(B, ev) {
   for (const [s, b, i] of fieldOf(B)) if (b.status === 'slp') { b.status = ''; b.slp = 0; b.v.night = 0; ev.push(slotTag(s, i, { t: 'status', side: s, st: '' }), slotTag(s, i, { t: 'msg', s: `${nmOf(s, b)} woke up!` })); }
 }
+/* mek10: står b inne (L20)? Har siden o alt handlet denne runden (L22)? Handler ingen etter brukeren (L23; Showdown queue.willAct): én mot én har motstanderen
+   handlet, byttet eller brukt en gjenstand (B.intent -2, men ikke en som hviler), eller den har besvimt; i doble sier dblMove det (B.dleft). Uten B.moved
+   (prøver, et angrep utenfor en runde) gjelder ikke reglene. */
+const onField = (B, b) => !!b && b.hp > 0 && fieldOf(B).some(x => x[1] === b);
+const acted = (B, o) => !!B.moved && !!B.moved[o];
+const lastMover = (B, o) => B.dbl ? B.dleft === false : !!B.moved && (!!B.moved[o] || (!!B.intent && B.intent[o] === -2 && !act(B, o).v.rech) || act(B, o).hp <= 0);
+/* mek10 L21: Spit Up og Swallow tar bort det Stockpile ga (stD og stS: hvor mange ganger Defense og Sp. Def faktisk endret seg; Contrary snur det tilbake). */
+function unStock(B, s, u, ev) { const V = u.v, l = []; if (V.stD) l.push([3, -V.stD]); if (V.stS) l.push([5, -V.stS]); V.stock = 0; V.stD = 0; V.stS = 0; if (l.length && u.hp > 0) changeStats(B, s, l, ev); }
 /* Angrep som tiner brukeren, og angrep som slår dobbelt og aldri bommer mot en som har brukt Minimize. */
 const DEFROST = new Set(['Flame Wheel', 'Sacred Fire', 'Flare Blitz', 'Scald', 'Fusion Flare']), STOMP = new Set(['Stomp', 'Steamroller', 'Body Slam', 'Dragon Rush', 'Heavy Slam', 'Heat Crash']);
 /* Låser brukeren: raseri i 2–3 runder (så forvirring), rulling i opptil fem runder med doblet styrke per treff, og angrep som dobles når de gjentas. */
@@ -559,7 +567,7 @@ function forceOut(B, s, ev, quiet) {
 /* Statusangrep med egne regler. c = { B, s, o, u, t, V, N, ev, say, m, wasProt }. */
 const fail = c => c.say('But it failed!');
 /* mek6 L23: kjeden (V.lastProt = hvor mange på rad): sjansen er ⅓, 1/9, 1/27 … (generasjon 6+, høyst 729). */
-const guard = (c, key, txt) => { const n = c.wasProt || 0; if (n && Math.random() >= 1 / Math.min(729, Math.pow(3, n))) return fail(c); c.V[key] = 1; c.V.lastProt = n + 1; c.say(`${c.N} ${txt}`); };
+const guard = (c, key, txt) => { const n = c.wasProt || 0; if (lastMover(c.B, c.o)) return fail(c); if (n && Math.random() >= 1 / Math.min(729, Math.pow(3, n))) return fail(c); c.V[key] = 1; c.V.lastProt = n + 1; c.say(`${c.N} ${txt}`); };
 const weather = (c, k) => { if (c.B.wx.k === k || airOn(c.B) || c.B.wx.pr) return fail(c); c.B.wx = { k, n: 5 }; c.ev.push({ t: 'wx', k }); c.say(WXTXT[k][0]); };
 const sideUp = (c, key, n, txt) => { const sd = c.B.sd[c.s]; if (sd[key]) return fail(c); sd[key] = n; c.say(`${c.s === 'me' ? 'Your team' : "The foe's team"} ${txt}`); };
 const hazard = (c, key, max, txt) => { const sd = c.B.sd[c.o]; if (sd[key] >= max) return fail(c); sd[key]++; c.say(`${txt} ${c.s === 'me' ? "the foe's team" : 'your team'}!`); };
@@ -575,9 +583,9 @@ const UM = {
   'Haze': c => { act(c.B, 'me').sg = Z8(); act(c.B, 'foe').sg = Z8(); c.say('All stat changes were eliminated!'); },
   'Focus Energy': c => { if (c.V.focus) return fail(c); c.V.focus = 1; c.say(`${c.N} is getting pumped!`); },
   'Curse': c => { if (!c.u.ty.includes(7)) return changeStats(c.B, c.s, [[6, -1], [2, 1], [3, 1]], c.ev); if (c.t.hp <= 0 || c.t.v.curse) return fail(c); c.t.v.curse = 1; c.u.hp = Math.max(0, c.u.hp - Math.floor(c.u.max / 2)); c.ev.push({ t: 'hit', side: c.s, hp: c.u.hp, e: 1, quiet: 1 }); c.say(`${c.N} cut its own HP and laid a curse on ${lc(nmOf(c.o, c.t))}!`); stSet(c.B, c.t, 'curse', c.ev); },
-  'Taunt': c => { if (c.t.v.taunt) return fail(c); c.t.v.taunt = 3; c.say(`${nmOf(c.o, c.t)} fell for the taunt!`); },
-  'Encore': c => { const tv = c.t.v; if (tv.enc || tv.last == null || tv.last < 0 || tv.lock) return fail(c); tv.enc = { k: tv.last, n: 3 }; c.say(`${nmOf(c.o, c.t)} received an encore!`); },
-  'Disable': c => { const tv = c.t.v; if (tv.dis || tv.last == null || tv.last < 0) return fail(c); tv.dis = { k: tv.last, n: 4 }; c.say(`${nmOf(c.o, c.t)}'s ${MOVES[c.t.mv[tv.last].i][0]} was disabled!`); },
+  'Taunt': c => { if (c.t.v.taunt) return fail(c); c.t.v.taunt = 3 + (acted(c.B, c.o) ? 1 : 0);   /* mek10 L22 */ c.say(`${nmOf(c.o, c.t)} fell for the taunt!`); },
+  'Encore': c => { const tv = c.t.v; if (tv.enc || tv.last == null || tv.last < 0 || tv.lock || !c.t.mv[tv.last] || c.t.mv[tv.last].pp <= 0) return fail(c); tv.enc = { k: tv.last, n: 3 + (acted(c.B, c.o) ? 1 : 0) };   /* mek10 L22 */ c.say(`${nmOf(c.o, c.t)} received an encore!`); },
+  'Disable': c => { const tv = c.t.v; if (tv.dis || tv.last == null || tv.last < 0 || !c.t.mv[tv.last] || c.t.mv[tv.last].pp <= 0) return fail(c); tv.dis = { k: tv.last, n: 4 + (acted(c.B, c.o) ? 1 : 0) };   /* mek10 L22 */ c.say(`${nmOf(c.o, c.t)}'s ${MOVES[c.t.mv[tv.last].i][0]} was disabled!`); },
   'Aqua Ring': c => { if (c.V.aqua) return fail(c); c.V.aqua = 1; c.say(`${c.N} surrounded itself with a veil of water!`); },
   'Ingrain': c => { if (c.V.ingrain) return fail(c); c.V.ingrain = 1; c.say(`${c.N} planted its roots!`); },
   'Mean Look': c => { if (c.t.v.nosw) return fail(c); c.t.v.nosw = c.u; c.say(`${nmOf(c.o, c.t)} can no longer escape!`); },
@@ -611,8 +619,9 @@ const UM = {
   'Power Trick': c => { keep(c.u); const st = c.u.st, x = st[1]; st[1] = st[2]; st[2] = x; c.say(`${c.N} switched its Attack and Defense!`); }
 };
 Object.assign(UM, {
-  'Stockpile': c => { const n = c.V.stock || 0; if (n >= 3) return fail(c); c.V.stock = n + 1; c.say(`${c.N} stockpiled ${n + 1}!`); changeStats(c.B, c.s, [[3, 1], [5, 1]], c.ev); },
-  'Swallow': c => { const n = c.V.stock || 0, u = c.u; if (!n || u.hp >= u.max) return fail(c); c.V.stock = 0; u.hp = Math.min(u.max, u.hp + Math.max(1, Math.floor(u.max * [0.25, 0.5, 1][n - 1]))); c.ev.push({ t: 'heal', side: c.s, hp: u.hp }); c.say(`${c.N} regained health!`); },
+  'Stockpile': c => { const n = c.V.stock || 0; if (n >= 3) return fail(c); c.V.stock = n + 1; c.say(`${c.N} stockpiled ${n + 1}!`); const d0 = c.u.sg[2], s0 = c.u.sg[4]; changeStats(c.B, c.s, [[3, 1], [5, 1]], c.ev);
+    if (c.u.sg[2] !== d0) c.V.stD = (c.V.stD || 0) + 1; if (c.u.sg[4] !== s0) c.V.stS = (c.V.stS || 0) + 1; },   /* mek10 L21 */
+  'Swallow': c => { const n = c.V.stock || 0, u = c.u; if (!n) return fail(c); if (u.hp >= u.max) fail(c); else { u.hp = Math.min(u.max, u.hp + Math.max(1, Math.floor(u.max * [0.25, 0.5, 1][n - 1]))); c.ev.push({ t: 'heal', side: c.s, hp: u.hp }); c.say(`${c.N} regained health!`); } unStock(c.B, c.s, u, c.ev); },   /* mek10 L21 */
   'Charge': c => { c.V.charge = 2; c.say(`${c.N} began charging power!`); changeStats(c.B, c.s, [[5, 1]], c.ev); },
   'Defense Curl': c => { c.V.curl = 1; changeStats(c.B, c.s, [[3, 1]], c.ev); },
   'Transform': c => { const u = c.u, t = c.t; if (t.hp <= 0 || u.tf || t.tf || t.v.sub) return fail(c); keep(u); u.tf = 1; u.st = [u.st[0]].concat(t.st.slice(1)); u.ty = t.ty.slice(); u.sg = t.sg.slice(); u.mv = t.mv.map(x => ({ i: x.i, pp: 5, max: 5 })); c.V.lock = null; c.ev.push({ t: 'form', side: c.s, id: t.id, sh: t.sh, mega: t.mega || 0 }); c.say(`${c.N} transformed into ${t.name}!`); },
@@ -631,7 +640,7 @@ Object.assign(UM, {
   'Wonder Room': c => { c.B.wroom = c.B.wroom ? 0 : 5; c.say(c.B.wroom ? 'It created a bizarre area in which Defense and Sp. Def stats are swapped!' : 'Wonder Room wore off.'); },
   'Telekinesis': c => { if (c.t.v.tele || c.t.v.ingrain) return fail(c); c.t.v.tele = 3; c.say(`${nmOf(c.o, c.t)} was hurled into the air!`); },
   'Healing Wish': c => { const team = c.s === 'me' ? c.B.me : c.B.foe; if (!team.some(b => b !== c.u && b.hp > 0)) return fail(c); c.B.sd[c.s].hw = 1; c.u.hp = 0; c.ev.push({ t: 'hit', side: c.s, hp: 0, e: 1, quiet: 1 }); },
-  'Baton Pass': c => { const team = c.s === 'me' ? c.B.me : c.B.foe; if (!team.some(b => b !== c.u && b.hp > 0)) return fail(c); const V = c.V, v = {}; for (const k of ['sub', 'conf', 'focus', 'aqua', 'ingrain', 'seed', 'curse', 'mag', 'perish', 'nosw', 'stock']) if (V[k]) v[k] = V[k]; c.B.pass = { s: c.s, sg: c.u.sg.slice(), v }; c.B.pivot = c.s; }
+  'Baton Pass': c => { const team = c.s === 'me' ? c.B.me : c.B.foe; if (!team.some(b => b !== c.u && b.hp > 0)) return fail(c); const V = c.V, v = {}; for (const k of ['sub', 'conf', 'focus', 'aqua', 'ingrain', 'seed', 'curse', 'mag', 'perish', 'nosw', 'stock', 'stD', 'stS']) if (V[k]) v[k] = V[k]; c.B.pass = { s: c.s, sg: c.u.sg.slice(), v }; c.B.pivot = c.s; }
 });
 UM['Sketch'] = UM['Mimic']; UM['Lunar Dance'] = UM['Healing Wish'];
 UM['Aromatherapy'] = UM['Heal Bell']; UM['Block'] = UM['Spider Web'] = UM['Mean Look']; UM['Mind Reader'] = UM['Lock-On'];
@@ -641,7 +650,7 @@ function abShow(id, mega) { const a = abilityOf(id, mega); return a && ABN[a] ? 
 /* Attract virker bare mellom en hann og en hunn (ikke på dem uten kjønn). */
 const canLove = (u, t) => u.g < 2 && t.g < 2 && u.g !== t.g;
 const AILX = {
-  7: c => { if (c.t.v.love || !canLove(c.u, c.t)) return fail(c); c.t.v.love = 1; c.say(`${nmOf(c.o, c.t)} fell in love!`); stSet(c.B, c.t, 'love', c.ev); },
+  7: c => { if (c.t.v.love || !canLove(c.u, c.t)) return fail(c); c.t.v.love = 1; c.t.v.loveBy = c.u;   /* mek10 L20 */ c.say(`${nmOf(c.o, c.t)} fell in love!`); stSet(c.B, c.t, 'love', c.ev); },
   9: c => { if (c.t.status !== 'slp' || c.t.v.night) return fail(c); c.t.v.night = 1; c.say(`${nmOf(c.o, c.t)} began having a nightmare!`); },
   14: c => { if (c.t.status || c.t.v.yawn || c.B.sd[c.o].safe) return fail(c); c.t.v.yawn = 2; c.say(`${c.N} made ${lc(nmOf(c.o, c.t))} drowsy!`); },
   18: c => { if (c.t.v.seed) return fail(c); if (c.t.ty.includes(11)) return c.say(`It doesn't affect ${lc(nmOf(c.o, c.t))}…`); c.t.v.seed = 1; c.ev.push({ t: 'status', side: c.o, st: c.t.status, fx: 'seed' }); c.say(`${nmOf(c.o, c.t)} was seeded!`); stSet(c.B, c.t, 'seed', c.ev); },
@@ -663,7 +672,7 @@ const METRO = MOVES.map((m, i) => m[4] > 0 && m[2] > 0 && !CHARGE[m[0]] && !BOOM
 const SUBOK = new Set(['After You', 'Attract', 'Bestow', 'Bug Buzz', 'Chatter', 'Conversion 2', 'Curse', 'Defog', 'Destiny Bond', 'Disable', 'Echoed Voice', 'Encore', 'Foresight', 'Grass Whistle', 'Growl', 'Grudge', 'Guard Swap', 'Haze', 'Heal Bell', 'Heart Swap', 'Helping Hand', 'Hyper Voice', 'Imprison', 'Me First', 'Metal Sound', 'Mimic', 'Miracle Eye', 'Odor Sleuth', 'Perish Song', 'Power Swap', 'Psych Up', 'Reflect Type', 'Relic Song', 'Roar', 'Role Play', 'Round', 'Screech', 'Sing', 'Sketch', 'Skill Swap', 'Snarl', 'Snatch', 'Snore', 'Spite', 'Supersonic', 'Taunt', 'Torment', 'Uproar', 'Whirlwind']);
 const POWDER = new Set(['Spore', 'Sleep Powder', 'Stun Spore', 'Poison Powder', 'Cotton Spore', 'Rage Powder']);   /* mek6 L26 */
 const atFoeOf = m => m[4] > 0 || m[0] === 'Heal Pulse' || (m[17] !== 1 && ![3, 10, 11].includes(m[6]) && (m[6] !== 13 || FOEU.has(m[0])) && !UM_SELF.has(m[0]));
-function useMove(B, s, k, ev, ord) { try { return useMove0(B, s, k, ev, ord); } finally { SIGU = null; B.subBy = 0; } }
+function useMove(B, s, k, ev, ord) { try { return useMove0(B, s, k, ev, ord); } finally { SIGU = null; B.subBy = 0; if (B.spitU) { const u = B.spitU; B.spitU = null; unStock(B, s, u, ev); } } }   /* mek10 L21: Spit Up tar bort Stockpile også ved bom */
 function useMove0(B, s, k, ev, ord) {
   const u = act(B, s), o = opp(s), t = act(B, o), N = nmOf(s, u), V = u.v, say = x => ev.push({ t: 'msg', s: x });
   if (u.hp <= 0) return;
@@ -691,6 +700,7 @@ function useMove0(B, s, k, ev, ord) {
     }
   }
   if (u.status === 'par' && Math.random() < 0.25) { say(`${N} is paralyzed! It can't move!`); return stop(); }
+  if (V.love && V.loveBy && !onField(B, V.loveBy)) V.love = 0;   /* mek10 L20: forelskelsen slutter når kilden ikke står inne */
   if (V.love && t.hp > 0 && Math.random() < 0.5) { say(`${N} is immobilized by love!`); return stop(); }
   if (V.enc && k >= 0) k = V.enc.k;
   const slot = k >= 0 ? u.mv[k] : null, cont = !!V.lock && V.lock.k === k;
@@ -774,6 +784,7 @@ function useMove0(B, s, k, ev, ord) {
   if (m[0] === 'Sucker Punch') { const ti = B.intent ? B.intent[o] : -1; if ((B.moved && B.moved[o]) || ti == null || (ti >= 0 && MOVES[ti][4] === 0) || ti === -2) { say('But it failed!'); return stop(); } }
   if (m[0] === 'Last Resort' && !(u.mv.length > 1 && u.mv.every((x, j) => j === k || (V.used && V.used[j])))) { say('But it failed!'); return stop(); }
   if (m[0] === 'Spit Up' && !V.stock) { say('But it failed!'); return stop(); }
+  if (m[0] === 'Spit Up') B.spitU = u;   /* mek10 L21: useMove tar bort Stockpile når angrepet er ferdig, uansett utfall */
   if (m[0] === 'Synchronoise' && !t.ty.some(x => x >= 0 && u.ty.includes(x))) { say(`It doesn't affect ${lc(nmOf(o, t))}…`); return stop(); }
   if (m[0] === 'Focus Punch' && V.hit) { say(`${N} lost its focus and couldn't move!`); return stop(); }
   /* mek9 L13: treffsjansen (Triple Kick ruller den for hvert spark); rolled = den ble rullet (ikke Lock-On, No Guard, regn for Thunder …). */
@@ -855,7 +866,6 @@ function useMove0(B, s, k, ev, ord) {
       }
     }
     if (total > 0 && t.hp > 0 && t.v.rage) { say(`${nmOf(o, t)}'s rage is building!`); changeStats(B, o, [[2, 1]], ev); }
-    if (m[0] === 'Spit Up') V.stock = 0;
     if (m[6] === 9) say("It's a one-hit KO!");
     else if (!fixed && m !== STRUGGLE) { if (e > 1) say("It's super effective!"); else if (e < 1) say("It's not very effective…"); }
     if (hits > 1 || (pb && n > 1)) say(`Hit ${n} time${n > 1 ? 's' : ''}!`);
@@ -895,7 +905,7 @@ function useMove0(B, s, k, ev, ord) {
       if (!perSec && m[7] > 0 && m[7] <= 6 && Math.random() * 100 < (m[8] || 100) * sec) applyAil(B, o, m[7], ev, false, m[0] === 'Poison Fang');   /* mek9 L14: flertreff rullet i løkka */
       if (m[0] === 'Tri Attack' && Math.random() < 0.2) applyAil(B, o, [1, 4, 3][rnd(3)], ev, false);
       if (m[0] === 'Secret Power' && Math.random() < 0.3) applyAil(B, o, 1, ev, false);
-      if (m[7] === 8 && !t.v.trap) { t.v.trap = 4 + rnd(2); t.v.trapn = m[0]; t.v.trapBy = u; say(`${nmOf(o, t)} was trapped by ${m[0]}!`); }
+      if (m[7] === 8 && !t.v.trap) { t.v.trap = 5 + rnd(2);   /* mek10 L25: 4–5 runder med skade */ t.v.trapn = m[0]; t.v.trapBy = u; say(`${nmOf(o, t)} was trapped by ${m[0]}!`); }
       if (m[6] === 6 && m[12].length && Math.random() * 100 < (m[11] || 100) * sec) changeStats(B, o, m[12], ev, true);
       if (m[15] && ord === 0 && Math.random() * 100 < m[15] * sec && tab !== 'innerfocus') t.v.fl = 1;
       if ((m[0] === 'Wake-Up Slap' && t.status === 'slp') || (m[0] === 'Smelling Salts' && t.status === 'par')) { t.status = ''; ev.push({ t: 'status', side: o, st: '' }); }
@@ -1005,12 +1015,12 @@ function endTurn(B, ev) {
     if (b.status === 'brn') { hurt(s, b, mx(b) / 8, `${N} is hurt by its burn!`); if (b.hp <= 0) continue; }
     if (V.night && b.status === 'slp') { hurt(s, b, mx(b) / 4, `${N} is locked in a nightmare!`); if (b.hp <= 0) continue; }
     if (V.curse) { hurt(s, b, mx(b) / 4, `${N} is afflicted by the curse!`); if (b.hp <= 0) continue; }
-    if (V.trap) { if (--V.trap <= 0) say(`${N} was freed from ${V.trapn}!`); else { hurt(s, b, mx(b) / 16, `${N} is hurt by ${V.trapn}!`); if (b.hp <= 0) continue; } }
+    if (V.trap) { if (--V.trap <= 0) say(`${N} was freed from ${V.trapn}!`); else { hurt(s, b, mx(b) / 8,   /* mek10 L25: 1/8 (generasjon 6+) */ `${N} is hurt by ${V.trapn}!`); if (b.hp <= 0) continue; } }
     if (V.yawn === 1 && uproarOn(B) && ailOk(b, 'slp')) say(`But the uproar kept ${lc(N)} awake!`);   /* mek9 L7 */
     if (V.yawn && --V.yawn <= 0 && ailOk(b, 'slp') && !uproarOn(B) && !sd.safe && !(B.terr && grounded(b))) { b.status = 'slp'; b.slp = 1 + rnd(3); ev.push({ t: 'status', side: s, st: 'slp', fx: 'slp' }); say(`${N} fell asleep!`); stSet(B, b, 'slp', ev); lumCheck(B, s, ev); }
     if (V.perish) { V.perish--; say(`${N}'s perish count fell to ${V.perish}!`); if (!V.perish) { b.hp = 0; ev.push({ t: 'hit', side: s, hp: 0, e: 1, quiet: 1 }); settle(B, ev); continue; } }
     if (V.taunt && --V.taunt <= 0) say(`${N}'s taunt wore off!`);
-    if (V.enc && --V.enc.n <= 0) { V.enc = null; say(`${N}'s encore ended!`); }
+    if (V.enc && (--V.enc.n <= 0 || !b.mv[V.enc.k] || b.mv[V.enc.k].pp <= 0)) { V.enc = null; say(`${N}'s encore ended!`); }   /* mek10 L22 */
     if (V.dis && --V.dis.n <= 0) { V.dis = null; say(`${N} is no longer disabled!`); }
     if (V.mag) V.mag--; if (V.tele) V.tele--; if (V.charge) V.charge--;
     if (V.hblock && --V.hblock <= 0) say(`${N}'s Heal Block wore off!`);

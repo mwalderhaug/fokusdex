@@ -181,6 +181,7 @@ function dblMove(B, x, ev, q) {
     const p = dblPt(B, s, x.i, j), ord = dblIntent(B, x, t, q), g = [], pp = slot ? slot.pp : 0, d0 = dmgOf, a0 = B.a, b0 = B.b;
     if (tgs.length > 1 || hh) dmgOf = (...a) => Math.max(1, Math.floor(d0(...a) * (tgs.length > 1 || sp === 'a3' ? DBLSPR : 1) * (hh ? 1.5 : 1)));
     const f0 = forceOut; forceOut = dblForce;
+    B.dleft = q.some(z => z !== x && !z.done && z.u.hp > 0 && dblSlot(B, z.s, z.u) === z.i);   /* mek10 L23: handler noen etter (Protect) */
     try { useMove(B, s, x.k, g, ord); } finally { dmgOf = d0; forceOut = f0; }
     if (n > 0 && slot) slot.pp = pp;
     /* Roar, Dragon Tail, U-turn: i prøven dras den nye inn på plassen (B.a/B.b er flyttet), og U-turn bytter ikke (B.pivot glemmes). */
