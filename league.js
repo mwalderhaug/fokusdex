@@ -1364,12 +1364,23 @@ function lgRoleFit(m, dv, pool) {
   return (_lgfit[k] = out);
 }
 const LG_HIST = [], LG_LAST = [];
-function lgSet(m, dv, boss) {
+/* lg2g: rollene i laget fra Diamond (briefen 3.6). ids = artene i rekkefølgen de sendes ut (esset sist). Gir ønsket rolle per plass (null: fritt som før). */
+function lgRoles(ids, lv, dv, boss) {
+  const n = ids.length, out = ids.map(() => null); if (dv < 6 || n < 3) return out;
+  const fit = id => LEGSET[id] ? {} : lgRoleFit({ id, mega: 0 }, dv, lgPool(id, lv, dv, boss)).W, W = ids.map(fit), has = (j, r) => !!W[j][r];
+  let su = 0;
+  if (n >= 5) out[0] = has(0, 'support') ? 'support' : has(0, 'status') ? 'status' : null;
+  if (has(n - 1, 'setup')) { out[n - 1] = 'setup'; su++; }
+  if (dv >= 9) { const j = ids.findIndex((id, j) => j > 0 && j < n - 1 && !out[j] && has(j, 'wall')); if (j >= 0) out[j] = 'wall'; }
+  for (let j = 0; j < n; j++) { if (out[j]) continue; if (has(j, 'atk')) out[j] = 'atk'; else if (su < 2 && has(j, 'setup')) { out[j] = 'setup'; su++; } }
+  return out;
+}
+function lgSet(m, dv, boss, want) {
   if (LEGSET[m.id]) return legSet(m.id);
   const pool = lgPool(m.id, m.lv, dv, boss); let mv = null, K = null;
   if (pool.length > 4) {
     K = rentKit(m, pool);
-    if (K) { const W = lgRoleFit(m, dv, pool).W, role = Object.keys(W).length ? pickW(W) : 'atk';
+    if (K) { const W = lgRoleFit(m, dv, pool).W, role = want && W[want] ? want : Object.keys(W).length ? pickW(W) : 'atk';   /* lg2g: rollen laget ønsker, når den passer */
       R_HREF = LG_HIST; R_LREF = LG_LAST; try { mv = roleBuild(K, role) || roleBuild(K, 'atk'); } finally { R_HREF = R_LREF = null; } }
   }
   mv = lgFix(m, mv || pool.slice(0, 4), pool, dv, K);
@@ -1408,9 +1419,9 @@ function lgNatEv(m, st) {
   if (st.evf) { const e = [6, 0, 0, 0, 0, 0]; if (wall) { e[0] = 252; e[dfi] = 252; } else { e[phys ? 1 : 3] = 252; if (fast) e[5] = 252; else e[0] += 252; } m.ev = e; }
   else m.ev = Array.from({ length: 6 }, () => Math.min(85, st.ev));
 }
-function lgMon(id, lv, st, dv, boss) {
+function lgMon(id, lv, st, dv, boss, want) {
   const m = { id, lv, sh: 0, g: rollG(id), iv: Array.from({ length: 6 }, () => Math.min(31, st.iv + rnd(32 - st.iv))), ev: [0, 0, 0, 0, 0, 0], nat: 0, mv: [] };
-  m.mv = lgSet(m, dv, boss); lgNatEv(m, st); return m;
+  m.mv = lgSet(m, dv, boss, want); lgNatEv(m, st); return m;
 }
 /* Laget til en vanlig trener eller grunt (theme = typene, grunt = Evil Team, col = kolonnen i LGPT: 0, eller 2 for utfordreren). */
 function lgTeam(theme, n, base, st, grunt, col) {
@@ -1432,7 +1443,8 @@ function lgTeam(theme, n, base, st, grunt, col) {
   }
   const ace = ids.reduce((a, x) => facPow(x) > facPow(a) ? x : a, ids[0]), rest = ids.filter(x => x !== ace);
   for (let i = rest.length - 1; i > 0; i--) { const j = rnd(i + 1), x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
-  return rest.concat(ace).map((id, k, a) => lgMon(id, Math.max(2, base - (k < a.length - 1 ? 1 + rnd(2) : 0)), st, dv, 0));
+  const ord = rest.concat(ace), want = lgRoles(ord, base, dv, 0);   /* lg2g */
+  return ord.map((id, k, a) => lgMon(id, Math.max(2, base - (k < a.length - 1 ? 1 + rnd(2) : 0)), st, dv, 0, want[k]));
 }
 /* Gjenstandene etter rollen (antallet fra divisjonen som i divHeld: et bær på esset i Gold–Platinum, ellers held stykker, esset og lederen først). */
 const lgW4 = m => { const d = D(m.id); for (let t = 0; t < 18; t++) if (CH[t][d[1]] * (d[2] >= 0 && d[2] !== d[1] ? CH[t][d[2]] : 1) >= 4 && HELD['r' + t]) return t; return -1; };
@@ -1592,7 +1604,8 @@ function lgBoss(k, d, n, base, st) {
   const src = legAce ? [legs[0]] : [team[0]], rest = legAce ? team : team.slice(1), lgs = legs.filter(x => !src.includes(x));
   const lateL = legSig && (o.late | 0) > 0 ? [core[1]] : [], others = lgs.filter(x => !lateL.includes(x));
   const order = others.length || lateL.length ? rest.concat(others, lateL, src) : rest.concat(src);
-  const mons = order.map((id, j) => { const ace = j === order.length - 1, lv = Math.max(3, Math.min(100, base + (ace ? 1 : -1 - rnd(2)))); return lgMon(id, lv, st, dv, 1); });
+  const want = lgRoles(order, Math.min(100, base), dv, 1);   /* lg2g: rollene i laget */
+  const mons = order.map((id, j) => { const ace = j === order.length - 1, lv = Math.max(3, Math.min(100, base + (ace ? 1 : -1 - rnd(2)))); return lgMon(id, lv, st, dv, 1, want[j]); });
   /* Mega: esset først, så den sterkeste; bare egne arter. */
   if (nM > 0) { const cand = mons.map((m, j) => j).filter(j => megaOpts(mons[j].id).length && (P.includes(mons[j].id) || ownL.includes(mons[j].id)));
     const pri = j => j === mons.length - 1 ? 2 : mons[j].id === sig ? 1 : 0;   /* esset, så signaturen, så de sterkeste */
