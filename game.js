@@ -632,11 +632,12 @@ function defaultMoves(id, lv) {
 function nextMove(m) { const l = LEARN[m.id - 1]; for (let i = 0; i < l.length; i += 2) if (l[i] > m.lv && !m.mv.includes(l[i + 1])) return { lv: l[i], mv: l[i + 1] }; return null; }
 function judge(m) {
   const s = m.iv.reduce((a, b) => a + b, 0), best = m.iv.indexOf(Math.max(...m.iv));
+  if (typeof pgOn === 'function' && pgOn() && s >= PGS5) return { t: 'Exceptional', best, sum: s };   /* pg7 (forslag 9) */
   return { t: s >= 186 ? 'Flawless' : s >= 151 ? 'Outstanding' : s >= 121 ? 'Great' : s >= 91 ? 'Above average' : 'Decent', best, sum: s };
 }
 /* STJERNENE (ønske 18): én rad. Født = judge på de egentlige IV-ene, og endres aldri. Nå = det samme med hypertrente verdier regnet som 31.
    STYRKEN (ønske 20) = summen av verdiene slik de er nå (nivå, IV, EV, natur, shiny, form og størrelse): det den faktisk stiller med. */
-const starsFor = s => s >= 186 ? 5 : s >= 151 ? 4 : s >= 121 ? 3 : s >= 91 ? 2 : 1;
+const starsFor = s => s >= (typeof pgOn === 'function' && pgOn() ? PGS5 : 186) ? 5 : s >= 151 ? 4 : s >= 121 ? 3 : s >= 91 ? 2 : 1;
 const bornStars = m => starsFor(m.iv.reduce((a, b) => a + b, 0)), nowStars = m => starsFor(m.iv.reduce((a, b, i) => a + ivOf(m, i), 0));
 const pwOf = m => statsOf(m).reduce((a, b) => a + b, 0);
 /* Det en shiny har over en vanlig av samme art med de samme nivåene og treningen (IV 15 i alt): per verdi, og hvor mye av det som er IV-ene. */
@@ -674,7 +675,8 @@ const evCan = (m, i, n) => { n = Math.max(0, Math.min(n, evRoom(m, i))); while (
 function buyEv(m, i, n) { n = locked() ? 0 : evCan(m, i, n); if (!(n > 0)) return 0; m.ev[i] += n; S.coins -= evPriceOf(n); dupUnmark(m); save(); return n; }
 function clearEv(m, i) { const n = locked() ? 0 : m.ev[i]; if (n) { m.ev[i] = 0; save(); } return n; }
 /* Hypertrening av én verdi: prisen (0 når verdien alt er 31), og om nivået er høyt nok. */
-const ivCost = (m, i) => ivOf(m, i) >= 31 ? 0 : Math.ceil(HTP * trainCut());
+const PGHTP = 65, PGS5 = 165;   /* pg7 (forslag 8 og 9) */
+const ivCost = (m, i) => ivOf(m, i) >= 31 ? 0 : Math.ceil((typeof pgOn === 'function' && pgOn() ? PGHTP * (31 - ivOf(m, i)) : HTP) * trainCut());
 const htOk = m => m.lv >= HTLV;
 function buyIv(m, i) { const c = locked() ? 0 : ivCost(m, i); if (!(c > 0) || !htOk(m) || S.coins < c) return 0; if (!m.ht) m.ht = [0, 0, 0, 0, 0, 0]; m.ht[i] = 1; S.coins -= c; dupUnmark(m); save(); return c; }
 /* EV-er fra økter legges først i den staten som alt er mest trent, og ellers i artens beste stat (maks 252 per stat, 510 totalt). For en Pokémon
