@@ -418,7 +418,7 @@ function powOf(B, u, t, m, ord) {
 const SHDX = 1.2;
 function dmgOf(B, u, t, m, pow, crit, roll) {
   const phys = m[4] === 1, n = m[0], ai = phys ? 1 : 3, d0 = phys || n === 'Psyshock' || n === 'Psystrike' || n === 'Secret Sword' ? 2 : 4, di = B.wroom ? 6 - d0 : d0, raw = n === 'Chip Away' || n === 'Sacred Sword';
-  const au = n === 'Foul Play' ? t : u, ua = ab(u), ta = mold(u) ? '' : ab(t), eff = effX(B, u, t, m[1]);
+  const tl = m === STRUGGLE, au = n === 'Foul Play' ? t : u, ua = ab(u), ta = mold(u) ? '' : ab(t), eff = tl ? 1 : effX(B, u, t, m[1]);   /* mek7 L9: Struggle er typeløs */
   if (ua === 'technician' && pow <= 60) pow *= 1.5;
   let a = au.st[ai] * (crit && au.sg[ai] < 0 ? 1 : stgM(au.sg[ai])), d = t.st[di] * ((crit && t.sg[di] > 0) || raw ? 1 : stgM(t.sg[di]));
   if (phys && n !== 'Foul Play') { if (u.v.slow) a *= 0.5; if (ua === 'hugepower' || ua === 'purepower') a *= 2; }
@@ -428,7 +428,7 @@ function dmgOf(B, u, t, m, pow, crit, roll) {
   const uh = hi(B, u), th = hi(B, t);
   if (th && th.evio && (EVO[t.id] || []).length) d *= 1.5;
   const base = Math.floor(Math.floor((Math.floor(2 * lvE(u) / 5) + 2) * pow * a / d) / 50) + 2;
-  let mod = (u.shd ? SHDX : 1) * (crit ? 1.5 : 1) * (roll ? 0.85 + Math.random() * 0.15 : 0.925) * (u.ty.includes(m[1]) ? (ua === 'adaptability' ? 2 : 1.5) : 1) * eff * (phys && u.status === 'brn' && n !== 'Facade' ? 0.5 : 1) * abPow(B, u, m, ua);
+  let mod = (u.shd ? SHDX : 1) * (crit ? 1.5 : 1) * (roll ? 0.85 + Math.random() * 0.15 : 0.925) * (!tl && u.ty.includes(m[1]) ? (ua === 'adaptability' ? 2 : 1.5) : 1) * eff * (phys && u.status === 'brn' && n !== 'Facade' ? 0.5 : 1) * abPow(B, u, m, ua);
   if (ta === 'filter' && eff > 1) mod *= 0.75;
   if (ta === 'multiscale' && t.hp >= t.max) mod *= 0.5;
   if (ta === 'dryskin' && m[1] === 9) mod *= 1.25;   /* mek6 L17 */
@@ -673,7 +673,7 @@ function useMove0(B, s, k, ev, ord) {
     if (V.torm && V.last === k && u.mv.length > 1) { say(`${N} can't use the same move twice in a row due to the torment!`); return; }
     if (V.hblock && (m[6] === 3 || m[6] === 8 || HEALS.has(m[0]))) { say(`${N} can't use ${m[0]} because of Heal Block!`); return; }
     if (t.hp > 0 && t.v.imprison && t.mv.some(x => x.i === slot.i)) { say(`${N} can't use its sealed ${m[0]}!`); return; }
-    if (!u.big) slot.pp = Math.max(0, slot.pp - (m[4] > 0 && t.hp > 0 && ab(t) === 'pressure' ? 2 : 1));
+    if (!u.big) slot.pp = Math.max(0, slot.pp - (atFoeOf(m) && t.hp > 0 && ab(t) === 'pressure' ? 2 : 1));   /* mek7 L24: også statusangrep */
   }
   V.last = k; if (k >= 0) (V.used || (V.used = {}))[k] = 1;
   if (u.big) { V.tac = !!slot && MOVES[slot.i][4] === 0 ? 1 : 0; if (V.tac) V.tacN = (V.tacN || 0) + 1; }   /* steg 7.0: høyst ett statusangrep på rad og ett per fire runder (aiBig) */
@@ -763,10 +763,10 @@ function useMove0(B, s, k, ev, ord) {
     let total = 0, n = 0, crit = false, sub = false, held = false, sturdy = false, sash = false, tore = '', weak = '', hp0 = t.hp;
     for (; n < (pb ? 2 : hits) && t.hp > 0 && u.hp > 0; n++) {
       /* Kritisk treff: 1 av 24 til vanlig, 1 av 8 for angrep med høy sjanse, og halvparten eller alltid over det. Skaden er × 1,5. */
-      crit = !fixed && m[6] !== 9 && m !== STRUGGLE && !B.sd[o].lucky && tab !== 'shellarmor' && Math.random() < [1 / 24, 1 / 8, 1 / 2, 1][cs];
+      crit = !fixed && m[6] !== 9 && !B.sd[o].lucky && tab !== 'shellarmor' && Math.random() < [1 / 24, 1 / 8, 1 / 2, 1][cs];
       /* Beat Up har én styrke per lagkamerat, og Triple Kick slår hardere for hvert spark (10, 20, 30). */
       const pw = bu ? bu[n] : m[0] === 'Triple Kick' ? 10 * (n + 1) : 0;
-      let d = m[6] === 9 ? t.hp : fixed ? fixed(u, t, B) : m === STRUGGLE ? Math.max(1, Math.floor(dmgOf(B, u, t, m, 50, false, true) / (u.ty.includes(0) ? 1.5 : 1) / (typeEff(0, t) || 1))) : dmgOf(B, u, t, m, pw || powOf(B, u, t, m, ord), crit, true);
+      let d = m[6] === 9 ? t.hp : fixed ? fixed(u, t, B) : m === STRUGGLE ? Math.max(1, Math.floor(dmgOf(B, u, t, m, 50, crit, true))) : dmgOf(B, u, t, m, pw || powOf(B, u, t, m, ord), crit, true);
       if (fixed && d <= 0) { say('But it failed!'); return stop(); }
       if (pb && n === 1) d = Math.max(1, Math.floor(d * 0.25));
       if (pierce < 1) d = Math.max(1, Math.floor(d * pierce));
@@ -1233,7 +1233,7 @@ function aiAct(B) {
   const fut = (iq > 0 || B.tr.wild) && !!B.sd.me.fut;
   const opts = [];
   u.mv.forEach((x, k) => {
-    if (x.pp <= 0 || (V.dis && V.dis.k === k) || (V.enc && V.enc.k !== k) || (V.torm && V.last === k && u.mv.length > 1) || (t.v.imprison && t.mv.some(y => y.i === x.i))) return;
+    if (x.pp <= 0 || (V.taunt && MOVES[x.i][4] === 0) || (V.hblock && (MOVES[x.i][6] === 3 || MOVES[x.i][6] === 8 || HEALS.has(MOVES[x.i][0]))) || (V.dis && V.dis.k === k) || (V.enc && V.enc.k !== k) || (V.torm && V.last === k && u.mv.length > 1) || (t.v.imprison && t.mv.some(y => y.i === x.i))) return;
     const m = MOVES[x.i]; let sc;
     if (m[4] > 0) {
       const d = estDmg(B, u, t, m);
