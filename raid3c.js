@@ -11,27 +11,38 @@
    Tyngden i bevegelsene: forvarsel (trekker seg sammen før den slår ut), overskudd (back: forbi målet og tilbake), en dempet fjær etter hvert nedslag (sq). */
 const G3C = (() => {
   /* ARTS: artene som har en fil i c3/. Legg til nummeret når fila finnes (og fila i FILES i sw.js). */
-  const X = { ARTS: [383, 382, 144, 493, 150, 491, 249, 250, 386, 384, 487, 483, 484, 646, 643, 644, 649, 385, 647, 492], NOI: [], snd: {}, sfx: [], base: 'c3/' }, jobs = {};   /* NOI: fila finnes, men arten selv har ingen intro i 3D ennå (150: bare Shadow Mewtwo, 'c3:dk150') */
+  const X = { ARTS: [383, 382, 144, 493, 150, 491, 249, 250, 386, 384, 487, 483, 484, 646, 643, 644, 649, 385, 647, 492, 648, 251], NOI: [], snd: {}, sfx: [], base: 'c3/' }, jobs = {};   /* NOI: fila finnes, men arten selv har ingen intro i 3D ennå (150: bare Shadow Mewtwo, 'c3:dk150') */
   const ok = typeof G3D !== 'undefined' && typeof CINE !== 'undefined';
   X.has = id => ok && X.ARTS.indexOf(+id) >= 0 && X.NOI.indexOf(+id) < 0; X.hasDk = () => ok && X.ARTS.indexOf(150) >= 0;
   /* arn1 (arenaløftet 15.12): arter med en fil i c3/ som bare har KAMPARENAEN (introen er sprite-filmen som før). ARN_A og ARN_B er de to Fable-bolkene
      (dev/raids3d/arena_fable_A.md og _B.md): legg nummeret på din egen linje når fila finnes (og fila i FILES i sw.js). X.arn(id): arten har en slik fil. */
   X.ARN_A = [];
   X.ARN_B = [145, 645, 641, 642, 485, 146];
-  X.arn = id => ok && !X.has(id) && (X.ARN_A.indexOf(+id) >= 0 || X.ARN_B.indexOf(+id) >= 0);
+  X.ARN_D = [];   /* arn3: bolk D */
+  X.arn = id => ok && !X.has(id) && (X.ARN_A.indexOf(+id) >= 0 || X.ARN_B.indexOf(+id) >= 0 || X.ARN_D.indexOf(+id) >= 0);
+  /* tarn1 (arenaløftet 15.12, bolk C): ARENAER I TRENERKAMPENE, én fil per familie (c3/t_<familie>.js; dev/raids3d/arena_fable_C.md). TARN_C = familiene som har en fil.
+     tFam(tr): familien til en trener. tKey(tr): den første nøkkelen ARENA har ('t:<bilde>' (rocketgrunt, brock, nf:1 …), 't:<navn>', 't:<klasse>:<type>', 't:<klasse>', 't:<tr.arena>'), ellers ''. */
+  X.TARN_C = [];
+  X.tFam = tr => !tr || tr.wild ? '' : tr.nf || tr.kind === 'warden' ? 'nf' : tr.kind === 'trainer' ? 'field' : /^evil/.test(tr.kind) ? 'evil' : ['gym', 'e4', 'rival', 'brain'].indexOf(tr.kind) >= 0 ? tr.kind : '';
+  X.tHas = tr => ok && !!X.tFam(tr) && X.TARN_C.indexOf(X.tFam(tr)) >= 0;
+  X.tKey = tr => { if (!tr || tr.wild || typeof ARENA === 'undefined') return ''; for (const k of ['t:' + String(tr.img || '').split('|')[0], 't:' + tr.n, 't:' + tr.kind + ':' + tr.ty, 't:' + tr.kind, 't:' + tr.arena]) if (ARENA.has(k)) return k; return ''; };
+  { const tj = {}, src = n => tj[n] || (tj[n] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = X.base + n + '.js'; s.onload = () => res(true); s.onerror = () => { tj[n] = null; s.remove(); rej(new Error('c3 ' + n)); }; document.head.appendChild(s); }));
+    X.tLoad = tr => X.tHas(tr) ? ((X.fx || !G3D.K) ? Promise.resolve() : src('fx').catch(() => 0)).then(() => src('t_' + X.tFam(tr))) : Promise.reject(new Error('no t')); }
   /* Henter artens fil (én gang). Feiler den (ikke nett, ikke mellomlagret), kan den prøves igjen senere, og sprite-introen spilles i mellomtiden. */
   X.load = id => { id = +id; if (!ok || (X.ARTS.indexOf(id) < 0 && !X.arn(id))) return Promise.reject(new Error('no c3 ' + id));
     return jobs[id] || (jobs[id] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = X.base + id + '.js'; s.onload = () => res(true); s.onerror = () => { jobs[id] = null; s.remove(); rej(new Error('c3 ' + id)); }; document.head.appendChild(s); })); };
   /* Til bakgrunnen (raidvarselet, raidkortet): artens fil, motoren og modellene til introen og kampen hentes, uten at noe bygges eller tegnes. */
   X.warm = id => X.load(id).then(() => G3D.warm('c3:' + id)).then(() => G3D.has('c3:' + id + 'b') ? G3D.warm('c3:' + id + 'b').catch(() => 0) : 0).then(() => true);
   /* DEPS (4.7 Dialga): filer i c3/ som flere arter deler (Spear Pillar, c3/sp.js: Dialga og Palkia). De hentes én gang, foran artens egen fil. */
-  X.DEPS = { 483: ['sp'], 484: ['sp'], 493: ['fx'], 144: ['fx'] }; { const load0 = X.load, dj = {}, dep = n => dj[n] || (dj[n] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = X.base + n + '.js'; s.onload = () => res(true); s.onerror = () => { dj[n] = null; s.remove(); rej(new Error('c3 ' + n)); }; document.head.appendChild(s); }));
+  X.DEPS = { 483: ['sp'], 484: ['sp'], 493: ['fx'], 144: ['fx'], 250: ['fx'] }; { const load0 = X.load, dj = {}, dep = n => dj[n] || (dj[n] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = X.base + n + '.js'; s.onload = () => res(true); s.onerror = () => { dj[n] = null; s.remove(); rej(new Error('c3 ' + n)); }; document.head.appendChild(s); }));
     X.load = id => { const d = ok && (X.DEPS[+id] || (X.arn(id) ? ['fx'] : null)); return d ? Promise.all(d.map(dep)).then(() => load0(id)) : load0(id); }; }
   if (!ok) return X;
   const K = G3D.K, C = CINE.kit, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, back, hit, rnd, hex } = K, kf = C.kf;
   X.DEPS[487] = ['br'];   /* Giratina runde 2 (Opus 8.12): treneren er Brendan-standarden */
   X.DEPS[150] = ['br'];   /* Mewtwo 4.6: treneren på hylla */
+  X.DEPS[383] = ['fx'];   /* Groudon runde 11.12: flammene fra den felles verktøykassa (c3/fx.js) */
   X.DEPS[384] = ['br'];   /* Brendan, personen i introen (c3/br.js, G3C.br; Rayquaza del 3, Opus 8.12). En art som vil ha ham, legges til her med 'br' */
+  X.DEPS[646] = ['fx'];   /* Kyurem runde 10 (Fable 11.12): den felles verktøykassa for effekter (c3/fx.js, G3C.fx) */
 
   /* ---------- Småting alle bruker ---------- */
   X.lerpC = (u, a, b, k) => { const x = hex(a), y = hex(b); u.value.setRGB(mix(x[0], y[0], k), mix(x[1], y[1], k), mix(x[2], y[2], k)); };

@@ -664,7 +664,7 @@ function hpCard(B) {
 const introSeen = id => !!(S.isn && S.isn[id]);
 function introSaw(id) { if (!S.isn || typeof S.isn !== 'object') S.isn = {}; if (S.isn[id]) return; S.isn[id] = 1; save(true); }
 /* Kampvinkelen (--cz, som camFit) og størrelsen den legendariske får (som sprK) når kampen starter: filmene som ender i arenaen, bruker dem. */
-const foePose = B => { const f = B.foe[0], m = B.me[0], h = Math.max(htOf(f.id, f.mega), m ? htOf(m.id, m.mega) : 0); return { cz: h <= 1.6 ? 1.1 : h >= 4 ? 1 : 1.1 - 0.1 * (h - 1.6) / 2.4, k: hK(htOf(f.id, f.mega)) }; };
+const foePose = B => { const f = B.foe[0], m = B.me[0], h = Math.max(htOf(f.id, f.mega), m ? htOf(m.id, m.mega) : 0); return { cz: h <= 1.6 ? 1.1 : h >= 4 ? 1 : 1.1 - 0.1 * (h - 1.6) / 2.4, k: B.tr && B.tr.wild ? raidK(f.id, hK(htOf(f.id, f.mega))) : hK(htOf(f.id, f.mega)) }; };   /* kg1: som sprK */
 /* Filmen når en legendarisk Pokémon viser seg (raid.js og raidf.js). Hver av de store har sin egen, lagt på slagene i låta si, og trioene og de mindre har
    roligere filmer. Låta starter med filmen og fortsetter inn i kampen. Filmen kan hoppes over. Med «redusert bevegelse» vises bare et stillbilde. */
 async function legendIntro(B) {
@@ -679,7 +679,7 @@ async function legendIntro(B) {
      Sjekken (c3Can) avgjør også hodetelefonkortet (hpOn): bare introene i 3D har det. Shadow Mewtwo ('c3:dk150', steg 3.2): bare rett etter Mewtwo-kampen (B.dk3) og i Sandbox/showcase (B.show). */
   const id3 = (tr.dk ? 'c3:dk' : 'c3:') + tr.leg, c3 = c3Can(tr, B) && await Promise.race([G3C.load(tr.leg).then(() => G3D.ready(id3)).then(() => true, () => false), T(G3D.isReady(id3) ? 300 : 12000).then(() => false)]);
   if (gone()) return;
-  if (c3) { id = id3; info = CINE.info(id); o.lv = f.lv; root.classList.add('c3'); c3warm();   /* også Primal-lydene: de trengs senere i kampen */
+  if (c3) { id = id3; if (G3C.pre) { try { G3C.pre(tr.leg, B); } catch (_) {} } info = CINE.info(id); o.lv = f.lv; root.classList.add('c3'); c3warm();   /* også Primal-lydene: de trengs senere i kampen */
     /* Arenaen i 3D (samme sted som cutscenen) må stå klar når kampen starter. Primal-cutscenen hentes når kampen er i gang (ikke mens introen spiller). */
     /* Med 3D-figuren i kampen ('b', begge modellene): den ventes på her. Kommer den ikke i tide, hentes arenaen uten figur ('a') som reserve, og 'b' brukes hvis den
        rekker å bli klar til kampen starter. */
@@ -746,6 +746,11 @@ async function legendIntro(B) {
   /* HOLD (Arceus): fingeren mot skjermen mens lyset regner. Filmen leser G3D.hold og gjør resten selv (valgfritt, bare for følelsen: filmen er den samme uten). */
   let hh = null; const holdT = hs ? setInterval(() => { const on = !gone() && !skipped && !leaving && !!G3D.hold && now() >= hs[2]; if (on && !hh) hh = PACK.loop(hs[0], hs[1]); else if (!on && hh) { hh.stop(0.5); hh = null; } }, 50) : 0;   /* sløyfa spilles mens fingeren holdes fra droppet, og tones ut når den slipper */
   const hold = v => { if (c3) { if (v && !G3D.hold) buzz(14); G3D.hold = v; } }; root.addEventListener('pointerdown', e => { if (!(e.target && e.target.closest && e.target.closest('button'))) hold(1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(n, () => hold(0));
+  /* PEKEREN (Celebi 5.8, spillet i introen): hvor fingeren er på filmens lerret (512 × 384), om den er nede, og hvor mange trykk som er kommet. Filmen leser G3D.ptr selv. */
+  G3D.ptr = c3 ? { x: 0, y: 0, on: 0, n: 0 } : null;
+  if (c3) { const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / Math.max(1, r.width) * 512, (e.clientY - r.top) / Math.max(1, r.height) * 384]; }; if (tr.leg === 251 && !tr.dk) root.style.touchAction = 'none';
+    root.addEventListener('pointerdown', e => { if (e.target && e.target.closest && e.target.closest('button')) return; const p = pt(e), q = G3D.ptr || { n: 0 }; G3D.ptr = { x: p[0], y: p[1], on: 1, n: q.n + 1 }; });
+    root.addEventListener('pointermove', e => { const q = G3D.ptr; if (q && q.on) { const p = pt(e); q.x = p[0]; q.y = p[1]; } }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(n, () => { if (G3D.ptr) G3D.ptr.on = 0; }); }
   const watch = setInterval(() => { if (gone()) return pl.stop(); if (noskip) skOn(); if (ownOn && mus.auto && !leaving && !skipped && now() >= mus.auto - 0.5) leave(mus.auto);
     if (cold && c3 && mus && mus.auto && go && !go.hidden && !leaving && !skipped && now() >= mus.auto - 1.1) coldGo(mus.auto);   /* sm9: av seg selv på taktstreken */ }, 200);
   await pl.done; clearInterval(watch); document.removeEventListener('keydown', key); hold(0); if (holdT) clearInterval(holdT); if (hh) { hh.stop(0.3); hh = null; }
@@ -757,7 +762,15 @@ async function legendIntro(B) {
   if (info.arena && BT.arena && !skipped) { const sp = $('#s-foe'); if (sp && sp.classList.contains('pre')) paintSprite('foe', 'ace pre'); }
   root.classList.add('d'); await T(c3 ? 430 : 240); if (c3) G3D.out = 0;
   if (c3 && G3D.has(id3 + 'p')) setTimeout(() => { if (BT.B === B) G3D.ready(id3 + 'p').catch(() => {}); }, 3500);
+  G3D.ptr = null;
 }
+/* CELEBI (5.8, fella i introen; Jazz 15.11): det spilleren fikk til å gro i introen, er kraften Celebi tok. Opptil +75 % HP (CELHP) og +35 % styrke (CELATK) ved 100 % (Jazz 14.12: «Celebi skal få litt mer kraft.»; før +60 og +25),
+   lineært. Bare i et raid (ikke Sandbox, Films eller showcase), bare på det første forsøket (S.raid.tries = 0; Skip gir 0), og aldri lagret: B.cel lever bare i kampen. */
+const CELHP = 0.75, CELATK = 0.35;
+function celPower(B) { const f = B && B.foe && B.foe[0]; if (!f || !B.tr || B.tr.leg !== 251 || B.tr.dk || B.mode !== 'raid' || B.show || typeof G3C === 'undefined' || !G3C.cel) return 0;
+  const R0 = S.raid, p = R0 && !(R0.tries > 0) ? Math.max(0, Math.min(1, +G3C.cel.pow() || 0)) : 0; if (!(p > 0.005)) return 0;
+  const k = 1 + CELHP * p, a = 1 + CELATK * p; f.max = Math.round(f.max * k); f.hp = f.max; f.big = (f.big || 1) * k; if (f.st) { f.st[1] = Math.round(f.st[1] * a); f.st[3] = Math.round(f.st[3] * a); }
+  B.cel = p; if (BT.v && BT.v.foe && BT.v.foe.i === 0) BT.v.foe.hp = f.hp; return p; }
 /* Dagens event: dine egne som får noe ut av det (laget først, så de sterkeste i boksen). */
 function evWho(e, n) {
   const l = S.mons.map(m => ({ m, b: evBoost(m, e), on: S.party.includes(m.u) })).filter(x => x.b.m > 1 || x.b.mega);
@@ -1249,7 +1262,10 @@ function paintBox(side) {
    Din egen står nærmest kameraet og er større enn motstanderen. De legendariske i raid får litt ekstra. */
 const hK = h => Math.max(0.84, Math.min(1.42, 1 + (h < 1 ? 0.1 : 0.13) * Math.log2(h)));
 /* Din egen står nærmest kameraet og tegnes rundt dobbelt så stor som motstanderen, som i Black og White (høyden teller mindre der, ellers fyller de største hele skjermen). */
-const sprK = (side, b) => { const k = hK(htOf(b.id, b.mega)); return side === 'me' ? Math.min(2.3, 1.9 * Math.pow(k, 0.6)) : k; };
+/* kg1 (15.12): de små raidbossene blir større: en legendarisk i raid står aldri mindre enn RAIDK0 (før ned til 0,84). Taket i seat står. Nøkkelen 'gk1' i G3D.alt[art] gir det gamle. */
+const RAIDK0 = 1.1;
+const raidK = (id, k) => { try { if (typeof G3D !== 'undefined' && G3D.alt && /(^|[^a-z0-9])gk1([^a-z0-9]|$)/.test(String(G3D.alt[id] || ''))) return k; } catch (_) {} return Math.max(RAIDK0, k); };
+const sprK = (side, b) => { const k = hK(htOf(b.id, b.mega)); return side === 'me' ? Math.min(2.3, 1.9 * Math.pow(k, 0.6)) : BT.B && BT.B.tr && BT.B.tr.wild ? raidK(b.id, k) : k; };
 /* Din Pokémon står midt på plattformen sin, som ligger nederst i bildet bak tekstboksen. Er den så liten at den ville forsvunnet bak boksen,
    flyttes den så langt bakover på plattformen at godt over halve kroppen vises (--ly = hvor mye). Regnes ut når bildet er lastet,
    sammen med taket på størrelsen (--k) for begge sider. */
@@ -1385,7 +1401,7 @@ const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)')
 function drawBattle() {
   const B = BT.B, tr = B.tr, tier = TIER(tr.kind);
   /* De legendariske og klasse 9 har sin egen luft over banen (raidf.js): tåke, lyn, glør, snøstorm … De legendariske har også sitt eget sted bak plattformene (raidx.js). */
-  const airId = tr.wild ? (tr.dk ? 'dk' + tr.leg : tr.leg) : tr.kind === 'supreme' && B.mode !== 'fac' ? 's:' + tr.n : 0, ainf = airId && typeof CINE !== 'undefined' ? CINE.info(airId) : null, arn = tr.wild && typeof ARENA !== 'undefined' ? (tr.dk ? (dkArn(tr) ? 'dk' + tr.leg : 0) : ARENA.has(tr.leg) ? tr.leg : 0) : 0, own = !!arn || !!(ainf && ainf.bg);   /* sm20: Shadow Mewtwos arena i 3D ('c3:dk150a') */
+  const airId = tr.wild ? (tr.dk ? 'dk' + tr.leg : tr.leg) : tr.kind === 'supreme' && B.mode !== 'fac' ? 's:' + tr.n : 0, ainf = airId && typeof CINE !== 'undefined' ? CINE.info(airId) : null, arn = tr.wild && typeof ARENA !== 'undefined' ? (tr.dk ? (dkArn(tr) ? 'dk' + tr.leg : 0) : ARENA.has(tr.leg) ? tr.leg : 0) : !tr.wild && typeof G3C !== 'undefined' && G3C.tKey ? G3C.tKey(tr) || 0 : 0, own = !!arn || !!(ainf && ainf.bg);   /* sm20: Shadow Mewtwos arena i 3D ('c3:dk150a') */
   /* Med eget sted står de to som i trenerkampene (oppstillingen til banebildene), og plattformene tegnes sammen med stedet. */
   const scene = own ? '' : PACK.now(PACK.sceneFor(B));
   ov(`<div class="btop k-${tier}"${kst(tr)}><span class="pill tn">${esc(B.raid && raidDom(tr) ? raidDom(tr).n : battleTag(B))}</span><span class="btn-n"><b class="${tr.boss ? 'bossn' : ''}">${esc(who(tr))}</b></span>${B.ev && evNow() ? `<span class="pill evp" style="--ec:${evInfo(evNow()).c}">${esc(evInfo(evNow()).n)}</span>` : ''}${SBX && B.mode !== 'lab' ? '<span class="pill sbxp">Sandbox</span>' : ''}${B.exh ? '<button type="button" class="pill exx" id="exx" data-a="exexit">Exit</button>' : ''}</div>
@@ -1411,7 +1427,7 @@ function drawBattle() {
   if (BT.air) BT.air(); BT.arena = null; BT.airO = { cc: tr.cc || '#ffffff', k: 1, bg: $('#evc'), mid: $('#amd'), figc: $('#f3c'), figw: $('#f3w') };
   /* Arenaen (arena.js) tegner stedet selv, bak og foran figurene. Med «redusert bevegelse» står den som et stillbilde. */
   /* Den legendariske som 3D-figur (raid3c.js, bare når pakken har modellene og de er klare): bildet i #s-foe skjules (boksen står), og de to står der figurene står i 3D-bildet (.arena.fig3). */
-  const f3 = arn && !calm() ? ARENA.defs[arn].fig3 : null; BT.airO.fig3 = !!(f3 && f3.ok()); $('#arena').classList.toggle('fig3', BT.airO.fig3);
+  const f3 = arn && !calm() ? ARENA.defs[arn].fig3 : null; BT.airO.fig3 = !!(f3 && f3.ok()); $('#arena').classList.toggle('fig3', BT.airO.fig3); $('#arena').classList.toggle('arn', !!arn);   /* rg2: egen arena (CSS-gløden i fase 2 av) */
   if (arn) { if (calm()) { BT.air = null; CINE.arenaStill($('#evc'), arn, 12, { cc: tr.cc, noFig: 1, plain: 1, pose: { cz: 1, k: 1 } }); } else { BT.air = BT.arena = ARENA.run($('#evc'), $('#afc'), arn, BT.airO);
     /* En kamp som hentes fram igjen: arenaen får vite om platen (Arceus) og om fase 2 er i gang. */
     const f0 = B.foe[B.b]; if (f0 && f0.id === 493 && !tr.dk) { if (f0.ty && f0.ty[0] > 0) BT.arena.mark('plate', f0.ty[0]); if (B.rage) { BT.arena.mark('rage'); BT.arena.mark('primal'); } } } }
@@ -2035,10 +2051,12 @@ async function startBattle(B) {
   /* Bildene til begge lagene hentes mens introen går. De to første ventes det på (litt), resten kommer i bakgrunnen. */
   const pre = Promise.all([preSpr(B.me[0].id, { ani: 1, back: 1, sh: B.me[0].sh, mega: B.me[0].mega }), preSpr(B.foe[0].id, { ani: 1, sh: B.foe[0].sh, mega: B.foe[0].mega })]);
   B.me.slice(1).forEach(b => preSpr(b.id, { ani: 1, back: 1, sh: b.sh, mega: b.mega })); B.foe.slice(1).forEach(b => preSpr(b.id, { ani: 1, sh: b.sh, mega: b.mega }));
+  /* tarn1: en trener hvis familie har en arenafil (G3C.tHas), får fila og arenaens 3D-scene hentet mens introen går. */
+  const tarn0 = !B.tr.wild && typeof G3C !== 'undefined' && G3C.tHas && G3C.tHas(B.tr) ? G3C.tLoad(B.tr).then(() => { const k = G3C.tKey(B.tr); return k && !calm() && G3D.can() && G3D.has('c3:' + k + 'a') ? G3D.ready('c3:' + k + 'a') : 0; }).catch(() => 0) : null;
   /* arn1: en art med bare kamparenaen i c3/ (G3C.arn) får fila og arenaens 3D-scene hentet mens introen går. */
   const arn0 = B.tr.wild && !B.tr.dk && !calm() && typeof G3C !== 'undefined' && G3C.arn && G3D.can() && G3C.arn(B.tr.leg) ? G3C.load(B.tr.leg).then(() => G3D.has('c3:' + B.tr.leg + 'a') ? G3D.ready('c3:' + B.tr.leg + 'a') : 0).catch(() => 0) : null;
   /* Et raid: hodetelefonkortet først (hpCard; bare når introen er i 3D, hpOn), mens kampen gjøres klar bak det, og så introen. */
-  if (B.tr.wild) { const pw = Promise.race([prep, new Promise(r => setTimeout(r, 2500))]); if (hpOn(B)) { await hpCard(B); if (BT.B !== B) return; } await pw; if (BT.B !== B) return; await legendIntro(B); }
+  if (B.tr.wild) { const pw = Promise.race([prep, new Promise(r => setTimeout(r, 2500))]); if (hpOn(B)) { await hpCard(B); if (BT.B !== B) return; } await pw; if (BT.B !== B) return; await legendIntro(B); if (BT.B === B) celPower(B); }
   else {
     await PACK.introPrep(B); if (BT.B !== B) return;
     /* De to helt spesielle har sin egen film før oppstillingen. */
@@ -2047,6 +2065,7 @@ async function startBattle(B) {
   }
   await prep; await Promise.race([pre, new Promise(r => setTimeout(r, 2000))]);
   if (arn0) await Promise.race([arn0, new Promise(r => setTimeout(r, 3000))]);   /* arn1: arenaen fra c3/ er klar (høyst 3 s) */
+  if (tarn0) await Promise.race([tarn0, new Promise(r => setTimeout(r, 3000))]);   /* tarn1: trenerens arena er klar (høyst 3 s) */
   if (BT.B !== B) return;
   drawBattle(); drawMenu(); packHint(); dkStart(B); kyArm(B);
   try { if (B.raid && B.tr.leg === 150 && !B.tr.dk && !calm() && typeof G3C !== 'undefined' && G3D.can() && G3C.hasDk() && (B.mode === 'lab' || !hasDark())) G3C.load(150).then(() => G3D.warm('c3:dk150')).catch(() => {}); } catch (_) {}   /* Shadow Mewtwos filer hentes mens kampen mot Mewtwo går (bygges i darkRise) */

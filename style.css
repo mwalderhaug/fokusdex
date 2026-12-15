@@ -1055,13 +1055,17 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
 @keyframes dkRise{from{box-shadow:inset 0 0 0 rgba(255,138,42,0);background:rgba(3,1,6,0)}to{box-shadow:inset 0 0 calc(var(--u,1.5px)*46) rgba(255,138,42,.75);background:rgba(3,1,6,.62)}}
 .arena.dkrise::after{content:"";position:absolute;inset:0;pointer-events:none;animation:dkRise 1.3s ease-in forwards}
 /* I raid står den legendariske skarpt mot stedet bak: en tynn lys kant og en svak glød i fargen dens, uten den store pulserende glorien. */
-.arena.rv .bs.ace .spr{animation:none;filter:drop-shadow(0 0 1px rgba(255,255,255,.75)) drop-shadow(0 0 5px color-mix(in srgb,var(--cc) 50%,transparent))}
+.arena.rv .bs.ace .spr{animation:none;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--cc) 34%,transparent))}   /* pu1: uten den hvite kanten (så limt på ut) */
 /* Figurene i en arena (arena.js) tegnes på et lerret med stedets lys; bildet under skjules. Den legendariske trenger ikke glorien der. */
 .bs img.spr.lit0{opacity:0!important}
 .arena.rv .bs.ace .lit{filter:none}
 /* Raseriet: den legendariske gløder i sin egen farge resten av kampen, og kanten av banen pulserer. */
 @keyframes ragePulse{50%{filter:drop-shadow(0 0 12px var(--cc)) drop-shadow(0 0 4px #fff) saturate(1.5)}}
 .arena .bs.foe.rage .spr{animation:ragePulse .8s ease-in-out infinite;filter:drop-shadow(0 0 6px var(--cc)) saturate(1.3)}
+/* pu1: lerretet arenaen lyser spriten på, får ikke CSS-gløden (arenaens kantlys bærer raseriet, arena.js litDom) */
+.arena .bs.foe.rage .spr.lit{animation:none;filter:none}
+/* rg2: i en egen arena (.arn) får heller ikke bildet CSS-gløden, også før arenaen har lyst det (et formbytte) */
+.arena.arn .bs.foe.rage .spr{animation:none;filter:none}
 /* Steg 7.0: raidbossen samler kraft til signaturen sin (sigCheck): hvit glød som puster raskere enn raseriet, til den slippes løs. */
 @keyframes sigPulse{50%{filter:drop-shadow(0 0 18px #fff) drop-shadow(0 0 6px var(--cc)) brightness(1.3)}}
 .arena .bs.foe.sigq .spr{animation:sigPulse .5s ease-in-out infinite;filter:drop-shadow(0 0 9px #fff) drop-shadow(0 0 3px var(--cc))}
@@ -1113,6 +1117,8 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
 .arena.fig3 .bs.foe{left:calc(45% + 25.7%*var(--cz));top:calc(80% - 20.62%*var(--cz))}
 .arena.fig3 .bs.me{left:calc(45% - 19.22%*var(--cz));top:calc(80% + 37.7%*var(--cz) - var(--ly,0%))}
 .arena.fig3 .bs.foe .spr{opacity:0!important;animation:none!important}
+/* ky1: Kyogre har sin egen plass med 3D-figuren (at [330, 200] i c3/382.js), så boksen og treffene følger figuren */
+.arena.fig3.lg382 .bs.foe{left:calc(45% + 19.45%*var(--cz));top:calc(80% - 27.92%*var(--cz))}
 /* Laget til 3D-figuren: over dempingen og effektene bak figurene, under din egen. Følger kameraet som bakgrunnen (.cam og #world). */
 .cam.f3k{z-index:auto;pointer-events:none}.cam.f3k .world{z-index:auto}
 .arena.has-scene .trn{top:11%}

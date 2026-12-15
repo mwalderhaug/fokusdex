@@ -25,6 +25,8 @@ const ARENA = (() => {
   A.has = id => !!A.defs[id];
   /* Plassene i bildet (512 × 384, før kampens kamera zoomer): den legendariske og din egen. */
   A.FOE = [377, 198]; A.ME = [190, 372];
+  /* tarn1: i trenerkampene (g5) står din Pokémon som i Black/White (25 %, 106,25 % av arenaen): plassen i bildet før kameraet, for kampens zoom cz. */
+  A.meG5 = cz => [230.4 + (128 - 230.4) / cz, 307.2 + (408 - 307.2) / cz];
   /* Størrelsen den legendariske får i kampen: pose = { cz, k } fra kampen (foePose i bui.js), med samme tak som kampskjermen setter (seat i bui.js),
      så den aldri kuttes av kanten eller toppen. sp = bildet (med animasjonen, som har målene til GIF-ruta). */
   A.fit = (pose, sp) => { const an = sp && sp.ani, w = an ? an.gw : sp ? sp.cv.width : 96, h = an ? an.gh : sp ? sp.cv.height : 96, cz = pose.cz, fx = 256 * (0.45 + 0.286 * cz), fy = 192 * (0.8 - 0.285 * cz); return { cz, k: min(pose.k, max(60, min(150, 2 * (256 - fx) - 6)) / (w * 0.8 * cz), max(50, min(106, fy - 5)) / (h * 0.8 * cz)), km: pose.km || 1.9 }; };
@@ -52,6 +54,8 @@ const ARENA = (() => {
     let cv = D.cv; if (!cv || !cv.isConnected || cv.previousElementSibling !== im) { if (cv && cv.isConnected) cv.remove(); cv = D.cv = document.createElement('canvas'); cv.className = 'spr ok lit'; im.after(cv); }
     if (cv.width !== sp.w || cv.height !== sp.h) { cv.width = sp.w; cv.height = sp.h; }
     const x = cv.getContext('2d'), P = I.newP(); P.light = side === 'me' && L.me ? Object.assign({}, L, L.me) : L;
+    /* pu1: raseriet (fase 2) som kantlys i artens farge ovenfra, som puster (før en CSS-glød oppå lyset) */
+    if (side === 'foe' && cur.p2 > 0.01) P.light = Object.assign({}, P.light, { rim: (P.light.rim || []).concat([{ col: cur.cc, dx: 0, dy: 1, a: cur.p2 * (0.4 + 0.16 * Math.sin(T * 7.8)) }]) });
     /* sms1: artens eget lag (L.fx) bare på den legendariske; lerretet sier hvilket (data-fx), så testene ser det */
     const fx = side === 'foe' && typeof L.fx === 'function' ? L.fx : null, fid = fx ? String(fx.id || 'fx') : ''; if (cv.dataset.fx !== fid) cv.dataset.fx = fid;
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, sp.w, sp.h);
@@ -76,8 +80,9 @@ const ARENA = (() => {
       if (!on || !back.isConnected) return; raf = requestAnimationFrame(step); if (held) return;
       /* Holder ikke enheten 60 bilder i sekundet (målt over tid), tegnes annethvert bilde. */
       if (slow > 30 && (skip = !skip)) return;
-      const c0 = performance.now(), T = now(), S = state(T, Object.assign({ cc: cur.cc, ev, hits, val, p2: ev.rage == null ? 0 : eo(seg(T, ev.rage + 0.5, ev.rage + 3.2)), rage: ev.rage != null, ft: dom.foe.ft || 0, ftm: dom.me.ft || 0, fk: kOf(dom.foe, 1), mk: kOf(dom.me, 1.9) }, F3 ? { fig3: 1, foe: F3.foe, me: F3.me } : null));
-      const rs = K.gl() ? C.RS : 1, B = I.buf(rs), g = B.getContext('2d'), P = I.newP();
+      const g5 = arEl && arEl.classList.contains('g5'), czA = g5 ? parseFloat(arEl.style.getPropertyValue('--cz')) || 1.1 : 1;   /* tarn1 */
+      const c0 = performance.now(), T = now(), S = state(T, Object.assign({ cc: cur.cc, ev, hits, val, p2: ev.rage == null ? 0 : eo(seg(T, ev.rage + 0.5, ev.rage + 3.2)), rage: ev.rage != null, ft: dom.foe.ft || 0, ftm: dom.me.ft || 0, fk: kOf(dom.foe, 1), mk: kOf(dom.me, 1.9) }, g5 ? { me: A.meG5(czA), g5: 1 } : null, F3 ? { fig3: 1, foe: F3.foe, me: F3.me } : null));
+      const rs = K.gl() ? C.RS : 1, B = I.buf(rs), g = B.getContext('2d'), P = I.newP(); cur.p2 = S.p2;   /* pu1: til kantlyset i litDom */
       g.setTransform(rs, 0, 0, rs, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.clearRect(0, 0, W, H);
       I.set(g, T, P, cur, rs);
       try { A.scene(id, S); } catch (e) { C.err = String(e && e.stack || e); }
