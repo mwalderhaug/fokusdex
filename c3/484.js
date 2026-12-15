@@ -713,7 +713,7 @@ void main(){ float a = uMt, x = vW.x, z = vW.z; if (a <= 0.) discard;
     ots: t => { const u = sm5((t - Q.S7) / 3.6); return [15.6 - 0.8 * u, 14.5 + 0.8 * u, 6.8 - 0.9 * u, -4, -3 + 7 * sm5((t - Q.TW + 0.1) / 1.1) * (1 - sm5((t - Q.REL) / 0.5)), 46, 55]; },   /* runde 6: kameraet tilter opp med bretten */
     front: t => [C8[0], C8[1], C8[2], 0, 4.7, 19.6, 46 + 4.5 * (1 - sm5((t - Q.S8) / 1.9))],   /* runde 5: zoomer sakte inn under ladningen (mer gir trappa i hjørnet) */
     after: t => { const u = (t - Q.S9) / 4; return [19 + 0.6 * u, 0.5 + 0.2 * u, 42 - 0.7 * u, -2, 5.5, 21, 46]; },
-    name: t => { const u = c01((t - Q.NAME) / 24); return [-1.2 + 0.3 * u, WY + 1.7, 46.5 - 0.5 * u, 0.3, 5.3, 19.6, 46]; } };
+    name: t => { const u = c01((t - Q.NAME) / 24); return OLDK('gslutt') ? [-1.2 + 0.3 * u, WY + 1.7, 46.5 - 0.5 * u, 0.3, 5.3, 19.6, 46] : [-1.9 + 0.4 * u, WY + 1.2, 39.5 - 0.6 * u, 0.3, 3.5, 19.6, 47]; } };   /* 15.12: nærmere og siktet lavere, så han står stort over skiltet (før sto bare hodet og skuldrene over det; den gamle bak 'gslutt') */
   const shot = (S, name, sd, t, rig) => { const d = G3D.dp484; setC(S, d ? d.slice(0, 7) : lv(SH[name](t, S), t, sd, rig)); S.shot = name; };
   G3D.def('c3:484', { get live() { return !!G3D.dp484; }, len: Q.LEN, hold: 1, R: Q.REND, at: AT, fig: 2, models: ['palkia'], edge: null, env: ENV,
     mus: { song: 'Lake Caverns', auto: 62.75, bar: [14.76, 4], next: { fade: 0.6, gap: 0.4, at: 0, hit: 0.32 } },
