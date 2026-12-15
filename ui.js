@@ -1189,11 +1189,11 @@ const tr2Pay = p => p.cd ? `${p.cd} ${ballEl('candy', '15px')}${p.coins ? ' + ' 
 function lvRow(m) {
   const cap = typeof lvCap === 'function' ? Math.min(100, lvCap()) : 100, at = capOf(m), one = lvPlan(m, m.lv + 1), all = lvPlan(m, 100), cd = S.items.candy || 0;
   return `<div class="crow cnd lvr"><span class="ic">${ballEl('candy', '26px')}</span><span class="sp"><b>Level</b><small class="tn">${at ? `Lv ${m.lv} is your cap · a higher division raises it` : `Higher levels cost more${cd ? ` · your ${cd} Rare Candy are used first` : ''}`}</small></span></div>
-    ${at ? '' : `<div class="lvq"><button type="button" class="btn sm2" data-a="lvup" data-u="${m.u}" data-n="${m.lv + 1}"${one.coins <= S.coins ? '' : ' disabled'}>Level up ${tr2Pay(one)}</button><button type="button" class="btn sm2 pri" data-a="lvup" data-u="${m.u}" data-n="100"${one.coins <= S.coins ? '' : ' disabled'}>${cap < 100 ? `To Lv ${cap}` : 'To level 100'} ${tr2Pay(all)}</button></div>`}`;
+    ${at ? '' : `<div class="lvq"><button type="button" class="btn sm2" data-a="lvup" data-u="${m.u}" data-n="${m.lv + 1}"${one.coins <= S.coins ? '' : ' disabled'}><span>Level up</span><small class="lvp">${tr2Pay(one)}</small></button><button type="button" class="btn sm2 pri" data-a="lvup" data-u="${m.u}" data-n="100"${one.coins <= S.coins ? '' : ' disabled'}><span>${cap < 100 ? `To Lv ${cap}` : 'To level 100'}</span><small class="lvp">${tr2Pay(all)}</small></button></div>`}`;
 }
 function trQuick(m) {
   const R = trRec(m), H = htAllCost(m), ok = htOk(m);
-  return `<div class="lvq trq"><button type="button" class="btn sm2 pri" data-a="trrec"${!R.same && R.cost <= S.coins ? '' : ' disabled'}>${R.same ? 'Recommended EVs ✓' : `Recommended EVs ${R.cost < 0 ? `+${coinEl(-R.cost)} back` : coinEl(R.cost)}`}</button><button type="button" class="btn sm2 gold" data-a="trhtall"${ok && H.n && H.cost <= S.coins ? '' : ' disabled'}>${!ok ? `Hyper train all · Lv ${HTLV}` : H.n ? `Hyper train all ${coinEl(H.cost)}` : 'All hyper trained ✓'}</button></div>`;
+  return `<div class="lvq trq"><button type="button" class="btn sm2 pri" data-a="trrec"${!R.same && R.cost <= S.coins ? '' : ' disabled'}>${R.same ? '<span>Recommended EVs ✓</span>' : `<span>Recommended EVs</span><small class="lvp">${R.cost < 0 ? `+${coinEl(-R.cost)} back` : coinEl(R.cost)}</small>`}</button><button type="button" class="btn sm2 gold" data-a="trhtall"${ok && H.n && H.cost <= S.coins ? '' : ' disabled'}>${!ok ? `<span>Hyper train all</span><small class="lvp">from Lv ${HTLV}</small>` : H.n ? `<span>Hyper train all</span><small class="lvp">${coinEl(H.cost)}</small>` : '<span>All hyper trained ✓</span>'}</button></div>`;
 }
 function trTeamRow() {
   if (locked()) return ''; const P = teamPlan();
