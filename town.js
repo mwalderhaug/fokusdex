@@ -145,7 +145,7 @@ function townKit(cv, S, o = {}) {
     if (o.sk) for (const sx of [x - w * 0.34 - 3.4, x + w + 3.4]) { box(sx, y - 1, w * 0.34, h + 2, o.sk, 0.8); for (let j = 2; j < h; j += 2.6) line([[sx + 1, y + j], [sx + w * 0.34 - 1, y + j]], 'rgba(0,0,0,.28)', 0.6); }
     box(x - 3, y - 3, w + 6, h + 6, lin(x, y, x + w, y + h, [0, '#f4f7ff'], [1, '#9fb0d0']), 1.2); box(x - 0.9, y - 0.9, w + 1.8, h + 1.8, '#2c1a12', 0.6); box(x, y, w, h, lin(0, y, 0, y + h, [0, '#ffce7c'], [0.6, '#ffb557'], [1, '#e58535']));
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = rad(x + w * 0.5, y + h * 0.42, w * 0.75, [0, '#fff3cf'], [1, A('#ffd88f', 0)]); g.fillRect(x, y, w, h);
-    const v = o.inne || (o.pl ? 'plante' : 'gardin');
+    const v0 = o.inne || (o.pl ? 'plante' : 'gardin'), v = v0 === 'stake' && !vinter ? 'gardin' : v0;   /* adventsstaken står bare om vinteren */
     if (v === 'gardin') for (const s of [0, 1]) { const a = s ? x + w : x, d = s ? -1 : 1; poly([[a, y], [a + d * w * 0.36, y], [a + d * w * 0.16, y + h * 0.62], [a, y + h * 0.7]], A(o.gc || '#a8472c', 0.42)); }
     if (v === 'bok') for (const sy of [y + h * 0.41, y + h * 0.9]) { for (let bx = x + 0.5; bx < x + w - 1.2;) { const bw = 1.3 + r() * 1.2, bh = h * (0.25 + r() * 0.1); box(bx, sy - bh, bw, bh, A(['#7a2f3a', '#2f5a7a', '#8a6a2a', '#3f6a4a', '#5a3a6a'][(r() * 5) | 0], 0.82)); bx += bw + 0.35; } box(x, sy, w, 1.1, A('#5a2e14', 0.85)); }
     if (v === 'plante') { box(x + w * 0.36, y + h * 0.8, w * 0.28, h * 0.2, A('#7a3a22', 0.9), 0.6); for (const [dx, dy] of [[-0.2, -0.16], [0, -0.3], [0.2, -0.16], [-0.1, -0.06], [0.1, -0.08]]) ell(x + w * (0.5 + dx), y + h * (0.84 + dy), w * 0.13, h * 0.1, A('#2f5b3a', 0.88)); }
@@ -280,7 +280,7 @@ function townRaidOn(K, del) {
 }
 const TOWNT = {
   havna: { n: 'Harbour', seeds: ['havna-vinter', 'havna-v'], edge: ['#040817', '#2b4473'], places: TOWNPL, lamps: HAVNALAMPS, raid: TOWNRAID, partner: [337, 737, 98], keep: [322, 716],
-    paint: { winter: K => townHavnaVinter(K), spring: K => townStub(K, TOWNSTUB.havna) }, life: { winter: L => townHavnaLiv(L) } },
+    paint: { winter: K => townHavnaVinter(K), spring: K => townHavnaVaar(K) }, life: { winter: L => townHavnaLiv(L), spring: L => townHavnaVaarLiv(L) } },
   borg: { n: 'Castle Rock', seeds: ['borg-v', 'borg-n'], edge: ['#060719', '#262d5a'], places: Object.assign({}, TOWNPL, { league: Object.assign({}, TOWNPL.league, { glow: [[196, 410, 66, '#ffb05a', 0.34], [196, 284, 46, '#ffd9a0', 0.2]] }) }), lamps: BORGLAMPS, raid: TOWNRAID, partner: [337, 737, 98], keep: [322, 716],
     paint: { winter: K => townBorgVinter(K), spring: K => townStub(K, TOWNSTUB.borg) }, life: { winter: L => townBorgLiv(L) } },
   fjell: { n: 'Mountain', seeds: ['fjell-v', 'fjell-n'], edge: ['#04101f', '#3f5a91'], places: Object.assign({}, TOWNPL, { league: Object.assign({}, TOWNPL.league, { r: [TOWNPL.league.r[0]], glow: [[196, 410, 66, '#ffb05a', 0.34]] }) }), lamps: FJELLAMPS, raid: TOWNRAID, partner: [337, 737, 98], keep: [322, 716],
@@ -315,7 +315,7 @@ function townHusTeam(K, o = {}) {
   const { g, A, lin, box, ell, line, poly, pute, tapper, vindu, hus } = K;
   hus(Object.assign({ x0: 247, x1: 386, yb: 682, ye: 584, ya: 534, type: 'h', c: ['#e0a545', '#bd7f2c', '#70431f'], tak: '#4a2a22', T: 13, ov: 10, gavl: 1, pipe: [351, 522, 12, 42], inn() {
     for (const [x, v] of [[260, 'gardin'], [292, 'stake'], [327, 'gardin'], [359, 'stake']]) vindu(x, 598, 14, 19, { sk: o.sk === undefined ? '#2f5c4a' : o.sk, inne: v });
-    line([[250.6, 681], [253, 637]], '#c9503a', 1.6); line([[254.8, 681], [256.8, 638]], '#c9503a', 1.6); for (const [x, y] of [[253, 637], [256.8, 638]]) line([[x, y], [x + 1, y - 3]], '#c9503a', 1.3);
+    if (K.vinter) { line([[250.6, 681], [253, 637]], '#c9503a', 1.6); line([[254.8, 681], [256.8, 638]], '#c9503a', 1.6); for (const [x, y] of [[253, 637], [256.8, 638]]) line([[x, y], [x + 1, y - 3]], '#c9503a', 1.3); }
     box(260, 634, 29, 48, '#eef3fc', 1.6); box(263.5, 637.5, 22, 44.5, lin(263, 0, 286, 0, [0, '#3a7a5c'], [1, '#1e4636']), 1.2); box(267, 642, 15, 12, lin(0, 642, 0, 654, [0, '#ffe2a6'], [1, '#ffb65c']), 1.2); line([[274.5, 642], [274.5, 654]], '#24503e', 1.1); line([[267, 648], [282, 648]], '#24503e', 1); for (const y of [659, 669]) box(267, y, 15, 7, A('#0c2c20', 0.45), 1); ell(282.6, 660, 1.2, 1.2, '#f5d487');
     for (const x of [258.5, 290.5]) line([[x, 634.5], [x, 628.5]], '#3a2218', 1.6); poly([[254, 634], [295, 634], [292, 627], [257, 627]], lin(0, 627, 0, 634, [0, '#6a3a2a'], [1, '#3a1e18'])); pute(274.5, 628.4, 41, 5); tapper(255, 294, 634.4);
     box(256, 679.6, 37, 4, lin(0, 680, 0, 684, [0, '#7a8bb0'], [1, '#44567e']), 1);
@@ -341,6 +341,14 @@ function townLivRoyk(L, piper) {
   // røyken fra pipene (biblioteket og laghuset): ni dotter hver over en svak, fast søyle i bildet, som stiger og driver med vinden
   const puff = spr([0, 0, 40, 40], Q => { const { g, ell, myk } = Q, q = Q.r; for (let i = 0; i < 6; i++) { g.globalAlpha = 0.34 + q() * 0.2; myk(3.2, () => ell(20 + (q() - 0.5) * 13, 20 + (q() - 0.5) * 11, 7 + q() * 5, 6 + q() * 4, '#e9f0fb')); } }, 0.5);
   for (const [x, y, h, dr, ms] of piper) for (let i = 0; i < 9; i++) { const sw = (r() - 0.5) * 7; add(puff, { x: x - 20, y: y - 20, ms, fase: (i + r() * 0.3) / 9, kf: [{ o: 0, t: 'translate(0px,0px) scale(.2)' }, { o: 0.72, at: 0.08, t: `translate(${f1(dr * 0.02)}px,${f1(-h * 0.08)}px) scale(.3)` }, { o: 0.46, at: 0.4, t: `translate(${f1(dr * 0.2 + sw)}px,${f1(-h * 0.42)}px) scale(.62)` }, { o: 0.16, at: 0.75, t: `translate(${f1(dr * 0.6 - sw * 0.5)}px,${f1(-h * 0.77)}px) scale(.95)` }, { o: 0, t: `translate(${dr}px,${-h}px) scale(1.2)` }] }); }
+}
+function townLivFyr(L) {
+  const { spr, add } = L;
+  // fyrlyset: linsa går rundt (to kjegler, 20 s per runde). Mot deg er kjegla bred og lys, bort fra deg smal og svak; rett mot deg blir den en myk glød.
+  const T = 20000, bm = spr([196, 108, 500, 248], Q => { const { A, lin, poly, myk } = Q; myk(2.4, () => poly([[196, 174.5], [500, 122], [500, 234], [196, 181.5]], lin(196, 0, 500, 0, [0, A('#fff3cf', 0.95)], [0.18, A('#ffe7b0', 0.46)], [0.62, A('#ffdf9c', 0.15)], [1, A('#ffdf9c', 0)]))); myk(1.2, () => poly([[196, 176.5], [460, 162], [460, 194], [196, 179.5]], lin(196, 0, 460, 0, [0, A('#fffbe8', 0.6)], [0.5, A('#fff0c8', 0.14)], [1, A('#fff0c8', 0)]))); }, 0.5);
+  const kf = ph => Array.from({ length: 25 }, (_, i) => { const a = i / 24 * 2 * Math.PI + ph, c = Math.cos(a), s = Math.sin(a); return { t: `scale(${c.toFixed(3)},${(1 + 0.42 * s).toFixed(3)})`, o: +(0.9 * (0.6 + 0.4 * s) * Math.min(1, Math.abs(c) * 3.5)).toFixed(3) }; });
+  add(bm, { blend: 'screen', org: [0, 70], kf: kf(0), ms: T }); add(bm, { blend: 'screen', org: [0, 70], kf: kf(Math.PI), ms: T });
+  add(spr([126, 108, 266, 248], Q => { Q.glow(196, 178, 70, '#fff1cc', 1); Q.glow(196, 178, 24, '#ffffff', 0.9); }, 0.5), { blend: 'screen', ms: T / 2, kf: Array.from({ length: 13 }, (_, i) => ({ o: +(0.08 + 0.8 * Math.pow(Math.sin(i / 12 * Math.PI), 3)).toFixed(3) })) });
 }
 function townLivVimpel(L) {
   const { spr, add } = L;
@@ -368,6 +376,25 @@ function townLivSno(L) {
    Bildet (townHavnaVinter) males én gang; det som lever (townHavnaLiv), er egne lag: fyrlyset som feier, nordlyset, refleksene i råka, frostrøyken,
    røyken fra pipene, stjerner og snøen som faller. Lyktene tegnes med mørkt glass (lyset er motorens, per studietime), raidskiltet er mørkt, men lesbart
    (#7a90b4, over 3:1), og partneren er appens egen over bildet (bare skyggen er malt). */
+/* Fyret i Havna (vinter og vår): tårnet, galleriet, lykthuset og gløden. Kjeglene som feier, ligger i laget over (townLivFyr). */
+function townHavnaFyr(K) {
+  const { g, r, A, lin, poly, line, box, ell, glow, pute, tapper } = K;
+  const fw = y => 15.5 + (y - 200) * 0.045; for (let k = 0; k < 5; k++) { const a = 200 + k * 27, b = a + 27.4; poly([[196 - fw(a), a], [196 + fw(a), a], [196 + fw(b), b], [196 - fw(b), b]], k % 2 ? '#f0ece6' : '#c23c34'); }
+  poly([[196 - fw(200), 200], [196 + fw(200), 200], [196 + fw(336), 336], [196 - fw(336), 336]], lin(174, 0, 219, 0, [0, 'rgba(225,238,255,.5)'], [0.16, 'rgba(255,255,255,.12)'], [0.45, 'rgba(10,18,54,.08)'], [1, 'rgba(8,14,48,.74)'])); if (K.vinter) for (let i = 0; i < 160; i++) { const y = 203 + r() * 120, u = Math.pow(r(), 2.4); ell(196 - fw(y) + u * 16, y, 0.5 + r(), 0.4 + r() * 0.6, A('#ffffff', 0.5)); }
+  for (const y of [258, 306]) { box(192.4, y - 1, 7.2, 12, '#2a1a1c', 3.6); box(193.4, y, 5.2, 10, lin(0, y, 0, y + 10, [0, '#ffe9b4'], [1, '#ffa64c']), 2.6); pute(196, y + 11.4, 9, 2); glow(196, y + 5, 15, '#ffad55', 0.6); }
+  poly([[176, 200], [216, 200], [211, 208], [181, 208]], '#3a2230'); box(171, 195, 50, 5, lin(171, 0, 221, 0, [0, '#8d9dc0'], [1, '#2e3c60']), 1.4); pute(196, 196, 50, 3); tapper(172, 220, 200); for (let x = 173; x <= 219; x += 5.75) line([[x, 195], [x, 184]], '#232f50', 1.1); line([[172, 184], [220, 184]], '#31406a', 1.5);
+  box(184.5, 161, 23, 34, '#1d2238', 1.5); box(186, 163, 20, 30, lin(0, 163, 0, 193, [0, '#fff6d8'], [0.5, '#ffffff'], [1, '#ffd07a'])); for (const x of [192.6, 199.4]) line([[x, 163], [x, 193]], '#4a3f46', 1.2); g.beginPath(); g.moveTo(181, 162); g.bezierCurveTo(182, 146, 210, 146, 211, 162); g.closePath(); g.fillStyle = lin(181, 0, 211, 0, [0, '#c2483e'], [1, '#5c1c26']); g.fill(); g.beginPath(); g.moveTo(183, 157); g.bezierCurveTo(185, 143, 206, 143, 208, 156); g.bezierCurveTo(200, 153, 192, 158, 183, 157); g.fillStyle = K.vinter ? lin(183, 144, 208, 158, [0, '#ffffff'], [1, '#aec3e8']) : lin(183, 144, 208, 158, [0, 'rgba(255,214,200,.55)'], [1, 'rgba(255,214,200,0)']); g.fill(); line([[196, 148], [196, 134]], '#26304c', 1.6); ell(196, 134, 2.2, 2.2, '#d9b25c');
+  glow(196, 178, 130, '#ffd88e', 0.62); glow(196, 178, 46, '#fff6dc', 0.95);   /* kjeglene som feier, ligger i laget over (townHavnaLiv) */
+}
+/* Ligahuset ved foten av fyret (vinter og vår): steinhuset med porten, stengene til vimplene og trappa. */
+function townHavnaLiga(K) {
+  const { lin, line, box, pute, hus } = K;
+  hus({ x0: 140, x1: 252, yb: 429, ye: 360, ya: 320, type: 's', c: ['#8c9bbd', '#6d7ca2', '#3d4a72'], tak: '#6a2a2e', hjorne: 0, T: 11, inn() {
+    townPortal(K);
+    for (const x of [153, 225]) { if (!K.liv) townHavnaVimpel(K, x); line([[x - 1, 391], [x + 15, 391]], '#1a1f33', 1.8); pute(x + 7, 390.4, 17, 2.4); }
+  } });
+  for (const [x, w, y] of [[170, 52, 428.6], [165, 62, 432]]) box(x, y, w, 3.6, lin(0, y, 0, y + 3.6, [0, '#93a2c4'], [1, '#52648c']), 1); for (const x of [166, 226]) pute(x, 433.5, 14, 4);
+}
 /* Råka: fra holmen (y 440) til brygga (y 690). Delt av maleren og livet; K trenger bare n (støyen med temaets seed). */
 const townHavnaRaak = K => { const n = K.n, mid = y => 196 + Math.sin((y - 440) * 0.02) * 13 * Math.min(1, (y - 440) / 90), br = y => 11 + (y - 440) * 0.155 + (n(y * 0.07, 2) - 0.5) * 9, VL = [], VR = []; for (let y = 440; y <= 690; y += 5) { VL.push([mid(y) - br(y), y]); VR.push([mid(y) + br(y + 300), y]); } return { mid, br, raak: [...VL, ...[...VR].reverse()] }; };
 /* Vimpelen på ligahuset (x = venstre kant): i bildet når livet er av (K.liv er usann), ellers et eget lag som rører seg i vinden. */
@@ -410,17 +437,8 @@ function townHavnaVinter(K) {
   // ---------- holmen, fyret og ligahuset ----------
   myk(5, () => ell(196, 452, 92, 9, A('#0d1d40', 0.55))); rund([[106, 456], [120, 434], [142, 426], [196, 421], [252, 426], [272, 437], [282, 452], [240, 460], [150, 460]], lin(0, 421, 0, 460, [0, '#f2f7ff'], [0.4, '#c3d5f0'], [0.62, '#5a739f'], [1, '#2c426c']));
   for (const [x, y, w, h] of [[118, 454, 9, 5], [131, 458, 6, 3.4], [268, 455, 10, 5.5], [254, 459, 6, 3.2]]) { rund([[x - w, y + h * 0.4], [x - w * 0.5, y - h], [x + w * 0.5, y - h * 0.9], [x + w, y + h * 0.4], [x, y + h * 0.8]], lin(x - w, 0, x + w, 0, [0, '#5b6f97'], [1, '#27365a'])); pute(x - w * 0.1, y - h * 0.55, w * 1.5, h * 0.7); }
-  const fw = y => 15.5 + (y - 200) * 0.045; for (let k = 0; k < 5; k++) { const a = 200 + k * 27, b = a + 27.4; poly([[196 - fw(a), a], [196 + fw(a), a], [196 + fw(b), b], [196 - fw(b), b]], k % 2 ? '#f0ece6' : '#c23c34'); }
-  poly([[196 - fw(200), 200], [196 + fw(200), 200], [196 + fw(336), 336], [196 - fw(336), 336]], lin(174, 0, 219, 0, [0, 'rgba(225,238,255,.5)'], [0.16, 'rgba(255,255,255,.12)'], [0.45, 'rgba(10,18,54,.08)'], [1, 'rgba(8,14,48,.74)'])); for (let i = 0; i < 160; i++) { const y = 203 + r() * 120, u = Math.pow(r(), 2.4); ell(196 - fw(y) + u * 16, y, 0.5 + r(), 0.4 + r() * 0.6, A('#ffffff', 0.5)); }
-  for (const y of [258, 306]) { box(192.4, y - 1, 7.2, 12, '#2a1a1c', 3.6); box(193.4, y, 5.2, 10, lin(0, y, 0, y + 10, [0, '#ffe9b4'], [1, '#ffa64c']), 2.6); pute(196, y + 11.4, 9, 2); glow(196, y + 5, 15, '#ffad55', 0.6); }
-  poly([[176, 200], [216, 200], [211, 208], [181, 208]], '#3a2230'); box(171, 195, 50, 5, lin(171, 0, 221, 0, [0, '#8d9dc0'], [1, '#2e3c60']), 1.4); pute(196, 196, 50, 3); tapper(172, 220, 200); for (let x = 173; x <= 219; x += 5.75) line([[x, 195], [x, 184]], '#232f50', 1.1); line([[172, 184], [220, 184]], '#31406a', 1.5);
-  box(184.5, 161, 23, 34, '#1d2238', 1.5); box(186, 163, 20, 30, lin(0, 163, 0, 193, [0, '#fff6d8'], [0.5, '#ffffff'], [1, '#ffd07a'])); for (const x of [192.6, 199.4]) line([[x, 163], [x, 193]], '#4a3f46', 1.2); g.beginPath(); g.moveTo(181, 162); g.bezierCurveTo(182, 146, 210, 146, 211, 162); g.closePath(); g.fillStyle = lin(181, 0, 211, 0, [0, '#c2483e'], [1, '#5c1c26']); g.fill(); g.beginPath(); g.moveTo(183, 157); g.bezierCurveTo(185, 143, 206, 143, 208, 156); g.bezierCurveTo(200, 153, 192, 158, 183, 157); g.fillStyle = lin(183, 144, 208, 158, [0, '#ffffff'], [1, '#aec3e8']); g.fill(); line([[196, 148], [196, 134]], '#26304c', 1.6); ell(196, 134, 2.2, 2.2, '#d9b25c');
-  glow(196, 178, 130, '#ffd88e', 0.62); glow(196, 178, 46, '#fff6dc', 0.95);   /* kjeglene som feier, ligger i laget over (townHavnaLiv) */
-  hus({ x0: 140, x1: 252, yb: 429, ye: 360, ya: 320, type: 's', c: ['#8c9bbd', '#6d7ca2', '#3d4a72'], tak: '#6a2a2e', hjorne: 0, T: 11, inn() {
-    townPortal(K);
-    for (const x of [153, 225]) { if (!K.liv) townHavnaVimpel(K, x); line([[x - 1, 391], [x + 15, 391]], '#1a1f33', 1.8); pute(x + 7, 390.4, 17, 2.4); }
-  } });
-  for (const [x, w, y] of [[170, 52, 428.6], [165, 62, 432]]) box(x, y, w, 3.6, lin(0, y, 0, y + 3.6, [0, '#93a2c4'], [1, '#52648c']), 1); for (const x of [166, 226]) pute(x, 433.5, 14, 4);
+  townHavnaFyr(K);
+  townHavnaLiga(K);
   skilt(196, 375, 'LEAGUE'); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
 
   // ---------- den snødekte haugen til venstre, granene, gangbrua og biblioteket (Dex) ----------
@@ -459,11 +477,7 @@ function townHavnaLiv(L) {
   const { spr, add, dot, r } = L, f1 = v => v.toFixed(1);
   // nordlyset: to slør som bytter på å lyse og siger sakte
   for (const [y0, o, ms, fa] of [[146, 140, 26000, 0], [188, 260, 34000, 0.45]]) add(spr([-40, 0, 430, 280], Q => Q.nordlys(y0, 0.5, o, -40, 430), 0.22), { blend: 'screen', ease: 'ease-in-out', ms, fase: fa, kf: [{ o: 0.12, t: 'translateX(-12px)' }, { o: 0.8, t: 'translateX(10px)' }, { o: 0.12, t: 'translateX(-12px)' }] });
-  // fyrlyset: linsa går rundt (to kjegler, 20 s per runde). Mot deg er kjegla bred og lys, bort fra deg smal og svak; rett mot deg blir den en myk glød.
-  const T = 20000, bm = spr([196, 108, 500, 248], Q => { const { A, lin, poly, myk } = Q; myk(2.4, () => poly([[196, 174.5], [500, 122], [500, 234], [196, 181.5]], lin(196, 0, 500, 0, [0, A('#fff3cf', 0.95)], [0.18, A('#ffe7b0', 0.46)], [0.62, A('#ffdf9c', 0.15)], [1, A('#ffdf9c', 0)]))); myk(1.2, () => poly([[196, 176.5], [460, 162], [460, 194], [196, 179.5]], lin(196, 0, 460, 0, [0, A('#fffbe8', 0.6)], [0.5, A('#fff0c8', 0.14)], [1, A('#fff0c8', 0)]))); }, 0.5);
-  const kf = ph => Array.from({ length: 25 }, (_, i) => { const a = i / 24 * 2 * Math.PI + ph, c = Math.cos(a), s = Math.sin(a); return { t: `scale(${c.toFixed(3)},${(1 + 0.42 * s).toFixed(3)})`, o: +(0.9 * (0.6 + 0.4 * s) * Math.min(1, Math.abs(c) * 3.5)).toFixed(3) }; });
-  add(bm, { blend: 'screen', org: [0, 70], kf: kf(0), ms: T }); add(bm, { blend: 'screen', org: [0, 70], kf: kf(Math.PI), ms: T });
-  add(spr([126, 108, 266, 248], Q => { Q.glow(196, 178, 70, '#fff1cc', 1); Q.glow(196, 178, 24, '#ffffff', 0.9); }, 0.5), { blend: 'screen', ms: T / 2, kf: Array.from({ length: 13 }, (_, i) => ({ o: +(0.08 + 0.8 * Math.pow(Math.sin(i / 12 * Math.PI), 3)).toFixed(3) })) });
+  townLivFyr(L);
   townLivVimpel(L);
   // refleksene i råka: to sett striper som bytter på å lyse
   const R = townHavnaRaak(L);
@@ -473,6 +487,75 @@ function townHavnaLiv(L) {
   for (let i = 0; i < 7; i++) { const y = 474 + i * 30 + r() * 10, x = R.mid(y) + (r() - 0.5) * R.br(y) * 1.5, dx = 6 + r() * 14, a = 0.5 + r() * 0.3; add(wisp, { x: x - 42, y: y - 44, ms: 9000 + r() * 6000, fase: r(), kf: [{ o: 0, t: 'translate(0px,8px) scale(.7)' }, { o: a, at: 0.35, t: `translate(${f1(dx * 0.3)}px,-4px) scale(1)` }, { o: 0, t: `translate(${f1(dx)}px,-28px) scale(1.45)` }] }); }
   townLivRoyk(L, [[74.5, 371, 88, 30, 9600], [357, 519, 104, 20, 10600]]); townLivBod(L);
   townLivStjerner(L, [[24, 152], [118, 130], [150, 208], [250, 142], [300, 198], [356, 152], [88, 224]]); townLivSno(L);
+}
+
+/* ---------- D Havna om våren (Fable 15.12): åpent vann, gress og blomster, en lys kveld med varm stripe over fjellene ----------
+   Samme oppsett som om vinteren (stedene, lyktene, fyret). Livet (townHavnaVaarLiv): fyrlyset som feier, lyset fra fyret og månen i sjøen, glitter på
+   bølgene, to måker langt ute, vimplene, røyken og stjernene. */
+const HAVNAGLIT = [[132, 516], [156, 588], [176, 470], [214, 500], [226, 610], [186, 650], [262, 392], [318, 404], [352, 470], [296, 520], [128, 344], [250, 334], [344, 322], [92, 330]];
+function townHavnaVaar(K) {
+  const { g, W, H, r, n, A, lin, rad, poly, line, box, ell, myk, glow, rund, glatt, fjell, vindu, skilt, royk, lykt, gran, tonne, kasse, maane, lysflekk } = K;
+  const gress = (x0, y0, x1, y1, N, c) => { for (let i = 0; i < N; i++) { const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), h = 2 + r() * 3.4; line([[x, y], [x + (r() - 0.5) * 2.4, y - h]], A(c[(r() * c.length) | 0], 0.55 + r() * 0.4), 0.8); } };
+  const blomst = (x0, y0, x1, y1, N) => { for (let i = 0; i < N; i++) { const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), c = ['#fff4d0', '#ffd0e0', '#ffe27a', '#e8f0ff', '#ffb0a0'][(r() * 5) | 0]; line([[x, y], [x, y + 2.6]], A('#2f6a40', 0.9), 0.6); ell(x, y, 1.15, 1.15, c); ell(x, y, 0.4, 0.4, '#e0a030'); } };
+  const GR = ['#86c27a', '#4f8f56', '#2c6244'];
+  // ---------- himmelen: en lys vårkveld, stjerner høyt oppe og månen ----------
+  g.fillStyle = lin(0, 0, 0, 312, [0, '#081230'], [0.35, '#16305e'], [0.68, '#4a6fa0'], [0.9, '#c8a2a4'], [1, '#f4c9a0']); g.fillRect(0, 0, W, 320);
+  for (let i = 0; i < 110; i++) { const x = r() * W, y = r() * 190, b = r(); ell(x, y, b > 0.94 ? 1 : 0.35 + b * 0.4, b > 0.94 ? 1 : 0.35 + b * 0.4, A('#e8f0ff', (0.25 + b * 0.6) * (1 - y / 230))); }
+  maane(58, 142, 17, 1); g.save(); g.globalCompositeOperation = 'screen'; for (const [x, y, w, a] of [[110, 262, 90, 0.2], [300, 250, 110, 0.18], [210, 278, 70, 0.16]]) myk(5, () => { g.globalAlpha = a; ell(x, y, w, 4, '#ffc9a6'); ell(x + w * 0.2, y + 5, w * 0.6, 2.6, '#ffc9a6'); }); g.restore();
+  // ---------- fjellene: blå, med snø igjen på toppene ----------
+  for (const [x, y, w] of [[150, 268, 70], [250, 262, 80], [22, 250, 74], [330, 246, 86]]) fjell(x, y, w, 310 - y, '#8fa0c8', '#4d5f94', '#d6b0a8');
+  for (const [x, y, w] of [[74, 262, 66], [-6, 240, 66], [392, 236, 84], [292, 272, 56]]) { fjell(x, y, w, 312 - y, '#a7b6d8', '#54689a', '#e0b9a8'); poly([[x, y], [x - w * 0.2, y + (312 - y) * 0.26], [x - w * 0.06, y + (312 - y) * 0.2], [x + w * 0.04, y + (312 - y) * 0.3], [x + w * 0.16, y + (312 - y) * 0.18]], A('#f4f8ff', 0.85)); }
+  myk(7, () => { g.fillStyle = A('#f2c8a6', 0.5); g.fillRect(-20, 297, W + 40, 13); });
+
+  // ---------- sjøen: åpent vann med småbølger, og månen og fyret som speiler seg ----------
+  g.fillStyle = lin(0, 303, 0, 690, [0, '#eab89a'], [0.03, '#a3a6c2'], [0.14, '#5f84b4'], [0.45, '#33568e'], [1, '#182f5c']); g.fillRect(0, 303, W, 400);
+  for (let i = 0; i < 240; i++) { const y = 306 + Math.pow(r(), 1.4) * 382, k = (y - 300) / 390, x = r() * W; g.globalAlpha = 0.1 + r() * 0.22; ell(x, y, 4 + k * 22 * r() + 2, 0.4 + k * 1.1, r() < 0.6 ? '#dfeaff' : '#0e2248'); } g.globalAlpha = 1;
+  g.save(); g.globalCompositeOperation = 'screen'; for (let y = 307; y < 374; y += 2.6) { const k = (y - 306) / 70; g.globalAlpha = (0.5 - k * 0.3) * (0.4 + r() * 0.6); ell(57 + (r() - 0.5) * (6 + k * 18), y, 3 + k * 9 * r(), 0.6 + k * 0.5, '#eaf2ff'); }
+  for (let y = 462; y < 690; y += 3.6) { const k = (y - 460) / 230; g.globalAlpha = (0.62 - k * 0.34) * (0.4 + r() * 0.6); myk(0.5, () => ell(196 + (r() - 0.5) * (12 + k * 30), y, 5 + k * 17 * r(), 0.8 + k * 1.2, '#ffc26e')); } g.restore();
+  // ---------- raidtårnet på skjæret ----------
+  myk(4, () => ell(339, 359, 46, 6, A('#0e2248', 0.55))); poly([[298, 358], [312, 340], [326, 333], [352, 332], [368, 342], [382, 358]], lin(0, 332, 0, 358, [0, '#4a5d86'], [1, '#22375f'])); poly([[314, 339], [326, 333.4], [352, 332.4], [366, 341], [352, 336.4], [326, 337.4]], A('#3f7a52', 0.9)); townRaidTarn(K);
+  // ---------- holmen med gress, fyret og ligahuset ----------
+  myk(5, () => ell(196, 458, 92, 8, A('#0d1d40', 0.6))); rund([[106, 456], [120, 434], [142, 426], [196, 421], [252, 426], [272, 437], [282, 452], [240, 460], [150, 460]], lin(0, 421, 0, 460, [0, '#7fb878'], [0.35, '#4a8a56'], [0.62, '#4d5f86'], [1, '#27365a']));
+  for (const [x, y, w, h] of [[118, 454, 9, 5], [131, 458, 6, 3.4], [268, 455, 10, 5.5], [254, 459, 6, 3.2]]) rund([[x - w, y + h * 0.4], [x - w * 0.5, y - h], [x + w * 0.5, y - h * 0.9], [x + w, y + h * 0.4], [x, y + h * 0.8]], lin(x - w, 0, x + w, 0, [0, '#6f82aa'], [1, '#27365a']));
+  gress(112, 428, 280, 446, 90, GR); blomst(116, 432, 276, 444, 16);
+  townHavnaFyr(K); townHavnaLiga(K); skilt(196, 375, 'LEAGUE'); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
+  // ---------- den grønne haugen til venstre, granene, gangbrua og biblioteket (Dex) ----------
+  const haug = [[-30, 392], [20, 374], [74, 376], [106, 398], [114, 440], [124, 482], [114, 532], [84, 566], [30, 582], [-30, 584]]; myk(5, () => rund(haug.map(([x, y]) => [x + 5, y + 7]), A('#0e2248', 0.5))); rund(haug, lin(0, 376, 118, 580, [0, '#86c27a'], [0.4, '#4f8f56'], [1, '#27563e']));
+  g.save(); g.globalAlpha = 0.6; for (const [x, y, a, b, c] of [[96, 440, 13, 34, '#2c6244'], [104, 506, 14, 34, '#245238'], [70, 548, 44, 12, '#2c6244'], [52, 384, 40, 5, '#a8d896']]) myk(5, () => ell(x, y, a, b, c)); g.restore();
+  gress(0, 380, 116, 574, 220, GR); blomst(4, 384, 112, 570, 40);
+  gran(15, 434, 80); gran(103, 416, 40, { n: 4 }); gran(109, 550, 42, { n: 4 });
+  poly([[99, 474], [112, 480], [156, 434], [146, 429]], '#3b2a2e'); for (let i = 0; i <= 19; i++) { const t = i / 19, x = 100 + 46 * t, y = 474 - 45 * t, w = 12.5 - 3 * t; line([[x, y], [x + w, y + w * 0.45]], '#8a6248', 1.9); } for (const d of [0, 11]) line([[101 + d, 462 + d * 0.5], [146 + d * 0.8, 418 + d * 0.45]], '#5a3e34', 1.7); lykt(121, 441, 22); lykt(141, 417, 14);
+  townHusDex(K, { takl: '#5a6c94' }); skilt(50, 416, 'DEX'); royk(74.5, 368, 70, 26, 0.14); lysflekk(50, 510, 30, 9, 0.5);
+  // ---------- båten som ligger og dupper ----------
+  myk(2.4, () => ell(282, 503, 40, 5, A('#0a1836', 0.55))); line([[267, 482], [267, 434]], '#3a2c30', 2.4); for (const x of [250, 310]) line([[267, 436], [x, 484]], A('#1c2644', 0.7), 0.7); lykt(267, 432, 0); box(279, 464, 24, 19, lin(279, 0, 303, 0, [0, '#eef3fc'], [1, '#8e9dc0']), 1.6); box(279, 464, 24, 3, '#31406a', 1.2); vindu(286, 469, 9, 8); g.beginPath(); g.moveTo(246, 482); g.bezierCurveTo(252, 497, 262, 498, 276, 498); g.lineTo(300, 498); g.bezierCurveTo(309, 498, 314, 490, 317, 481); g.closePath(); g.fillStyle = lin(0, 481, 0, 498, [0, '#cf4a40'], [0.55, '#8e2a2c'], [1, '#3d1526']); g.fill(); line([[250, 487], [314, 486]], A('#f5e6d0', 0.5), 0.9); line([[246, 482], [317, 481]], '#f5f0e6', 2.4);
+  g.save(); g.globalAlpha = 0.3; for (let y = 500; y < 516; y += 2.6) ell(281 + (r() - 0.5) * 6, y, 30 - (y - 500) * 1.2, 0.9, y < 506 ? '#c2483e' : '#f0e6da'); g.restore(); lysflekk(290, 504, 20, 5, 0.4);
+
+  // ---------- brygga: gress, grusgang, plankekant og lys fra husene ----------
+  const bt = x => 680 + (n(x * 0.03 + 5, 2) - 0.5) * 3; poly([[0, 700], ...glatt(bt, 0, W, 6), [W, 700]], '#7ab873'); g.fillStyle = lin(0, 682, 0, 844, [0, '#6fae6c'], [0.2, '#4a8a56'], [0.6, '#2c6244'], [1, '#183a34']); g.fillRect(0, 682, W, 170);
+  g.save(); g.globalAlpha = 0.5; for (let i = 0; i < 30; i++) { const y = 690 + r() * 150; myk(3, () => ell(r() * W, y, 20 + r() * 46, 1.6 + r() * 3.4, r() < 0.5 ? '#9ad08a' : '#1f4a3a')); } g.restore();
+  myk(1.6, () => line([[78, 698], [120, 722], [176, 742], [197, 748], [232, 738], [268, 706], [276, 690]], '#b9a488', 10)); for (let i = 0; i < 70; i++) { const t = r(), a = [[78, 698], [120, 722], [176, 742], [197, 748], [232, 738], [268, 706], [276, 690]], q = Math.min(5, (t * 6) | 0), u = t * 6 - q; ell(a[q][0] + (a[q + 1][0] - a[q][0]) * u + (r() - 0.5) * 8, a[q][1] + (a[q + 1][1] - a[q][1]) * u + (r() - 0.5) * 6, 0.8, 0.6, A(r() < 0.5 ? '#8a7860' : '#e0d2ba', 0.7)); }
+  gress(0, 688, W, 770, 420, GR); blomst(4, 700, 150, 764, 26); blomst(226, 746, 300, 768, 8);
+  townHusPacks(K, { takl: '#7a3038' }); skilt(75, 567, 'PACKS'); kasse(13, 683, 13, 11); kasse(14, 672.4, 10, 9); tonne(136, 684, 13, 17);
+  townHusTeam(K, { takl: '#8a4a32' }); skilt(317, 565, 'TEAM'); royk(357, 515, 84, 18, 0.14); lykt(298, 646, 0);
+  for (const [x, w, a] of [[75, 74, 0.6], [276, 40, 0.5], [318, 34, 0.4]]) glow(x, 694, w, '#ffac55', a, 0.26);
+  box(148, 681, 96, 8, lin(0, 681, 0, 689, [0, '#8a6248'], [1, '#3a2a2c']), 1); for (let x = 160; x < 240; x += 12) line([[x, 682], [x, 688.6]], 'rgba(16,8,10,.5)', 0.7); for (const x of [152, 240]) { box(x - 4, 672, 8, 14, lin(x - 4, 0, x + 4, 0, [0, '#5c6c92'], [1, '#222d4c']), 2); box(x - 4.6, 675, 9.2, 2, '#1a2238', 1); }
+  lykt(162, 678, 28); lykt(232, 678, 28); line([[197, 712], [197, 741]], '#4a2e20', 5); line([[195.6, 712], [195.6, 741]], '#8a5c3c', 1.2); skilt(197, 704, 'STUDY'); poly([[189, 723], [205, 723], [197, 732]], '#8a5a36'); gress(186, 738, 208, 746, 16, GR);
+  // ---------- skyggen under partneren og vignetten ----------
+  myk(3, () => ell(338, 735, 38, 5, A('#0e2a2c', 0.6)));
+  g.fillStyle = rad(196, 400, 560, [0, 'rgba(0,0,0,0)'], [0.62, 'rgba(3,6,22,.05)'], [1, 'rgba(3,6,22,.6)']); g.fillRect(0, 0, W, H);
+}
+function townHavnaVaarLiv(L) {
+  const { spr, add, dot, r } = L, f1 = v => v.toFixed(1);
+  townLivFyr(L); townLivVimpel(L);
+  // lyset fra fyret i sjøen: to sett striper som bytter på å lyse
+  for (const [i, ms, fa] of [[0, 3600, 0], [1, 4900, 0.4]]) add(spr([140, 456, 252, 692], Q => { const { g, ell } = Q, q = Q.r; for (let j = 0; j < i * 41; j++) q(); for (let y = 464 + i * 2.2; y < 688; y += 5.2) { const k = (y - 460) / 230; g.globalAlpha = (0.8 - k * 0.4) * (0.4 + q() * 0.6); ell(196 + (q() - 0.5) * (12 + k * 30), y, 4 + k * 15 * q(), 0.7 + k * 1.1, '#ffc878'); } }, 0.67), { blend: 'screen', ease: 'ease-in-out', ms, fase: fa, kf: [{ o: 0.1, t: 'translateY(0px)' }, { o: 0.85, t: 'translateY(1.6px)' }, { o: 0.1, t: 'translateY(0px)' }] });
+  // glitter på bølgene
+  for (const [x, y] of HAVNAGLIT) dot({ x, y, r: 2.2, soft: 1, c: '#eaf2ff', ease: 'ease-in-out', ms: 2600 + r() * 2600, fase: r(), kf: [{ o: 0, t: 'scale(2.2,.5)' }, { o: 0.8, t: 'scale(3,.5)' }, { o: 0, t: 'scale(2.2,.5)' }] });
+  // to måker langt ute
+  const maake = spr([0, 0, 12, 6], Q => { Q.line([[1, 3], [4, 1.4], [6, 3.4], [8, 1.4], [11, 3]], 'rgba(226,234,246,.85)', 1); }, 1);
+  for (const [x, y, dx, ms, fa] of [[60, 230, 190, 52000, 0.2], [330, 204, -220, 64000, 0.6]]) add(maake, { x, y, ms, fase: fa, kf: [{ o: 0, t: 'translate(0px,0px)' }, { o: 0.9, at: 0.1, t: `translate(${f1(dx * 0.1)}px,-3px)` }, { o: 0.9, at: 0.5, t: `translate(${f1(dx * 0.5)}px,4px)` }, { o: 0.9, at: 0.9, t: `translate(${f1(dx * 0.9)}px,-2px)` }, { o: 0, t: `translate(${dx}px,0px)` }] });
+  townLivRoyk(L, [[74.5, 371, 70, 26, 11000], [357, 519, 84, 18, 12000]]); townLivBod(L);
+  townLivStjerner(L, [[24, 132], [118, 120], [250, 128], [356, 140], [300, 96]]);
 }
 
 /* ---------- B Borgberget om vinteren (Fable 15.12): borgen på klippa i silhuett mot fullmånen, og trappa opp fra porten nederst ----------
@@ -709,7 +792,7 @@ function townLyktLiv(L) {
   townLivStjerner(L, [[24, 122], [108, 96], [300, 84], [366, 130], [338, 262], [20, 250], [372, 300]]); townLivSno(L);
 }
 
-/* ---------- Plassholderne (våren i alle fire) ----------
+/* ---------- Plassholderne (våren i B, E og F) ----------
    Enkle bilder med samme oppsett som Havna, så menyen, lyktene, raidtårnet og teksten kan prøves i alle temaene. Fable maler de ekte fra 21.12. */
 const TOWNSTUB = {
   havna: { sky: ['#071226', '#1d3b66', '#5f86ad'], far: ['#6f8fb0', '#3d5a80', '#8fb0c8'], hills: [[40, 262, 80], [330, 256, 90], [200, 276, 70]], ground: ['#3d6a4a', '#2b5038', '#1d3828'], water: ['#24466e', '#12284a'], mid: 'fyr', lamps: HAVNALAMPS },
