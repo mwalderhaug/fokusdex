@@ -4176,3 +4176,12 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .gdbb{flex:none;width:84px}
 .gdbadge .sp{display:flex;flex-direction:column;gap:3px}
 .gdres{display:flex;flex-direction:column;gap:6px}
+/* gd2: Gym Leader: treningen før kamp 1 og pakkene */
+.gdtr{display:flex;flex-direction:column;gap:6px}
+.gdtrr{display:flex;gap:6px;flex-wrap:wrap}
+.gdtb{display:flex;align-items:center;gap:4px;padding:3px 10px 3px 4px;border-radius:999px;border:1px solid color-mix(in srgb,var(--tc) 50%,transparent);background:color-mix(in srgb,var(--tc) 12%,var(--card));color:var(--ink);font-size:12.5px;font-weight:600}
+.gdp .pk-ic{width:18px;height:22px;margin:1px 0}
+.gdpks{display:flex;flex-direction:column;gap:8px}
+.gdpkr{display:flex;flex-wrap:wrap;gap:8px}
+.gdpk{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:14px;background:color-mix(in srgb,var(--pc,var(--gold)) 16%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc,var(--gold)) 45%,transparent)}
+.gdpk .pk-ic{width:22px;height:28px}

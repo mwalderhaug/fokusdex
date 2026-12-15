@@ -892,11 +892,13 @@ function runLock() {
   if (lm === 'league' || lm === 'pwt') return lm;
   if (lm === 'fac') return 'factory';
   if (lm === 'wk') return 'week';
+  if (lm === 'gd') return 'gym';   /* gd2 */
   const d = S.lad.day; if (!d || dayShut()) return '';
   if (S.lad.lk === d && !ladLost() && !ladDone()) return 'league';
   if (S.fac.run && S.fac.run.lk === d) return 'factory';
   const P = S.pwt && S.pwt.run; if (P && P.lk && P.day === d) return 'pwt';
   if (S.wk && S.wk.run && S.wk.run.lk === d) return 'week';
+  if (S.gd && S.gd.run && S.gd.run.lk === d && typeof gd2 === 'function' && gd2()) return 'gym';   /* gd2: Gym Leader, til forsøket er over */
   return '';
 }
 /* Én linje til spilleren: hva som låser, og når det åpnes igjen. full = 1: også hva som er låst (banneret i Team og under Settings). */
@@ -904,7 +906,8 @@ const LOCKTXT = {
   league: ['Locked during your League lap.', 'It opens when the lap is won or lost.'],
   factory: ['Locked during your Nightfall run.', 'It opens when the run is over.'],
   pwt: ['Locked during the cup.', 'It opens when you are out or have won it.'],
-  week: ['Locked during your expedition.', 'It opens when the expedition is over.']
+  week: ['Locked during your expedition.', 'It opens when the expedition is over.'],
+  gym: ['Locked during your Gym defense.', 'It opens when the defense is over.']
 };
 function lockMsg(full) {
   const k = runLock(); if (!k) return '';
@@ -3422,7 +3425,7 @@ let GD2 = 0; try { GD2 = typeof localStorage !== 'undefined' && localStorage.get
 const gd2 = () => GD2;
 function gd2Set(v, keep) { GD2 = v ? 1 : 0; if (keep) { try { if (GD2) localStorage.setItem('fokusdex.gd2', '1'); else localStorage.removeItem('fokusdex.gd2'); } catch (_) {} } return GD2; }
 MODEN.gym = 'Gym Leader';
-const GDLV = 50, GDN = 6, GDTRY = 2, GDSZ = [3, 4, 4, 5, 5, 6], GDEGG = 120, GDEGGSH = 0.1, GDSHM = 2, GDXP = 1.2, GDC5 = 0.05, GDCE = 0.12, GDCUP = 1.15;
+const GDLV = 50, GDN = 6, GDTRY = 2, GDSZ = [3, 4, 4, 5, 5, 6], GDEGG = 120, GDEGGSH = 0.1, GDSHM = 2, GDXP = 1.2, GDC5 = 0.04, GDC6 = 0.5, GDCB = 1, GDCE = 0.1, GDCUP = 1.1, GDLUP = 2;   /* gd2 */
 /* Kamp 1–6: [vurdering mot lagets snitt, IV-grunnlag (facIvs), ferdighet, taktikk, motangrep (før GDTADJ), trente verdier (252 i de største)].
    Kamp 6 er hovedpersonen: IV minst GDIVF og én Mega. Videre: GDUP mer per kamp, trenerne GDTR under hovedpersonene. */
 const GDK = [[-16, -1, 0.6, 0, 1, 0], [-12, 1, 0.66, 0.1, 1, 0], [-9, 3, 0.72, 0.2, 1, 0], [-6, 5, 0.8, 0.3, 2, 1], [-4, 7, 0.86, 0.4, 2, 1], [0, 8, 0.96, 0.8, 3, 2]];
@@ -3446,10 +3449,11 @@ const GDLVP = 3, GDLEGR = [null, [144, 145, 146], [243, 244, 245], [377, 378, 37
 const GDPRO = [['Red', 'red', 1, [25]], ['Leaf', 'leaf', 1, []], ['Ethan', 'ethan', 2, []], ['Lyra', 'lyra', 2, []], ['Brendan', 'brendan', 3, []], ['May', 'may', 3, []],
   ['Lucas', 'lucas', 4, []], ['Dawn', 'dawn', 4, []], ['Hilbert', 'hilbert', 5, []], ['Hilda', 'hilda', 5, []], ['Nate', 'nate', 5, []], ['Rosa', 'rosa', 5, []]];
 const GDSTART = [null, [3, 6, 9], [154, 157, 160], [254, 257, 260], [389, 392, 395], [497, 500, 503]];
-/* Premien for kamp k etter merket: ringen på seks (kamp 7–12, 13–18 …), som vokser for hver ring. [nøkkel, ring 1, ring 2, ring 3 og videre].
-   coins2 = doble mynter, inc = shiny-røkelsen tent med en gang, ellers en gjenstand (antall). Myntene: GDCE av kveldspremien for kamp 7, og GDCUP ganger for hver kamp
-   (målt 15.12: med 0,25 og 1,2 betalte et forsøk 1,7 kveldspremier i snitt med den flinke boten, mer enn en ligadag; nå rundt én). */
-const GDRING = [['coins2', 1, 1, 1], ['candy', 3, 5, 8], ['mint', 1, 2, 2], ['gcap', 1, 2, 2], ['inc', 'glint', 'gleam', 'radiant'], ['big', 'mstone', 'master', 'master']];
+/* gd2 (Jazz 15.12): PAKKENE fra kamp 6 (bosskampen) og hver seier etter, bedre for hver: GDPK[kamp − GDN] = [pakken, antall], den siste gjelder videre.
+   De ligger i S.fpk som pakkene fra Nightfall. MYNTENE: kamp 1–5 GDC5 av kveldspremien hver, kamp 6 GDC6, og GDCB i tillegg for et nytt merke; videre GDCE,
+   som stiger GDCUP per kamp. VANSKELIGHETEN etter merket stiger GDLUP nivåer per kamp (52, 54, 56 …), med IV, trening, taktikk og flere motangrep, så rekka
+   tar slutt av seg selv (gdSpec). Ringen av gjenstander fra gd1 (Rare Candy, Mint, Gold Bottle Cap, røkelse, Mega Stone, Master Ball) er tatt ut. */
+const GDPK = [['div', 1], ['fbr', 1], ['lux', 1], ['lux', 2], ['crown', 1], ['crown', 1], ['crown', 2]];
 const gdSt = () => S.gd || (S.gd = { b: {}, best: {}, run: null, tries: null });
 const gdTys = id => [D(id)[1], D(id)[2]].filter(t => t >= 0);
 const gdOfTy = (m, ty) => !!m && gdTys(m.id).includes(ty);
@@ -3488,16 +3492,19 @@ function gdBest(ty, n) {
 function gdStart(ty, us) {
   const G = gdSt(); if (gdWhy(ty, us) || G.run) return false;
   const team = us.map(monBy).map(gdCopy), tp = team.reduce((a, m) => a + gdPw(m.id), 0) / team.length;
-  G.run = { ty, team, tp: Math.round(tp * 10) / 10, k: 1, sc: [], foe: null, d: gdDay() };
+  G.run = { ty, team, tp: Math.round(tp * 10) / 10, k: 1, sc: [], foe: null, d: gdDay(), lk: gdDay() };   /* gd2: lk = låsen */
   (G.teams || (G.teams = {}))[ty] = us.slice(); save(); return true;
 }
-/* Kamp k: { k, pro (hovedperson), n (antall), off, ivb, ivf (IV minst), sk, iq, cn (motangrep før GDTADJ), evn (trente verdier), mg (Mega) }. */
+/* Kamp k: { k, pro (hovedperson), n (antall), off, ivb, ivf (IV minst), sk, iq, cn (motangrep før GDTADJ), evn (trente verdier), mg (Mega), lv (nivå) }.
+   ty og tp (typen og lagets snitt) gir nivået til hovedpersonen (gdPl). gd2: etter merket står alle GDLUP nivåer høyere per kamp, med mer IV, full trening i to
+   verdier, bedre taktikk og flere motangrep, og fra kamp 9 en Mega. Trinnene +3 og +4 (nivået) gjelder også trenerne etter merket. */
 function gdSpec(k, ty, tp) {
-  const pro = k % GDN === 0, g = Math.max(0, k - GDN), pl = pro && ty != null ? gdPl(ty, tp) : 0;
+  const pro = k % GDN === 0, g = Math.max(0, k - GDN), pl = ty != null ? gdPl(ty, tp) : 0;
   let o;
   if (k <= GDN) { const q = GDK[k - 1]; o = { k, pro, n: GDSZ[k - 1], off: q[0], ivb: q[1], ivf: pro ? GDIVF : 0, sk: q[2], iq: q[3], cn: q[4], evn: q[5], mg: pro ? 1 : 0 }; }
-  else { const q = GDK[GDN - 1]; o = { k, pro, n: 6, off: q[0] + GDUP * g - (pro ? 0 : GDTR), ivb: q[1], ivf: Math.min(31, GDIVF + g - (pro ? 0 : 4)), sk: pro ? 0.96 : 0.9, iq: Math.min(1, (pro ? 0.8 : 0.6) + 0.02 * g), cn: q[4] + (g >= 12 ? 1 : 0) - (pro ? 0 : 1), evn: pro ? 2 : 1, mg: pro ? 1 : 0 }; }
-  if (pl) { o.pl = pl; o.ivf = Math.max(0, Math.min(31, o.ivf + 4 * pl)); o.aceC = pl >= 0 ? 1 : 0; if (pl < 0) { o.sk = Math.min(o.sk, 0.9); o.iq = Math.min(o.iq, 0.6); } if (pl <= -2) { o.mg = 0; o.evn = 1; } if (pl >= 1) o.cn += 1; if (pl >= 2) o.leg = 1; if (pl >= 3) o.lv = GDLV + GDLVP * (pl - 2); }
+  else { const q = GDK[GDN - 1]; o = { k, pro, n: 6, off: q[0] + GDUP * g - (pro ? 0 : GDTR), ivb: q[1], ivf: Math.min(31, GDIVF + 2 * g - (pro ? 0 : 2)), sk: 0.96, iq: Math.min(1, 0.8 + 0.04 * g), cn: q[4] + Math.min(3, g >> 1) - (pro ? 0 : 1), evn: 2, mg: pro || g >= 3 ? 1 : 0, lv: GDLV + GDLUP * g }; }
+  if (pro && pl) { o.pl = pl; o.ivf = Math.max(0, Math.min(31, o.ivf + 4 * pl)); o.aceC = pl >= 0 ? 1 : 0; if (pl < 0) { o.sk = Math.min(o.sk, 0.9); o.iq = Math.min(o.iq, 0.6); } if (pl <= -2) { o.mg = 0; o.evn = 1; } if (pl >= 1) o.cn += 1; if (pl >= 2) o.leg = 1; }
+  if (pl >= 3 && (pro || g > 0)) o.lv = (o.lv || GDLV) + GDLVP * (pl - 2);
   return o;
 }
 /* En art til utfordreren: vurderingen nær c (vinduet vider seg ut til minst fire passer), bare typene i bt (motangrep) og regionen reg når de er gitt. */
@@ -3553,19 +3560,16 @@ function gdInfo(f) {
   return trainerOf('trainer', f.ci, Object.assign(o, { int: (f.k || R.k) >= 4 ? 1 : 0 }));
 }
 function gdBattle() {
-  const R = gdSt().run, f = gdFoe(), cp = m => Object.assign({}, m, { iv: (m.iv || []).slice(), ev: (m.ev || []).slice(), mv: (m.mv || []).slice() });
+  const R = gdSt().run; R.lk = gdDay(); const f = gdFoe(), cp = m => Object.assign({}, m, { iv: (m.iv || []).slice(), ev: (m.ev || []).slice(), mv: (m.mv || []).slice() });
   return mkBattle(R.team.map(cp), f.team.map(cp), gdInfo(f), { mode: 'gd', k: R.k, ty: R.ty, round: 4, w: 3, sm: smFor('gym'), dc: diff().coin, bag: 0, xm: xpMult() * diff().xp, boost: { mode: '', m: 1, xp: 1 }, megaN: 1, tag: `Gym Leader · ${TYN[R.ty]} · battle ${R.k}${R.k <= GDN ? '/' + GDN : ''}` });
 }
 /* Kveldspremien i ligaen (divPurse uten å betale den), med kampbonusen for Gym Leader. */
 const gdPurse = () => Math.max(1, Math.round(DVPURSE * divRef() * smFor('gym')));
-/* Premien for kamp k (k > GDN), og teksten til den. */
-function gdPrize(k) {
-  if (k < GDN) return null; if (k === GDN) return { k: 'badge' };
-  const p = (k - GDN - 1) % 6, c = Math.min(2, Math.floor((k - GDN - 1) / 6)), g = GDRING[p], v = g[1 + c];
-  return g[0] === 'coins2' ? { k: 'coins2' } : g[0] === 'inc' || g[0] === 'big' ? { it: v, n: 1, inc: g[0] === 'inc' } : { it: g[0], n: v };
-}
-const gdPrizeTx = q => !q ? '' : q.k === 'badge' ? 'the badge' : q.k === 'coins2' ? 'double coins' : q.it === 'candy' ? `${q.n} Rare Candy` : `${q.n > 1 ? q.n + ' × ' : ''}${SHOP[q.it] ? SHOP[q.it].n : q.it}`;
-const gdCoins = k => { const p = gdPurse(); return k < GDN ? Math.round(p * GDC5) : k === GDN ? p : Math.round(p * GDCE * Math.pow(GDCUP, k - GDN - 1)); };
+/* Premien for kamp k: merket på kamp 6, og pakkene fra kamp 6 (GDPK). Teksten til den, og myntene (nb = et nytt merke). */
+function gdPrize(k) { if (k < GDN) return null; const p = GDPK[Math.min(GDPK.length - 1, k - GDN)], q = { pk: p[0], n: p[1] }; if (k === GDN) q.k = 'badge'; return q; }
+const gdPkTx = q => !q || !q.pk || !PACKS[q.pk] ? '' : `${q.n > 1 ? q.n + ' × ' : ''}${PACKS[q.pk].n}`;
+const gdPrizeTx = q => !q ? '' : q.k === 'badge' ? 'the badge + ' + gdPkTx(q) : gdPkTx(q);
+const gdCoins = (k, nb) => { const p = gdPurse(); return k < GDN ? Math.round(p * GDC5) : k === GDN ? Math.round(p * (GDC6 + (nb ? GDCB : 0))) : Math.round(p * GDCE * Math.pow(GDCUP, k - GDN - 1)); };
 /* XP til de ekte Pokémonene på laget, som modeXp (rundt det Nightfall gir), litt mer for hver kamp. */
 function gdXp(R, res) {
   const xm = xpMult() * diff().xp, cx = GDXP * (1 + 0.08 * Math.min(10, R.k - 1));
@@ -3579,16 +3583,14 @@ function finishGd(B) {
   const res = { mode: 'gd', win, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k, ty: T, pro: f.pro ? 1 : 0, pi: f.pro ? f.pi : -1 };
   if (!win) { gdLose(); res.best = G.best[T] || 0; res.left = gdLeft(); save(); return res; }
   R.foe = null; gdXp(R, res);
-  const q = gdPrize(k), give = (it, n) => { S.items[it] = (S.items[it] || 0) + n; res.items.push(it === 'candy' ? `${n} × Rare Candy` : `${n} × ${SHOP[it].n}`); };
-  res.coins = gdCoins(k) * (q && q.k === 'coins2' ? 2 : 1);
+  const q = gdPrize(k), nb = k === GDN && !G.b[T];
+  res.coins = gdCoins(k, nb);
   if (k === GDN) {
     res.purse = 1;
-    if (!G.b[T]) { G.b[T] = { r: 1, d: gdDay(), us: R.team.map(m => m.u) }; res.badge = 1; S.eggs.push({ need: GDEGG, got: 0, ty: T }); res.egg = 1; res.items.push(`A ${TYN[T]} Egg`); res.perks.push(`${TYN[T]} shinies are twice as likely while you hold the badge.`); }
+    if (nb) { G.b[T] = { r: 1, d: gdDay(), us: R.team.map(m => m.u) }; res.badge = 1; res.nbc = Math.round(gdPurse() * GDCB); S.eggs.push({ need: GDEGG, got: 0, ty: T }); res.egg = 1; res.items.push(`A ${TYN[T]} Egg`); res.perks.push(`A new badge: ${res.nbc.toLocaleString('en-US')} extra coins.`); res.perks.push(`${TYN[T]} shinies are twice as likely while you hold the badge.`); }
     else res.perks.push(`You defended the ${TYN[T]} badge again.`);
-  } else if (q && q.it) {
-    if (q.inc) { const it = SHOP[q.it]; if (!(shinyBoost() > it.sb[0])) S.shb = { k: q.it, m: it.sb[0], until: Date.now() + it.sb[1] * 36e5 }; res.items.push(`${it.n} · lit`); res.perks.push(`${it.n}: shiny odds ×${it.sb[0]} for ${it.sb[1]} hours.`); }
-    else give(q.it, q.n);
   }
+  if (q && q.pk && PACKS[q.pk]) { S.fpk = S.fpk || {}; S.fpk[q.pk] = (S.fpk[q.pk] || 0) + q.n; res.pkw = [[q.pk, q.n]]; res.items.push(`${q.n} × ${PACKS[q.pk].n}`); }
   S.coins += res.coins; G.best[T] = Math.max(G.best[T] || 0, k); res.best = G.best[T];
   R.k = k + 1; res.next = { k: R.k, pro: R.k % GDN === 0, prize: gdPrize(R.k) };
   save(); return res;

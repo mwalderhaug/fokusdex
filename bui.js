@@ -3633,11 +3633,11 @@ function gdLadderEl(R, G) {
   if (k <= GDN) return `<div class="gdlad">${Array.from({ length: GDN }, (_, i) => { const n = i + 1, st = n < k ? 'done' : n === k ? 'now' : ''; return `<span class="gds ${st}${n === GDN ? ' pro' : ''}"><i>${n < k ? icn('check') : n === GDN ? icn('star') : n}</i><small>${n === GDN ? tl('Super challenger') : 'Battle ' + n}</small></span>`; }).join('')}</div>`;
   const nx = Array.from({ length: 6 }, (_, i) => k + i);
   return `<div class="gdstr"><div class="row" style="justify-content:space-between"><b class="gdbig">Battle ${k}</b><span class="pill tn au">${tl('Record')} ${G.best[R.ty] || 0}</span></div>
-    <div class="gdring">${nx.map((n, i) => { const q = gdPrize(n); return `<span class="gdp${i ? '' : ' now'}${n % GDN === 0 ? ' pro' : ''}"><small>${n}</small><b>${esc(gdPrizeTx(q) || 'coins')}</b></span>`; }).join('')}</div></div>`;
+    <div class="gdring">${nx.map((n, i) => { const q = gdPrize(n); return `<span class="gdp${i ? '' : ' now'}${n % GDN === 0 ? ' pro' : ''}" style="--pc:${q && PACKS[q.pk] ? PACKS[q.pk].c : 'var(--gold)'}"><small>${n}</small><span class="pk-ic" aria-hidden="true"><i></i></span><b>${esc(gdPkTx(q) || 'coins')}</b></span>`; }).join('')}</div></div>`;
 }
 /* Neste utfordrer: en trener (klassen og hvor mange), eller hovedpersonen som silhuett (hvem det er, vises i introen). */
 function gdFoeEl(R) {
-  const f = gdFoe(), q = gdPrize(R.k), win = `${nb(gdCoins(R.k) * (q && q.k === 'coins2' ? 2 : 1))} coins${q && q.k !== 'coins2' ? ' + ' + gdPrizeTx(q) : ''}`;
+  const f = gdFoe(), q = gdPrize(R.k), win = `${nb(gdCoins(R.k, R.k === GDN && !gdSt().b[R.ty]))} coins${q ? ' + ' + gdPrizeTx(q) : ''}`;   /* gd2 */
   if (f.pro) return `<div class="card gdnx pro">${tsprite(GDPRO[f.pi][1], 'gdsil')}<div class="sp"><div class="sm" style="color:var(--gold)">Battle ${R.k} · ${tl('Super challenger')}</div><b>${tl('Someone you know')}</b><div class="sm tn">${f.team.length} Pokémon · ${tl('a Mega')} · ${tl('their region\'s starter')}</div><div class="sm gdwin">${tl('Win')}: ${win}</div></div></div>`;
   const t = POOL.trainer[f.ci];
   return `<div class="card gdnx">${tsprite(t[1])}<div class="sp"><div class="sm">Battle ${R.k}${R.k <= GDN ? ' of ' + GDN : ''}</div><b>${esc(t[0])}</b><div class="sm tn">${f.team.length} Pokémon · ${tl('wants your badge')}</div><div class="sm gdwin">${tl('Win')}: ${win}</div></div></div>`;
@@ -3669,17 +3669,21 @@ function gdScreen() {
   ov(`${top}<div><button type="button" class="btn sm2 nf" data-a="gdtyb">${icn('back')}${tl('Types')}</button><h1 class="big" style="margin-top:8px">${TYN[T]} Gym</h1>
       <p class="sm" style="margin-top:6px">${tl('Weak to')} ${bt.map(t => `<span class="ty" style="background:var(--t${t})">${TYN[t]}</span>`).join(' ')}</p></div>
     <div class="gdslots">${Array.from({ length: 6 }, (_, i) => { const m = monBy(sel[i]); return m ? `<button type="button" class="gdslot on" data-a="gdm" data-u="${m.u}" aria-label="Take out ${esc(mName(m))}">${spr(m.id, { sh: m.sh, s: '46px' })}</button>` : `<span class="gdslot"></span>`; }).join('')}</div>
+    ${sel.length ? `<div class="gdtr"><p class="sm">${tl('Train them before the doors open: Rare Candy, training, moves and items. The team locks at the first battle, until the defense is over.')}</p><div class="gdtrr">${sel.map(monBy).filter(Boolean).map(m => `<button type="button" class="gdtb" data-a="gdtrain" data-u="${m.u}">${spr(m.id, { sh: m.sh, s: '30px' })}<span>${tl('Train')}</span></button>`).join('')}</div></div>` : ''}
     <div class="row gdcnt"><span class="pill tn${nl > 1 ? ' bad' : ''}">${tl('Legendary')} ${nl}/1</span><span class="pill tn${nm > 1 ? ' bad' : ''}">Mega ${nm}/1</span><span class="sp"></span><button type="button" class="btn sm2" data-a="gdsug">${tl('Suggest')}</button></div>
     <div class="gdlist">${list.map(m => { const on = sel.includes(m.u); return `<button type="button" class="gdrow${on ? ' on' : ''}" data-a="gdm" data-u="${m.u}" aria-pressed="${on}">${spr(m.id, { sh: m.sh, s: '40px' })}<span class="sp"><b>${esc(mName(m))}</b><span class="sm tn">Lv ${m.lv}${m.lv !== GDLV ? ' → ' + GDLV : ''}${isLeg(m.id) ? ' · ' + tl('Legendary') : ''}${m.ms ? ' · Mega' : ''}</span></span>${tyEl(m)}</button>`; }).join('')}</div>
-    <div class="acts"><button type="button" class="btn gold" data-a="gdgo"${why ? ' disabled' : ''}>${why ? esc(tl(why)) : tl('Open the doors')}</button></div>`, 'tint gdov', `var(--t${T})`);
+    <div class="acts"><button type="button" class="btn gold" data-a="gdgo"${why ? ' disabled' : ''}>${why ? esc(tl(why)) : tl('Lock the team · open the doors')}</button></div>`, 'tint gdov', `var(--t${T})`);
 }
 /* Kortet i oversikten etter kampen. */
 function gdResEl(res) {
   const G = gdSt(), T = res.ty, R = G.run;
-  if (res.badge) return `<div class="card gdbadge" style="--c:var(--t${T})"><div class="gdbb">${gdBadgeEl(T, 1, '84px')}</div><div class="sp"><div class="sm">${tl('Gym badge')}</div><b class="spw-h">The ${TYN[T]} Badge</b>
+  /* gd2: pakkene og myntene for et nytt merke, med ikonene */
+  const pk = (res.pkw || []).filter(x => PACKS[x[0]]).map(x => `<span class="gdpk" style="--pc:${PACKS[x[0]].c}"><span class="pk-ic" aria-hidden="true"><i></i></span><b>${x[1] > 1 ? x[1] + ' × ' : ''}${esc(PACKS[x[0]].n)}</b></span>`).join('')
+    + (res.nbc ? `<span class="gdpk"><span class="coin"><i></i></span><b>+${nb(res.nbc)} ${tl('for a new badge')}</b></span>` : ''), pkc = pk ? `<div class="card gdpks"><div class="sm">${tl('Your prize')}</div><div class="gdpkr">${pk}</div></div>` : '';
+  if (res.badge) return pkc + `<div class="card gdbadge" style="--c:var(--t${T})"><div class="gdbb">${gdBadgeEl(T, 1, '84px')}</div><div class="sp"><div class="sm">${tl('Gym badge')}</div><b class="spw-h">The ${TYN[T]} Badge</b>
     <div class="sm tn">${tl('Shiny odds ×2 for {t} while you hold it', { t: TYN[T] })} · ${tl('a {t} Egg', { t: TYN[T] })}</div></div></div>${gdCaseEl()}`;
   if (!res.win) return `<div class="card gdres"><div class="row" style="justify-content:space-between"><b>${TYN[T]} Gym</b><span class="pill tn au">${tl('Record')} ${res.best || 0}</span></div><p class="sm">${tl('The defense ended at battle {k}.', { k: res.k })}</p></div>`;
-  return R ? gdLadderEl(R, G) : '';
+  return pkc + (R ? gdLadderEl(R, G) : '');
 }
 function gdNextTx(res) {
   const T = res.ty, nx = res.next;
@@ -3722,4 +3726,17 @@ Object.assign(LNO, {
   'Six are picked. Take one out first.': 'Seks er valgt. Ta en ut først.', 'Be the Gym Leader today': 'Vær Gym Leader i dag', 'Next challenger': 'Neste utfordrer', 'A new defense': 'Et nytt forsvar',
   'Pick at least 3.': 'Velg minst 3.', 'Six at most.': 'Høyst seks.', 'Each one only once.': 'Hver bare én gang.', 'One legendary at most.': 'Høyst én legendarisk.', 'One Mega at most.': 'Høyst én Mega.',
   'One of them is not in your box any more.': 'En av dem er ikke i boksen lenger.'
+});
+/* ---------- gd2 (15.12): TRENINGEN FØR KAMP 1, OG PAKKENE (Jazz: «mulighet til å trene opp laget sitt og justere før man entrer kampmodus og laget låses») ----------
+   «Train» åpner Pokémon-kortet (monSheet) for en av de seks: Rare Candy, trening, angrep og gjenstander, som ellers i appen. Når kortet lukkes, tegnes gym-skjermen
+   på nytt med det nye. Laget låses ved første kamp (runLock gir 'gym' på kampdagen til forsøket er over), og kampene bruker kopiene fra da (gdStart). */
+actReg({
+  gdtrain: el => { const m = monBy(+el.dataset.u); if (!m || gdSt().run) return; BT.gdtr = 1; sfx.open(); monSheet(m); }
+});
+/* closeSheet står i ui.js, som lastes etter bui.js: innpakningen legges på når alt er lastet. */
+document.addEventListener('DOMContentLoaded', () => { if (typeof closeSheet !== 'function') return; const c0 = closeSheet; closeSheet = function () { const r = c0.apply(this, arguments); if (BT.gdtr) { BT.gdtr = 0; const o = $('#ov'); if (o && o.classList.contains('gdov') && !gdSt().run && BT.gdty != null) { const st = o.scrollTop; gdScreen(); o.scrollTop = st; } } return r; }; });
+Object.assign(LNO, {
+  'Train': 'Tren', 'Train them before the doors open: Rare Candy, training, moves and items. The team locks at the first battle, until the defense is over.': 'Tren dem før dørene åpnes: Rare Candy, trening, angrep og gjenstander. Laget låses ved første kamp, til forsvaret er over.',
+  'Lock the team · open the doors': 'Lås laget · åpne dørene', 'for a new badge': 'for et nytt merke', 'Your prize': 'Premien din',
+  'Locked during your Gym defense.': 'Låst under gymforsvaret.', 'It opens when the defense is over.': 'Det åpnes når forsvaret er over.'
 });
