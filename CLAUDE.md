@@ -29,20 +29,20 @@ per art, fra steg 2), `raid1` (de vanlige legendariske, klasse 1), `raid3d` (mot
 `sw.js` er service workeren. `style.css` er all stil. **`c3/<art>.js`** er artenes cutscener i 3D (`c3/383.js` er Groudon, `c3/382.js` Kyogre, `c3/144.js` Articuno, `c3/493.js` Arceus, `c3/150.js` Shadow Mewtwo): de står ikke i index.html, men hentes når et raid med arten viser seg (`G3C.load`). En ny art: fila, nummeret i `G3C.ARTS` (raid3c.js) og fila i `FILES` (sw.js). Lærerangrepene `TUTMV` og egg-angrepene `EGGMV` i `data2.js` lages av `work/tools/tutors.js`, og `FACPW` (hver arts vurdering som leie-Pokémon i Battle Frontier, `facRate` i league.js) av `work/tools/facpow.js`: kjør den på nytt når sett, evner, skaderegningen eller vektene i vurderingen endres (`sim/t_c1.js` sier fra).
 
 ## Arbeidsmåten
+- **På Macen** (mappene `fdx-<navn>`) starter hver økt med `work/INN.md`: rollene, kvoten, greinene og notatene. Den går foran det som står her om arbeidsmåten.
 - **Kvoten stopper på 98 %** (Jazz 2.12: «sett maks grense på 98%. Resten må brukes til skole.»). Sjekk `get_usage` når du starter og omtrent hvert 15. minutt. Ved 98 % for «Weekly · all models» stopper du på et trygt punkt (commit og push), sier fra, og starter ikke noe nytt. Kvotevakta, en egen Haiku-økt, stopper alle Fokusdex-økter ved grensen.
 - Verktøyene ligger i `work/` (eierens private repo, `dev/`): `$FDX_ROOT/work` på Macen, `/home/claude/work` i skyen (ny økt: se under).
 - Endringer gjøres som små Python-patcher i `work/patch/` med `lib.py` (`patch(fil, [(gammel, ny)])`, der teksten må finnes nøyaktig én gang).
-  Gi dem navn etter bestillingen (`m1.py`, `m2.py` …). Etter hver: `sh work/chk.sh` skal si `ok: <N> filer, <M> i c3` (tallene følger grenen: 34 og 80 på v2 15.12) og ikke noe mer
+  Gi dem navn etter bestillingen (`m1.py`, `m2.py` …). Etter hver: `sh work/chk.sh` skal si `ok: <N> filer, <M> i c3` (34 og 80 på v2 15.12) og ikke noe mer
   (den leser alle skriptene samlet, artenes filer i `c3/` hver for seg, og kjører en røyktest av reglene; en linje som starter med `RØYK:` betyr at et navn er forsvunnet).
 - Regeltester: `cd work/sim && node <navn>.js` (skal si `alt ok`). Nettlesertester med Playwright: `cd work/pw && ./srv.sh && node t_<navn>.js`.
-  Serveren stopper mellom svarene, så start den på nytt. Full regresjon: `work/sim/all.sh` og `python3 work/pw/regmac.py` på Macen, `work/pw/regress10.sh` i skyen.
+  Serveren stopper mellom svarene, så start den på nytt. Full regresjon: `work/sim/all.sh` og `python3 work/pw/regmac.py` på Macen (samlingsøkta kjører dem), `work/pw/regress10.sh` i skyen.
 - Balanse: `work/sim/boss.js` (finalene i ligaen), `perleg.js` (hvert raid for seg), `prog.js` (progresjonen). Med `DIR=/tmp/kopi` måles en endret kopi.
-- Store tall og beslutninger skrives i `work/NOTES.md` (logg) og `work/HANDOFF.md` (status nå).
+- Hver økt skriver i sitt eget notat («Hvor jeg slapp» øverst, `work/INN.md`). Loggen `work/NOTES.md` og statusen `work/HANDOFF.md` fører samlingsøkta.
 - Tid på skjermen vises som timer og minutter med `hm()` (ui.js): «4 h 20 min», aldri desimaltimer som 4.3.
-- Store steg (planen i `work/HANDOFF.md`): jobb på grenen `steg-N` og push den underveis. Skriv «Ferdig med steg N.M» for hvert delsteg og
-  «Ferdig med steg N» til slutt. Slå sammen med main først når Jazz skriver «Godkjent, slipp det».
+- Greinene: hver økt jobber på sin egen gren og pusher den underveis. Samlingsøkta slår det godkjente inn i `v2`, og ingenting går til `main` før Jazz skriver «slipp v2».
 
-## Utgivelse
+## Utgivelse (v2: bare når Jazz skriver «slipp v2», og samlingsøkta gjør det)
 1. Testene er grønne.
 2. Øk `CACHE` i `sw.js` (`fokusdex-vNN`).
 3. Merker spillerne noe: øk `WNV` og skriv 3–4 korte linjer i `WN` (game.js), med norsk i `LNO`. Hold dem vage: «Bug fixes»,
@@ -53,14 +53,12 @@ per art, fra steg 2), `raid1` (de vanlige legendariske, klasse 1), `raid3d` (mot
 5. Commit på engelsk, push til `main`. Skriv det i `work/NOTES.md` og oppdater `work/HANDOFF.md`.
 
 ## Lokalt på Macen
-Kjører økta i Claude Code på Macen (Code-fanen), gjelder ikke klone-stegene under: repoene er Jazz sine egne kloner, og det private er lagt til som ekstra mappe.
-Les `work/LOKALT.md` i det private repoet (`dev/LOKALT.md`) først: stiene (`FDX_ROOT`, `FDX_CHROME`), lenkene, serveren og hvordan en film ses live med lyd.
-Uten variablene bruker verktøyene skyens stier, så skyen virker som før. Gjelder oppgaven raidintroer, arenaer eller 3D: les `work/KORT.md` (reglene, én linje hver)
-i stedet for de lange notatene, og bare avsnittene du trenger av `RAIDS.md` og `RAIDS3D.md`.
+Kjører økta i Claude Code på Macen (Code-fanen), gjelder ikke klone-stegene under: hver økt har sin egen mappe med egne kloner (`work/tools/artmappe.sh`).
+Start med `work/INN.md` og inngangen for rollen din. Stiene (`FDX_ROOT`, `FDX_CHROME`), lenkene, serveren og hvordan en film ses live med lyd står i `work/LOKALT.md`.
+Uten variablene bruker verktøyene skyens stier, så skyen virker som før.
 
 ## Ny økt
-Klon appen til `/home/claude/fokusdex` og eierens private repo til `/home/claude/pokemon_save`, og kjør `sh /home/claude/pokemon_save/dev/setup.sh`.
-Les så `work/HANDOFF.md`, `work/MONDAY.md` hvis oppgaven er layout, raidkamper eller traileren, og `work/RAIDS.md` og `work/STEG2.md` hvis den er
-raidintroer eller arenaene (verktøykassa, oppskriften for en ny art, og `pw/t_film.js`, som lager video av en film). Gjelder den en cutscene i 3D,
-raidbossen i 3D eller en arena i 3D: les også `work/RAIDS3D.md` (reglene Jazz har sagt ja og nei til, kodekartet og oppskriften for en ny art). Groudon
-(`c3/383.js`) er standarden: sjekk ham bilde mot bilde etter enhver endring i motoren eller verktøykassa (`work/g3d/scripts/bildemot.js` og `bildemot.py`).
+I skyen: klon appen til `/home/claude/fokusdex` og eierens private repo til `/home/claude/pokemon_save`, og kjør `sh /home/claude/pokemon_save/dev/setup.sh`.
+Les så `work/INN.md` og inngangen for rollen din (i skyen er du en Opus-bygger uten hub, og svarer Jazz selv), og bare de oppslagsfilene oppgaven trenger
+(`work/KORT.md` og `work/RAIDS3D.md` for raidintroer, arenaer og 3D; `pw/t_film.js` lager video av en film). Groudon (`c3/383.js`) er standarden: sjekk ham
+bilde mot bilde etter enhver endring i motoren eller verktøykassa (`work/g3d/scripts/bildemot.js` og `bildemot.py`).
