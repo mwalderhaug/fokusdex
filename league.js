@@ -3291,7 +3291,7 @@ let GD2 = 0; try { GD2 = typeof localStorage !== 'undefined' && localStorage.get
 const gd2 = () => GD2;
 function gd2Set(v, keep) { GD2 = v ? 1 : 0; if (keep) { try { if (GD2) localStorage.setItem('fokusdex.gd2', '1'); else localStorage.removeItem('fokusdex.gd2'); } catch (_) {} } return GD2; }
 MODEN.gym = 'Gym Leader';
-const GDLV = 50, GDN = 6, GDTRY = 2, GDSZ = [3, 4, 4, 5, 5, 6], GDEGG = 120, GDEGGSH = 0.1, GDSHM = 2, GDXP = 1.2, GDC5 = 0.05, GDCE = 0.25, GDCUP = 1.2;
+const GDLV = 50, GDN = 6, GDTRY = 2, GDSZ = [3, 4, 4, 5, 5, 6], GDEGG = 120, GDEGGSH = 0.1, GDSHM = 2, GDXP = 1.2, GDC5 = 0.05, GDCE = 0.12, GDCUP = 1.15;
 /* Kamp 1–6: [vurdering mot lagets snitt, IV-grunnlag (facIvs), ferdighet, taktikk, motangrep (før GDTADJ), trente verdier (252 i de største)].
    Kamp 6 er hovedpersonen: IV minst GDIVF og én Mega. Videre: GDUP mer per kamp, trenerne GDTR under hovedpersonene. */
 const GDK = [[-16, -1, 0.6, 0, 1, 0], [-12, 1, 0.66, 0.1, 1, 0], [-9, 3, 0.72, 0.2, 1, 0], [-6, 5, 0.8, 0.3, 2, 1], [-4, 7, 0.86, 0.4, 2, 1], [0, 8, 0.96, 0.8, 3, 2]];
@@ -3316,7 +3316,8 @@ const GDPRO = [['Red', 'red', 1, [25]], ['Leaf', 'leaf', 1, []], ['Ethan', 'etha
   ['Lucas', 'lucas', 4, []], ['Dawn', 'dawn', 4, []], ['Hilbert', 'hilbert', 5, []], ['Hilda', 'hilda', 5, []], ['Nate', 'nate', 5, []], ['Rosa', 'rosa', 5, []]];
 const GDSTART = [null, [3, 6, 9], [154, 157, 160], [254, 257, 260], [389, 392, 395], [497, 500, 503]];
 /* Premien for kamp k etter merket: ringen på seks (kamp 7–12, 13–18 …), som vokser for hver ring. [nøkkel, ring 1, ring 2, ring 3 og videre].
-   coins2 = doble mynter, inc = shiny-røkelsen tent med en gang, ellers en gjenstand (antall). Myntene: GDCE av kveldspremien for kamp 7, og GDCUP ganger for hver kamp. */
+   coins2 = doble mynter, inc = shiny-røkelsen tent med en gang, ellers en gjenstand (antall). Myntene: GDCE av kveldspremien for kamp 7, og GDCUP ganger for hver kamp
+   (målt 15.12: med 0,25 og 1,2 betalte et forsøk 1,7 kveldspremier i snitt med den flinke boten, mer enn en ligadag; nå rundt én). */
 const GDRING = [['coins2', 1, 1, 1], ['candy', 3, 5, 8], ['mint', 1, 2, 2], ['gcap', 1, 2, 2], ['inc', 'glint', 'gleam', 'radiant'], ['big', 'mstone', 'master', 'master']];
 const gdSt = () => S.gd || (S.gd = { b: {}, best: {}, run: null, tries: null });
 const gdTys = id => [D(id)[1], D(id)[2]].filter(t => t >= 0);
