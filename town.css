@@ -144,3 +144,8 @@ body:has(.tw-back) #nav{display:none}
 .st-old{min-height:56px;gap:10px;border-radius:28px;margin-bottom:10px}
 .st-old>span{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
 .st-old small{font-size:12px;font-weight:500;opacity:.78}
+/* EVENTDAGEN (twev, town.js): byen står fast som andre dager (style.css gir alle barn av .wrap.evpage position:relative), og eventet står i lappen over linja */
+html.twev .wrap.evpage>.town{position:fixed;z-index:0}
+.tw-xb.tw-ev{background:linear-gradient(color-mix(in srgb,var(--ec2) 70%,#fff),var(--ec));border-color:color-mix(in srgb,var(--ec2) 50%,#fff);box-shadow:0 3px 0 color-mix(in srgb,var(--ec) 60%,#000),0 0 16px color-mix(in srgb,var(--ec) 45%,transparent);animation:none}
+.tw-ev .tw-evi{font-size:14px;line-height:1}
+.tw-ev i{font-style:normal;font-weight:600;font-size:13px;opacity:.75;white-space:nowrap}
