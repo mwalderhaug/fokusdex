@@ -138,7 +138,7 @@
   const FILM = (() => { let p = null; return () => p || (p = mkPerf({ tracks: {
     sov: [[0, 1], [Q.OPP - 0.1, 1], [Q.OPP + 0.9, 0.84, 'q'], [Q.STAAR - 0.45, 0.1, 's'], [Q.STAAR + 0.15, 0, 'o']],
     dytt: [[Q.OPP - 0.2, 0], [Q.OPP + 0.85, 0.9], [Q.STAAR - 0.85, 0.5], [Q.STAAR + 0.1, 0]],
-    haR: [[Q.HAND - 0.3, 0], [Q.HAND + 0.3, 1, 'o'], [Q.TAK + 0.1, 1], [Q.TAK + 0.12, 0]],
+    haR: [[Q.HAND + 0.34, 0], [Q.HAND + 0.62, 1, 'o'], [Q.TAK + 0.1, 1], [Q.TAK + 0.12, 0]],
     tak: [[Q.TAK - 0.42, 0], [Q.TAK - 0.02, 1, 'i'], [Q.STAAR - 1.1, 1], [Q.STAAR - 0.1, 0]],
     haL: [[Q.OPP - 0.4, 0], [Q.OPP + 0.5, 1], [Q.STAAR - 1.1, 1], [Q.STAAR - 0.1, 0]],
     brA: [[Q.STAAR + 0.5, 0], [Q.ROAR - 0.5, 1], [Q.ROAR + 0.1, 1], [Q.ROAR + 0.12, 0]],
@@ -163,12 +163,12 @@
      seg over kameraet og slår ned; venstre kommer opp og tar tak i det den skyver. Begge står fast i bakken mens kroppen løftes (de glir ikke), og slipper når armene er
      strake. I Crush Grip kastes høyre hånd mot porten (GATE), og den knyttes der. */
   const GATE = [-15, 0, 47];   /* steinporten: filmens første bilde går gjennom den, og hånda av lys knuser den */
-  const HR0 = [-16.6, -10.5, 10.6], HR1 = [-18.6, 9.6, 12.2], HRO = [-17.4, 11.4, 13.2], HR2 = [-15.0, 3.7, 11.9], HL0 = [15 * KS, -5, 7 * KS], HL2 = [14.5 * KS, 2.0 * KS, 10.5 * KS], SLIPP = [Q.STAAR - 1.9, Q.STAAR - 0.8];
+  const HR0 = [-16.6, -4, 10.6], HR1 = [-18.6, 9.6, 12.2], HRO = [-17.4, 11.4, 13.2], HR2 = [-15.0, 3.7, 11.9], HL0 = [15 * KS, -5, 7 * KS], HL2 = [14.5 * KS, 2.0 * KS, 10.5 * KS], SLIPP = [Q.STAAR - 1.9, Q.STAAR - 0.8];
   const NEV = [-12.4, 15.6, ZEND + 15.2], FWN = nrm([GATE[0] - NEV[0], 7 - NEV[1], GATE[2] - NEV[2]]);
   const haand = (i, t) => { if (i === 1 && t > Q.KAST - 0.1) { const w = sm5(seg(t, Q.KAST - 0.08, Q.KAST + 0.22)) * (1 - sm5(seg(t, CT.SLUTT - 0.35, CT.SLUTT + 0.3))), a = eo(seg(t, Q.KAST - 0.05, Q.KAST + 0.38)); if (w <= 0) return null;
         return { w, hw: w, p: mix3([-11, 18, ZEND + 3], NEV, a), pol: [-1, -0.3, -0.4], fw: FWN, up: [0, 1, 0.3] }; }
     if (t < Q.HAND - 0.5 || t > SLIPP[1] + 0.05) return null; const ut = 1 - sm5(seg(t, SLIPP[0], SLIPP[1]));
-    if (i === 1) { const a = eo(seg(t, Q.HAND - 0.07, Q.HAND + 0.42)), o = sm5(seg(t, Q.HAND + 0.3, Q.TAK - 0.48)), b = ei(seg(t, Q.TAK - 0.4, Q.TAK)), w = sm5(seg(t, Q.HAND - 0.5, Q.HAND - 0.3)) * ut, sv = 1 - b;
+    if (i === 1) { const a = eo(seg(t, Q.HAND - 0.07, Q.HAND + 0.42)), o = sm5(seg(t, Q.HAND + 0.3, Q.TAK - 0.48)), b = ei(seg(t, Q.TAK - 0.4, Q.TAK)), w = sm5(seg(t, Q.HAND - 0.11, Q.HAND + 0.1)) * ut, sv = 1 - b;   /* under bakken til smellet: hånda ligger i søvnens holdning, og skyter opp gjennom haugen */
       const p = mix3(mix3(mix3(HR0, HR1, a), HRO, o), HR2, b); p[0] += 0.35 * sin((t - Q.HAND) * 2.3) * a * sv; p[1] += 0.3 * sin((t - Q.HAND) * 3.1) * o * sv;
       /* fingrene først rett opp, så åpner hånda seg mot oss (ringen og de tre fingrene forfra), og til slutt ned i bakken */
       const kf = sm5(seg(t, Q.HAND + 0.22, Q.TAK - 0.42)), fw = mix3(mix3([0.1, 1, 0.12], [0.02, -0.34, 0.94], kf), [0.14, -0.52, 0.84], b), up = mix3([0.5, 0, -1], [0, 1, 0.45], kf);
@@ -552,7 +552,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float n
     S.GU = un(Object.assign({ uShd: K.uv(V4(0, 0, 7.5 * KS, 0)), uShd2: K.uv(V3(9 * KS, HGT, 20 * KS)) }, BU));
     add(new T.Mesh(new T.PlaneGeometry(1700, 1700).rotateX(-PI / 2), K.shader(VSD, GNDF, S.GU)));
     const EV = S.EV = { uEv: { value: Array.from({ length: 8 }, () => V4(0, 0, 0, 0)) }, uEvR: { value: Array.from({ length: 8 }, () => V4(100, 1, 1, 4)) }, uWind: K.uv(1) };
-    if (!ar) { S.BLU = un(Object.assign({ uB: K.uv(new T.Vector2(0, 0)) }, BU)); S.bul = add(new T.Mesh(new T.CircleGeometry(9.2, 56, 0, TAU).rotateX(-PI / 2), K.shader(BULV, BULF, S.BLU, { side: T.DoubleSide }))); S.bul.position.set(HR0[0] - 1, 0, HR0[2] + 1.4);
+    if (!ar) { S.BLU = un(Object.assign({ uB: K.uv(new T.Vector2(0, 0)) }, BU)); S.bul = add(new T.Mesh(new T.CircleGeometry(9.2, 56, 0, TAU).rotateX(-PI / 2), K.shader(BULV, BULF, S.BLU, { side: T.DoubleSide }))); S.bul.position.set(HR0[0] - 0.2, 0, HR0[2] + 0.6);
       { const g = new T.BufferGeometry(), N = 34, M = 64, p = [], ix = []; for (let j = 0; j <= N; j++) for (let i = 0; i <= M; i++) { const r = 9.2 * Math.pow(j / N, 0.85), a = i / M * TAU; p.push(cos(a) * r, 0, sin(a) * r); if (j < N && i < M) { const q = j * (M + 1) + i; ix.push(q, q + 1, q + M + 1, q + M + 1, q + 1, q + M + 2); } } g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(p.length), 3)); g.setIndex(ix); S.bul.geometry = g; } }
     /* dalsidene: en ring som stiger utover, lavest i øst der sola kommer */
     { const NA = 132, NR = 11, pos = [], idx = []; for (let j = 0; j <= NR; j++) for (let i = 0; i <= NA; i++) { const az = i / NA * TAU, u = j / NR, r = 188 + 640 * u, e = 1 - 0.62 * Math.exp(-Math.pow(Math.atan2(sin(az), cos(az)) / 0.55, 2));
@@ -751,8 +751,8 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float n
      blipp, søylenes dype tone, de dype tonene under slagene og ropet spilles som signaler. Mangler sengen i pakken, spilles plassholderne (pks). */
   const BED = 'sfx/natur/regigigas_intro_warlord.mp3', iPakken = f => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !!(m && m.sfx) && Object.values(m.sfx).indexOf(f) >= 0; } catch (_) { return false; } };
   const pks = (n, v, o) => !iPakken(BED) && typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function', seng = () => iPakken(BED);
-  const LINE = 'Some mountains are only sleeping.', CPS = 22, LT0 = 0.4, LOUT = 3.5;
-  X.snd.rgtekst = () => { if (hasT()) { let k = 0; for (let i = 0; i < LINE.length; i++) { if (LINE[i] === ' ') continue; if (k++ % 2 === 0) tone(i % 5 === 0 ? 698 : 622, i / CPS, 0.042, 0.06, 'square'); } } return []; };   /* som i Kyurem, en tone dypere */
+  const LINE = 'Some mountains|are only sleeping.', CPS = 22, LT0 = 0.4, LOUT = 3.5;
+  X.snd.rgtekst = () => { if (hasT()) { let k = 0; for (let i = 0; i < LINE.length; i++) { if (LINE[i] === ' ' || LINE[i] === '|') continue; if (k++ % 2 === 0) tone(i % 5 === 0 ? 698 : 622, i / CPS, 0.042, 0.06, 'square'); } } return []; };   /* som i Kyurem, en tone dypere */
   X.snd.rgvind = () => { pks('Whirlwind', 0.14, { rate: 0.35, len: 9, fade: 5 }); return [10]; };
   X.snd.rgdunk = k => { if (hasT() && !seng()) { tone(38 + 2 * (k || 0), 0, 0.9, 0.2, 'sine', 26); tone(76 + 4 * (k || 0), 0, 0.25, 0.05, 'sine', 50); } pks('Stomp', 0.22, { rate: 0.5, len: 0.6, fade: 0.4 }); return [40]; };
   X.snd.rgpil = k => { if (hasT()) { tone(55 + 14 * (k || 0), 0, 0.8, 0.08, 'triangle', 50 + 14 * (k || 0)); tone(110 + 28 * (k || 0), 0, 0.3, 0.025, 'sine', 100 + 28 * (k || 0)); } return [20]; };   /* en søyle svarer: en dyp tone, ingen lyse pling */
@@ -775,8 +775,8 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float n
     shots: SHOTS });
   const SKIN = { bg: '#0c0a08', top: '#f2c84a', bot: '#5a3a1a', cap: '#e8d8b0', grad: ['#fff6d0', '#f2c84a', '#b07a1a'], lv: '#f6ecc8', ink: [10, 8, 6] };
   const lineDraw = (x, t) => { const a = t - LT0; if (a < 0 || t > LOUT + 0.4) return; const f = C.fontN(), n = min(LINE.length, floor(a * CPS) + 1), n0 = t > LOUT ? floor((t - LOUT) / 0.4 * LINE.length) : 0; if (n0 >= n) return;
-    x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `${f[1]}12px ${f[0]}`; const ws = [...LINE].map(c => x.measureText(c).width + 1), Wd = ws.reduce((p, q) => p + q, 0) - 1; let xx = Math.round(128 - Wd / 2);
-    x.fillStyle = '#e4eef2'; for (let i = 0; i < n; i++) { if (i >= n0) x.fillText(LINE[i], xx, 176); xx += ws[i]; } };
+    /* to linjer midtstilt, så teksten får plass også der en smal telefon kutter sidene (x 32–224) */
+    x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `${f[1]}12px ${f[0]}`; x.fillStyle = '#e4eef2'; let i0 = 0; LINE.split('|').forEach((q, r) => { const ws = [...q].map(c => x.measureText(c).width + 1), Wd = ws.reduce((p, v) => p + v, 0) - 1; let xx = Math.round(128 - Wd / 2); for (let j = 0; j < q.length; j++) { const i = i0 + j; if (i >= n0 && i < n) x.fillText(q[j], xx, 162 + 15 * r); xx += ws[j]; } i0 += q.length + 1; }); };
   const FILMREG = { spid: 486, skin: SKIN, cues: CUES, roar: () => -99,
     look(S, t, P, q) { const sol = S.sol || 0, E = S.E, grip = S.grip || 0, fl = t - Q.FLAMME, n = t - Q.NEVE; const glans = fl > 0 ? Math.exp(-fl / 0.9) : 0;
       P.bloom = 0.32 + 0.16 * glans + 0.1 * grip + 0.1 * (S.smell || 0); P.bloomT = 0.68; P.vig = 0.54 + 0.14 * grip + 0.1 * sol; P.vigc = '#020406'; P.grain = 0.03;
