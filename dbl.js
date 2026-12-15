@@ -58,7 +58,7 @@ function dblPt(B, s, i, j) {
   if (s === 'me') { B.a = dblIdx(B, 'me', i); B.b = dblIdx(B, 'foe', j); return [i, j]; }
   B.b = dblIdx(B, 'foe', i); B.a = dblIdx(B, 'me', j); return [j, i];
 }
-const dblTag = (ev, n0, p) => { for (let i = n0; i < ev.length; i++) { ev[i].pm = p[0]; ev[i].pf = p[1]; } };
+const dblTag = (ev, n0, p) => { for (let i = n0; i < ev.length; i++) { if (ev[i].pm == null) ev[i].pm = p[0]; if (ev[i].pf == null) ev[i].pf = p[1]; } };   /* mek8: gravDown merker selv */
 /* Målet som gjelder: det valgte, eller den andre motstanderen når det valgte er borte. -1 når ingen står. */
 const dblAim = (B, s, j) => { const o = opp(s); return dblAt(B, o, j) ? j : dblAt(B, o, 1 - j) ? 1 - j : -1; };
 
@@ -77,11 +77,13 @@ function dblFoeActs(B) {
   const out = [], mine = [0, 1].map(j => dblAt(B, 'me', j)), sk = B.tr.skill == null ? 0.6 : B.tr.skill, iq = aiIq(B), planned = new Map(), helped = new Set();
   const left = t => Math.max(1, t.hp - (planned.get(t) || 0));
   const val = (d, t) => { if (!t || d <= 0) return 0; const l = left(t); return planned.get(t) >= t.hp ? 4 : Math.min(1, d / l) * 100 + (d >= l ? 35 : 0); };
-  const ok = (u, x, k) => { const V = u.v, m = MOVES[x.i]; return x.pp > 0 && !(V.dis && V.dis.k === k) && !(V.enc && V.enc.k !== k) && !(V.torm && V.last === k && u.mv.length > 1) && !(V.taunt && m[4] === 0); };
+  const ok = (u, x, k) => { const V = u.v, m = MOVES[x.i]; return x.pp > 0 && !(V.dis && V.dis.k === k) && !(V.enc && V.enc.k !== k) && !(V.torm && V.last === k && u.mv.length > 1) && !(V.taunt && m[4] === 0) && !(B.grav && GRAVNO.has(m[0])); };   /* mek8 L5 */
+  /* mek8 L6: et angrep som ikke når en som er utenfor rekkevidde, er ingenting verdt mot den. */
+  const est = (u, t, m) => t.v.away && !reaches(m, t) ? 0 : estDmg(B, u, t, m);
   /* Hvor hardt dine to kan treffe b (andel av HP, den sterkeste av dine). */
   const threat = b => Math.max(0, ...mine.filter(Boolean).map(t => bestDmg(B, t, b) / Math.max(1, b.hp)));
   /* Den beste verdien et angrep fra u kan få (til Helping Hand): [verdi, skade, mål]. */
-  const bestOf = u => { let best = [0, 0, null]; u.mv.forEach((x, k) => { const m = MOVES[x.i]; if (!ok(u, x, k) || m[4] <= 0) return; for (const t of mine) if (t) { const d = estDmg(B, u, t, m) * (dblSpread(m) ? DBLSPR : 1); if (val(d, t) > best[0]) best = [val(d, t), d, t]; } }); return best; };
+  const bestOf = u => { let best = [0, 0, null]; u.mv.forEach((x, k) => { const m = MOVES[x.i]; if (!ok(u, x, k) || m[4] <= 0) return; for (const t of mine) if (t) { const d = est(u, t, m) * (dblSpread(m) ? DBLSPR : 1); if (val(d, t) > best[0]) best = [val(d, t), d, t]; } }); return best; };
   for (let i = 0; i < 2; i++) {
     const u = dblAt(B, 'foe', i); if (!u) continue;
     const pa = dblAt(B, 'foe', 1 - i), V = u.v;
@@ -95,10 +97,10 @@ function dblFoeActs(B) {
       if (n === 'Protect' || n === 'Detect') { const tu = threat(u); opts.push({ k, tg: 0, sc: !V.lastProt && tu >= 0.9 ? 50 + 20 * Math.min(1, tu - 0.9) : 2 }); return; }
       if (m[4] > 0) {
         if (sp) {
-          let sc = mine.reduce((a, t) => a + (t ? val(estDmg(B, u, t, m) * DBLSPR, t) : 0), 0);
+          let sc = mine.reduce((a, t) => a + (t ? val(est(u, t, m) * DBLSPR, t) : 0), 0);
           if (sp === 'a3' && pa) { const e = effX(B, u, pa, m[1]), air = m[1] === 4 && !grounded(pa); if (e > 0 && !air) sc -= Math.min(1, estDmg(B, u, pa, m) * DBLSPR / Math.max(1, pa.hp)) * 120; }
           opts.push({ k, tg: 0, sc, sp: 1 });
-        } else for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; const d = estDmg(B, u, t, m) * (helped.has(u) ? 1.5 : 1); opts.push({ k, tg: j, sc: val(d, t) - (rechOf(u, n) ? RECHP : 0), d, t }); }   /* mek1 */
+        } else for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; const d = est(u, t, m) * (helped.has(u) ? 1.5 : 1); opts.push({ k, tg: j, sc: val(d, t) - (rechOf(u, n) ? RECHP : 0), d, t }); }   /* mek1 */
       } else {
         for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; dblPt(B, 'foe', i, j); opts.push({ k, tg: j, sc: DEADMV.has(x.i) ? 0 : aiStatus(B, u, t, m, iq) }); }
       }
@@ -179,6 +181,7 @@ function dblMove(B, x, ev, q) {
     const p = dblPt(B, s, x.i, j), ord = dblIntent(B, x, t, q), g = [], pp = slot ? slot.pp : 0, d0 = dmgOf, a0 = B.a, b0 = B.b;
     if (tgs.length > 1 || hh) dmgOf = (...a) => Math.max(1, Math.floor(d0(...a) * (tgs.length > 1 || sp === 'a3' ? DBLSPR : 1) * (hh ? 1.5 : 1)));
     const f0 = forceOut; forceOut = dblForce;
+    B.dleft = q.some(z => z !== x && !z.done && z.u.hp > 0 && dblSlot(B, z.s, z.u) === z.i);   /* mek10 L23: handler noen etter (Protect) */
     try { useMove(B, s, x.k, g, ord); } finally { dmgOf = d0; forceOut = f0; }
     if (n > 0 && slot) slot.pp = pp;
     /* Roar, Dragon Tail, U-turn: i prøven dras den nye inn på plassen (B.a/B.b er flyttet), og U-turn bytter ikke (B.pivot glemmes). */
