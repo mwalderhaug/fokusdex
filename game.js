@@ -239,8 +239,8 @@ const pkCatch = e => !!(e && e.myst && !e.pr);
    mange pakker det er igjen (pityOf), står på arket (packSheet i ui.js). */
 const PKPITY = { master: { leg: 40, sh: 30 }, lux: { leg: 10, sh: 15 }, crown: { leg: 4, sh: 6 } };   /* Crown 3 → 4 pakker (pks18) */
 const pityOf = k => { const c = PKPITY[k]; if (!c) return null; const s = (S.pity && S.pity[k]) || {}; return { leg: Math.max(1, c.leg - (s.leg || 0)), sh: Math.max(1, c.sh * shPityM() - (s.sh || 0)) }; };
-/* sh2: shiny-vernet i pakkene er doblet (SH2P.pity). */
-const shPityM = () => typeof sh2On === 'function' && sh2On() ? SH2P.pity : 1;
+/* sh2: shiny-vernet i pakkene ganges med SH2P.pity; 0 = ikke noe shiny-vern (Infinity: tallet nås aldri). */
+const shPityM = () => typeof sh2On === 'function' && sh2On() ? (SH2P.pity || Infinity) : 1;
 function pkPity(k, out) {
   const c = PKPITY[k]; if (!c) return;
   if (!S.pity || typeof S.pity !== 'object' || Array.isArray(S.pity)) S.pity = {};
@@ -1885,10 +1885,11 @@ const SHINYARC = 1.1;
 const shinyBoost = () => S.shb && S.shb.until > Date.now() ? S.shb.m : 1;
 /* sh2 (v2-trening, Jazz 14.15 «3A» og 13.50 «hovedsakelig de man finner i gresset»): shiny i linjer, bak nøkkelen sh2.
    Gresset (o.gr: møtene fra øktene og eksamensmerkene, de legendariske i gresset, kjeden og enga): 1 av SH2G.n i stedet for 1 av SHINYN, taket SH2G.cap
-   (kjeden SH2G.kcap). Pakkene (o.pkr: kjøpte og gratis): 1 av SH2P.n, taket SH2P.cap og shiny-vernet ganget med SH2P.pity. Raid: Prism Lure SH2PRISM.
+   (kjeden SH2G.kcap). Pakkene (o.pkr: kjøpte og gratis): 1 av SH2P.n og taket SH2P.cap; SH2P.pity = 0 betyr uten shiny-vern (sh2b, Jazz 14.35 «B, som gresset»).
+   Raid: Prism Lure SH2PRISM.
    Alt annet (trenerne, egg, ekspedisjonen, reisen) er som før. Rekka, Shiny Charm, røkelsen og Lucky Day ganger som før, men aldri over taket.
    Typejakt: S.shy = { d: dag, t: type } gir ×SH2HUNT i gresset for arter med typen, den dagen. Uten nøkkelen er encShP nøyaktig det gamle uttrykket. */
-const SH2G = { n: 1000, cap: 1 / 100, kcap: 1 / 50 }, SH2P = { n: 600, cap: 1 / 30, pity: 2 }, SH2PRISM = 0.05, SH2HUNT = 3;
+const SH2G = { n: 1000, cap: 1 / 100, kcap: 1 / 50 }, SH2P = { n: 1000, cap: 1 / 100, pity: 0 }, SH2PRISM = 0.05, SH2HUNT = 3;
 const shHunt = () => typeof sh2On === 'function' && sh2On() && S.shy && S.shy.d === dayKey() && S.shy.t != null ? S.shy.t : -1;
 const shHuntM = id => { const t = shHunt(); return t >= 0 && id && D(id) && (D(id)[1] === t || D(id)[2] === t) ? SH2HUNT : 1; };
 const grassOdds = () => shinyOdds() * SHINYN / SH2G.n;

@@ -456,7 +456,7 @@ function pkAfter(X) {
   const d1 = Object.keys(S.caught).filter(id => S.caught[id]).length, nw = Math.min(d1, X.plan.nw), c = PKPITY[X.k], pt = c ? pityOf(X.k) : null, n = X.packs.length, all = X.packs.reduce((a, p) => a.concat(p), []);
   if (!nw && !pt) return;
   const ring = (cls, tot, left, had, txt) => { const f1 = 1 - left / tot, f0 = had ? 1 : 1 - Math.min(tot, left + n) / tot; return `<span class="pks-ring ${cls}" data-f="${(f1 * 100).toFixed(1)}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="bg" cx="22" cy="22" r="18"/><circle class="fg" cx="22" cy="22" r="18" pathLength="100" style="stroke-dasharray:${(f0 * 100).toFixed(1)} 100"/></svg><b class="tn">${left}</b><small>${tl(txt)}</small></span>`; };
-  el.innerHTML = `<span class="pks-dex"><small>Pokédex</small><span><b class="tn" id="pksdx">${d1 - nw}</b>${nw ? `<i class="tn">+${nw}</i>` : ''}</span></span>${pt ? ring('lg', c.leg, pt.leg, all.some(e => e.myst), 'to a legendary') + ring('sh', c.sh, pt.sh, all.some(e => e.sh), 'to a shiny') : ''}`;
+  el.innerHTML = `<span class="pks-dex"><small>Pokédex</small><span><b class="tn" id="pksdx">${d1 - nw}</b>${nw ? `<i class="tn">+${nw}</i>` : ''}</span></span>${pt ? ring('lg', c.leg, pt.leg, all.some(e => e.myst), 'to a legendary') + (isFinite(pt.sh) ? ring('sh', c.sh * (typeof shPityM === 'function' ? shPityM() : 1), pt.sh, all.some(e => e.sh), 'to a shiny') : '') : ''}`;
   el.hidden = false;
   const cm = calm(), b = $('#pksdx');
   for (let i = 1; i <= nw; i++) setTimeout(() => { if (b && b.isConnected) { b.textContent = d1 - nw + i; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); pksSnd.tick(8 + i * 3); } }, cm ? 0 : 350 + i * Math.min(160, 900 / nw));
