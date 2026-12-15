@@ -1628,9 +1628,10 @@ function jrMerge(p) {
    Har den andre bare en økt denne mangler, hentes økta. Ikke midt i en økt eller en kamp her, og ikke mens den andre står i en økt eller en kamp:
    en økt som går, eies av fanen som startet den, og når den er ferdig, hentes resultatet. Gir true når noe ble endret. */
 function tabSync() {
-  if (SBX || !S.started || S.timer || (S.live && S.live.dev === devId()) || (typeof BT !== 'undefined' && BT.B)) return false;
+  if (SBX || (!S.started && !ngGen(S)) || S.timer || (S.live && S.live.dev === devId()) || (typeof BT !== 'undefined' && BT.B)) return false;   /* uka2b: også den nye starten før den er i gang */
   let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
   if (!o || o.v !== 1 || !Array.isArray(o.mons) || o.live || o.timer) return false;
+  { const g = ngCmp(o); if (g > 0) { if (!ngKeep(S, 'tab')) return false; adopt(o); return true; } if (g < 0) { ngKeep(o, 'tab'); save(true); return true; } }   /* uka2: generasjonene */
   if (o.rev > S.rev) { const p = S; adopt(o); carry(p); const m = syncMerge(p); if (jrMerge(p) || m) save(true); return true; }
   if ((syncMerge(o) | !!jrMerge(o))) { save(true); return true; }
   return false;
@@ -2111,8 +2112,8 @@ function grant(fag, real, full, plan, re) {
   const rested = day.s === 0, okMin = Math.max(0, Math.min(min, S.cap - day.m)), tired = okMin < min, mult = rested ? 1.5 : 1;
   const okReal = w === 1 ? okMin : Math.min(real, Math.round(okMin / w)), xw = w === 1 ? 1 : OTHERXP;
   const R = { fag, min: real, eff: min, w, full, rested, tired, ups: [], gifts: [], hatch: [], tl0: tlv(), enc: 0 };
-  R.xp = Math.round((okReal * 10 + (real - okReal) * 5) * mult * xw * exf());
-  R.coins = Math.round((okReal * 3 + (real - okReal) * 1.5) * mult) + (full ? 30 : 0);
+  R.xp = Math.round((okReal * 10 + (real - okReal) * 5) * mult * xw * exf() * ngMult());   /* uka2: semesterstjernene */
+  R.coins = Math.round(((okReal * 3 + (real - okReal) * 1.5) * mult + (full ? 30 : 0)) * ngMult());
   /* Fordel fra toppbosser: flere mynter i de neste øktene. */
   if (S.boost && S.boost.n > 0) { R.coins = Math.round(R.coins * S.boost.m); S.boost.n--; R.gifts.push(`Boss perk: ${S.boost.m}× coins${S.boost.n ? ` · ${S.boost.n} more session${S.boost.n > 1 ? 's' : ''}` : ''}`); if (!S.boost.n) S.boost = null; }
   S.xp += R.xp; S.coins += R.coins;
@@ -2131,7 +2132,7 @@ function grant(fag, real, full, plan, re) {
   { const A = achInit(), g0 = typeof goalMin === 'function' ? goalMin() : S.cap; A.bs = Math.max(A.bs || 0, streak()); if (A.gd !== k && day.m >= g0) { A.goal = (A.goal || 0) + 1; A.gd = k; } }
   S.party.forEach((u, i) => {
     const m = monBy(u); if (!m) return;
-    const l0 = m.lv; xpAdd(m, Math.round(real * 10 * xw * exf() * (i ? 0.3 : 1)));
+    const l0 = m.lv; xpAdd(m, Math.round(real * 10 * xw * exf() * (i ? 0.3 : 1) * ngMult()));
     if (!i && w === 1) addEv(m, Math.floor(real / 2));
     if (m.lv > l0) R.ups.push(Object.assign({ u, l0, l1: m.lv, evo: evoOpts(m).some(x => x.ok) }, learnUp(m, l0)));
   });
@@ -2473,6 +2474,116 @@ function setSubjects(list) {
   if (!FAGS[S.last.fag]) S.last.fag = curFag();
 }
 
+/* ---------- NG+ (v2, uka2): den nye starten, arkivet og generasjonen (dev/steg7/v2/uka.md) ----------
+   Jazz 14.12: «det som følger med i NG+ er ingenting her … kan selv velge å starte på nytt (få bedre og raskere progresjon) eller fortsette.»
+   Jazz 15.12: «man ikke få såååå mye raskere progresjon? En del ja, men ikke helt villt raskere.» → +NGP per stjerne, høyst NGMAX (+10 % og +50 %).
+   GANGEREN: den nye lagringen får S.ng = { s: stjernene, m: gangeren, d: dagen, at, pts, ark: arkivet med den gamle, from: den gamles rev }, som står
+     hele semesteret. ngMult() er gangeren (1 uten ny start). Den brukes der XP, mynter og Rare Candy gis: øktene (grant), kampene (xpMult og smFor i
+     league.js), ekspedisjonen (wkSm og wkXm i week.js) og raidet (finishRaid). Stjernene kommer fra ngStars (plan-økta), og gangeren regnes her av
+     stjernene (ngM), så den er +10 % per stjerne også før NGPER i ngStars er endret.
+   ARKIVET: ingenting kastes. ngKeep(o, why) legger en kopi av lagringen o på enheten (localStorage NGAK + id, lista i NGAL), og ngArkUp() laster den opp
+     til lagringsrepoet (fokusdex/archive/save_<tid>_r<rev>_<why>.json, med nøkkelen til synken) før neste lagring lastes opp (ghPush). En kopi på
+     enheten slettes først når den er lastet opp, og aldri den angringen trenger.
+   GENERASJONEN: en ny start (og angringen av den) gir S.ngen = tidspunktet. Synken (ghPull og tabSync) tar aldri inn eller fletter med en lagring fra en
+     eldre generasjon, og en nyere tas over uten fletting, etter at lagringen her er arkivert. Ellers kunne en annen enhet med den gamle lagringen
+     (høyere rev, eller øktene i journalen via jrMerge) skrevet over eller fylt opp den nye starten.
+   ANGRINGEN: et feiltrykk rettes med ngUndo() i dag og i morgen (NGUNDO): den gamle lagringen kommer tilbake slik den var, og den nye arkiveres.
+     Etterpå rettes det etter protokollen i HANDOFF.md, med fila i fokusdex/archive. */
+const NGP = 0.1, NGMAX = 1.5, NGUNDO = 1, NGAL = 'fokusdex.ark', NGAK = 'fokusdex.ark.';
+/* Det som følger med til den nye lagringen: bare innstillingene (som i reserven i v2i.js). Laget, boksen, myntene, tingene, fagene og nivået starter på nytt. */
+const NGKEEP = ['sound', 'cries', 'vol', 'cvol', 'mvol', 'music', 'lang', 'av', 'diff', 'hfx', 'hty', 'sndc', 'bfast', 'tour', 'wn'];
+const ngM = n => Math.round((1 + Math.min(NGMAX - 1, NGP * Math.max(0, Math.min(5, n | 0)))) * 100) / 100;
+const ngMult = () => { const g = typeof S !== 'undefined' && S ? S.ng : null, m = g ? +g.m : 1; return m > 1 ? Math.min(NGMAX, m) : 1; };
+/* Faste Rare Candy med gangeren: hele tall, og resten som en sjanse (som candyRoll). Uten ny start trekkes det ingenting (simene er like). */
+const ngCandy = n => { const y = n * ngMult(); if (y === Math.floor(y)) return y; return Math.floor(y) + (Math.random() < y - Math.floor(y) ? 1 : 0); };
+const ngGen = o => (o && +o.ngen) || 0;
+const ngCmp = o => Math.sign(ngGen(o) - ngGen(S));
+const ngArk = () => { try { const l = JSON.parse(localStorage.getItem(NGAL) || '[]'); return Array.isArray(l) ? l : []; } catch (_) { return []; } };
+const ngArkGet = id => { try { const o = JSON.parse(localStorage.getItem(NGAK + id) || 'null'); return o && o.v === 1 && Array.isArray(o.mons) ? o : null; } catch (_) { return null; } };
+const ngUndoOk = () => !!(typeof S !== 'undefined' && S && S.ng && S.ng.ark && S.ng.d && dIdx(dayKey()) - dIdx(S.ng.d) <= NGUNDO);
+const ngUndoId = () => ngUndoOk() ? S.ng.ark : '';
+/* Fletter endringene i e-ene inn i lista slik den står nå (en annen kopi kan ha kommet til mens noe ble lastet opp). */
+function ngArkSet(l) { try { const cur = ngArk(); for (const e of l) { const x = cur.find(y => y.id === e.id); if (x) Object.assign(x, e); else cur.push(e); } localStorage.setItem(NGAL, JSON.stringify(cur.slice(-40))); return true; } catch (_) { return false; } }
+/* Legger en kopi av lagringen o i arkivet på enheten. Gir id-en, eller '' når den ikke fikk plass (da gjøres ikke det som skulle skje etterpå). */
+function ngKeep(o, why) {
+  if (!o || o.v !== 1) return '';
+  const l = ngArk(), gen = ngGen(o), dup = l.find(e => e.rev === (o.rev || 0) && e.gen === gen && e.at0 === (o.at || '') && (!e.gone || e.up));
+  if (dup) return dup.id;
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), txt = JSON.stringify(o);
+  const put = () => { try { localStorage.setItem(NGAK + id, txt); return localStorage.getItem(NGAK + id) === txt; } catch (_) { return false; } };
+  let ok = put();
+  /* Ingen plass: kopier som alt ligger i repoet (og som angringen ikke trenger), gis plassen først. */
+  if (!ok) { for (const e of l) if (e.up && !e.gone && e.id !== ngUndoId()) { try { localStorage.removeItem(NGAK + e.id); } catch (_) {} e.gone = 1; } ngArkSet(l); ok = put(); }
+  if (!ok) { try { localStorage.removeItem(NGAK + id); } catch (_) {} return ''; }
+  const by = new Map((o.mons || []).map(m => [m.u, m])), team = (o.party || []).map(u => by.get(u)).filter(Boolean);
+  ngArkSet([{ id, at: Date.now(), why: why || '', rev: o.rev || 0, gen, at0: o.at || '', lv: 1 + Math.floor(Math.sqrt((o.xp || 0) / 300)), team: team.slice(0, 6).map(m => m.id), up: '' }]);
+  return id;
+}
+/* Laster opp lagringen o (eller teksten txt) som en egen fil i arkivet i lagringsrepoet. Gir stien, eller '' når det ikke gikk. */
+async function ngArkPut(txt, at, rev, why) {
+  if (typeof GH === 'undefined' || !GH || !GH.ok || SBX) return '';
+  const st = new Date(at || Date.now()).toISOString().replace(/[:.]/g, '-').slice(0, 19), p = `fokusdex/archive/save_${st}_r${rev || 0}${why ? '_' + String(why).replace(/[^a-z0-9]/gi, '') : ''}.json`;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${GH.repo}/contents/${p}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + GH.t, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: `Fokusdex: archive (${why || 'save'})`, content: b64e(txt) }), cache: 'no-store' });
+    /* 422: fila finnes alt (samme tid og rev: et svar som ble borte på veien), så den er lastet opp. */
+    return r.ok || r.status === 422 ? p : '';
+  } catch (_) { return ''; }
+}
+let ngUpBusy = false;
+/* Laster opp kopiene som ikke er i repoet ennå. Gir true når ingen står igjen. */
+async function ngArkUp() {
+  if (ngUpBusy || typeof GH === 'undefined' || !GH || !GH.ok || SBX) return false;
+  const l = ngArk(), todo = l.filter(e => !e.up && !e.gone); if (!todo.length) return true;
+  ngUpBusy = true; let all = true;
+  try {
+    for (const e of todo) {
+      let txt = null; try { txt = localStorage.getItem(NGAK + e.id); } catch (_) {}
+      if (!txt) { e.gone = 1; continue; }
+      const p = await ngArkPut(txt, e.at, e.rev, e.why); if (p) e.up = p; else all = false;
+    }
+    for (const e of l) if (e.up && !e.gone && e.id !== ngUndoId()) { try { localStorage.removeItem(NGAK + e.id); } catch (_) {} e.gone = 1; }
+    ngArkSet(l);
+  } catch (_) { all = false; }
+  ngUpBusy = false; return all;
+}
+/* Henter en kopi fra repoet (når den ikke lenger ligger på enheten). */
+async function ngArkFetch(id) {
+  const e = ngArk().find(x => x.id === id); if (!e || !e.up || typeof GH === 'undefined' || !GH || !GH.ok) return null;
+  try { const r = await fetch(`https://api.github.com/repos/${GH.repo}/contents/${e.up}`, { headers: { Authorization: 'Bearer ' + GH.t, Accept: 'application/vnd.github.raw' }, cache: 'no-store' }); if (!r.ok) return null; const o = JSON.parse(await r.text()); return o && o.v === 1 && Array.isArray(o.mons) ? o : null; } catch (_) { return null; }
+}
+/* Kan en ny start gjøres nå? Ikke midt i en økt, en kamp eller Sandkassa, og bare for en lagring som er i gang. */
+const ngCan = () => typeof S !== 'undefined' && !!S && !!S.started && !S.timer && !S.live && !SBX;
+/* DEN NYE STARTEN (fra introen, v2i.js choose, og fra Profile). ng = { stars } fra introen brukes ikke: stjernene regnes på nytt fra lagringen her.
+   Først arkiveres den gamle (på enheten nå, i repoet før neste opplasting), så nullstilles alt utenom innstillingene, og stjernene følger med.
+   Gir true når det er gjort. Uten plass til kopien på enheten gjøres ingenting (da står laget som før). */
+function ngFresh(ng) {
+  if (!ngCan()) return false;
+  const old = S, st = ngStars(old), stars = Math.max(0, Math.min(5, st.stars | 0)), id = ngKeep(old, 'fresh');
+  if (!id) return false;
+  const o = fresh();
+  for (const k of NGKEEP) if (old[k] !== undefined) o[k] = old[k];
+  o.rev = (old.rev || 0) + 1; o.ngen = Date.now();
+  o.ng = { s: stars, m: ngM(stars), d: dayKey(), at: o.ngen, pts: st.pts, ark: id, from: old.rev || 0 };
+  o.ngs = stars; o.v2i = 2; o.v2c = 'fresh';
+  S = o; if (typeof buildFags === 'function') try { buildFags(); } catch (_) {}
+  save();
+  ngArkUp().catch(() => 0);
+  return true;
+}
+/* ANGRINGEN: den gamle lagringen tilbake (fra enheten, ellers fra repoet), som en ny generasjon, og den nye arkiveres. Gir true når det er gjort. */
+async function ngUndo() {
+  if (!ngUndoOk() || S.timer || S.live || SBX) return false;
+  const cur = S, o = ngArkGet(cur.ng.ark) || await ngArkFetch(cur.ng.ark);
+  if (!o || S !== cur) return false;
+  if (!ngKeep(cur, 'undo')) return false;
+  adopt(o); S.rev = Math.max(cur.rev || 0, o.rev || 0) + 1; S.ngen = Date.now(); S.v2i = 2; S.v2c = 'keep';
+  if (typeof buildFags === 'function') try { buildFags(); } catch (_) {}
+  save();
+  ngArkUp().catch(() => 0);
+  return true;
+}
+
 /* ---------- Synk (valgfri): hele lagringen som én fil i et privat GitHub-repo. Høyeste rev vinner. ---------- */
 const GHK = 'fokusdex.gh';
 let GH = null, ghSha = '', ghBusy = false, ghT = 0, ghState = '', ghHook = null;
@@ -2549,7 +2660,11 @@ async function ghPull() {
       /* En økt eller en kamp som startet mens svaret var på vei, røres ikke: lagringen her står til den er ferdig. */
       if (S.timer || (S.live && S.live.dev === devId())) { ghBusy = false; ghState = 'ok'; return; }
       /* Øktene følger med begge veier (jrMerge). Kom det noen til, lagres og lastes det sammenslåtte opp. */
-      if (o && o.v === 1 && o.rev > S.rev) { const p = S; adopt(o); carry(p); const mg = syncMerge(p); kept = jrMerge(p); if (kept || mg) { save(true); push = true; } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} adopted = true; }
+      /* uka2: en ny start på én av sidene (S.ngen): ingen fletting mellom generasjonene. Den nyere vinner, og lagringen her arkiveres først. */
+      const ng = o && o.v === 1 ? ngCmp(o) : 0;
+      if (ng > 0) { if (ngKeep(S, 'device') || await ngArkPut(JSON.stringify(S), Date.now(), S.rev, 'device')) { adopt(o); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} adopted = true; ngArkUp().catch(() => 0); } else ghSha = ''; }
+      else if (ng < 0) push = true;
+      else if (o && o.v === 1 && o.rev > S.rev) { const p = S; adopt(o); carry(p); const mg = syncMerge(p); kept = jrMerge(p); if (kept || mg) { save(true); push = true; } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} adopted = true; }
       else { if (o && o.v === 1) { const mg = syncMerge(o); kept = jrMerge(o); if (kept || mg) save(true); } if (o && S.rev > o.rev) push = true; }
       ghState = 'ok';
     }
@@ -2562,6 +2677,7 @@ async function ghPush() {
   if (!GH || !GH.ok || ghBusy || SBX) return;
   ghBusy = true;
   let again = false;
+  try { await ngArkUp(); } catch (_) {}   /* uka2: arkivet først */
   try {
     const body = { message: 'Fokusdex: save', content: b64e(JSON.stringify(S)) };
     if (ghSha) body.sha = ghSha;

@@ -810,10 +810,10 @@ VIEW.fokus = () => {
   /* En vanlig dag ligger kampene nederst. På en eventdag står eventet og kampene øverst, og det som har med studeringen å gjøre, under. */
   const CL = clockLock(); if (CL) top += clockCard(CL);
   const nfp = typeof myPacksN === 'function' ? myPacksN() : 0, fpk = nfp ? `<button type="button" class="btn wide gold" data-a="claim">${icn('gift')}${tl('Claim rewards')} · ${nfp} ${nfp === 1 ? tl('pack') : tl('packs')}</button>` : '';
-  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + ses + workRow() + xmasRow() + today + studyFoot() + admRow();
+  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + ses + workRow() + xmasRow() + today + (typeof ukaLine === 'function' ? ukaLine(0) : '') + studyFoot() + admRow();   /* uka4: «Tonight» */
   /* Etter «Done for today»: økta er foldet sammen til én rad («Study more») til den åpnes. */
   const sesRow = U.sopen ? ses : `<button type="button" class="card sesrow" data-a="sopen" aria-expanded="false">${icn('clock')}<span class="sp"><b>Study more</b><span class="sm tn">${esc(F(fag).n)}<i class="sep"></i>${min} min</span></span>${icn('chev')}</button>`;
-  const battles = S.party.length ? (has('battles') ? raidCard() + ladderCard() : lockCard('battles')) : '';
+  const battles = S.party.length ? (has('battles') ? raidCard() + (typeof ukaLine === 'function' ? ukaLine(1) : '') + ladderCard() : lockCard('battles')) : '';
   return top + hero + newsEl() + journeyCard() + praidCards() + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + battles + wkStrip() + xmasRow() + today + sesRow + workRow() + admRow();
 };
 
@@ -1395,6 +1395,7 @@ VIEW.profil = () => {
     <div class="row"><button type="button" class="btn sp${as.open ? ' gold' : ''}" data-a="ach">${as.open ? `${as.open} reward${as.open > 1 ? 's' : ''} ready` : 'Achievements'}</button><button type="button" class="btn sp" data-a="avatar">${S.av ? 'Character' : 'Pick a character'}</button></div>
     ${hasS ? `<div class="card exc"><div class="row" style="justify-content:space-between"><b>Exam period</b><button type="button" class="pill${exOn ? ' on' : ''}" data-a="exam">${exOn ? 'until ' + dShort(examEnd()) : 'off · start'}</button></div><div class="bdgs">${badges}</div></div>` : ''}
     ${wkSymCard()}
+    ${typeof ukaProf === 'function' ? ukaProf() : ''}
     <div class="card dvprof"><div class="dvrow">${divBadge(divN(), 1)}<span class="sp"><span class="sm">League</span><b>${divOf().n}</b><span class="sm tn">Best ${divOf(divBest()).n}${S.lad.td ? ` · ${S.lad.td} ${S.lad.td > 1 ? 'titles' : 'title'} defended` : ''} · level cap ${lvCap()}</span></span>${divStars(S.lad.ds | 0)}${S.lad.dsh ? divShield() : ''}</div></div>
     <div class="card"><div class="pst"><div><b class="tn">${hm(hasS ? sp.subj : tot)}</b><span class="sm">${hasS ? 'Subjects' : 'Focus'}</span></div><div><b class="tn">${ses}</b><span class="sm">Sessions</span></div><div><b class="tn">${streak()}</b><span class="sm">Streak</span></div><div><b class="tn">${all}</b><span class="sm">Species</span></div></div>
       <div class="hm" role="img" aria-label="Focus the last ten weeks${hasS && sp.other ? `. Plus ${hm(sp.other)} of other things` : ''}">${heat}</div></div>
@@ -1659,7 +1660,7 @@ let pick = 0;
 const START = { know: null, diff: null, reg: 1 }, STEPS = 5;
 /* Språkvalget: på startskjermen (kort, med «Explanations in») og under Settings i Profile. */
 const langSeg = small => `<div class="langseg${small ? ' sm' : ''}">${small ? `<span class="sm">${tl('Explanations in')}</span>` : ''}<div class="seg">${[['en', 'English'], ['no', 'Norsk']].map(([k, n]) => `<button type="button" data-a="lang" data-k="${k}" aria-pressed="${(S.lang || 'en') === k}">${n}</button>`).join('')}</div></div>`;
-const stTop = i => `<div class="st-top"><button type="button" class="btn sm2" data-a="stback">Back</button><span class="st-dots" role="img" aria-label="Step ${i + 1} of ${STEPS}">${Array.from({ length: STEPS }, (_, k) => `<i class="${k === i ? 'on' : k < i ? 'was' : ''}"></i>`).join('')}</span><span class="st-sp"></span></div>`;
+const stTop = i => `<div class="st-top"><button type="button" class="btn sm2" data-a="stback">Back</button><span class="st-dots" role="img" aria-label="Step ${i + 1} of ${STEPS}">${Array.from({ length: STEPS }, (_, k) => `<i class="${k === i ? 'on' : k < i ? 'was' : ''}"></i>`).join('')}</span><span class="st-sp">${typeof ukaUndoChip === 'function' ? ukaUndoChip() : ''}</span></div>`;
 /* Et valg på startskjermene: bilde, navn og én linje. */
 const stCard = (a, k, on, pic, t, s, x) => `<button type="button" class="stc" data-a="${a}" data-k="${k}" role="radio" aria-checked="${!!on}"><span class="stc-i">${pic}</span><span class="sp"><b>${t}</b><span class="sm">${s}</span></span>${x || ''}</button>`;
 /* Veien videre: hver prikk er en studiedag. De første lyser, resten er hemmelige, og den siste er noe stort. */
@@ -1701,7 +1702,7 @@ function intro() {
       <div class="acts"><button type="button" class="btn pri" data-a="stnext"${K == null ? ' disabled' : ''}>${K == null ? 'Choose one' : 'Next'}</button></div>`);
     return;
   }
-  ov(`<div class="st-top">${langSeg(true)}</div><div class="mid st0">${stPath()}<div><h1 class="big st-name">Fokusdex</h1><p class="mut" style="margin-top:8px;max-width:28ch">${tl('Study, and a Pokémon world grows around it.')}</p></div>
+  ov(`<div class="st-top">${langSeg(true)}${typeof ukaUndoChip === 'function' ? ukaUndoChip() : ''}</div><div class="mid st0">${stPath()}<div><h1 class="big st-name">Fokusdex</h1><p class="mut" style="margin-top:8px;max-width:28ch">${tl('Study, and a Pokémon world grows around it.')}</p></div>
       <div class="st-prom"><div>${icn('clock')}<p><b>${tl('A little at a time')}</b><span class="sm">${tl('Each study day opens a few new things, so you master one before the next.')}</span></p></div>
         <div>${icn('spark')}<p><b>${tl('Deeper than it looks')}</b><span class="sm">${tl('Bosses, legendary raids and rewards worth waiting for.')}</span></p></div></div></div>
     <div class="acts"><button type="button" class="btn pri" data-a="stnext">Begin</button></div>`);

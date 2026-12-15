@@ -352,8 +352,8 @@ const wkDone = () => !wkOffer();
 /* FULL BONUS (steg 7, Jazz 10.12: «man ikke trenger å ha studert for å få maks bonus den dagen»): billettene ER studiene, så ekspedisjonen betaler
    alltid toppen av studiebonusen, som om dagsmålet var nådd: goalTop for mynter, og toppen av xpMult for XP og Rare Candy, uansett hvor mye du har
    studert den dagen. Dagens bonusmodus gjelder ikke her (ekspedisjonen er ikke en av de tre), og den dagen er det ingen special event. */
-const wkSm = () => Math.round(goalTop() * evCoin() * 10) / 10;
-const wkXm = () => 1.3 * exf();
+const wkSm = () => Math.round(goalTop() * evCoin() * ngMult() * 10) / 10;   /* uka3: semesterstjernene */
+const wkXm = () => 1.3 * exf() * ngMult();
 const wkCandy = x => { const y = x * wkXm() * (diff().candy || 1); return Math.floor(y) + (Math.random() < y - Math.floor(y) ? 1 : 0); };
 /* lead = den som går ut først. Laget stiller med det de har igjen: HP og PP fra R.hp, og de som er slått ut, står over. */
 function wkBattle(id, lead) {
