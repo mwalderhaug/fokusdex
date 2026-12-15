@@ -1,9 +1,9 @@
 'use strict';
 /* Fokusdex – Tornadus (641): bare KAMPARENAEN i 3D (arenaløftet, bolk B, bygget av Fable 15.12 etter work/raids3d/arena_fable_B.md og work/FABLE.md).
    Hentes av G3C.load(641) (kroken arn1) med c3/fx.js foran. Introen er fortsatt sprite-filmen; dette er stedet en 3D-intro senere bygges i.
-   'c3:641a'  Inne i et uvær i lufta. Det er ingen bakke: under oss ligger et skylag som jager sidelengs, og Tornadus svever på skya si med skyggen på laget.
-              Rundt står skyveggene, mørke nederst og blekere der lyset siver inn oppe til venstre, og de dreier sakte rundt oss. Foran ham er laget revet opp, og
-              langt der nede ligger havet, mørkt, med et tynt glimt. Vinden kommer fra ham: regnet står på skrå, og skodda flyr forbi i flak. Lyn glimter inne i veggene.
+   'c3:641a'  Inne i et uvær i lufta. Det er ingen bakke: de to svever over en øy av haugsky, og Tornadus har skyggen sin på den.
+              Skya ligger i lufta: rundt står skytårnene loddrett, fra laget under oss og opp i det mørke taket, og mellom dem ser vi ned på landet langt under:
+              hav og kyst i dis, med et glimt i vannet og skydotter som driver lavere enn oss. Vindstriper drar på skrå over alt. Vinden kommer fra ham: regnet står på skrå, og skodda flyr forbi i flak. Lyn glimter inne i veggene.
               Stedet slår til: et vindkast fra ham, og skodda piskes mot din Pokémon. Fase 2: bildet skjæres sidelengs i bånd, veggene river seg løs og jager forbi
               hverandre, en trakt skrur seg ned fra skydekket gjennom hullet mot havet, det mørkner, og lynene blir grønne og kommer tett.
    1 enhet ≈ 0,4 m. Der han svever er origo, skylaget er y = 0, havet ligger 260 under. Kameraet ser mot −z og litt mot +x. Vinden kommer fra høyre (fra ham).
@@ -22,13 +22,15 @@
   const FNAZ = AZ0 + Math.atan((250 - 256) / fpx);   /* retningen mot trakta (i gløtten mellom de to) */
 
   /* ---------- GLSL ---------- */
-  /* Uværet som en funksjon av retningen. Veggene: store former som dreier sakte (uW.x), blomkål foran som går fortere (uW.y), lyst der lyset siver inn oppe til
-     venstre og mørkt nederst og til høyre. uW.w = skjæret (fase 2): himmelen deles i bånd som jager forbi hverandre. uFl = lyn inne i veggene (retning, høyde,
-     styrke, bredde). uFn = trakta: (retning, hvor langt ned den har nådd, styrke, dreining). uP.x = raseriet (mørkere og grønnere). */
+  /* Uværet som en funksjon av retningen: dybde i lag. Bakerst lufta (mørkt tak, blekere mot horisonten, lysest oppe til venstre). Under horisonten landet langt
+     under oss: hav og land i dis, brenningen langs kysten, et glimt i vannet og skydotter som driver lavere enn oss. Foran det skytårnene i to dybder: de står
+     loddrett fra laget under og opp mot taket, de bakerste bleke av dis, de nærmeste mørkere med lys kant mot lyset. Over alt drar vindstripene på skrå.
+     uW = (driften bak, driften foran, veltingen, skjæret: i fase 2 deles himmelen i bånd som jager forbi hverandre). uFl = lyn i skyene (retning, høyde, styrke,
+     bredde). uFn = trakta: (retning, hvor langt ned den har nådd, styrke, _). uP.x = raseriet (mørkere og grønnere). */
   const SKYFN = `uniform sampler2D uTex; uniform vec4 uW, uFl[3], uFn, uP; uniform vec3 uFlC;
 float h1s(float x){ return fract(sin(x * 91.7 + 3.1) * 43758.5453); }
 /* Trakta: en søyle som skrur seg, bredest i taket og smal mot havet, med mørk le-side og striper som går rundt. Foten står på havet langt borte (e = FOT), i sprut. */
-vec3 funnel(vec3 col, float e, float az, vec3 gl, float bias){ if (uFn.z < .001) return col; const float FOT = -.042;
+vec3 funnel(vec3 col, float e, float az, vec3 gl, float bias){ if (uFn.z < .001) return col; const float FOT = -.05;
   float ce = uFn.x + .03 * sin(e * 7. + uTime * .6) * smoothstep(.5, -.05, e) + .01 * sin(e * 23. - uTime * 1.7), w = .011 + .12 * pow(max(e + .02, 0.), 1.45);
   float x = (mod(az - ce + 3.14159265, 6.2831853) - 3.14159265) / w, bot = max(uFn.y, FOT), tip = smoothstep(bot - .004, bot + .03, e);
   if (abs(x) < 1.25 && tip > 0.) { float st = texture2D(uTex, vec2(x * .22 + e * 1.3 - uTime * .55, e * 2.4 + uTime * .9), bias).g, st2 = texture2D(uTex, vec2(x * .5 - uTime * .9, e * 7. + uTime * 1.6), bias).b;
@@ -37,54 +39,51 @@ vec3 funnel(vec3 col, float e, float az, vec3 gl, float bias){ if (uFn.z < .001)
     col = mix(col, fc + gl * .3, a); }
   float down = smoothstep(FOT + .2, FOT, uFn.y), dx = (mod(az - uFn.x + 3.14159265, 6.2831853) - 3.14159265) / .05, sp = exp(-dx * dx) * exp(-pow((e - FOT) / .011, 2.)) * down * uFn.z;
   return col + vec3(.42, .5, .48) * sp * (.6 + .4 * texture2D(uTex, vec2(az * 9. - uTime * .8, uTime * .6), bias).r); }
-vec3 skyCol(vec3 d, float bias){ float e = d.y, az = atan(d.x, -d.z), bd = floor(e * 15. + 9.), sh = uW.w * (h1s(bd) - .5) * (.4 + .6 * step(.35, h1s(bd + 7.)));
-  float u1 = az * 1.3 + uW.x + sh, u2 = az * 2.3 + uW.y + sh * 1.8, eh = max(e, -.06);
-  float n1 = texture2D(uTex, vec2(u1 * .26, eh * .95 + uW.z), bias).r, n2 = texture2D(uTex, vec2(u2 * .56 + n1 * .2, eh * 2.7 - uW.z * 2.), bias).g, n3 = texture2D(uTex, vec2(u2 * 1.9, eh * 7.5 + uW.z * 5.), bias).b;
-  float lit = pow(max(dot(normalize(d), normalize(vec3(-.52, .6, -.6))), 0.), 2.2), den = smoothstep(.28, .74, n1 * .6 + n2 * .5), up = smoothstep(.0, .5, eh);
-  vec3 dark = mix(vec3(.075, .105, .115), vec3(.036, .052, .05), uP.x), light = mix(vec3(.56, .64, .62), vec3(.30, .40, .33), uP.x);
-  vec3 col = mix(dark, light, clamp((1. - den) * (.3 + .7 * n2) * (.4 + 1.1 * lit) + .3 * lit + .1 * n3 * up, 0., 1.));
-  col *= mix(.62, 1., smoothstep(-.02, .16, eh)) * (1. - .35 * up * (1. - lit));                                  /* mørk fot, og mørkere mot taket bort fra lyset */
+vec3 skyCol(vec3 d, float bias){ float e = d.y, az0 = atan(d.x, -d.z), bd = floor(e * 15. + 9.), sh = uW.w * (h1s(bd) - .5) * (.4 + .6 * step(.35, h1s(bd + 7.))), az = az0 + sh * .45, rg = uP.x, eh = max(e, 0.);
+  float lit0 = pow(max(dot(normalize(d), normalize(vec3(-.52, .6, -.6))), 0.), 2.2);
+  vec3 air = mix(mix(vec3(.44, .52, .52), vec3(.22, .31, .26), rg), mix(vec3(.075, .105, .12), vec3(.035, .05, .05), rg), smoothstep(0., .34, eh)) * (1. + .9 * lit0);
+  float c1 = texture2D(uTex, vec2(az * .5 + uW.x, eh * 1.3 + uW.z), bias).r, c2 = texture2D(uTex, vec2(az * 1.3 + uW.y, eh * 3.5 - uW.z * 2.), bias).a;
+  float roof = smoothstep(.17, .35, eh + (c1 - .5) * .16 + (c2 - .5) * .06);
+  vec3 col = mix(air, mix(vec3(.06, .085, .095), vec3(.20, .25, .25), c2 * (.4 + .9 * lit0)) * (1. - .5 * rg), roof);
+  if (e < 0.) { float tt = 700. / max(-e, .003); vec2 q = cameraPosition.xz + d.xz * tt; float ln = texture2D(uTex, q * .00009 + .2, bias).r, fl = texture2D(uTex, q * .0011, bias).g, isl = smoothstep(.5, .53, ln);
+    vec3 g = mix(vec3(.03, .075, .11), mix(vec3(.17, .23, .16), vec3(.33, .34, .22), fl), isl) + vec3(.6, .66, .62) * (1. - isl) * smoothstep(.47, .5, ln) * .5;
+    g += vec3(.6, .68, .66) * (1. - isl) * pow(max(dot(normalize(reflect(d, vec3(0., 1., 0.))), normalize(vec3(-.52, .6, -.6))), 0.), 7.) * .9;
+    g = mix(g * (1. - .5 * rg), air, exp(e * 9.) * .9);
+    float tc = 260. / max(-e, .003); vec2 qc = cameraPosition.xz + d.xz * tc + uW.y * vec2(900., 300.); float pn = texture2D(uTex, qc * .0017, bias).g, pc = smoothstep(.6, .74, texture2D(uTex, qc * .00045, bias).r * .7 + pn * .42);
+    vec3 pcol = mix(vec3(.2, .26, .27), vec3(.62, .68, .66), clamp(.5 + (texture2D(uTex, (qc + vec2(-30., -24.)) * .0017, bias).g - pn) * 3., 0., 1.)) * (1. - .45 * rg);
+    col = mix(g, mix(pcol, air, exp(e * 9.) * .8), pc * .92); }
   vec3 gl = vec3(0.); for (int i = 0; i < 3; i++) { float da = mod(az - uFl[i].x + 3.14159265, 6.2831853) - 3.14159265, de = (e - uFl[i].y) / (uFl[i].w * .7); gl += uFlC * uFl[i].z * exp(-da * da / (uFl[i].w * uFl[i].w) - de * de); }
-  col += gl * (.15 + 1.2 * n2 * n2 + .4 * (1. - den));
-  col = funnel(col, e, az, gl, bias);
-  /* skytoppene langt borte stikker opp over horisonten, så den aldri er en rett strek */
-  float rdg = .008 + .034 * texture2D(uTex, vec2(az * .8 + uW.y * .4, .71), bias).g; col = mix(uFogC * (.9 + .5 * n3), col, smoothstep(rdg - .007, rdg + .005, e));
-  return col; }`;
+  col += gl * (.12 + .9 * c2 * c2) * roof;
+  for (int i = 0; i < 2; i++) { float fi = float(i), sc = mix(1.5, 2.3, fi), u = az * sc + fi * 3.7 + (i == 0 ? uW.x * 1.4 : uW.y * 1.1);
+    float cm = texture2D(uTex, vec2(u * .2, .31 + fi * .4), bias).r, n2 = texture2D(uTex, vec2(u * .7 + .37, e * 1.7 + fi * .6), bias).a, n2b = texture2D(uTex, vec2((u - .03) * .7 + .37, (e + .02) * 1.7 + fi * .6), bias).a;
+    float hgt = mix(.07, .30, texture2D(uTex, vec2(u * .11, .77 + fi * .2), bias).a) + .1 * fi, w = smoothstep(.5, .55, cm + (n2 - .5) * .09);
+    float body = w * (1. - smoothstep(hgt - .03, hgt + .02, e + (n2 - .5) * .14 - (cm - .5) * .3)) * smoothstep(-.17 - .1 * fi, -.06, e + (n2 - .5) * .05);
+    float rl = clamp(.45 + (n2b - n2) * 9. + (cm - .52) * 2., 0., 1.); vec3 tc0 = mix(mix(vec3(.15, .19, .205), vec3(.07, .10, .095), rg), mix(vec3(.78, .84, .82), vec3(.42, .54, .46), rg), rl * (.4 + .9 * lit0));
+    col = mix(col, mix(tc0, air, mix(.42, .08, fi)) + gl * (.3 + .8 * n2), body * .97); }
+  col = funnel(col, e, az0, gl, bias);
+  float ws = texture2D(uTex, vec2((az0 * 1.4 + e * 2.2) * .35 + uW.y * 2.5, (e - az0 * .5) * 4.2), bias).b * texture2D(uTex, vec2((az0 + e * 1.6) * .9 + uW.y * 5., (e - az0 * .5) * 1.3), bias).r;
+  return mix(col, mix(vec3(.62, .70, .68), vec3(.34, .46, .40), rg), smoothstep(.3, .58, ws) * (.2 + .14 * rg)); }`;
   const VS_W = `varying vec3 vW, vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
   const FS_SKY = `varying vec3 vW;
 ${CO}
 ${SKYFN}
 void main(){ gl_FragColor = vec4(skyCol(normalize(vW - cameraPosition), 0.), 1.); }`;
-  /* Skylaget under oss: toppene jager sidelengs i tre størrelser (uDk.xy), med relieff mot lyset. Laget slutter i en flosset kant et stykke bak ham: der ser vi
-     ned på havet ${SEA} enheter under, krapp sjø med skumstriper og et glimt av himmelen. uHole = (retningen framover, hvor langt fram kanten ligger). uSd = skyggene. */
-  const VS_DECK = `varying vec3 vW; varying float vH; uniform sampler2D uTex; uniform vec4 uHole, uDk, uSd[2]; uniform float uAmp;
-void main(){ vec3 p = (modelMatrix * vec4(position, 1.)).xyz; vH = .5;
-  if (uAmp > 0.) { vec2 q = p.xz, sc = uDk.xy; float a = texture2D(uTex, q * .0045 + sc * .35).r, b = texture2D(uTex, q * .017 + sc + a * .08).g, h = a * .55 + b * .45;
-    float fw = dot(q - cameraPosition.xz, uHole.xy), amp = uAmp * smoothstep(uHole.z + 2., uHole.z - 50., fw) * smoothstep(2., 16., fw);
-    for (int i = 0; i < 2; i++) amp *= mix(.22, 1., smoothstep(uSd[i].z * 1.2, uSd[i].z * 4., length(q - uSd[i].xy)));
-    p.y += h * h * amp * 9.; vH = h; }
-  vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
-  const FS_DECK = `varying vec3 vW; varying float vH; uniform vec4 uHole, uDk, uSd[2];
+  /* Skya de to svever over: en øy av haugsky som ligger i lufta, flat der de er og rund ned mot kanten, i valker som velter sakte. uIs = (midten x og z, radius).
+     uSd = skyggene deres på toppen. Utenfor kanten er det bare luft: tårnene, landet langt under og uværet. */
+  const VS_ISL = `varying vec3 vW; varying vec3 vI; uniform sampler2D uTex; uniform vec4 uDk, uIs, uSd[2];
+void main(){ vec3 p = (modelMatrix * vec4(position, 1.)).xyz; vec2 q = p.xz; float a = textureLod(uTex, q * .009 + uDk.xy * .2, 2.).r, b = textureLod(uTex, q * .022 + uDk.xy * .5 + a * .1, 2.).g;
+  vec2 rq = (q - uIs.xy) * vec2(1., .8); float ang = atan(rq.y, rq.x), R = uIs.z * (1. + .15 * sin(ang * 3. + 1.) + .09 * sin(ang * 5. + 2.4) + .05 * sin(ang * 9.)), dn = length(rq) / R, dome = sqrt(max(1. - dn * dn, 0.));
+  float fl = 1.; for (int i = 0; i < 2; i++) fl *= mix(.16, 1., smoothstep(uSd[i].z * 1.2, uSd[i].z * 4., length(q - uSd[i].xy)));
+  p.y = -11. * (1. - dome) + (a * 2.6 + b * b * 1.5 - 1.5) * fl * smoothstep(1.05, .7, dn);
+  vW = p; vI = vec3(dn, b, a); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
+  const FS_ISL = `varying vec3 vW; varying vec3 vI; uniform sampler2D uTex; uniform vec4 uDk, uIs, uSd[2], uP;
 ${CO}
-${SKYFN}
-float hgt(vec2 p, vec2 sc, float a0){ return a0 * .55 + texture2D(uTex, p * .017 + sc + a0 * .08).g * .33 + texture2D(uTex, p * .071 + sc * 2.6).b * .12; }
-void main(){ vec2 p = vW.xz, sc = uDk.xy; vec3 V = normalize(vW - cameraPosition);
-  float a = texture2D(uTex, p * .0045 + sc * .35).r, h = hgt(p, sc, a); vec2 ld = vec2(-.72, -.7);
-  float a2 = texture2D(uTex, (p + ld * 9.) * .0045 + sc * .35).r, h2 = hgt(p + ld * 2.6, sc, a2), rel = clamp(.5 + (h - h2) * 3.4, 0., 1.);
-  vec3 col = mix(mix(vec3(.10, .14, .15), vec3(.06, .085, .085), uP.x), mix(vec3(.44, .51, .50), vec3(.27, .35, .31), uP.x), rel) * (.7 + .5 * h) * mix(.5, 1.5, smoothstep(.28, .7, vH));
+void main(){ vec2 p = vW.xz; float n = texture2D(uTex, p * .09 + uDk.xy * 1.4).b; if (vI.x > 1. + (n - .5) * .12) discard;
+  float b1 = texture2D(uTex, p * .034 + uDk.xy * .5 + vI.z * .1).g, b2 = texture2D(uTex, (p + vec2(-2.2, -2.)) * .034 + uDk.xy * .5 + vI.z * .1).g, rel = clamp(.5 + (b1 - b2) * 2.6 + (vI.y - .5) * .5, 0., 1.);
+  vec3 col = mix(mix(vec3(.17, .22, .235), vec3(.09, .125, .125), uP.x), mix(vec3(.74, .80, .79), vec3(.42, .52, .46), uP.x), rel * (.6 + .4 * smoothstep(.3, .7, b1))) * (.9 + .2 * n);
+  col *= mix(1., .62, smoothstep(.72, 1., vI.x) * smoothstep(-1., -9., vW.y));                                     /* siden ned mot undersiden er i skygge */
   for (int i = 0; i < 2; i++) { vec2 q = (p - uSd[i].xy) * vec2(1., 1.6); col *= 1. - uSd[i].w * exp(-dot(q, q) / (uSd[i].z * uSd[i].z)); }
-  /* kanten: laget slutter et stykke bak ham, flosset og i lober som driver med vinden; bak ligger havet langt under */
-  vec2 rp = p - cameraPosition.xz; float fw = dot(rp, uHole.xy), lt = dot(rp, vec2(-uHole.y, uHole.x)), ed = uHole.z + 26. * sin(lt * .021 + uDk.x * 30.) + 14. * sin(lt * .057 - 1.3 + uDk.x * 55.), open = smoothstep(-5., 7., fw - ed + (a - .5) * 46. + (h - .5) * 16.);
-  col *= 1. + .25 * (1. - open) * smoothstep(-26., -3., fw - ed + (a - .5) * 46.);                                  /* kanten tar lyset */
-  col = mix(col, uFogC, fogK(vW) * (1. - open));
-  if (open > 0.) { float e = V.y, az = atan(V.x, -V.z), tt = (cameraPosition.y + ${SEA.toFixed(1)}) / max(-e, .004); vec2 q = cameraPosition.xz + V.xz * tt;
-    float w1 = texture2D(uTex, q * vec2(.00016, .0011) + vec2(uTime * .006, 0.)).r, w2 = texture2D(uTex, q * vec2(.0009, .0042) + vec2(uTime * .016, uTime * .004)).a, cap = smoothstep(.58, .8, w1 * .5 + w2 * .6);
-    vec3 R = reflect(V, normalize(vec3((w2 - .5) * .5, 1., (w1 - .5) * .5))); R.y = abs(R.y) + .02;
-    vec3 sea = mix(vec3(.012, .034, .045), vec3(.04, .085, .10), w1) * (1. - .5 * uP.x) + vec3(.4, .48, .47) * cap * .42 + skyCol(normalize(R), 2.) * (.3 + .55 * pow(1. - max(-e, 0.), 6.));
-    sea = mix(sea, uFogC, .1 + .8 * smoothstep(-.014, .0, e));
-    sea = funnel(sea, e, az, vec3(0.), 0.);
-    col = mix(col, sea, open); }
-  gl_FragColor = vec4(col, 1.); }`;
+  gl_FragColor = vec4(mix(col, uFogC, fogK(vW) * .6), 1.); }`;
 
   /* ---------- Lynene: tidene (rene funksjoner av arenaens klokke) ---------- */
   const strikeAt = (k, P, seed) => k * P + 0.6 * P * rnd(k, seed);
@@ -109,11 +108,10 @@ void main(){ vec2 p = vW.xz, sc = uDk.xy; vec3 V = normalize(vW - cameraPosition
       const add = (m, ro) => { m.frustumCulled = false; if (ro != null) m.renderOrder = ro; S.scene.add(m); return m; };
       const SU = S.SU = { uTex: F.U.uTex, uW: K.uv(V4(0, 0, 0, 0)), uFl: K.uv([0, 1, 2].map(() => V4(0, 0.2, 0, 0.2))), uFlC: K.uv(V3(0.78, 0.88, 1.0)), uFn: K.uv(V4(FNAZ, 1, 0, 0)), uP: K.uv(V4(0, 0, 0, 0)) };
       S.sky = add(new T.Mesh(new T.SphereGeometry(600, 40, 24), K.shader(VS_W, FS_SKY, Object.assign({}, SU), { side: T.BackSide, depthTest: false, depthWrite: false })), -10);
-      S.DU = Object.assign({ uHole: K.uv(V4(FW[0], FW[1], 92, 0)), uDk: K.uv(V4(0, 0, 0, 0)), uSd: K.uv([0, 1].map(() => V4(0, 0, 1, 0))) }, SU);
-      S.deck = add(new T.Mesh(new T.PlaneGeometry(5000, 5000).rotateX(-PI / 2).translate(0, -0.2, 0), K.shader(VS_DECK, FS_DECK, Object.assign({ uAmp: K.uv(0) }, S.DU))));
-      S.bump = add(new T.Mesh(new T.PlaneGeometry(560, 440, 140, 110).rotateX(-PI / 2).translate(CAM.cp[0] + FW[0] * 180, 0, CAM.cp[2] + FW[1] * 180), K.shader(VS_DECK, FS_DECK, Object.assign({ uAmp: K.uv(1) }, S.DU))));
-      /* Lufta: skodda som ligger i dotter oppå laget, flak som jager forbi med vinden, og regnet på skrå. */
-      S.teppe = F.teppe({ y: -0.4, hoyde: 3.2, farge: '#74847f', skygge: '#222e2e', a: 0.05, langt: 60, vind: [WIND[0] * 2.4, WIND[1] * 2.4], frekv: 0.03, hull: 0.42, topp: 1.4 });
+      S.DU = { uTex: F.U.uTex, uDk: K.uv(V4(0, 0, 0, 0)), uIs: K.uv(V4(-5, 9, 31, 0)), uSd: K.uv([0, 1].map(() => V4(0, 0, 1, 0))), uP: SU.uP };
+      S.isle = add(new T.Mesh(new T.PlaneGeometry(96, 100, 96, 100).rotateX(-PI / 2).translate(-5, 0, 6), K.shader(VS_ISL, FS_ISL, S.DU)));
+      /* Lufta: dotter som ligger over skya og langs kanten (så den er myk mot lufta), flak som jager forbi med vinden, og regnet på skrå. */
+      S.puff = F.slor('skodde', { n: 12, seed: 8, midt: [-5, -1.5, 2], boks: [72, 5, 64], str: [6, 11], liv: [7, 12], vind: [WIND[0] * 2.2, 0, WIND[1] * 2.2], farge: '#c4d0cc', skygge: '#46565a', kjerne: 0.9, a: 0.5, naer: [6, 18] });
       S.scud = F.slor('fokk', { n: 13, seed: 4, midt: [4, 5, -36], boks: [150, 13, 100], str: [8, 17], liv: [3, 6], vind: [WIND[0] * 44, 0, WIND[1] * 44], farge: '#b4c0bc', skygge: '#36444a', kjerne: 0.8, a: 0.4, strekk: 2.4, naer: [7, 22] });
       S.rain = F.korn('regn', { n: 560, seed: 2, felt: [36, 20, 36], fart: { dir: [WIND[0] * 0.8, -0.72, WIND[1] * 0.8], v: [22, 29], spre: 0.04 }, str: [0.014, 0.024], a: 0.4, lys: 1.2, naer: [1.6, 5] });
       /* Vindkastet fra ham (stedet slår til): skodde som kastes mot din Pokémon. Retningen settes i dress. */
@@ -128,7 +126,7 @@ void main(){ vec2 p = vW.xz, sc = uDk.xy; vec3 V = normalize(vW - cameraPosition
       const sp = 1 + 1.6 * rg, cut = out < 0 ? 0 : 0.5 * pulse(out - 0.45, 0.12, 0.5) + 0.11 * sm5(seg(out, 0.5, 2.5)) * (1 + 0.5 * sin(t * 0.7));
       const wt = t * 0.012 + (out < 0 ? 0 : 0.03 * (out < 3 ? out * out / 6 : out - 1.5));   /* dreiningen går fortere og fortere etter raseriet, uten sprang */
       SU.uW.value.set(-wt, -wt * 2.6, t * 0.004, cut); SU.uP.value.x = rg;   /* uten rest: et sprang fra 1 til 0 ville flyttet veggene et rykk */
-      S.DU.uDk.value.set(-WIND[0] * t * 0.05 + (out < 0 ? 0 : -WIND[0] * 0.02 * (out < 3 ? out * out / 6 : out - 1.5)), -WIND[1] * t * 0.05, 0, 0);
+      S.DU.uDk.value.set(-WIND[0] * t * 0.012, -WIND[1] * t * 0.012, 0, 0);   /* valkene i skya velter sakte: det er uværet rundt som jager */
       /* Lynene i veggene, og kornmo mellom slagene. */
       let bl = 0; const P1 = rg > 0.5 ? 2.2 : 5.6, st0 = lastStrike(t, P1, 7), bi = (st0[1] * 2 + 1) % 3; S.bolts.forEach((B, i) => { const b = i === bi && t - st0[0] < 3.2 ? B.L.slag(t, st0[0]) : (B.L.o3.visible = false, 0), a = t - st0[0]; if (i === bi) { bl = b; SU.uFl.value[0].set(B.az, B.el, a < 0 ? 0 : 0.6 * b + 0.3 * Math.exp(-a / 0.22), 0.3); } });
       for (let i = 0; i < 2; i++) { const P = [3.4, 5.3][i], k = floor(t / P + i * 0.37), a = t - (k - i * 0.37) * P; SU.uFl.value[1 + i].set(AZ0 + (rnd(k, 32 + i) - 0.5) * 0.85, 0.05 + 0.2 * rnd(k, 30 + i), (0.3 + 0.35 * rg) * (pulse(a - 0.4, 0.07, 0.3) + 0.7 * pulse(a - 0.75, 0.05, 0.4)), 0.14 + 0.1 * rnd(k, 34 + i)); }

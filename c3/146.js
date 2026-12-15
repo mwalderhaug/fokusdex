@@ -2,7 +2,7 @@
 /* Fokusdex – Moltres (146): bare KAMPARENAEN i 3D (arenaløftet, bolk B, bygget av Fable 15.12 etter work/raids3d/arena_fable_B.md og work/FABLE.md).
    Hentes av G3C.load(146) (kroken arn1) med c3/fx.js foran. Introen er fortsatt sprite-filmen; dette er stedet en 3D-intro senere bygges i.
    'c3:146a'  Toppen av Mt. Ember i skumringen. En steinrygg av mørk lavastein med glødende årer, som faller bratt av på begge sider og går videre mot selve toppen
-              til venstre, der krateret gløder og røyken driver. Moltres svever over ryggen med skyggen på steinen. Himmelen brenner: skyene er mørke røykkropper
+              til venstre, der krateret gløder og røyken driver. Bak ryggen ligger tre lag av fjell, hvert høyere og disigere, med lava som renner ned sidene. Moltres svever over ryggen med skyggen på steinen. Himmelen brenner: skyene er mørke røykkropper
               med flammer på undersiden, over en smal, rød stripe av horisont, og det mørkner mot fiolett øverst. Bak ham er himmelen mørkest, så den gule fuglen
               står klart. Det er ikke noe skyhav under: bare dypet og disen. Glør stiger fra årene, aske daler, og det brenner i to sprekker på ryggen.
               Stedet slår til: bakken bryter opp under din Pokémon. Fase 2 er utbruddet: lavaen stiger i årene (de blir brede og lyse), krateret kaster lava og
@@ -20,12 +20,16 @@
   const WIND = [0.9, 0.3];
   const fpx = 192 / Math.tan(CAM.fv * PI / 360), FW = (() => { const a = Math.atan2(-CAM.cp[0], CAM.cp[2]) - Math.atan((AIM[0] - 256) / fpx); return [sin(a), -cos(a)]; })(), AZ0 = Math.atan2(FW[0], -FW[1]);
   const at = (xs, D) => { const r = (xs - 256) / fpx * D; return [CAM.cp[0] + FW[0] * D - FW[1] * r, CAM.cp[2] + FW[1] * D + FW[0] * r]; };
-  const PEAK = at(168, 300), PKH = 88, PKY = -40, CRATER = [PEAK[0], PKY + PKH, PEAK[1]];   /* toppen: kjeglens fot, høyde, og kraterets munning */
+  const PEAK = at(176, 330), PKH = 118, PKY = -46, CRATER = [PEAK[0], PKY + PKH, PEAK[1]];   /* toppen: kjeglens fot, høyde, og kraterets munning */
   /* Jevn støy i to mål (til terrenget, regnet én gang). */
   const vn = (x, z, sd) => { const xi = floor(x), zi = floor(z), fx = x - xi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz), h = (i, j) => rnd(i * 57 + j * 131, sd); return mix(mix(h(xi, zi), h(xi + 1, zi), u), mix(h(xi, zi + 1), h(xi + 1, zi + 1), u), v); };
   /* Ryggens høyde i (fram, til siden) sett fra kameraet: flat der de to står, bratt ned på begge sider, og stigende mot toppen langt framme til venstre. */
-  const ridgeH = (fw, lt) => { const c = -0.3 * max(fw - 34, 0) + 5 * sin(fw * 0.021 + 1), W = 19 + 5 * sin(fw * 0.033) + 0.05 * fw, d = max(abs(lt - c) - W, 0), n1 = vn(fw * 0.11, lt * 0.11, 3), n2 = vn(fw * 0.37, lt * 0.37, 5);
-    return -Math.pow(d, 1.32) * 0.62 * (0.8 + 0.5 * n1) + (n1 - 0.5) * 2.2 * min(1, d / 5 + 0.1) + (n2 - 0.5) * 0.5 * min(1, d / 3 + 0.25) + 22 * sm5((fw - 130) / 150) * Math.exp(-Math.pow((lt - c) / 40, 2)); };
+  const ridgeH = (fw, lt) => { const c = -0.16 * max(fw - 30, 0) + 4 * sin(fw * 0.021 + 1), W = 12.5 + 3 * sin(fw * 0.045) - 4 * sm5((fw - 40) / 60), d = max(abs(lt - c) - W, 0), n1 = vn(fw * 0.11, lt * 0.11, 3), n2 = vn(fw * 0.37, lt * 0.37, 5);
+    return -Math.pow(d, 1.22) * 1.15 * (0.8 + 0.5 * n1) + (n1 - 0.5) * 2.6 * min(1, d / 4 + 0.1) + (n2 - 0.5) * 0.6 * min(1, d / 3 + 0.25) - 26 * sm5((fw - 62) / 70) + 2.2 * (vn(fw * 0.06, 7, 9) - 0.5) * sm5((fw - 34) / 20); };
+  /* Ryggene bak: tre lag fjell på tvers av blikket, hvert høyere og disigere enn det foran. [avstand, fot, høyde, frø]. De dykker bak Moltres, så himmelen der er fri. */
+  const LAYERS = [[100, -26, 22, 11], [170, -20, 40, 23], [265, -10, 60, 37]];
+  const layerH = (L, lt) => { const [D, y0, amp, sd] = L, u = lt / D, k = Math.pow(1 - abs(2 * vn(u * 3.1 + sd, sd, sd) - 1), 1.4) * 0.7 + 0.3 * vn(u * 9 + 3, sd, sd + 1) + 0.12 * vn(u * 31, sd, sd + 2);
+    return y0 + amp * k * (1 - 0.72 * Math.exp(-Math.pow((u - 0.205) / 0.16, 2))); };
 
   /* ---------- GLSL ---------- */
   /* Himmelen i skumringen: fiolett øverst, vinrød i midten, og en smal rød og oransje stripe i horisonten. Skyene er mørke røykkropper som brenner på undersiden
@@ -94,10 +98,16 @@ void main(){ vec3 N = normalize(vN); vec2 p = vW.xz; float n1 = texture2D(uTex, 
         for (let i = 0; i < NF; i++) for (let j = 0; j < NL; j++) { const a = i * (NL + 1) + j, b = a + NL + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setIndex(I); g.computeVertexNormals();
         S.RU = { uTex: F.U.uTex, uVn: K.uv(V4(1, 0.5, 0, 0)), uCf: K.uv(V4(0, 0, 0, 0)), uSd: K.uv([0, 1].map(() => V4(0, 0, 1, 0))) }; S.ridge = add(new T.Mesh(g, K.shader(VS_W, FS_RDG, S.RU, { side: T.DoubleSide }))); }
+      /* Lagene av rygger bak: en fjellside per lag (kammen øverst, foten trukket mot oss), med de samme årene: på de bratte sidene blir de til lava som renner ned. */
+      S.layers = LAYERS.map(L => { const N = 110, P = [], I = [], D = L[0], half = D * 1.5; for (let i = 0; i <= N; i++) { const lt = (i / N * 2 - 1) * half, h = layerH(L, lt), a = [CAM.cp[0] + FW[0] * D - FW[1] * lt, CAM.cp[2] + FW[1] * D + FW[0] * lt], dn = D * 0.34;
+          P.push(a[0], h, a[1], a[0] - FW[0] * dn * 0.45, h * 0.35 + L[1] * 0.65 - 6, a[1] - FW[1] * dn * 0.45, a[0] - FW[0] * dn, L[1] - 30, a[1] - FW[1] * dn); }
+        for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j, b = a + 3; I.push(a, a + 1, b, b, a + 1, b + 1); }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setIndex(I); g.computeVertexNormals(); return add(new T.Mesh(g, S.ridge.material)); });
       /* Toppen med krateret (motorens vulkan, som hos Groudon): lavaen renner nedover sidene, sterkere i utbruddet (uEr). */
-      S.peak = add(K.volcano({ r: 130, h: PKH, seed: 7, crater: 0.09, a: '#120a0e', b: '#2c1a1c' })); S.peak.position.set(PEAK[0], PKY, PEAK[1]);
+      S.peak = add(K.volcano({ r: 165, h: PKH, seed: 7, crater: 0.08, a: '#120a0e', b: '#2c1a1c' })); S.peak.position.set(PEAK[0], PKY, PEAK[1]);
       /* Lufta: glør fra årene, aske som daler, røyken fra krateret (lyst nedenfra), ild i to sprekker på ryggen, og lavaen krateret kaster i fase 2. */
-      S.embers = F.korn('glor', { n: 110, seed: 3, kilde: { p: [CAM.cp[0] + FW[0] * 44, 0, CAM.cp[2] + FW[1] * 44], r: [46, 0.4, 36], form: 'boks' }, fart: { dir: [0.2, 1, 0.05], v: [1.2, 3.8], spre: 0.5 }, liv: [3, 6.5], str: [0.04, 0.13], vind: [WIND[0] * 2, 0, WIND[1] * 2], t0: -40 });
+      S.embers = F.korn('glor', { n: 150, seed: 3, kilde: { p: [CAM.cp[0] + FW[0] * 40, -1, CAM.cp[2] + FW[1] * 40], r: [40, 1.5, 34], form: 'boks' }, fart: { dir: [0.16, 1, 0.05], v: [2.2, 6.5], spre: 0.4 }, g: -1.6, liv: [3.5, 7.5], str: [0.05, 0.15], turb: [0.9, 0.4, 0.5, 0.5], vind: [WIND[0] * 1.6, 0, WIND[1] * 1.6], naer: [3, 8], t0: -40 });
+      S.embers2 = F.korn('glor', { n: 90, seed: 13, kilde: { p: [CAM.cp[0] + FW[0] * 130, -18, CAM.cp[2] + FW[1] * 130], r: [150, 6, 50], form: 'boks' }, fart: { dir: [0.16, 1, 0.05], v: [6, 15], spre: 0.35 }, g: -3, liv: [4, 8], str: [0.3, 0.8], turb: [2.4, 0.2, 0.4, 0.5], vind: [WIND[0] * 5, 0, WIND[1] * 5], t0: -40 });
       S.ash = F.korn('aske', { n: 140, seed: 5, felt: [40, 18, 40], str: [0.03, 0.1], vind: [WIND[0] * 2.4, 0, WIND[1] * 2.4], a: 0.8 });
       S.plume = F.slor('royk', { n: 16, seed: 7, kilde: [CRATER[0], CRATER[1] - 4, CRATER[2]], r0: 14, opp: 16, brems: 3.4, spre: 0.24, str: [16, 30], liv: [9, 15], tg: 3, vind: [WIND[0] * 22, 0, WIND[1] * 22], tv: 1.5, hot: '#ff5a14', hotk: 5, alb: 0.5, a: 0.86, naer: [30, 90], t0: -40 });
       S.fires = [[238, 46, 5.5], [494, 40, 5]].map(([xs, D, len], i) => { const p = at(xs, D), q = at(xs + 22, D + len); return F.ild({ linje: [[p[0], -0.2, p[1]], [q[0], -0.2, q[1]]], n: 7, bredde: 0.8, hoyde: 2.4, vind: [WIND[0] * 1.5, 0, WIND[1] * 1.5], seed: 4 + i * 3, royk: { n: 6, a: 0.5 }, glor: { n: 26 } }); });
