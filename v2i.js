@@ -161,7 +161,7 @@ const V2I = (() => {
     graph: 61.0,                                  /* grafen: aksene og den grå linja */
     white: 63.4,                                  /* den hvite linja (en vanlig ny start) */
     star: [66.0, 67.6, 69.2, 70.8, 72.4],         /* stjernene, én per slag */
-    back: 74.4,                                   /* «Back here in N days» */
+    back: 74.4,                                   /* feltet over «der du står» tones inn (det du vinner) */
     choice: 78.0                                  /* knappene kommer på et slag */
   };
   C.CUE = CUE;
@@ -178,22 +178,20 @@ const V2I = (() => {
     const items = Object.values(S.items || {}).reduce((a, b) => a + (+b || 0), 0);
     return { neu: 0, team, lv: typeof tlv === 'function' ? tlv() : 1, min: typeof totalMin === 'function' ? totalMin() : 0, mons: (S.mons || []).length, coins: S.coins || 0, items, days: Object.keys(S.log || {}).length };
   }
-  /* Semesterstjernene og dagene kommer fra ngStars() i game.js (plan-økta, dev/steg7/v2/BELONNINGER.md §6): { stars, mult, days, dayN, … }, der days er
-     studiedagene så langt (så lang tid tar en vanlig ny start tilbake hit) og dayN dagen en ny start med stjernene er tilbake. Her blir det
-     { stars, pct (prosent ekstra), day0, dayN }. Finnes ikke ngStars (en eldre app), brukes briefens tall: +15 % per stjerne. */
+  /* Semesterstjernene kommer fra ngStars() i game.js (plan-økta, dev/steg7/v2/BELONNINGER.md §6). Grafen viser bare AT en ny start med stjerner går
+     raskere, ikke hvor mye og ikke hvor mange dager (Jazz 15.12: «ikke skriv antall dager men vis i grafen at ting blir raskere»). Balansen justeres videre,
+     så ingen tall vises, og helningen på gullinja tegnes med GSTEP per stjerne (10 %, altså høyst 50 % med fem): tydelig brattere, ikke voldsomt. */
+  const GSTEP = 0.10;
   function ngInfo(st) {
     let r = null; try { if (typeof ngStars === 'function' && !st.neu) r = ngStars(); } catch (_) {}
     const o = {};
-    if (r && typeof r === 'object') { o.stars = r.stars; if (r.mult) o.pct = Math.round((r.mult - 1) * 100); if (r.days) o.day0 = r.days; if (r.dayN) o.dayN = r.dayN; o.pts = r.pts; }
+    if (r && typeof r === 'object') { o.stars = r.stars; o.pts = r.pts; }
     if (o.stars == null) o.stars = st.neu ? 0 : max(1, min(5, floor(st.lv / 9)));
     o.stars = max(0, min(5, Math.round(o.stars)));
-    if (o.pct == null) o.pct = 15 * o.stars;
-    if (o.day0 == null) o.day0 = max(5, st.days || 10);
-    if (o.dayN == null) o.dayN = max(1, Math.ceil(o.day0 / (1 + o.pct / 100) - 1e-9));
     return o;
   }
-  /* Dagene til «tilbake der du er» med s stjerner tent (s kan være et desimaltall mens kurven bøyer seg). */
-  const dayAt = (ng, s) => ng.day0 / (1 + (ng.stars ? ng.pct / ng.stars : 15) * s / 100);
+  /* Hvor langt bortover gullinja krysser «der du står» med s stjerner tent, der 1 er stedet den hvite krysser (s kan være et desimaltall mens kurven bøyer seg). */
+  const crossAt = s => 1 / (1 + GSTEP * s);
 
   /* ================= BILDER SOM HENTES =================
      Spillerens egne Pokémon, to motstandere og trenerbildene hentes slik resten av appen gjør (PokeAPI sitt åpne arkiv, pakken eller Showdown). Ingenting ligger
@@ -531,23 +529,27 @@ const V2I = (() => {
       }
     };
   })());
-  /* 6. Én stor silhuett (de nye introene): noe enormt reiser seg ut av mørket og dekker stjernene, og et øye åpner seg. Ingen navn. Tegningen hentes fra det
+  /* 6. Én stor silhuett (de nye introene): noe enormt reiser seg ut av mørket og dekker stjernene, og et svakt rødt skjær
+     kommer bak det. Ingen øyne (Jazz 15.12: «Ingen øyne i det hele tatt faktisk.») og ingen navn. Tegningen hentes fra det
      åpne arkivet, som bildene ellers i appen. Kommer den ikke, brukes den kodetegnede reserven (hode og skuldre med horn). */
   PICS.push((() => {
     const col = [].concat(P.line(-250, 460), P.cub(-250, 460, -244, 250, -210, 160, -150, 132).slice(1), P.cub(-150, 132, -100, 120, -84, 100, -80, 58).slice(1), P.cub(-80, 58, -92, 10, -128, -60, -134, -150).slice(1), P.cub(-134, -150, -104, -96, -74, -66, -50, -56).slice(1),
       P.cub(-50, -56, -30, -84, -12, -96, 0, -118).slice(1), P.cub(0, -118, 12, -96, 30, -84, 50, -56).slice(1), P.cub(50, -56, 76, -70, 112, -104, 146, -166).slice(1), P.cub(146, -166, 136, -64, 96, 8, 82, 58).slice(1),
       P.cub(82, 58, 86, 100, 104, 122, 156, 134).slice(1), P.cub(156, 134, 214, 162, 246, 250, 252, 460).slice(1));
-    const eyes = [[-34, -4, 0.34], [34, -4, -0.34]], ART = 487, EYE = [0.437, 0.198], WD = 520, TOP = -206;
-    let baked = null, edges;
+    const ART = 487, WD = 520, TOP = -206;
+    const baked = {}; let edges;
     const art = () => img(artUrl(ART), 1), rise = u => (1 - eo(seg(u, -0.9, 3.0))) * 118;
     /* Silhuetten bakes én gang: kanten av stjernelys og den mørke formen i ett bilde, tonet ut nedover (den reiser seg ut av mørket). */
-    function bake(o) {
-      if (baked) return baked; const b = box(o), k = 2, w = b[2] * k, h = b[3] * k, c = document.createElement('canvas'); c.width = w + 12; c.height = h + 12; const x = c.getContext('2d'), rim = sil(o, '#b9c6ff'), dark = sil(o, INK);
+    /* red: den store har en rødlig kant (lyset bak), den lille i rekka nederst har stjernelys som de andre. */
+    function bake(o, red) {
+      const bk = red ? 'r' : 'b'; if (baked[bk]) return baked[bk]; const b = box(o), k = 2, w = b[2] * k, h = b[3] * k, c = document.createElement('canvas'); c.width = w + 12; c.height = h + 12; const x = c.getContext('2d'), rim = sil(o, red ? '#d08486' : '#b9c6ff'), dark = sil(o, INK);
       x.globalAlpha = 0.55; for (let i = 0; i < 10; i++) { const an = i / 10 * TAU; x.drawImage(rim, b[0], b[1], b[2], b[3], 6 + cos(an) * 2.8, 6 + sin(an) * 2.8, w, h); } x.globalAlpha = 1; x.drawImage(dark, b[0], b[1], b[2], b[3], 6, 6, w, h);
       const gr = x.createLinearGradient(0, h * 0.46, 0, h * 0.84); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.globalCompositeOperation = 'destination-in'; x.fillStyle = gr; x.fillRect(0, 0, c.width, c.height);
-      return (baked = { c, b, k });
+      return (baked[bk] = { c, b, k });
     }
     return {
+      /* Bakes mens åpningen går (kalt fra preload), så det ikke blir et hakk idet figuren reiser seg. Gir true når det er gjort. */
+      prep() { const o = art(); if (o.ok !== 1) return false; bake(o, false); bake(o, true); return true; },
       big: 1, rise, paths: [{ p: P.arc(0, 40, 240, PI * 1.13, PI * 1.87), w: 1, sg: 6, c: 0, b: 0.45 }], keys: [], tint: [1, 0.4, 0.3],
       /* Kanten av figuren som punkter [x, y, styrke], når tegningen er kommet: stjernestøvet legger seg langs den. */
       edge() {
@@ -561,18 +563,18 @@ const V2I = (() => {
       draw(g, u, m) {
         const o = art(), on = m ? 1 : seg(u, -0.75, 0.4);
         if (o.ok === 1) {
-          const B = bake(o), sc = WD / (B.b[2] * B.k), w = B.c.width * sc, h = B.c.height * sc;
+          const B = bake(o, !m), sc = WD / (B.b[2] * B.k), w = B.c.width * sc, h = B.c.height * sc;
           if (m) { const s2 = 330 / w; g.globalAlpha = c01(GA); g.drawImage(B.c, -165, -150, 330, h * s2); g.globalAlpha = 1; return; }
-          const x0 = -w / 2, y0 = TOP - 6 * sc + rise(u); g.globalAlpha = c01(on * GA); g.drawImage(B.c, x0, y0, w, h); g.globalAlpha = 1;
-          const ex = x0 + (6 + (EYE[0] * o.im.naturalWidth - B.b[0]) * B.k) * sc, ey = y0 + (6 + (EYE[1] * o.im.naturalHeight - B.b[1]) * B.k) * sc, k = io(seg(u, 1.5, 2.7)), pl = 0.5 + 0.5 * sin(u * 2.2);
-          if (k > 0) { GLOW(g, ex, ey, 50, '255,70,40', 0.5 * k * (0.75 + 0.25 * pl)); g.save(); g.translate(ex, ey); g.rotate(-0.22); g.globalAlpha = c01(k * GA); g.beginPath(); g.ellipse(0, 0, 8.5, 0.6 + 3.3 * k, 0, 0, TAU); g.fillStyle = '#ff5a34'; g.fill(); g.beginPath(); g.ellipse(0, 0, 4.6, 0.3 + 1.5 * k, 0, 0, TAU); g.fillStyle = '#ffd9a8'; g.fill(); g.restore(); g.globalAlpha = 1; }
+          const x0 = -w / 2, y0 = TOP - 6 * sc + rise(u), pl0 = 0.5 + 0.5 * sin(u * 2.2);
+          { const kc = io(seg(u, 0.6, 3.2)) * on, yh = TOP + 70 + rise(u); g.globalCompositeOperation = 'lighter'; GLOW(g, -10, yh + 20, 340, '170,18,40', 0.26 * kc * (0.92 + 0.08 * pl0)); GLOW(g, -6, yh - 24, 170, '214,40,36', 0.13 * kc); g.globalCompositeOperation = 'source-over'; }
+          g.globalAlpha = c01(on * GA); g.drawImage(B.c, x0, y0, w, h); g.globalAlpha = 1;
           return;
         }
         const lw = m ? 1 / MINI.s * 0.2 : 1;
         g.save(); if (m) { g.beginPath(); g.rect(-170, -175, 340, 330); g.clip(); g.scale(0.62, 0.62); } else g.translate(0, rise(u));
-        FILL(g, col, INK, on); LN(g, col, 0, 1, 1.4 * lw, '#aab6f0', 0.5 * on, m ? 0 : 0.6);
-        eyes.forEach(e => { const k = m ? 1 : io(seg(u, 1.5, 2.5)), pl = m ? 0 : 0.5 + 0.5 * sin(u * 2.2); if (k <= 0) return; g.save(); g.translate(e[0], e[1]); g.rotate(e[2]);
-          if (!m) GLOW(g, 0, 0, 40, '255,90,50', 0.42 * k * (0.75 + 0.25 * pl)); g.beginPath(); g.ellipse(0, 0, 15, 0.8 + 4.4 * k, 0, 0, TAU); g.fillStyle = '#ff7a3c'; g.globalAlpha = c01(k * GA); g.fill(); g.beginPath(); g.ellipse(0, 0, 8, 0.4 + 2 * k, 0, 0, TAU); g.fillStyle = '#ffe3b0'; g.fill(); g.globalAlpha = 1; g.restore(); });
+        const pl0 = m ? 0 : 0.5 + 0.5 * sin(u * 2.2), kc = !m ? io(seg(u, 0.6, 3.2)) * on : 0;
+        if (kc > 0) { g.globalCompositeOperation = 'lighter'; GLOW(g, 0, -20, 340, '170,18,40', 0.26 * kc * (0.92 + 0.08 * pl0)); GLOW(g, 0, -60, 170, '214,40,36', 0.13 * kc); g.globalCompositeOperation = 'source-over'; }
+        FILL(g, col, INK, on); LN(g, col, 0, 1, 1.4 * lw, m ? '#aab6f0' : '#d08486', 0.5 * on, m ? 0 : 0.6);
         g.restore();
       }
     };
@@ -623,10 +625,11 @@ const V2I = (() => {
     const L = P.len(o), nodeK = []; let s = 0, n = 1; for (let i = 1; i < o.length && n < 4; i++) { s += hypot(o[i][0] - o[i - 1][0], o[i][1] - o[i - 1][1]); if (i === n * 24) { nodeK.push(s / L); n++; } }
     return { p: o, nodes: pts.slice(1, 4), nodeK, lut: lut(o, 240) };
   }
-  /* Grafen: dagene bortover (studiedager, fem i uka), og hvor langt du er kommet oppover, der 1 = der du står i dag. */
+  /* Grafen: tiden bortover (uten enhet: 1 = der en vanlig ny start er tilbake), og hvor langt du er kommet oppover, der 1 = der du står i dag.
+     Skalaen er den samme for alle, så fem stjerner gir en brattere gullinje på skjermen enn to. */
   function graphGeo() {
-    const x0 = -150, x1 = 150, y0 = -30 * KY, y1 = -308 * KY, DM = max(40, Math.ceil(NG.day0 * 1.72 / 5) * 5), vmax = DM / max(1, NG.dayN) * 1.03;
-    return { x0, x1, y0, y1, DM, vmax, X: d => x0 + d / DM * (x1 - x0), Y: v => y0 + v / vmax * (y1 - y0), rowY: 106 * KY, rowX: k => (k - 2) * 52, backY: 44 * KY, btnY: 216 * KY, keepY: 294 * KY };
+    const x0 = -150, x1 = 150, y0 = 24 * KY, y1 = -308 * KY, DM = 1.72, vmax = DM * (1 + GSTEP * 5) * 1.03;
+    return { x0, x1, y0, y1, DM, vmax, X: d => x0 + d / DM * (x1 - x0), Y: v => y0 + v / vmax * (y1 - y0), rowY: 106 * KY, rowX: k => (k - 2) * 52, btnY: 216 * KY, keepY: 294 * KY };
   }
   /* Hvor mange stjerner som er tent på tidspunktet t (et desimaltall mens en stjerne tennes: kurven bøyer seg med et lite sprett). */
   const starsAt = (t, flat) => { let s = 0; for (let k = 0; k < min(NG.stars, CUE.star.length); k++) s += t < CUE.star[k] ? 0 : (flat ? eo : back)(seg(t, CUE.star[k], CUE.star[k] + 0.55)); return s; };
@@ -698,10 +701,10 @@ const V2I = (() => {
       return o;
     }
     if (idx === 11) {      /* grafen: gullstøv renner langs gullinja, litt langs den hvite, en krans rundt hver tente stjerne og et slør rundt gullknappen */
-      const G = B.G, q = t - CUE.graph, se = starsAt(t), dN = dayAt(NG, se), dEnd = min(G.DM, G.vmax * dN), gon = seg(t, CUE.star[0] - 1.05, CUE.star[0] - 0.3), won = seg(t, CUE.white, CUE.white + 1.2), wEnd = min(G.DM, G.vmax * NG.day0), ch = seg(t, CUE.choice, CUE.choice + 0.8);
+      const G = B.G, q = t - CUE.graph, se = starsAt(t), dN = crossAt(se), dEnd = min(G.DM, G.vmax * dN), gon = seg(t, CUE.star[0] - 1.05, CUE.star[0] - 0.3), won = seg(t, CUE.white, CUE.white + 1.2), wEnd = min(G.DM, G.vmax), ch = seg(t, CUE.choice, CUE.choice + 0.8);
       for (let i = 0; i < N; i++) {
         if (i < 1500) { const s = (rnd(i, 101) + q * (0.04 + 0.05 * rnd(i, 102))) % 1, d = s * dEnd * gon, off = gauss(i, 103) * (1.2 + 6 * Math.pow(rnd(i, 104), 2.5)), nx = (G.Y(1 / dN) - G.Y(0)), ny = -(G.X(1) - G.X(0)), nl = hypot(nx, ny) || 1; X[i] = G.X(d) + nx / nl * off; Y[i] = G.Y(d / dN) + ny / nl * off; Z[i] = gauss(i, 105) * 10; Sz[i] = 1.3 + 1.6 * Math.pow(rnd(i, 106), 2); Br[i] = (0.3 + 0.7 * rnd(i, 107)) * gon * c01(s * 12) * c01((1 - s) * 12); Co[i] = 3; }
-        else if (i < 1900) { const s = (rnd(i, 101) + q * 0.03) % 1, d = s * wEnd * won, off = gauss(i, 103) * 2.2; X[i] = G.X(d) + off * 0.5; Y[i] = G.Y(d / NG.day0) + off; Z[i] = gauss(i, 105) * 10; Sz[i] = 1.2 + rnd(i, 106); Br[i] = (0.12 + 0.25 * rnd(i, 107)) * won * c01(s * 12) * c01((1 - s) * 12); Co[i] = 0; }
+        else if (i < 1900) { const s = (rnd(i, 101) + q * 0.03) % 1, d = s * wEnd * won, off = gauss(i, 103) * 2.2; X[i] = G.X(d) + off * 0.5; Y[i] = G.Y(d) + off; Z[i] = gauss(i, 105) * 10; Sz[i] = 1.2 + rnd(i, 106); Br[i] = (0.12 + 0.25 * rnd(i, 107)) * won * c01(s * 12) * c01((1 - s) * 12); Co[i] = 0; }
         else if (i < 2500) { const k = i % 5, lit = k < NG.stars ? seg(t, CUE.star[k], CUE.star[k] + 0.3) : 0, a = rnd(i, 101) * TAU + q * (0.5 + 0.4 * rnd(i, 102)), rr = (15 + gauss(i, 103) * 3) * eo(lit) + 30 * hit(t, CUE.star[k], 0.8) * rnd(i, 104), yy = mix(G.rowY, G.btnY, io(ch)); X[i] = G.rowX(k) + cos(a) * rr; Y[i] = yy + sin(a) * rr; Z[i] = gauss(i, 105) * 6; Sz[i] = 1.2 + 1.2 * rnd(i, 106); Br[i] = (0.2 + 0.5 * rnd(i, 107)) * lit * (1 - 0.8 * ch); Co[i] = 3; }
         else if (i < 3100) { const a = rnd(i, 101) * TAU + q * (0.12 + 0.1 * rnd(i, 102)), ex = 1 + gauss(i, 103) * 0.07; X[i] = cos(a) * 162 * ex; Y[i] = G.btnY + sin(a) * 44 * ex; Z[i] = gauss(i, 105) * 12; Sz[i] = 1.2 + 1.4 * rnd(i, 106); Br[i] = (0.15 + 0.4 * rnd(i, 107)) * ch; Co[i] = 3; if (ch <= 0) { X[i] = hm.x[i]; Y[i] = hm.y[i]; Z[i] = hm.z[i]; Br[i] = hm.b[i] * 0.5; Co[i] = hm.c[i]; } }
         else rest(i, 0.5);
@@ -761,7 +764,7 @@ const V2I = (() => {
   }
 
   /* Tekstene på norsk (LNO i game.js): bare de som ikke finnes der fra før. */
-  try { if (typeof LNO !== 'undefined') { const no = { 'A new semester': 'Et nytt semester', 'Your semester': 'Ditt semester', 'days': 'dager', 'Back here in {n} days': 'Tilbake hit om {n} dager', 'Start fresh': 'Start på nytt', 'Keep my team': 'Behold laget mitt', 'Start fresh?': 'Starte på nytt?', 'Back': 'Tilbake', 'Skip': 'Hopp over', 'Close': 'Lukk', 'Tap to begin': 'Trykk for å starte', 'The version 2 intro': 'Introen til versjon 2' }; for (const k in no) if (LNO[k] == null) LNO[k] = no[k]; } } catch (_) {}
+  try { if (typeof LNO !== 'undefined') { const no = { 'A new semester': 'Et nytt semester', 'Your semester': 'Ditt semester', 'Start fresh': 'Start på nytt', 'Keep my team': 'Behold laget mitt', 'Start fresh?': 'Starte på nytt?', 'Back': 'Tilbake', 'Skip': 'Hopp over', 'Close': 'Lukk', 'Tap to begin': 'Trykk for å starte', 'The version 2 intro': 'Introen til versjon 2' }; for (const k in no) if (LNO[k] == null) LNO[k] = no[k]; } } catch (_) {}
 
   /* ================= SCENENE OPPÅ (2D) ================= */
   const T_ = (s, v) => typeof tl === 'function' ? tl(s, v) : (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m) : s);
@@ -849,29 +852,26 @@ const V2I = (() => {
     });
     GA = 1;
   }
-  /* 5. Valget som graf: tre linjer over ukene. Grå = der du står. Hvit = en vanlig ny start. Gull = din nye start med stjernene: for hver stjerne som tennes,
-     blir gullinja brattere, og krysset med «der du står» flytter seg mot venstre mens dagene teller ned. */
+  /* 5. Valget som graf: tre linjer over tiden. Grå = der du står. Hvit = en vanlig ny start. Gull = din nye start med stjernene: for hver stjerne som tennes,
+     blir gullinja brattere, og krysset med «der du står» flytter seg mot venstre. Ingen tall, ingen dager og ingen prosent: bare at det går raskere. */
   function ovGraph(g, t) {
     if (ST.neu || t < CUE.graph - 0.2) return;
-    const G = built.G, q = t - CUE.graph, se = starsAt(t), dN = dayAt(NG, se), ch = seg(t, CUE.choice - 0.15, CUE.choice + 0.45), Y1 = G.Y(1);
+    const G = built.G, q = t - CUE.graph, se = starsAt(t), dN = crossAt(se), ch = seg(t, CUE.choice - 0.15, CUE.choice + 0.45), Y1 = G.Y(1);
     const ax = eo(seg(q, 0.3, 1.4)); LN(g, P.line(G.x0, G.y0, G.x1, G.y0), 0, ax, 1.1, STAR, 0.55); LN(g, P.line(G.x0, G.y0, G.x0, G.y1), 0, ax, 1.1, STAR, 0.28);
-    for (let wk = 1; wk <= G.DM / 5; wk++) { const x = G.X(wk * 5); LN(g, P.line(x, G.y0, x, G.y0 + 5), 0, 1, 1, STAR, 0.5 * seg(q, 0.5 + wk * 0.06, 0.8 + wk * 0.06)); }
     const gk = eo(seg(q, 0.9, 2.2)); g.setLineDash([5, 6]); LN(g, P.line(G.x0, Y1, G.x1, Y1), 0, gk, 1.6, '#a5a1bf', 0.9); g.setLineDash([]);
     const td = back(seg(q, 0.45, 0.95)); if (td > 0) { GLOW(g, G.x0, Y1, 22, '220,225,255', 0.4 * c01(td)); DOT(g, G.x0, Y1, 5 * td, '#f3f1f8', 1); }
-    const wEnd = min(G.DM, G.vmax * NG.day0), wk2 = eo(seg(t, CUE.white, CUE.white + 1.5));
-    LN(g, P.line(G.x0, G.y0, G.X(wEnd), G.Y(wEnd / NG.day0)), 0, wk2, 1.9, '#e9ecff', 0.82, 0.5);
-    LN(g, P.arc(G.X(NG.day0), Y1, 4.5, 0, TAU), 0, 1, 1.4, '#e9ecff', 0.85 * seg(t, CUE.white + 0.85, CUE.white + 1.25));
-    const gon = eo(seg(t, CUE.star[0] - 1.05, CUE.star[0] - 0.3)), sent = seg(t, CUE.back, CUE.back + 0.45) * (1 - seg(t, CUE.choice - 0.55, CUE.choice - 0.1));
+    const wEnd = min(G.DM, G.vmax), wk2 = eo(seg(t, CUE.white, CUE.white + 1.5));
+    LN(g, P.line(G.x0, G.y0, G.X(wEnd), G.Y(wEnd)), 0, wk2, 1.9, '#e9ecff', 0.82, 0.5);
+    LN(g, P.arc(G.X(1), Y1, 4.5, 0, TAU), 0, 1, 1.4, '#e9ecff', 0.85 * seg(t, CUE.white + 0.85, CUE.white + 1.25));
+    const gon = eo(seg(t, CUE.star[0] - 1.05, CUE.star[0] - 0.3));
     if (gon > 0) {
       const dEnd = min(G.DM, G.vmax * dN), gp = P.line(G.x0, G.y0, G.X(dEnd), G.Y(dEnd / dN)), cx = G.X(dN), ar = seg(t, CUE.back, CUE.back + 1.0);
       if (ar > 0) { const gr = g.createLinearGradient(0, G.y1, 0, Y1); gr.addColorStop(0, 'rgba(246,207,126,.34)'); gr.addColorStop(1, 'rgba(246,207,126,.03)'); g.globalCompositeOperation = 'lighter'; g.globalAlpha = ar; g.fillStyle = gr; g.beginPath(); g.moveTo(cx, Y1); g.lineTo(G.X(dEnd), G.Y(dEnd / dN)); g.lineTo(G.X(dEnd), Y1); g.closePath(); g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
       LN(g, gp, 0, gon, 2.9, GOLD, 1, 1.7);
       const rp = P.at(gp, ((t * 0.3) % 1) * gon); key(rp[0], rp[1], 8, 0.75 * gon, 3);
-      g.setLineDash([2, 4]); LN(g, P.line(cx, Y1, cx, G.y0), 0, 1, 1, GOLD, 0.6 * gon); g.setLineDash([]);
       let hh = 0; for (const s of CUE.star) hh = max(hh, hit(t, s, 0.6));
       GLOW(g, cx, Y1, 26 + 14 * hh, '255,210,130', 0.45 * gon + 0.4 * hh); DOT(g, cx, Y1, 5.5, '#fff3cf', gon); LN(g, P.arc(cx, Y1, 9.5 + 3 * hh, 0, TAU), 0, 1, 1.5, GOLD, 0.9 * gon);
       key(cx, Y1, 9 + 6 * hh, 0.8 * gon, 3);
-      row(g, [[String(Math.ceil(dayAt(NG, starsAt(t, 1)) - 1e-6)), 17, 700, GOLD], [T_('days'), 12.5, 500, '#cfcbe0', 1, 1]], max(G.x0 + 34, cx), G.y0 + 22, gon * (1 - sent), 4);
     }
     for (let k = 0; k < 5; k++) {
       const ap = seg(q, 1.0 + k * 0.1, 1.5 + k * 0.1) * (1 - ch), x = G.rowX(k), y = mix(G.rowY, G.btnY, io(ch)), lit = k < NG.stars ? seg(t, CUE.star[k], CUE.star[k] + 0.32) : 0, h = k < NG.stars ? hit(t, CUE.star[k], 0.7) : 0;
@@ -879,8 +879,6 @@ const V2I = (() => {
       if (lit > 0) { const s = back(c01(lit)); GLOW(g, x, y, 30 + 22 * h, '255,205,120', 0.3 * lit + 0.55 * h); FILL(g, P.star4(x, y, 17 * s, 12 * s, 0.12), GOLD, 1); FILL(g, P.star4(x, y - 1, 9 * s, 6 * s, 0.12), '#fff3cf', 0.85); if (h > 0) SPARK(g, x, y, 20 + 26 * (1 - h), '#ffffff', h); }
       GA = 1;
     }
-    if (NG.stars) row(g, [['+' + Math.round(NG.pct * starsAt(t, 1) / NG.stars) + ' %', 21, 700, GOLD]], 0, mix(G.rowY + 42, G.btnY - 58, io(ch)), seg(t, CUE.star[0], CUE.star[0] + 0.3));
-    if (sent > 0) { const s = T_('Back here in {n} days', { n: '\u0001' }).split('\u0001'); GA = 1; row(g, [[s[0].trim(), 18, 400], [String(NG.dayN), 27, 700, GOLD], [(s[1] || '').trim(), 18, 400]].filter(p => p[0]), 0, G.backY, sent * c01(seg(t, CUE.back, CUE.back + 0.3) * 1.2), 8); }
   }
 
   /* ================= BILDET ================= */
@@ -932,7 +930,7 @@ const V2I = (() => {
   }
   C.fpsNow = () => { const o = { fps: fpsV, min: fpsMin, js: jsMs, jsMax, t: now() }; jsMax = 0; return o; };
   /* Til selvsjekken (fartskurver): tegner bildet på t og gir kameraet, merket, ordet, stien, krysset og hvert tiende korn (x, y, lys). */
-  C.probe = t => { recT = t; frame(t); const L = logoPos(t), o = { cam: [CAM.x, CAM.y, CAM.z], mark: [L.mx, L.my, L.ms], word: [L.wy, L.ws] }; if (!ST.neu) { o.path = pathK(t); o.se = starsAt(t); o.cross = built.G.X(dayAt(NG, starsAt(t))); } const p = []; for (let i = 0; i < N; i += 10) { const q = i * 7; p.push(+pbuf[q].toFixed(2), +pbuf[q + 1].toFixed(2), +pbuf[q + 6].toFixed(3)); } o.p = p; return o; };
+  C.probe = t => { recT = t; frame(t); const L = logoPos(t), o = { cam: [CAM.x, CAM.y, CAM.z], mark: [L.mx, L.my, L.ms], word: [L.wy, L.ws] }; if (!ST.neu) { o.path = pathK(t); o.se = starsAt(t); o.cross = built.G.X(crossAt(starsAt(t))); } const p = []; for (let i = 0; i < N; i += 10) { const q = i * 7; p.push(+pbuf[q].toFixed(2), +pbuf[q + 1].toFixed(2), +pbuf[q + 6].toFixed(3)); } o.p = p; return o; };
 
   /* ================= KNAPPENE OG ARKET ================= */
   const STAR_SVG = on => `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 1.2Q12.9 9.6 20.2 12Q12.9 14.4 12 22.8Q11.1 14.4 3.8 12Q11.1 9.6 12 1.2Z" fill="currentColor" opacity="${on ? 1 : 0.22}"/></svg>`;
@@ -995,7 +993,7 @@ const V2I = (() => {
       <div class="v2i-team">${st.team.map(m => `<img alt="" src="${sprUrl(m.id, m.sh).replace('?c=1', '')}">`).join('')}</div>
       <div class="v2i-lose"><span class="v2i-chip">${ic('box')}<s>${nf(st.mons)}</s></span><span class="v2i-chip">${ic('coin')}<s>${nf(st.coins)}</s></span><span class="v2i-chip">${ic('bag')}<s>${nf(st.items)}</s></span><span class="v2i-chip">${ic('lv')}<s>Lv ${st.lv}</s></span></div>
       <div class="v2i-arrow"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
-      <div class="v2i-stay"><span class="st">${stars}</span><span>+${NG.pct} %</span></div>
+      <div class="v2i-stay"><span class="st">${stars}</span></div>
       <div class="v2i-acts"><button type="button" class="g" data-v="yes">${T_('Start fresh')}</button><button type="button" class="n" data-v="no">${T_('Back')}</button></div></div>`;
     elCf.hidden = false;
   }
@@ -1050,6 +1048,7 @@ const V2I = (() => {
   function preload() {
     try { ST.team.forEach(m => img(sprUrl(m.id, m.sh), 1)); PICS[3].imgs(); } catch (_) {}
     const tr = () => { try { PICS[4].imgs(); } catch (_) {} };
+    let n = 0; const pb = () => { try { if (!root || PICS[5].prep() || ++n > 60) return; } catch (_) { return; } setTimeout(pb, 400); }; setTimeout(pb, 300);
     try { packReady().then(ok => ok ? PACK.portraits(['lance', 'blue', 'cynthia', 'n', 'diantha', 'ghetsis']) : 0).catch(() => 0).then(() => { tr(); setTimeout(tr, 400); }); } catch (_) { tr(); }
   }
   /* Til utvikling og opptak: valgene i adressen (bare når ?v2i står der): &t=sekunder, &neu=1 som ny spiller, &replay=1, &calm=1, &fps=1, &rec=1, &dpr=. */
