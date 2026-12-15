@@ -2345,7 +2345,7 @@ function fbPacks(res, k, v, streak, comfort, hunt) {
   if (!comfort) { v *= 1 + FACPKS * Math.min(20, streak || 0); const x = FACPKB > 0 ? Math.random() : 1; if (x < FACPKJ) { mul = 3; k = FACPKUP[k]; res.perks.push('Jackpot drop: three times the packs, one step better.'); res.pkx = 2; } else if (x < FACPKJ + FACPKB) { mul = 2; res.perks.push('Lucky drop: twice the packs.'); res.pkx = 1; }
     const w = v * FACPKTY, l = FACPKL[k].filter(q => PACKS[q]); k = l.filter(q => PACKS[q].p <= w).pop() || l[0]; }
   const x = comfort ? 1 : v * FACPKK / PACKS[k].p, n0 = comfort ? 1 : Math.max(1, Math.round(x)); let n = Math.min(4, n0) * mul + lift;
-  if (!comfort && typeof pgOn === 'function' && pgOn()) { const y = n * PGNP * studyMult(); n = Math.floor(y) + (Math.random() < y - Math.floor(y) ? 1 : 0); }   /* pg1: følger studietiden */
+  if (!comfort && typeof pgOn === 'function' && pgOn()) { const y = n * (typeof PGNPX !== 'undefined' ? PGNPX : PGNP) * studyMult(); n = Math.floor(y) + (Math.random() < y - Math.floor(y) ? 1 : 0); }   /* pg1: følger studietiden */
   if (n <= 0) return;
   S.fpk = S.fpk || {}; S.fpk[k] = (S.fpk[k] || 0) + n; S.fac.pkn = (S.fac.pkn || 0) + n; res.pkn = S.fac.pkn; S.fac.pkk = S.fac.pkk || {}; S.fac.pkk[k] = (S.fac.pkk[k] || 0) + n; res.pkk = Object.assign({}, S.fac.pkk); res.perks = res.perks.filter(p => !/^Packs this run/.test(p)); res.perks.push(`Packs this run: ${S.fac.pkn}`); (res.pk = res.pk || []).push([k, n]); res.items.push(`${n} × ${PACKS[k].n}`);
   if (comfort) res.perks.push('A Night Pack for the run.');
