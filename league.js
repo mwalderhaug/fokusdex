@@ -557,8 +557,8 @@ WARDEN.push(
   ['Hrímfaxi', 'nf:7', '', 14, [130, 376, 260, 131, 365, 473, 395, 530, 212, 227, 437, 471, 503, 589, 615], '', { cn: 'Warden of Midnight', cc: '#cdeeff', ep: 'the Frost-Mane', ace: 3 }],
   ['Draug', 'nf:8', '', 4, [567, 142, 330, 623, 450, 526, 141, 464, 530, 472, 344, 473, 479, 348, 537], '', { cn: 'Warden of the Small Hours', cc: '#97e3a4', ep: 'the Restless', ace: 3 }],
   ['Muninn', 'nf:9', '', 13, [398, 196, 65, 178, 561, 579, 576, 475, 437, 628, 630, 169, 429, 518, 199], '', { cn: 'Warden of the Small Hours', cc: '#68d8c8', ep: 'the Memory-Raven', ace: 3 }],
-  ['Sól', 'nf:10', '', 9, [6, 257, 254, 637, 555, 59, 392, 196, 398, 373, 157, 407, 78, 3], '', { cn: 'Warden of Daybreak', cc: '#ffb34d', ep: "the Sun's Driver", ace: 3, mg: 1 }],
-  ['Skinfaxi', 'nf:11', '', 12, [523, 604, 310, 135, 405, 466, 596, 479, 468, 282, 184, 36, 181, 334], '', { cn: 'Warden of Daybreak', cc: '#fff0a0', ep: 'the Shining-Mane', ace: 3, mg: 1 }]);
+  ['Sól', 'nf:10', '', 9, [6, 257, 254, 637, 555, 59, 392, 196, 398, 38, 157, 407, 78, 3], '', { cn: 'Warden of Daybreak', cc: '#ffb34d', ep: "the Sun's Driver", ace: 3, mg: 1 }],
+  ['Skinfaxi', 'nf:11', '', 12, [523, 604, 310, 135, 405, 466, 596, 26, 171, 282, 184, 36, 181, 334], '', { cn: 'Warden of Daybreak', cc: '#fff0a0', ep: 'the Shining-Mane', ace: 3, mg: 1 }]);
 /* NFWD = vokterne per akt (plassen i WARDEN), den første er den Jazz godkjente 11.12. nfWdAct(i) = akten (0–3) vokter i hører til.
    NFFORCE = { <akt 1–4>: <vokter> } tvinger en vokter (bare simene og sandkassa). */
 const NFWD = [[0, 4, 5], [1, 6, 7], [2, 8, 9], [3, 10, 11]];
@@ -2048,7 +2048,7 @@ const NFSTYLE = [{ atk: 2.2, setup: 1.2, status: 0.5, wall: 0.3, support: 0.5 },
    Muninn hjelper og forstyrrer, Sól spiller i sola, og Skinfaxi bygger seg opp og feier. */
 NFSTYLE.push({ atk: 2, setup: 1.4, status: 0.5, wall: 0.4, support: 0.4 }, { status: 1.5, support: 1.3, atk: 1.2, wall: 0.6, setup: 0.8 }, { status: 1.6, wall: 1.3, support: 1.2, tr: 1.3, atk: 0.8 },
   { wall: 1.7, wx: 2, atk: 1.1, support: 1, setup: 0.8 }, { tr: 2.2, wall: 1.4, setup: 1.2, status: 1, atk: 1 }, { support: 1.6, status: 1.4, tr: 1.3, atk: 0.9 },
-  { wx: 2.5, atk: 1.6, setup: 1.5, wall: 0.3, status: 0.4 }, { atk: 1.8, setup: 1.7, support: 0.7, wall: 0.4, status: 0.6 });
+  { wx: 2.5, atk: 1.6, setup: 1.5, wall: 0.3, status: 0.4 }, { atk: 1.8, setup: 1.2, support: 0.8, wall: 0.5, status: 0.6 });
 function facSetW(m, wd) {
   const S0 = NFSTYLE[wd], K = S0 && !LEGSET[m.id] ? rentKit(m) : null; if (!K) return facSet(m);
   const W0 = rentRoleFit(m).W, W = {}; for (const k in W0) W[k] = W0[k] * (S0[k] == null ? 1 : S0[k]);

@@ -3320,3 +3320,17 @@ Object.assign(LNO, {
   'Nightfall is a run through the night with rented Pokémon. Five quick cards show how it works. Take half a minute: it pays off in your first run.': 'Nightfall er et løp gjennom natta med leie-Pokémon. Fem korte kort viser hvordan det virker. Bruk et halvt minutt: det lønner seg i det første løpet.',
   'This is Nightfall': 'Dette er Nightfall', 'Four acts, from dusk to daybreak, and a Warden at the end of each.': 'Fire akter, fra skumring til daggry, og en vokter i enden av hver.'
 });
+/* nf14: norsk for Nightfall v2, del 1 (bak nøkkelen nf2). */
+Object.assign(LNO, {
+  'Break a Fortune Seal': 'Bryt et lykkesegl', 'A lucky run: every ball for the rest of the run holds a better Pokémon.': 'Et heldig løp: hver ball resten av løpet har en bedre Pokémon.',
+  'Lucky run: every ball for the rest of the run holds a better Pokémon.': 'Heldig løp: hver ball resten av løpet har en bedre Pokémon.', 'LUCKY RUN': 'HELDIG LØP',
+  'The moon is the meter: a new moon when it is empty, one phase for every set of seven without a rare ball, and at full moon your next seven hold one.': 'Månen er måleren: ny måne når den er tom, en fase for hvert sett på sju uten en sjelden ball, og ved fullmåne har de neste sju en.',
+  'A Fortune Seal makes a lucky run: break it before a draft, and every ball for the rest of the run holds a better Pokémon. A gold line on the map shows it.': 'Et lykkesegl gir et heldig løp: bryt det før et utkast, så har hver ball resten av løpet en bedre Pokémon. En gull-linje på kartet viser det.',
+  'new': 'ny', 'full': 'full',
+  'I chase the moon every night. Tonight I caught you.': 'Jeg jager månen hver natt. I natt tok jeg deg.', 'I fly out at dusk and see everything. I saw you coming.': 'Jeg flyr ut i skumringen og ser alt. Jeg så deg komme.',
+  'I am the night. You are only passing through.': 'Jeg er natta. Du går bare gjennom.', 'Frost falls from my mane. Feel it settle.': 'Rimet faller fra manen min. Kjenn det legge seg.',
+  'I left my grave for this. Make it worth it.': 'Jeg forlot graven min for dette. Gjør det verdt det.', 'I remember every trainer who fell here.': 'Jeg husker hver trener som falt her.',
+  'I drive the sun across the sky. Out of my way.': 'Jeg kjører sola over himmelen. Vekk fra veien min.', 'My mane lights the whole sky. Try to look.': 'Manen min lyser opp hele himmelen. Prøv å se.',
+  'Night Owl': 'Nattugla', 'Night Patrol': 'Nattpatruljen', 'Night Shift': 'Nattskiftet', 'Shadow Agent': 'Skyggeagenten', 'Moon Watch': 'Månevakta', 'Night Fishing': 'Nattfiske',
+  'Moonlit Slope': 'Måneskinnsbakken', 'Moonlight Ball': 'Måneskinnsballet', 'Sleepwalker': 'Søvngjengeren', 'Witching Hour': 'Heksetimen', 'Séance': 'Seansen', 'Dawn Drill': 'Morgentreningen', 'Sunrise': 'Soloppgangen'
+});
