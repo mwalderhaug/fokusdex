@@ -644,7 +644,7 @@ void main(){ vec2 q = vUv * 2. - 1.; float r = length(q), an = atan(q.y, q.x); i
      regner ut etter (korn), og disen som blir hengende og driver med vinden (slør). Vannet er hvitt med en gang i stor skala, mørkere og tettere ved foten.
        F.vann.plask(o) → { t0(t), krone, soyle, draaper, dis }.  o = { p, R (nedslagets radius), hoyde (kronen), soyle (søylens høyde), g, vind, skum, kropp (fargene), seed,
          dis (0 = uten dis, eller F.slor-valg som endrer den), krone: 0 (uten kronen), soyle: 0 (uten søylen), retning: [x, z] (kastet framover: leppa som treffer) }
-       Store plask (R over 1,5; Opus 15.12): hinnene rives opp i finere blonder og er hvitere, flere dråper, og disen er flere og mindre flak som strekkes langs farten.
+       Store plask (R over 1; Opus 15.12): hinnene rives opp i finere blonder og er hvitere, flere dråper, og disen er flere og mindre flak som strekkes langs farten.
      RENNINGEN (F.vann.renn): vann som renner av en kropp i flere sekunder etter at den har brutt flaten. Inntil tolv strømmer henger fra punkter arten gir for hvert
      bilde (ben i verden), faller som kast, smalner, rives opp i dråper nederst og tynnes ut med k (1 = fosser, 0 = tørt).
        F.vann.renn(o) → { feste(i, [x, y, z]), k(v), o3 }.  o = { n, fall (sekunder med fall som vises), bredde, g, vind, skum }
@@ -653,7 +653,7 @@ void main(){ vec2 q = vUv * 2. - 1.; float r = length(q), an = atan(q.y, q.x); i
 void main(){ float an = aQ.x * 6.2832, sq = aQ.y, tt = uFxT - uT0 - sq * uTe - uLag, tau = max(tt, 0.), nz = .5 + .5 * sin(3. * an + uSeed) * sin(5. * an + uSeed * 2.3), v = uV0 * (.6 + .55 * nz) * (1. - .3 * sq);
   float rr = uR0 * (1. + .1 * sin(7. * an + uSeed)) + v * cos(uEl) * tau, y = v * sin(uEl) * tau - .5 * uGr * tau * tau; vec3 p = uP + vec3(cos(an) * rr, max(y, 0.), sin(an) * rr) + uBias * tau;
   vW = p; vU = vec3(an, sq, (tt < 0. || y < 0.) ? 0. : 1.); vAge = tau; vec4 mv = viewMatrix * vec4(p, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
-  const FS_KRONE = `varying vec3 vU, vW; varying float vZ, vAge; uniform sampler2D uTex; uniform vec3 uFoamC, uBodyC; uniform float uSeed, uLace, uA, uNs;
+  const FS_KRONE = `varying vec3 vU, vW; varying float vZ, vAge; uniform sampler2D uTex; uniform vec3 uFoamC, uBodyC; uniform float uSeed, uLace, uA, uNs, uLys;
 ${CO}
 ${DEP}
 ${LYS}
@@ -661,7 +661,7 @@ void main(){ vec2 nu = vec2(vU.x * uNs + uSeed, vU.y * 1.2 - vAge * .22); vec4 n
   float lace = smoothstep(.24 + .5 * ag, .62 + .5 * ag, m), A = lace * vU.z * uA * fxSoft(vZ, .4) * smoothstep(.3, 1.5, vZ); if (A < .004) discard;
   vec3 Lk = normalize((viewMatrix * vec4(uKey, 0.)).xyz); float tk = smoothstep(.3, .9, m) * vU.y;
   vec3 col = mix(uFoamC, uBodyC, tk * .7) * (uShC * .8 + uKeyC * (.3 + .35 * (1. - vU.y) + .2 * n2.b)) + uKeyC * uFoamC * .4 * max(-Lk.z, 0.) * (1. - .8 * tk) + fxLys(vW) * uFoamC * .7;
-  gl_FragColor = vec4(mix(col * .6, uFogC, fogK(vW)) * A, A); }`;
+  gl_FragColor = vec4(mix(col * uLys, uFogC, fogK(vW)) * A, A); }`;
   const VS_RENN = `attribute vec2 aN; varying vec3 vQ; varying float vZ; uniform vec3 uAnk[12]; uniform vec3 uWind; uniform float uTm, uGr, uW, uKr;
 void main(){ int i = int(aN.x + .5); vec3 a = uAnk[i]; float tau = position.y * uTm * (.6 + .8 * aN.y); vec3 p = a + uWind * tau * tau * .5 + vec3(0., -.5 * uGr * tau * tau, 0.), fd = normalize(uWind * tau + vec3(0., -uGr * tau - .3, 0.));
   vec3 sd = normalize(cross(fd, cameraPosition - p)); float w = uW * (1. - .45 * position.y) * (.5 + .5 * aN.y) * sqrt(max(uKr, 0.)); vec3 q = p + sd * position.x * w; vQ = vec3(position.xy, aN.y); vec4 mv = viewMatrix * vec4(q, 1.); vZ = -mv.z; gl_Position = a.y < -1e4 ? vec4(2., 2., 2., 1.) : projectionMatrix * mv; }`;
@@ -675,17 +675,17 @@ void main(){ float x = vQ.x, y = vQ.y, sd = vQ.z; vec4 n = texture2D(uTex, vec2(
     plask(o) { o = o || {}; const p = o.p || [0, 0, 0], R0 = o.R || 2, g = o.g == null ? 9.8 : o.g, h = o.hoyde || R0 * 2.2, hs = o.soyle == null ? h * 1.8 : o.soyle, sd = ((o.seed || 1) * 0.37) % 6, skum = o.skum || '#eef6fc', kropp = o.kropp || '#5c86a4', tp = 2 * Math.sqrt(R0 / g);
       const strip = (N, M) => { const pos = [], aq = [], idx = []; for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { pos.push(0, 0, 0); aq.push(i / N, j / M, 0); } for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, c = a + N + 1; idx.push(a, a + 1, c, c, a + 1, c + 1); }
         const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); ge.setAttribute('aQ', new T.BufferAttribute(new Float32Array(aq), 3)); ge.setIndex(idx); return ge; };
-      /* store plask (R over 1,5): hinnene rives opp i finere blonder, er hvitere og tynnere, og flere dråper; retning: [x, z] kaster plasket framover (leppa som treffer) */
-      const big = c01((R0 - 1.5) / 4), rt = o.retning || null, vB = Math.sqrt(2 * g * h), dirB = rt ? v3n([rt[0] * 0.8, 1, rt[1] * 0.8]) : [0, 1, 0];
-      const mk = (r0, hh, el, lag, te, lace, a, ord) => { const kb = col3(T, kropp); kb.lerp(col3(T, skum), 0.6 * big); const u = { uP: uv(new T.Vector3(p[0], p[1], p[2])), uT0: uv(o.t0 == null ? 1e9 : o.t0), uR0: uv(r0), uV0: uv(Math.sqrt(2 * g * hh) / sin(el)), uEl: uv(el), uGr: uv(g), uTe: uv(te), uSeed: uv(sd + lag), uLag: uv(lag),
-          uLace: uv(lace * mix(1, 1.6, big)), uA: uv(a * mix(1, 0.7, big)), uFoamC: uv(col3(T, skum)), uBodyC: uv(kb), uNs: uv(1.1 * mix(1, 3.2, big)), uBias: uv(new T.Vector3(rt ? rt[0] * 0.45 * vB : 0, 0, rt ? rt[1] * 0.45 * vB : 0)) };
+      /* store plask (R over 1): hinnene rives opp i finere blonder, er hvitere og tynnere, og flere dråper; retning: [x, z] kaster plasket framover (leppa som treffer) */
+      const big = c01((R0 - 1) / 3.5), rt = o.retning || null, vB = Math.sqrt(2 * g * h), dirB = rt ? v3n([rt[0] * 0.8, 1, rt[1] * 0.8]) : [0, 1, 0];
+      const mk = (r0, hh, el, lag, te, lace, a, ord) => { const kb = col3(T, kropp); kb.lerp(col3(T, skum), 0.85 * big); const u = { uP: uv(new T.Vector3(p[0], p[1], p[2])), uT0: uv(o.t0 == null ? 1e9 : o.t0), uR0: uv(r0), uV0: uv(Math.sqrt(2 * g * hh) / sin(el)), uEl: uv(el), uGr: uv(g), uTe: uv(te), uSeed: uv(sd + lag), uLag: uv(lag),
+          uLace: uv(lace * mix(1, 1.6, big)), uA: uv(a * mix(1, 0.5, big)), uLys: uv(mix(0.6, 0.85, big)), uFoamC: uv(col3(T, skum)), uBodyC: uv(kb), uNs: uv(1.1 * mix(1, 3.2, big)), uBias: uv(new T.Vector3(rt ? rt[0] * 0.45 * vB : 0, 0, rt ? rt[1] * 0.45 * vB : 0)) };
         const m = new T.Mesh(strip(64, 10), F.mat(VS_KRONE, FS_KRONE, u, { lag: 2 })); F.inn(m, 2, ord); return OBJ(m, u); };
       const tf = 2 * Math.sqrt(2 * h / g), krone = o.krone === 0 ? null : mk(R0, h, 1.12, 0, tf * 0.3, 0.75 / tf, 0.95, 21), soyle = hs > 0 ? mk(R0 * 0.22, hs, 1.5, tp, 0.5, 0.55 / Math.sqrt(2 * hs / g), 0.95, 22) : null, W = o.vind || [0, 0, 0];
       const dk = { slag: 'draape', farger: ['#ffffff', skum, kropp, '#1c2c3c'], lys: 1.5, a: 0.85, g, drag: 0.45, strekk: 0.04, gulv: p[1], vind: W };
       const d1 = F.korn(null, Object.assign({ n: Math.round(150 * (1 + big)), seed: 5, str: [R0 * 0.012, R0 * 0.05], pot: 2.2, liv: [tf * 0.9, tf * 1.8], kilde: { p, r: [R0, 0.1, R0], form: 'ring' }, fart: { dir: dirB, v: [vB * 0.5, vB * 1.15], spre: 0.5, ut: vB * 0.5 } }, dk));
       const d2 = hs > 0 ? F.korn(null, Object.assign({ n: 110, seed: 9, str: [R0 * 0.012, R0 * 0.045], pot: 2.2, liv: [2, 4.5], b: [tp, tp + 0.5], kilde: { p, r: R0 * 0.2 }, fart: { dir: [0, 1, 0], v: [Math.sqrt(2 * g * hs) * 0.6, Math.sqrt(2 * g * hs) * 1.05], spre: 0.16 } }, dk)) : null;
       /* disen: i store plask (hvalen som lander, leppa som treffer) flere og mindre flak som strekkes langs farten, så den ikke står som baller; små plask som før. dis: 0 = uten */
-      const dis = o.dis === 0 ? null : F.slor('damp', Object.assign({ modus: 'kast', n: Math.round(16 + 14 * big), seed: 3, kilde: p, dir: dirB, spre: 1.2, fart: [R0 * 1.2, R0 * 3.4], drag: 1.3, opp: 0.2, liv: [3.5, 6.5],
+      const dis = o.dis === 0 ? null : F.slor('damp', Object.assign({ modus: 'kast', n: Math.round(16 + 24 * big), seed: 3, kilde: p, dir: dirB, spre: 1.2, fart: [R0 * 1.2, R0 * 3.4], drag: 1.3, opp: 0.2, liv: [3.5, 6.5],
         str: [R0 * mix(0.5, 0.22, big), R0 * mix(1.1, 0.5, big)], strekk: 1.2 * big, a: 0.4 * mix(1, 0.8, big), vind: W, gulv: p[1], farge: skum, skygge: big > 0 ? blandHex(kropp, skum, 0.65 * big) : kropp,
         gjen: mix(0.5, 1, big), kjerne: mix(0.8, 0.92, big) }, o.dis || {}));
       const G = { krone, soyle, draaper: [d1, d2].filter(Boolean), dis, tp }; G.t0 = t => { if (krone) krone.u.uT0.value = t; if (soyle) soyle.u.uT0.value = t; d1.t0(t); if (d2) d2.t0(t); if (dis) dis.t0(t + 0.1); return G; }; if (o.t0 != null) G.t0(o.t0); return G; },
@@ -938,17 +938,20 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(camera
        kammen med myke ender; uten = uendelig), midt (kammens midte langs strandlinja), dyp: s → dypet
        s ut fra land (standard: en strand med helling 0,03), gamma: 0,78 }) gir én lang bølge som kommer inn mot land. Farten er √(g·(dyp + H)) der det er grunt (og bølgens
        egen fart der det er dypt), høyden følger Greens lov (H ∝ dyp^−¼) mens den grunnes opp, og den brekker når H > gamma · dyp (McCowan): fronten blir bratt, leppa kastes
-       fram og faller fritt på √(2H / g), og det som går videre, er en lavere front av hvitt vann. tilstand(t) → { s, H, c, dyp, brekk (0–1), leppe (0–1) }. kam(t, n, halv) → n punkter langs toppen.
-     SPRANGET (FX.sprang(t, o)): en kropp som bryter flaten. Tyngdepunktet går en rett linje under vann og en ballistisk bane over (g fra skalaen). Holdningen er fysikk,
-       ikke en pil: i lufta finnes ingen kraft som snur kroppen etter banen. slag 'hval' (standard: hval, Kyogre, Lugia): kroppen vrir seg fra den bryter flaten, med fast
-       fart i stigning og rull (satt i gang over 0,3 s), til den treffer flaten flatt (land, rad) på ryggen eller siden, og fortsetter litt etter treffet. slag 'bue'
-       (delfin, fisk, Manaphy): nesen følger banen litt etter og stuper ned igjen. Knølhvaler (Segre m.fl. 2020) bryter med 1,1–8,9 m/s i 14–82° og ruller 2–178°.
-       o = { t0 (tyngdepunktet i flaten), p: [x, y, z], v, a (rad over vannrett), retning (rad om loddlinja), L (lengden), r (halve tykkelsen), g, slag, rull (rad til
-       treffet; standard rundt 120°/s i lufta, høyst 2,4), land (stigningen når den treffer), slagHz (halens slag før den bryter), etter (bue: sekunder med etterslep) }
-       → { p, yaw, pitch, rull, fase ('under' | 'ut' | 'luft' | 'treff' | 'etter'), ute (0–1 av kroppen over vann), finne (0 langs kroppen, 1 rett ut), hale (rad, + opp),
-         bue (rad, + = ryggen svaier), renn (0–1: vann som renner av), tHode, tTopp, tTreff (= tNed), topp, lufttid, plask: [{ navn: 'ut' | 'treff', t, p, R, hoyde, soyle }] }
-       Plaskene er forslag til F.vann.plask i den størrelsen kroppen gir (vann.md). FX.sprang.tall(o) gir tallene til selvsjekken: når hodet bryter flaten, toppen,
-       treffet, hvor mye av kroppen som kom over vann, og farten i stigning og rull (grader per sekund).
+       fram og faller på 0,76 · √(2H / g) (den kastes ut og ned; Nazaré målt), og det som går videre, er en lavere front av hvitt vann. tilstand(t) → { s, H, c, dyp, brekk (0–1), leppe (0–1) }. kam(t, n, halv) → n punkter langs toppen.
+     SPRANGET (FX.sprang(t, o)): en kropp som bryter flaten. Tyngdepunktet går en rett linje under vann og en ballistisk bane over (g fra skalaen); holdningen er målt
+       (research/hav_hval_maalt.md). slag 'hval', stil 'hode' (standard, det hele spranget i sanntid, Capehart): ut i 45° med 10 m/s, tyngdepunktet 2–3 m oppe, og
+       stigningen i en S-kurve: fort mens bakkroppen er i vannet (fronten flater ut før halen er ute, kroppen bøyd), roligere i lufta, vannrett på toppen og inn med hodet
+       først, 16–20° ned. Lite rull (under 30–45°), luffene langs siden. Halestammen bøyer opp i innslaget, og sporen er under 1,1 s etter hodet. Kroppen følger ikke
+       banen som en pil: banen vender rundt 90°, kroppen rundt 60°. stil 'rygg' (ryggfallet, Tonga, sett i sakte film): brattere ut, ruller over på ryggen med luffen rett ut
+       og opp, svingende, og faller flatt. slag 'bue' (delfin, fisk, Manaphy): nesen følger banen litt etter. Knølhvaler (Segre m.fl. 2020): 1,1–8,9 m/s i 14–82°, rull 2–178°.
+       o = { t0 (tyngdepunktet i flaten), p: [x, y, z], v, a (rad over vannrett), retning (rad om loddlinja), L (lengden, standard 13), r (halve tykkelsen), g, slag, stil,
+       rull (rad), land (stigningen i innslaget, − = nesen ned), slagHz (halens slag før den bryter), etter (bue: sekunder med etterslep) }
+       → { p, yaw, pitch, rull, fase ('under' | 'ut' | 'luft' | 'treff' | 'etter'), ute (0–1 av kroppen over vann), finne (0 langs kroppen, 1 rett ut), finneOpp (0–1),
+         hale (rad, + opp), bue (rad, + = ryggen svaier, − = bøyd som en bue), renn (0–1: skjørtet av vann), tHode, tHale (halen fri), tTopp, tTreff (= tNed: første
+         kontakt), tBorte, topp, lufttid, stil, plask: [{ navn: 'ut' | 'treff', t, p, R, hoyde, soyle, retning }] }
+       Plaskene er forslag til F.vann.plask: en vegg langs innslaget som vokser bakover langs kroppen (målt: 0,13 L etter 0,45 s, 0,34 L etter 0,95 s, 0,4 L og 1,3 L lang
+       etter 1,2 s). FX.sprang.tall(o) gir tallene til selvsjekken i sekunder fra snuten bryter flaten, som målingene.
      SKUMMET (FX.GLSL.SKUM, i F.hav og til egne skyggeleggere; trenger motorens felles GLSL): vec4 skum(tex, p (meter), t, tett (0–1; over 1 koker det), alder (s), fw
        (meter per bildepunkt: length(fwidth(p)))) → (dekningen, normalens skråning i x og z, mørket i foldene). Ferskt skum er klumper med lyse buler og mørke folder, så sola
        tegner formen; det eldes til blonder rundt boblene som sprekker, tynnes og er borte etter rundt 12 s. tex er settets støy (F.U.uTex).
@@ -969,8 +972,8 @@ vec4 skum(sampler2D tx, vec2 p, float t, float tett, float alder, float fw){ if 
   FX.GLSL.SKUM = SKUM;
   const HAV = `uniform vec4 uW[12], uWp[12]; uniform float uNw, uY0, uHs; uniform vec2 uC, uFade; uniform vec4 uRg[8], uRgK[8]; uniform vec4 uDy, uDy2; uniform vec2 uDyL, uDyW;
 float havCh(float x){ float e = exp(clamp(x, -20., 20.)); return .5 * (e + 1. / e); } float havTh(float x){ float e = exp(clamp(2. * x, -40., 40.)); return (e - 1.) / (e + 1.); }
-void hav(vec2 p, float t, out vec3 d, out vec3 nn, out float J, out float fb){
-  float r0 = length(p - uC), fa = 1. - smoothstep(uFade.x, uFade.y, r0); d = vec3(0.); nn = vec3(0., 1., 0.); fb = 0.; float jxx = 1., jzz = 1., jxz = 0.;
+void hav(vec2 p, float t, out vec3 d, out vec3 nn, out float J, out float fb, out float sw, out float kt){
+  float r0 = length(p - uC), fa = 1. - smoothstep(uFade.x, uFade.y, r0); d = vec3(0.); nn = vec3(0., 1., 0.); fb = 0.; sw = 0.; kt = 0.; float jxx = 1., jzz = 1., jxz = 0.;
   for (int i = 0; i < 12; i++) { if (float(i) >= uNw) break; vec4 w = uW[i], q = uWp[i]; float th = w.z * dot(w.xy, p) - q.x * t + q.y, S = sin(th), C = cos(th), A = w.w * fa, QA = q.z * A, WA = w.z * A;
     d.x += QA * w.x * C; d.z += QA * w.y * C; d.y += A * S; nn.x -= w.x * WA * C; nn.z -= w.y * WA * C; nn.y -= q.z * WA * S;
     jxx -= q.z * WA * w.x * w.x * S; jzz -= q.z * WA * w.y * w.y * S; jxz -= q.z * WA * w.x * w.y * S; }
@@ -980,12 +983,12 @@ void hav(vec2 p, float t, out vec3 d, out vec3 nn, out float J, out float fb){
     float amp = r.w * env * inversesqrt(1. + rr * k.x * .25) * exp(-a / k.w), ph = k.x * (rr - k.y * a), dA = -amp * k.x * sin(ph); d.y += amp * cos(ph); nn.xz -= dv / rr * dA; }
   if (uDy.w > 0.) { vec2 dd = uDy.xy; float u = dot(p - uDyL, dd), x = (u - uDy.z) / uDy2.x, st = uDy2.y, sx = x > 0. ? 1. + 3. * st : 1., xf = x * sx, sh = 1. / havCh(xf), pr = sh * sh;
     float dn = -.22 * exp(-(x - 1.5) * (x - 1.5) / .5) * (.4 + .6 * st), H = uDy.w * fa * (uDyW.y > 0. ? 1. - smoothstep(uDyW.y * .6, uDyW.y, abs(dot(p - uDyL, vec2(-dd.y, dd.x)) - uDyW.x)) : 1.), yy = H * (pr + dn), lp = uDy2.z * H * exp(-(x - .15) * (x - .15) / .12) * smoothstep(.35, 1., pr);
-    d.y += yy; d.xz += dd * lp; nn.xz -= dd * H * (-2. * pr * havTh(xf) * sx / uDy2.x + dn * -2. * (x - 1.5) / .5 / uDy2.x); fb += uDy2.w * smoothstep(.3, .8, pr) * smoothstep(-.35, .3, x); }   /* hvitt på forsiden og krøllen; ryggen er glatt (skummet bak kommer fra havBore) */
+    d.y += yy; d.xz += dd * lp; sw = yy; kt = smoothstep(.8, .97, pr) + smoothstep(.2, .8, lp / max(H, 1e-3)); nn.xz -= dd * H * (-2. * pr * havTh(xf) * sx / uDy2.x + dn * -2. * (x - 1.5) / .5 / uDy2.x); fb += uDy2.w * smoothstep(.3, .8, pr) * smoothstep(-.35, .3, x); }   /* hvitt på forsiden og krøllen; ryggen er glatt (skummet bak kommer fra havBore) */
 }
 `;
   const VS_HAV = `varying vec3 vW; varying vec2 vP0; varying float vZ, vH; uniform float uFxT;
 ${HAV}
-void main(){ vec4 w0 = modelMatrix * vec4(position, 1.); vec2 p = w0.xz; vec3 d, nn; float J, fb; hav(p, uFxT, d, nn, J, fb); vec3 w = vec3(p.x + d.x, uY0 + d.y, p.y + d.z);
+void main(){ vec4 w0 = modelMatrix * vec4(position, 1.); vec2 p = w0.xz; vec3 d, nn; float J, fb, sw, kt; hav(p, uFxT, d, nn, J, fb, sw, kt); vec3 w = vec3(p.x + d.x, uY0 + d.y, p.y + d.z);
   vW = w; vP0 = p; vH = d.y; vec4 mv = viewMatrix * vec4(w, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
   const FS_HAV = `varying vec3 vW; varying vec2 vP0; varying float vZ, vH; uniform float uFxT; uniform sampler2D uTex; uniform vec3 uDeep, uScat, uSky, uHor, uFoamC, uSunC, uSun; uniform float uSkum, uGlit;
 uniform vec4 uInA[4], uInB[4], uInC[4]; uniform float uDyS[24], uDyH[24], uMpu, uRegn; uniform vec4 uDyB;
@@ -1006,9 +1009,9 @@ vec2 havBore(vec2 p, float t){ if (uDyB.z < .5 || t < uDyB.x) return vec2(0.); f
 float havCap(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float r){ vec3 ba = pb - pa, oa = ro - pa; float baba = dot(ba, ba), bard = dot(ba, rd), baoa = dot(ba, oa), rdoa = dot(rd, oa), oaoa = dot(oa, oa);
   float a = baba - bard * bard, b = baba * rdoa - baoa * bard, c = baba * oaoa - baoa * baoa - r * r * baba, h = b * b - a * c;
   if (h >= 0.) { float t = (-b - sqrt(h)) / a, y = baoa + t * bard; if (y > 0. && y < baba) return t; vec3 oc = y <= 0. ? oa : ro - pb; b = dot(rd, oc); c = dot(oc, oc) - r * r; h = b * b - c; if (h > 0.) return -b - sqrt(h); } return -1.; }
-void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); if (uRegn > 0.) nn.xz -= havRegn(vP0 * uMpu, uFxT); vec3 N = normalize(nn), V = normalize(cameraPosition - vW), L = normalize(uSun); float nv = dot(N, V); if (nv < .02) { N = normalize(N + V * (.02 - nv)); nv = .02; }
+void main(){ vec3 d, nn; float J, fb, sw, kt; hav(vP0, uFxT, d, nn, J, fb, sw, kt); if (uRegn > 0.) nn.xz -= havRegn(vP0 * uMpu, uFxT); vec3 N = normalize(nn), V = normalize(cameraPosition - vW), L = normalize(uSun); float nv = dot(N, V); if (nv < .02) { N = normalize(N + V * (.02 - nv)); nv = .02; }
   float fr = .02 + .98 * pow(1. - nv, 5.); vec3 R = reflect(-V, N), sky = mix(uHor, uSky, pow(clamp(R.y, 0., 1.), .45));
-  float th = clamp(vH / max(uHs, 1e-3) + .35, 0., 1.6), sss = pow(clamp(dot(V, -L) * .5 + .5, 0., 1.), 5.) * th * (1. - fr);
+  float th = clamp((d.y - sw) / max(uHs, 1e-3) + .35, 0., 1.6) + 1.4 * min(kt, 1.), sss = pow(clamp(dot(V, -L) * .5 + .5, 0., 1.), 5.) * th * (1. - fr);
   vec3 water = uDeep * (uShC * 1.6 + uKeyC * (.25 + .55 * max(dot(N, L), 0.))) + uScat * sss * (uKeyC * .9 + .1);
   float sp = smoothstep(.62, .8, texture2D(uTex, vP0 * .9 + vec2(uFxT * .07, -uFxT * .05)).b * .6 + texture2D(uTex, vP0 * 2.3 - uFxT * .11).g * .4);   /* glitter i punkter, ikke en flate */
   vec3 col = mix(water, sky * (.55 + .45 * uKeyC), fr) + uSunC * min(pow(max(dot(R, L), 0.), 220.) * 3.5 * uGlit * sp, 1.4);
@@ -1020,6 +1023,7 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); if (uRegn > 
   vec2 pm = vP0 * uMpu; vec4 sk = skum(uTex, pm, uFxT, tet, ald, length(fwidth(pm))); vec3 Nf = normalize(N + vec3(sk.y, 0., sk.z));
   vec3 fc = uFoamC * (uShC * (.55 + .5 * sk.w) + uKeyC * (.3 + .7 * max(dot(Nf, L), 0.)) * sk.w) + uScat * sss * .5; col = mix(col, fc, clamp(sk.x * uSkum, 0., 1.));
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
+  const LEPPE = 0.76;   /* leppa kastes ut og ned, så den faller fortere enn fra ro: Nazaré målt 1,3–1,5 s for en forside på 15–19 m, mot √(2H / g) = 1,75–1,95 s */
   TOOLS.hav = (F, T, S) => o => { o = o || {}; const mpu = o.mpu || 1, g = 9.81 / mpu, lp = o.lambda || 40, Hs = o.Hs == null ? 2 : o.Hs, dyp = o.dyp || 0, n = min(12, o.n || 10), sk = o.skarp == null ? 0.75 : o.skarp;
     const r = rng((o.seed || 7) * 131 + 3), ret = o.retning || [1, 0], a0 = Math.atan2(ret[1], ret[0]), spre = o.spre == null ? 0.6 : o.spre, wp = Math.sqrt(g * TAU / lp), W = [];
     for (let i = 0; i < n; i++) { const lam = lp * Math.pow(0.32, (i + 0.5) / n - 0.18) * (0.92 + 0.16 * r()), k = TAU / lam, om = Math.sqrt(g * k * (dyp ? Math.tanh(k * dyp) : 1)), wo = Math.sqrt(g * k);
@@ -1075,16 +1079,16 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); if (uRegn > 
       const kd = s => { const k0 = TAU * TAU / (g * Tp * Tp), d = max(dypAv(s), 0.05); return k0 / Math.pow(Math.tanh(Math.pow(k0 * d, 0.75)), 2 / 3); };   /* bølgetallet for perioden Tp i dypet (Fenton og McKee 1990, innen 1,7 %) */
       const dt = 1 / 60, tab = []; let s = q.s0 == null ? 400 : q.s0; const d0 = max(dypAv(s), 0.05), H0 = q.H0 || 1; let brk = -1, Hb = 0;
       for (let i = 0; i < 60 * 120 && s > -20; i++) { const d = max(dypAv(s), 0.05), k = kd(s), cLin = Math.sqrt(g / k * Math.tanh(k * d)); let Hh = H0 * Math.pow(d0 / d, 0.25), b = 0;
-        if (brk < 0 && Hh > gam * d) { brk = i * dt; Hb = Hh; } if (brk >= 0) { const tf = Math.sqrt(2 * Hb / g), a = i * dt - brk; b = c01(a / tf); Hh = mix(Hb, max(0.5 * d, 0.06 * Hb), sm5(c01((a - tf * 0.6) / (tf * 3)))); }
+        if (brk < 0 && Hh > gam * d) { brk = i * dt; Hb = Hh; } if (brk >= 0) { const tf = LEPPE * Math.sqrt(2 * Hb / g), a = i * dt - brk; b = c01(a / tf); Hh = mix(Hb, max(0.5 * d, 0.06 * Hb), sm5(c01((a - tf * 0.6) / (tf * 3)))); }
         const c = d < 0.2 * TAU / k ? Math.sqrt(g * (d + Hh)) : cLin; tab.push([s, Hh, c, d, b, TAU / k]); s -= c * dt; }
       /* brekket som eldes: fronten av hvitt vann i 24 steg fra brekket (til skummet bak den), og når leppa treffer flaten (√(2H / g) etter brekket) */
-      const tb = brk < 0 ? null : t0 + brk, tfl = brk < 0 ? 0 : Math.sqrt(2 * Hb / g), ib = brk < 0 ? 0 : Math.round(brk / dt), nE = tab.length - 1, stp = brk < 0 ? 1 : max((nE - ib) * dt / 23, dt);
+      const tb = brk < 0 ? null : t0 + brk, tfl = brk < 0 ? 0 : LEPPE * Math.sqrt(2 * Hb / g), ib = brk < 0 ? 0 : Math.round(brk / dt), nE = tab.length - 1, stp = brk < 0 ? 1 : max((nE - ib) * dt / 23, dt);
       if (tb != null) { for (let k = 0; k < 24; k++) { const j = min(nE, Math.round(ib + k * stp / dt)); u.uDyS.value[k] = tab[j][0]; u.uDyH.value[k] = tab[j][1] / Hb; } u.uDyB.value.set(tb, stp, 1, tb + tfl); } else u.uDyB.value.set(0, 1, 0, 0);
       const st = t => { const i = (t - t0) / dt; if (i <= 0) return tab[0]; const j = min(floor(i), tab.length - 2), f_ = i - j, A = tab[j], B = tab[j + 1]; return A.map((v, k_) => mix(v, B[k_], f_)); };
       const Y = { tab, tBrekk: tb, Hb, treff: tb == null ? null : tb + tfl,
         /* n punkter langs toppen av bølgen (verden), halv bredde på hver side av linja gjennom land, til sprut (F.korn) og en kropp som svømmer i den */
         kam(t, n, halv) { const z = Y.tilstand(t), px = -dir[2], pz = dir[0], out = []; for (let i = 0; i < (n || 9); i++) { const s_ = ((i + 0.5) / (n || 9) - 0.5) * 2 * (halv || 40), x = Ld[0] - dir[0] * z.s + px * s_, zz = Ld[1] - dir[2] * z.s + pz * s_; out.push([x, H.hoyde(x, zz, t), zz]); } return out; },
-        tilstand(t) { const z = st(t), brekk = brk < 0 ? 0 : z[4]; return { s: z[0], H: z[1], c: z[2], dyp: z[3], lambda: z[5], brekk, leppe: brekk * (1 - sm5((t - (t0 + brk) - Math.sqrt(2 * Hb / g) * 1.4) / 0.8)) }; } };
+        tilstand(t) { const z = st(t), brekk = brk < 0 ? 0 : z[4]; return { s: z[0], H: z[1], c: z[2], dyp: z[3], lambda: z[5], brekk, leppe: brekk * (1 - sm5((t - (t0 + brk) - LEPPE * Math.sqrt(2 * Hb / g) * 1.4) / 0.8)) }; } };
       /* sekunder siden fronten av hvitt vann gikk over (x, z), eller null (samme tabell som flaten) */
       Y.alder = (x, z, t) => { if (tb == null || t < tb) return null; const s_ = -((x - Ld[0]) * dir[0] + (z - Ld[1]) * dir[2]), S_ = u.uDyS.value;
         for (let k = 0; k < 23; k++) if (s_ <= S_[k] && s_ > S_[k + 1]) { const tp = tb + (k + (S_[k] - s_) / max(S_[k] - S_[k + 1], 1e-4)) * stp; return tp > t ? null : t - tp; } return null; };
@@ -1097,28 +1101,40 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); if (uRegn > 
         u.uDy.value.set(Dy.d[0], Dy.d[1], Dy.uc, Dy.H); u.uDy2.value.set(Dy.Lw, Dy.st, Dy.lip, Dy.fb); u.uDyL.value.set(Ld[0], Ld[1]); });
       return Y; };
     return H; };
-  FX.sprang = (t, o) => { o = o || {}; const hval = (o.slag || 'hval') !== 'bue', g = o.g || 9.81, v = o.v == null ? 8 : o.v, a = o.a == null ? (hval ? 1.2 : 0.8) : o.a, L = o.L || 14, yaw = o.retning || 0, t0 = o.t0 || 0, P = o.p || [0, 0, 0];
-    const r = o.r == null ? 0.11 * L : o.r, ch = cos(a), sh = sin(a), dx = Math.sin(yaw) * ch, dz = Math.cos(yaw) * ch, vy = v * sh, vh = v * ch, tH = t0 - 0.5 * L / max(v, 0.1), tT = vy / g, topp = vy * vy / (2 * g), b = t - t0;
-    const aL = o.land == null ? 0.15 : o.land, yI = hval ? r + 0.25 * L * abs(sin(aL)) : 0, dI = vy * vy - 2 * g * yI, tI = hval && dI > 0 ? (vy + Math.sqrt(dI)) / g : 2 * tT;
-    const ru = o.rull == null ? (hval ? min(2.4, 2.1 * tI) : 0) : o.rull,   /* standard: rundt 120°/s så lenge den er i lufta, høyst 2,4 rad */ pI = [P[0] + v * dx * tI, P[1] + vy * tI - 0.5 * g * tI * tI, P[2] + v * dz * tI], vyI = vy - g * tI;
+  FX.sprang = (t, o) => { o = o || {}; const hval = (o.slag || 'hval') !== 'bue', rygg = hval && o.stil === 'rygg', g = o.g || 9.81, L = o.L || 13, yaw = o.retning || 0, t0 = o.t0 || 0, P = o.p || [0, 0, 0], Fr = Math.sqrt(L / 13);
+    /* standardene: 'hode' er det hele spranget målt i sanntid (Capehart: 45°, 10 m/s, hodet først 16–20° ned, rull under 30–45°); 'rygg' er ryggfallet (Tonga: stort rull, flatt fall) */
+    const v = o.v == null ? (rygg ? 8.2 : hval ? 10 : 4) : o.v, a = o.a == null ? (rygg ? 1.2 : hval ? 0.79 : 0.8) : o.a, aL = o.land == null ? (rygg ? 0.12 : -0.2) : o.land, ru = o.rull == null ? (rygg ? 2.4 : hval ? 0.4 : 0) : o.rull;
+    const r = o.r == null ? 0.11 * L : o.r, ch = cos(a), sh = sin(a), dx = Math.sin(yaw) * ch, dz = Math.cos(yaw) * ch, hx = Math.sin(yaw), hz = Math.cos(yaw), vy = v * sh, tH = t0 - 0.5 * L / max(v, 0.1), tT = vy / g, tN = 2 * tT, topp = vy * vy / (2 * g);
+    const tHale = t0 + 0.5 * L / max(v, 0.1), sm3 = k => { k = c01(k); return k * k * (3 - 2 * k); }, S_ = x => sm3((c01((x - tH) / max(t0 + tN - tH, 0.01)) - 0.15) / 0.7);
+    /* stigningen ('hval'): en S-kurve fra snuten bryter flaten til tyngdepunktet er tilbake i flaten. Den går fort mens bakkroppen er i vannet, roligere i lufta, og ender
+       med nesen ned (land) i innslaget; målt: 28° opp ved +0,65 s, vannrett på toppen, 9–12° ned, 16–20° ned i innslaget. 'bue' følger banen litt etter. */
+    const et = o.etter == null ? 0.25 : o.etter, lag = x => { const q = x - t0; return q < 0 ? vy : q < tN ? vy - g * q : -vy; };
+    const pitchAt = x => hval ? a - (a - aL) * S_(x) : Math.atan2((lag(x) + lag(x - et) + lag(x - 2 * et)) / 3, v * ch);
+    /* innslaget: første gang det laveste punktet (snuten når nesen peker ned, ellers buken eller enden) når flaten etter toppen */
+    let tI = t0 + tN; if (hval) for (let x = t0 + tT; x < t0 + tN + 1.5; x += 1 / 120) { const q = x - t0, y = vy * q - 0.5 * g * q * q, pq = pitchAt(x); if (y - max(0.5 * L * abs(sin(pq)) + 0.015 * L * abs(cos(pq)), r * abs(cos(pq))) <= 0) { tI = x; break; } }
+    const bI = tI - t0, pI = [P[0] + v * dx * bI, P[1] + vy * bI - 0.5 * g * bI * bI, P[2] + v * dz * bI], vyI = vy - g * bI, b = t - t0, tB = tI + (rygg ? 0.6 : 1.1) * Fr;
     let p, fase; if (b < 0) { p = [P[0] + v * dx * b, P[1] + vy * b, P[2] + v * dz * b]; fase = t < tH ? 'under' : 'ut'; }
-    else if (b < tI) { p = [P[0] + v * dx * b, P[1] + vy * b - 0.5 * g * b * b, P[2] + v * dz * b]; fase = 'luft'; }
-    else { const c = b - tI, k = (1 - Math.exp(-2.4 * c)) / 2.4; p = [pI[0] + v * dx * k, pI[1] + vyI * k - 0.12 * L * (1 - Math.exp(-c / 0.7)), pI[2] + v * dz * k]; fase = c < 0.6 ? 'treff' : 'etter'; }
-    /* holdningen: 'hval' vrir seg med fast fart fra like før tyngdepunktet bryter flaten til treffet (satt i gang over rmp s), og litt videre etter; 'bue' følger banen */
-    const rmp = 0.3, s0 = t0 - 0.15, Tr = tI + 0.15, ang = (x, tot) => { if (x <= 0) return 0; const w = tot / max(Tr - rmp * (1 - Math.exp(-Tr / rmp)), 1e-3), y = min(x, Tr);
-      return w * (y - rmp * (1 - Math.exp(-y / rmp))) + (x > Tr ? w * 0.35 * (1 - Math.exp(-(x - Tr) / 0.35)) : 0); };
-    let pitch, rull; if (hval) { pitch = a - ang(t - s0, a - aL); if (b > tI) pitch = mix(pitch, -0.05, sm5((b - tI) / 0.8)); rull = ang(t - s0, ru); }
-    else { const et = o.etter == null ? 0.25 : o.etter, lag = x => { const q = x - t0; return q < 0 ? vy : q < tI ? vy - g * q : -vy; }; pitch = Math.atan2((lag(t) + lag(t - et) + lag(t - 2 * et)) / 3, vh); rull = ru * sm5(c01(b / max(tI, 0.01))); }
+    else if (t < tI) { p = [P[0] + v * dx * b, P[1] + vy * b - 0.5 * g * b * b, P[2] + v * dz * b]; fase = 'luft'; }
+    else { const c = t - tI, k = (1 - Math.exp(-1.2 * c)) / 1.2; p = [pI[0] + v * dx * k, pI[1] + vyI * k - 0.12 * L * (1 - Math.exp(-c / 0.7)), pI[2] + v * dz * k]; fase = t < tB ? 'treff' : 'etter'; }
+    let pitch = pitchAt(t), rull; if (hval && t > tI) pitch = mix(pitchAt(tI), rygg ? -0.05 : aL - 0.3, sm5((t - tI) / 0.9));   /* hode: nesen dykker videre til rundt 20–30° ned mens kroppen glir inn */
+    if (rygg) rull = ru * sm3((t - t0 + 0.2) / (bI + 0.2)) + (t > tI ? 0.08 * ru * sm5((t - tI) / 0.6) : 0); else rull = hval ? ru * S_(t) : ru * sm5(c01(b / max(tN, 0.01)));
     const half = 0.5 * L * abs(sin(pitch)), th = r * abs(cos(pitch)), ute = t < tH ? 0 : c01((p[1] - P[1] + half + th) / max(2 * (half + th), 1e-3));
-    /* kroppen til riggen: finnene (0 langs kroppen, 1 rett ut, vifter i lufta), halen (rad, + opp: kraftslagene før den bryter flaten) og buen (rad, + = ryggen svaier) */
-    const fl = hval ? sm5(c01((t - tH + 0.2) / 0.6)) * (1 - 0.7 * c01((b - tI) / 0.8)) : 0.2, finne = 0.15 + 0.85 * fl + (hval && b > 0 && b < tI ? 0.12 * sin(TAU * 1.1 * b) : 0);
-    const hale = t < tH ? 0.42 * sin(TAU * (o.slagHz || 0.9) * (t - tH)) * sm5(c01((t - tH + 2.4) / 1)) : b < tI ? 0.1 * sin(TAU * 0.6 * max(b, 0)) * (1 - c01(b / tI)) : 0;
-    const bue = hval ? (0.12 * sm5(c01((t - tH) / 0.5)) + 0.1 * sin(PI * c01(b / tI))) * (b > tI ? Math.exp(-(b - tI) / 0.5) : 1) : 0;
-    const renn = t > tH && b < tI + 0.2 ? Math.exp(-max(0, t - tH - 0.3) / 1.1) : 0;
-    const PL = [{ navn: 'ut', t: tH + 0.12, p: [P[0], P[1], P[2]], R: 0.12 * L, hoyde: 0.12 * L, soyle: 0.04 * L }, { navn: 'treff', t: t0 + tI, p: [pI[0], P[1], pI[2]], R: 0.35 * L, hoyde: 0.45 * L, soyle: 0.7 * L }];
-    return { p, yaw, pitch, rull, fase, ute, finne, hale, bue, renn, tHode: tH, tTopp: t0 + tT, tTreff: t0 + tI, tNed: t0 + tI, topp, lufttid: tI, plask: PL }; };
-  /* tallene til selvsjekken: når hodet bryter flaten, toppen, treffet (sekunder fra t0), hvor mye av kroppen som kom over vann, og farten i stigning og rull (grader per sekund) */
-  FX.sprang.tall = o => { const t0 = o.t0 || 0, w = FX.sprang(t0, o), r = { hodeUt: w.tHode - t0, topp: w.topp, tTopp: w.tTopp - t0, tTreff: w.tTreff - t0, uteMaks: 0, stigning: 0, rull: 0 }; let pp = null;
-    for (let t = w.tHode; t <= w.tTreff; t += 1 / 60) { const q = FX.sprang(t, o); r.uteMaks = max(r.uteMaks, q.ute); if (pp) { r.stigning = max(r.stigning, abs(q.pitch - pp.pitch) * 60 * 180 / PI); r.rull = max(r.rull, abs(q.rull - pp.rull) * 60 * 180 / PI); } pp = q; }
+    /* kroppen til riggen. finne: 0 langs kroppen, 1 rett ut (hode: luffene langs siden uten å vifte, målt; rygg: rett ut og opp og svinger sakte, Tonga); finneOpp 0–1.
+       hale (rad, + opp): kraftslagene før den bryter flaten, og halestammen som bøyer opp i innslaget. bue (rad, + = ryggen svaier, − = rygg som en bue): fronten flater
+       ut før halen er ute (målt), og ryggfallet svaier. renn: det hvite skjørtet av bakkroppen til halen er fri, og drypp etter. */
+    const ai = t > tH && t < tB ? 1 : 0, finne = rygg ? 0.15 + 0.85 * sm5((t - tH + 0.2) / 0.6) * (1 - 0.7 * c01((t - tI) / 0.8)) + (t > t0 && t < tI ? 0.15 * sin(TAU * 0.5 * (t - t0)) : 0) : hval ? 0.2 : 0.2;
+    const finneOpp = rygg ? sm5((t - t0) / 0.5) * (1 - c01((t - tI) / 0.6)) : 0;
+    const hale = t < tH ? 0.42 * sin(TAU * (o.slagHz || 0.9) * (t - tH)) * sm5(c01((t - tH + 2.4) / 1)) : t < tI ? 0.08 * sin(TAU * 0.6 * max(b, 0)) * (1 - c01(b / bI)) : (hval && !rygg ? 0.5 * sm5((t - tI) / 0.4) * (1 - sm5((t - tB + 0.2) / 0.5)) : 0);
+    const bue = !hval ? 0 : rygg ? (0.15 * sm5((t - t0) / 0.5)) * (t > tI ? Math.exp(-(t - tI) / 0.5) : 1) : -0.35 * sin(PI * c01((t - tH - 0.15) / max(tHale + 0.3 - tH - 0.15, 0.05)));
+    const renn = t <= tH || t >= tI ? 0 : t < tHale ? 1 : Math.exp(-(t - tHale) / 0.35);
+    /* plaskene: ut (lite, snuten) og en vegg langs innslaget som vokser bakover langs kroppen (målt: 0,13 L etter 0,45 s, 0,34 L etter 0,95 s, rundt 0,4 L og 1,3 L langt etter 1,2 s) */
+    const head = [pI[0] + hx * 0.5 * L * cos(pitchAt(tI)), P[1], pI[2] + hz * 0.5 * L * cos(pitchAt(tI))], PL = [{ navn: 'ut', t: tH + 0.1, p: [P[0], P[1], P[2]], R: 0.1 * L, hoyde: 0.1 * L, soyle: 0 }];
+    for (let k = 0; k < 4; k++) { const f = rygg ? k / 3 - 0.5 : -k * 0.36, at = rygg ? [pI[0] + hx * f * L, P[1], pI[2] + hz * f * L] : [head[0] + hx * f * L, P[1], head[2] + hz * f * L];
+      PL.push({ navn: 'treff', t: tI + (rygg ? 0.05 * k : 0.28 * k * Fr), p: at, R: 0.2 * L, hoyde: (rygg ? 0.55 : 0.48) * L, soyle: rygg ? 0.3 * L : 0, retning: [hx * 0.4, hz * 0.4] }); }
+    return { p, yaw, pitch, rull, fase, ute, finne, finneOpp, hale, bue, renn, tHode: tH, tHale, tTopp: t0 + tT, tTreff: tI, tNed: tI, tBorte: tB, topp, lufttid: bI, stil: !hval ? 'bue' : rygg ? 'rygg' : 'hode', plask: PL }; };
+  /* tallene til selvsjekken, i sekunder fra snuten bryter flaten (som målingene i research/hav_hval_maalt.md): halen fri, toppen, innslaget, borte; tyngdepunktets topp,
+     hele kroppen i lufta, stigningen i innslaget (grader), hvor mye som kom ut, og den største farten i stigning og rull (grader per sekund) */
+  FX.sprang.tall = o => { const w = FX.sprang(o.t0 || 0, o), z = w.tHode, D = 180 / PI, r = { haleFri: w.tHale - z, topp: w.topp, tTopp: w.tTopp - z, innslag: w.tTreff - z, borte: w.tBorte - z, helIlufta: max(0, w.tTreff - w.tHale), stigningInn: FX.sprang(w.tTreff, o).pitch * D, uteMaks: 0, stigning: 0, rull: 0 }; let pp = null;
+    for (let t = w.tHode; t <= w.tTreff; t += 1 / 60) { const q = FX.sprang(t, o); r.uteMaks = max(r.uteMaks, q.ute); if (pp) { r.stigning = max(r.stigning, abs(q.pitch - pp.pitch) * 60 * D); r.rull = max(r.rull, abs(q.rull - pp.rull) * 60 * D); } pp = q; }
     for (const k in r) r[k] = +r[k].toFixed(2); return r; };
 })();
