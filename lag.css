@@ -3,6 +3,7 @@
    --lgT = toppen på knappene, --lgB = bunnen på linja (samme sted som byens linje), --lgk = sonen krympet på lave skjermer. */
 .lg-rom{position:fixed;inset:0;z-index:30;overflow:hidden;color:#fbf1dc;font-family:var(--font);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
   --lgT:max(14px,calc(env(safe-area-inset-top,0px) + 6px));--lgB:max(14px,calc(env(safe-area-inset-bottom,0px) + 4px));--ink2:rgba(251,241,220,.8);--ink3:rgba(251,241,220,.56);--serif:Georgia,"Times New Roman",serif;--tyink:#17130f;
+  --kd:#141a2e;--k0:#9fa19f;--k1:#ff8000;--k2:#81b9ef;--k3:#9141cb;--k4:#915121;--k5:#afa981;--k6:#91a119;--k7:#704170;--k8:#60a1b8;--k9:#e62829;--k10:#2980ef;--k11:#3fa129;--k12:#fac000;--k13:#ef4179;--k14:#3dcef3;--k15:#5060e1;--k16:#595366;--k17:#ef70ef;
   transition:opacity .2s ease}
 .lg-rom[hidden]{display:none}
 .lg-rom.lg-out{opacity:0;pointer-events:none}
@@ -22,6 +23,7 @@
 .lg-bk,.lg-kn,.lg-rb{position:absolute;top:var(--lgT);height:44px;border-radius:22px;display:grid;place-items:center;background:rgba(30,44,90,.62);box-shadow:inset 0 0 0 1px rgba(200,218,255,.2);color:#fbf1dc}
 .lg-bk{left:14px;width:44px}
 .lg-rb{right:14px;width:44px}
+.lg-kn::after{content:"";position:absolute;inset:-1px 0}   /* 44 pt å trykke på */
 .lg-kn{right:14px;top:calc(var(--lgT) + 1px);height:42px;display:flex;align-items:center;gap:8px;padding:0 14px 0 11px;font-size:16px;font-weight:620}
 .lg-tit{position:absolute;left:66px;right:66px;top:var(--lgT);height:44px;margin:0;display:flex;align-items:center;justify-content:center;font:700 26px/1 var(--serif);letter-spacing:.01em;color:#fbf1dc;text-shadow:0 2px 10px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden}
 .lg-my{display:inline-flex;align-items:center;gap:7px;font-size:17px;font-weight:650;text-shadow:0 1px 4px rgba(0,0,0,.7)}
@@ -48,8 +50,11 @@
 .lg-bb:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #a5621f,inset 0 1px 0 rgba(255,255,255,.7)}
 /* laget som flyr mellom skjermene (lgFly) */
 .lg-fly{position:absolute;inset:0;z-index:6;pointer-events:none}
-/* typeikonene i rommet (samme som tyIc, i størrelsen --ts) */
-.lg-rom .lg-ty{width:var(--ts,26px);height:var(--ts,26px)}.lg-rom .lg-ty svg{width:66%;height:66%}
+/* typeikonene i rommet (lgTy): en skive i typens farge fra spillene (--k0–--k17 over, som i Scarlet/Violet og HOME) med et fylt symbol i blekket --ki:
+   hvitt, eller mørkt blått (--kd) på de lyse typene (.dk), så symbolet står klart (minst 4,5 : 1). Størrelsen er --ts. */
+.lg-rom .lg-ty{--ki:#fff;display:inline-grid;place-items:center;flex:none;width:var(--ts,26px);height:var(--ts,26px);border-radius:50%;background:var(--k);color:var(--ki);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 1px 2px rgba(0,0,0,.35)}
+.lg-rom .lg-ty.dk{--ki:var(--kd)}
+.lg-rom .lg-ty svg{display:block;width:64%;height:64%;fill:currentColor}
 /* stjernene (reserven for strsEl): appens stjerner i størrelsen --s med mellomrom --g */
 .lg-st{gap:var(--g,2px)}.lg-st i{width:var(--s,14px);height:var(--s,14px);background:rgba(200,218,255,.16)}
 .lg-st i.on{background:linear-gradient(150deg,#fff3c0 0%,#ffd463 35%,#eba92c 70%,#b97410 100%);filter:drop-shadow(0 0 3px rgba(255,190,80,.35))}
@@ -61,34 +66,37 @@
 .lgf .spr{width:auto;height:auto;max-width:none;object-fit:fill;filter:drop-shadow(0 6px 5px rgba(2,5,20,.55))}
 .lg-rom .sprb.shiny::after,.lg-rom .sprb.dark::after{display:none}
 @media (prefers-reduced-motion:reduce){.lg-rom,.lg-tone{transition:none}}
-/* TEAM (14): seks like ruter, 14 px marg og 10 px mellom, høyden delt likt mellom toppen og linja (194 px på 390 × 844, minst 150) */
-.lg-tg{position:absolute;left:14px;right:14px;top:calc(var(--lgT) + 60px);bottom:calc(var(--lgB) + 94px);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(150px,1fr));gap:10px;touch-action:none}
-.lg-tile{position:relative;border-radius:24px!important;background:linear-gradient(rgba(74,100,164,.3),rgba(32,48,98,.36))!important;box-shadow:inset 0 0 0 1px rgba(200,218,255,.13);text-align:left}
-.lg-tile small{position:absolute;left:14px;top:12px;font-size:13px;font-weight:640;color:#ffd78a}
-.lg-tile .lg-fig{position:absolute;left:calc(50% - 68px);bottom:64px;width:136px;height:112px}
-.lg-tile>b{position:absolute;left:15px;bottom:34px;max-width:calc(100% - 82px);font-size:17px;font-weight:660;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lg-tile>u{position:absolute;right:15px;bottom:34px;text-decoration:none;font-size:17px;font-weight:720;line-height:20px;display:flex;align-items:center;gap:4px}
+/* TEAM (14), roligere (Jazz 15.12: «opp i trynet»): seks like ruter med 20 px marg og 12 px mellom, høyst 164 px høye og midt mellom toppen og linja (luften
+   fordeles over og under); figuren i en boks på 104 × 84 (høyst 1,15 ×), navnet 16 px, nivået dempet og stjernene 15 px. Hele ruta er knappen (minst 136 px høy). */
+.lg-tg{position:absolute;left:20px;right:20px;top:calc(var(--lgT) + 60px);bottom:calc(var(--lgB) + 94px);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(136px,164px));align-content:center;gap:12px;touch-action:none}
+.lg-tile{position:relative;border-radius:22px!important;background:linear-gradient(rgba(70,96,160,.2),rgba(30,46,96,.26))!important;box-shadow:inset 0 0 0 1px rgba(200,218,255,.1);text-align:left}
+.lg-tile small{position:absolute;z-index:1;left:9px;top:9px;padding:2px 7px;border-radius:10px;font-size:13px;font-weight:620;line-height:16px;color:#ffd78a;background:rgba(12,20,50,.55)}
+.lg-tile .lg-fig{position:absolute;left:calc(50% - 52px);bottom:60px;width:104px;height:84px}
+.lg-tile>b{position:absolute;left:14px;bottom:33px;max-width:calc(100% - 74px);font-size:16px;font-weight:640;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-tile>u{position:absolute;right:14px;bottom:33px;text-decoration:none;font-size:15px;font-weight:650;line-height:20px;color:var(--ink2);display:flex;align-items:center;gap:3px}
 .lg-tile>u .lg-i{color:#ffcf7a}
-.lg-tile>.strs,.lg-tile>.fgs{position:absolute;left:14px;bottom:12px}
-.lg-tile.opp::before{content:"";position:absolute;left:50%;bottom:54px;width:120px;height:26px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,190,90,.5),rgba(255,190,90,0));pointer-events:none}
+.lg-tile>.strs,.lg-tile>.fgs{position:absolute;left:14px;bottom:13px}
+.lg-tile.opp::before{content:"";position:absolute;left:50%;bottom:51px;width:96px;height:18px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,190,90,.34),rgba(255,190,90,0));pointer-events:none}
 .lg-add{display:grid;place-items:center;color:rgba(251,241,220,.62)}
 .lg-tile.lg-drag{z-index:3;box-shadow:inset 0 0 0 1.5px rgba(255,214,140,.7),0 14px 30px rgba(0,0,0,.55)}
-/* KORTET (15, 16): sonen er y 104–750 i skissene (ringen r 136 med sentrum y 262, foten y 392, Lv y 384, navnet y 440, stjernene y 492, flisene y 598) */
+/* KORTET (15, 16): sonen er y 104–750 i skissene. Litt mindre enn skissen (Jazz 15.12: kortet skal ikke føles for stort): ringen r 120 med sentrum y 276
+   (lgRing), figuren 216 × 184 med foten y 392, Lv y 378, navnet y 428 (30 px), stjernene y 476 (36 px), linja y 522 og flisene y 568 (88 px) */
 .lg-ring{position:absolute;overflow:visible}
+.lg-dz>.lg-gl{translate:0 14px}   /* glitteret følger ringen, som står 14 px lavere enn i skissen */
 .lg-gl{position:absolute;filter:drop-shadow(0 0 6px #bfe9ff);animation:lgGl 2.4s ease-in-out infinite}
 @keyframes lgGl{0%,100%{opacity:.5}50%{opacity:1}}
-.lg-fc{position:absolute;left:calc(50% - 125px);top:72px;width:250px;height:216px}
-.lg-lv{position:absolute;left:0;right:0;margin:0 auto;top:280px;width:max-content;height:40px;padding:0 17px;border-radius:20px;display:flex;align-items:center;font-size:20px;font-weight:720;background:#101b42;box-shadow:0 0 0 1.5px #f0b25a,0 5px 14px rgba(0,0,0,.6)}
+.lg-fc{position:absolute;left:calc(50% - 108px);top:104px;width:216px;height:184px}
+.lg-lv{position:absolute;left:0;right:0;margin:0 auto;top:274px;width:max-content;height:38px;padding:0 16px;border-radius:19px;display:flex;align-items:center;font-size:18px;font-weight:720;background:#101b42;box-shadow:0 0 0 1.5px #f0b25a,0 5px 14px rgba(0,0,0,.6)}
 .lg-lv.sh{box-shadow:0 0 0 1.5px #a9dcff,0 5px 14px rgba(0,0,0,.6)}
-.lg-nm{top:334px;height:44px;display:flex;justify-content:center;align-items:center;gap:9px;padding:0 14px}
-.lg-nm>span{font:700 33px/1.2 var(--serif);letter-spacing:.01em;text-shadow:0 2px 10px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.lg-cs{top:388px;height:42px;display:flex;justify-content:center}
+.lg-nm{top:324px;height:42px;display:flex;justify-content:center;align-items:center;gap:9px;padding:0 14px}
+.lg-nm>span{font:700 30px/1.2 var(--serif);letter-spacing:.01em;text-shadow:0 2px 10px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lg-cs{top:372px;height:36px;display:flex;justify-content:center}
 .lg-cs .strs i.on{filter:drop-shadow(0 0 8px rgba(255,196,80,.6))}.lg-cs .strs i.on.dm{filter:drop-shadow(0 0 7px rgba(255,255,255,.95)) drop-shadow(0 0 14px rgba(110,200,255,.9))}
-.lg-bt{top:444px;font-size:17px;line-height:22px;color:var(--ink2)}
+.lg-bt{top:418px;font-size:16px;line-height:22px;color:var(--ink2)}
 .lg-bt b{font-weight:600;background:none;padding:0}.lg-bt .lg-go{color:#ffd463}.lg-bt .lg-sv{color:#dfe6f1}.lg-bt .lg-ic{color:#bfe9ff}
-.lg-fl3{position:absolute;left:14px;right:14px;top:494px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.lg-fl3{position:absolute;left:14px;right:14px;top:464px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .lg-fl3 button,.lg-gr,.lg-gt{background:linear-gradient(rgba(74,100,164,.3),rgba(32,48,98,.36))!important;box-shadow:inset 0 0 0 1px rgba(200,218,255,.13)}
-.lg-fl3 button{height:96px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-size:16px!important;font-weight:620}
+.lg-fl3 button{height:88px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-size:16px!important;font-weight:620}
 .lg-fl3 .o{height:34px;display:flex;align-items:center;justify-content:center;gap:4px}
 .lg-fl3 .ball{--s:34px}
 .lg-pw{font-size:24px;font-weight:700;color:#ffe0a0}
@@ -144,21 +152,25 @@
 /* ANGREPENE (18): figuren med foten på y 236, plassene 176 × 108 på y 246 og 364, «Swap for» y 498, forslagene 114 × 118 på y 532, «Beats» y 676 */
 .lg-mfc{position:absolute;left:calc(50% - 75px);top:2px;width:150px;height:130px}
 .lg-mg{position:absolute;left:14px;right:14px;top:142px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:108px;gap:10px}
-.lg-mvb{position:relative;border-radius:22px;padding:13px 14px!important;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.45);overflow:hidden;
-  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 78%,#fff 6%),color-mix(in srgb,var(--c) 58%,#1a0e0a))!important;box-shadow:0 0 0 1.4px color-mix(in srgb,var(--c) 60%,#fff),inset 0 1px 0 rgba(255,255,255,.35),0 7px 16px rgba(0,0,0,.5)}
+/* flisene i typens farge (--k): lyst øverst og dypere nederst der teksten står; hvitt blekk, eller mørkt blått på de lyse typene (.dk); symbolet står
+   omvendt på flisa (en skive i blekket med symbolet i typens farge), og styrkeprikkene er i blekket */
+.lg-mvb{--ki:#fff;position:relative;border-radius:22px;padding:13px 14px!important;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:var(--ki)!important;text-shadow:0 1px 2px rgba(0,0,0,.28);overflow:hidden;
+  background:linear-gradient(165deg,color-mix(in oklab,var(--k) 86%,#fff) 0%,var(--k) 48%,color-mix(in oklab,var(--k) 80%,#000) 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.14),0 6px 14px rgba(0,0,0,.45)}
+.lg-mvb.dk{--ki:var(--kd);text-shadow:none;background:linear-gradient(165deg,color-mix(in oklab,var(--k) 80%,#fff) 0%,var(--k) 55%,color-mix(in oklab,var(--k) 90%,#000) 100%)!important}
 .lg-mvb.on{box-shadow:0 0 0 3px #ffe3a0,0 0 26px rgba(255,200,100,.65),0 9px 20px rgba(0,0,0,.6)}
 .lg-mvb .u{display:flex;align-items:center;justify-content:space-between}
-.lg-mvb .lg-ty{box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.lg-mvb .lg-ty{background:var(--ki);color:var(--k);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .lg-mvb h4{margin:0;font-size:19px;font-weight:720;line-height:1.15}
-.lg-kr{display:flex;gap:4px}.lg-kr i{width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.3)}.lg-kr i.on{background:#fff;box-shadow:0 0 5px rgba(255,255,255,.7)}
-.lg-ef{font-size:14px;font-weight:620;display:flex;align-items:center;gap:4px;margin-top:4px}
+.lg-kr{display:flex;gap:4px}.lg-kr i{width:11px;height:11px;border-radius:50%;background:color-mix(in srgb,var(--ki) 30%,transparent)}.lg-kr i.on{background:var(--ki)}
+.lg-ef{font-size:14px;font-weight:620;display:flex;align-items:center;gap:4px;margin-top:4px;opacity:.9}
 .lg-swf{position:absolute;left:18px;right:14px;top:388px;height:32px;display:flex;align-items:center;justify-content:space-between}
 .lg-swf b{font:700 19px/1 var(--serif);text-shadow:0 2px 10px rgba(0,0,0,.7)}
-.lg-swf button{height:32px;padding:0 13px!important;border-radius:16px;font-size:14px!important;font-weight:650;color:#ffe0a0!important;box-shadow:inset 0 0 0 1px rgba(255,214,140,.5)}
+.lg-swf button::after{content:"";position:absolute;inset:-6px -3px}
+.lg-swf button{position:relative;height:32px;padding:0 13px!important;border-radius:16px;font-size:14px!important;font-weight:650;color:#ffe0a0!important;box-shadow:inset 0 0 0 1px rgba(255,214,140,.5)}
 .lg-sg{position:absolute;left:14px;right:14px;top:428px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:118px;gap:10px}
-.lg-sg .lg-mvb{padding:12px 11px!important}.lg-sg .lg-mvb h4{font-size:16px;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}.lg-sg .lg-kr{gap:3px}.lg-sg .lg-kr i{width:8px;height:8px}.lg-sg .lg-ty{--ts:26px!important}
+.lg-sg .lg-mvb{padding:12px 11px!important}.lg-sg .lg-mvb.lw h4{font-size:14px;letter-spacing:-.01em}.lg-sg .lg-mvb h4{font-size:16px;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}.lg-sg .lg-kr{gap:3px}.lg-sg .lg-kr i{width:8px;height:8px}.lg-sg .lg-ty{--ts:26px!important}
 .lg-beat{position:absolute;left:18px;right:14px;top:566px;display:flex;align-items:flex-start;gap:8px}
-.lg-beat b{font:700 19px/29px var(--serif);text-shadow:0 2px 10px rgba(0,0,0,.7);flex:none}
+.lg-beat b{font:700 19px/28px var(--serif);text-shadow:0 2px 10px rgba(0,0,0,.7);flex:none}
 .lg-beat>span{display:flex;flex-wrap:wrap;gap:4px}
 /* arkene over kortet */
 .lg-mo .btn{justify-content:center;gap:8px}
