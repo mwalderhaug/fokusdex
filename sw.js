@@ -52,3 +52,5 @@ FILES.push('./v2i.js');
 FILES.push('./dbl.js', './dblui.js');   /* lgd1: doble i ligaen (hentes når en dobbel står for tur, lgdStart i bui.js) */
 /* uka.js (uka4): uka med én modus per dag og den nye starten på skjermen (bak nøkkelen ukaOn()). På en egen linje, så FILES-linja ikke kolliderer mellom grenene. */
 FILES.push('./uka.js');
+/* town.js og town.css (kv1): kveldsbyen (bak nøkkelen townOn()). På en egen linje, så FILES-linja ikke kolliderer mellom grenene. */
+FILES.push('./town.js', './town.css');

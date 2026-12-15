@@ -429,7 +429,7 @@ const NAV = [
   ['profil', 'Profile', '<circle cx="12" cy="9" r="5"/><path d="M8.500 13.200L7 21l5-2.500L17 21l-1.500-7.800"/>']
 ];
 function renderNav() {
-  $('#nav').innerHTML = NAV.filter(([k]) => k !== 'butikk' || !jOn() || has('shop')).map(([k, n, p]) => `<button type="button" data-a="tab" data-k="${k}"${U.tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg><span>${n}</span>${(k === 'fokus' && S.pend.length) || (k === 'profil' && U.as && U.as.open) ? '<i class="dot"></i>' : ''}</button>`).join('');
+  $('#nav').innerHTML = NAV.filter(([k]) => k !== 'butikk' || !jOn() || has('shop')).map(([k, n, p]) => `<button type="button" data-a="tab" data-k="${k}"${U.tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg><span>${k === 'fokus' && typeof townTab === 'function' && townTab() ? tl('Town') : n}</span>${(k === 'fokus' && S.pend.length) || (k === 'profil' && U.as && U.as.open) ? '<i class="dot"></i>' : ''}</button>`).join('');
 }
 function render() {
   buildFags();
@@ -847,6 +847,7 @@ VIEW.fokus = () => {
   const CL = clockLock(); if (CL) top += clockCard(CL);
   const nfp = typeof myPacksN === 'function' ? myPacksN() : 0, fpk = nfp ? `<button type="button" class="btn wide gold" data-a="claim">${icn('gift')}${tl('Claim rewards')} · ${nfp} ${nfp === 1 ? tl('pack') : tl('packs')}</button>` : '';
   if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + ses + workRow() + xmasRow() + today + (typeof ukaLine === 'function' ? ukaLine(0) : '') + studyFoot() + admRow();   /* uka4: «Tonight» */
+  { const twp = typeof townPage === 'function' ? townPage(top) : ''; if (twp) return twp; if (typeof townBar === 'function') top += townBar(); }   /* kv1: kveldsbyen (town.js) i stedet for stabelen, med nøkkelen på */
   /* Etter «Done for today»: økta er foldet sammen til én rad («Study more») til den åpnes. */
   const sesRow = U.sopen ? ses : `<button type="button" class="card sesrow" data-a="sopen" aria-expanded="false">${icn('clock')}<span class="sp"><b>Study more</b><span class="sm tn">${esc(F(fag).n)}<i class="sep"></i>${min} min</span></span>${icn('chev')}</button>`;
   const battles = S.party.length ? (has('battles') ? raidCard() + (typeof ukaLine === 'function' ? ukaLine(1) : '') + ladderCard() : lockCard('battles')) : '';
@@ -1384,7 +1385,7 @@ function setSheet(k, re) {
     h = `<div><div class="lab">Mode</div><div class="seg">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, n]) => `<button type="button" data-a="look" data-k="t" data-v="${v}" aria-pressed="${o.t === v}">${n}</button>`).join('')}</div><p class="sm" style="margin-top:6px">${tl('Auto follows your device.')}</p></div>
       <div><div class="lab">Colour</div><div class="lkl">${Object.keys(LOOK.COLORS).map(c => `<button type="button" class="lkc lkc-${c}" data-a="look" data-k="c" data-v="${c}" aria-pressed="${o.c === c}"><i></i><b>${LOOK.COLORS[c].n}</b></button>`).join('')}</div></div>
       ${LOOK.season() || admOn() ? `<div><div class="lab">Christmas</div><div class="tgls">${tog('xmas', LOOK.xmas(), 'Christmas theme')}</div><p class="sm" style="margin-top:6px">${tl('Snow, a tree and Pikachu on the Focus page from 1 December to 6 January. Turned off, it stays off until next December.')}</p></div>` : ''}
-      <p class="sm">${tl('Battles, raids and films keep their own dark look.')}</p>`; }
+      ${typeof townLook === 'function' ? townLook() : ''}<p class="sm">${tl('Battles, raids and films keep their own dark look.')}</p>`; }
   else if (k === 'study') h = `<label class="field">Daily goal<select data-c="cap">${[120, 180, 240, 300, 360, 420, 480].map(c => `<option value="${c}"${S.cap === c ? ' selected' : ''}>${c / 60} hours · battle rewards up to ×${topFor(c).toFixed(1)}</option>`).join('')}</select></label>
       <p class="sm" style="margin-top:-6px">${tl('Battle rewards grow with today\'s focus and peak when you reach your goal: a higher goal has a higher peak. Past the goal your team is tired (half XP, no encounters).')}</p>
       <div class="stack"><button type="button" class="btn wide rowb" data-a="plan"><span>Subjects</span><span class="sm tn">${Object.keys(S.fag).map(f => esc(F(f).n)).join(' · ') || 'none yet'}</span></button>
@@ -1408,7 +1409,7 @@ function setSheet(k, re) {
   else if (k === 'fair') { const F = S.fair, n = F ? F.n : 0, last = n ? F.l[F.l.length - 1] : null, hn = S.hon ? S.hon.n || 0 : 0;
     h = `<div class="row" style="justify-content:space-between"><b class="mulnow" style="color:${n ? 'var(--red)' : 'var(--good)'}">${n ? `${n} ${n === 1 ? 'mark' : 'marks'}` : 'Clean'}</b><span class="pill tn">${n ? 'clock changed' : 'no marks'}</span></div>
       <p class="sm">${n ? `The device clock did not match the game${last ? ' on ' + new Date(last.d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}. A mark does nothing but stand here.` : 'The clock has matched the game, and nothing has been rolled back.'} ${hn ? `You have answered ${hn} honest ${hn === 1 ? 'check' : 'checks'}.` : ''} Cheating is optional, but your integrity pays for it.</p>`; }
-  else if (k === 'admin') h = `<div class="tgls">${tog('adm', admOn(), 'Admin view · everything open')}</div>
+  else if (k === 'admin') h = `<div class="tgls">${tog('adm', admOn(), 'Admin view · everything open')}</div>${typeof townAdm === 'function' ? townAdm() : ''}
       <div class="stack"><button type="button" class="btn wide rowb" data-a="lab"><span>Sandbox</span><span class="sm">test anything</span></button><button type="button" class="btn wide rowb" data-a="jprev"><span>Journey preview</span><span class="sm">see it as a new player</span></button></div><p class="sm">Only you see this.</p>`;
   const html = `<div class="row" style="justify-content:space-between"><h2 class="h" style="margin:0">${def[1]}</h2></div>${h}`;
   const host = $('#setd'); if (re && host) host.innerHTML = html; else openSheet(`<div id="setd" class="setd">${html}</div>`);
