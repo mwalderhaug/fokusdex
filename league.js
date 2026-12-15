@@ -667,7 +667,7 @@ const goalPart = () => Math.min(1, ladMin() / goalMin());
 const studyMult = () => Math.round((0.5 + goalPart() * (goalTop() - 0.5)) * 10) / 10;
 /* XP og Rare Candy fra kampene følger også fokustiden, fra ×0,7 uten studering til ×1,3 når dagsmålet er nådd (før 0,8–1,2 for XP, og ikke i det
    hele tatt for Rare Candy): da skiller studietiden mer på hvor fort laget vokser. candyRoll(x) = antall Rare Candy når satsen er x. */
-const xpMult = () => (0.7 + goalPart() * 0.6) * exf();
+const xpMult = () => (0.7 + goalPart() * 0.6) * exf() * ngMult();   /* uka2: semesterstjernene */
 const candyRoll = x => { const y = x * xpMult() * (diff().candy || 1); return Math.floor(y) + (Math.random() < y - Math.floor(y) ? 1 : 0); };
 /* Dagens første seier gir doble mynter (S.lad.fw = dagen den er brukt). */
 const firstWin = () => S.lad.fw !== (S.lad.day || dayKey());
@@ -697,6 +697,7 @@ const facOpen = () => !!S.lad.day && !dayStop() && !facLost() && modeOn('factory
 const PWTOFF = 1;
 const MODES = PWTOFF ? ['league', 'factory'] : ['league', 'factory', 'pwt'], MODEN = { league: 'Trainer League', factory: 'Nightfall', pwt: 'World Tournament', week: 'Expedition' }, DAYCOIN = 1.5;
 function dayBoost() {
+  if (ukaOn()) return ukaBoost();   /* uka1: bonusen er regnet inn i dagens modus */
   /* Dagene går i bolker på tre, og i hver bolk har hver modus bonusen én gang, i en rekkefølge som skifter fra bolk til bolk.
      (Før fulgte den en enkel sum av datoen, og da ble bonusen stående på samme modus i opptil åtte dager.) */
   const d = S.lad.day || dayKey(), q = d.split('-').map(Number); let n = Math.round(Date.UTC(q[0], q[1] - 1, q[2]) / 864e5);
@@ -744,21 +745,115 @@ function friCheck() {
 }
 /* Fredagen 11.12 (Jazz: «Sikre at alle må ta expedition i dag»): så lenge ekspedisjonen står åpen (wkOffer), er den dagens eneste modus, og et annet valg
    som alt var tatt, byttes ut. Når den er ferdig, åpner fredagsgaven (friCheck) ligaen med 6 timer studert. */
-const friLock = () => S.lad.day === FRI.d && typeof wkOffer === 'function' && !!wkOffer();
+const friLock = () => (S.lad.day === FRI.d || (ukaOn() && !!S.lad.day && ukaK(S.lad.day).lock === 'week')) && typeof wkOffer === 'function' && !!wkOffer();   /* uka1: hver fredag */
 const modeSt = () => { const d = S.lad.day; if (d && (!S.mode || S.mode.day !== d)) S.mode = { day: d, ks: [] }; const M = S.mode && S.mode.day === d ? S.mode : { day: d, ks: [] };
   if (M === S.mode && d === FRI.d && (M.ks.length !== 1 || M.ks[0] !== 'week') && friLock()) M.ks = ['week'];
+  if (M === S.mode && d && ukaOn()) ukaFix(M);   /* uka1 */
   return M; };
 const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'league' && (ladGx() || lgOpen())));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* lg2: gaven åpner ligaen */
-const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : Math.max(0, MODESN - modeSt().ks.length);
+const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : ukaOn() ? (modeSt(), ukaK().pick ? 1 : 0) : Math.max(0, MODESN - modeSt().ks.length);
 function modePick(k) {
   /* Ekspedisjonen (week.js) er et fjerde valg på dager den står åpen. Den har ingen special event: uka er lik for alle. */
-  const M = modeSt(), wk = k === 'week' && typeof wkOffer === 'function' && !!wkOffer(); if (k !== 'week' && friLock()) return false; if (!S.lad.day || !(MODES.includes(k) || wk) || M.ks.includes(k) || M.ks.length >= MODESN) return false;
+  const M = modeSt(), wk = k === 'week' && typeof wkOffer === 'function' && !!wkOffer(); if (k !== 'week' && friLock()) return false; if (ukaOn()) return !!S.lad.day && ukaPick(M, k); if (!S.lad.day || !(MODES.includes(k) || wk) || M.ks.includes(k) || M.ks.length >= MODESN) return false;
   M.ks.push(k); if (!wk) evRoll(k); stamp(); save(); return true;
 }
 /* Myntgangeren i en modus akkurat nå: studiebonusen, dagens event og dagens bonusmodus. */
 /* Fredagen 11.12 (Jazz): ligaen betaler med dagens bonus (DAYCOIN) for alle utenom eieren og vennen med lagringsrepo på egen konto (de får vanlig). */
 const friLg = () => (S.lad.day || dayKey()) === FRI.d && !(typeof isAdmin === 'function' && isAdmin()) && !(GH && GH.ok && !ADMIN.includes(String(GH.repo || '').split('/')[0].trim().toLowerCase()));
-const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k || (k === 'league' && friLg()) ? DAYCOIN : 1) * 10) / 10;
+const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k || (k === 'league' && friLg()) || ukaBo(k) ? DAYCOIN : 1) * ngMult() * 10) / 10;
+
+/* ---------- UKA (v2, uka1; dev/steg7/v2/uka.md): én modus per dag ----------
+   Jazz 14.12: «Hver dag må man ta den valgte gamemodusen, ekstra belønning er allerede kalkulert så man blir tvingt til å rotere. Hver fredag etter
+   ekspedisjon (kan ikke velge noe annet før denne er spilt på fredag), får man alltid mulighet til å velge selv hvilken som helst game modus man ønsker -
+   dette låses opp etter eksepidosjonen, og er ikke synlig før ekspedisjon er fullført.»
+   ROTASJONEN (UKAP, søndag = 0): man liga · tir Nightfall · ons Gym Leader · tor liga · fre ekspedisjonen, så fritt valg · lør Nightfall · søn Gym Leader.
+   DAGEN er kampdagen (S.lad.day), eller i dag før kampene er åpnet, i lokal tid som dayKey. Ukedagen regnes av datoen alene (ukaDow), så tidssonen og
+     sommertida aldri flytter den. Kampene fra i går står åpne til neste økt starter (dayOld), og da gjelder gårsdagens modus også etter midnatt.
+   BONUSEN ER REGNET INN (GYM_LEADER.md, «Rotasjonen»): dagens bonus (×DAYCOIN mynter, ×1,3 XP i ligaen, mer flaks i Nightfall) gjelder alltid modusen
+     som spilles i dag, også det frie valget (ukaBo, ukaBoost). Den går ikke lenger på omgang (dayBoost).
+   FREDAG: ekspedisjonen er det eneste til den er ferdig (friLock). Så kommer det frie valget, som ikke vises før. Er ekspedisjonen ikke låst opp ennå
+     (WKDAY studiedager) eller uten billetter, er fredag fritt valg med en gang. LØRDAG: Nightfall. En ekspedisjon som ikke ble tatt fredag, står åpen
+     lørdag som før (vinduet er fredag og lørdag), ved siden av dagens modus, så billettene ikke går tapt.
+   RESERVEN: Gym Leader finnes ikke ennå. Til den kommer (gymOn() fra v2-plan, med 'gym' i MODES og MODEN), er onsdag og søndag fritt valg, og linja
+     sier det («Your pick», og «soon» i uka).
+   DEN FØRSTE KAMPDAGEN (reisen, før første kamp, S.jx.b): ligaen med «Start here», som før. Den står hele den dagen (S.mode.f1).
+   todayMode(d) gir det skjermen trenger, én kilde for forsiden og kveldsbyen. Alt står bak NØKKELEN ukaOn(): av som standard, så appen er som før.
+   På: localStorage 'fokusdex.uka' = '1' (ukaSet(1, 1)) eller ?uka=1 i adressen. UKAV = 1 ved slippet av v2. */
+const UKAV = 0, UKAP = ['gym', 'league', 'factory', 'gym', 'league', 'week', 'factory'];
+let UKA = UKAV; try { if (!UKA) UKA = (typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.uka') === '1') || (typeof location !== 'undefined' && /[?&]uka=1(&|$)/.test(location.search || '')) ? 1 : 0; } catch (_) {}
+const ukaOn = () => !!UKA;
+function ukaSet(v, keep) { UKA = v ? 1 : 0; if (keep) try { if (UKA) localStorage.setItem('fokusdex.uka', '1'); else localStorage.removeItem('fokusdex.uka'); } catch (_) {} return UKA; }
+/* Ukedagen til datoen d ('2026-12-18'): 0 = søndag … 6 = lørdag, regnet av kalenderen alene (ingen tidssone). */
+const ukaDow = d => { const q = String(d || '').split('-').map(Number), t = Date.UTC(q[0], q[1] - 1, q[2]); return isFinite(t) ? new Date(t).getUTCDay() : new Date().getDay(); };
+const ukaAdd = (d, n) => { const q = String(d).split('-').map(Number), t = new Date(Date.UTC(q[0], q[1] - 1, q[2] + n)); return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`; };
+const ukaGym = () => typeof gymOn === 'function' && !!gymOn() && MODES.includes('gym');
+/* Fredagens ekspedisjon på kampdagen d: 'open' (kan startes, eller et løp står), 'done' (ukas løp er spilt), '' (ikke låst opp, eller ingen billetter). */
+function ukaWk(d) {
+  if (typeof wkOn !== 'function' || !d || !wkOn()) return '';
+  const r = wkRunWeek(d); if (r == null) return '';
+  const W = wkSettle(); if (W.run && W.run.w === r) return 'open'; if (W.w === r) return 'done';
+  return wkTix(r) > 0 ? 'open' : '';
+}
+/* Regelen for dagen d: { d, dow, base: modusen i rotasjonen, k: modusen som spilles ('' til det frie valget er tatt), lock: 'week' når fredagens
+   ekspedisjon står først, free: fritt valg, pick: valget venter, soon: 'gym' når reserven gjelder, first: den første kampdagen, wk: ekspedisjonen }. */
+function ukaK(d) {
+  d = d || (S.lad && S.lad.day) || dayKey();
+  const dow = ukaDow(d), base = UKAP[dow], M = S.mode && S.mode.day === d ? S.mode : null, T = { d, dow, base, k: base, lock: '', free: 0, pick: 0, soon: '', first: 0, wk: '' };
+  if ((M && M.f1) || (!(M && M.ks.length) && typeof jOn === 'function' && jOn() && !(S.jx || {}).b)) { T.k = 'league'; T.first = 1; return T; }
+  if (base === 'gym' && !ukaGym()) { T.k = ''; T.free = 1; T.soon = 'gym'; }
+  if (base === 'week') { T.wk = ukaWk(d); if (T.wk === 'open') T.lock = 'week'; else { T.k = ''; T.free = 1; } }
+  if (T.free) { const p = M ? M.ks.find(x => x !== 'week' && MODES.includes(x)) : ''; if (p) T.k = p; else T.pick = 1; }
+  return T;
+}
+/* Skriver dagens regel inn i S.mode, som resten av appen leser (modeOn, modePicks, ligaen, Frontier): den tildelte modusen, fredagens ekspedisjon
+   alene, og lørdagens ekspedisjon i tillegg når den står åpen. Et fritt valg som er tatt, står. Dagens event trekkes når modusen tildeles (som ved et valg). */
+function ukaFix(M) {
+  const T = ukaK(M.day);
+  if (T.lock === 'week') { if (M.ks.length !== 1 || M.ks[0] !== 'week') M.ks = ['week']; return; }
+  if (T.free) return;
+  const ks = [T.k]; if (T.dow === 6 && typeof wkOffer === 'function' && wkOffer()) ks.push('week');
+  if (M.ks.join() !== ks.join()) M.ks = ks;
+  if (T.first) M.f1 = 1;
+  if (EVMODE[T.k]) evRoll(T.k);
+}
+/* Det frie valget (fredag etter ekspedisjonen, og reservedagene): én modus, som så er dagens. */
+function ukaPick(M, k) {
+  const T = ukaK(M.day);
+  if (!T.pick || !MODES.includes(k) || M.ks.includes(k)) return false;
+  M.ks.push(k); evRoll(k); stamp(); save(); return true;
+}
+/* Dagens bonus gjelder modusen som spilles i dag (og alle valgene mens det frie valget venter). */
+const ukaBo = k => { if (!ukaOn()) return false; const T = ukaK(); return T.k === k || (!!T.pick && MODES.includes(k)); };
+const ukaBoost = () => ({ mode: ukaK().k || '', m: 1.5, xp: 1.3, c: DAYCOIN });
+/* Kan modusen k spilles nå (kampdagen er åpen)? */
+const ukaPlay = k => k === 'league' ? ladderOpen() : k === 'factory' ? facOpen() : k === 'pwt' ? pwtOpen() : k === 'week' ? !!(typeof wkOffer === 'function' && wkOffer()) : k === 'gym' ? (typeof gymOpen === 'function' ? !!gymOpen() : modeOn('gym')) : false;
+/* Myntgangeren for en dag som ikke er åpnet ennå: fokusen den dagen, dagens bonus og stjernene (som smFor når dagen er åpnet). */
+const ukaSm = d => { const L = (S.log || {})[d] || {}, part = Math.min(1, ((L.m || 0) + (L.b || 0)) / goalMin()); return Math.round((0.5 + part * (goalTop() - 0.5)) * DAYCOIN * ngMult() * 10) / 10; };
+const UKAGO = { league: 'bpre', factory: 'fenter', pwt: 'wenter', week: 'wkisle', gym: 'gymgo' };
+/* DAGENS MODUS, én kilde for forsiden og kveldsbyen. d = dagen (standard: kampene som står åpne, ellers i dag). Gir ukaK(d), og i tillegg
+   n = navnet («Your pick» mens valget venter), x = myntgangeren linja viser (smFor med dagens bonus og stjernene, eller wkSm for ekspedisjonen),
+   open = kampene er åpnet den dagen, shut = dagen er stengt («Not today», en simulering), done = dagens modus er spilt ferdig, go = handlingen bak «Go»
+   (data-a: bdone åpner kampene, mopen det frie valget, ellers modusens egen; '' når det ikke er noe å trykke på),
+   next = { d, k, n } for i morgen, og week = de sju dagene fra mandag (ukaWeek). */
+function todayMode(d) {
+  if (!d) d = S.lad && S.lad.day && typeof dayOld === 'function' && dayOld() && !dayDone() ? S.lad.day : dayKey();
+  const T = ukaK(d), open = !!S.lad.day && S.lad.day === d;
+  T.n = T.k ? MODEN[T.k] || T.k : 'Your pick';
+  T.x = T.k === 'week' ? (typeof wkSm === 'function' ? wkSm() : 1) : open ? (T.k ? smFor(T.k) : Math.max(...MODES.map(smFor))) : ukaSm(d);
+  T.shut = open && dayStop(); T.open = open && !T.shut;
+  T.done = T.open && !!T.k && !T.pick && !ukaPlay(T.k);
+  const dn = typeof dayOpenQ === 'function' ? dayOpenQ() : S.dn === dayKey();
+  T.go = !open ? (dn && d === dayKey() && S.party.length ? 'bdone' : '') : T.done || T.shut ? '' : T.pick ? 'mopen' : UKAGO[T.k] || '';
+  const nd = ukaAdd(d, 1), nk = UKAP[ukaDow(nd)];
+  T.next = { d: nd, k: nk, n: nk === 'gym' && !ukaGym() ? 'Your pick' : MODEN[nk] || nk };
+  T.week = ukaWeek(d);
+  return T;
+}
+/* Uka rundt dagen d, fra mandag til søndag: { d, dow, k (rotasjonen), n, on (dagen d), soon (reserven), past }. */
+function ukaWeek(d) {
+  d = d || dayKey(); const mon = ukaAdd(d, -((ukaDow(d) + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => { const x = ukaAdd(mon, i), k = UKAP[ukaDow(x)], soon = k === 'gym' && !ukaGym(); return { d: x, dow: ukaDow(x), k, n: MODEN[k] || k, on: x === d, soon: soon ? 1 : 0, past: x < d ? 1 : 0 }; });
+}
 
 /* ---------- Kampen som er i gang ----------
    Når en kamp starter, står den i lagringen (S.live = { m: modus, d: kampdag, dev: enheten, at, u: sjelden boss }), og selve kampen lagres på enheten
@@ -866,7 +961,7 @@ const EVGAP = [0, 0.35, 0.65, 1], EVSTAT = { type: 1.15, stars: 1.2, little: 1.3
 const evNow = () => { const e = S.evt; return e && e.k && EVENTS[e.k] && !!S.lad.day && e.day === S.lad.day ? e : null; };
 const evIs = k => { const e = evNow(); return !!e && e.k === k; };
 const evCoin = () => evIs('gold') ? EVCOIN : 1, evShiny = () => evIs('lucky') ? EVSHINY : 1, evPrice = () => evIs('camp') ? EVCAMP : 1;
-const evSm = () => Math.round(studyMult() * evCoin() * 10) / 10;
+const evSm = () => Math.round(studyMult() * evCoin() * ngMult() * 10) / 10;
 /* Ekstra forsøk i Frontier i dag, gitt i lagringen (S.fac.xb = { d, n }; Jazz 16.11). carry rører det ikke, så det overlever en ny lagring. */
 /* Ekstra forsøk i Frontier til alle en bestemt kampdag (Jazz 16.11: «Ett forsøk til hos begge»). Går ut av seg selv dagen etter. */
 const FACGIFT = { '2026-11-16': 1 }, facGift = () => FACGIFT[S.lad.day || dayKey()] || 0;
@@ -3182,7 +3277,7 @@ function raidBattle(lead, demo, R0) {
   const RN = demo ? R : raidNow(R), dd = diff(), lv = raidFoeLv(RN), e = Math.round((R.dk ? 85 : 60) * dd.ev), foe = { id: R.id, lv, sh: R.dk ? 2 : R.sh ? 1 : 0, g: rollG(R.id), mega: R.id === DEOXYS ? DEOXA : defForm(R.id), ms: raidMega(R), iv: [31, 31, 31, 31, 31, 31].map(v => Math.round(v * (0.5 + dd.iv / 2))), ev: [e, e, e, e, e, e], nat: 0, mv: null, drive: R.id === 649 ? driveFor(party) : null };
   if (!demo) foe.xl = raidXl(R);
   foe.mv = demo === 150 ? legLevelMoves(150, lv) : raidMoves(R.id, lv, R.dk, party, foe);
-  const B = mkBattle(demo ? party : party.map(evSrc), [foe], legTr(R.id, R.dk), { mode: demo ? 'lab' : 'raid', raid: 1, st: TCL.supreme, k: 'legend', rd: 0, n: 0, lap: 0, ti: 0, bag: bagN(), xm: 3 * dd.xp, sm: 1, dc: dd.coin, boost: { mode: '', m: 1, xp: 1 } });
+  const B = mkBattle(demo ? party : party.map(evSrc), [foe], legTr(R.id, R.dk), { mode: demo ? 'lab' : 'raid', raid: 1, st: TCL.supreme, k: 'legend', rd: 0, n: 0, lap: 0, ti: 0, bag: bagN(), xm: 3 * dd.xp * ngMult(), sm: 1, dc: dd.coin, boost: { mode: '', m: 1, xp: 1 } });
   B.tr.skill = dd.sk; if (demo) labMega(B); else evApply(B);
   /* Steg 7.0: signaturen den varsler (sigCheck i battle.js), og to handlinger i raseriet på Hard (bigAgain). */
   { const rs = demo === 150 ? null : raidSetOf(R.id, R.dk); if (rs) B.tr.sigm = rs.fx[0]; B.rage2 = RAGE2 && (S.diff == null ? 2 : S.diff) === 2 ? 1 : 0; }
@@ -3212,10 +3307,10 @@ function finishRaid(B) {
   const win = B.over === 'win', id = B.tr.leg, R = S.raid, nm = B.tr.n, t = B.tr.lt, res = { mode: 'raid', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: 'legend', leg: id };
   if (win) {
     grantXp(B, res); achInit().rw++; recCheck('raid:' + id + (B.tr.dk ? 'd' : ''), B.turn, res, 1);
-    const full = Math.round(RAIDCOIN[t - 1] * (B.dc || 1) * evCoin()), chs = !!(R && !R.ev);   /* bel3: halvparten nå, resten i kistene */
+    const full = Math.round(RAIDCOIN[t - 1] * (B.dc || 1) * evCoin() * ngMult()), chs = !!(R && !R.ev);   /* bel3: halvparten nå, resten i kistene */
     res.coins = chs ? Math.round(full / 2) : full; S.coins += res.coins; evPerk(res);
     if (chs) { rchFlush(); const G = raidGrade(B); S.rch = { g: G.g, n: G.g + 1, c: raidChests(full, G.t), o: [], id: B.tr.dk ? 150 : id, at: dayKey(), cr: [G.nf ? 1 : 0, G.nb ? 1 : 0, G.fast ? 1 : 0], tn: G.tn, md: G.med }; res.rch = G.g + 1; }
-    const c = RAIDCANDY[t - 1]; S.items.candy = (S.items.candy || 0) + c; res.items.push(`${c} × Rare Candy`);
+    const c = ngCandy(RAIDCANDY[t - 1]); S.items.candy = (S.items.candy || 0) + c; res.items.push(`${c} × Rare Candy`);
     if (t >= 2) { const n = t >= 4 ? 3 : 1; S.items.ultra = (S.items.ultra || 0) + n + 1; res.items.push(`${n + 1} × Ultra Ball`); }
     if (t >= 4) giveCharm(res);
     /* Mega: en vanlig stein fra de store (noen ganger fra de vanlige legendariske), og den legendariskes egen stein første gang den slås. */

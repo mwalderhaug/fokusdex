@@ -49,3 +49,5 @@ FILES.push('./c3/486.js');
 FILES.push('./liga.js');
 /* v2i.js: v2-introen, logoen og valget (bak nøkkelen V2I.on() til v2 slippes). På en egen linje, så FILES-linja ikke kolliderer mellom grenene. */
 FILES.push('./v2i.js');
+/* uka.js (uka4): uka med én modus per dag og den nye starten på skjermen (bak nøkkelen ukaOn()). På en egen linje, så FILES-linja ikke kolliderer mellom grenene. */
+FILES.push('./uka.js');
