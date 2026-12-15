@@ -162,7 +162,7 @@ void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; float g = text
       const gust = 0.5 + 0.5 * sin(t * 0.47) * sin(t * 0.19 + 1), wk = 0.3 + 0.16 * gust + 0.55 * rg;
       U.uKey.value.set(bd[0] * 0.3 * bl - 0.2, 0.9, bd[1] * 0.3 * bl - 0.3).normalize(); U.uKeyC.value.setRGB(mix(0.5, 0.3, rg) + 0.42 * bl, mix(0.54, 0.33, rg) + 0.45 * bl, mix(0.6, 0.41, rg) + 0.54 * bl); U.uShC.value.setRGB(mix(0.5, 0.3, rg) + 0.12 * bl, mix(0.56, 0.35, rg) + 0.12 * bl, mix(0.66, 0.46, rg) + 0.16 * bl);
       U.uRim.value.set(0, 0.6, -0.8).normalize(); U.uRimK.value = 1; U.uGlow.value = 0; U.uFog.value.set(mix(300, 110, rg), mix(2000, 700, rg), 0.9); U.uFogC.value.setRGB(mix(0.56, 0.25, rg) + 0.03 * bl, mix(0.62, 0.29, rg) + 0.03 * bl, mix(0.68, 0.37, rg) + 0.04 * bl);
-      SU.uSt.value.set(rg, (t * 0.005) % 1, (t * (0.012 + 0.02 * rg)) % 1, 0);
+      SU.uSt.value.set(rg, t * 0.005, t * 0.012 + (out < 0 ? 0 : 0.02 * (out < 3.2 ? out * out / 6.4 : out - 1.6)), 0);   /* regnveggene driver fortere i raseriet: farten øker jevnt, uten sprang */
       S.GRU.uWd.value.set(WIND[0], WIND[1], wk, 0); S.GRU.uGf.value.x = 1 - 0.5 * rg + 0.7 * bl;
       const h = o.hit, hk = h && h[2] >= 0 && h[2] < 2 ? 1 : 0;
       S.GRU.uGu.value[0].set(h ? h[0] : 0, h ? h[1] : 0, hk ? 2 + 26 * h[2] : 0, hk ? 0.9 * (1 - h[2] / 2) : 0); S.GRU.uGu.value[1].set(S.fp[0], S.fp[2], fa >= 0 ? 2 + 30 * fa : 0, fa >= 0 && fa < 2.4 ? 1.3 * (1 - fa / 2.4) : 0);

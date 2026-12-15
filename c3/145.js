@@ -258,7 +258,7 @@ void main(){ float y = abs(vS.x), a = 1. - smoothstep(.45, 1., y), fg = fogK(vW)
       const fl = bl, kx = bd[0], kz = bd[1];
       U.uKey.value.set(kx * 0.6, 0.75, kz * 0.6).normalize(); U.uKeyC.value.setRGB(0.1 + 1.0 * fl, 0.12 + 1.1 * fl, 0.18 + 1.3 * fl); U.uShC.value.setRGB(0.5 + 0.4 * fl, 0.56 + 0.44 * fl, 0.78 + 0.5 * fl);
       U.uRim.value.set(kx, 0.25, kz).normalize(); U.uRimK.value = 1 + 5 * fl; U.uGlow.value = 0; U.uFog.value.set(150, 2500, 0.95); U.uFogC.value.setRGB(0.03 + 0.022 * fl + 0.012 * rg, 0.036 + 0.025 * fl + 0.01 * rg, 0.055 + 0.03 * fl);
-      S.LU.uLd.value.set(kx * 0.8, 0.5, kz * 0.8, fl * 0.9 + 0.25 * ab); SU.uSk.value.set((t * 0.0045) % 1, (t * 0.0016) % 1, lamp, 0.6 * lamp); SU.uSk2.value.x = rg; SU.uFire.value.set(Math.atan2(S.trafo[0] - c[0], -(S.trafo[2] - c[2])), 0.5 * fire + 1.5 * tb, 0.2, 0);
+      S.LU.uLd.value.set(kx * 0.8, 0.5, kz * 0.8, fl * 0.9 + 0.25 * ab); SU.uSk.value.set(t * 0.0045, t * 0.0016, lamp, 0.6 * lamp);   /* uten rest: verdien ganges med ulike tall i skyggeleggeren, så et sprang ville flyttet skyene et rykk */ SU.uSk2.value.x = rg; SU.uFire.value.set(Math.atan2(S.trafo[0] - c[0], -(S.trafo[2] - c[2])), 0.5 * fire + 1.5 * tb, 0.2, 0);
       SU.uFl.value[3].set(S.az0 + 0.2, 0.13, max(SU.uFl.value[3].z, out > 0.9 ? 0.34 + 0.5 * ab : 0), 0.36);
       RU.uRf.value.w = 0.05 * rg + 0.12 * ab; S.TU.uTw.value.x = lamp; S.PU.uOut.value = out < 0 ? 0 : out < 0.12 ? 0 : out < 0.26 ? 0.34 : out < 0.4 ? 0.67 : out < 0.55 ? 0.9 : 1.1; S.PU.uLk.value = 1;
       { const h = o.hit, hk = h && h[2] >= 0 && h[2] < 2.2 ? 1 : 0; RU.uRing.value[0].set(h ? h[0] : 0, h ? h[1] : 0, hk ? 1 + 16 * h[2] : 0, hk ? 1.6 * (1 - h[2] / 2.2) : 0);
@@ -271,8 +271,8 @@ void main(){ float y = abs(vS.x), a = 1. - smoothstep(.45, 1., y), fg = fogK(vW)
       /* Lyset på de to: natt og regn, med lynet som kant fra den siden det slår, og gult fra buene over ham i fase 2. Din egen lyses av stedets lyn når det slår ned. */
       C.lightSet({ amb: C.blend(C.blend('#e4e6f2', '#ece6d2', 0.5 * rg), '#f8f9ff', min(1, bl) * 0.6), sat: 1.04, lift: '#080b18',
         lights: [{ col: '#dfe8ff', a: 0.08 + 0.3 * min(1, bl), h: 0.6, top: 1 }, { col: '#ffe14a', a: 0.1 * rg + 0.22 * ab, h: 0.5, top: 1 }],
-        rim: [{ col: '#dfe6ff', dx: -lx, dy: -1, a: 0.3 + 0.7 * min(1, bl) }, { col: '#ffe14a', dx: 0, dy: 1, a: 0.34 * rg + 0.3 * ab }],
-        me: { amb: C.blend('#c6c9da', '#f4f0e0', min(1, bl * 0.6 + 0.5 * zf)), lights: [{ col: '#ffe98a', a: 0.4 * zf, h: 0.7 }, { col: '#dfe8ff', a: 0.06 + 0.25 * min(1, bl), h: 0.6, top: 1 }], rim: [{ col: '#dfe6ff', dx: -lx, dy: -1, a: 0.3 + 0.6 * min(1, bl + zf) }] } });
+        rim: [{ col: '#dfe6ff', dx: -lx, dy: 1, a: 0.3 + 0.7 * min(1, bl) }, { col: '#ffe14a', dx: 0, dy: 1, a: 0.34 * rg + 0.3 * ab }],
+        me: { amb: C.blend('#c6c9da', '#f4f0e0', min(1, bl * 0.6 + 0.5 * zf)), lights: [{ col: '#ffe98a', a: 0.4 * zf, h: 0.7 }, { col: '#dfe8ff', a: 0.06 + 0.25 * min(1, bl), h: 0.6, top: 1 }], rim: [{ col: '#dfe6ff', dx: -lx, dy: 1, a: 0.3 + 0.6 * min(1, bl + zf) }] } });
       /* Speilbildet hans i det våte stålet, og skyggene. */
       if (C.cur.sp) C.monRefl(As.foe[0], As.foe[1] + 2, 1.6 * As.fk, { box: 1, ft: As.ft, a: 0.16 + 0.2 * min(1, bl), len: 0.5, hq: 1 });
       C.contact(As.foe[0], As.foe[1] + 3, 64 * As.fk, { a: 0.55, col: '#02040a', sy: 0.15 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.5, col: '#02040a', sy: 0.2 });

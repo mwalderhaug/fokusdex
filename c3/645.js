@@ -216,7 +216,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float n
       const gust = 0.5 + 0.5 * sin(t * 0.43) * sin(t * 0.17 + 1), wk = 0.26 + 0.14 * gust + 0.75 * sto;
       U.uKey.value.set(SUN[0], SUN[1], SUN[2]); U.uKeyC.value.setRGB(mix(1.22, 0.74, sto), mix(0.98, 0.52, sto), mix(0.68, 0.27, sto)); U.uShC.value.setRGB(mix(0.44, 0.34, sto), mix(0.46, 0.26, sto), mix(0.56, 0.15, sto));
       U.uRim.value.set(SUN[0], 0.2, SUN[2]).normalize(); U.uRimK.value = 1; U.uGlow.value = 0; U.uFog.value.set(mix(420, 64, sto), mix(2600, 520, sto), mix(0.8, 0.96, sto)); U.uFogC.value.setRGB(mix(0.93, 0.6, sto), mix(0.8, 0.43, sto), mix(0.6, 0.2, sto));
-      CU.uSt.value.set(sto, (t * 0.0032) % 1, (t * 0.06) % 1, 0); CU.uCs.value.set((t * 0.011 * WIND[0]) % 1, (t * 0.011 * WIND[1]) % 1, 0.62 * (1 - 0.6 * sto), 0);
+      CU.uSt.value.set(sto, t * 0.0032, t * 0.06, 0); CU.uCs.value.set(t * 0.011 * WIND[0], t * 0.011 * WIND[1], 0.62 * (1 - 0.6 * sto), 0);   /* driften uten rest: et sprang fra 1 til 0 ville flyttet skyene et rykk */
       S.GRU.uWd.value.set(WIND[0], WIND[1], wk, 0); S.GRU.uGr.value = out < 0 ? 0 : eo(seg(out, 0.9, 3.4)); S.LFU.uWd.value.z = 0.4 * wk + 0.6 * sto;
       /* Treff og nedslag: en ring gjennom kornet og støv fra bakken. */
       const h = o.hit, hk = h && h[2] >= 0 && h[2] < 2 ? 1 : 0, fa = fT < 98 ? fT - 0.55 : -1;

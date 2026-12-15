@@ -127,8 +127,8 @@ void main(){ vec2 p = vW.xz, sc = uDk.xy; vec3 V = normalize(vW - cameraPosition
       /* Farten i alt: jevn kuling, kast når stedet slår til, og storm i fase 2. Skjæret kommer som et rykk idet raseriet starter og blir stående som bånd som jager. */
       const sp = 1 + 1.6 * rg, cut = out < 0 ? 0 : 0.5 * pulse(out - 0.45, 0.12, 0.5) + 0.11 * sm5(seg(out, 0.5, 2.5)) * (1 + 0.5 * sin(t * 0.7));
       const wt = t * 0.012 + (out < 0 ? 0 : 0.03 * (out < 3 ? out * out / 6 : out - 1.5));   /* dreiningen går fortere og fortere etter raseriet, uten sprang */
-      SU.uW.value.set(-wt % 1, (-wt * 2.6) % 1, (t * 0.004) % 1, cut); SU.uP.value.x = rg;
-      S.DU.uDk.value.set((-WIND[0] * t * 0.05 * 1) % 1 + (out < 0 ? 0 : -WIND[0] * 0.02 * (out < 3 ? out * out / 6 : out - 1.5)), (-WIND[1] * t * 0.05) % 1, 0, 0);
+      SU.uW.value.set(-wt, -wt * 2.6, t * 0.004, cut); SU.uP.value.x = rg;   /* uten rest: et sprang fra 1 til 0 ville flyttet veggene et rykk */
+      S.DU.uDk.value.set(-WIND[0] * t * 0.05 + (out < 0 ? 0 : -WIND[0] * 0.02 * (out < 3 ? out * out / 6 : out - 1.5)), -WIND[1] * t * 0.05, 0, 0);
       /* Lynene i veggene, og kornmo mellom slagene. */
       let bl = 0; const P1 = rg > 0.5 ? 2.2 : 5.6, st0 = lastStrike(t, P1, 7), bi = (st0[1] * 2 + 1) % 3; S.bolts.forEach((B, i) => { const b = i === bi && t - st0[0] < 3.2 ? B.L.slag(t, st0[0]) : (B.L.o3.visible = false, 0), a = t - st0[0]; if (i === bi) { bl = b; SU.uFl.value[0].set(B.az, B.el, a < 0 ? 0 : 0.6 * b + 0.3 * Math.exp(-a / 0.22), 0.3); } });
       for (let i = 0; i < 2; i++) { const P = [3.4, 5.3][i], k = floor(t / P + i * 0.37), a = t - (k - i * 0.37) * P; SU.uFl.value[1 + i].set(AZ0 + (rnd(k, 32 + i) - 0.5) * 0.85, 0.05 + 0.2 * rnd(k, 30 + i), (0.3 + 0.35 * rg) * (pulse(a - 0.4, 0.07, 0.3) + 0.7 * pulse(a - 0.75, 0.05, 0.4)), 0.14 + 0.1 * rnd(k, 34 + i)); }

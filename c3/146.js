@@ -111,7 +111,7 @@ void main(){ vec3 N = normalize(vN); vec2 p = vW.xz; float n1 = texture2D(uTex, 
       /* Utbruddet (fase 2): krateret kaster lava første gang 0,5 s inn, og så i byger. */
       let er = 0, t0e = -1e5; if (out >= 0.5) { const tt = out - 0.5, P = 3.3, k = floor(tt / P), a = tt - k * P; t0e = t - a; er = Math.exp(-a / 0.9); }
       S.bombs.t0(t0e); S.peak.material.uniforms.uEr.value = 0.3 + 0.9 * rg + 0.3 * er;
-      SU.uSk.value.set(rg, (t * 0.0028) % 1, (t * 0.05) % 1, SU.uSk.value.w); SU.uCr.value.z = 0.3 + 0.1 * pu + 0.5 * rg + 0.9 * er; SU.uCr.value.w = 0.1 + 0.05 * rg;
+      SU.uSk.value.set(rg, t * 0.0028, t * 0.05, SU.uSk.value.w);   /* uten rest: et sprang fra 1 til 0 ville gitt et rykk i skyene og flammene */ SU.uCr.value.z = 0.3 + 0.1 * pu + 0.5 * rg + 0.9 * er; SU.uCr.value.w = 0.1 + 0.05 * rg;
       /* Stedets lys: skumring. Himmelen i horisonten er nøkkellyset (lavt, rødt, fra venstre og bakfra), fiolett i skyggene, og årene lyser steinen selv. */
       U.uKey.value.set(-0.55, 0.3, -0.75).normalize(); U.uKeyC.value.setRGB(0.9 + 0.3 * rg + 0.5 * er, 0.42 + 0.1 * er, 0.2); U.uShC.value.setRGB(0.36 + 0.1 * rg, 0.24, 0.36 - 0.12 * rg);
       U.uRim.value.set(-0.4, 0.1, -0.9).normalize(); U.uRimC.value.setRGB(1, 0.5 + 0.1 * er, 0.24); U.uRimK.value = 1 + 0.6 * rg; U.uGlow.value = 0.5 + 0.5 * rg; U.uFog.value.set(260, 1900, 0.9); U.uFogC.value.setRGB(0.17 + 0.1 * rg, 0.062, 0.085 - 0.03 * rg);
