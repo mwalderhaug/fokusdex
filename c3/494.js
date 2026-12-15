@@ -383,7 +383,10 @@ void main(){ float k = vUv.x, y = abs(vUv.y * 2. - 1.), n = texture2D(uTex, vec2
     if (i === 2) P.sh = X.hk(S, t, Q.GO, 0.5, 1.6, 'e', [0, 1, 0]) + X.rk(S, 0.25 * bump(t, Q.BIGV, Q.BIGV + 0.2, Q.GO, Q.GO + 0.2), 2.6);
     if (i === 4) P.sh = X.hk(S, t, Q.LAND3, 0.3, 0.6, 'f', [L3[0], 0, L3[2]]); }]);
 
-  G3D.def('c3:494', { get live() { return !!dbg().live; }, len: Q.LEN, hold: 1, R: Q.NAME, at: 127.79, fig: 2, models: ['victini', 'victini_ark'], edge: null, env: ENV,
+  /* Lydsengen (pakkens sfx/natur/victini_intro.mp3: havet, måkene og ilden fra Epidemic, bygget av work/raids3d/victini/lyd/bed.py og mastret mot låta) følger kamplåta.
+     Uten den i pakken spilles plassholderne under (pakkens angrepslyder). */
+  const BED = 'sfx/natur/victini_intro.mp3', iPakken = f => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !!(m && m.sfx) && Object.values(m.sfx).indexOf(f) >= 0; } catch (_) { return false; } };
+  G3D.def('c3:494', { get live() { return !!dbg().live; }, len: Q.LEN, hold: 1, R: Q.NAME, at: 127.79, mus: { get bed() { return iPakken(BED) ? BED : ''; } }, fig: 2, models: ['victini', 'victini_ark'], edge: null, env: ENV,
     make(K, T) { const S = { scene: new T.Scene(), figs: [], T }; S.fx = FX.kit(T, S); place(T, S); mkFig(K, T, S);
       /* kameraet i bilde 2 følger hodet mykt (en fjær), som en som filmer for hånd fra et stativ */
       S.fy = X.follow(t => { const tt = max(t, Q.CUTB), ta = tauAt(tt), b = bodyAt(tt), cw = S.cw ? S.cw(ta.tau) : [0, 0, 0]; return min(1.25, b.base[1] + cw[1] * b.gy + 0.36) * 0.55 + 0.36; }, { f: 1.3, z: 1, t0: Q.CUTB }); return S; },
@@ -391,7 +394,7 @@ void main(){ float k = vUv.x, y = abs(vUv.y * 2. - 1.), n = texture2D(uTex, vec2
     shots: SHOTS });
 
   /* ---------- LYDENE: plassholdere av pakkens egne lyder (ingen lyse pling); lista over det som mangler står i work/raids3d/victini/fable.md ---------- */
-  const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o);
+  const pks = (n, v, o) => !iPakken(BED) && typeof c3p === 'function' && c3p(n, v, o);
   X.snd.vihopp = () => { pks('Bounce', 0.25, { len: 0.6, fade: 0.3 }); return [12]; };
   X.snd.vilad = () => { pks('Flame Charge', 0.4, { len: 2.6, fade: 1.2 }); return [10, 20, 10]; };
   X.snd.viring = () => { pks('Fire Spin part1', 0.35, { len: 2, fade: 1 }); return [15]; };
