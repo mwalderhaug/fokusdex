@@ -1549,8 +1549,11 @@ const _lgbp = new Map();
 function lgBossPool(d) { if (_lgbp.has(d)) return _lgbp.get(d); lgAdm(); const out = lgPoolIds(d); _lgbp.set(d, out); return out; }
 const lgOwnLegs = d => [].concat(DVLG[d[0]] || [], d[4]).filter((x, i, a) => x && isLeg(x) && a.indexOf(x) === i);
 const lgEasy = () => (S.diff == null ? 2 : S.diff) < 1;
-const lgMegaN = (c, dv) => lgEasy() ? 0 : c === 1 ? (dv >= 11 ? 1 : 0) : c === 2 ? (dv >= 12 ? 2 : dv >= 10 ? 1 : 0) : c === 3 ? (dv >= 11 ? 2 : dv >= 10 ? 1 : 0) : 0;
-const lgLegN = (c, dv) => c === 2 ? (dv >= 13 ? 1 : 0) : c === 3 ? (dv >= 14 ? 2 : dv >= 12 ? 1 : 0) : 0;
+/* lg2h: kvantilen i figurens eget utvalg som målet følger: 0,3 i Bronze, 1,0 (toppen) i Zenith. */
+const LGQ = dv => Math.max(0, Math.min(1, 0.3 + 0.7 * (dv - 2) / (DIVN - 2)));
+/* lg2h (fase 5): Mega og egne legendariske ett trinn tidligere enn 3.5 (se toppen av lg2h.py). */
+const lgMegaN = (c, dv) => lgEasy() ? 0 : c === 1 ? (dv >= 10 ? 1 : 0) : c === 2 ? (dv >= 11 ? 2 : dv >= 10 ? 1 : 0) : c === 3 ? (dv >= 10 ? 2 : 0) : 0;
+const lgLegN = (c, dv) => c === 2 ? (dv >= 14 ? 2 : dv >= 12 ? 1 : 0) : c === 3 ? (dv >= 15 ? 3 : dv >= 13 ? 2 : dv >= 12 ? 1 : 0) : 0;
 /* Formen etter settet: flest fysiske skadeangrep gir formen med mest Attack over Sp. Atk (Charizard X, Mewtwo X), ellers den med mest Sp. Atk (Y);
    likt: den raskeste. Én form: den. */
 function lgMegaForm(m) {
@@ -1560,8 +1563,10 @@ function lgMegaForm(m) {
   return o.slice().sort((a, b) => sc(b) - sc(a))[0];
 }
 function lgBoss(k, d, n, base, st) {
-  const dv = st.dv | 0, c = Math.max(1, lgColI(st.i)), tgt = lgTarget(dv, c), fl = tgt - LGFL[c], nm = d[0], o = d[6] || {};
+  const dv = st.dv | 0, c = Math.max(1, lgColI(st.i)), fl = lgTarget(dv, c) - LGFL[c], nm = d[0], o = d[6] || {}; let tgt = lgTarget(dv, c);
   const P = lgBossPool(d), wm = id => LAGW[nm + ':' + id] || LGW2[nm + ':' + id] || 1, ownL = lgOwnLegs(d);
+  /* lg2h: målet følger toppen av figurens eget utvalg oppover (kvantilen LGQ), aldri under LGPT. */
+  { const v = P.map(facPow).filter(x => x >= fl).sort((a, b) => a - b); if (v.length) { const q = LGQ(dv), x = v[Math.min(v.length - 1, Math.round(q * (v.length - 1)))]; if (x > tgt) tgt = x; } }
   const lim = Math.max(3, weakN(d[4].map(divFull).filter(x => !isLeg(x)))), nM = lgMegaN(c, dv), nL = Math.min(lgLegN(c, dv), Math.max(0, n - 2));
   const core = ((o.lfx ? o.lfx[0] : DVCORE.get(d)) || [d[4][0]]).map(divFull);
   const mates = () => lgFull(Math.max(2, dv)).filter(id => { const x = D(id); return x[1] === d[3] || x[2] === d[3]; });
