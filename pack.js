@@ -123,7 +123,7 @@ const PACK = (() => {
      som plukker ut sin egen låt i klassens mappe. Finnes ingen der, lånes lagets låt fra en naboklasse, og til slutt en fra klassen.
      I Battle Frontier stiger musikken gjennom runden: trenerlåter først, de store kamplåtene (Elite Four og finalelåta) før bossen. Samme trener får samme låt hver gang,
      men har de flere låter (som Ghetsis), byttes det for hver runde i ligaen. */
-  const SFXCAP = -18;
+  const SFXCAP = -18;   /* lyd2/lyd5 (R5): med effektskyveren uten løft (MG ×1) og høyhylla ligger angrepet minst 4 dB under musikken på 100 (den gamle miksen: på musikkens nivå, MG ×2,13) */
   const FALL = { evilteam: ['eviladmin'], eviladmin: ['evilteam', 'evilboss'], evilboss: ['evilteam', 'eviladmin'], champ: ['supreme'], supreme: ['champ', 'evilboss'], rival: ['champ'] };
   P.trackFor = B => {
     if (!P.ok || !P.man.music) return '';
@@ -174,14 +174,17 @@ const PACK = (() => {
   let au = null, cur = '', node = null, mode = '', job = 0, sting = null;
   const dec = new Map(), decJob = new Map();
   const mvol = () => Math.min(1, Math.pow((S.mvol == null ? 70 : S.mvol) / 100, 1.3));
+  const mcap = x => MIXOLD ? Math.min(1, x) : x;   /* lyd2 (R1): låtas g brukes helt ut (før tok min(1, …) opptil 1,2 dB av 38 låter på 100); g2 holder sann topp under −1,5 dBTP */
   /* Hver låt kan ha en liten justering i manifestet (g, i dB): alle låtene er jevnet til samme lydstyrke, og g retter opp for at bassrike låter
      ellers høres svakere ut på små høyttalere. k = tonearten ([tonika 0–11 fra C, 0 moll / 1 dur / 2 uviss]), til den innebygde introen. */
   const ent = path => (P.ok && P.man.music && P.man.music.find(x => x.f === path)) || null;
-  const tgain = path => { const e = ent(path); return e && e.g ? Math.pow(10, e.g / 20) : 1; };
+  const tgain = path => { const e = ent(path), g = e ? (!MIXOLD && e.g2 != null ? e.g2 : e.g) : 0; return g ? Math.pow(10, g / 20) : 1; };
+  /* lyd2 (R10): tåler låta som spiller, et løft på db uten at sann topp går over −1,5 dBTP? (tp i manifestet; uten tp: nei) */
+  P.liftOk = db => { const e = ent(cur); if (!e || e.tp == null) return false; const g = (!MIXOLD && e.g2 != null ? e.g2 : e.g) || 0; return e.tp + g + db <= -1.5; };
   P.keyOf = path => { const e = path && ent(path); return e && e.k ? e.k : null; };
   /* Lydelementet låses opp av et trykk ved å spille et tomt klipp én gang. Klippet må ikke gå i sløyfe: en sløyfe uten lyd i seg spinner
      i enkelte nettlesere og eter minne. Sløyfa slås først på når en ekte låt spilles gjennom elementet. */
-  P.unlock = () => { try { ac(); if (!au) { au = new Audio(); au.preload = 'auto'; } if (mode !== 'el') { au.loop = false; au.src = SILENT; au.play().catch(() => {}); } } catch (_) {} };
+  P.unlock = () => { try { ac(); if (!MIXOLD && !sysAll && P.ok) loadSys(true);   /* lyd1: alle trykkene dekodes med en gang */ if (!au) { au = new Audio(); au.preload = 'auto'; } if (mode !== 'el') { au.loop = false; au.src = SILENT; au.play().catch(() => {}); } } catch (_) {} };
   function decode(path) {
     if (dec.has(path)) return Promise.resolve(dec.get(path));
     if (decJob.has(path)) return decJob.get(path);
@@ -228,7 +231,7 @@ const PACK = (() => {
   function startBuf(d, o) {
     try {
       const a = ac(); if (!a) return false;
-      const s = a.createBufferSource(), g2 = a.createGain(), v = Math.min(1, mvol() * (o.tg || 1)), t = a.currentTime;
+      const s = a.createBufferSource(), g2 = a.createGain(), lk = !MIXOLD && o.lvl ? Math.pow(10, o.lvl / 20) : 1, v = mcap(mvol() * (o.tg || 1)) * lk, t = a.currentTime;   /* lvl (lyd2, R4): dB under kampen (ekspedisjonen: −3) */
       if (o.loop !== false) { let lp = null; try { lp = loopPrep(o.path || '', d); } catch (_) {} s.buffer = d; s.loop = true; if (lp && lp.le > lp.ls) { s.loopStart = lp.ls; s.loopEnd = lp.le; } }
       else s.buffer = d;
       const lead = o.at < 0 ? -o.at : 0, at = Math.max(0, Math.min(d.duration - 0.2, o.at || 0)), sk = lead && o.skip > 0 ? Math.min(d.duration - 0.2, o.skip) : 0;
@@ -239,7 +242,7 @@ const PACK = (() => {
       if (o.fade) { g2.gain.setValueAtTime(Math.max(0.0001, v * (o.from || 0)), t); g2.gain.linearRampToValueAtTime(v, t + o.fade); } else g2.gain.setValueAtTime(v, t);
       /* Negativ at = en kald start: så mange sekunder stillhet før lyden starter fra 0 (Articunos intro). Klokka går fra nå, og pos er negativ til lyden er i gang. */
       s.start(lead ? t + lead - xi / 2 : 0, lead ? sk - xi / 2 : at);   /* skip: en kald start som begynner så langt inne i lyden (Shadow Mewtwo: låta kommer inn midt i seg selv) */
-      return { s, g: g2, t0: t, at: lead ? -lead : at, d, v, off: sk ? lead - sk : 0, sk };
+      return { s, g: g2, t0: t, at: lead ? -lead : at, d, v, lk, off: sk ? lead - sk : 0, sk };
     } catch (_) { return null; }
   }
   /* En lang uttoning (etter en kamp) dukker først raskt, så seierslyden slipper til, og klinger så ut. */
@@ -279,8 +282,12 @@ const PACK = (() => {
   };
   /* at (valgfritt): hvor i lyden den starter (sekunder, eller en funksjon som spørres idet lyden er klar: lydsengen til en cutscene følger låtas klokke). */
   const NOM = new Set();   /* lyden på mobil: senger uten <navn>_m.mp3 (de spørres etter én gang per økt) */
-  P.sting = async (path, loop, at) => { const my = job, pm0 = /^sfx\/natur\/[^/]+\.mp3$/.test(path || '') ? path.replace(/\.mp3$/, '_m.mp3') : '', pm = NOM.has(pm0) ? '' : pm0;   /* lyden på mobil (ui.js, fast fra v108): sengen med lavpass etter avstanden, når den finnes */
-    const d = (pm && (await decode(pm) || (NOM.add(pm), null))) || await decode(path); if (!d || my !== job) return false; P.stingOut(0.05); sting = startBuf(d, { loop: !!loop, tg: tgain(path), path, at: Math.max(0, (typeof at === 'function' ? at() : at) || 0) }); return !!sting; };
+  /* lyd4 (R12): sengen ligger BEDDB dB lavere i den nye miksen (før 3–5,5 LU under låta; nå minst 8). */
+  P.BEDDB = MIXOLD ? 0 : -5;
+  P.sting = async (path, loop, at, lv) => {   /* lv (lyd6): dB i tillegg til BEDDB for denne filmen (BEDFILM i ui.js) */ const my = job, pm0 = /^sfx\/natur\/[^/]+\.mp3$/.test(path || '') ? path.replace(/\.mp3$/, '_m.mp3') : '', pm = NOM.has(pm0) ? '' : pm0;   /* lyden på mobil (ui.js, fast fra v108): sengen med lavpass etter avstanden, når den finnes */
+    const d = (pm && (await decode(pm) || (NOM.add(pm), null))) || await decode(path); if (!d || my !== job) return false; P.stingOut(0.05); const L = Array.isArray(lv) ? lv : [lv || 0], a0 = Math.max(0, (typeof at === 'function' ? at() : at) || 0); sting = startBuf(d, { loop: !!loop, tg: tgain(path), path, lvl: P.BEDDB + L[0], at: a0 });
+    if (sting && L.length === 3 && !MIXOLD) { try { const w = sting.t0 + Math.max(0, L[1] - a0), g = sting.g.gain; g.setValueAtTime(sting.v, w); g.linearRampToValueAtTime(sting.v * Math.pow(10, (L[2] - L[0]) / 20), w + 1); } catch (_) {} }   /* lyd7: [dB før, sekund i sengen, dB etter] */
+    return !!sting; };
   P.stinging = () => !!sting;
   /* FLERE LÅTER I ÉN FILM (Arceus, 3.1): låter fra «special» lagt på filmens klokke foran kamplåta. list = [{ f: sti, at: sekunder ut i filmen, out: [fra, til] uttoning }],
      og kamplåta (path) kommer inn o.at sekunder ut (negativ at: en kald start). Alt står på samme lydklokke (kamplåtas t0), så P.clock() er filmens tid hele veien, og
@@ -290,13 +297,13 @@ const PACK = (() => {
   P.seq = async (path, list, o = {}) => {
     const ds = await Promise.all(list.map(q => q.f ? decode(q.f) : null)), ok = await P.music(path, o); P.seqStop(0.05); if (!ok || mode !== 'wa' || !node) return ok;
     try { const a = AC, t0 = node.t0, out = (typeof master === 'function' && master()) || a.destination;
-      list.forEach((q, i) => { const d = ds[i]; if (!d) return; const s = a.createBufferSource(), g = a.createGain(), v = Math.min(1, mvol() * tgain(q.f));
+      list.forEach((q, i) => { const d = ds[i]; if (!d) return; const s = a.createBufferSource(), g = a.createGain(), v = mcap(mvol() * tgain(q.f));
         /* xin/xout (Shadow Mewtwo): biten krysstones inn og ut med lik styrke over så mange sekunder, midt på skjøten (halvparten før og etter at og end). */
         const xi = q.xin > 0 ? Math.min(q.xin, q.o || 0) : 0, xo = q.end && q.xout > 0 ? q.xout : 0, w = t0 + q.at - xi / 2; s.buffer = d;
         if (xi || xo) { const xg = a.createGain(); s.connect(xg); xg.connect(g); xg.gain.setValueAtTime(xi ? 0 : 1, a.currentTime); if (xi) xg.gain.setValueCurveAtTime(xcv(1), Math.max(a.currentTime + 0.005, w), xi); if (xo) xg.gain.setValueCurveAtTime(xcv(0), t0 + q.end - xo / 2, xo); } else s.connect(g);
         g.connect(out); g.gain.setValueAtTime(v, a.currentTime);
         /* hullet i miksen (q.duck, Giratina 4.5): [[fra, til, dB, rampe]] i filmens tid: låta dukkes så mange dB (aldri helt ut) og kommer tilbake */
-        if (q.duck) for (const d of q.duck) { const k = Math.pow(10, -Math.min(14, d[2] == null ? 10 : d[2]) / 20), r = d[3] || 0.08, w0 = t0 + d[0], w1 = t0 + d[1]; if (w1 - r <= a.currentTime) continue; g.gain.setValueAtTime(v, Math.max(a.currentTime, w0)); g.gain.linearRampToValueAtTime(v * k, Math.max(a.currentTime + 0.005, w0 + r)); g.gain.setValueAtTime(v * k, w1 - r); g.gain.linearRampToValueAtTime(v, w1); }
+        if (q.duck && MIXOLD) for (const d of q.duck) {   /* lyd4 (R9): i den nye miksen dukkes låta aldri; det som kolliderer, trimmes i filmen */ const k = Math.pow(10, -Math.min(14, d[2] == null ? 10 : d[2]) / 20), r = d[3] || 0.08, w0 = t0 + d[0], w1 = t0 + d[1]; if (w1 - r <= a.currentTime) continue; g.gain.setValueAtTime(v, Math.max(a.currentTime, w0)); g.gain.linearRampToValueAtTime(v * k, Math.max(a.currentTime + 0.005, w0 + r)); g.gain.setValueAtTime(v * k, w1 - r); g.gain.linearRampToValueAtTime(v, w1); }
         if (q.out) { g.gain.setValueAtTime(v, t0 + q.out[0]); g.gain.linearRampToValueAtTime(0.0001, t0 + q.out[1]); }
         if (q.end && !xo) { g.gain.setValueAtTime(v, t0 + q.end - 0.008); g.gain.linearRampToValueAtTime(0.0001, t0 + q.end); }   /* o: hvor i lyden biten starter, end: når den slutter (filmens tid) */
         s.start(Math.max(w, 0), Math.max(0, (q.o || 0) - xi / 2) + Math.max(0, a.currentTime - w)); if (q.out) s.stop(t0 + q.out[1] + 0.05); else if (q.end) s.stop(t0 + q.end + xo / 2 + 0.01); seqH.push({ s, g }); }); } catch (_) {}
@@ -307,7 +314,7 @@ const PACK = (() => {
   const loopB = new Map();
   P.loopWarm = path => { if (!path || loopB.has(path)) return; loopB.set(path, null); decode(path).then(d => { if (d) loopB.set(path, d); else loopB.delete(path); }, () => loopB.delete(path)); };
   P.loop = (path, vol, fade) => { const d = loopB.get(path); if (!d) { P.loopWarm(path); return null; }
-    try { const a = ac(); if (!a) return null; const s = a.createBufferSource(), g = a.createGain(), v = Math.min(1, mvol() * (vol == null ? 1 : vol)), t = a.currentTime;
+    try { const a = ac(); if (!a) return null; const s = a.createBufferSource(), g = a.createGain(), v = mcap(mvol() * (vol == null ? 1 : vol)), t = a.currentTime;
       s.buffer = d; s.loop = true; s.connect(g); g.connect((typeof master === 'function' && master()) || a.destination); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (fade == null ? 0.25 : fade)); s.start(t);
       return { stop: sec => { try { const n = a.currentTime, e = sec == null ? 0.5 : sec; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), n); g.gain.linearRampToValueAtTime(0.0001, n + e); s.stop(n + e + 0.05); } catch (_) {} } };
     } catch (_) { return null; } };
@@ -318,7 +325,7 @@ const PACK = (() => {
   P.special = re => { const e = P.ok && P.man.music && P.man.music.find(x => x.c === 'special' && re.test(x.t)); return e ? e.f : ''; };
   P.lenOf = path => { const e = path && ent(path); return e && e.d ? e.d : 0; };
   /* Musikkskyveren flyttes mens en låt spiller. */
-  P.vol = () => { try { if (node && mode === 'wa') { node.v = Math.min(1, mvol() * tgain(cur)); node.g.gain.setTargetAtTime(node.v, AC.currentTime, 0.05); } else if (au && mode === 'el') au.volume = Math.min(1, mvol() * tgain(cur)); } catch (_) {} };
+  P.vol = () => { try { if (node && mode === 'wa') { node.v = mcap(mvol() * tgain(cur)) * (node.lk || 1); node.g.gain.setTargetAtTime(node.v, AC.currentTime, 0.05); } else if (au && mode === 'el') au.volume = Math.min(1, mvol() * tgain(cur)); } catch (_) {} };
   /* Sekunder siden låta som spiller nå ble startet (til å holde raid-filmene i takt med den), justert for forsinkelsen ut til høyttaleren. −1 hvis ingen låt spiller. */
   P.off = () => (node && node.off) || 0;   /* hvor mye klokka ligger foran låtas egen tid (en kald start med skip) */
   P.clock = () => { try { return node && mode === 'wa' && AC.state === 'running' ? AC.currentTime - node.t0 - (AC.outputLatency || AC.baseLatency || 0) : -1; } catch (_) { return -1; } };
@@ -331,12 +338,12 @@ const PACK = (() => {
   P.seek = (sec, o) => {
     o = o || {}; if (!node || mode !== 'wa' || !node.d) return false;
     try {
-      const a = AC, d = node.d, x = Math.max(0.01, o.x == null ? 0.06 : o.x), w = Math.max(a.currentTime + 0.005, o.when || 0), v = node.v || Math.min(1, mvol() * tgain(cur)), s = a.createBufferSource(), g2 = a.createGain(), old = node;
+      const a = AC, d = node.d, x = Math.max(0.01, o.x == null ? 0.06 : o.x), w = Math.max(a.currentTime + 0.005, o.when || 0), v = node.v || mcap(mvol() * tgain(cur)), s = a.createBufferSource(), g2 = a.createGain(), old = node;
       s.buffer = d; s.loop = old.s.loop; s.loopStart = old.s.loopStart; s.loopEnd = old.s.loopEnd;
       s.connect(g2); g2.connect((typeof master === 'function' && master()) || a.destination);
       const at = Math.max(0, Math.min(d.duration - 0.2, sec)); g2.gain.setValueAtTime(0.0001, a.currentTime); g2.gain.setValueAtTime(0.0001, w); g2.gain.linearRampToValueAtTime(v, w + x); s.start(w, at);
       try { const ov = old.g.gain; ov.cancelScheduledValues(w); ov.setValueAtTime(v, w); ov.linearRampToValueAtTime(0.0001, w + x); old.s.stop(w + x + 0.05); } catch (_) { try { old.s.stop(); } catch (_) {} }
-      node = { s, g: g2, t0: w, at, d, v }; return true;
+      node = { s, g: g2, t0: w, at, d, v, lk: old.lk }; return true;
     } catch (_) { return false; }
   };
   /* Sekunder langs avspillingen fra «from» til x (begge er sekunder i fila), med sløyfa regnet inn: ligger x før from, og from inne i sløyfa, har låta gått rundt
@@ -355,7 +362,9 @@ const PACK = (() => {
      den forrige (mvSfx), og når animasjonen er over, tones lyden ut (mvEnd). Treff, status og andre korte lyder går som før. */
   let mvH = null;
   const sfxFade = (h, sec) => { try { const t = AC.currentTime; if (!h || h.end || t >= h.t0 + h.len) return; h.end = 1; const v = Math.max(0.0001, h.g.gain.value); h.g.gain.cancelScheduledValues(t); h.g.gain.setValueAtTime(v, t); h.g.gain.linearRampToValueAtTime(0.0001, t + sec); h.s.stop(t + sec + 0.05); } catch (_) {} };
-  P.mvSfx = (name, vol) => { const prev = mvH; if (!P.sfx(name, vol)) return null; if (prev && prev !== last) sfxFade(prev, 0.09); mvH = last; return mvH; };
+  /* lyd3 (R7): angrepslyden går 6 dB ned over 0,15 s når treffet kommer (dg, egen node, så uttoningene ikke kolliderer). */
+  P.mvDip = () => { const h = mvH; if (MIXOLD || !h || !h.dg || h.end) return; try { const t = AC.currentTime; if (t >= h.t0 + h.len) return; const p = h.dg.gain, v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t); p.linearRampToValueAtTime(v * 0.5, t + 0.15); } catch (_) {} };
+  P.mvSfx = (name, vol) => { const prev = mvH; if (!P.sfx(name, vol, { mv: 1 })) return null; if (prev && prev !== last) sfxFade(prev, 0.09); mvH = last; return mvH; };
   P.mvEnd = (h, sec) => { if (h) sfxFade(h, sec == null ? 0.35 : sec); };
   P.sfxPath = name => (P.ok && P.man.sfx && P.man.sfx[name]) || '';
   P.warm = name => { const f = P.sfxPath(name); if (!f || bufs.has(f) || !S.sound) return; bufs.set(f, null); P.url(f).then(u => u && fetch(u)).then(r => r && r.arrayBuffer()).then(b => b && ac() && AC.decodeAudioData(b)).then(d => { if (d) bufs.set(f, d); else bufs.delete(f); }).catch(() => bufs.delete(f)); };
@@ -375,8 +384,10 @@ const PACK = (() => {
       const o = out(); if (!o) return false; const s = AC.createBufferSource(), g = AC.createGain(), L = loudOf(d), v = (vol == null ? 0.8 : vol) * (L > SFXCAP ? Math.pow(10, (SFXCAP - L) / 20) : 1), t = AC.currentTime + (op.at || 0);
       /* I FAST spilles kamplydene litt raskere og får et tak på lengden, så de ikke henger igjen inn i neste trekk (sfxFast i bui.js). */
       const F = !op.keep && typeof sfxFast === 'function' ? sfxFast() : null, rate = (op.rate || 1) * (F ? F.rate : 1), off = Math.max(0, Math.min(d.duration - 0.05, (op.off || 0) + (op.trim ? onsetOf(d) : 0)));
-      s.buffer = d; g.gain.setValueAtTime(v, t); s.playbackRate.value = rate; s.connect(g); g.connect(o); s.start(t, off);
-      last = { s, g, v, t0: t, len: (d.duration - off) / rate };
+      /* lyd3 (R5): en lang angrepslyd (over 1,2 s, strålene) er full i 0,5 s og går så ned til −6 dB ved 0,9 s; dg er også noden mvDip bruker. */
+      const dg = MIXOLD ? null : AC.createGain(); if (dg && op.mv && d.duration > 1.2) { dg.gain.setValueAtTime(1, t + 0.5); dg.gain.linearRampToValueAtTime(0.5, t + 0.9); }
+      s.buffer = d; g.gain.setValueAtTime(v, t); s.playbackRate.value = rate; s.connect(g); if (dg) { g.connect(dg); dg.connect(o); } else g.connect(o); s.start(t, off);
+      last = { s, g, v, t0: t, len: (d.duration - off) / rate, dg };
       if (op.len && last.len > op.len + (op.fade || 0.2)) sfxCut(last, op.len, op.fade); else if (F && last.len > F.max + 0.2) sfxCut(last, F.max);
       return true;
     } catch (_) { return false; }
@@ -386,6 +397,9 @@ const PACK = (() => {
      de dekodes første gang en lyd trengs (det krever at lyden er låst opp av et trykk), og da alle på en gang. Styrken har et tak, godt under
      kamplydene: SYSCAP for de korte, SYSCAPJ for fanfarene (over SYSLONG sekunder). */
   const SYSCAP = -27, SYSCAPJ = -23, SYSLONG = 1.2;
+  /* lyd1 (R13, R15, R20): i den nye miksen har de korte lydene taket på de sterkeste 100 ms (SYSCAP100; rundt −30 LUFS i appen), går gjennom trykkskyveren (tout),
+     varierer litt (0 til −2 dB, ±15 cent), og et trykk som ikke er dekodet ennå, er stille i stedet for reservetonen. Fanfarene er som før. */
+  const SYSCAP100 = -28.2, SYSTAP = new Set(['tap', 'tab', 'chip', 'open', 'close', 'btick', 'tick', 'open_lp']);
   let sysAll = false;
   const warmF = f => { if (!f || bufs.has(f) || !S.sound) return; bufs.set(f, null); P.url(f).then(u => u && fetch(u)).then(r => r && r.arrayBuffer()).then(b => b && ac() && AC.decodeAudioData(b)).then(d => { if (d) bufs.set(f, d); else bufs.delete(f); }).catch(() => bufs.delete(f)); };
   const loadSys = decode => { const m = P.ok && P.man.sys; if (!m) return; for (const k in m) { if (decode) warmF(m[k]); else P.url(m[k]); } if (decode) sysAll = true; };
@@ -394,10 +408,10 @@ const PACK = (() => {
   P.sys = (name, vol) => {
     const f = P.sysPath(name); if (!f || !S.sound) return false;
     if (!sysAll) loadSys(true);
-    const d = bufs.get(f); if (!d) { warmF(f); return false; }
+    const d = bufs.get(f); if (!d) { warmF(f); return !MIXOLD && SYSTAP.has(name); }
     try {
-      const o = out(); if (!o) return false; const s = AC.createBufferSource(), g = AC.createGain(), L = loudOf(d), cap = d.duration > SYSLONG ? SYSCAPJ : SYSCAP;
-      s.buffer = d; g.gain.value = (vol == null ? 1 : vol) * (L > cap ? Math.pow(10, (cap - L) / 20) : 1); s.connect(g); g.connect(o); s.start();
+      const lng = d.duration > SYSLONG, nu = !MIXOLD && !lng, o = nu ? tout() : out(); if (!o) return false; const s = AC.createBufferSource(), g = AC.createGain(), L = nu ? loudOf(d, 2) : loudOf(d), cap = lng ? SYSCAPJ : nu ? SYSCAP100 : SYSCAP;
+      s.buffer = d; g.gain.value = (vol == null ? 1 : vol) * (L > cap ? Math.pow(10, (cap - L) / 20) : 1) * (nu ? Math.pow(10, -Math.random() * 2 / 20) : 1); if (nu) s.playbackRate.value = Math.pow(2, (Math.random() * 2 - 1) * 15 / 1200); s.connect(g); g.connect(o); s.start();
       return true;
     } catch (_) { return false; }
   };
