@@ -351,18 +351,18 @@ void main(){ float zs = min(fxScene(), uNF.y * .6); vec3 o = cameraPosition, d =
      tykkelse, toppen er tæret og ujevn, foten er tett og mørk, og lyset bak går gjennom toppen. Veggen tones mykt ut mot alt tett, så den står foran beina på
      figuren på nærsida og bak den på bortsida. Arten gir radien og høyden for hvert bilde (rene funksjoner av tiden): V.sett2(R, H, a, alder).
      o = { p: [x, y, z], bue: [fra, til], R0 (målestokken for mønsteret), farge, skygge, a, frekv, taer, gjen, len (hvor mye toppen heller utover), seed, orden } */
-  const VS_VEGG = `attribute vec3 aQ; varying vec3 vU, vW; varying float vZ; uniform vec3 uP; uniform vec2 uBue; uniform float uR, uH, uR0, uLean, uSeed;
+  const VS_VEGG = `attribute vec3 aQ; varying vec3 vU, vW; varying float vZ, vFl; uniform vec3 uP; uniform vec2 uBue; uniform float uR, uH, uR0, uLean, uSeed, uFlat;
 void main(){ float an = mix(uBue.x, uBue.y, aQ.x), lay = aQ.z, lobe = 1. + .13 * sin(3. * an + uSeed) + .08 * sin(7. * an + 2. * uSeed) + .05 * sin(13. * an + 3. * uSeed);
   float H = uH * (1. - .2 * lay) * (.62 + .38 * (.5 + .5 * sin(5. * an + uSeed * 1.7 + lay * 2.)) + .16 * sin(11. * an + lay)), R = uR * lobe * (1. - .075 * lay) + uLean * aQ.y * aQ.y * H;
-  vec3 p = uP + vec3(cos(an) * R, aQ.y * H, sin(an) * R); vW = p; vU = vec3(an * uR0 * .5, aQ.y, lay); vec4 mv = viewMatrix * vec4(p, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
-  const FS_VEGG = `varying vec3 vU, vW; varying float vZ; uniform sampler2D uTex; uniform vec3 uLiC, uSkC; uniform float uA, uAge, uFreq, uErode, uGjen, uH, uSoftW; uniform vec2 uNear;
+  vec3 p = uP + vec3(cos(an) * R, aQ.y * H, sin(an) * R); vW = p; { vec2 cd = normalize(cameraPosition.xz - p.xz); vFl = mix(1., smoothstep(.04, .42, abs(dot(vec2(cos(an), sin(an)), cd))), uFlat); } vU = vec3(an * uR0 * .5, aQ.y, lay); vec4 mv = viewMatrix * vec4(p, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const FS_VEGG = `varying vec3 vU, vW; varying float vZ, vFl; uniform sampler2D uTex; uniform vec3 uLiC, uSkC; uniform float uA, uAge, uFreq, uErode, uGjen, uH, uSoftW; uniform vec2 uNear;
 ${CO}
 ${DEP}
 ${LYS}
 void main(){ float h = vU.y, lay = vU.z, top = 1. - h; vec2 nu = vec2(vU.x * uFreq + lay * .37, h * uH * uFreq * 1.4 - uAge * .11 - lay * .23);
   vec4 n = texture2D(uTex, nu), n2 = texture2D(uTex, nu * 2.6 + vec2(.31 + uAge * .05, -uAge * .16)); float bil = n.g * .6 + n2.r * .4;
   float d = clamp(top * 1.7 * (1. - .25 * lay) - (1. - bil) * uErode * (1.35 - top) * (1. + .35 * uAge / (2. + uAge)) - h * h * h * .5, 0., 1.), a = smoothstep(0., .42, d);   /* veggen tæres mer med alderen */
-  float A = a * uA * fxSoft(vZ, uSoftW) * smoothstep(uNear.x, uNear.y, vZ) * smoothstep(0., .04, h + .02); if (A < .004) discard;
+  float A = a * uA * vFl * fxSoft(vZ, uSoftW) * smoothstep(uNear.x, uNear.y, vZ) * smoothstep(0., .04, h + .02); if (A < .004) discard;
   vec3 Lk = normalize((viewMatrix * vec4(uKey, 0.)).xyz); float thick = d * (.4 + .6 * top);
   float rel = smoothstep(.25, .75, n2.g) * .6 + .4 * bil;                                        /* relieffet: buler og søkk i veggen */
   vec3 col = mix(uSkC, uLiC, .15 + .6 * rel) * (uShC * .7 + uKeyC * (.12 + .4 * h * rel + .2 * rel) + .03);
@@ -375,7 +375,7 @@ void main(){ float h = vU.y, lay = vU.z, top = 1. - h; vec2 nu = vec2(vU.x * uFr
     for (let l = 0; l < LAY; l++) { const b = pos.length / 3; for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { pos.push(0, 0, 0); aq.push(i / N, j / M, l); }
       for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = b + j * (N + 1) + i, c = a + N + 1; idx.push(a, a + 1, c, c, a + 1, c + 1); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('aQ', new T.BufferAttribute(new Float32Array(aq), 3)); g.setIndex(idx);
-    const nr = o.naer || [0.5, 2.5], u = { uP: uv(new T.Vector3(p[0], p[1], p[2])), uBue: uv(new T.Vector2(bue[0], bue[1])), uR: uv(0), uH: uv(0), uR0: uv(o.R0 || 10), uLean: uv(o.len == null ? 0.25 : o.len), uSeed: uv((o.seed || 1) * 1.37), uLiC: uv(col3(T, o.farge || '#a89c8c')), uSkC: uv(col3(T, o.skygge || '#3a342e')),
+    const nr = o.naer || [0.5, 2.5], u = { uP: uv(new T.Vector3(p[0], p[1], p[2])), uBue: uv(new T.Vector2(bue[0], bue[1])), uR: uv(0), uH: uv(0), uR0: uv(o.R0 || 10), uLean: uv(o.len == null ? 0.25 : o.len), uSeed: uv((o.seed || 1) * 1.37), uFlat: uv(o.flat || 0), uLiC: uv(col3(T, o.farge || '#a89c8c')), uSkC: uv(col3(T, o.skygge || '#3a342e')),
       uA: uv(0), uAge: uv(0), uFreq: uv(o.frekv || 0.07), uErode: uv(o.taer == null ? 1.25 : o.taer), uGjen: uv(o.gjen == null ? 0.45 : o.gjen), uSoftW: uv(o.myk || 0.7), uNear: uv(new T.Vector2(nr[0], nr[1])) };
     const m = new T.Mesh(g, F.mat(VS_VEGG, FS_VEGG, u, { lag: 2 })); F.inn(m, 2, o.orden == null ? 18 : o.orden); const R = OBJ(m, u), a0 = o.a == null ? 0.8 : o.a;
     R.sett2 = (rad, h, a, age) => { u.uR.value = rad; u.uH.value = h; u.uA.value = a0 * a; u.uAge.value = age || 0; m.visible = a > 0.004 && h > 0.01; return R; }; m.visible = false; return R; };
@@ -395,7 +395,7 @@ void main(){ float h = vU.y, lay = vU.z, top = 1. - h; vec2 nu = vec2(vU.x * uFr
     glod: { sl: { farge: '#5a4a44', skygge: '#140e0c', kjerne: 0.2, alb: 0.8, a: 0.9, hot: '#ff5a14', hotk: 2.2 }, ko: 'gnister' },
   };
   TOOLS.ring = (F, T, S) => (navn, o) => { if (navn && typeof navn !== 'string') { o = navn; navn = null; } o = o || {}; const M = FX.RING[navn || 'stov'] || FX.RING.stov, p = o.p || [0, 0, 0], RR = o.R || 12, tf = o.tf || 1.5, h = o.hoyde == null ? RR * 0.16 : o.hoyde, bue = o.bue || [0, TAU];
-    const liv = o.liv || [7, 11], vegg = F.vegg(Object.assign({ p, bue, R0: RR, seed: o.seed || 3 }, M.sl, o.farge ? { farge: o.farge } : null, o.skygge ? { skygge: o.skygge } : null, { a: (M.sl.a || 0.8) * 1.05 }));
+    const liv = o.liv || [7, 11], vegg = F.vegg(Object.assign({ p, bue, R0: RR, seed: o.seed || 3 }, M.sl, o.farge ? { farge: o.farge } : null, o.skygge ? { skygge: o.skygge } : null, { a: (M.sl.a || 0.8) * 1.05, flat: o.flat || 0 }));
     const front = F.slor('stov', Object.assign({ tett: 1.1, taer: 2.2, kant: 0.6, modus: 'bakke', n: o.n || 22, seed: o.seed || 3, kilde: p, R: RR * 0.98, tf, reis: h * 0.55, tr: tf * 0.9, synk: h * 0.03, bue, liv, str: [RR * 0.045, RR * 0.08], tg: tf * 1.4, vind: o.vind || [0, 0, 0], t0: o.t0, rull: 0.5, tak: 3 }, M.sl, o.farge ? { farge: o.farge } : null, o.skygge ? { skygge: o.skygge } : null));
     let rusk = null; if (M.ko && o.rusk !== 0) { const k = typeof M.ko === 'string' ? Object.assign({}, FX.KORN[M.ko]) : M.ko, vf = RR / tf;
       rusk = F.korn(null, Object.assign({}, k, { n: o.nr || 130, seed: (o.seed || 3) + 5, str: [RR * 0.004, RR * 0.016], pot: 2.2, kilde: { p, r: [RR * 0.1, 0.1, RR * 0.1], form: 'ring' }, fart: { dir: [0, 1, 0], v: [vf * 0.1, vf * 0.5], spre: 0.5, ut: vf * 0.75 }, gulv: p[1], sprett: 0.25, skli: 1.2, t0: o.t0, b: [0, 0.12] })); }
@@ -486,10 +486,10 @@ void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 V = norma
     const toW = q => { v.set(q[0], q[1], q[2]).applyMatrix4(M); return [v.x + at[0], v.y + at[1], v.z + at[2]]; }, toWn = q => { v.set(q[0], q[1], q[2]).applyMatrix4(M); return [v.x, v.y, v.z]; };
     const tw = o.treff || [at[0], at[1], at[2]]; v.set(tw[0] - at[0], tw[1] - at[1], tw[2] - at[2]).applyMatrix4(Mi); const tl = [v.x, v.y, v.z], tett = o.tett == null ? 0.55 : o.tett, big = Math.max(ext[0], ext[1], ext[2]);
     const seeds = []; for (let i = 0; i < n; i++) { let q; if (r() < tett) { const k = 0.12 + 0.5 * r() * r(); q = [0, 1, 2].map(j => max(-ext[j], min(ext[j], tl[j] + (r() + r() + r() - 1.5) * big * k))); } else q = [0, 1, 2].map(j => (r() * 2 - 1) * ext[j]); seeds.push(q); }
-    const cells = FX.celler(body, seeds), pos = [], nor = [], aC = [], aV = [], aW = [], aI = [], aE = [], biter = [], g = o.g == null ? 9.8 : o.g, gulv = o.gulv == null ? 0 : o.gulv, kraft = o.kraft == null ? 6 : o.kraft, opp = o.opp == null ? 2.5 : o.opp, spinn = o.spinn == null ? 5 : o.spinn, Rn = o.sprett == null ? 0.34 : o.sprett, Rt = 0.8;
+    const cells = FX.celler(body, seeds), pos = [], nor = [], aC = [], aV = [], aW = [], aI = [], aE = [], biter = [], g = o.g == null ? 9.8 : o.g, gulv = o.gulv == null ? 0 : o.gulv, kraft = o.kraft == null ? 6 : o.kraft, opp = o.opp == null ? 2.5 : o.opp, spinn = o.spinn == null ? 5 : o.spinn, Rn = o.sprett == null ? 0.34 : o.sprett, Rt = 0.8, UT = o.ut == null ? 1 : o.ut;   /* ut: hvor mye av kraften som går ut til siden (smellet: blokkene opp, ikke ut mot linsa) */
     let dmax = 1e-3; const cw = cells.map(fs => { const c = [0, 0, 0]; let m = 0; for (const f of fs) for (const q of f.v) { c[0] += q[0]; c[1] += q[1]; c[2] += q[2]; m++; } c[0] /= m; c[1] /= m; c[2] /= m; let rad = 0; for (const f of fs) for (const q of f.v) rad = max(rad, Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2])); const d = Math.hypot(c[0] - tl[0], c[1] - tl[1], c[2] - tl[2]); dmax = max(dmax, d); return { c, rad, d }; });
     cells.forEach((fs, ci) => { const q = cw[ci], cW = toW(q.c), sd = r(), fest = o.fest != null && cW[1] < o.fest, dn = q.d / dmax, dir = v3n([q.c[0] - tl[0] + (r() - 0.5) * 0.3 * q.rad, q.c[1] - tl[1] + (r() - 0.5) * 0.3 * q.rad, q.c[2] - tl[2] + (r() - 0.5) * 0.3 * q.rad]), dW = toWn(dir);
-      const sp = kraft * (0.45 + 0.8 * r()) * min(1.8, Math.pow(0.35 * big / max(q.rad, 0.05), 0.4)) / (1 + 1.2 * dn), v0 = [dW[0] * sp, dW[1] * sp * 0.6 + opp * (0.3 + r()), dW[2] * sp], hl = Math.hypot(v0[0], v0[2]) || 1, ax = v3n([v0[2] / hl + (r() - 0.5) * 0.5, (r() - 0.5) * 0.4, -v0[0] / hl + (r() - 0.5) * 0.5]);
+      const sp = kraft * (0.45 + 0.8 * r()) * min(1.8, Math.pow(0.35 * big / max(q.rad, 0.05), 0.4)) / (1 + 1.2 * dn), v0 = [dW[0] * sp * UT, dW[1] * sp * 0.6 + opp * (0.3 + r()), dW[2] * sp * UT], hl = Math.hypot(v0[0], v0[2]) || 1, ax = v3n([v0[2] / hl + (r() - 0.5) * 0.5, (r() - 0.5) * 0.4, -v0[0] / hl + (r() - 0.5) * 0.5]);
       const delay = fest ? 1e9 : 0.02 + 0.1 * dn * r(), w = spinn * (0.4 + r()) / max(0.35, q.rad), jump = floor(dn * 3.99) / 3;
       /* når og hvor biten lander første gang (til støvet der de store lander) */
       const fl = gulv + q.rad * 0.42, h0 = max(cW[1] - fl, 0), t1 = (v0[1] + Math.sqrt(v0[1] * v0[1] + 2 * g * h0)) / g; biter.push({ c: cW, r: q.rad, v: v0, fest, land: fest ? null : [delay + t1, cW[0] + v0[0] * t1, cW[2] + v0[2] * t1] });
@@ -1019,4 +1019,65 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); vec3 N = nor
     const lag = t => { const b = t - t0; return b < 0 ? vy : b < tN ? vy - g * b : -vy; }, vyL = (lag(t) + lag(t - et) + lag(t - 2 * et)) / 3, pitch = Math.atan2(vyL, v * ch);   /* kroppen følger farten, litt etter */
     const ru = (o.rull || 0) * sm5(c01(a_ / max(tN, 0.01))), half = 0.5 * L * sin(pitch), ute = c01((p[1] - P[1] + half) / max(2 * abs(half), 1e-3));
     return { p, yaw, pitch, rull: ru, fase, ute: a_ < 0 && t < tH ? 0 : ute, tHode: tH, tTopp: t0 + vy / g, tNed: t0 + tN, topp }; };
+
+  /* =====================================================================================================================================================================
+     13. SMELLET (F.smell): en stor eksplosjon satt sammen av kassa, felles for de store introene (Fable 15.12; Jazz: «Fiks også eksplosjoner mye tøffere og voldsommere»).
+     Kraften går NED i bakken og bakken svarer (FABLE.md, prinsipp 5 og 8). Rekkefølgen er den i et ekte nedslag (lava_stein.md 15–23):
+       0 s      et kort, hardt lys i treffet (ett bilde fullt, to som dør: aldri hvitt over hele bildet), sprekkene som skyter ut i bakken, og trykkbølgen i lufta
+       0–0,4 s  bakken brytes: tunge blokker kastes OPP og litt ut, aldri mot linsa, og en krage av støv skyter ut lavt langs bakken
+       0,1–2 s  støvveggen ruller utover, og søylen reiser seg som en blomkål med mørk kjerne, lyst innenfra til gloa er død
+       2–5 s    blokkene faller tilbake med ekte tyngde, spretter og legger seg i hver sin støvsky, og rusket regner ned
+       til slutt: søylen og veggen blir HENGENDE og driver med vinden (liv 9–15 s): svaret varer ti ganger så lenge som slaget
+       F.smell(navn | null, o) → { t0(t), k(t): lyset 0–1, rist(S, t, styrke), sjokk(P, styrke), slaa(på/av), deler }
+       navn = 'stein' (standard) · 'natt' (stein i måneskinn) · 'is' · 'vann' · 'ild' · 'mork'
+       o = { p: [x, y, z] treffet på bakken, t0, R: hvor langt støvveggen når, H: hvor høyt søylen reiser seg, V: høyden blokkene kastes til (standard H · 0,55), g: tyngden i filmens enheter
+             (FX.skala(mpu).g), tf: s til veggen har gått 63 % (større = tyngre), farge, skygge: støvet, lys: fargen på lyset i treffet, li: hvilket av kassas tre lys (2), lysk, seed, vind,
+             stoff: som F.brudd, blokk: antall (0 = uten; blokkf: [bredde, tykkelse] av gulvet som brytes), ring, krage, soyle, grus, regn, gnist, sprekk: 0 = uten, eller { … } som legges på, tak }
+       I filmen: S.fx = G3C.fx.kit(T, S), S.sm = S.fx.smell('stein', { … }) i make, S.fx.bilde(t) i act, P.sh += S.sm.rist(S, t) i bildet og S.sm.sjokk(P) i fx eller look. */
+  FX.SMELL = {
+    stein: { farge: '#a0958a', skygge: '#241f1b', lys: '#ffcf8a', stoff: { a: '#3a3632', b: '#5c554c', f: '#8f867a', gloss: 0.04, is: 0 } },
+    natt: { farge: '#a2a9b8', skygge: '#1d212c', lys: '#cfe0ff', stoff: { a: '#4c473f', b: '#7a7266', f: '#a59b88', gloss: 0.05, is: 0 } },
+    is: { farge: '#e6f0fb', skygge: '#6a80a4', lys: '#bfe6ff', stoff: 'is', ko: 'nupper' },
+    vann: { farge: '#dfeaf4', skygge: '#5d7387', lys: '#dff2ff', blokk: 0, sprekk: 0, ko: null },
+    ild: { farge: '#5c4c44', skygge: '#120c0a', lys: '#ff8a3a', stoff: 'lava', hot: '#ff6a1e' },
+    mork: { farge: '#3a3148', skygge: '#07050c', lys: '#a07cff', stoff: 'glass', ko: 'skaar' },
+  };
+  TOOLS.smell = (F, T, S) => (navn, o) => { if (navn && typeof navn !== 'string') { o = navn; navn = null; } o = Object.assign({}, FX.SMELL[navn || 'stein'] || FX.SMELL.stein, o || {});
+    const p = o.p || [0, 0, 0], R = o.R || 14, H = o.H || R * 1.1, g = o.g == null ? 9.8 : o.g, sd = o.seed || 1, tf = o.tf || 1.0, W = o.vind || [R * 0.012, 0, R * 0.004], V = o.V || H * 0.55, v0 = Math.sqrt(2 * g * V), liv = o.liv || [9, 15], D = {}, q0 = { farge: o.farge, skygge: o.skygge };
+    const til = (std, k) => k && typeof k === 'object' ? Object.assign(std, k) : std, st = { t0: o.t0 == null ? 1e9 : o.t0, paa: 1 }, hot = o.hot ? { hot: o.hot, hotk: 5 } : null;
+    /* veggen av støv som ruller utover langs bakken, med grus den sparker foran seg */
+    if (o.ring !== 0) D.ring = F.ring('stov', til(Object.assign({ flat: 1, p, R, hoyde: R * 0.34, tf, n: 24, nr: 150, seed: sd + 2, liv: [liv[0] * 0.8, liv[1] * 0.8], vind: W }, q0), o.ring));
+    /* kragen: det første støvet skyter lavt ut av treffet, tett og mørkt */
+    if (o.krage !== 0) D.krage = F.slor('stov', til(Object.assign({ modus: 'egen', n: 24, seed: sd + 11, liv: [liv[0] * 0.6, liv[1] * 0.7], str: [0.75, 1.3], kjerne: 0.42, a: 0.88, tett: 1.45, taer: 2.4, kant: 0.75, vri: 1.3, bule: 1.2, gjen: 0.35, tak: 4.5, orden: 21,
+      sted(i, tau, t, q) { const a = tau - 0.12 * q.u3; if (a < 0 || a > q.life) return null; const k = a / q.life, e = 1 - Math.exp(-a * 2.1), d = R * (0.12 + 0.56 * q.u2) * e, r = R * (0.09 + 0.09 * q.u) * q.sz * (0.4 + 0.6 * e) * Math.sqrt(1 + a / 3), w = max(0, a - 1);
+        return { p: [p[0] + cos(q.a) * d + W[0] * w * 0.5, p[1] + r * 0.4 + R * 0.05 * q.u * e, p[2] + sin(q.a) * d + W[2] * w * 0.5], r, rot: q.a * 3 + q.sgn * 0.8 * Math.log(1 + 2 * a), a: sm5(k / 0.02) * (1 - sm5((k - 0.3) / 0.7)), k }; } }, q0, hot), o.krage));
+    /* søylen: reiser seg fort, bremser, velter ut i toppen som en blomkål og blir hengende. Hvert flak har sin plass i høyden (u) og ruller utover */
+    if (o.soyle !== 0) { const ns = (o.soyle && o.soyle.n) || 38; D.soyle = F.slor('stov', til(Object.assign({ modus: 'egen', n: ns, seed: sd + 17, liv, str: [0.8, 1.25], kjerne: 0.42, a: 0.86, tett: 1.4, taer: 2.4, kant: 0.85, vri: 1.35, buler: 0.95, frekv: 0.3, bule: 1.15, gjen: 0.3, tak: 5.5, orden: 19,
+      sted(i, tau, t, q) { const u = q.ph, b = 0.03 + 0.5 * u * (0.5 + 0.5 * q.u3); const a = tau - b; if (a < 0 || a > q.life) return null; const k = a / q.life, e1 = 1 - Math.exp(-a / (0.35 + 0.5 * u)), e2 = 1 - Math.exp(-a / 2.6), top = sm5((u - 0.5) / 0.45);
+        const h = H * (0.06 + 0.94 * Math.pow(u, 0.8)) * e1 * (0.86 + 0.14 * e2) - H * 0.05 * max(0, k - 0.35) * (1 - u) + H * 0.03 * u * a / 3, r = R * ((0.07 + 0.1 * (1 - u) + 0.2 * top) * (0.35 + 0.65 * e1) + 0.12 * e2 * (0.4 + top)) * Math.sqrt(q.u), w = max(0, a - 0.8);
+        return { p: [p[0] + cos(q.a) * r + W[0] * w * (0.4 + 0.9 * u), p[1] + h, p[2] + sin(q.a) * r + W[2] * w * (0.4 + 0.9 * u)], r: R * (0.165 + 0.1 * top + 0.05 * (1 - u)) * q.sz * (0.35 + 0.65 * (1 - Math.exp(-a * 3.2))) * Math.sqrt(1 + a / 2.8), rot: q.a * 3 + (cos(q.a) > 0 ? -1 : 1) * (0.9 * Math.log(1 + 1.6 * a)), a: sm5(k / 0.03) * (1 - sm5((k - 0.4) / 0.6)), k }; } }, q0, hot), o.soyle)); }
+    /* bakken som brytes: en helle av gulvet i blokker, kastet opp av kraften nedenfra. Horisontalt går de sakte (høyst V / 3 ut), så ingenting kommer mot linsa */
+    if (o.blokk !== 0) { const bf = o.blokkf || [R * 0.6, R * 0.07]; D.blokk = F.brudd(til({ form: [bf[0], bf[1], bf[0]], at: [p[0], p[1] - bf[1] * 0.35, p[2]], rot: [0, 0.4 + sd, 0], n: o.blokk || 46, seed: sd + 5, treff: [p[0], p[1] - bf[0] * 0.62, p[2]], tett: 0.12, kraft: v0 * 0.5, ut: 0.4, opp: v0 * 0.72, spinn: 2.6, g, gulv: p[1], sprett: 0.28, stoff: o.stoff || 'stein', stov: 0, grus: 0, kjol: 2.2 }, o.blokkq)); }
+    const ko = o.ko === undefined ? 'grus' : o.ko, kf = typeof o.stoff === 'object' ? [o.stoff.f, o.stoff.b, o.stoff.a, '#08080a'] : undefined;
+    if (ko && o.grus !== 0) D.grus = F.korn(ko, til(Object.assign({ n: 230, seed: sd + 7, kilde: { p: [p[0], p[1] + 0.05, p[2]], r: [R * 0.22, 0.05, R * 0.22], form: 'skive' }, fart: { dir: [0, 1, 0], v: [v0 * 0.45, v0 * 1.35], spre: 0.5, ut: R * 0.3 }, g, drag: 0.12, gulv: p[1], str: [R * 0.0035, R * 0.022], pot: 2, liv: [3, 6.5] }, kf ? { farger: kf } : null), o.grus));
+    /* rusket som regner ned igjen, lenge etter slaget */
+    if (ko && o.regn !== 0) D.regn = F.korn(ko, til(Object.assign({ n: 150, seed: sd + 9, kilde: { p: [p[0], p[1] + H * 0.75, p[2]], r: [R * 0.6, H * 0.22, R * 0.6], form: 'boks' }, fart: { dir: [0, -1, 0], v: [0, 1.5], spre: 0.8 }, b: [0.9, 4.2], g: g * 0.8, drag: 0.3, gulv: p[1], str: [R * 0.003, R * 0.012], pot: 2.2, liv: [2.5, 5] }, kf ? { farger: kf } : null), o.regn));
+    if (o.gnist !== 0) D.gnist = F.korn('gnister', til({ n: 130, seed: sd + 13, kilde: { p: [p[0], p[1] + R * 0.03, p[2]], r: R * 0.06 }, fart: { dir: [0, 1, 0], v: [v0 * 0.5, v0 * 1.9], spre: 0.95, opp: v0 * 0.2 }, g: g * 0.7, drag: 0.8, gulv: p[1], str: [R * 0.002, R * 0.007], strekk: 0.06, liv: [0.8, 2.6], farger: ['#ffffff', o.lys, o.lys, '#100c0a'], glo: 1.8 }, o.gnist));
+    /* sprekkene i bakken: mørke, med en lys rand som kjøles */
+    if (o.sprekk !== 0) D.sprekk = F.lyn(til({ flate: { p: [p[0], p[1] + 0.02, p[2]], n: [0, 1, 0], r: R * 0.95 }, seed: sd + 3, grener: 9, bredde: R * 0.02, farge: o.lys, kjerne: '#05060a', mork: 1, px: 2, lag: 0, orden: 3 }, o.sprekk));
+    const alle = [D.ring && D.ring.front, D.ring && D.ring.rusk, D.krage, D.soyle, D.grus, D.regn, D.gnist].filter(Boolean);
+    const G = { deler: D, p, R, H, st };
+    G.t0 = t => { st.t0 = t; if (D.ring) D.ring.t0(t + 0.02); if (D.krage) D.krage.t0(t); if (D.soyle) D.soyle.t0(t); if (D.blokk) D.blokk.t0(t); for (const k of ['grus', 'regn', 'gnist']) if (D[k]) D[k].t0(t); return G; };
+    /* lyset i treffet: ett bilde fullt, to som dør, og så gloa inne i støvet som faller over et par sekunder */
+    G.k = t => { const a = t - st.t0, n = floor(a * 30 + 1e-6); return a < -1e-6 || !st.paa ? 0 : n === 0 ? 1 : n === 1 ? 0.78 : 0.42 * Math.exp(-(a - 0.06) / 0.22) + 0.34 * Math.exp(-(a - 0.06) / 1.3); };
+    G.slaa = v => { st.paa = v ? 1 : 0; return G; };
+    F.pre.push(() => { const t = F.t, a = t - st.t0, on = st.paa && a >= -1e-6 && a < liv[1] + 3; for (const d of alle) d.o3.visible = !!on; if (D.ring && D.ring.vegg && !on) D.ring.vegg.o3.visible = false; if (D.blokk) { D.blokk.o3.visible = !!(st.paa && a >= 0); if (D.blokk.land) D.blokk.land.o3.visible = !!on; }
+      if (D.sprekk) { if (on && a < 7) { D.sprekk.kryp(t, st.t0, 0.22, { styrke: 0.35 + 0.9 * Math.exp(-a / 0.9), til: st.t0 + 4, ut: 2.5, puls: 0.2 }); D.sprekk.u.uPk.value = 0; } else D.sprekk.o3.visible = false; }
+      const k = on ? G.k(t) : 0; if (k > 0.004 && o.li !== -1) F.lys(o.li == null ? 2 : o.li, [p[0], p[1] + R * 0.13 + H * 0.16 * sm5(a / 1.2), p[2]], o.lys, R * (0.5 + 0.2 * sm5(a / 0.4)), (o.lysk == null ? 3.2 : o.lysk) * k); });
+    /* ristingen: et spark mot treffet, en tung rumling mens støvet ruller, og et dunk når de største blokkene lander */
+    G.rist = (S_, t, s) => { s = s == null ? 1 : s; const a = t - st.t0; let v = X.hk(S_, t, st.t0, 1.9, 3.2 * s, 'e', [p[0], p[1] + R * 0.2, p[2]]) + X.rk(S_, 0.95 * s * sm5(a / 0.12) * (1 - sm5((a - 1.0) / 3.2)), 2.1);
+      if (D.blokk) { if (!G.ned) G.ned = D.blokk.biter.filter(b => b.land).sort((x, y) => y.r - x.r).slice(0, 4).map(b => b.land[0]).sort((x, y) => x - y); for (const l of G.ned) v += X.hk(S_, t, st.t0 + l, 0.4, 0.5 * s, 'f', p); } return v; };
+    /* trykkbølgene i lufta: den langs bakken, og en som går ut fra treffet */
+    G.sjokk = (P, s) => { s = s == null ? 1 : s; const a = F.t - st.t0; if (!st.paa || a < 0.03 || a > 1) return; if (D.ring) D.ring.sjokk(P, 20 * s); const c = K.proj(p[0], p[1] + R * 0.08, p[2]), sk = P.shock || (P.shock = []); if (c.z < 1 && a < 0.6 && sk.length < 4) sk.push({ x: c.x, y: c.y, r: 14 + a * 820, w: 26 + 60 * a, a: 26 * s * (1 - a / 0.6) }); };
+    if (o.t0 != null) G.t0(o.t0); return G; };
 })();

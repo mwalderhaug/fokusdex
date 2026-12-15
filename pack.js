@@ -284,9 +284,13 @@ const PACK = (() => {
   const NOM = new Set();   /* lyden på mobil: senger uten <navn>_m.mp3 (de spørres etter én gang per økt) */
   /* lyd4 (R12): sengen ligger BEDDB dB lavere i den nye miksen (før 3–5,5 LU under låta; nå minst 8). */
   P.BEDDB = MIXOLD ? 0 : -5;
+  /* sa29: sengens nivå over tid i en film (BEDFILM i ui.js): et tall, [dB før, sekund, dB etter], eller punktene [[sekund, dB], …]. bedPt gir punktene, bedDb nivået på et sekund i sengen. */
+  P.bedPt = lv => !Array.isArray(lv) ? [[0, lv || 0]] : Array.isArray(lv[0]) ? lv : lv.length === 3 ? [[0, lv[0]], [lv[1], lv[2]]] : [[0, lv[0] || 0]];
+  P.bedDb = (pt, t) => { let d = pt[0][1]; for (let i = 1; i < pt.length; i++) if (t >= pt[i][0]) d += (pt[i][1] - d) * Math.min(1, t - pt[i][0]); return d; };
+  P.bedAuto = (g, v, pt, t0, a0) => { const L0 = P.bedDb(pt, a0), k = d => v * Math.pow(10, (d - L0) / 20); for (let i = 1; i < pt.length; i++) { const w = pt[i][0]; if (w + 1 <= a0) continue; const s = Math.max(a0, w); g.setValueAtTime(k(P.bedDb(pt, s)), t0 + s - a0); g.linearRampToValueAtTime(k(pt[i][1]), t0 + w + 1 - a0); } };
   P.sting = async (path, loop, at, lv) => {   /* lv (lyd6): dB i tillegg til BEDDB for denne filmen (BEDFILM i ui.js) */ const my = job, pm0 = /^sfx\/natur\/[^/]+\.mp3$/.test(path || '') ? path.replace(/\.mp3$/, '_m.mp3') : '', pm = NOM.has(pm0) ? '' : pm0;   /* lyden på mobil (ui.js, fast fra v108): sengen med lavpass etter avstanden, når den finnes */
-    const d = (pm && (await decode(pm) || (NOM.add(pm), null))) || await decode(path); if (!d || my !== job) return false; P.stingOut(0.05); const L = Array.isArray(lv) ? lv : [lv || 0], a0 = Math.max(0, (typeof at === 'function' ? at() : at) || 0); sting = startBuf(d, { loop: !!loop, tg: tgain(path), path, lvl: P.BEDDB + L[0], at: a0 });
-    if (sting && L.length === 3 && !MIXOLD) { try { const w = sting.t0 + Math.max(0, L[1] - a0), g = sting.g.gain; g.setValueAtTime(sting.v, w); g.linearRampToValueAtTime(sting.v * Math.pow(10, (L[2] - L[0]) / 20), w + 1); } catch (_) {} }   /* lyd7: [dB før, sekund i sengen, dB etter] */
+    const d = (pm && (await decode(pm) || (NOM.add(pm), null))) || await decode(path); if (!d || my !== job) return false; P.stingOut(0.05); const L = P.bedPt(lv), a0 = Math.max(0, (typeof at === 'function' ? at() : at) || 0); sting = startBuf(d, { loop: !!loop, tg: tgain(path), path, lvl: P.BEDDB + P.bedDb(L, a0), at: a0 });
+    if (sting && L.length > 1 && !MIXOLD) { try { P.bedAuto(sting.g.gain, sting.v, L, sting.t0, a0); } catch (_) {} }
     return !!sting; };
   P.stinging = () => !!sting;
   /* FLERE LÅTER I ÉN FILM (Arceus, 3.1): låter fra «special» lagt på filmens klokke foran kamplåta. list = [{ f: sti, at: sekunder ut i filmen, out: [fra, til] uttoning }],

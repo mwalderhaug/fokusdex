@@ -288,7 +288,7 @@ function cryMob(a, src, buf, g, at, norm) {
 /* Filmens nivå på mobil (lyd.md 24): introene lå på −18,6 til −21,6 LUFS mot −16 ±2. Låta bærer nivået og skal ikke endres, og sengene skal ligge under den, så hele
    filmen (låta, sengen, lydene og brølet) løftes like mye i summen, med taket i den myke klipperen på −1,2 dBFS mens filmen går (sann topp høyst −1,2 dBTP i appen; etter AAC i en video kan den bli −0,4, så videoene legger lyden 1 dB ned). dB per film,
    målt med audio/mobil.py (tallene: NOTES 26.11 natt, «Lyden på mobil»). Filmer som ikke står her, er urørt. */
-const FILMDB0 = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c3:144': 4.6, 'c3:493': 4.6, 'c3:493p': 1.5, 'c3:dk150': 4.8, 'c3:dk150p': 2.6, 'c3:491': 4.3, 'c3:386': 5, 'c3:384': 3.3, 'c3:249': 7.1, 'c3:250': 3.2, 'c3:487': 3.0, 'c3:483': 3.9, 'c3:484': 3.3, 'c3:646': 6.3, 'c3:486': 4.0 }, FILMTAK = 0.87, FILMFALL = 0.2;   /* Deoxys 8.12 (Opus, dx7: −22,1 LUFS uten); Rayquaza 8.12 (del 5); Kyurem 8.12 (del 5 og lydnivået: sengen under låta, −17,0 LUFS med +6,3); Dialga og Palkia 8.12 (del 5); Giratina 8.12 (runde 2, den nye: 3,0; den gamle «Speilvendt» bak nøkkelen lå på 3,9) */   /* Shadow Mewtwo: mandag 1.12 (sm10); Darkrai 1.12 (Opus, dr7: −24,0 LUFS uten) */
+const FILMDB0 = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c3:144': 4.6, 'c3:493': 4.6, 'c3:493p': 1.5, 'c3:dk150': 4.8, 'c3:dk150p': 2.6, 'c3:491': 4.3, 'c3:386': 5, 'c3:384': 3.0, 'c3:249': 7.1, 'c3:250': 3.2, 'c3:487': 3.0, 'c3:483': 3.9, 'c3:484': 3.3, 'c3:646': 6.3, 'c3:486': 4.0 }, FILMTAK = 0.87, FILMFALL = 0.2;   /* Deoxys 8.12 (Opus, dx7: −22,1 LUFS uten); Rayquaza 8.12 (del 5); Kyurem 8.12 (del 5 og lydnivået: sengen under låta, −17,0 LUFS med +6,3); Dialga og Palkia 8.12 (del 5); Giratina 8.12 (runde 2, den nye: 3,0; den gamle «Speilvendt» bak nøkkelen lå på 3,9) */   /* Shadow Mewtwo: mandag 1.12 (sm10); Darkrai 1.12 (Opus, dr7: −24,0 LUFS uten) */
 /* LYDNIVÅET 8.12 (lyd1, Jazz: «musikken er litt lav til tider»): Lugia, Ho-Oh og Giratina fikk løft (lå 3–7 dB under de andre), og Groudon, Kyogre og Darkrai er regnet på nytt
    etter at sengene ble lagt under låta (bedmaster.py) og Born Sinister fikk riktig nivå i manifestet. Alle introene ligger nå på −17,0 ±0,6 LUFS (målingene: NOTES 8.12). */
 /* Ned igjen etter filmen (kontrollen av «Lyden på mobil», lm3): kampen fortsetter ofte på filmens låt (Kyogre, Articuno, Arceus), og et fall på 3–5 dB over 2 s hørtes
@@ -301,11 +301,13 @@ const FILMDB0 = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c
    nivået fra målingen (filmMus); effektene følger sin egen knapp som før. På 70 og lavere er alt som før. */
 /* lyd4 (R3): i den nye miksen er filmene målt på nytt med musikken på 100 (MUSTRIM 1) og effektene uten løft, til −16 ±1 LUFS i appen, sann topp ≤ −1 dBTP og S max ≤ I + 5.
    Filmene og kampen ligger da på samme nivå, så kampen som fortsetter på filmens låt, glir høyst rundt 1 dB. FILMDB0 er tallene fra før (den gamle miksen). */
-const FILMDB1 = { 'c3:383': -1.7, 'c3:383p': -3.4, 'c3:382': 2.6, 'c3:382p': -0.7, 'c3:144': 0.8, 'c3:493': 0.4, 'c3:493p': -1.2, 'c3:dk150': -0.8, 'c3:dk150p': 2.4, 'c3:491': -0.7, 'c3:386': 1.9, 'c3:384': -0.2, 'c3:249': 2.5, 'c3:250': -1.4, 'c3:487': 0.1, 'c3:483': 0.3, 'c3:484': 0.3, 'c3:646': 3.3, 'c3:494': -1.2, 'c3:643': -0.3, 'c3:644': -0.2, 'c3:486': 1.5 };
+const FILMDB1 = { 'c3:383': -0.3, 'c3:383p': -2.1, 'c3:382': 2.6, 'c3:382p': -0.7, 'c3:144': 0.8, 'c3:493': 1, 'c3:493p': -1.2, 'c3:dk150': -0.8, 'c3:dk150p': 2.4, 'c3:491': -0.7, 'c3:386': 2.3, 'c3:384': 0.1, 'c3:249': 2.5, 'c3:250': -1.4, 'c3:487': 0.1, 'c3:483': 0.3, 'c3:484': 0.3, 'c3:646': 3.3, 'c3:494': -1.2, 'c3:643': -0.3, 'c3:644': -0.2, 'c3:486': 1.5 };
 const FILMDB = MIXOLD ? FILMDB0 : FILMDB1;
 /* lyd6 (R12): sengen i disse filmene så mange dB lavere i tillegg til PACK.BEDDB (målt: lydmiks_filmer.md). */
 const ROARK = MIXOLD ? {} : { 646: 0.75, 643: 0.89, 483: 1.2 };   /* lyd8 (R11): brølet per art i filmene (Kyurem −2,5 dB, Reshiram −1 dB); 15.12 (stor-b): Dialga +1,6 dB, for det lå 2 dB under låtas topp (taket er 2 over) */
-const BEDFILM = MIXOLD ? {} : { 'c3:494': -1.5, 'c3:643': -11, 'c3:644': -13.5, 'c3:646': [3, 9, -9.5] };
+const BEDFILM = MIXOLD ? {} : { 'c3:494': -1.5, 'c3:643': -11, 'c3:644': -13.5, 'c3:646': [3, 9, -9.5],
+  /* sa29 (R3, R12), målt i appens lydgraf: Rayquaza (nedslaget og brølet), Deoxys (de 25 s før låta var for stille for en telefon), Arceus og Groudon (slutten) */
+  'c3:384': [0, 41.3, -4.5], 'c3:386': [[0, 4], [7.8, 14], [20.2, 7], [24.2, -7]], 'c3:493': [-1.5, 60.8, -6.5], 'c3:383': [-2.5, 62, -6.5] };
 const filmMus = () => { const m = v => Math.min(1, Math.pow(v / 100, 1.3)), n = m(S.mvol == null ? 70 : S.mvol); return n > 0 ? Math.min(1, m(70) / n) : 1; };
 function filmLvl(id, on, now, dur) {
   const b = bus(), a = ac(); if (!b || !b.post || !a) return;
