@@ -17,7 +17,7 @@ const G3C = (() => {
   /* arn1 (arenaløftet 15.12): arter med en fil i c3/ som bare har KAMPARENAEN (introen er sprite-filmen som før). ARN_A og ARN_B er de to Fable-bolkene
      (dev/raids3d/arena_fable_A.md og _B.md): legg nummeret på din egen linje når fila finnes (og fila i FILES i sw.js). X.arn(id): arten har en slik fil. */
   X.ARN_A = [378, 480, 482, 377, 379, 481];
-  X.ARN_B = [];
+  X.ARN_B = [145, 645, 641, 642, 485, 146];
   X.ARN_D = [];   /* arn3: bolk D */
   X.arn = id => ok && !X.has(id) && (X.ARN_A.indexOf(+id) >= 0 || X.ARN_B.indexOf(+id) >= 0 || X.ARN_D.indexOf(+id) >= 0);
   /* tarn1 (arenaløftet 15.12, bolk C): ARENAER I TRENERKAMPENE, én fil per familie (c3/t_<familie>.js; dev/raids3d/arena_fable_C.md). TARN_C = familiene som har en fil.
