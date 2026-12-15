@@ -689,7 +689,7 @@ const V2I = (() => {
       return o;
     }
     if (idx === 11) {      /* grafen: gullstøv renner langs gullinja, litt langs den hvite, en krans rundt hver tente stjerne og et slør rundt gullknappen */
-      const G = B.G, q = t - CUE.graph, se = starsAt(t), dN = dayAt(NG, se), dEnd = min(G.DM, G.vmax * dN), gon = seg(t, CUE.star[0], CUE.star[0] + 0.5), won = seg(t, CUE.white, CUE.white + 1.2), wEnd = min(G.DM, G.vmax * NG.day0), ch = seg(t, CUE.choice, CUE.choice + 0.8);
+      const G = B.G, q = t - CUE.graph, se = starsAt(t), dN = dayAt(NG, se), dEnd = min(G.DM, G.vmax * dN), gon = seg(t, CUE.star[0] - 1.05, CUE.star[0] - 0.3), won = seg(t, CUE.white, CUE.white + 1.2), wEnd = min(G.DM, G.vmax * NG.day0), ch = seg(t, CUE.choice, CUE.choice + 0.8);
       for (let i = 0; i < N; i++) {
         if (i < 1500) { const s = (rnd(i, 101) + q * (0.04 + 0.05 * rnd(i, 102))) % 1, d = s * dEnd * gon, off = gauss(i, 103) * (1.2 + 6 * Math.pow(rnd(i, 104), 2.5)), nx = (G.Y(1 / dN) - G.Y(0)), ny = -(G.X(1) - G.X(0)), nl = hypot(nx, ny) || 1; X[i] = G.X(d) + nx / nl * off; Y[i] = G.Y(d / dN) + ny / nl * off; Z[i] = gauss(i, 105) * 10; Sz[i] = 1.3 + 1.6 * Math.pow(rnd(i, 106), 2); Br[i] = (0.3 + 0.7 * rnd(i, 107)) * gon * c01(s * 12) * c01((1 - s) * 12); Co[i] = 3; }
         else if (i < 1900) { const s = (rnd(i, 101) + q * 0.03) % 1, d = s * wEnd * won, off = gauss(i, 103) * 2.2; X[i] = G.X(d) + off * 0.5; Y[i] = G.Y(d / NG.day0) + off; Z[i] = gauss(i, 105) * 10; Sz[i] = 1.2 + rnd(i, 106); Br[i] = (0.12 + 0.25 * rnd(i, 107)) * won * c01(s * 12) * c01((1 - s) * 12); Co[i] = 0; }
@@ -758,6 +758,7 @@ const V2I = (() => {
     if (t < CUE.pic[0] - 1 || t > CUE.logo + 0.1) return;
     const v = t - CUE.gather, G = CUE.logo - CUE.gather, mc = built.mc, py = PY();
     if (v > 0) LN(g, P.arc(mc[0], mc[1], ORB(v), 0, TAU), 0, 1, 1, STAR, 0.16 * seg(v, 0.7, 2) * (1 - seg(v, G - 0.4, G)));
+    { const sa = seg(t, CUE.pic[0] - 0.4, CUE.pic[0] + 0.6) * (1 - seg(v, -0.2, 0.5)); if (sa > 0) for (let k = 0; k < 6; k++) { const t1 = k < 5 ? CUE.pic[k + 1] : CUE.gather, fill = seg(t, t1 - 0.75, t1 - 0.5); LN(g, P.arc(MINI.x(k), MINI.y(), 4, 0, TAU), 0, 1, 1, STAR, 0.3 * sa * (1 - fill)); } }
     for (let k = 0; k < 6; k++) {
       const pc = PICS[k], t0 = CUE.pic[k], t1 = k < 5 ? CUE.pic[k + 1] : CUE.gather, D = t1 - t0, u = t - t0;
       if (u < (pc.big ? -0.95 : -0.05)) continue;
@@ -836,7 +837,7 @@ const V2I = (() => {
     const wEnd = min(G.DM, G.vmax * NG.day0), wk2 = eo(seg(t, CUE.white, CUE.white + 1.5));
     LN(g, P.line(G.x0, G.y0, G.X(wEnd), G.Y(wEnd / NG.day0)), 0, wk2, 1.9, '#e9ecff', 0.82, 0.5);
     LN(g, P.arc(G.X(NG.day0), Y1, 4.5, 0, TAU), 0, 1, 1.4, '#e9ecff', 0.85 * seg(t, CUE.white + 0.85, CUE.white + 1.25));
-    const gon = eo(seg(t, CUE.star[0], CUE.star[0] + 0.55)), sent = seg(t, CUE.back, CUE.back + 0.45) * (1 - seg(t, CUE.choice - 0.55, CUE.choice - 0.1));
+    const gon = eo(seg(t, CUE.star[0] - 1.05, CUE.star[0] - 0.3)), sent = seg(t, CUE.back, CUE.back + 0.45) * (1 - seg(t, CUE.choice - 0.55, CUE.choice - 0.1));
     if (gon > 0) {
       const dEnd = min(G.DM, G.vmax * dN), gp = P.line(G.x0, G.y0, G.X(dEnd), G.Y(dEnd / dN)), cx = G.X(dN), ar = seg(t, CUE.back, CUE.back + 1.0);
       if (ar > 0) { const gr = g.createLinearGradient(0, G.y1, 0, Y1); gr.addColorStop(0, 'rgba(246,207,126,.34)'); gr.addColorStop(1, 'rgba(246,207,126,.03)'); g.globalCompositeOperation = 'lighter'; g.globalAlpha = ar; g.fillStyle = gr; g.beginPath(); g.moveTo(cx, Y1); g.lineTo(G.X(dEnd), G.Y(dEnd / dN)); g.lineTo(G.X(dEnd), Y1); g.closePath(); g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
@@ -854,7 +855,7 @@ const V2I = (() => {
       if (lit > 0) { const s = back(c01(lit)); GLOW(g, x, y, 30 + 22 * h, '255,205,120', 0.3 * lit + 0.55 * h); FILL(g, P.star4(x, y, 17 * s, 12 * s, 0.12), GOLD, 1); FILL(g, P.star4(x, y - 1, 9 * s, 6 * s, 0.12), '#fff3cf', 0.85); if (h > 0) SPARK(g, x, y, 20 + 26 * (1 - h), '#ffffff', h); }
       GA = 1;
     }
-    if (gon > 0 && NG.stars) row(g, [['+' + Math.round(NG.pct * starsAt(t, 1) / NG.stars) + ' %', 21, 700, GOLD]], 0, mix(G.rowY + 42, G.btnY - 58, io(ch)), gon);
+    if (NG.stars) row(g, [['+' + Math.round(NG.pct * starsAt(t, 1) / NG.stars) + ' %', 21, 700, GOLD]], 0, mix(G.rowY + 42, G.btnY - 58, io(ch)), seg(t, CUE.star[0], CUE.star[0] + 0.3));
     if (sent > 0) { const s = T_('Back here in {n} days', { n: '\u0001' }).split('\u0001'); GA = 1; row(g, [[s[0].trim(), 18, 400], [String(NG.dayN), 27, 700, GOLD], [(s[1] || '').trim(), 18, 400]].filter(p => p[0]), 0, G.backY, sent * c01(seg(t, CUE.back, CUE.back + 0.3) * 1.2), 8); }
   }
 
