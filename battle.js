@@ -616,7 +616,7 @@ function swapTo(B, s, i, ev) {
 }
 /* Roar, Whirlwind, Dragon Tail: en tilfeldig annen på laget dras inn. */
 function forceOut(B, s, ev, quiet) {
-  const arr = s === 'me' ? B.me : B.foe, cur = s === 'me' ? B.a : B.b, c = arr.map((x, i) => i).filter(i => i !== cur && arr[i].hp > 0);
+  const arr = s === 'me' ? B.me : B.foe, cur = s === 'me' ? B.a : B.b, c = arr.map((x, i) => i).filter(i => i !== cur && arr[i].hp > 0 && !arr[i].gone);
   if (!c.length || arr[cur].v.ingrain) { if (!quiet) ev.push({ t: 'msg', s: 'But it failed!' }); return; }
   const i = c[rnd(c.length)];
   ev.push({ t: 'recall', side: s, txt: '' });
@@ -1467,7 +1467,7 @@ const BAG = { potion: { hp: 20 }, super: { hp: 60 }, hyper: { hp: 120 }, maxp: {
    (B.raid). B.mr = hvor mange som er brukt i kampen (lagres med den). Veska ellers (B.bag), Revive og Sacred Ash er som før. */
 const MRCAP = 1, mrCap = (B, k) => k === 'maxrev' && !!B.raid && (B.mr || 0) >= MRCAP;
 function itemOk(B, k, i) {
-  const d = BAG[k], b = B.me[i]; if (!d || !b || B.mroom || (i === B.a && b.v.embargo) || mrCap(B, k)) return false;
+  const d = BAG[k], b = B.me[i]; if (!d || !b || b.gone || B.mroom || (i === B.a && b.v.embargo) || mrCap(B, k)) return false;
   if (d.all) return !!B.raid && B.me.some(x => x.hp <= 0);
   if (d.rev) return b.hp <= 0;
   if (b.hp <= 0) return false;
@@ -1550,14 +1550,14 @@ function runTurn(B, a) {
 /* Ny motstander kommer når runden er ferdig. Besvimer din, velger du selv (B.need). */
 function afterTurn(B, ev) {
   for (let g = 0; g < 8 && !B.over && B.foe[B.b].hp <= 0; g++) sendOut(B, 'foe', aiNext(B), ev);
-  B.need = !B.over && B.me[B.a].hp <= 0 ? 1 : 0;
+  B.need = !B.over && (B.me[B.a].hp <= 0 || B.me[B.a].gone) ? 1 : 0;   /* stor13: også når den som står inne er hos Manaphy (hjertebyttet) */
 }
 /* Spilleren har valgt hvem som kommer inn: etter en besvimelse, eller midt i runden etter U-turn og lignende (da gjøres resten av runden etterpå). */
 function sendIn(B, i) {
   const ev = []; GRAV = B.grav || 0; WILD = !!B.tr.wild;
   if (B.need === 2) {
     const q = B.rest || []; B.rest = null; B.need = 0;
-    if (i !== B.a && B.me[i] && B.me[i].hp > 0) swapTo(B, 'me', i, ev); else B.pass = null;
+    if (i !== B.a && B.me[i] && B.me[i].hp > 0 && !B.me[i].gone) swapTo(B, 'me', i, ev); else B.pass = null;
     if (!runQueue(B, q, ev)) return ev;
     if (typeof raidMekX === 'function') raidMekX(B, ev);   /* v2-kamp: Dialga sin ekstra handling når tiden stopper */
   bigAgain(B, ev);
@@ -1565,5 +1565,6 @@ function sendIn(B, i) {
     afterTurn(B, ev);
     return ev;
   }
+  if (!B.me[i] || B.me[i].gone) return ev;   /* stor13 */
   sendOut(B, 'me', i, ev); afterTurn(B, ev); return ev;
 }

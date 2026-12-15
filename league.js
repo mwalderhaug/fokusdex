@@ -2848,11 +2848,11 @@ const simCan = () => !!S.lad.day && !S.live && !dayStop() && S.lad.simno !== S.l
 /* Valget til den som spiller for deg. */
 function autoMove(B) {
   const u = B.me[B.a], t = B.foe[B.b];
-  if (canSwitch(B) && B.turn - (B.asw || -9) > 2 && B.me.some((x, j) => j !== B.a && x.hp > 0)) {
+  if (canSwitch(B) && B.turn - (B.asw || -9) > 2 && B.me.some((x, j) => j !== B.a && x.hp > 0 && !x.gone)) {   /* stor13: x.gone = hos Manaphy */
     const threat = bestDmg(B, t, u) / Math.max(1, u.hp), mine = bestDmg(B, u, t) / Math.max(1, t.hp);
     if (threat >= 0.6 && mine < 0.45) {
       let best = -1, bs = 0;
-      B.me.forEach((c, i) => { if (i === B.a || c.hp <= 0) return; const inc = bestDmg(B, t, c) / Math.max(1, c.hp), out = bestDmg(B, c, t) / Math.max(1, t.hp), sc = out - inc * 1.2; if (inc < 0.34 && (out > mine + 0.15 || inc < threat * 0.4) && (best < 0 || sc > bs)) { best = i; bs = sc; } });
+      B.me.forEach((c, i) => { if (i === B.a || c.hp <= 0 || c.gone) return; const inc = bestDmg(B, t, c) / Math.max(1, c.hp), out = bestDmg(B, c, t) / Math.max(1, t.hp), sc = out - inc * 1.2; if (inc < 0.34 && (out > mine + 0.15 || inc < threat * 0.4) && (best < 0 || sc > bs)) { best = i; bs = sc; } });
       if (best >= 0) { B.asw = B.turn; return { t: 'switch', i: best }; }
     }
   }
@@ -2862,7 +2862,7 @@ function autoMove(B) {
 }
 function autoBench(B) {
   const t = B.foe[B.b]; let bi = -1, bs = -1e9;
-  B.me.forEach((u, j) => { if (u.hp <= 0 || j === B.a) return; const out = bestDmg(B, u, t) / Math.max(1, t.hp), inc = bestDmg(B, t, u) / Math.max(1, u.hp), sc = out - inc * 0.8 + u.hp / u.max * 0.1; if (sc > bs) { bs = sc; bi = j; } });
+  B.me.forEach((u, j) => { if (u.hp <= 0 || u.gone || j === B.a) return; const out = bestDmg(B, u, t) / Math.max(1, t.hp), inc = bestDmg(B, t, u) / Math.max(1, u.hp), sc = out - inc * 0.8 + u.hp / u.max * 0.1; if (sc > bs) { bs = sc; bi = j; } });
   return bi;
 }
 function autoBattle(B) {
@@ -3240,7 +3240,7 @@ function rageClear(B, ev) {
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
 /* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
-const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, 480: 0, 485: 0, swd: 0, nat: 0, 482: 0, regi: 0, eonq: 0, bt: 0, boost: 1 };   /* stor12: bt Burned Tower */   /* stor11: eonq spørsmålet om Latias og Latios */   /* stor10: regi punktskriften */   /* stor9: 482 Azelfs vilje */   /* stor8: nat været over forsiden */   /* stor6: 485 Heatrans varme; stor7: swd sverdenes prøve */   /* stor5: 480 Uxies minne */   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, 480: 0, 485: 0, swd: 0, nat: 0, 482: 0, regi: 0, eonq: 0, bt: 0, 490: 0, boost: 1 };   /* stor13: 490 Manaphys hjertebytte */   /* stor12: bt Burned Tower */   /* stor11: eonq spørsmålet om Latias og Latios */   /* stor10: regi punktskriften */   /* stor9: 482 Azelfs vilje */   /* stor8: nat været over forsiden */   /* stor6: 485 Heatrans varme; stor7: swd sverdenes prøve */   /* stor5: 480 Uxies minne */   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
   try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
@@ -3282,6 +3282,30 @@ function eonGuard(B, f, ev) {
   return false;
 }
 const EON = { varsel: f => `${f.id === 380 ? 'Latios' : 'Latias'} is circling high above…`, chip: 'Its partner guards at ½ HP', raseri: eonGuard };
+/* MANAPHYS HJERTEBYTTE (stor13, STORE_EGENSKAPER nr. 15; Jazz: «prøv det»): din Pokémon går over til Manaphys side i to runder. Varselet på slutten av runde 2
+   (den første runden fra 2 der din står inne), byttet runden etter: den som står inne hos deg går over (B.hsw = { i, n }, b.gone), og du sender inn en annen
+   (B.need, afterTurn i battle.js). På slutten av hver av de to neste rundene angriper den lånte den som står inne hos deg med sitt beste angrep, som Future Sight:
+   skaden regnes fra den, uten bivirkninger på den; lade- og hvileangrep, faste skader og OHKO velges ikke. Så kommer den tilbake til benken. Byttet skjer bare
+   når du har en annen som står; besvimer alle de andre, kommer den tilbake med en gang. Mens den er borte, kan den ikke velges, få gjenstander eller dras inn
+   (bui.js, sendIn, itemOk, forceOut, autoAct, autoBench). RAIDMK[490] (av). */
+const hswOthers = (B, i) => B.me.some((x, j) => j !== i && x.hp > 0 && !x.gone);
+function hswHit(B, f, ev) {
+  const u = B.me[B.hsw.i], t = B.me[B.a]; if (!u || u.hp <= 0 || !t || t.hp <= 0 || t.gone) return;
+  let x = null, bd = 0;
+  for (const y of u.mv) { const m = MOVES[y.i]; if (!(m[4] > 0) || FIXED[m[0]] || m[6] === 9 || CHARGE[m[0]] || RECHARGE.has(m[0])) continue; const d = estDmg(B, u, t, m); if (d > bd) { bd = d; x = y; } }
+  const N = u.name, T = t.name;
+  if (!x) { ev.push({ t: 'msg', s: `${N} won't attack ${T}.` }); return; }
+  const m = MOVES[x.i]; ev.push({ t: 'msg', s: `${N} attacks for ${f.name}! ${N} used ${m[0]}!` });
+  if (t.v.away && !reaches(m, t)) { ev.push({ t: 'msg', s: `${T} avoided the attack!` }); return; }
+  if (Math.random() >= accOf(B, m, u, t)) { ev.push({ t: 'msg', s: `${N}'s attack missed!` }); return; }
+  const e = effX(B, u, t, m[1]), d = Math.max(1, Math.round(dmgOf(B, u, t, m, powOf(B, u, t, m, 0), false, true) * hitsFor(B, u, m, true)));
+  ev.push({ t: 'anim', side: 'foe', mi: x.i, self: 0, ty: m[1] });
+  if (t.v.sub) { t.v.sub -= d; ev.push({ t: 'hit', side: 'me', hp: t.hp, e, sub: 1 }); if (t.v.sub <= 0) { t.v.sub = 0; ev.push({ t: 'sub', side: 'me', on: 0 }, { t: 'msg', s: `${T}'s substitute faded!` }); } return; }
+  t.hp = Math.max(0, t.hp - d); ev.push({ t: 'hit', side: 'me', hp: t.hp, e });
+  if (e > 1) ev.push({ t: 'msg', s: "It's super effective!" }); else if (e < 1) ev.push({ t: 'msg', s: "It's not very effective…" });
+  settle(B, ev);
+}
+function hswBack(B, ev) { const b = B.me[B.hsw.i]; B.hsw.n = 0; if (!b) return; b.gone = 0; ev.push({ t: 'msg', s: `${b.name} came back to you!` }); }
 const RAIDM = {
   380: EON, 381: EON,   /* stor2 */
   /* stor4 (STORE_EGENSKAPER nr. 4): Genesect skifter skuff. Hver fjerde runde (3, 7 …) varsler den skuffen som treffer den som står inne hos deg hardest, og
@@ -3306,6 +3330,16 @@ const RAIDM = {
       else mkChip(ev, `Heat ${B.heat}/5`, 'eff'); } },
   /* stor3 (STORE_EGENSKAPER nr. 5): Victory Star. Laget ditt treffer ×1,1 lettere i raidet mot Victini (B.vstar, treffsjansen i useMove0). */
   494: { start: (B, f, ev) => { B.vstar = 1; ev.push({ t: 'msg', s: `${f.name}'s Victory Star shines on your team: your moves land more easily!` }, { t: 'chip', side: 'me', k: 'eff', s: 'Victory Star' }); } },
+  /* stor13: Manaphys hjertebytte (over RAIDM). B.hswq = runden varselet kom. */
+  490: { runde: (B, f, ev) => {
+    const H = B.hsw;
+    if (H) { if (H.n <= 0) return; hswHit(B, f, ev); if (B.over) return; if (--H.n <= 0 || !hswOthers(B, H.i)) hswBack(B, ev); else mkChip(ev, `${B.me[H.i].name} on ${f.name}'s side · ${H.n}`, 'eff'); return; }
+    const b = B.me[B.a]; if (!b || b.hp <= 0 || b.gone || B.turn < 2) return;
+    if (!B.hswq) { B.hswq = B.turn; ev.push({ t: 'msg', s: `${f.name}'s heart is reaching out to ${b.name}…` }); mkChip(ev, 'Heart Swap next turn', 'eff'); return; }
+    if (B.turn <= B.hswq || !hswOthers(B, B.a)) return;
+    leave(B, b); b.gone = 1; B.hsw = { i: B.a, n: 2 };
+    ev.push({ t: 'recall', side: 'me', txt: '' }); mkBan(ev, 'Heart Swap'); ev.push({ t: 'msg', s: `${f.name} swapped hearts with ${b.name}! ${b.name} went over to ${f.name}'s side!` });
+    mkChip(ev, `${b.name} on ${f.name}'s side · 2`, 'eff'); } },
   /* Regigigas: Slow Start (b.v.slow, battle.js) fantes, men nedtellingen synes nå. v.slow er rundene som er igjen etter denne. */
   486: { runde: (B, f, ev) => { const n = f.v.slow || 0; if (n > 1) mkChip(ev, `Slow Start ${n}`, 'slp'); else if (n === 1) ev.push({ t: 'msg', s: `${f.name} is starting to stir…` }); } },
   /* Dialga: tiden stopper hver tredje runde (3, 6, 9 …), og Dialga handler to ganger. */
@@ -3407,7 +3441,7 @@ function raidField(B, ev) {
   raidMekWarn(B, f, ev);   /* sak2: varselet før raseriet, også når ett slag tar bossen under halv HP */
   if (!B.rage && f.hp <= f.max * rageAt(B.tr.dk ? 0 : f.id)) { B.rage = 1; ev.push({ t: 'env', k: 'rage', s: `${F} is enraged!` }); if (!raidMekRage(B, f, ev) && !(f.id === DEOXYS && raidForm(B, ev, DEOXA)) && !(f.id === 648 && formTo(B, 'foe', f, PIROU, ev)) && !rageMega(B, ev)) changeStats(B, 'foe', D0.up, ev); arcFirst(B, ev); rageClear(B, ev); }
   raidMek(B, f, ev);   /* v2-kamp: mekanikkene per art (RAIDM) */
-  if (b.hp <= 0 || b.v.away) return;
+  if (b.hp <= 0 || b.v.away || b.gone) return;   /* stor13: feltet treffer ikke den som nettopp gikk over til Manaphy */
   /* Arceus bytter plate i fase 2 (3.1, låst av Jazz 21.11: byttene starter på løftet i låta): den første idet han blir rasende (arcFirst), så hver ARCEV2-te runde. */
   if (f.id === ARCEUS && !B.tr.dk && B.rage) { B.arc = (B.arc || 0) + 1; if (B.arc > ARCEV2) { B.arc = 1; arcPlate(B, ev); } else if (B.arc === ARCEV2 && RAIDMK[493]) mkChip(ev, 'Plate change next turn', 'eff'); }   /* sak2: merket runden før platebyttet */
   B.fld = (B.fld || 0) + 1;
