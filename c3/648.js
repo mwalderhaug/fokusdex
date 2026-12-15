@@ -753,8 +753,8 @@ void main(){`).replace(a, `{ vec3 r_ = vW - uMoonH; float sk_ = step(.5, fHole(v
       L.uMemO.value.set(AHOME[0], 0.6, AHOME[2]); L.uMem.value.set(fa >= 0.3 ? waveR((fa - 0.3) * 0.7) : 0, 1.3, 99, 0); L.uRing.value = fa >= 0.3 ? 1.2 * (1 - ramp(fa, 1.3, 2.1)) : 0; S.rg = rg;
       const cp = S.cp; S.sky.position.set(cp[0], cp[1], cp[2]); S.volF.visible = true; S.volB.visible = false; S.VU.uVol.value.x = 0.07; S.BU.uMir.value.x = 0; },
     scene(As, S3, sn, q) { const P = q.P, rg = S3.rg || 0;
-      C.lightSet({ amb: C.blend('#7f8fc0', '#a895b0', rg), sat: 1, lift: '#05060e', lights: [{ col: '#cfe0ff', a: 0.3, h: 0.75, top: 1 }, { col: '#ffcf8a', a: 0.1 + 0.14 * rg, h: 0.3 }], rim: [{ col: '#bcd0ff', dx: -0.3, dy: -1, a: 0.6 }, { col: '#ffd9a0', dx: 0.7, dy: 0.2, a: 0.2 + 0.2 * rg }],
-        me: { amb: '#7684ac', sat: 0.98, lights: [{ col: '#cfe0ff', a: 0.16, h: 0.6, top: 1 }], rim: [{ col: '#bcd0ff', dx: 0.5, dy: -1, a: 0.4 }] } });
+      C.lightSet({ amb: C.blend('#7f8fc0', '#a895b0', rg), sat: 1, lift: '#05060e', lights: [{ col: '#cfe0ff', a: 0.3, h: 0.75, top: 1 }, { col: '#ffcf8a', a: 0.1 + 0.14 * rg, h: 0.3 }], rim: [{ col: '#bcd0ff', dx: ASJ ? 0.3 : -0.3, dy: ASJ ? 1 : -1, a: 0.6 }, { col: '#ffd9a0', dx: ASJ ? -0.7 : 0.7, dy: ASJ ? -0.2 : 0.2, a: 0.2 + 0.2 * rg }],
+        me: { amb: '#7684ac', sat: 0.98, lights: [{ col: '#cfe0ff', a: 0.16, h: 0.6, top: 1 }], rim: [{ col: '#bcd0ff', dx: ASJ ? -0.5 : 0.5, dy: ASJ ? 1 : -1, a: 0.4 }] } });   /* asj (ka1): kantlyset fra månestrålen ovenfra. dx, dy er retningen lyset GÅR (K.mon i raidk.js, som pu1 i arena.js), så fortegnet er snudd: før lå kanten på undersiden */
       C.contact(As.foe[0], As.foe[1] + 10, 34 * As.fk, { a: 0.3, col: '#03040a', sy: 0.16 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.42, col: '#03040a', sy: 0.2 });
       P.bloom = 0.3; P.bloomT = 0.66; P.vig = 0.35; P.vigc = '#02030a'; P.grain = 0.026; P.grade = { tint: '#f4f2ff', sat: 1.04, con: 1.02, lift: '#03040a', exp: 1.2 }; } });
 })();
