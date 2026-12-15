@@ -358,7 +358,9 @@ const PACK = (() => {
      den forrige (mvSfx), og når animasjonen er over, tones lyden ut (mvEnd). Treff, status og andre korte lyder går som før. */
   let mvH = null;
   const sfxFade = (h, sec) => { try { const t = AC.currentTime; if (!h || h.end || t >= h.t0 + h.len) return; h.end = 1; const v = Math.max(0.0001, h.g.gain.value); h.g.gain.cancelScheduledValues(t); h.g.gain.setValueAtTime(v, t); h.g.gain.linearRampToValueAtTime(0.0001, t + sec); h.s.stop(t + sec + 0.05); } catch (_) {} };
-  P.mvSfx = (name, vol) => { const prev = mvH; if (!P.sfx(name, vol)) return null; if (prev && prev !== last) sfxFade(prev, 0.09); mvH = last; return mvH; };
+  /* lyd3 (R7): angrepslyden går 6 dB ned over 0,15 s når treffet kommer (dg, egen node, så uttoningene ikke kolliderer). */
+  P.mvDip = () => { const h = mvH; if (MIXOLD || !h || !h.dg || h.end) return; try { const t = AC.currentTime; if (t >= h.t0 + h.len) return; const p = h.dg.gain, v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t); p.linearRampToValueAtTime(v * 0.5, t + 0.15); } catch (_) {} };
+  P.mvSfx = (name, vol) => { const prev = mvH; if (!P.sfx(name, vol, { mv: 1 })) return null; if (prev && prev !== last) sfxFade(prev, 0.09); mvH = last; return mvH; };
   P.mvEnd = (h, sec) => { if (h) sfxFade(h, sec == null ? 0.35 : sec); };
   P.sfxPath = name => (P.ok && P.man.sfx && P.man.sfx[name]) || '';
   P.warm = name => { const f = P.sfxPath(name); if (!f || bufs.has(f) || !S.sound) return; bufs.set(f, null); P.url(f).then(u => u && fetch(u)).then(r => r && r.arrayBuffer()).then(b => b && ac() && AC.decodeAudioData(b)).then(d => { if (d) bufs.set(f, d); else bufs.delete(f); }).catch(() => bufs.delete(f)); };
@@ -378,8 +380,10 @@ const PACK = (() => {
       const o = out(); if (!o) return false; const s = AC.createBufferSource(), g = AC.createGain(), L = loudOf(d), v = (vol == null ? 0.8 : vol) * (L > SFXCAP ? Math.pow(10, (SFXCAP - L) / 20) : 1), t = AC.currentTime + (op.at || 0);
       /* I FAST spilles kamplydene litt raskere og får et tak på lengden, så de ikke henger igjen inn i neste trekk (sfxFast i bui.js). */
       const F = !op.keep && typeof sfxFast === 'function' ? sfxFast() : null, rate = (op.rate || 1) * (F ? F.rate : 1), off = Math.max(0, Math.min(d.duration - 0.05, (op.off || 0) + (op.trim ? onsetOf(d) : 0)));
-      s.buffer = d; g.gain.setValueAtTime(v, t); s.playbackRate.value = rate; s.connect(g); g.connect(o); s.start(t, off);
-      last = { s, g, v, t0: t, len: (d.duration - off) / rate };
+      /* lyd3 (R5): en lang angrepslyd (over 1,2 s, strålene) er full i 0,5 s og går så ned til −6 dB ved 0,9 s; dg er også noden mvDip bruker. */
+      const dg = MIXOLD ? null : AC.createGain(); if (dg && op.mv && d.duration > 1.2) { dg.gain.setValueAtTime(1, t + 0.5); dg.gain.linearRampToValueAtTime(0.5, t + 0.9); }
+      s.buffer = d; g.gain.setValueAtTime(v, t); s.playbackRate.value = rate; s.connect(g); if (dg) { g.connect(dg); dg.connect(o); } else g.connect(o); s.start(t, off);
+      last = { s, g, v, t0: t, len: (d.duration - off) / rate, dg };
       if (op.len && last.len > op.len + (op.fade || 0.2)) sfxCut(last, op.len, op.fade); else if (F && last.len > F.max + 0.2) sfxCut(last, F.max);
       return true;
     } catch (_) { return false; }

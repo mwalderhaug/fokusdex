@@ -43,7 +43,7 @@ const BSFX = {
   hit: () => { noise(0, 0.09, 0.11, 1900, 420); tone(160, 0, 0.12, 0.09, 'square', 72); tone(92, 0.01, 0.1, 0.05, 'sine', 52); },
   hitS: () => { tone(120, 0, 0.34, 0.15, 'sine', 38); noise(0, 0.16, 0.17, 5200, 600); noise(0.07, 0.22, 0.1, 2400, 240); tone(1560, 0.015, 0.24, 0.05, 'square', 420); tone(2090, 0.03, 0.2, 0.03, 'sawtooth', 700); tone(72, 0.1, 0.32, 0.08, 'triangle', 34); },
   hitW: () => { noise(0, 0.06, 0.035, 520, 260); tone(124, 0, 0.07, 0.035, 'sine', 96); },
-  crit: () => { tone(2637, 0, 0.09, 0.04, 'square'); tone(3520, 0.05, 0.16, 0.03, 'square'); },
+  crit: () => { if (!MIXOLD) { tone(659, 0, 0.09, 0.04, 'triangle'); tone(880, 0.05, 0.16, 0.03, 'triangle'); return; } tone(2637, 0, 0.09, 0.04, 'square'); tone(3520, 0.05, 0.16, 0.03, 'square'); },   /* lyd3 (R16): to oktaver ned, trekant */
   /* Oppladningen før angrepet: en tone som stiger. Sterkere angrep lader lenger og lysere. */
   charge: (tier, cls) => { const d = 0.26 + tier * 0.11; if (cls === 2) { tone(220, 0, d, 0.025 + tier * 0.006, 'sawtooth', 880 + tier * 220); tone(330, 0, d, 0.015, 'triangle', 1320 + tier * 300); } else if (cls === 1) { noise(0, d, 0.03 + tier * 0.008, 300, 1400 + tier * 300); tone(90, 0, d, 0.03, 'triangle', 150 + tier * 30); } else tone(520, 0, d, 0.02, 'triangle', 780); },
   /* Lyden til selve angrepet, etter hva slags bevegelse det har (samme inndeling som de kodetegnede animasjonene). */
@@ -1979,7 +1979,7 @@ async function playAnim0(B, e) {
   if (e.charge) { BSFX.charge(2, m[4]); const ms = FX.gather(m[0], a, m[1], uid); await Promise.all([gatherMot(sp, m[0], d), bwait(ms)]); return; }
   /* En signatur har oppladningen i selve animasjonen: den felles (ring og gnister) hoppes over, og angriperen spenner seg bare kort. */
   const sgn = !self && !!FX.ownStyle(m, uid), wms = sgn ? 140 : m[4] === 0 ? 300 : 250 + tier * 110;
-  if (!sgn) FX.charge(a, m[1], tier, wms, m[4]); if (tier >= 1 || m[4] !== 1) BSFX.charge(tier, m[4]);
+  if (!sgn) FX.charge(a, m[1], tier, wms, m[4]); if ((tier >= 1 || m[4] !== 1) && (MIXOLD || !PACK.sfxReady(m[0]))) BSFX.charge(tier, m[4]);   /* lyd3 (R7): ikke oppå pakkens angrepslyd */
   await windUp(K, sp, d, wms);
   if (BT.B !== B || !sp.isConnected) return;
   const an = FX.own(m, uid) ? null : PACK.animFor(m);
@@ -2115,8 +2115,10 @@ async function playOne(B, e) {
     if (!e.quiet) {
       const pos = fxPos(side), n = K ? K.n++ : 0, ef = e.e;
       if (side === 'foe' && e.hp <= 0 && typeof clxFx === 'function') clxFx(0, 0.05);   /* lyd2 (R10): KO-treffet for fullt i klimaks */
-      if (!PACK.sfx(ef > 1 ? 'Hit Super Effective' : ef < 1 ? 'Hit Weak Not Very Effective' : 'Hit Normal Damage', 1)) { if (ef > 1) BSFX.hitS(); else if (ef < 1) BSFX.hitW(); else BSFX.hit(); }
-      if (e.crit) BSFX.crit();
+      if (!MIXOLD) PACK.mvDip();   /* lyd3 (R7): angrepslyden går 6 dB ned når treffet kommer */
+      const hpk = PACK.sfx(ef > 1 ? 'Hit Super Effective' : ef < 1 ? 'Hit Weak Not Very Effective' : 'Hit Normal Damage', MIXOLD ? 1 : 0.9);   /* lyd3 (R6): treffet 3 dB under musikken */
+      if (!hpk) { if (ef > 1) BSFX.hitS(); else if (ef < 1) BSFX.hitW(); else BSFX.hit(); }
+      if (e.crit && (MIXOLD || !hpk)) BSFX.crit();   /* lyd3 (R16): pinget bare uten pakkens treff */
       if (BT.arena && BT.arena.on) BT.arena.hit(side, ef > 1 || !!e.crit);
       FX.hit(pos, K && MVPAL[K.m[0]] != null ? MVPAL[K.m[0]] : BT.ty, ef, e.crit, tier, n); buzz(ef > 1 ? [40, 30, 60] : 25);
       /* Treff-stopp: et øyeblikk der alt står stille og målet lyser hvitt. Lengst for supereffektive og kritiske treff. */
