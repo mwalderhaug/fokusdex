@@ -1311,7 +1311,7 @@ function trainerOf(k, i, x) {
    - NATUR OG EV etter settet (lgNatEv): fysisk Adamant eller Jolly, spesiell Modest eller Timid, Wall Bold, Impish, Calm eller Careful med HP.
    - BOSSENE (lgSrc, lgMega): se divSrc og bossTeam. */
 const LGPT = [null, null, [42, 45, 48, 50], [44, 47, 50, 52], [46, 49, 52, 54], [48, 51, 54, 56], [50, 53, 56, 58], [53, 56, 59, 61], [55, 58, 61, 63],
-  [57, 60, 63, 65], [59, 61, 64, 66], [60, 62, 65, 67], [61, 63, 66, 68], [62, 64, 67, 69], [66, 68, 70, 72], [69, 70, 72, 74]];   /* lg2k: Legend og Zenith tyngre */
+  [57, 60, 63, 65], [59, 61, 64, 66], [60, 62, 65, 67], [61, 63, 66, 68], [62, 64, 67, 69], [70, 70, 72, 74], [74, 73, 75, 77]];   /* lg2k: Legend og Zenith tyngre; lg2l: de vanlige kampene der enda tyngre */
 const LGFL = [14, 10, 10, 10], LGW = 14;
 const LGONE = new Set([235, 132, 201, 225, 202, 292]);   /* Smeargle, Ditto, Unown, Delibird, Wobbuffet, Shedinja */
 const LGNEVER = new Set(['Spit Up', 'Swallow', 'Last Resort', 'Synchronoise', 'Dream Eater', 'Snore', 'Fissure', 'Sheer Cold', 'Guillotine', 'Horn Drill', 'Final Gambit',
@@ -1498,7 +1498,8 @@ const lgMega = st => megaCls(st) && (st.dv | 0) >= 10;
 /* KI-TRINNET (briefen 3.7) på Hard: LGAI[div] = [vanlige og grunts, gym og admin, E4/rival/leder, finalen]. Normal er ett trinn ned og Easy to, aldri
    under 0. Utfordreren regnes som E4, og opprykksfinalen og De fire som finalen. Trinnene står i battle.js (kiAct). */
 const LGAI = [null, [0, 1, 1, 2], [0, 1, 2, 2], [0, 1, 2, 2], [1, 1, 2, 3], [1, 1, 2, 3], [1, 2, 3, 3], [1, 2, 3, 3], [1, 2, 3, 3], [2, 2, 3, 4], [2, 3, 4, 4],
-  [2, 3, 4, 4], [2, 3, 4, 5], [2, 3, 4, 5], [3, 4, 5, 5], [4, 5, 5, 5]];   /* lg2i: ett hakk opp fra Champion; lg2k: Zenith 4–5 for alle */
+  [2, 3, 4, 4], [2, 3, 3, 3], [2, 3, 4, 5], [3, 4, 5, 5], [5, 5, 5, 5]];   /* lg2i: ett hakk opp fra Champion; lg2l: Mythic trinn 3 (framskrivingen i trinn 4–5
+   regner med at du angriper med det sterkeste, og den traff en vanlig spiller mye hardere enn en flink), Zenith trinn 5 for alle */
 function lgAi(t, p) {
   const dv = Math.max(1, Math.min(DIVN, (p.st.dv || divN()) | 0)), col = t.ch ? 2 : (t.dch || t.g4 || t.n >= LAPN - 1) ? 3 : lgCol(t.k), dd = S.diff == null ? 2 : S.diff;
   return Math.max(0, LGAI[dv][col] - (2 - dd));
@@ -1559,11 +1560,13 @@ const LGSH = dv => Math.max(0, Math.min(0.32, 0.04 * (dv - 7)));   /* shiny-sjan
 const lgOwnLegs = d => [].concat(DVLG[d[0]] || [], d[4], LGLEG[d[0]] || []).filter((x, i, a) => x && isLeg(x) && a.indexOf(x) === i);
 const lgEasy = () => (S.diff == null ? 2 : S.diff) < 1;
 /* lg2h: kvantilen i figurens eget utvalg som målet følger: 0,3 i Bronze, 1,0 (toppen) i Zenith. */
-const LGQ = dv => Math.max(0, Math.min(1, 0.3 + 0.7 * (dv - 2) / 10));   /* lg2i: toppen fra Mythic */
+const LGQ = dv => dv === 12 ? 0.8 : Math.max(0, Math.min(1, 0.3 + 0.7 * (dv - 2) / 10));   /* lg2i: toppen fra Mythic; lg2l: toppen fra Apex, Mythic litt under */
 /* lg2h (fase 5): Mega og egne legendariske ett trinn tidligere enn 3.5 (se toppen av lg2h.py). */
-const lgMegaN = (c, dv) => lgEasy() ? 0 : c === 0 ? (dv >= 12 ? 1 : 0) : c === 1 ? (dv >= 15 ? 2 : dv >= 10 ? 1 : 0) : c === 2 ? (dv >= 11 ? 2 : dv >= 10 ? 1 : 0) : c === 3 ? (dv >= 10 ? 2 : 0) : 0;
+/* lg2l: to Mega hos vanlige trenere og grunts i Zenith, to hos gym og admin fra Legend, tre hos E4 og rival i Zenith og tre i finalene fra Legend
+   (de kan bruke alle, se newBattle). */
+const lgMegaN = (c, dv) => lgEasy() ? 0 : c === 0 ? (dv >= 15 ? 2 : dv >= 12 ? 1 : 0) : c === 1 ? (dv >= 14 ? 2 : dv >= 10 ? 1 : 0) : c === 2 ? (dv >= 15 ? 3 : dv >= 11 ? 2 : dv >= 10 ? 1 : 0) : c === 3 ? (dv >= 14 ? 3 : dv >= 10 ? 2 : 0) : 0;
 const lgMegaNk = (c, dv, k) => Math.min(lgMegaN(c, dv), k === 'evilboss' ? 1 : 9);   /* lg2k: høyst én Mega hos de onde lederne */
-const lgLegN = (c, dv, k) => c === 3 ? (dv >= 15 ? 4 : dv >= 14 ? 3 : dv >= 13 ? 2 : dv >= 12 ? 1 : 0) : c === 2 ? (k === 'evilboss' ? (dv >= 14 ? 2 : dv >= 12 ? 1 : 0) : (dv >= 15 ? 2 : dv >= 12 ? 1 : 0)) : 0;   /* lg2j: E4/rival < ond leder < mester */
+const lgLegN = (c, dv, k) => c === 3 ? (dv >= 14 ? 4 : dv >= 12 ? 1 : 0) : c === 2 ? (k === 'evilboss' ? (dv >= 14 ? 2 : dv >= 13 ? 1 : 0) : (dv >= 14 ? 3 : dv >= 13 ? 1 : 0)) : 0;   /* lg2l: mester 1/1/4/4, ond leder 0/1/2/2, E4 og rival 0/1/3/3 (Mythic–Zenith) */
 /* Formen etter settet: flest fysiske skadeangrep gir formen med mest Attack over Sp. Atk (Charizard X, Mewtwo X), ellers den med mest Sp. Atk (Y);
    likt: den raskeste. Én form: den. */
 function lgMegaForm(m) {
@@ -1780,7 +1783,7 @@ function newBattle(lead, lead2) {
   const x = { mode: 'league', st: p.st, ch: t.ch || null, k: t.k, lk: t.lk, rd: p.ri.rd, n: t.n, lap: t.lap, dv: divN(), megaN: (p.st.mg | 0) >= 2 ? 2 : 1, ti: t.i, bag: bagN(), xm: xpMult() * diff().xp, sm: smFor('league'), dc: diff().coin, boost: dayBoost() };
   if (dbl) Object.assign(x, { dblv: 'c5', cam: 1, lgd: 1 });
   const lv = dbl ? Math.min(100, p.lv + LGDLV) : p.lv; if (dbl && p.lv + LGDLV > 100) tr.skill += (1 - tr.skill) * LGDSK;
-  if (lg2()) { const me = party.map(evSrc), ft = t.ch ? chlTeam(t, p) : foeTeam(t.k, d, p.n, lv, p.st, false, t.v); lgNote(t.n, ft); return evApply((dbl ? dblNew : mkBattle)(me, ft, tr, x)); }
+  if (lg2()) { const me = party.map(evSrc), ft = t.ch ? chlTeam(t, p) : foeTeam(t.k, d, p.n, lv, p.st, false, t.v); lgNote(t.n, ft); x.megaN = Math.max(x.megaN, Math.min(3, ft.filter(m => m.ms).length)); return evApply((dbl ? dblNew : mkBattle)(me, ft, tr, x)); }   /* lg2l: motstanderen kan bruke alle Mega-ene sine (høyst tre) */
   return evApply((dbl ? dblNew : mkBattle)(party.map(evSrc), t.ch ? chlTeam(t, p) : foeTeam(t.k, d, p.n, lv, p.st, false, t.v), tr, x));
 }
 /* XP til hele laget etter kampen. Alle får like mye, uansett hvem som kjempet. Sterkere motstandere og høyere klasse gir mer, og de som ligger

@@ -258,12 +258,12 @@ const DVNEW = ['', 'Trainers at your level', 'Evolved teams', 'Better training',
 /* lg2 (3.8): det nye i hver divisjon med ligamotstanderne v2 (league.js: lgBoss, LGAI og 3.5). Engelsk i appen, norsk i LNO. */
 const DVNEW2 = ['', 'Trainers at your level', 'Evolved teams with roles', 'Stronger species', 'A berry on the ace, smarter switching', 'Ace Trainers and Veterans',
   'Natures and two items, they set up', 'The first at Lv 100', 'Full training, stronger species', 'Four items, the finals plan ahead', 'A Mega for the big names',
-  'Megas for gyms, two for champions', 'Shiny Megas and a legendary, they plan ahead', 'A legendary for the Elite Four', 'Two legendaries, the sharpest finals', 'The smartest of all'];
+  'Megas for gyms, two for champions', 'Shiny Megas, a legendary for the champion', 'A legendary for the Elite Four', 'Two legendaries, the sharpest finals', 'The smartest of all'];
 const dvNew = i => typeof lg2 === 'function' && lg2() ? tl(DVNEW2[i] || '') : DVNEW[i];
 if (typeof LNO !== 'undefined') { const no = { 'Trainers at your level': 'Trenere på ditt nivå', 'Evolved teams with roles': 'Ferdig utviklede lag med roller', 'Stronger species': 'Sterkere arter',
   'A berry on the ace, smarter switching': 'Et bær på esset, smartere bytter', 'Ace Trainers and Veterans': 'Ace Trainers og veteraner', 'Natures and two items, they set up': 'Naturer og to gjenstander, de bygger seg opp',
   'The first at Lv 100': 'De første på nivå 100', 'Full training, stronger species': 'Full trening, sterkere arter', 'Four items, the finals plan ahead': 'Fire gjenstander, finalene tenker framover',
-  'A Mega for the big names': 'En Mega hos de store navnene', 'Megas for gyms, two for champions': 'Mega hos gymlederne, to hos mesterne', 'Shiny Megas and a legendary, they plan ahead': 'Shiny Mega og en legendarisk, de tenker framover',
+  'A Mega for the big names': 'En Mega hos de store navnene', 'Megas for gyms, two for champions': 'Mega hos gymlederne, to hos mesterne', 'Shiny Megas, a legendary for the champion': 'Shiny Mega, en legendarisk hos mesteren',
   'A legendary for the Elite Four': 'En legendarisk hos Elite Four', 'Two legendaries, the sharpest finals': 'To legendariske, de skarpeste finalene', 'The smartest of all': 'De smarteste av alle' };
   for (const k in no) if (LNO[k] == null) LNO[k] = no[k]; }
 function divLadder() {
