@@ -32,7 +32,7 @@ const LABD = { trainer: 'Regular trainers', gym: 'Gym bosses', evilteam: 'Grunts
 const who = tr => (tr.title ? tr.title + ' ' : '') + tr.n;
 /* Trenerbildene hentes fra Showdown når appen brukes. Finnes ikke bildet, prøves neste navn, og til slutt vises en silhuett. */
 const TSP = 'https://play.pokemonshowdown.com/sprites/trainers/';
-const tsprite = (img, cls) => { if (img && img.slice(0, 3) === 'nf:') return `<span class="tsb ok nfw ${cls || ''}">${nfWarden(+img.slice(3))}</span>`; const l = img.split('|'), pk = PACK.portrait(l[0]); if (pk) return `<span class="tsb ok ${cls || ''}"><img alt="" src="${pk}"></span>`; return `<span class="tsb ${cls || ''}"><img alt="" src="${TSP}${l[0]}.png" data-f="${l.slice(1).join('|')}" onload="this.parentNode.classList.add('ok')" onerror="tsErr(this)"></span>`; };
+const tsprite = (img, cls) => { if (img && img.slice(0, 3) === 'nf:') return `<span class="tsb ok nfw ${cls || ''}">${nfWarden(+img.slice(3))}</span>`; const l = img.split('|'), pk = l.map(x => PACK.portrait(x)).find(Boolean); if (pk) return `<span class="tsb ok ${cls || ''}"><img alt="" src="${pk}"></span>`; return `<span class="tsb ${cls || ''}"><img alt="" src="${TSP}${l[0]}.png" data-f="${l.slice(1).join('|')}" onload="this.parentNode.classList.add('ok')" onerror="tsErr(this)"></span>`; };
 window.tsErr = img => { const f = (img.dataset.f || '').split('|').filter(Boolean); if (f.length) { img.dataset.f = f.slice(1).join('|'); img.src = TSP + f[0] + '.png'; } else img.remove(); };
 /* Lydene i kamp når pakken ikke har egne. Tre tydelig forskjellige treff: supereffektivt (dypt drønn, skarpt smell og en lys klang som henger igjen),
    vanlig (et kort, tørt smekk) og lite effektivt (et dempet dunk). */
@@ -277,7 +277,8 @@ function raidCard() {
   try { if (typeof G3C !== 'undefined' && !calm() && G3D.can() && G3C.arn && G3C.arn(R.id)) G3C.load(R.id).then(() => G3D.has('c3:' + R.id + 'a') ? G3D.warm('c3:' + R.id + 'a') : 0).catch(() => {}); } catch (_) {}   /* arn1: bare arenaen */
   try { if (typeof G3C !== 'undefined' && !calm() && G3D.can() && G3C.has(R.id)) { if (!raidOpen()) G3C.warm(R.id).catch(() => {}); else G3C.load(R.id).then(() => G3D.ready('c3:' + R.id)).then(() => { const a = () => G3D.has('c3:' + R.id + 'a') && G3D.ready('c3:' + R.id + 'a'); return G3D.has('c3:' + R.id + 'b') ? G3D.ready('c3:' + R.id + 'b').catch(a) : a(); }).catch(() => {}); } } catch (_) {}
   const V = raidShow(R), L = V.L, open = raidOpen(), n = (R.tries || 0) + 1, last = n >= raidTries(R) && !R.ev;
-  const btn = `<button type="button" class="btn gold wide" data-a="raid" style="margin-top:10px"${open ? '' : ' disabled'}>${open ? (last ? 'Challenge it · last attempt' : 'Challenge it') : 'Again tomorrow'}</button>`;
+  const rmb = typeof rmCan === 'function' && rmCan() && rmList().length ? `<p class="sm tn" style="margin-top:10px">${tl('After a whole night: a new legendary, or a rematch to hunt a shiny. Not both.')}</p><button type="button" class="btn wide" data-a="rmpick" style="margin-top:6px">${tl('Rematch (shiny hunt)')}</button>` : '';   /* pg11, pg12: valget står på kortet */
+  const btn = `<button type="button" class="btn gold wide" data-a="raid" style="margin-top:10px"${open ? '' : ' disabled'}>${open ? (last ? 'Challenge it · last attempt' : 'Challenge it') : 'Again tomorrow'}</button>${rmb}${R.rm ? `<p class="sm tn" style="margin-top:6px">A rematch you chose · shiny chance ${Math.round((R.rmp || 0) * 100)} %</p>` : ''}`;
   if (!R.seen) return `<div class="card k-ultra raidc myst"><div class="pre-foe"><span class="raid-sp qm" aria-hidden="true"><i>?</i></span><div class="sp"><div class="sm">Legendary raid · attempt 1 of ${raidTries(R)}</div><b class="bossn">A legendary Pokémon</b><div class="sm tn">Who it is stays secret until you face it</div></div></div>${btn}</div>`;
   return `<div class="card k-ultra raidc" style="--cc:${L.cc}"><div class="pre-foe"><span class="raid-sp">${spr(R.id, { ani: 1, sh: V.sh, mega: defForm(R.id) })}</span><div class="sp"><div class="sm">Legendary raid · attempt ${n} of ${raidTries(R)}</div><b class="bossn">${esc(V.n)}</b><div class="sm tn">${TYN[D(R.id)[1]]}${D(R.id)[2] >= 0 ? ' / ' + TYN[D(R.id)[2]] : ''} · your own team of six</div></div></div>${btn}</div>`;
 }
@@ -3431,6 +3432,11 @@ function labScreen() { return sbxScreen(); }
 const BA = {
   lab: () => { if (!isAdmin()) { closeOv(); return render(); } BT.B = null; BT.busy = false; stopMusic(); labScreen(); },
   raid: () => { BT.B = null; BT.busy = false; stopMusic(); sfx.open(); raidScreen(); },
+  /* pg11: rematch. Arket viser de legendariske du har, med shiny-sjansen for hver; et trykk bytter raidet. */
+  rmpick: () => { if (!rmCan()) return render(); openSheet(`<div class="lab">Rematch</div><p class="sm">You finished a whole night, so tonight's raid can be a rematch instead of a new legendary. Pick a legendary you have: the shiny chance is ${Math.round(PGRM * 100)} % and grows by ${Math.round(PGRM * 100)} % with every rematch against the same one, up to ${Math.round(PGRMX * 100)} %${S.raid && S.raid.pz ? `, and your Prism Lure gives at least ${Math.round(PRISMP * 100)} %` : ''}. The new legendary is then gone for tonight.</p>
+    <div class="gdlist" style="margin-top:8px">${rmList().map(id => `<button type="button" class="gdrow" data-a="rmgo" data-k="${id}">${spr(id, { s: '40px', mega: defForm(id) })}<span class="sp"><b>${esc(D(id)[0])}</b><span class="sm tn">${(S.rmc || {})[id] ? (S.rmc[id] === 1 ? 'one rematch so far' : S.rmc[id] + ' rematches so far') : 'no rematch yet'}</span></span><span class="pill tn">shiny ${Math.round(rmChance(id) * 100)} %</span></button>`).join('')}</div>
+    <button type="button" class="btn wide" data-a="close" style="margin-top:10px">Keep the raid as it is</button>`); },
+  rmgo: el => { const ok = rmGo(+el.dataset.k); closeSheet(); render(); if (ok) toast('Rematch: ' + D(+el.dataset.k)[0] + ' is waiting.'); },
   rlead: el => { BT.lead = +el.dataset.u; raidScreen(); },
   /* Pakke-raidet (pa2): skjermen, hvem som leder, og kampen (raidBattle med raidet; forsøket brukes når den starter, praidUse). */
   praid: el => praidScreen(+el.dataset.k),
@@ -3659,7 +3665,7 @@ function gdLadderEl(R, G) {
 /* Neste utfordrer: en trener (klassen og hvor mange), eller hovedpersonen som silhuett (hvem det er, vises i introen). */
 function gdFoeEl(R) {
   const f = gdFoe(), q = gdPrize(R.k), win = `${nb(gdCoins(R.k, R.k === GDN && !gdSt().b[R.ty]))} coins${q ? ' + ' + gdPrizeTx(q) : ''}`;   /* gd2 */
-  if (f.pro) return `<div class="card gdnx pro">${tsprite(GDPRO[f.pi][1], 'gdsil')}<div class="sp"><div class="sm" style="color:var(--gold)">Battle ${R.k} · ${tl('Super challenger')}</div><b>${tl('Someone you know')}</b><div class="sm tn">${f.team.length} Pokémon · ${tl('a Mega')} · ${tl('their region\'s starter')}</div><div class="sm gdwin">${tl('Win')}: ${win}</div></div></div>`;
+  if (f.pro) return `<div class="card gdnx pro">${tsprite(GDPRO[f.pi][1], 'gdsil')}<div class="sp"><div class="sm" style="color:var(--gold)">Battle ${R.k} · ${tl('Super challenger')}</div><b>${tl('Someone you know')}</b><div class="sm tn">${f.team.length} Pokémon${typeof gd3 === 'function' && gd3() && !f.team.some(m => m.ms) ? '' : ' · ' + tl('a Mega')} · ${tl('their region\'s starter')}</div><div class="sm gdwin">${tl('Win')}: ${win}</div></div></div>`;
   const t = POOL.trainer[f.ci];
   return `<div class="card gdnx">${tsprite(t[1])}<div class="sp"><div class="sm">Battle ${R.k}${R.k <= GDN ? ' of ' + GDN : ''}</div><b>${esc(t[0])}</b><div class="sm tn">${f.team.length} Pokémon · ${tl('wants your badge')}</div><div class="sm gdwin">${tl('Win')}: ${win}</div></div></div>`;
 }
@@ -3670,7 +3676,7 @@ function gdScreen() {
   const top = `<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">${R ? 'Later' : 'Not now'}</button>${pipsEl(GDTRY, gdFails())}</div>`;
   if (R) {
     ov(`${top}<div><div class="evr-k" style="color:var(--t${R.ty})">${TYN[R.ty]} Gym</div><h1 class="big" style="margin-top:6px">${R.k <= GDN ? tl('Defend your title') : tl('Keep defending')}</h1>
-      <p class="sm" style="margin-top:6px">${R.k < GDN ? tl('Trainers come for your badge. Win all six and it is yours.') : R.k === GDN ? tl('The last one is a super challenger: a hero from the games, with their region\'s starter and a Mega.') : tl('Every battle is harder, and every win pays more. A loss ends the defense, and you keep everything you won.')}</p></div>
+      <p class="sm" style="margin-top:6px">${R.k < GDN ? tl('Trainers come for your badge. Win all six and it is yours.') : R.k === GDN ? (typeof gd3 === 'function' && gd3() && !gdFoe().team.some(m => m.ms) ? tl('The last one is a super challenger: a hero from the games, with their region\'s starter.') : tl('The last one is a super challenger: a hero from the games, with their region\'s starter and a Mega.')) : tl('Every battle is harder, and every win pays more. A loss ends the defense, and you keep everything you won.')}</p></div>
       ${gdLadderEl(R, G)}${gdFoeEl(R)}<div><div class="lab">${tl('Your team')} · Lv ${GDLV}</div>${gdTeamEl(R.team)}</div>
       <div class="acts"><button type="button" class="btn gold" data-a="gdgo">${tl('Open the doors')}</button></div>`, 'tint gdov', `var(--t${R.ty})`);
     return;
@@ -3708,12 +3714,13 @@ function gdResEl(res) {
 }
 function gdNextTx(res) {
   const T = res.ty, nx = res.next;
-  if (!res.win) return `${tl('The defense ends here, at battle {k}.', { k: res.k })} ${res.left ? tl('You have one more attempt today.') : tl('No attempts left today.')}`;
+  if (!res.win) return `${tl('The defense ends here, at battle {k}.', { k: res.k })} ${res.left ? tl('You have one more attempt today.') : tl('No attempts left today.')}${res.cp && res.left ? ' ' + tl('Your next try today starts at the super challenger.') : ''}`;   /* gd3: sjekkpunktet */
   if (res.badge) return `${tl('The {t} Badge is yours.', { t: TYN[T] })} ${tl('Keep defending: every win pays more.')}`;
   if (!nx) return '';
   return `${tl('Next')}: ${nx.k <= GDN ? `battle ${nx.k} of ${GDN}` : `battle ${nx.k}`}${nx.pro ? ' · ' + tl('a super challenger') : ''}${nx.prize ? ' · ' + gdPrizeTx(nx.prize) : ''}`;
 }
 actReg({
+  gymgo: () => BA.gdenter(),   /* gdwk: «Go» på Gym-dagen i uka */
   gdenter: () => { if (!gd2()) { closeOv(); return render(); } BT.B = null; BT.busy = false; BT.res = null; if (!gdSt().run) { BT.gdty = null; BT.gdsel = []; } sfx.open(); gdScreen(); },
   gdty: el => { const t = +el.dataset.k, G = gdSt(); BT.gdty = t; BT.gdsel = ((G.teams || {})[t] || []).filter(u => gdOfTy(monBy(u), t)); if (!BT.gdsel.length) BT.gdsel = gdBest(t, 6); sfx.tap(); gdScreen(); const o = $('#ov'); if (o) o.scrollTop = 0; },
   gdtyb: () => { BT.gdty = null; sfx.tap(); gdScreen(); },
@@ -3732,16 +3739,18 @@ Object.assign(LNO, {
   'Continue the defense': 'Fortsett forsvaret', 'Defend your title': 'Forsvar tittelen', 'Keep defending': 'Forsvar videre', 'Open the doors': 'Åpne dørene',
   'Your attempts for today are used. The gym opens again on your next Gym Leader day.': 'Forsøkene for i dag er brukt. Gymmet åpner igjen neste gang du er Gym Leader.',
   'Your own Pokémon of one type · Lv 50': 'Dine egne Pokémon av én type · Lv 50', 'Five trainers, then a super challenger': 'Fem trenere, så en superutfordrer',
+  'After a whole night: a new legendary, or a rematch to hunt a shiny. Not both.': 'Etter en hel natt: en ny legendarisk, eller en rematch for å jakte shiny. Ikke begge.', 'Rematch (shiny hunt)': 'Rematch (shiny-jakt)',
   'Super challenger': 'Superutfordrer', 'Record': 'Rekord', 'record': 'rekord', 'Win': 'Seier', 'Someone you know': 'En du kjenner', 'a Mega': 'en Mega',
   "their region's starter": 'starteren fra regionen', 'wants your badge': 'vil ha merket ditt', 'Your team': 'Laget ditt',
   'Trainers come for your badge. Win all six and it is yours.': 'Trenere kommer for å ta merket ditt. Vinn alle seks, så er det ditt.',
   "The last one is a super challenger: a hero from the games, with their region's starter and a Mega.": 'Den siste er en superutfordrer: en hovedperson fra spillene, med starteren fra regionen og en Mega.',
+  "The last one is a super challenger: a hero from the games, with their region's starter.": 'Den siste er en superutfordrer: en hovedperson fra spillene, med starteren fra regionen.',
   'Every battle is harder, and every win pays more. A loss ends the defense, and you keep everything you won.': 'Hver kamp er tøffere, og hver seier betaler mer. Et tap avslutter forsvaret, og du beholder alt du har vunnet.',
   'Tonight you are the Gym Leader': 'I kveld er du Gym Leader', 'Choose your type': 'Velg typen din',
   'Trainers come for your badge: five of them, and then a super challenger. Win all six and the badge is yours.': 'Trenere kommer for å ta merket ditt: fem av dem, og så en superutfordrer. Vinn alle seks, så er merket ditt.',
   'fewer than 3': 'færre enn 3', 'kinds': 'arter', 'Types': 'Typene', 'Weak to': 'Svak mot', 'Legendary': 'Legendarisk', 'Suggest': 'Foreslå', 'Gym badge': 'Gym-merke',
   'Shiny odds ×2 for {t} while you hold it': 'Shiny ×2 for {t} så lenge du har det', 'a {t} Egg': 'et {t}-egg',
-  'The defense ended at battle {k}.': 'Forsvaret endte i kamp {k}.', 'The defense ends here, at battle {k}.': 'Forsvaret ender her, i kamp {k}.',
+  'The defense ended at battle {k}.': 'Forsvaret endte i kamp {k}.', 'Your next try today starts at the super challenger.': 'Neste forsøk i dag starter ved superutfordreren.', 'The defense ends here, at battle {k}.': 'Forsvaret ender her, i kamp {k}.',
   'You have one more attempt today.': 'Du har ett forsøk til i dag.', 'No attempts left today.': 'Ingen forsøk igjen i dag.',
   'The {t} Badge is yours.': '{t}-merket er ditt.', 'Keep defending: every win pays more.': 'Forsvar videre: hver seier betaler mer.', 'Next': 'Neste', 'a super challenger': 'en superutfordrer',
   'Six are picked. Take one out first.': 'Seks er valgt. Ta en ut først.', 'Be the Gym Leader today': 'Vær Gym Leader i dag', 'Next challenger': 'Neste utfordrer', 'A new defense': 'Et nytt forsvar',

@@ -2502,7 +2502,7 @@ const PGCR = 0.1;
 const pgCrests = () => [1, 2, 3, 4, 5].filter(r => { const c = S.caught || {}; for (let id = REG[r].a; id <= REG[r].b; id++) if (!c[id]) return false; return true; });
 function pgCrestCheck(R) { if (!(typeof pgOn === 'function' && pgOn())) return; const got = S.pgcr || (S.pgcr = []); for (const r of pgCrests()) { if (got.includes(r)) continue; got.push(r); S.fpk = S.fpk || {}; S.fpk.crown = (S.fpk.crown || 0) + 1; if (R && R.gifts) R.gifts.push(`${REG[r].n} Crest: every ${REG[r].n} species caught. Shiny odds +${Math.round(PGCR * 100)} % for good, and a Crown Pack.`); } }
 /* pg5 (forslag 6): shiny-samlingen og premiene. */
-const PGSHP = [[25, 'glint'], [50, 'gleam'], [100, 'prism'], [200, 'crown', 1], [400, 'crown', 2]];
+const PGSHP = [[10, 'glint'], [25, 'gleam'], [50, 'prism'], [100, 'crown', 1], [200, 'crown', 1], [400, 'crown', 2]];   /* pg12: Jazz sitt shiny-valg (pakkene like sjeldne som gresset) */
 function pgShinyIds() { const o = S.pgsd || (S.pgsd = {}); for (const m of S.mons || []) if (m.sh === 1) o[m.id] = 1; return Object.keys(o).map(Number); }
 function pgShinyCheck(R) { if (!(typeof pgOn === 'function' && pgOn())) return; const n = pgShinyIds().length, got = S.pgsh || (S.pgsh = []);
   for (const [at, k, c] of PGSHP) { if (n < at || got.includes(at)) continue; got.push(at); let tx = '';
