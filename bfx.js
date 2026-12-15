@@ -283,6 +283,72 @@ const FX = (() => {
     if (m[4] === 2) return [9, 10, 11, 14, 3, 4, 5, 6, 2, 15, 17].includes(m[1]) ? 'stream' : m[1] === 12 ? 'bolt' : m[1] === 13 ? 'psy' : 'ball';
     return m[17] === 1 || (m[12].length && m[12][0][1] > 0) ? 'buff' : 'psy';
   }
+  /* ---------- EGNE ANIMASJONER (v2-kamp, kamp7): de 16 mest brukte angrepene som hadde en lånt eller generisk animasjon ----------
+     Hver er bygget av de samme byggeklossene (add, fly, ring, burst, rays, impact, after) og følger kameraet. Setter o.hit (når det treffer) og gir lengden. */
+  const BLUE = ['#eaf7ff', '#5fb8ff', '#1f5fd8'], GOLD = ['#fffbe0', '#ffd75a', '#c98a12'], MOON = ['#fff0fa', '#ffb3dc', '#d2649f'], DARK = ['#c9b6e8', '#5b3f86', '#1d1430'];
+  const swordOf = (b, P, o, ang, n, len) => { const cx = b.x, cy = b.y - 4; for (let i = 0; i < n; i++) { const f = (i + 1) / n; add({ x: cx, y: cy, s: 5 + f * 3, life: 0.42, c: P, k: 'lf', hold: 1, r: ang, up: (p, dt) => { const a = ang + (p.t / 0.42) * 2.4; p.x = cx + Math.cos(a) * len * f; p.y = cy + Math.sin(a) * len * f; p.r = a + 1.57; } }); } };
+  const OWN = {
+    /* Leaf Blade: et sverd av blader som svinges over målet, så et grønt hugg og blader som virvler ut. */
+    'Leaf Blade': (a, b, P, o) => { swordOf(b, P, o, -2.6, 9, 30); at(230, () => { add({ x: b.x, y: b.y, s: 26, dx: 1, life: 0.3, c: '#f4ffd8', k: 'sl', w: 4 }); burst(b.x, b.y, P, 14, 110, 'lf', 5, 0.6, 30); rays(b.x, b.y, ['#fff', P[0]], 8, 4, 30, 0.18); after(b, o.ty, o.tier); }); o.hit = 230; return 760; },
+    /* Focus Blast: en kule av ren kraft lades hos angriperen, flyr tungt og sprenges med en stor sjokkbølge. */
+    'Focus Blast': (a, b, P, o) => { const C = ['#fffbe8', '#ffc24a', '#e8603c']; ring(a.x, a.y, C[1], 34, 6, 0.32, 3); for (let i = 0; i < 10; i++) at(i * 24, () => { const an = R() * TAU; fly({ x: a.x + Math.cos(an) * 30, y: a.y + Math.sin(an) * 24 }, a, 220, { s: 3, c: [C[0], C[1]], k: 'sp' }); });
+      at(300, () => { fly(a, b, 380, { s: 16, gs: 6, c: C, k: 'ci', up: p => { if (R() < 0.8) add({ x: p.x, y: p.y, s: p.s * 0.6, gs: -20, life: 0.22, c: C, k: 'ci' }); } }); fly(a, b, 380, { s: 7, c: '#fff', k: 'ci' }); });
+      at(680, () => { ring(b.x, b.y, C[0], 8, 70, 0.4, 4); ring(b.x, b.y, C[2], 6, 46, 0.32, 3); rays(b.x, b.y, ['#fff', C[1]], 14, 6, 50, 0.26, 2); burst(b.x, b.y, C, 16, 130, 'sp', 5); flash('#ffe9b0', 0.14, 0.45); shake(420, 6, 0); after(b, o.ty, o.tier); }); o.hit = 680; return 1180; },
+    /* Sacred Sword: en lysende klinge løftes over målet og hugger ned i et kryss av gull. */
+    'Sacred Sword': (a, b, P, o) => { add({ x: b.x, y: b.y - 34, s: 4, life: 0.5, c: GOLD, k: 'pl', a: 0.35, hold: 1 }); for (let i = 0; i < 8; i++) at(i * 22, () => add({ x: b.x + (R() - 0.5) * 18, y: b.y - 40 + R() * 30, s: 3, life: 0.35, c: GOLD, k: 'sp' }));
+      at(200, () => add({ x: b.x, y: b.y, s: 30, dx: 1, life: 0.32, c: GOLD[1], k: 'sl', w: 5 })); at(330, () => { add({ x: b.x, y: b.y, s: 30, dx: -1, life: 0.32, c: '#fffef0', k: 'sl', w: 5 }); rays(b.x, b.y, ['#fff', GOLD[1]], 12, 4, 40, 0.22, 2); burst(b.x, b.y, GOLD, 12, 100, 'sp', 4); after(b, o.ty, o.tier); }); o.hit = 330; return 860; },
+    /* Surf: en bølge reiser seg bak angriperen og ruller over banen mot målet, med skum og sprut. */
+    'Surf': (a, b, P, o) => { const C = ['#eaf8ff', '#62b4f5', '#2767c9'], T = 560, x0 = Math.min(a.x, b.x) - 30, x1 = Math.max(a.x, b.x) + 30, dir = b.x > a.x ? 1 : -1;
+      for (let i = 0; i < 26; i++) at(i * (T / 26), () => { const f = i / 25, x = dir > 0 ? x0 + (x1 - x0) * f : x1 - (x1 - x0) * f, y = a.y + (b.y - a.y) * f; for (let k = 0; k < 4; k++) add({ x: x + (R() - 0.5) * 8, y: y + 6 - k * 7, vx: dir * 40, vy: -60 - R() * 40, ay: 260, s: 5 + R() * 4, life: 0.5, c: k ? C : ['#fff', C[0]], k: k ? 'dr' : 'ci' }); });
+      at(T * 0.8, () => { burst(b.x, b.y, C, 18, 120, 'dr', 5, 0.55, 220); ring(b.x, b.y, C[0], 6, 40, 0.3, 3); after(b, o.ty, o.tier); }); o.hit = Math.round(T * 0.8); return T + 520; },
+    /* Moonblast: en rosa måne kommer fram over angriperen og skyter måneskinn mot målet, som drysser stjerner. */
+    'Moonblast': (a, b, P, o) => { const mx = a.x, my = Math.max(14, a.y - 40); add({ x: mx, y: my, s: 4, gs: 70, life: 0.75, c: MOON, k: 'ci', hold: 1, a: 0.9 }); add({ x: mx + 4, y: my - 3, s: 3, gs: 48, life: 0.75, c: '#fff', k: 'ci', hold: 1, a: 0.5 });
+      at(420, () => { fly({ x: mx, y: my }, b, 300, { s: 11, c: MOON, k: 'ci', up: p => { if (R() < 0.7) add({ x: p.x, y: p.y, s: 3, life: 0.3, c: MOON, k: 'sp' }); } }); });
+      at(720, () => { ring(b.x, b.y, MOON[1], 6, 44, 0.35, 3); burst(b.x, b.y, MOON, 16, 90, 'sp', 5, 0.7, 20); flash('#ffd6ec', 0.12, 0.4); after(b, o.ty, o.tier); }); o.hit = 720; return 1200; },
+    /* Seed Flare: frø samles, og en bred, grønn-hvit trykkbølge eksploderer ut fra angriperen over hele banen. */
+    'Seed Flare': (a, b, P, o) => { for (let i = 0; i < 12; i++) at(i * 25, () => { const an = R() * TAU; fly({ x: a.x + Math.cos(an) * 34, y: a.y + Math.sin(an) * 26 }, a, 240, { s: 4, c: P, k: 'lf' }); });
+      at(330, () => { ring(a.x, a.y, '#f4ffd8', 10, 260, 0.6, 6); ring(a.x, a.y, P[1], 8, 200, 0.5, 4); flash('#effad0', 0.18, 0.55); shake(500, 4, 1); burst(a.x, a.y, P, 24, 220, 'lf', 5, 0.8, 0); });
+      at(560, () => { impact(b, P, 3); burst(b.x, b.y, ['#fff', P[0]], 14, 120, 'sp', 5); after(b, o.ty, o.tier); }); o.hit = 560; return 1100; },
+    /* Extrasensory: et øye av lys åpner seg over målet, pupillen glør, og ringer av sinnskraft slår utover. */
+    'Extrasensory': (a, b, P, o) => { const ex = b.x, ey = b.y - 10; add({ x: ex, y: ey - 6, s: 40, life: 0.7, c: P[1], k: 'ri', a0: 0.5, a1: 2.64, w: 2, hold: 1 }); add({ x: ex, y: ey + 6, s: 40, life: 0.7, c: P[1], k: 'ri', a0: 3.64, a1: 5.78, w: 2, hold: 1 });
+      at(200, () => add({ x: ex, y: ey, s: 4, gs: 24, life: 0.45, c: ['#fff', P[0], P[1]], k: 'ci', hold: 1 })); for (let i = 0; i < 3; i++) at(380 + i * 90, () => ring(ex, ey, i % 2 ? '#fff' : P[0], 6, 48 + i * 10, 0.28, 2));
+      at(420, () => { flash(P[0], 0.1, 0.35); rays(ex, ey, ['#fff', P[0]], 10, 6, 34, 0.2); after(b, o.ty, o.tier); }); o.hit = 420; return 980; },
+    /* Techno Blast: sekskanter lades, og en tykk, mekanisk stråle i drivens farge slår inn med et sekskantet smell. */
+    'Techno Blast': (a, b, P, o) => { for (let i = 0; i < 3; i++) at(i * 80, () => ring(a.x, a.y, P[i % 2], 30 - i * 8, 6, 0.24, 2)); add({ x: a.x, y: a.y, s: 10, gs: 30, life: 0.3, c: P, k: 'hx' });
+      at(260, () => { add({ x: a.x, y: a.y, x2: b.x, y2: b.y, life: 0.5, c: P[1], k: 'bm', w: 9, hold: 1 }); add({ x: a.x, y: a.y, x2: b.x, y2: b.y, life: 0.5, c: '#fff', k: 'bm', w: 3, hold: 1 }); for (let i = 0; i < 10; i++) at(i * 40, () => { const f = R(); add({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, s: 6, gs: 10, life: 0.3, c: P, k: 'hx', vr: 3 }); }); shake(500, 3, 1); });
+      at(420, () => { for (let i = 0; i < 6; i++) add({ x: b.x, y: b.y, s: 8 + i * 6, life: 0.35, c: P[i % 3], k: 'hx', a: 1 - i * 0.12 }); impact(b, P, 2); after(b, o.ty, o.tier); }); o.hit = 420; return 1000; },
+    /* Sucker Punch: et mørkt glimt, og et slag fra skyggen under målet før det rekker å reagere. */
+    'Sucker Punch': (a, b, P, o) => { streaks(a, b, [DARK[0], DARK[1]], 8, 90); at(90, () => { add({ x: b.x, y: b.y + 20, vy: -260, life: 0.12, s: 14, c: DARK, k: 'ci' }); });
+      at(130, () => { add({ x: b.x, y: b.y, s: 24, gs: -90, life: 0.2, c: ['#fff', DARK[0], DARK[1]], k: 'ci' }); rays(b.x, b.y, [DARK[0], '#fff'], 8, 4, 30, 0.16); burst(b.x, b.y, DARK, 8, 90, 'sq', 3); after(b, o.ty, o.tier); }); o.hit = 130; return 560; },
+    /* Secret Sword: hornet blir et langt, blått sverd av lys som hugger loddrett og vannrett i et kors. */
+    'Secret Sword': (a, b, P, o) => { add({ x: b.x, y: b.y - 40, s: 3, life: 0.45, c: BLUE, k: 'pl', a: 0.3, hold: 1 });
+      at(160, () => { add({ x: b.x - 30, y: b.y - 6, x2: b.x + 30, y2: b.y - 6, life: 0.24, c: BLUE[1], k: 'bm', w: 4 }); add({ x: b.x - 30, y: b.y - 6, x2: b.x + 30, y2: b.y - 6, life: 0.24, c: '#fff', k: 'bm', w: 1.5 }); });
+      at(300, () => { add({ x: b.x, y: b.y - 40, x2: b.x, y2: b.y + 26, life: 0.26, c: BLUE[1], k: 'bm', w: 4 }); add({ x: b.x, y: b.y - 40, x2: b.x, y2: b.y + 26, life: 0.26, c: '#fff', k: 'bm', w: 1.5 }); rays(b.x, b.y - 6, ['#fff', BLUE[0]], 12, 4, 42, 0.22, 2); burst(b.x, b.y, BLUE, 14, 110, 'dr', 4); after(b, o.ty, o.tier); });
+      o.hit = 300; return 860; },
+    /* Thunder: et lyn fra himmelen rett ned i målet, så ett til, med hvitt blink og rumling. */
+    'Thunder': (a, b, P, o) => { const C = ['#ffffff', '#ffe14a', '#e0a012'], bolt = (x, d) => at(d, () => { const pts = []; let y = 0, xx = x + (R() - 0.5) * 20; while (y < b.y) { pts.push([xx, y]); y += 12 + R() * 10; xx += (R() - 0.5) * 18; } pts.push([b.x, b.y]); add({ x: b.x, y: b.y, pts, life: 0.24, c: C[1], k: 'bo', w: 3 }); flash('#fffbe0', 0.1, 0.6); });
+      bolt(b.x, 120); bolt(b.x + 6, 300); at(300, () => { burst(b.x, b.y, C, 16, 120, 'ln', 3, 0.35, 0); ring(b.x, b.y, C[1], 6, 40, 0.3, 3); shake(380, 5, 1); after(b, o.ty, o.tier); }); o.hit = 300; return 820; },
+    /* Blue Flare: blå flammer slår opp rundt målet i en søyle og brenner med en blek, blå glød. */
+    'Blue Flare': (a, b, P, o) => { fly(a, b, 260, { s: 10, c: BLUE, k: 'ci', up: p => { if (R() < 0.8) add({ x: p.x, y: p.y, s: 6, gs: -16, life: 0.22, c: BLUE, k: 'fl' }); } });
+      at(260, () => { flash('#cfe8ff', 0.14, 0.5); ring(b.x, b.y, BLUE[0], 8, 54, 0.4, 4); shake(400, 4, 1); for (let i = 0; i < 26; i++) at(i * 18, () => add({ x: b.x + (R() - 0.5) * 34, y: b.y + 10, vy: -90 - R() * 60, s: 7 + R() * 5, gs: -8, life: 0.5, c: BLUE, k: 'fl' })); after(b, o.ty, o.tier); });
+      o.hit = 260; return 1060; },
+    /* Dazzling Gleam: et blendende lys fra angriperen, stråler i rosa og hvitt over hele banen, og glitter over målet. */
+    'Dazzling Gleam': (a, b, P, o) => { add({ x: a.x, y: a.y, s: 6, gs: 120, life: 0.4, c: ['#fff', P[0]], k: 'ci', a: 0.6 }); rays(a.x, a.y, ['#fff', P[0], P[1]], 18, 8, 160, 0.4, 2);
+      at(240, () => { flash('#fff0f8', 0.16, 0.6); for (let i = 0; i < 14; i++) at(i * 20, () => add({ x: b.x + (R() - 0.5) * 40, y: b.y + (R() - 0.5) * 34, s: 6, gs: -10, life: 0.4, c: ['#fff', P[0]], k: 'sp' })); after(b, o.ty, o.tier); }); o.hit = 240; return 820; },
+    /* Knock Off: et mørkt slag i en bue, og en liten gjenstand som slås ut av målet og flyr av gårde. */
+    'Knock Off': (a, b, P, o) => { at(120, () => { add({ x: b.x, y: b.y, s: 24, dx: -1, life: 0.26, c: DARK[0], k: 'sl', w: 4 }); impact(b, DARK, 1); add({ x: b.x, y: b.y - 10, vx: (b.x > 128 ? 1 : -1) * 120, vy: -150, ay: 420, s: 6, life: 0.7, c: '#ffb04a', k: 'sq', vr: 12 }); after(b, o.ty, o.tier); }); o.hit = 120; return 760; },
+    /* Confusion: ringer av sinnskraft som vrir seg rundt målet, så målet ristes av en bølge. */
+    'Confusion': (a, b, P, o) => { for (let i = 0; i < 5; i++) at(i * 70, () => add({ x: b.x, y: b.y - 6, s: 50 - i * 6, gs: -60, life: 0.36, c: i % 2 ? P[0] : P[1], k: 'ri', w: 2, up: p => { p.x = b.x + Math.sin(p.t * 30) * 3; } }));
+      at(360, () => { rays(b.x, b.y, ['#fff', P[0]], 8, 4, 26, 0.18); after(b, o.ty, o.tier); }); o.hit = 360; return 760; },
+    /* Assurance: et mørkt slag og et ekko av det samme, tyngre, et øyeblikk etter. */
+    'Assurance': (a, b, P, o) => { streaks(a, b, [DARK[0], '#fff'], 6); at(120, () => { impact(b, DARK, 1); }); at(260, () => { add({ x: b.x, y: b.y, s: 30, gs: -100, life: 0.22, c: ['#fff', DARK[0], DARK[1]], k: 'ci' }); impact(b, DARK, 2); after(b, o.ty, o.tier); }); o.hit = 260; return 700; },
+  };
+  /* NØKKELEN (v2-kamp, kamp7): 1 = den egne animasjonen, 0 = som før. localStorage 'fokusdex.fxown' = 'alle=0' eller 'Leaf Blade=0,Surf=0'. */
+  const FXOWN = (() => { const o = {}; Object.keys(OWN).forEach(k => { o[k] = 1; });
+    try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.fxown') : ''; if (q) q.split(',').forEach(p => { const [a, v] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +v; }); else if (a in o) o[a] = +v; }); } catch (_) {}
+    return o; })();
+  F.OWNK = FXOWN; F.ownList = () => Object.keys(OWN);
+  F.own = m => !!(m && OWN[m[0]] && FXOWN[m[0]]);
   /* ---------- Det skjermen kaller ---------- */
   const wait = ms => new Promise(r => setTimeout(r, Math.max(0, ms) / F.speed));
   F.attach = c => { cv = c; g = c ? c.getContext('2d') : null; parts = []; jobs = []; holdT = 0; if (g) g.imageSmoothingEnabled = false; };
@@ -291,7 +357,7 @@ const FX = (() => {
   /* Treff-stopp: alt på lerretet fryser i ms millisekunder, så smellet står stille et øyeblikk. */
   F.hold = ms => { holdT = performance.now() + ms; kick(); };
   /* Spiller et angrep fra a til b. Gir { hit, ms }: når angrepet treffer, og når hele effekten er ferdig (millisekunder ved vanlig fart). */
-  F.move = (m, a, b, o = {}) => { if (!g) return { hit: 200, ms: 320 }; const k = kindOf(m), q = Object.assign({ ty: m[1], pow: m[2] || 0, name: m[0], tier: 0 }, o), ms = PROG[k](a, b, PAL[q.pal != null ? q.pal : m[1]] || PAL[0], q); return { hit: q.hit == null ? Math.round(ms * 0.6) : q.hit, ms }; };
+  F.move = (m, a, b, o = {}) => { if (!g) return { hit: 200, ms: 320 }; const k = kindOf(m), q = Object.assign({ ty: m[1], pow: m[2] || 0, name: m[0], tier: 0 }, o), ms = (F.own(m) ? OWN[m[0]] : PROG[k])(a, b, PAL[q.pal != null ? q.pal : m[1]] || PAL[0], q); return { hit: q.hit == null ? Math.round(ms * 0.6) : q.hit, ms }; };
   /* Oppladningen før et angrep: lys og kraft som samler seg hos angriperen. Sterkere angrep samler mer. cls = 1 fysisk, 2 spesial, 0 status. */
   F.charge = (a, ty, tier, ms, cls) => {
     if (!g) return;
