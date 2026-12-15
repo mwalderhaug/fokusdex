@@ -255,12 +255,23 @@ const divChestCard = () => { if (typeof ligChestCard === 'function') return ligC
 const DVNEW = ['', 'Trainers at your level', 'Evolved teams', 'Better training', 'A berry on the ace', 'Better training', 'Natures and two items', 'The first at Lv 100',
   'Full training, stronger species', 'Tutor moves and smarter tactics', 'Mega on every boss team', 'Two Megas a team', 'Shiny Megas and a legendary', 'Two legendaries, true strength',
   'More true strength', 'Three legendaries'];
+/* lg2 (3.8): det nye i hver divisjon med ligamotstanderne v2 (league.js: lgBoss, LGAI og 3.5). Engelsk i appen, norsk i LNO. */
+const DVNEW2 = ['', 'Trainers at your level', 'Evolved teams with roles', 'Stronger species', 'A berry on the ace, smarter switching', 'Ace Trainers and Veterans',
+  'Natures and two items, they set up', 'The first at Lv 100', 'Full training, stronger species', 'Four items, the finals plan ahead', 'A Mega for the big names',
+  'Megas for gyms, two for champions', 'Shiny Megas and a legendary, they plan ahead', 'A legendary for the Elite Four', 'Two legendaries, the sharpest finals', 'The smartest of all'];
+const dvNew = i => typeof lg2 === 'function' && lg2() ? tl(DVNEW2[i] || '') : DVNEW[i];
+if (typeof LNO !== 'undefined') { const no = { 'Trainers at your level': 'Trenere på ditt nivå', 'Evolved teams with roles': 'Ferdig utviklede lag med roller', 'Stronger species': 'Sterkere arter',
+  'A berry on the ace, smarter switching': 'Et bær på esset, smartere bytter', 'Ace Trainers and Veterans': 'Ace Trainers og veteraner', 'Natures and two items, they set up': 'Naturer og to gjenstander, de bygger seg opp',
+  'The first at Lv 100': 'De første på nivå 100', 'Full training, stronger species': 'Full trening, sterkere arter', 'Four items, the finals plan ahead': 'Fire gjenstander, finalene tenker framover',
+  'A Mega for the big names': 'En Mega hos de store navnene', 'Megas for gyms, two for champions': 'Mega hos gymlederne, to hos mesterne', 'Shiny Megas and a legendary, they plan ahead': 'Shiny Mega og en legendarisk, de tenker framover',
+  'A legendary for the Elite Four': 'En legendarisk hos Elite Four', 'Two legendaries, the sharpest finals': 'To legendariske, de skarpeste finalene', 'The smartest of all': 'De smarteste av alle' };
+  for (const k in no) if (LNO[k] == null) LNO[k] = no[k]; }
 function divLadder() {
   const cur = divN(), best = divBest(), sm = smFor('league'), rows = [];
   for (let i = DIVN; i >= 1; i--) {
     const D0 = DIVS[i], purse = Math.round(DVPURSE * divRef(i) * sm), opens = divLegNew(i);
     const lv = D0.lo === D0.hi ? `Lv ${D0.lo}` : `Lv ${D0.lo}–${D0.hi}`, here = i === cur ? '<i class="dvl-t">You are here</i>' : i === cur + 1 ? `<i class="dvl-t nx">Next · promotion prize ${nb(Math.round(DVPROMO * DVPURSE * divRef(i)))}</i>` : '';
-    rows.push(`<div class="dvl${i === cur ? ' cur' : ''}${i === cur + 1 ? ' nxt' : ''}${i > best ? ' lk' : ''}" style="--dc:${D0.c}">${divBadge(i)}<span class="sp"><b>${D0.n}</b><span class="sm tn">${lv}${divXl(D0) ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''} · ${DVNEW[i]}${opens ? ` · ${tl('more powerful legendaries')}` : ''}</span>${here}</span><span class="dvl-p tn">${nb(purse)}</span></div>`);
+    rows.push(`<div class="dvl${i === cur ? ' cur' : ''}${i === cur + 1 ? ' nxt' : ''}${i > best ? ' lk' : ''}" style="--dc:${D0.c}">${divBadge(i)}<span class="sp"><b>${D0.n}</b><span class="sm tn">${lv}${divXl(D0) ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''} · ${dvNew(i)}${opens ? ` · ${tl('more powerful legendaries')}` : ''}</span>${here}</span><span class="dvl-p tn">${nb(purse)}</span></div>`);
   }
   const g4 = `<div class="dvl g4"><span class="dvbg" style="--dc:#fff3c4" aria-hidden="true">4</span><span class="sp"><b>The Final Four</b><span class="sm tn">${tl('After a title in {d}: four battles in a row, the hardest in the League', { d: DIVS[DIVN].n })} · Grandmaster${S.lad.g4w ? ` ×${S.lad.g4w}` : ''}</span></span></div>`;
   openSheet(`<h2 class="h" style="margin:0">The League ladder</h2><p class="sm">Up to ${DIVS[DVUPD].n}, a won lap moves you up. From ${DIVS[DVUPD + 1].n}, win a lap for a star, and three stars move you up. Every step up pays more every night.</p>

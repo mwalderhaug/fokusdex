@@ -162,7 +162,7 @@ function ligTier(i) {
   return { i, D0, n: D0.n, c: ligGlow(i), lv: (i <= 1 ? `up to Lv ${D0.hi}` : D0.lo === D0.hi ? `Lv ${D0.lo}` : `Lv ${D0.lo}–${D0.hi}`) + (divXl(D0) ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''),
     purse, x: purse / p0, promo: Math.round(DVPROMO * DVPURSE * divRef(i)), pcandy: 2 * i, chest: Math.round(DVCHEST * DVPURSE * divRef(i)), ccandy: i + 1,
     cards: pk.slots.length, leg: pk.slots[pk.slots.length - 1].leg || 0, shm: pk.shm, ace: !!pk.ace, fac: Math.max(1, dvCoin(i) / dvCoin(FACDV0)),
-    nw: (typeof DVNEW !== 'undefined' && DVNEW[i]) || '', opens: typeof divLegNew === 'function' && divLegNew(i), fl: !!D0.fl, cap: D0.cap, upn: dvUpN(i) };
+    nw: (typeof dvNew === 'function' ? dvNew(i) : typeof DVNEW !== 'undefined' && DVNEW[i]) || '', opens: typeof divLegNew === 'function' && divLegNew(i), fl: !!D0.fl, cap: D0.cap, upn: dvUpN(i) };
 }
 const ligX = x => x >= 10 ? '×' + Math.round(x) : '×' + (Math.round(x * 10) / 10);
 const ligCoin = (n, cls) => `<b class="coin tn${cls ? ' ' + cls : ''}"><i></i>${nb(n)}</b>`;
