@@ -858,7 +858,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
     if (t < CUT6) { const v = pathAt(t, K6A); cam(v[0], v[1], v[2], v[3], v[4], v[5], v[6]); } else { const c = hh6b(t), fv = pathAt(t, K6B)[6]; cam(c[0], c[1], c[2], c[3], c[4], c[5], fv); }
     let vt = 0, ft = 0; for (let i = 0; i < NP; i++) vt += X.hk(S, t, TA(i), 0.12, 0.5, 'p'); if (t >= BOOM[2]) for (let j = 0; j < 18; j++) ft += X.hk(S, t, FU(j), 0.1, 0.16, 'p');
     S.post.sh = X.hk(S, t, BANG, S.bsm ? 2.2 : 1.5, S.bsm ? 4.2 : 3.0, 'e', EC) + X.hk(S, t, BANG + 0.47, 1.2, S.bsm ? 3.4 : 2.2, 'e', EC) + vt + X.hk(S, t, BOOM[1], 0.75, 1.5, 'e', WHEEL) + X.hk(S, t, BOOM[2], 0.55, 1.1, 'e', WHEEL) + 0.5 * ft;
-    S.post.fl = max(0.6 * Math.exp(-tb * 13), 0.3 * hit(t, BOOM[1], 0.3), 0.3 * hit(t, BOOM[2], 0.1), 0.4 * seg(t, HIT[3] - 0.76, HIT[3] - 0.7)); S.post.flc = '#fff4d8';
+    S.post.fl = max((S.bsm ? 0.14 : 0.6) * Math.exp(-tb * 13), 0.3 * hit(t, BOOM[1], 0.3), 0.3 * hit(t, BOOM[2], 0.1), 0.4 * seg(t, HIT[3] - 0.76, HIT[3] - 0.7)); S.post.flc = '#fff4d8';
     if (t < CUT6) { const q = K.proj(0, 6, 0); S.post.spx = q.x / 2; S.post.spy = q.y / 2; S.post.spr = 0.1; S.post.spd = 0.9 * hit(t, BANG, 0.45); S.post.spc = '#fff0b0'; } };
   const endCam = (S, t) => { if (t >= BANG && !G7('fodt')) return endCam2(S, t);
     if (t < BANG) { const iq = Math.pow(seg(t, SW[0], BANG), 2); camK(t, K5); S.post.sub = S.sub; S.post.subf = 0.01; S.post.subc = '#ffffff'; S.post.sh = X.rk(S, 0.6 * iq, 2.2); return; }
