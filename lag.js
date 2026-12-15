@@ -227,12 +227,17 @@ LGV.team = () => {
 };
 
 /* ---------- Kortet (skisse 15, shiny 16) ---------- */
-/* Nivåringen (SVG): fylt etter XP i nivået fra bunnen og med klokka, full på 100; gull med glød, shiny i diamantens farger. */
+/* Nivåringen (SVG): fylt etter XP i nivået fra bunnen og med klokka, full på 100; gull med glød. Shiny er diamant (Jazz 15.12: «mer "diamant farge på"
+   litt mer glinsende»): kald blåhvit med svake regnbuefarger, en hvit kant på innsiden og en glans som går rolig rundt den fylte delen (lag.css .lg-rsh,
+   6 s per runde). Med «reduser bevegelse» står glansen stille oppe til venstre (midt på den fylte delen når den er kortere). */
 function lgRing(r, w, f, cy, sh) {
-  const s = r + w + 14, D2 = 2 * s, id = 'lgr' + (LG.rn = (LG.rn || 0) + 1), c = sh ? ['#ffffff', '#8fe0ff', '#ffc9ee', '#b9b0ff', '#ffffff'] : ['#ffe9b0', '#f0a84a'], C = 2 * Math.PI * r, L = (Math.max(0, Math.min(1, f)) * C).toFixed(1);
-  const arc = (sw, x) => `<circle cx="${s}" cy="${s}" r="${r}" fill="none" stroke="url(#${id})" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${L} ${C.toFixed(1)}"${x || ''}/>`;
-  return `<svg class="lg-ring lg-a" style="left:calc(50% - ${s}px);top:${cy - s}px" width="${D2}" height="${D2}" viewBox="0 0 ${D2} ${D2}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1=".2" x2="1" y2=".8">${c.map((q, i) => `<stop offset="${i / (c.length - 1)}" stop-color="${q}"/>`).join('')}</linearGradient><filter id="${id}g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${(w * 0.7).toFixed(1)}"/></filter></defs>`
-    + `<circle cx="${s}" cy="${s}" r="${r}" fill="none" stroke="${sh ? 'rgba(10,18,52,.75)' : 'rgba(20,10,6,.55)'}" stroke-width="${w}"/>${f > 0 ? `<g transform="rotate(90 ${s} ${s})">${arc(w * 1.5, ` filter="url(#${id}g)" opacity=".85"`)}${arc(w)}</g>` : ''}</svg>`;
+  const s = r + w + 14, D2 = 2 * s, id = 'lgr' + (LG.rn = (LG.rn || 0) + 1), c = sh ? ['#ffffff', '#cdeeff', '#8fd0ff', '#f2faff', '#ffe0f1', '#bdefff', '#e4ddff', '#ffffff'] : ['#ffe9b0', '#f0a84a'];
+  const C = 2 * Math.PI * r, F = Math.max(0, Math.min(1, f)), L = (F * C).toFixed(1), ri = r - w * 0.3, h = C * 0.075, o = -(Math.min(C * 0.375, F * C / 2) - h / 2);
+  const arc = (sw, x, rr, st) => { const q = 2 * Math.PI * (rr || r); return `<circle cx="${s}" cy="${s}" r="${rr || r}" fill="none" stroke="${st || `url(#${id})`}" stroke-width="${sw}" stroke-linecap="${rr ? 'butt' : 'round'}" stroke-dasharray="${(F * q).toFixed(1)} ${q.toFixed(1)}"${x || ''}/>`; };
+  const shn = (sw, op) => `<circle class="lg-rsh" cx="${s}" cy="${s}" r="${r}" fill="none" stroke="#fff" stroke-width="${sw}" stroke-linecap="round" opacity="${op}" stroke-dasharray="${h.toFixed(1)} ${(C - h).toFixed(1)}" stroke-dashoffset="${o.toFixed(1)}" style="--o:${(o - C).toFixed(1)}px"/>`;
+  const dia = sh && F > 0 ? `${arc(1.2, ' opacity=".6"', ri, '#fff')}${F < 1 ? `<mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="${D2}" height="${D2}">${arc(w * 2.4, '', 0, '#fff')}</mask>` : ''}<g${F < 1 ? ` mask="url(#${id}m)"` : ''}>${shn(w * 2.2, 0.26)}${shn(w * 0.75, 0.95)}</g>` : '';
+  return `<svg class="lg-ring lg-a" style="left:calc(50% - ${s}px);top:${cy - s}px" width="${D2}" height="${D2}" viewBox="0 0 ${D2} ${D2}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1=".2" x2="1" y2=".8">${c.map((q, i) => `<stop offset="${(i / (c.length - 1)).toFixed(3)}" stop-color="${q}"/>`).join('')}</linearGradient><filter id="${id}g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${(w * 0.7).toFixed(1)}"/></filter></defs>`
+    + `<circle cx="${s}" cy="${s}" r="${r}" fill="none" stroke="${sh ? 'rgba(10,18,52,.75)' : 'rgba(20,10,6,.55)'}" stroke-width="${w}"/>${f > 0 ? `<g transform="rotate(90 ${s} ${s})">${arc(w * 1.5, ` filter="url(#${id}g)" opacity="${sh ? '.7' : '.85'}"`)}${arc(w)}${dia}</g>` : ''}</svg>`;
 }
 const lgXpF = m => m.lv >= 100 ? 1 : (m.xp - xpAt(m.lv)) / Math.max(1, xpAt(m.lv + 1) - xpAt(m.lv));
 const lgPrice = P => P.coins > S.coins ? tl('{n} coins short', { n: nb(P.coins - S.coins) }) : `<i class="lg-coin"></i>${nb(Math.max(0, P.coins))}${P.cd ? ` · ${tl('{n} Rare Candy', { n: P.cd })}` : ''}`;
@@ -240,7 +245,7 @@ LGV.card = t => {
   const m = monBy(t.u); if (!m) return LGV.team();
   const sh = m.sh === 1, ty = mTypes(m).filter(x => x >= 0), bs = bornStars(m), tr = Math.max(0, nowStars(m) - bs);
   const tx = sh ? `<b class="lg-ic">${tl('Shiny')}</b> · <b>${tl('{n} born', { n: bs })}</b>` : `<b class="lg-go">${tl('{n} born', { n: bs })}</b>${tr ? ` · <b class="lg-sv">${tl('{n} trained', { n: tr })}</b>` : ''}`;
-  const gl = sh ? [[-125, 46, 22], [123, 26, 16], [143, 196, 24], [-143, 212, 14], [97, -16, 12], [-91, -8, 13]].map(([x, y, z], i) => `<svg class="lg-gl lg-a" style="left:calc(50% + ${x - z}px);top:${y - z}px;animation-delay:${-i * 0.4}s" width="${z * 2}" height="${z * 2}" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f4fcff" d="${LGIC.spark}"/></svg>`).join('') : '';
+  const gl = sh ? [[-125, 46, 22], [123, 26, 16], [143, 196, 24], [-143, 212, 14], [97, -16, 12], [-91, -8, 13], [-69, 60, 8], [106, 102, 9]].map(([x, y, z], i) => `<svg class="lg-gl lg-a" style="left:calc(50% + ${x - z}px);top:${y - z}px;animation-delay:${(-i * 1.7 % 4.8).toFixed(1)}s" width="${z * 2}" height="${z * 2}" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f4fcff" d="${LGIC.spark}"/></svg>`).join('') : '';
   const it = m.item && typeof HELD !== 'undefined' && HELD[m.item] ? heldEl(m.item, '34px') : '<span class="lg-noit"></span>';
   return { ice: sh, bar: lgCardBar(m), h: `<div class="lg-col">${lgHead('', `<button type="button" class="lg-rb lg-a" data-a="lgmore" data-u="${m.u}" aria-label="${tl('More')}">${lgI('more', 22)}</button>`)}<div class="lg-stg lg-sw"><div class="lg-dz">
     ${lgRing(120, 10, lgXpF(m), 172, sh)}${gl}<span class="lg-fig lg-fc" data-u="${m.u}">${lgFig(m, 216, 184, 2.6)}</span><span class="lg-lv tn lg-a${sh ? ' sh' : ''}">Lv ${m.lv}</span>
