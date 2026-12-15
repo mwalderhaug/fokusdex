@@ -627,6 +627,7 @@ void main(){ vec2 q = vUv; float x = q.x + (vn(vec2(q.y * 5., 3.)) - .5) * .4 + 
     scene(As, S3, sn, q) { const P = q.P, rg = S3.rg || 0, zap = S3.fa >= 0.45 ? Math.exp(-(S3.fa - 0.45) * 2) : 0;
       C.lightSet({ amb: '#7c8cac', sat: 0.97, lift: '#03060b', lights: [{ col: '#cfe2ff', a: 0.16 + 0.2 * zap, h: 0.5 }], rim: [{ col: '#dcecff', dx: -0.5, dy: -1, a: 0.45 }, { col: '#9cc0e8', dx: 0.6, dy: -0.4, a: 0.12 }],
         me: { amb: '#6c7c98', sat: 0.94, lights: [{ col: '#cfe2ff', a: 0.16, h: 0.6, top: 1 }], rim: [{ col: '#dcecff', dx: -0.4, dy: -1, a: 0.6 }] } });
+      if (C.cur.sp) C.monRefl(As.foe[0], As.foe[1] + 1, 1.6 * As.fk, { box: 1, ft: As.ft, a: 0.28, len: 0.75, hq: 1 });   /* rf1: speilbildet i vannet */
       C.contact(As.foe[0], As.foe[1] + 2, 44 * As.fk, { a: 0.5, col: '#010306', sy: 0.16 }); C.contact(As.me[0], As.me[1] - 3, 56 * As.mk, { a: 0.4, col: '#010306', sy: 0.2 });
       P.bloom = 0.3; P.bloomT = 0.55; P.vig = 0.3 + 0.1 * rg; P.vigc = '#020510'; P.grain = 0.03; P.grade = { tint: '#e4eeff', sat: 1.06, con: 1.0, lift: '#04070d', exp: 1 }; if (zap > 0.5) P.sh = (P.sh || 0) + 1.0 * zap; } });
 })();

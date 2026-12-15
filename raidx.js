@@ -324,7 +324,12 @@
   /* Stedsverktøyene deles med bossf.js (stedet til Ghetsis). */
   CINE.stage = { set, stage, ground, column, base, spike, disc, HZ, FB, MB };
   /* De rolige (raidf.js) har stedsbildet sitt som bakvegg. De får plattformer i fargen til den legendariske. */
-  const calm0 = CINE.calmFilm; CINE.calmFilm = id => { const f = calm0(id); if (f && f.bg && !f.staged) { f.staged = 1; const b0 = f.bg; f.bg = (t, k, cc) => { const c2 = cc || K.cur.cc || '#ffffff'; b0(t, k, cc); stage(autoPlat(c2), c2, [0.35, '#02030a']); }; } return f; };
+  /* pu1 (gjennomgangen 14.12): ingen lysende puter på de rolige stedene. Bakken under de to mørknes mykt (et gulv uten kant), og hver får en kontaktskygge der føttene
+     står (ARENA.FOE og ARENA.ME, i bildet før kampens kamera). De som svever i spillene (HOV), får en lysere og mindre skygge. */
+  const HOV = new Set([145, 146, 151, 251, 380, 381, 385, 480, 481, 482, 488, 490, 494, 641, 642, 645, 648]);
+  const soft = (x, y, rx, ry, a) => { const X = K.g; X.save(); X.translate(x, y); X.scale(1, ry / rx); const gr = X.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.55, `rgba(0,0,0,${a * 0.62})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); X.fillStyle = gr; X.beginPath(); X.arc(0, 0, rx, 0, TAU); X.fill(); X.restore(); };
+  const calmStage = id => { const hv = HOV.has(+id); soft(FB[0], FB[1] + 6, FB[2] * 1.05, FB[3] * 1.3, 0.24); soft(377, 199, hv ? 44 : 60, hv ? 7.5 : 10.5, hv ? 0.32 : 0.58); soft(MB[0], MB[1] - 8, MB[2], MB[3] * 0.8, 0.3); vig(0.35, '#02030a'); };
+  const calm0 = CINE.calmFilm; CINE.calmFilm = id => { const f = calm0(id); if (f && f.bg && !f.staged) { f.staged = 1; const b0 = f.bg; f.bg = (t, k, cc) => { b0(t, k, cc); calmStage(id); }; } return f; };
 
   /* ================= DARK MEWTWO =================
      Med pakken spilles filmen til den første kamplåta («Villain's Ascent»), og filmtiden strekkes så bildene faller på slagene i den (DKWARP i bui.js).

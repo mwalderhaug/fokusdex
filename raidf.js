@@ -656,7 +656,7 @@
   const CALM = {
     145: ['', '#000', 0, 'bolt', 'fall', 'Birds'], 146: ['loc_mortar', '#2a0600', 0.3, 'fire', 'fall', 'Birds'], 151: ['loc_ilexday', '#1a0a2a', 0.25, 'dream', 'orbit', 'Mew'],
     243: ['loc_burned', '#0a0a04', 0.25, 'bolt', 'dash', 'Raikou'], 244: ['loc_burned', '#1a0400', 0.25, 'fire', 'dash', 'Entei'], 245: ['loc_tohjo', '#041a2a', 0.35, 'water', 'dash', 'Suicune'], 251: ['loc_ilex', '#000', 0, 'forest', 'orbit', 'Celebi'],
-    377: ['loc_alph', '#1a0e04', 0.3, 'regi', 'dots', 'Regis'], 378: ['loc_icepath', '#04122a', 0.5, 'regi', 'dots', 'Regis'], 379: ['loc_alph', '#0a0e14', 0.45, 'regi', 'dots', 'Regis'], 486: ['loc_alph', '#14140a', 0.35, 'regi', 'dots', 'Regigigas'],
+    377: ['loc_alph', '#1a0e04', 0.3, 'rock', 'dots', 'Regis'], 378: ['loc_icepath', '#04122a', 0.15, 'ice', 'dots', 'Regis'], 379: ['loc_alph', '#0a0e14', 0.45, 'steel', 'dots', 'Regis'], 486: ['loc_alph', '#14140a', 0.35, 'regi', 'dots', 'Regigigas'],
     380: ['loc_dragonsden', '#0a1a3a', 0.3, 'wind', 'dash', 'Latios'], 381: ['loc_dragonsden', '#0a1a3a', 0.3, 'wind', 'dash', 'Latios'], 385: ['', '#000', 0, 'star', 'fall', 'Jirachi'],
     480: ['loc_mortar', '#1a1400', 0.3, 'lake', 'orbit', 'Uxie'], 481: ['loc_mortar', '#2a0618', 0.3, 'lake', 'orbit', 'Uxie'], 482: ['loc_mortar', '#04102a', 0.3, 'lake', 'orbit', 'Uxie'],
     485: ['loc_darkcave', '#3a0800', 0.35, 'fire', 'rise', 'Heatran'], 488: ['loc_national', '#0a0a2a', 0.3, 'moon', 'fall', 'Crescent'], 490: ['loc_whirl', '#041a3a', 0.35, 'water', 'orbit', 'Manaphy'], 492: ['loc_ilexday', '#000', 0, 'petal', 'rise', 'Shaymin'],
@@ -676,7 +676,7 @@
     wind: (t, k) => { for (let i = 0; i < 3; i++) im('streaks', ((t * (500 + i * 160) + i * 300) % 1500) - 380, 70 + i * 110, { s: 1, a: 0.6 * k, add: 1 }); dust('mote', { n: 30, seed: 8, cols: ['#fff'], a: 0.6 * k }); },
     star: (t, k) => { stars({ n: 120, seed: 5, a: 0.9 * k, cols: ['#fff', '#ffe9a8', '#9fd0ff'] }); for (let i = 0; i < 3; i++) { const ph = ((t * 0.5 + i * 0.37) % 1), q = floor(t * 0.5 + i * 0.37), x = mix(560, -60, ph) + rnd(q, i) * 200 - 100, y = rnd(q, i + 3) * 160 + ph * 150; for (let j = 0; j < 8; j++) glow(x + j * 10, y - j * 6, 10 - j, j ? '#ffe9a8' : '#fff', (0.9 - j * 0.1) * sin(ph * PI) * k, 1); } },
     lake: (t, k, cc) => { for (let i = 0; i < 4; i++) im(i % 2 ? 'lightA' : 'lightB', 100 + i * 100, -10, { s: 2.4, ay: 0, a: (0.14 + 0.05 * sin(t + i * 2)) * k, add: 1 }); dust('mote', { n: 50, seed: 8, cols: [cc, '#fff'], a: 0.8 * k }); for (let i = 0; i < 3; i++) wave(floor(t / 1.8 + i / 3) * 1.8 - i * 0.6, 100 + i * 150, 330, { col: cc, r: 100, d: 1.8, w: 2, a: 0.5 * k, sy: 0.3 }); },
-    moon: (t, k, cc) => { aurora(t, 0.7 * k); const X = K.g; glow(410, 70, 110, '#fff2c0', 0.5 * k, 1); X.save(); X.globalAlpha = c01(k); X.fillStyle = '#fff6d8'; X.beginPath(); X.arc(410, 70, 34, 0, TAU); X.clip(); X.beginPath(); X.arc(410, 70, 34, 0, TAU); X.arc(424, 62, 30, 0, TAU); X.fill('evenodd'); X.restore(); dust('spark', { n: 30, seed: 6, cols: ['#fff', cc], a: 0.8 * k, size: 2 }); },
+    moon: (t, k, cc, at) => { aurora(t, 0.7 * k); const X = K.g, [mx, my, mr] = at || [410, 70, 34], f = mr / 34; glow(mx, my, 110 * f, '#fff2c0', 0.5 * k, 1); X.save(); X.globalAlpha = c01(k); X.fillStyle = '#fff6d8'; X.beginPath(); X.arc(mx, my, mr, 0, TAU); X.clip(); X.beginPath(); X.arc(mx, my, mr, 0, TAU); X.arc(mx + 14 * f, my - 8 * f, 30 * f, 0, TAU); X.fill('evenodd'); X.restore(); dust('spark', { n: 30, seed: 6, cols: ['#fff', cc], a: 0.8 * k, size: 2 }); },   /* cr1: at = [x, y, r] (kampen: bak kroppen) */
     steel: (t, k, cc) => { dust('spark', { n: 40, seed: 6, cols: ['#fff', cc], a: 0.9 * k, size: 2, spd: 1.5 }); dust('ash', { n: 20, seed: 4, cols: ['#6a7480'], a: 0.4 * k, spd: 1 }); },
     rock: (t, k) => { dust('ash', { n: 50, seed: 4, cols: ['#8a7458', '#5a4a38', '#c8b088'], a: 0.7 * k, spd: 1.6, wind: 0.3 }); strip('fog', 300, t * 18, { s: 1.3, a: 0.35 * k }); },
     music: (t, k, cc) => { for (let i = 0; i < 12; i++) { const ph = (rnd(i, 3) + t * (0.12 + rnd(i, 4) * 0.1)) % 1, x = rnd(i, 5) * W + sin(t * 1.5 + i) * 18; txt(i % 3 ? '♪' : '♫', x, H - ph * (H + 30), { size: 30 + (i % 3) * 8, col: ['#9be07a', '#fff', '#ffb0d0'][i % 3], a: sin(ph * PI) * 0.9 * k, sh: 0 }); } dust('spark', { n: 24, seed: 6, cols: ['#fff', cc], a: 0.8 * k, size: 2 }); },
@@ -711,9 +711,9 @@
         wave(R, cx, cy, { col: '#fff', r: 520, d: 0.9, w: 14 }); wave(R + 0.9, cx, cy, { col: cc, r: 520, d: 0.9 }); card(R + 0.7, { col: cc });
         vig(0.5, '#02030a'); P.sh = hit(t, R, 0.8) * 9 + bt * 2; P.fl = max(hit(t, R, 0.4) * 0.9, seg(t, len - 0.25, len)); P.fc = '#fff'; P.z = 1 + hit(t, R, 0.4) * 0.08; P.zy = cy;
       },
-      air(t, k, cc) { MOOD[mood](t, 0.75 * k, cc || K.cur.cc); vig(0.35 * k, '#02030a'); },
+      air(t, k, cc) { MOOD[mood](t, 0.75 * k, cc || K.cur.cc, mood === 'moon' ? [377, 116, 72] : null); vig(0.35 * k, '#02030a'); },   /* cr1: i kampen står månen bak kroppen (Cresselia) */
       /* Stedet i kampen: samme sted som i filmen, som bakvegg over horisonten, med et mørkere gulv foran (plattformene legges på i raidx.js). */
-      bg(t, k, cc) { if (bg) { cover(bg, { z: 1.06, py: -0.25 }) || lin(['#0a0e18', '#1a2434', '#0a0e18']); fill(tc, ta + 0.08); if (bg === 'loc_tohjo') falls(t, 268, 159, 40, 268, 0.7, 0); } else calmBg(mood, t, cc || K.cur.cc); lin([[0, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,.62)']], 1, 146, 384); rect(0, 145, W, 2, '#000', 0.3); }
+      bg(t, k, cc) { if (bg) { cover(bg, { z: 1.06, py: -0.25 }) || lin(['#0a0e18', '#1a2434', '#0a0e18']); fill(tc, ta + 0.08); if (bg === 'loc_tohjo') falls(t, 330, 220, 40, 268, 0.7, 0); } else calmBg(mood, t, cc || K.cur.cc); lin([[0, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,.62)']], 1, 146, 384); rect(0, 145, W, 2, '#000', 0.3); }
     };
   };
   const calmCache = {};
