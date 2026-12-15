@@ -77,7 +77,8 @@ let MG = null, NB = null, BUS = null, TG = null;
    (under terskelen går de urørt gjennom: forsterkningen noden legger på selv, er tatt bort igjen), og summen har så god plass at den myke
    klipperen bare runder av de korteste toppene. Klipperen har ingen hukommelse, så den kan ikke pumpe.
    busFor(ctx) bygger grafen, så testene kan lage den samme i en OfflineAudioContext og måle den (pw/t_lyd.js). */
-const MUSTRIM = 0.8, FXTRIM = 0.8, FXDB = -7, FXRATIO = 20, SUMKNEE = 0.86, SUMIN = 2;
+/* lyd2 (R1): MUSTRIM 1 i den nye miksen, så musikken på 100 spiller på det mastrede nivået (før 0,8: aldri over −18,3 LUFS i kampen). */
+const MUSTRIM = MIXOLD ? 0.8 : 1, FXTRIM = 0.8, FXDB = -7, FXRATIO = 20, SUMKNEE = 0.86, SUMIN = 2;
 /* Myk klipper: rett linje opp til SUMKNEE, så en myk bue mot 1. Kurven dekker inngang fra −SUMIN til SUMIN. */
 function softCurve() {
   const n = 8193, c = new Float32Array(n), k = SUMKNEE;
@@ -86,18 +87,18 @@ function softCurve() {
 }
 function busFor(a) {
   const pre = a.createGain(), sum = a.createWaveShaper(), post = a.createGain(); pre.gain.value = 1 / SUMIN; sum.curve = softCurve(); sum.oversample = '2x'; pre.connect(sum); sum.connect(post); post.connect(a.destination);   /* post: taket i filmene (filmLvl); 1 ellers */
-  const mus = a.createGain(); mus.gain.value = MUSTRIM; mus.connect(pre);
+  const mus = a.createGain(), ml = a.createGain(); mus.gain.value = MUSTRIM; mus.connect(ml); ml.connect(pre);   /* ml: klimaksløftet (lyd2, climax) */
   /* Begrenseren legger selv på forsterkning etter terskelen og forholdet (full styrke inn gir T·(1 − 1/R) dB ut, og noden løfter alt med
      den inverse opphøyd i 0,6). Den tas bort igjen her, så en lyd under terskelen går gjennom akkurat som den er. */
   const fx = a.createDynamicsCompressor(), fg = a.createGain(), mk = Math.pow(1 / Math.pow(10, FXDB * (1 - 1 / FXRATIO) / 20), 0.6);
-  fx.threshold.value = FXDB; fx.knee.value = 0; fx.ratio.value = FXRATIO; fx.attack.value = 0.002; fx.release.value = 0.1; fg.gain.value = FXTRIM / mk; fx.connect(fg); fg.connect(pre);
-  return { mus, fx, sum, pre, post };
+  fx.threshold.value = FXDB; fx.knee.value = 0; fx.ratio.value = FXRATIO; fx.attack.value = 0.002; fx.release.value = 0.1; fg.gain.value = FXTRIM / mk; fx.connect(fg); const cl = a.createGain(); fg.connect(cl); cl.connect(pre);   /* cl: effektene ned i klimaks (lyd2) */
+  return { mus, fx, sum, pre, post, ml, cl };
 }
 function bus() { const a = ac(); if (!a) return null; if (!BUS) { try { BUS = busFor(a); } catch (_) { BUS = { mus: a.destination, fx: a.destination }; } } return BUS; }
 /* Musikken (music.js og pack.js) kobler seg til master(). Effektene går til out(), og skrikene rett til fxBus(). */
 function master() { const b = bus(); return b ? b.mus : null; }
 function fxBus() { const b = bus(); return b ? b.fx : null; }
-function out() { SNDP = 1; const a = ac(); if (!a) return null; if (!MG) { MG = a.createGain(); MG.connect(fxBus() || a.destination); } MG.gain.value = Math.pow((S.vol == null ? 70 : S.vol) / 100, 1.6) * 2.13; return MG; }
+function out() { SNDP = 1; const a = ac(); if (!a) return null; if (!MG) { MG = a.createGain(); MG.connect(fxBus() || a.destination); } MG.gain.value = Math.pow((S.vol == null ? 70 : S.vol) / 100, 1.6) * (MIXOLD ? 2.13 : 1); return MG; }   /* lyd2 (R18): 100 = design (før +6,6 dB) */
 /* TRYKKENE (lyd1, R13 og R18): egen skyver (S.tvol, «Taps»; 100 = nivåene i reglene) rett til effektbussen, utenom effektskyveren. Den gamle miksen bruker out(). */
 function tout() { if (MIXOLD) return out(); SNDP = 1; const a = ac(); if (!a) return null; if (!TG || TG.context !== a) { TG = a.createGain(); TG.connect(fxBus() || a.destination); } TG.gain.value = Math.pow((S.tvol == null ? 100 : S.tvol) / 100, 1.6); return TG; }
 /* Lydstyrken (K-vektet som i LUFS-målinger) i det sterkeste 400 ms-vinduet av en dekodet lyd. Brukes til å holde angrepslyder og skrik på
@@ -309,6 +310,16 @@ function filmLvl(id, on, now, dur) {
   const g0 = p0 * q0 * SUMIN, cur = Math.max(Math.abs(20 * Math.log10(Math.max(1e-4, g0))), Math.abs(20 * Math.log10(Math.max(1e-4, g0 * m0 / MUSTRIM)))), T = dur != null ? Math.max(0.05, dur) : Math.max(1, cur / FILMFALL);   /* dB over dagens nivå nå (effektene eller musikken, det som er lengst unna), og tiden ned */
   b.pre.gain.exponentialRampToValueAtTime(1 / SUMIN, t + T); b.post.gain.exponentialRampToValueAtTime(1, t + T); b.mus.gain.exponentialRampToValueAtTime(MUSTRIM, t + T);   /* alle lineært i dB, så summen også er det */
 }
+/* SKRIKSKYVEREN (lyd2, R8 og R18): i den nye miksen er 100 det gamle nivået på 70 (×2,4 i stedet for ×4,27), og migrate22 har skalert skyveren så skrikene står der
+   de sto (Jazz 50 → 72). Den gamle miksen regner skyveren tilbake (÷1,434), så den låter som før. */
+const cryK = () => MIXOLD ? Math.pow(Math.min(100, S.cvol == null ? 70 : S.cvol / (S.mig >= 22 ? 1.434 : 1)) / 100, 1.6) * 4.27 : Math.pow((S.cvol == null ? 100 : S.cvol) / 100, 1.6) * 2.4;
+/* KLIMAKS (lyd2, R10): motstanderens siste Pokémon: effektbussen 3 dB ned over 1 s (cl), og musikken 1,5 dB opp over 2 s (ml) der låta tåler det (sann topp + g + 1,5
+   ≤ −1,5 dBTP: PACK.liftOk). KO-treffet spilles for fullt (clxFx(0) rett før treffet). Musikken går aldri ned igjen før kampen er over: stopMusic slipper begge (clxEnd). */
+let CLX = 0;
+function clxRamp(p, v, sec) { const a = ac(); if (!a) return; const t = a.currentTime; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + sec); }
+function climax() { if (MIXOLD || CLX) return; const b = bus(); if (!b || !b.cl) return; CLX = 1; clxRamp(b.cl.gain, Math.pow(10, -3 / 20), 1); if (typeof PACK !== 'undefined' && PACK.liftOk && PACK.liftOk(1.5)) clxRamp(b.ml.gain, Math.pow(10, 1.5 / 20), 2); }
+function clxFx(on, sec) { if (MIXOLD || !CLX) return; const b = bus(); if (b && b.cl) clxRamp(b.cl.gain, on ? Math.pow(10, -3 / 20) : 1, sec || 0.05); }
+function clxEnd(sec) { const b = BUS; CLX = 0; if (!b || !b.cl || !b.ml) return; clxRamp(b.cl.gain, 1, sec || 0.4); clxRamp(b.ml.gain, 1, sec || 0.4); }
 /* deep: brølet i cutscenene (Jazz 18.11): lagt ned i tonehøyde, med mer bass og et lag en oktav under. I kampen brukes det vanlige. */
 function cry(id, delay = 0, vol = 0.45, deep = 0) {
   if (!S.sound || !S.cries || !id || !ac()) return;
@@ -317,7 +328,7 @@ function cry(id, delay = 0, vol = 0.45, deep = 0) {
     const a = ac(), src = a.createBufferSource(), g = a.createGain();
     /* Skrikene er tatt opp med svært ulik styrke (de nyeste er mye sterkere enn de eldste), så hvert skrik jevnes til samme nivå før volumet legges på. */
     const L = loudOf(buf), norm = L > -90 ? Math.max(0.12, Math.min(2, Math.pow(10, (-18 - L) / 20))) : 0.4;
-    src.buffer = buf; g.gain.value = Math.min(1.6, vol * norm * Math.pow((S.cvol == null ? 70 : S.cvol) / 100, 1.6) * 4.27); g.connect(fxBus() || a.destination);
+    src.buffer = buf; g.gain.value = Math.min(1.6, vol * norm * cryK()); g.connect(fxBus() || a.destination);
     const at = a.currentTime + Math.max(0, delay - (performance.now() - t0)) / 1000;
     if (deep) cryMob(a, src, buf, g, at, norm);   /* lyden på mobil (lm5: det gamle brølet med hylla på +8 dB under 240 Hz er slettet) */
     else src.connect(g);

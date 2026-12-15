@@ -215,7 +215,7 @@ async function battleMusic0(B, o) {
   PACK.music(''); music(musicKey(B), o);
 }
 /* Musikken stopper aldri brått: den tones ut. sec = hvor lenge (kort når skjermen byttes, lang etter en kamp). */
-const stopMusic = sec => { const f = sec == null ? 0.35 : sec; PACK.music('', { out: f }); PACK.stingOut(Math.min(f, 1.2)); music('', { out: f }); };
+const stopMusic = sec => { const f = sec == null ? 0.35 : sec; if (typeof clxEnd === 'function') clxEnd(Math.min(f, 0.4));   /* lyd2: klimakset slippes med uttoningen */ PACK.music('', { out: f }); PACK.stingOut(Math.min(f, 1.2)); music('', { out: f }); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') { dkPause(); kyPause(); stopMusic(0.05); } else if (BT.B && !BT.B.over && $('#arena')) battleMusic(BT.B); });
 
 /* ---------- Forsiden ---------- */
@@ -2114,6 +2114,7 @@ async function playOne(B, e) {
     const b = teamOf(side)[v.i], K = BT.atk && !e.quiet && BT.atk.side !== side ? BT.atk : null, tier = K ? K.tier : 0, sev = Math.min(1, Math.max(0, v.hp - e.hp) / b.max * 1.3);
     if (!e.quiet) {
       const pos = fxPos(side), n = K ? K.n++ : 0, ef = e.e;
+      if (side === 'foe' && e.hp <= 0 && typeof clxFx === 'function') clxFx(0, 0.05);   /* lyd2 (R10): KO-treffet for fullt i klimaks */
       if (!PACK.sfx(ef > 1 ? 'Hit Super Effective' : ef < 1 ? 'Hit Weak Not Very Effective' : 'Hit Normal Damage', 1)) { if (ef > 1) BSFX.hitS(); else if (ef < 1) BSFX.hitW(); else BSFX.hit(); }
       if (e.crit) BSFX.crit();
       if (BT.arena && BT.arena.on) BT.arena.hit(side, ef > 1 || !!e.crit);
@@ -2156,6 +2157,7 @@ async function playOne(B, e) {
   else if (e.t === 'send') {
     const team = teamOf(side), b = team[e.i], wild = side === 'foe' && !!B.tr.wild, ace = wild || (side === 'foe' && B.tr.boss && team.length > 1 && e.i === team.length - 1), big = ace && B.tr.int >= 4;
     BT.v[side] = { i: e.i, hp: e.hp, st: e.st };
+    if (side === 'foe' && !wild && team.length > 1 && !team.some((x, j) => j !== e.i && x.hp > 0) && typeof climax === 'function') climax();   /* lyd2 (R10): motstanderens siste Pokémon */
     /* Esset kan komme før det er sist (steg 1b.2): da sier teksten det som er sant. */
     if (big && !wild) { music(''); await say(team.some((x, j) => j !== e.i && x.hp > 0) ? `${B.tr.n} is not saving the best for last…` : `${B.tr.n} is down to the last Pokémon…`); }
     if (BT.B !== B || !sp.isConnected) return;

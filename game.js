@@ -787,13 +787,13 @@ const KEY = 'fokusdex.v1';
 const MIXOLD = (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.mix') === 'gammel'; } catch (_) { return false; } })();
 function fresh() {
   return {
-    v: 1, mig: 21, rev: 0, at: '', xp: 0, coins: 0, uid: 1, started: 0,
+    v: 1, mig: MIXOLD ? 21 : 22, rev: 0, at: '', xp: 0, coins: 0, uid: 1, started: 0,
     items: { poke: 20, great: 0, ultra: 0, dusk: 0, master: 0, gberry: 0, candy: 0, stone: 0, mstone: 0, incense: 0, potion: 0, super: 0, hyper: 0, maxp: 0, heal: 0, revive: 0, maxrev: 0, ash: 0, fseal: 0 }, charm: 0, ring: 0, lst: {},
     lure: 0, slure: 0, prism: 0, shb: null,
     mons: [], party: [], seen: {}, caught: {}, regions: [1], region: 1, routes: [1], eggs: [], pend: [], praid: [], pity: {}, incOn: 0,
     log: {}, fm: {},
     fag: {}, extra: ['annet'],
-    last: { fag: 'annet', min: 60 }, cap: 360, sound: 0, cries: 1, vol: 70, cvol: 70, mvol: 70, timer: null,
+    last: { fag: 'annet', min: 60 }, cap: 360, sound: 0, cries: 1, vol: MIXOLD ? 70 : 100, cvol: MIXOLD ? 70 : 100, mvol: MIXOLD ? 70 : 100, tvol: 100, timer: null,
     lad: { n: 0, lap: 0, best: 0, day: '', lost: '', next: null, seen: [], dv: 1, ds: 1, dsh: 0, dvb: 1, dw: 0, td: 0, dr: 0, dwk: null },
     fac: { run: null, best: 0, lost: '' },
     fxp: 0,
@@ -1436,6 +1436,14 @@ function migrate19() {
    Ingen mister et nivå: taket stopper bare nye nivåer, XP-en spares og kommer ved opprykk, og den som står over taket, blir stående der. */
 /* migrate21 (v134, fbr1: Frontier i FACEND runder à FACN kamper, før 6 à 5): et løp som står i en runde over FACEND, settes i den siste runden med bossen som
    neste, og et løp med flere seire i runden enn FACN − 1 får bossen som neste. Seirene, tilbudet og alt annet står. */
+/* lyd2 (15.12, LYDMIKS.md R18): skyverne går 0–100, der 100 er nivået i reglene. Musikken på den gamle standarden (70) går til 100, skrikene skaleres så dagens nivå
+   står (×1,434: Jazz 50 → 72, 70 → 100), og trykkene får sin egen skyver (100). Den gamle miksen (fokusdex.mix = 'gammel') migrerer ikke og regner skrikene tilbake. */
+function migrate22() {
+  if (S.mvol == null || S.mvol === 70) S.mvol = 100;
+  S.cvol = Math.min(100, Math.round((S.cvol == null ? 70 : S.cvol) * 1.434));
+  if (S.tvol == null) S.tvol = 100;
+  S.mig = 22;
+}
 function migrate21() {
   const R = S.fac && S.fac.run, E = typeof FACEND === 'number' ? FACEND : 4, N = typeof FACN === 'number' ? FACN : 4;
   if (R) { if ((R.round || 1) > E) { R.round = E; R.w = N - 1; } else if ((R.w || 0) > N - 1) R.w = N - 1; }
@@ -1475,6 +1483,7 @@ function adopt(o) {
   if (!o.mig || o.mig < 19) migrate19();
   if (!o.mig || o.mig < 20) migrate20();
   if (!o.mig || o.mig < 21) migrate21();
+  if (!MIXOLD && (!o.mig || o.mig < 22)) migrate22();
   /* Steg 7, 4a: klassene følger tabellen per linje (TIERL); møtene som venter, får klassen sin på nytt hver gang (det gir det samme svaret, så ingen migrering). */
   for (const e of S.pend || []) if (e && e.id && e.t != null) e.t = tierOf(e.id);
   /* Et forsøk kan ikke være eldre enn raidet selv (S.raid.at = dagen det kom). Et slikt merke kommer fra en eldre appversjon som flettet inn

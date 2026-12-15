@@ -123,7 +123,7 @@ const PACK = (() => {
      som plukker ut sin egen låt i klassens mappe. Finnes ingen der, lånes lagets låt fra en naboklasse, og til slutt en fra klassen.
      I Battle Frontier stiger musikken gjennom runden: trenerlåter først, de store kamplåtene (Elite Four og finalelåta) før bossen. Samme trener får samme låt hver gang,
      men har de flere låter (som Ghetsis), byttes det for hver runde i ligaen. */
-  const SFXCAP = -18;
+  const SFXCAP = MIXOLD ? -18 : -16.5;   /* lyd2 (R5): med effektskyveren uten løft (MG ×1) ligger angrepet 4 dB under musikken på 100 (før −18: på musikkens nivå) */
   const FALL = { evilteam: ['eviladmin'], eviladmin: ['evilteam', 'evilboss'], evilboss: ['evilteam', 'eviladmin'], champ: ['supreme'], supreme: ['champ', 'evilboss'], rival: ['champ'] };
   P.trackFor = B => {
     if (!P.ok || !P.man.music) return '';
@@ -174,10 +174,13 @@ const PACK = (() => {
   let au = null, cur = '', node = null, mode = '', job = 0, sting = null;
   const dec = new Map(), decJob = new Map();
   const mvol = () => Math.min(1, Math.pow((S.mvol == null ? 70 : S.mvol) / 100, 1.3));
+  const mcap = x => MIXOLD ? Math.min(1, x) : x;   /* lyd2 (R1): låtas g brukes helt ut (før tok min(1, …) opptil 1,2 dB av 38 låter på 100); g2 holder sann topp under −1,5 dBTP */
   /* Hver låt kan ha en liten justering i manifestet (g, i dB): alle låtene er jevnet til samme lydstyrke, og g retter opp for at bassrike låter
      ellers høres svakere ut på små høyttalere. k = tonearten ([tonika 0–11 fra C, 0 moll / 1 dur / 2 uviss]), til den innebygde introen. */
   const ent = path => (P.ok && P.man.music && P.man.music.find(x => x.f === path)) || null;
-  const tgain = path => { const e = ent(path); return e && e.g ? Math.pow(10, e.g / 20) : 1; };
+  const tgain = path => { const e = ent(path), g = e ? (!MIXOLD && e.g2 != null ? e.g2 : e.g) : 0; return g ? Math.pow(10, g / 20) : 1; };
+  /* lyd2 (R10): tåler låta som spiller, et løft på db uten at sann topp går over −1,5 dBTP? (tp i manifestet; uten tp: nei) */
+  P.liftOk = db => { const e = ent(cur); if (!e || e.tp == null) return false; const g = (!MIXOLD && e.g2 != null ? e.g2 : e.g) || 0; return e.tp + g + db <= -1.5; };
   P.keyOf = path => { const e = path && ent(path); return e && e.k ? e.k : null; };
   /* Lydelementet låses opp av et trykk ved å spille et tomt klipp én gang. Klippet må ikke gå i sløyfe: en sløyfe uten lyd i seg spinner
      i enkelte nettlesere og eter minne. Sløyfa slås først på når en ekte låt spilles gjennom elementet. */
@@ -228,7 +231,7 @@ const PACK = (() => {
   function startBuf(d, o) {
     try {
       const a = ac(); if (!a) return false;
-      const s = a.createBufferSource(), g2 = a.createGain(), v = Math.min(1, mvol() * (o.tg || 1)), t = a.currentTime;
+      const s = a.createBufferSource(), g2 = a.createGain(), lk = !MIXOLD && o.lvl ? Math.pow(10, o.lvl / 20) : 1, v = mcap(mvol() * (o.tg || 1)) * lk, t = a.currentTime;   /* lvl (lyd2, R4): dB under kampen (ekspedisjonen: −3) */
       if (o.loop !== false) { let lp = null; try { lp = loopPrep(o.path || '', d); } catch (_) {} s.buffer = d; s.loop = true; if (lp && lp.le > lp.ls) { s.loopStart = lp.ls; s.loopEnd = lp.le; } }
       else s.buffer = d;
       const lead = o.at < 0 ? -o.at : 0, at = Math.max(0, Math.min(d.duration - 0.2, o.at || 0)), sk = lead && o.skip > 0 ? Math.min(d.duration - 0.2, o.skip) : 0;
@@ -239,7 +242,7 @@ const PACK = (() => {
       if (o.fade) { g2.gain.setValueAtTime(Math.max(0.0001, v * (o.from || 0)), t); g2.gain.linearRampToValueAtTime(v, t + o.fade); } else g2.gain.setValueAtTime(v, t);
       /* Negativ at = en kald start: så mange sekunder stillhet før lyden starter fra 0 (Articunos intro). Klokka går fra nå, og pos er negativ til lyden er i gang. */
       s.start(lead ? t + lead - xi / 2 : 0, lead ? sk - xi / 2 : at);   /* skip: en kald start som begynner så langt inne i lyden (Shadow Mewtwo: låta kommer inn midt i seg selv) */
-      return { s, g: g2, t0: t, at: lead ? -lead : at, d, v, off: sk ? lead - sk : 0, sk };
+      return { s, g: g2, t0: t, at: lead ? -lead : at, d, v, lk, off: sk ? lead - sk : 0, sk };
     } catch (_) { return null; }
   }
   /* En lang uttoning (etter en kamp) dukker først raskt, så seierslyden slipper til, og klinger så ut. */
@@ -290,7 +293,7 @@ const PACK = (() => {
   P.seq = async (path, list, o = {}) => {
     const ds = await Promise.all(list.map(q => q.f ? decode(q.f) : null)), ok = await P.music(path, o); P.seqStop(0.05); if (!ok || mode !== 'wa' || !node) return ok;
     try { const a = AC, t0 = node.t0, out = (typeof master === 'function' && master()) || a.destination;
-      list.forEach((q, i) => { const d = ds[i]; if (!d) return; const s = a.createBufferSource(), g = a.createGain(), v = Math.min(1, mvol() * tgain(q.f));
+      list.forEach((q, i) => { const d = ds[i]; if (!d) return; const s = a.createBufferSource(), g = a.createGain(), v = mcap(mvol() * tgain(q.f));
         /* xin/xout (Shadow Mewtwo): biten krysstones inn og ut med lik styrke over så mange sekunder, midt på skjøten (halvparten før og etter at og end). */
         const xi = q.xin > 0 ? Math.min(q.xin, q.o || 0) : 0, xo = q.end && q.xout > 0 ? q.xout : 0, w = t0 + q.at - xi / 2; s.buffer = d;
         if (xi || xo) { const xg = a.createGain(); s.connect(xg); xg.connect(g); xg.gain.setValueAtTime(xi ? 0 : 1, a.currentTime); if (xi) xg.gain.setValueCurveAtTime(xcv(1), Math.max(a.currentTime + 0.005, w), xi); if (xo) xg.gain.setValueCurveAtTime(xcv(0), t0 + q.end - xo / 2, xo); } else s.connect(g);
@@ -307,7 +310,7 @@ const PACK = (() => {
   const loopB = new Map();
   P.loopWarm = path => { if (!path || loopB.has(path)) return; loopB.set(path, null); decode(path).then(d => { if (d) loopB.set(path, d); else loopB.delete(path); }, () => loopB.delete(path)); };
   P.loop = (path, vol, fade) => { const d = loopB.get(path); if (!d) { P.loopWarm(path); return null; }
-    try { const a = ac(); if (!a) return null; const s = a.createBufferSource(), g = a.createGain(), v = Math.min(1, mvol() * (vol == null ? 1 : vol)), t = a.currentTime;
+    try { const a = ac(); if (!a) return null; const s = a.createBufferSource(), g = a.createGain(), v = mcap(mvol() * (vol == null ? 1 : vol)), t = a.currentTime;
       s.buffer = d; s.loop = true; s.connect(g); g.connect((typeof master === 'function' && master()) || a.destination); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (fade == null ? 0.25 : fade)); s.start(t);
       return { stop: sec => { try { const n = a.currentTime, e = sec == null ? 0.5 : sec; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), n); g.gain.linearRampToValueAtTime(0.0001, n + e); s.stop(n + e + 0.05); } catch (_) {} } };
     } catch (_) { return null; } };
@@ -318,7 +321,7 @@ const PACK = (() => {
   P.special = re => { const e = P.ok && P.man.music && P.man.music.find(x => x.c === 'special' && re.test(x.t)); return e ? e.f : ''; };
   P.lenOf = path => { const e = path && ent(path); return e && e.d ? e.d : 0; };
   /* Musikkskyveren flyttes mens en låt spiller. */
-  P.vol = () => { try { if (node && mode === 'wa') { node.v = Math.min(1, mvol() * tgain(cur)); node.g.gain.setTargetAtTime(node.v, AC.currentTime, 0.05); } else if (au && mode === 'el') au.volume = Math.min(1, mvol() * tgain(cur)); } catch (_) {} };
+  P.vol = () => { try { if (node && mode === 'wa') { node.v = mcap(mvol() * tgain(cur)) * (node.lk || 1); node.g.gain.setTargetAtTime(node.v, AC.currentTime, 0.05); } else if (au && mode === 'el') au.volume = Math.min(1, mvol() * tgain(cur)); } catch (_) {} };
   /* Sekunder siden låta som spiller nå ble startet (til å holde raid-filmene i takt med den), justert for forsinkelsen ut til høyttaleren. −1 hvis ingen låt spiller. */
   P.off = () => (node && node.off) || 0;   /* hvor mye klokka ligger foran låtas egen tid (en kald start med skip) */
   P.clock = () => { try { return node && mode === 'wa' && AC.state === 'running' ? AC.currentTime - node.t0 - (AC.outputLatency || AC.baseLatency || 0) : -1; } catch (_) { return -1; } };
@@ -331,12 +334,12 @@ const PACK = (() => {
   P.seek = (sec, o) => {
     o = o || {}; if (!node || mode !== 'wa' || !node.d) return false;
     try {
-      const a = AC, d = node.d, x = Math.max(0.01, o.x == null ? 0.06 : o.x), w = Math.max(a.currentTime + 0.005, o.when || 0), v = node.v || Math.min(1, mvol() * tgain(cur)), s = a.createBufferSource(), g2 = a.createGain(), old = node;
+      const a = AC, d = node.d, x = Math.max(0.01, o.x == null ? 0.06 : o.x), w = Math.max(a.currentTime + 0.005, o.when || 0), v = node.v || mcap(mvol() * tgain(cur)), s = a.createBufferSource(), g2 = a.createGain(), old = node;
       s.buffer = d; s.loop = old.s.loop; s.loopStart = old.s.loopStart; s.loopEnd = old.s.loopEnd;
       s.connect(g2); g2.connect((typeof master === 'function' && master()) || a.destination);
       const at = Math.max(0, Math.min(d.duration - 0.2, sec)); g2.gain.setValueAtTime(0.0001, a.currentTime); g2.gain.setValueAtTime(0.0001, w); g2.gain.linearRampToValueAtTime(v, w + x); s.start(w, at);
       try { const ov = old.g.gain; ov.cancelScheduledValues(w); ov.setValueAtTime(v, w); ov.linearRampToValueAtTime(0.0001, w + x); old.s.stop(w + x + 0.05); } catch (_) { try { old.s.stop(); } catch (_) {} }
-      node = { s, g: g2, t0: w, at, d, v }; return true;
+      node = { s, g: g2, t0: w, at, d, v, lk: old.lk }; return true;
     } catch (_) { return false; }
   };
   /* Sekunder langs avspillingen fra «from» til x (begge er sekunder i fila), med sløyfa regnet inn: ligger x før from, og from inne i sløyfa, har låta gått rundt
