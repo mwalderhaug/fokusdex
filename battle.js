@@ -438,7 +438,7 @@ function dmgOf(B, u, t, m, pow, crit, roll) {
   if (B.wx.k === 'rain' && ua !== 'megasol') mod *= m[1] === 10 ? 1.5 : m[1] === 9 ? 0.5 : 1;
   if (B.wx.k === 'sun' || ua === 'megasol') mod *= m[1] === 9 ? 1.5 : m[1] === 10 ? 0.5 : 1;
   const sd = B.sd[sideOf(B, t)];
-  if (!crit && n !== 'Brick Break' && ua !== 'infiltrator' && ((phys && sd.ref) || (!phys && sd.ls))) mod *= 0.5;
+  if (!crit && n !== 'Brick Break' && ua !== 'infiltrator' && ((phys && sd.ref) || (!phys && sd.ls))) mod *= B.dbl ? 2732 / 4096 : 0.5;   /* mek2 L31: i doble om lag 0,667 (fra generasjon 6) */
   if ((m[1] === 12 && B.mud) || (m[1] === 9 && B.wsp)) mod *= 0.33;
   return Math.max(1, Math.floor(base * mod));
 }
@@ -806,7 +806,7 @@ function useMove0(B, s, k, ev, ord) {
     /* mek1: hvileturen etter et treff, også når målet besvimer (fra generasjon 2 og i Black/White; generasjon 1 hadde den bare når målet sto). Bom, Protect,
        immunitet og «But it failed!» har gått ut over (stop), så de gir ingen hviletur; et treff på en Substitute gir hviletur. */
     if (rechOf(u, m[0]) && u.hp > 0) V.rech = 1;   /* mek1b: ikke raidbossene */
-    if (BOOM.has(m[0]) || m[0] === 'Final Gambit') { u.hp = 0; ev.push({ t: 'hit', side: s, hp: 0, e: 1, quiet: 1 }); }
+    if ((BOOM.has(m[0]) && !B.boomHold) || m[0] === 'Final Gambit') { u.hp = 0; ev.push({ t: 'hit', side: s, hp: 0, e: 1, quiet: 1 }); }
     if (u.hp > 0 && m[6] === 7 && m[12].length && Math.random() * 100 < (m[11] || 100) * (m[12].some(x => x[1] > 0) ? sec : 1)) changeStats(B, s, m[12], ev);
     if (t.hp > 0 && !sub) {
       if (m[7] > 0 && m[7] <= 6 && Math.random() * 100 < (m[8] || 100) * sec) applyAil(B, o, m[7], ev, false, m[0] === 'Poison Fang');
@@ -1343,7 +1343,7 @@ function runTurn(B, a) {
   /* Hvor mye du har byttet den siste tiden (steg 7.0, raidbossens hjerne): 1 for hvert bytte, halvert hver runde. */
   B.swr = (B.swr || 0) * 0.5 + (a.t === 'switch' ? 1 : 0);
   /* Hva hver side har tenkt å gjøre denne runden: angrepets nummer, -1 for Struggle og -2 for alt annet (bytte, gjenstand). */
-  const idx = (b, k) => k >= 0 && b.mv[k] ? b.mv[b.v.enc ? b.v.enc.k : k].i : -1;
+  const idx = (b, k) => b.v.rech ? -2 : k >= 0 && b.mv[k] ? b.mv[b.v.enc ? b.v.enc.k : k].i : -1;   /* mek2 H1b: den som hviler, har ikke tenkt å angripe */
   B.intent = { me: a.t === 'move' ? idx(B.me[B.a], a.k) : -2, foe: fa.t === 'move' ? idx(B.foe[B.b], fa.k) : -2 }; B.moved = { me: 0, foe: 0 }; B.pivot = null; B.rest = null;
   if (a.t === 'item') useItem(B, a.k, a.i, ev);
   /* Pursuit: bytter målet ut denne runden, rekker Pursuit å slå først, og da med dobbel styrke. */
@@ -1360,7 +1360,7 @@ function runTurn(B, a) {
   if (a.t === 'move' && !purM) q.push(['me', a.k, B.me[B.a]]);
   if (fa.t === 'move' && !purF) q.push(['foe', fa.k, B.foe[B.b]]);
   if (q.length === 2) {
-    const pr = ([, k, b]) => k >= 0 && b.mv[k] ? MOVES[b.mv[k].i][5] + (MOVES[b.mv[k].i][4] === 0 && ab(b) === 'prankster' ? 1 : 0) : 0, pa = pr(q[0]), pb = pr(q[1]), sa = spdB(B, q[0][2]), sb = spdB(B, q[1][2]);
+    const pr = ([, k, b]) => b.v.rech ? 0 : k >= 0 && b.mv[k] ? MOVES[b.mv[k].i][5] + (MOVES[b.mv[k].i][4] === 0 && ab(b) === 'prankster' ? 1 : 0) : 0, pa = pr(q[0]), pb = pr(q[1]), sa = spdB(B, q[0][2]), sb = spdB(B, q[1][2]);
     const first = pa !== pb ? pa > pb : sa !== sb ? (sa > sb) !== !!B.troom : Math.random() < 0.5;
     if (!first) q.reverse();
   }
