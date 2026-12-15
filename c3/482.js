@@ -31,26 +31,36 @@ ${CO}
 void main(){ float n = fbm(vW.xy * vec2(.07, .16) + uFj.w), n2 = fbm(vW.xy * .4 + uFj.w * 2.); vec3 c = mix(uCa, uCb, smoothstep(.3, .7, n)) * (.8 + .4 * n2);
   float sn = smoothstep(uFj.x - 1., uFj.x + 1.6, vW.y + (n - .5) * 4.5 - abs(n2 - .5) * 2.5) * (1. - uFj.z); c = mix(c, uSno * (.84 + .22 * n2), sn);
   c *= uShC * 1.5 + uKeyC * .6; gl_FragColor = vec4(mix(c, uFogC, uFj.y * (1. - .3 * smoothstep(0., 9., vW.y))), 1.); }`;
-  /* ---------- Sjøen ---------- Speilbildet av himmelen, fjellene og øya (tMir), krusninger fra en lett bris, ringene (uRing: x, z, radius, styrke), lyset i vannet
-     der Azelf er (uAz: x, z, styrke), og glitter mot morgenlyset. uTw.x = verdens tid (stopper og går sakte i fase 2), uTw.y = hvor mye brisen kruser. */
-  const FS_SJO = `varying vec3 vW; uniform sampler2D tMir; uniform float uPs; uniform vec4 uRing[8], uAz, uTw; uniform vec3 uVa, uVb, uGlo;
+  /* ---------- Sjøen ---------- En stille fjellinnsjø (Jazz 15.12: «azelf sitt vann blir litt rart»: det hvite glitteret som blinket, den bleke stripa og den lysende
+     flekken er borte). Speilbildet av himmelen, fjellene, skogen og øya (tMir) er det som bærer flaten: langt ute er vannet et stille speil, og nærmere kameraet legger
+     lange, lave krusninger seg på tvers av blikket og drar speilbildet litt opp og ned. Ned mot kameraet ser vi mer av selve vannet (dypt blått), og inn mot land blir
+     det grunt og lysere, med en tynn vannlinje som går sakte ut og inn (uLa, uLb = bredden). Ringene (uRing: x, z, radius, styrke) er tynne, lyset i vannet der Azelf er
+     (uAz: x, z, styrke) er en myk lysning, og noen få krusninger fanger lyset og blir borte igjen. uTw.x = verdens tid (stopper og går sakte i fase 2), uTw.y = brisen. */
+  const KANT = `float kant(vec2 w, vec4 L, float f){ vec2 d = w - L.xy; float an = atan(d.y, d.x); return L.z * (1. + .06 * sin(an * 5. + 1.) + .04 * sin(an * 11.) + .07 * (f - .5)) - length(d); }`;
+  const FS_SJO = `varying vec3 vW; uniform sampler2D tMir; uniform float uPs; uniform vec4 uRing[8], uAz, uTw, uLa, uLb; uniform vec3 uVa, uVb, uVg, uGlo;
 ${CO}
-void main(){ vec2 w = vW.xz; float tw = uTw.x, dist = length(cameraPosition - vW); vec3 V = normalize(cameraPosition - vW); vec2 g = vec2(0.); float rg = 0.;
-  for (int i = 0; i < 8; i++) { vec4 r = uRing[i]; if (r.w > 0.) { vec2 d = w - r.xy; float l = length(d), x = (l - r.z) / (.08 + r.z * .05), e = exp(-x * x) * r.w; g += d / max(l, 1e-3) * e * sin(x * 2.6); rg += e; } }
-  vec2 wv = vec2(fbm(w * vec2(.9, 2.3) + vec2(tw * .22, tw * .1)) - .5, fbm(w * vec2(1.5, 3.9) + 7. - vec2(tw * .18, -tw * .13)) - .5) * uTw.y;
-  vec3 N = normalize(vec3(g.x * .55 + wv.x * .1, 1., g.y * .55 + wv.y * .1)); float fr = .1 + .9 * pow(1. - max(dot(N, V), 0.), 3.2);
-  vec3 col = mix(uVa, uVb, smoothstep(.2, .8, fbm(w * .09 + 2.))) * (uShC * 1.2 + uKeyC * .5);
-  vec2 suv = gl_FragCoord.xy / (vec2(512., 384.) * uPs); vec4 m = texture2D(tMir, vec2(suv.x, 1. - suv.y) + N.xz * vec2(.3, .7)); col = mix(col, m.rgb, fr * m.a);
-  vec2 rel = w - uAz.xy; float rl = length(rel), ca = pow(abs(sin(fbm(w * 2.1 + tw * .3) * 9.)), 3.);
-  col += uGlo * uAz.z * (exp(-rl * rl / 3.6) * (.3 + .28 * ca) + exp(-rl * rl / .55) * .3) + mix(vec3(.9, .96, 1.), uGlo, .4) * rg * .32;
-  col += vec3(1., .97, .9) * step(.965, h21(floor(w * vec2(7., 17.)) + floor(tw * 3.) * .7)) * smoothstep(2.5, 10., dist) * (1. - smoothstep(30., 70., dist)) * .3 * uTw.y;
+${KANT}
+void main(){ vec2 w = vW.xz; float tw = uTw.x, br = uTw.y, dist = length(cameraPosition - vW); vec3 V = normalize(cameraPosition - vW); vec2 g = vec2(0.); float rg = 0.;
+  for (int i = 0; i < 8; i++) { vec4 r = uRing[i]; if (r.w > 0.) { vec2 d = w - r.xy; float l = length(d), x = (l - r.z) / (.05 + r.z * .035), e = exp(-x * x) * r.w; g += d / max(l, 1e-3) * e * sin(x * 2.6); rg += e; } }
+  float kd = 1. - smoothstep(8., 30., dist), n1 = fbm(w * vec2(.42, 2.1) + vec2(tw * .08, tw * .15)), n2 = vn(w * vec2(1.2, 5.6) + vec2(7. - tw * .06, tw * .26));
+  vec2 wv = vec2(n1 - .5, (n1 - .5) * .65 + (n2 - .5) * .35) * br * kd;
+  vec3 N = normalize(vec3(g.x * .4 + wv.x * .07, 1., g.y * .4 + wv.y * .07)); float fr = .08 + .92 * pow(1. - max(dot(N, V), 0.), 3.4);
+  float f8 = fbm(w * .8), dl = -max(kant(w, uLa, f8), kant(w, uLb, f8)), gr = 1. - smoothstep(0., 1.5, dl); gr *= gr;
+  vec3 col = mix(uVa, uVb, .25 + .5 * vn(w * .16 + 3.)) * (uShC * 1.2 + uKeyC * .5); col = mix(col, uVg * (uShC * 1.2 + uKeyC * .6), gr * .6);
+  vec2 suv = gl_FragCoord.xy / (vec2(512., 384.) * uPs); vec4 m = texture2D(tMir, vec2(suv.x, 1. - suv.y) + vec2(wv.x * .012, wv.y * .034) + g * vec2(.014, .034));
+  col = mix(col, m.rgb * vec3(.86, .92, .97), fr * m.a * (1. - .35 * gr));
+  vec2 rel = w - uAz.xy; float rl = dot(rel, rel);
+  col += uGlo * uAz.z * (exp(-rl / 1.5) * .17 * (.7 + .3 * n2) + exp(-rl / .3) * .1) + mix(vec3(.9, .96, 1.), uGlo, .5) * rg * .16;
+  vec2 gq = (w + vec2(tw * .05, tw * .1)) * vec2(2., 6.), gc = floor(gq), gf = fract(gq) - .5; float gh = h21(gc);
+  col += vec3(1., .98, .93) * step(.66, h21(gc + 3.7)) * smoothstep(.5, 1., sin(tw * (.6 + .8 * gh) + gh * 40.)) * (1. - smoothstep(.1, .4, abs(gf.x))) * (1. - smoothstep(.08, .3, abs(gf.y))) * .24 * br * smoothstep(3., 5.5, dist) * (1. - smoothstep(9., 16., dist));
+  float lp = .07 + .05 * sin(tw * 1.1 + f8 * 6.3); col += vec3(.95, .98, 1.) * (1. - smoothstep(0., .04, abs(dl - lp))) * .28 * step(0., dl) * (.3 + .7 * smoothstep(.3, .62, vn(w * 2.3 + vec2(tw * .1, 0.))));
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
-  /* ---------- Bredden ---------- To runde flater (uLa, uLb): våt sand i vannkanten, småstein, og gress lenger inn. */
-  const FS_LAND = `varying vec3 vW; uniform vec4 uLa, uLb;
+  /* ---------- Bredden ---------- To runde flater (uLa, uLb): våt sand i vannkanten (vannlinja går sakte ut og inn i takt med sjøen: uTw.x), småstein, og gress lenger inn. */
+  const FS_LAND = `varying vec3 vW; uniform vec4 uLa, uLb, uTw;
 ${CO}
-float kant(vec2 w, vec4 L){ vec2 d = w - L.xy; float an = atan(d.y, d.x); return L.z * (1. + .06 * sin(an * 5. + 1.) + .04 * sin(an * 11.) + .07 * (fbm(w * .8) - .5)) - length(d); }
-void main(){ vec2 w = vW.xz; float e = max(kant(w, uLa), kant(w, uLb)); if (e < 0.) discard; float gr = fbm(w * 1.6), g2 = vn(w * 9.);
-  vec3 sand = vec3(.5, .49, .44) * (.8 + .3 * g2), c = mix(sand * .5, sand, smoothstep(.04, .3, e)); c = mix(c, mix(vec3(.17, .36, .24), vec3(.34, .54, .28), gr) * (.8 + .35 * g2), smoothstep(.3, .85, e + (gr - .5) * .5));
+${KANT}
+void main(){ vec2 w = vW.xz; float f8 = fbm(w * .8), e = max(kant(w, uLa, f8), kant(w, uLb, f8)); if (e < 0.) discard; float gr = fbm(w * 1.6), g2 = vn(w * 9.), lp = .05 + .04 * sin(uTw.x * 1.1 + f8 * 6.3 + 1.2);
+  vec3 sand = vec3(.5, .49, .44) * (.8 + .3 * g2), c = mix(sand * .5, sand, smoothstep(lp, lp + .26, e)) + vec3(.6, .72, .84) * .22 * (1. - smoothstep(0., lp * .7, e)); c = mix(c, mix(vec3(.17, .36, .24), vec3(.34, .54, .28), gr) * (.8 + .35 * g2), smoothstep(.3, .85, e + (gr - .5) * .5));
   { vec2 pc = floor(w * 9.), pf = fract(w * 9.) - .5; c = mix(c, vec3(.6, .63, .68) * (.7 + .5 * g2), step(.9, h21(pc)) * (1. - smoothstep(.2, .34, length(pf))) * (1. - smoothstep(.25, .9, e)) * .8); }
   c *= uShC * 1.5 + uKeyC * .7; gl_FragColor = vec4(mix(c, uFogC, fogK(vW)), 1.); }`;
   /* ---------- Stein: øya med hulen og steinene på odden ---------- */
@@ -92,21 +102,21 @@ void main(){ vec3 c = mix(vec3(.12, .26, .18), mix(vec3(.4, .58, .3), vec3(.62, 
     { const r = K.boulder(OY[2], 31, { d: 3, j: 0.1, sy: 0.6, flat: 1, mat: stein([OY[0] + 0.5, WY + 0.5, OY[1] + OY[2], 0.85]) }); r.position.set(OY[0], WY - 0.2, OY[1]); addM(r, null, 1); }
     [[-4.6, 1.9, 0.42], [-5.5, -0.4, 0.3], [-3.9, 0.3, 0.2]].forEach((q, i) => { const r = K.boulder(q[2], 41 + i * 3, { d: 2, j: 0.22, sy: 0.7, flat: 1, mat: stein([0, 0, 0, -1]) }); r.position.set(q[0], WY, q[1]); addM(r, null, 1); });
     /* bredden og sivet */
-    addM(new T.PlaneGeometry(40, 40).rotateX(-PI / 2).translate(-4, WY + 0.045, 5), K.shader(VSD, FS_LAND, { uLa: uv(V4(LA[0], LA[1], LA[2], 0)), uLb: uv(V4(LB[0], LB[1], LB[2], 0)) }), 1);
+    addM(new T.PlaneGeometry(40, 40).rotateX(-PI / 2).translate(-4, WY + 0.045, 5), K.shader(VSD, FS_LAND, Object.assign({ uLa: uv(V4(LA[0], LA[1], LA[2], 0)), uLb: uv(V4(LB[0], LB[1], LB[2], 0)) }, TW)), 1);
     { const A = [], put = (cx, cz, r, n, h, sd) => { for (let i = 0; i < n; i++) { const a = rnd(i, sd) * TAU, d = r * Math.sqrt(rnd(i, sd + 1)); A.push(cx + cos(a) * d, cz + sin(a) * d * 0.7, h * (0.55 + 0.6 * rnd(i, sd + 2)), rnd(i, sd + 3)); } };
       put(-3.7, 1.1, 0.5, 44, 0.85, 51); put(-4.8, 2.6, 0.6, 50, 1.0, 61); put(-4.3, -0.5, 0.45, 34, 0.75, 71); put(-5.6, 0.9, 0.7, 44, 0.95, 81); put(-6.2, 3.4, 0.6, 36, 0.9, 91);
       const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-0.013, 0, 0, 0.013, 0, 0, 0, 1, 0]), 3)); g.setAttribute('aS', new T.InstancedBufferAttribute(new Float32Array(A), 4)); g.instanceCount = A.length / 4;
       addM(g, K.shader(VS_SIV, FS_SIV, Object.assign({}, TW), { side: T.DoubleSide }), 1); }
     /* sjøen */
     S.mir = K.rt(384, 288); S.mcam = new T.PerspectiveCamera(CAM.fv, 4 / 3, 0.3, 600);
-    const VU = S.VU = Object.assign({ tMir: uv(S.mir.texture), uRing: uv(Array.from({ length: 8 }, () => V4(0, 0, 0, 0))), uAz: uv(V4(HOME[0], HOME[2], 1, 0)), uVa: uv(K.u3('#0f3f8a')), uVb: uv(K.u3('#2a6cc0')), uGlo: uv(K.u3('#5fd0ff')) }, TW);
+    const VU = S.VU = Object.assign({ tMir: uv(S.mir.texture), uRing: uv(Array.from({ length: 8 }, () => V4(0, 0, 0, 0))), uAz: uv(V4(HOME[0], HOME[2], 1, 0)), uLa: uv(V4(LA[0], LA[1], LA[2], 0)), uLb: uv(V4(LB[0], LB[1], LB[2], 0)), uVa: uv(K.u3('#113c6c')), uVb: uv(K.u3('#24629c')), uVg: uv(K.u3('#5d9aa2')), uGlo: uv(K.u3('#5fd0ff')) }, TW);
     addM(new T.PlaneGeometry(700, 700).rotateX(-PI / 2).translate(0, WY, -200), K.shader(VSD, FS_SJO, VU));
     F.pre.push(cam => { const mc = S.mcam, p = cam.position, tg = S.tg || CAM.tg; mc.fov = cam.fov; mc.position.set(p.x, 2 * WY - p.y, p.z); mc.up.set(0, 1, 0); mc.lookAt(tg[0], 2 * WY - tg[1], tg[2]); mc.updateProjectionMatrix(); K.draw(S.mir, S.scene, mc, [3]); });
     /* morgendisen over sjøen, spruten rundt Azelf (fase 2: den fryser), dråpene som knuses, den blå strålen, og bølgen mot bredden */
     S.teppe = F.teppe({ y: WY, hoyde: 0.7, farge: '#eef4fb', skygge: '#9fb6d2', a: 0.035, vind: [0.3, 0.1], frekv: 0.05, hull: 0.5, topp: 0.4, langt: 46 });
-    S.plask = F.vann.plask({ p: [HOME[0], WY, HOME[2] + 0.1], R: 1.25, hoyde: 0.8, soyle: 0.02, g: 7, seed: 5, skum: '#f2f9ff', kropp: '#7fc4f0' });
-    S.plask.krone.u.uA.value = 0.55; S.plask.dis.u.uA.value = 0.2;
-    S.knus = F.korn('nupper', { n: 90, seed: 7, kilde: { p: [HOME[0], WY + 0.7, HOME[2] + 0.1], r: [1.25, 0.5, 1.25], form: 'ring' }, fart: { dir: [0, 1, 0], v: [0.6, 2.6], spre: 1.3, ut: 2.2 }, g: 5, drag: 0.6, gulv: WY, str: [0.03, 0.1], liv: [0.9, 2], farger: ['#ffffff', '#cfeaff', '#7fc4f0', '#2a5a9a'], t0: -1e5 });
+    S.plask = F.vann.plask({ p: [HOME[0], WY, HOME[2] + 0.1], R: 0.9, hoyde: 0.75, soyle: 0.02, g: 7, seed: 5, skum: '#f2f9ff', kropp: '#7fc4f0' });
+    S.plask.krone.u.uA.value = 0.36; S.plask.dis.u.uA.value = 0.05; S.drp = S.plask.draaper[0]; S.drp.o3.geometry.instanceCount = min(S.drp.o3.geometry.instanceCount, 100);   /* en lav, tynn krans og hundre dråper: det som henger skal være få og rene perler, ikke en sky */
+    S.knus = F.korn('nupper', { n: 90, seed: 7, kilde: { p: [HOME[0], WY + 0.7, HOME[2] + 0.1], r: [1.1, 0.5, 1.1], form: 'ring' }, fart: { dir: [0, 1, 0], v: [0.6, 2.6], spre: 1.3, ut: 2.2 }, g: 5, drag: 0.6, gulv: WY, str: [0.03, 0.1], liv: [0.9, 2], farger: ['#ffffff', '#cfeaff', '#7fc4f0', '#2a5a9a'], t0: -1e5 });
     S.straale = F.straale({ fra: [-46, 0.55, -30], til: [46, 0.55, -30], r: [0.42, 0.42], farger: ['#1a54e0', '#5fb4ff', '#eaf6ff'], fart: 2.2, gnister: 0, royk: 0, blomst: 0.1, seed: 9 });
     const an = Math.atan2(4.9, -2.1);
     S.boelge = F.ring('vann', { p: [HOME[0], WY, HOME[2] + 0.3], R: 8.5, tf: 0.62, hoyde: 1.4, bue: [an - 0.7, an + 0.7], seed: 11, n: 14, nr: 80, liv: [3.5, 5.5] });
@@ -123,14 +133,14 @@ void main(){ vec3 c = mix(vec3(.12, .26, .18), mix(vec3(.4, .58, .3), vec3(.62, 
     U.uKey.value.set(-0.45, 0.7, 0.5).normalize(); U.uKeyC.value.setRGB(0.9 - 0.3 * p2, 0.86 - 0.16 * p2, 0.78 + 0.06 * p2); U.uShC.value.setRGB(0.44 - 0.12 * p2, 0.52 - 0.08 * p2, 0.66 - 0.02 * p2);
     U.uRim.value.set(-0.5, 0.3, -1).normalize(); U.uRimC.value.setRGB(1, 0.92, 0.8); U.uRimK.value = 0.7; U.uFogC.value.setRGB(0.72 - 0.24 * p2, 0.8 - 0.16 * p2, 0.9 - 0.02 * p2); U.uFog.value.set(190, 620, 0.8);
     /* sjøen: lyset der Azelf er, og ringene (0–2 dansen, 3 treffet på Azelf, 4 treffet på din Pokémon, 5 bølgen, 6–7 skjelvet før raseriet) */
-    const az = 1 + 0.25 * sin(tw * 2.4) + 1.1 * p2 + 1.0 * fk + 1.2 * cry; VU.uAz.value.z = az; const R = VU.uRing.value, TD = 1.3;
-    for (let i = 0; i < 3; i++) { const q = tw / TD - i / 3, k = floor(q), a = (q - k) * TD, sx = (rnd(k * 3 + i, 21) - 0.5) * 0.9, sz = (rnd(k * 3 + i, 22) - 0.5) * 0.5; R[i].set(HOME[0] + sx, HOME[2] + 0.1 + sz, 0.08 + a * 1.25, 0.8 * (1 - a / TD) * (1 + 0.6 * p2)); }
+    const az = 1 + 0.15 * sin(tw * 1.6) + 0.45 * p2 + 0.8 * fk + 1.0 * cry; VU.uAz.value.z = az; const R = VU.uRing.value, TD = 2.4;
+    for (let i = 0; i < 3; i++) { const q = tw / TD - i / 3, k = floor(q), a = (q - k) * TD, sx = (k + i) % 2 ? 0.14 : -0.14; R[i].set(HOME[0] + sx, HOME[2] + 0.1, 0.1 + a * 0.62, 0.55 * c01(a / 0.3) * Math.pow(1 - a / TD, 1.5) * (1 + 0.3 * p2)); }   /* ett trinn hvert 0,8 s, annenhver gang til venstre og høyre */
     if (fh < 2) R[3].set(HOME[0], HOME[2], 0.15 + fh * 2.8, 1.4 * (1 - fh / 2)); else R[3].w = 0;
     const h = o.hit; if (h && h[2] < 1.8) R[4].set(h[0], h[1], 0.2 + h[2] * 2.6, 1.2 * (1 - h[2] / 1.8)); else R[4].w = 0;
     if (ga >= 0 && ga < 2.4) R[5].set(HOME[0], HOME[2] + 0.3, 0.3 + 8.5 * (1 - Math.exp(-ga / 0.62)), 1.6 * (1 - ga / 2.4)); else R[5].w = 0;
     if (tre > 0) { R[6].set(HOME[0], HOME[2], 0.2 + ((t * 3.3) % 1) * 0.9, 0.8 * tre); R[7].set(HOME[0], HOME[2], 0.2 + ((t * 3.3 + 0.5) % 1) * 0.9, 0.8 * tre); } else { R[6].w = 0; R[7].w = 0; }
     /* spruten: reiser seg på brølet og fryser; knuses når tiden slippes og hver gang Azelf blir truffet, og en ny krans reiser seg og fryser */
-    const siste = ra < 0.5 ? -1 : min(ra >= T_SLIPP ? ra - T_SLIPP : ra - 0.5, fh < ra - 0.5 ? fh : 1e9), age = siste < 0 ? -1 : min(siste, HNG); S.plask.t0(age < 0 ? -1e5 : t - age);
+    const siste = ra < 0.5 ? -1 : min(ra >= T_SLIPP ? ra - T_SLIPP : ra - 0.5, fh < ra - 0.5 ? fh : 1e9), age = siste < 0 ? -1 : min(siste, HNG); S.plask.t0(age < 0 ? -1e5 : t - age); S.drp.u.uStretch.value = 0.04 * (1 - c01((age - 0.28) / 0.2));   /* dråpene er streker mens de stiger og runde perler når de henger */
     const kn = ra >= T_SLIPP ? min(ra - T_SLIPP, fh < ra - 0.5 ? fh : 1e9) : -1; S.knus.t0(kn >= 0 && kn < 3 ? t - kn : -1e5);
     { const tR = t - ra, f = ra >= 0 ? S.straale.fyr(t, tR + 0.5, tR + 1.25, { dod: 0.9 }) : S.straale.fyr(t, 1e9, 1e9 + 1); S.bl = f.blink || 0; S.sk = f.k || 0; }
     S.teppe.u.uA.value = 0.035 + 0.03 * p2 + 0.05 * wv; S.boelge.t0(ga >= 0 ? t - ga : -1e5);
@@ -157,7 +167,7 @@ void main(){ vec3 c = mix(vec3(.12, .26, .18), mix(vec3(.4, .58, .3), vec3(.62, 
         lights: [{ col: '#fff4dc', a: 0.1 * (1 - 0.6 * p2), h: 0.6, top: 1 }, { col: '#7fdcff', a: 0.16 + 0.1 * min(az, 2.4), h: 0.5 }], rim: [{ col: '#fff0d6', dx: 0.6, dy: 0.8, a: 0.45 * (1 - 0.5 * p2) }, { col: '#8fe0ff', dx: -0.2, dy: -1, a: 0.25 + 0.3 * p2 }],
         me: { amb: C.blend('#eceef0', '#c4d6ec', p2), sat: 1.03, lights: [{ col: '#fff4dc', a: 0.1, h: 0.5, top: 1 }], rim: [{ col: '#fff0d6', dx: 0.6, dy: 0.8, a: 0.42 }] } });
       C.blob(As.foe[0], As.foe[1] + gap, 40 * As.fk, '#082a5c', 0.36, 0, 0.24);                                                         /* skyggen på vannet under den */
-      if (C.cur.sp) C.monRefl(As.foe[0], As.foe[1] + 2 * gap, 1.6 * As.fk, { box: 1, ft: As.ft, a: 0.3, len: 0.85, hq: 1 });
+      if (C.cur.sp) C.monRefl(As.foe[0], As.foe[1] + 2 * gap, 1.6 * As.fk, { box: 1, ft: As.ft, a: 0.2 + 0.08 * p2, len: 0.85, hq: 1 });
       C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.4, col: '#1a2a20', sy: 0.2 });
       P.bloom = 0.1 + 0.06 * p2 + 0.1 * fk + 0.16 * cry + 0.2 * bl; P.bloomT = 0.86; P.vig = 0.1 + 0.16 * p2; P.vigc = '#0a2048'; P.grain = 0.02 + 0.05 * (S3.still || 0); P.grade = { tint: C.blend('#ffffff', '#dcecff', p2), sat: 1.08 - 0.14 * p2, con: 1.02, exp: 1 };
       const tre = S3.tre || 0; if (tre > 0) P.sh = (P.sh || 0) + 0.5 * tre; if (cry > 0.3) P.sh = (P.sh || 0) + 1.0 * cry; if (S3.ga >= 0.6 && wv > 0.3) P.sh = (P.sh || 0) + 1.3 * wv; } });

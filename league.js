@@ -667,7 +667,7 @@ const goalPart = () => Math.min(1, ladMin() / goalMin());
 const studyMult = () => Math.round((0.5 + goalPart() * (goalTop() - 0.5)) * 10) / 10;
 /* XP og Rare Candy fra kampene følger også fokustiden, fra ×0,7 uten studering til ×1,3 når dagsmålet er nådd (før 0,8–1,2 for XP, og ikke i det
    hele tatt for Rare Candy): da skiller studietiden mer på hvor fort laget vokser. candyRoll(x) = antall Rare Candy når satsen er x. */
-const xpMult = () => (0.7 + goalPart() * 0.6) * exf();
+const xpMult = () => (0.7 + goalPart() * 0.6) * exf() * ngMult();   /* uka2: semesterstjernene */
 const candyRoll = x => { const y = x * xpMult() * (diff().candy || 1); return Math.floor(y) + (Math.random() < y - Math.floor(y) ? 1 : 0); };
 /* Dagens første seier gir doble mynter (S.lad.fw = dagen den er brukt). */
 const firstWin = () => S.lad.fw !== (S.lad.day || dayKey());
@@ -697,6 +697,7 @@ const facOpen = () => !!S.lad.day && !dayStop() && !facLost() && modeOn('factory
 const PWTOFF = 1;
 const MODES = PWTOFF ? ['league', 'factory'] : ['league', 'factory', 'pwt'], MODEN = { league: 'Trainer League', factory: 'Nightfall', pwt: 'World Tournament', week: 'Expedition' }, DAYCOIN = 1.5;
 function dayBoost() {
+  if (ukaOn()) return ukaBoost();   /* uka1: bonusen er regnet inn i dagens modus */
   /* Dagene går i bolker på tre, og i hver bolk har hver modus bonusen én gang, i en rekkefølge som skifter fra bolk til bolk.
      (Før fulgte den en enkel sum av datoen, og da ble bonusen stående på samme modus i opptil åtte dager.) */
   const d = S.lad.day || dayKey(), q = d.split('-').map(Number); let n = Math.round(Date.UTC(q[0], q[1] - 1, q[2]) / 864e5);
@@ -744,21 +745,115 @@ function friCheck() {
 }
 /* Fredagen 11.12 (Jazz: «Sikre at alle må ta expedition i dag»): så lenge ekspedisjonen står åpen (wkOffer), er den dagens eneste modus, og et annet valg
    som alt var tatt, byttes ut. Når den er ferdig, åpner fredagsgaven (friCheck) ligaen med 6 timer studert. */
-const friLock = () => S.lad.day === FRI.d && typeof wkOffer === 'function' && !!wkOffer();
+const friLock = () => (S.lad.day === FRI.d || (ukaOn() && !!S.lad.day && ukaK(S.lad.day).lock === 'week')) && typeof wkOffer === 'function' && !!wkOffer();   /* uka1: hver fredag */
 const modeSt = () => { const d = S.lad.day; if (d && (!S.mode || S.mode.day !== d)) S.mode = { day: d, ks: [] }; const M = S.mode && S.mode.day === d ? S.mode : { day: d, ks: [] };
   if (M === S.mode && d === FRI.d && (M.ks.length !== 1 || M.ks[0] !== 'week') && friLock()) M.ks = ['week'];
+  if (M === S.mode && d && ukaOn()) ukaFix(M);   /* uka1 */
   return M; };
 const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'league' && (ladGx() || lgOpen())));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* lg2: gaven åpner ligaen */
-const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : Math.max(0, MODESN - modeSt().ks.length);
+const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : ukaOn() ? (modeSt(), ukaK().pick ? 1 : 0) : Math.max(0, MODESN - modeSt().ks.length);
 function modePick(k) {
   /* Ekspedisjonen (week.js) er et fjerde valg på dager den står åpen. Den har ingen special event: uka er lik for alle. */
-  const M = modeSt(), wk = k === 'week' && typeof wkOffer === 'function' && !!wkOffer(); if (k !== 'week' && friLock()) return false; if (!S.lad.day || !(MODES.includes(k) || wk) || M.ks.includes(k) || M.ks.length >= MODESN) return false;
-  M.ks.push(k); if (!wk) evRoll(k); stamp(); save(); return true;
+  const M = modeSt(), wk = k === 'week' && typeof wkOffer === 'function' && !!wkOffer(), gy = k === 'gym' && typeof gd2 === 'function' && !!gd2(); if (k !== 'week' && friLock()) return false; if (ukaOn()) return !!S.lad.day && ukaPick(M, k); if (!S.lad.day || !(MODES.includes(k) || wk || gy) || M.ks.includes(k) || M.ks.length >= MODESN) return false;   /* gd1: Gym Leader */
+  M.ks.push(k); if (!wk && !gy) evRoll(k); stamp(); save(); return true;
 }
 /* Myntgangeren i en modus akkurat nå: studiebonusen, dagens event og dagens bonusmodus. */
 /* Fredagen 11.12 (Jazz): ligaen betaler med dagens bonus (DAYCOIN) for alle utenom eieren og vennen med lagringsrepo på egen konto (de får vanlig). */
 const friLg = () => (S.lad.day || dayKey()) === FRI.d && !(typeof isAdmin === 'function' && isAdmin()) && !(GH && GH.ok && !ADMIN.includes(String(GH.repo || '').split('/')[0].trim().toLowerCase()));
-const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k || (k === 'league' && friLg()) ? DAYCOIN : 1) * 10) / 10;
+const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k || (k === 'league' && friLg()) || ukaBo(k) ? DAYCOIN : 1) * ngMult() * 10) / 10;
+
+/* ---------- UKA (v2, uka1; dev/steg7/v2/uka.md): én modus per dag ----------
+   Jazz 14.12: «Hver dag må man ta den valgte gamemodusen, ekstra belønning er allerede kalkulert så man blir tvingt til å rotere. Hver fredag etter
+   ekspedisjon (kan ikke velge noe annet før denne er spilt på fredag), får man alltid mulighet til å velge selv hvilken som helst game modus man ønsker -
+   dette låses opp etter eksepidosjonen, og er ikke synlig før ekspedisjon er fullført.»
+   ROTASJONEN (UKAP, søndag = 0): man liga · tir Nightfall · ons Gym Leader · tor liga · fre ekspedisjonen, så fritt valg · lør Nightfall · søn Gym Leader.
+   DAGEN er kampdagen (S.lad.day), eller i dag før kampene er åpnet, i lokal tid som dayKey. Ukedagen regnes av datoen alene (ukaDow), så tidssonen og
+     sommertida aldri flytter den. Kampene fra i går står åpne til neste økt starter (dayOld), og da gjelder gårsdagens modus også etter midnatt.
+   BONUSEN ER REGNET INN (GYM_LEADER.md, «Rotasjonen»): dagens bonus (×DAYCOIN mynter, ×1,3 XP i ligaen, mer flaks i Nightfall) gjelder alltid modusen
+     som spilles i dag, også det frie valget (ukaBo, ukaBoost). Den går ikke lenger på omgang (dayBoost).
+   FREDAG: ekspedisjonen er det eneste til den er ferdig (friLock). Så kommer det frie valget, som ikke vises før. Er ekspedisjonen ikke låst opp ennå
+     (WKDAY studiedager) eller uten billetter, er fredag fritt valg med en gang. LØRDAG: Nightfall. En ekspedisjon som ikke ble tatt fredag, står åpen
+     lørdag som før (vinduet er fredag og lørdag), ved siden av dagens modus, så billettene ikke går tapt.
+   RESERVEN: Gym Leader finnes ikke ennå. Til den kommer (gymOn() fra v2-plan, med 'gym' i MODES og MODEN), er onsdag og søndag fritt valg, og linja
+     sier det («Your pick», og «soon» i uka).
+   DEN FØRSTE KAMPDAGEN (reisen, før første kamp, S.jx.b): ligaen med «Start here», som før. Den står hele den dagen (S.mode.f1).
+   todayMode(d) gir det skjermen trenger, én kilde for forsiden og kveldsbyen. Alt står bak NØKKELEN ukaOn(): av som standard, så appen er som før.
+   På: localStorage 'fokusdex.uka' = '1' (ukaSet(1, 1)) eller ?uka=1 i adressen. UKAV = 1 ved slippet av v2. */
+const UKAV = 0, UKAP = ['gym', 'league', 'factory', 'gym', 'league', 'week', 'factory'];
+let UKA = UKAV; try { if (!UKA) UKA = (typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.uka') === '1') || (typeof location !== 'undefined' && /[?&]uka=1(&|$)/.test(location.search || '')) ? 1 : 0; } catch (_) {}
+const ukaOn = () => !!UKA;
+function ukaSet(v, keep) { UKA = v ? 1 : 0; if (keep) try { if (UKA) localStorage.setItem('fokusdex.uka', '1'); else localStorage.removeItem('fokusdex.uka'); } catch (_) {} return UKA; }
+/* Ukedagen til datoen d ('2026-12-18'): 0 = søndag … 6 = lørdag, regnet av kalenderen alene (ingen tidssone). */
+const ukaDow = d => { const q = String(d || '').split('-').map(Number), t = Date.UTC(q[0], q[1] - 1, q[2]); return isFinite(t) ? new Date(t).getUTCDay() : new Date().getDay(); };
+const ukaAdd = (d, n) => { const q = String(d).split('-').map(Number), t = new Date(Date.UTC(q[0], q[1] - 1, q[2] + n)); return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`; };
+const ukaGym = () => typeof gymOn === 'function' && !!gymOn() && MODES.includes('gym');
+/* Fredagens ekspedisjon på kampdagen d: 'open' (kan startes, eller et løp står), 'done' (ukas løp er spilt), '' (ikke låst opp, eller ingen billetter). */
+function ukaWk(d) {
+  if (typeof wkOn !== 'function' || !d || !wkOn()) return '';
+  const r = wkRunWeek(d); if (r == null) return '';
+  const W = wkSettle(); if (W.run && W.run.w === r) return 'open'; if (W.w === r) return 'done';
+  return wkTix(r) > 0 ? 'open' : '';
+}
+/* Regelen for dagen d: { d, dow, base: modusen i rotasjonen, k: modusen som spilles ('' til det frie valget er tatt), lock: 'week' når fredagens
+   ekspedisjon står først, free: fritt valg, pick: valget venter, soon: 'gym' når reserven gjelder, first: den første kampdagen, wk: ekspedisjonen }. */
+function ukaK(d) {
+  d = d || (S.lad && S.lad.day) || dayKey();
+  const dow = ukaDow(d), base = UKAP[dow], M = S.mode && S.mode.day === d ? S.mode : null, T = { d, dow, base, k: base, lock: '', free: 0, pick: 0, soon: '', first: 0, wk: '' };
+  if ((M && M.f1) || (!(M && M.ks.length) && typeof jOn === 'function' && jOn() && !(S.jx || {}).b)) { T.k = 'league'; T.first = 1; return T; }
+  if (base === 'gym' && !ukaGym()) { T.k = ''; T.free = 1; T.soon = 'gym'; }
+  if (base === 'week') { T.wk = ukaWk(d); if (T.wk === 'open') T.lock = 'week'; else { T.k = ''; T.free = 1; } }
+  if (T.free) { const p = M ? M.ks.find(x => x !== 'week' && MODES.includes(x)) : ''; if (p) T.k = p; else T.pick = 1; }
+  return T;
+}
+/* Skriver dagens regel inn i S.mode, som resten av appen leser (modeOn, modePicks, ligaen, Frontier): den tildelte modusen, fredagens ekspedisjon
+   alene, og lørdagens ekspedisjon i tillegg når den står åpen. Et fritt valg som er tatt, står. Dagens event trekkes når modusen tildeles (som ved et valg). */
+function ukaFix(M) {
+  const T = ukaK(M.day);
+  if (T.lock === 'week') { if (M.ks.length !== 1 || M.ks[0] !== 'week') M.ks = ['week']; return; }
+  if (T.free) return;
+  const ks = [T.k]; if (T.dow === 6 && typeof wkOffer === 'function' && wkOffer()) ks.push('week');
+  if (M.ks.join() !== ks.join()) M.ks = ks;
+  if (T.first) M.f1 = 1;
+  if (EVMODE[T.k]) evRoll(T.k);
+}
+/* Det frie valget (fredag etter ekspedisjonen, og reservedagene): én modus, som så er dagens. */
+function ukaPick(M, k) {
+  const T = ukaK(M.day);
+  if (!T.pick || !MODES.includes(k) || M.ks.includes(k)) return false;
+  M.ks.push(k); evRoll(k); stamp(); save(); return true;
+}
+/* Dagens bonus gjelder modusen som spilles i dag (og alle valgene mens det frie valget venter). */
+const ukaBo = k => { if (!ukaOn()) return false; const T = ukaK(); return T.k === k || (!!T.pick && MODES.includes(k)); };
+const ukaBoost = () => ({ mode: ukaK().k || '', m: 1.5, xp: 1.3, c: DAYCOIN });
+/* Kan modusen k spilles nå (kampdagen er åpen)? */
+const ukaPlay = k => k === 'league' ? ladderOpen() : k === 'factory' ? facOpen() : k === 'pwt' ? pwtOpen() : k === 'week' ? !!(typeof wkOffer === 'function' && wkOffer()) : k === 'gym' ? (typeof gymOpen === 'function' ? !!gymOpen() : modeOn('gym')) : false;
+/* Myntgangeren for en dag som ikke er åpnet ennå: fokusen den dagen, dagens bonus og stjernene (som smFor når dagen er åpnet). */
+const ukaSm = d => { const L = (S.log || {})[d] || {}, part = Math.min(1, ((L.m || 0) + (L.b || 0)) / goalMin()); return Math.round((0.5 + part * (goalTop() - 0.5)) * DAYCOIN * ngMult() * 10) / 10; };
+const UKAGO = { league: 'bpre', factory: 'fenter', pwt: 'wenter', week: 'wkisle', gym: 'gymgo' };
+/* DAGENS MODUS, én kilde for forsiden og kveldsbyen. d = dagen (standard: kampene som står åpne, ellers i dag). Gir ukaK(d), og i tillegg
+   n = navnet («Your pick» mens valget venter), x = myntgangeren linja viser (smFor med dagens bonus og stjernene, eller wkSm for ekspedisjonen),
+   open = kampene er åpnet den dagen, shut = dagen er stengt («Not today», en simulering), done = dagens modus er spilt ferdig, go = handlingen bak «Go»
+   (data-a: bdone åpner kampene, mopen det frie valget, ellers modusens egen; '' når det ikke er noe å trykke på),
+   next = { d, k, n } for i morgen, og week = de sju dagene fra mandag (ukaWeek). */
+function todayMode(d) {
+  if (!d) d = S.lad && S.lad.day && typeof dayOld === 'function' && dayOld() && !dayDone() ? S.lad.day : dayKey();
+  const T = ukaK(d), open = !!S.lad.day && S.lad.day === d;
+  T.n = T.k ? MODEN[T.k] || T.k : 'Your pick';
+  T.x = T.k === 'week' ? (typeof wkSm === 'function' ? wkSm() : 1) : open ? (T.k ? smFor(T.k) : Math.max(...MODES.map(smFor))) : ukaSm(d);
+  T.shut = open && dayStop(); T.open = open && !T.shut;
+  T.done = T.open && !!T.k && !T.pick && !ukaPlay(T.k);
+  const dn = typeof dayOpenQ === 'function' ? dayOpenQ() : S.dn === dayKey();
+  T.go = !open ? (dn && d === dayKey() && S.party.length ? 'bdone' : '') : T.done || T.shut ? '' : T.pick ? 'mopen' : UKAGO[T.k] || '';
+  const nd = ukaAdd(d, 1), nk = UKAP[ukaDow(nd)];
+  T.next = { d: nd, k: nk, n: nk === 'gym' && !ukaGym() ? 'Your pick' : MODEN[nk] || nk };
+  T.week = ukaWeek(d);
+  return T;
+}
+/* Uka rundt dagen d, fra mandag til søndag: { d, dow, k (rotasjonen), n, on (dagen d), soon (reserven), past }. */
+function ukaWeek(d) {
+  d = d || dayKey(); const mon = ukaAdd(d, -((ukaDow(d) + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => { const x = ukaAdd(mon, i), k = UKAP[ukaDow(x)], soon = k === 'gym' && !ukaGym(); return { d: x, dow: ukaDow(x), k, n: MODEN[k] || k, on: x === d, soon: soon ? 1 : 0, past: x < d ? 1 : 0 }; });
+}
 
 /* ---------- Kampen som er i gang ----------
    Når en kamp starter, står den i lagringen (S.live = { m: modus, d: kampdag, dev: enheten, at, u: sjelden boss }), og selve kampen lagres på enheten
@@ -797,11 +892,13 @@ function runLock() {
   if (lm === 'league' || lm === 'pwt') return lm;
   if (lm === 'fac') return 'factory';
   if (lm === 'wk') return 'week';
+  if (lm === 'gd') return 'gym';   /* gd2 */
   const d = S.lad.day; if (!d || dayShut()) return '';
   if (S.lad.lk === d && !ladLost() && !ladDone()) return 'league';
   if (S.fac.run && S.fac.run.lk === d) return 'factory';
   const P = S.pwt && S.pwt.run; if (P && P.lk && P.day === d) return 'pwt';
   if (S.wk && S.wk.run && S.wk.run.lk === d) return 'week';
+  if (S.gd && S.gd.run && S.gd.run.lk === d && typeof gd2 === 'function' && gd2()) return 'gym';   /* gd2: Gym Leader, til forsøket er over */
   return '';
 }
 /* Én linje til spilleren: hva som låser, og når det åpnes igjen. full = 1: også hva som er låst (banneret i Team og under Settings). */
@@ -809,7 +906,8 @@ const LOCKTXT = {
   league: ['Locked during your League lap.', 'It opens when the lap is won or lost.'],
   factory: ['Locked during your Nightfall run.', 'It opens when the run is over.'],
   pwt: ['Locked during the cup.', 'It opens when you are out or have won it.'],
-  week: ['Locked during your expedition.', 'It opens when the expedition is over.']
+  week: ['Locked during your expedition.', 'It opens when the expedition is over.'],
+  gym: ['Locked during your Gym defense.', 'It opens when the defense is over.']
 };
 function lockMsg(full) {
   const k = runLock(); if (!k) return '';
@@ -832,6 +930,7 @@ function liveLoss() {
     const R = S.fac.run, n = used(S.fac.tries); if (R) S.fac.best = Math.max(S.fac.best || 0, R.streak || 0); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; facSecond(d, R ? R.round : 1); S.fac.run = null; what = 'Nightfall run';
   } else if (L.m === 'pwt') { pwt().run = null; what = 'cup';
   } else if (L.m === 'wk') { if (typeof wkEnd === 'function') wkEnd('lost'); what = 'expedition battle';
+  } else if (L.m === 'gd') { if (typeof gdLose === 'function') gdLose(d); what = 'Gym defense';   /* gd1 */
   } else if (L.m === 'raid') {
     const R = L.pkr ? null : S.raid; what = 'raid';
     if (R) { R.day = dayKey(); R.tries = (R.tries || 0) + 1; R.told = 1; if (R.tries >= raidTries(R)) raidGone(); }
@@ -866,7 +965,7 @@ const EVGAP = [0, 0.35, 0.65, 1], EVSTAT = { type: 1.15, stars: 1.2, little: 1.3
 const evNow = () => { const e = S.evt; return e && e.k && EVENTS[e.k] && !!S.lad.day && e.day === S.lad.day ? e : null; };
 const evIs = k => { const e = evNow(); return !!e && e.k === k; };
 const evCoin = () => evIs('gold') ? EVCOIN : 1, evShiny = () => evIs('lucky') ? EVSHINY : 1, evPrice = () => evIs('camp') ? EVCAMP : 1;
-const evSm = () => Math.round(studyMult() * evCoin() * 10) / 10;
+const evSm = () => Math.round(studyMult() * evCoin() * ngMult() * 10) / 10;
 /* Ekstra forsøk i Frontier i dag, gitt i lagringen (S.fac.xb = { d, n }; Jazz 16.11). carry rører det ikke, så det overlever en ny lagring. */
 /* Ekstra forsøk i Frontier til alle en bestemt kampdag (Jazz 16.11: «Ett forsøk til hos begge»). Går ut av seg selv dagen etter. */
 const FACGIFT = { '2026-11-16': 1 }, facGift = () => FACGIFT[S.lad.day || dayKey()] || 0;
@@ -1198,6 +1297,7 @@ const lineBase = id => { let b = id, g = 0; while (stageOf(b) && D(b)[4] && g++ 
 const chlForce = () => typeof SBX !== 'undefined' && SBX && SBX.chl ? 1 : 0;
 function chlRoll() {
   const L = S.lad; if (chlForce()) return L.n < LAPN - 1;
+  if (lgdAt(L.n)) return false;   /* lgd1: en dobbel står; utfordreren venter til en vanlig kamp (den tvungne i sandkassa kommer likevel) */
   if (L.n < 2 || L.n > LAPN - 2 || L.chl === L.lap + 1 || (L.won || 0) < CHLMIN) return false;
   L.chn = (L.chn || 0) + 1;
   return L.chn >= CHLDRY || Math.random() < CHLP;
@@ -1238,6 +1338,37 @@ function forkPick(i) { const F = forkNow(); if (!F || !F.o[i]) return false; F.s
 /* Det klassen gir, i få ord (det samme som classLoot deler ut). */
 const FORKLOOT = { gym: ['Rare Candy', '1 encounter'], evilteam: ['Stolen coins', '1 encounter'], eviladmin: ['Ultra Balls', '2 encounters'], e4: ['Rare Candy', '2 encounters'], rival: ['An Egg', '2 encounters'], evilboss: ['Rare encounters', 'Coin boost'] };
 function forkInfo(t) { const p = leaguePlan(t), d = POOL[t.k][t.i]; return { k: t.k, cn: TCL[t.k].n, ci: clsI(t.k), ty: d[3], n: p.n, coins: leagueCoins(p.st, t.lap), loot: FORKLOOT[t.k] || [] }; }
+
+/* ---------- DOBLE I LIGAEN (v2-kamp, lgd1; Jazz 15.12: «double batte kan egentlig komme litt vilkåerlig (man må få info tydelig)») ----------
+   Tilfeldige doble i ligarundene: LGDK[x] = sjansen for x doble i en runde (0, 1 eller 2; i snitt 1,05), på kamp 1–7 (n = 0–6). Aldri finalen (n = LAPN − 1),
+   aldri i De fire (L.g4) og aldri mot utfordreren (chlRoll venter til en vanlig kamp). Trekningen har et fast frø per dag og runde (lgdLap), så den står fast
+   hele dagen og kan ikke tas om. Rundeoversikten og oppstillingen sier hvilke som er doble (lapPips, preBattle i bui.js), og kampen spilles i dblui.js (dblRun).
+   Med færre enn to på laget blir det én mot én. LGDLV: nivåtillegget for motstanderen i en dobbel, og LGDSK: andelen av gapet opp til ferdighet 1 som tettes
+   der nivået alt er 100 (målt med sim/lgd_bal.js: med to inne vinner den med flest Pokémon mer, så uten tillegget var en dobbel lettere enn kampen den
+   erstatter der laget må kjempe).
+   NØKKELEN: på som standard fra 15.12 (lgd1c, Jazz: «Doble kamper er godkjent»). localStorage 'fokusdex.lgd' = '0' slår dem av; lgdSet(v, true) lagrer valget
+   ('1' eller '0'), lgdSet(v) i simene og sandkassa. LGDFORCE = [n, …] tvinger plassene (testene og opptakene). */
+let LGD = 1; try { LGD = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.lgd') === '0' ? 0 : 1; } catch (_) {}
+const lgd = () => LGD;
+function lgdSet(v, keep) { LGD = v ? 1 : 0; if (keep) { try { localStorage.setItem('fokusdex.lgd', LGD ? '1' : '0'); } catch (_) {} } return LGD; }
+const LGDK = [0.2, 0.55, 0.25];
+let LGDFORCE = null, LGDLV = 2, LGDSK = 1;
+/* Et fast tall fra teksten (FNV-1a) og en liten generator (mulberry32) som ikke rører Math.random. */
+const lgdHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+function lgdRng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* Plassene (0-basert) som er doble i runde lap på dagen day. */
+function lgdLap(day, lap) {
+  if (LGDFORCE) return LGDFORCE.filter(n => n >= 0 && n < LAPN - 1);
+  const r = lgdRng(lgdHash('lgd|' + day + '|' + (lap | 0))), x = r(), k = x < LGDK[0] ? 0 : x < LGDK[0] + LGDK[1] ? 1 : 2, c = Array.from({ length: LAPN - 1 }, (_, i) => i);
+  for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = c[i]; c[i] = c[j]; c[j] = t; }
+  return c.slice(0, k).sort((a, b) => a - b);
+}
+/* Dagens doble i runden som går (tom uten nøkkelen, i De fire, under reisen for nye spillere og med færre enn to på laget). */
+const lgdList = () => { const L = S.lad; return lgd() && L && !L.g4 && !(typeof jOn === 'function' && jOn()) && S.party.map(monBy).filter(Boolean).length >= 2 ? lgdLap(L.day || dayKey(), L.lap) : []; };
+/* Er kamp n i runden en dobbel? Utfordreren står alltid én mot én (t.ch). */
+const lgdAt = (n, t) => !(t && t.ch) && lgdList().includes(n);
+/* Den som venter nå (uten å trekke): en dobbel? */
+const lgdNext = () => { const L = S.lad, t = L.next && L.next.n === L.n && L.next.lap === L.lap ? L.next : null; return lgdAt(L.n, t); };
 
 /* ---------- Ligaen ---------- */
 /* Hvem som venter. Lagres, så den samme treneren står der når du kommer tilbake (toppbossene drar videre hvis du taper).
@@ -1282,12 +1413,16 @@ function leaguePlan(t) {
 function leagueCoins(st, lap) {
   return Math.round(LGCOIN * st.coin * dvCoin() * lgDc() * DVW * smFor('league'));
 }
-/* lead = den som skal gå ut først (velges på oppstillingen før kampen). Resten følger rekkefølgen på laget. */
-function newBattle(lead) {
-  const t = nextTrainer(), p = leaguePlan(t), d = POOL[t.k][t.i], tr = trainerInfo(t);
+/* lead = den som skal gå ut først (velges på oppstillingen før kampen). Resten følger rekkefølgen på laget.
+   lgd1: er kampen en dobbel (lgdAt), går lead og lead2 ut sammen, og kampen bygges med dblNew (dbl.js, hentet før kampen starter: lgdStart i bui.js). */
+function newBattle(lead, lead2) {
+  const t = nextTrainer(), p = leaguePlan(t), d = POOL[t.k][t.i], tr = trainerInfo(t), dbl = lgdAt(t.n, t) && typeof dblNew === 'function';
   tr.skill = p.st.sk;
-  const party = S.party.map(monBy).filter(Boolean); party.sort((a, b) => (b.u === lead) - (a.u === lead));
-  return evApply(mkBattle(party.map(evSrc), t.ch ? chlTeam(t, p) : foeTeam(t.k, d, p.n, p.lv, p.st, false, t.v), tr, { mode: 'league', st: p.st, ch: t.ch || null, k: t.k, lk: t.lk, rd: p.ri.rd, n: t.n, lap: t.lap, dv: divN(), megaN: (p.st.mg | 0) >= 2 ? 2 : 1, ti: t.i, bag: bagN(), xm: xpMult() * diff().xp, sm: smFor('league'), dc: diff().coin, boost: dayBoost() }));
+  const party = S.party.map(monBy).filter(Boolean); party.sort((a, b) => (b.u === lead) - (a.u === lead) || (dbl ? (b.u === lead2) - (a.u === lead2) : 0));
+  const x = { mode: 'league', st: p.st, ch: t.ch || null, k: t.k, lk: t.lk, rd: p.ri.rd, n: t.n, lap: t.lap, dv: divN(), megaN: (p.st.mg | 0) >= 2 ? 2 : 1, ti: t.i, bag: bagN(), xm: xpMult() * diff().xp, sm: smFor('league'), dc: diff().coin, boost: dayBoost() };
+  if (dbl) Object.assign(x, { dblv: 'c5', cam: 1, lgd: 1 });
+  const lv = dbl ? Math.min(100, p.lv + LGDLV) : p.lv; if (dbl && p.lv + LGDLV > 100) tr.skill += (1 - tr.skill) * LGDSK;
+  return evApply((dbl ? dblNew : mkBattle)(party.map(evSrc), t.ch ? chlTeam(t, p) : foeTeam(t.k, d, p.n, lv, p.st, false, t.v), tr, x));
 }
 /* XP til hele laget etter kampen. Alle får like mye, uansett hvem som kjempet. Sterkere motstandere og høyere klasse gir mer, og de som ligger
    under motstanderens nivå får mer enn de som ligger over (som i Black og White). Ligaen tar aldri slutt, så andelen er satt slik at en bossseier
@@ -1561,12 +1696,16 @@ function facMon(r, used, w, tys, wide, ro, dp) {
    alltid kommer med de samme fire. fix = uten trekning (det beste hver gang): brukes når en art skal vurderes for seg (facPow).
    De legendariske har settet sitt fra LEGSET. */
 const RENTV = 0.12, RENTALL = 0.25;
-const RENTBAD = new Set(['Dream Eater', 'Focus Punch', 'Last Resort', 'Fake Out', 'Snore', 'Synchronoise', 'Final Gambit', 'Counter', 'Mirror Coat', 'Metal Burst', 'Endeavor', 'Bide', 'Spit Up', 'Natural Gift', 'Fling', 'Sucker Punch', 'Belch']);
+const RENTBAD = new Set(['Dream Eater', 'Focus Punch', 'Last Resort', 'Fake Out', 'Snore', 'Synchronoise', 'Final Gambit', 'Counter', 'Mirror Coat', 'Metal Burst', 'Endeavor', 'Bide', 'Spit Up', 'Natural Gift', 'Fling', 'Sucker Punch', 'Belch', 'Beat Up']);   /* mv2b: Beat Up (styrken regnes av laget, val ga 360) */
 const RENTUTIL = { 'Reflect': 4, 'Light Screen': 4, 'Substitute': 4, 'Taunt': 4, 'Stealth Rock': 4, 'Spikes': 4, 'Toxic Spikes': 4, 'Wish': 4, 'Belly Drum': 4, 'Rain Dance': 3, 'Sunny Day': 3, 'Sandstorm': 3, 'Hail': 3, 'Roar': 3, 'Whirlwind': 3, 'Protect': 3, 'Detect': 3 };
-function rentPool(id, lv) { return movesAt(id, lv).concat(preMoves(id, lv), tutFoe(id, lv)).filter((x, i, a) => a.indexOf(x) === i && !DEADMV.has(x)); }
-function rentMoves(m, fix) {
+/* mv2 (v2-movesets, 15.12): poolen i Nightfall har også egg-angrepene til linja (EGGMV) og de viktigste angrepene fra senere generasjoner for de rundt
+   40 artene som kommer oftest (MVX i data2.js, laget av work/tools/latermv.js). Før var den bare generasjon 5 uten egg: Salamence og Tyranitar fikk
+   aldri Dragon Dance, og Dragonite aldri Extreme Speed. nx = 1: bare generasjon 5, som før (ekspedisjonen, og panelene vurderingen måles mot). */
+const rentXtra = id => { const no = (window.MVXN && MVXN[id]) || []; return eggPool(id).concat((window.MVX && MVX[id]) || []).filter(x => !no.includes(x)); };   /* mv2b: MVXN = det som gjør settet til arten svakere */
+function rentPool(id, lv, nx) { return movesAt(id, lv).concat(preMoves(id, lv), tutFoe(id, lv), nx ? [] : rentXtra(id)).filter((x, i, a) => a.indexOf(x) === i && !DEADMV.has(x)); }
+function rentMoves(m, fix, nx) {
   if (LEGSET[m.id]) return legSet(m.id);
-  const all = rentPool(m.id, m.lv); if (all.length <= 4) return all.length ? all : defaultMoves(m.id, m.lv);
+  const all = rentPool(m.id, m.lv, nx); if (all.length <= 4) return all.length ? all : defaultMoves(m.id, m.lv);
   const st = statsOf(m), ab = abilityOf(m.id, m.mega), own = mTypes(m).filter(t => t >= 0), atk = st[1] * (ab === 'hugepower' || ab === 'purepower' ? 2 : 1), top = Math.max(atk, st[3], 1);
   const mvOf = x => MOVES[x][0] === 'Hidden Power' ? mvEff(null, { src: m }, MOVES[x]) : MOVES[x], tyOf = x => { const mv = mvOf(x); return ATE[ab] != null && mv[1] === 0 ? ATE[ab] : mv[1]; };
   const val = x => {
@@ -1608,7 +1747,7 @@ function rentMoves(m, fix) {
   for (const x of stat) if (boostFits(x, pick)) add(x);
   return boostFix(pick, dmg, stat, tact);
 }
-const rentSet = m => { m.mv = rentMoves(m); return m; };
+const rentSet = m => { m.mv = rentMoves(m, 0, 1); return m; };   /* mv2: ekspedisjonen har poolen fra før (nx) */
 /* ROLLENE I BATTLE FRONTIER (gx2, v112; Jazz 1.12 kl. 17.1x: «De er alt for like alle sammen … Ikke så mange forskjellige strategier heller»).
    Før hadde tre av fire sett tre skadeangrep og ett taktisk, oftest et boost, og Protect, Trick Room, vær og pigger kom aldri med (et boost slo dem
    alltid i den ene taktiske plassen). Nå får hver leie-Pokémon, trener og boss i Frontier én av sju roller når den trekkes (facSet), og settet bygges
@@ -1640,10 +1779,29 @@ const R_AIL = [1, 2, 4, 5, 14, 18];
    i dekningen. De seks siste er nesten det samme som de sju i et tilbud og de fire på et lag. */
 const R_LAST = [], R_SEENW = 0.75;
 const rSeen = x => { let n = 0; for (const l of R_LAST) if (l.includes(x)) n++; return n; };
-/* a1 (9.12): andelen av de siste R_HN settene et angrep står i. Over R_CAP teller det (R_CAP / andelen)^R_POW så mye i trekningen. */
-const R_HIST = [], R_HN = 80, R_CAP = 0.07, R_POW = 2,   /* v149: 0.1 og 1.6 før (Jazz 9.12: mer variasjon i angrepene) */
-  R_RET = 0.8;
-const rFreqW = x => { if (R_HIST.length < 20) return 1; let c = 0; for (const s of R_HIST) if (s.includes(x)) c++; const f = c / R_HIST.length; return f > R_CAP ? Math.pow(R_CAP / f, R_POW) : 1; };
+/* a1 (9.12): andelen av de siste R_HN settene et angrep står i. Over R_CAP teller det (R_CAP / andelen)^R_POW så mye i trekningen.
+   mv1 (v2-movesets, 15.12): historikken ligger i lagringen (S.fac.rh, de siste R_HN settene som er bygget i Nightfall: leie, trenere og voktere), så
+   den følger med når appen åpnes igjen. Før lå den bare i minnet og var tom ved oppstart, og vekten virket først etter 20 sett: i det første utkastet
+   etter oppstart sto Earthquake på to av sju i fire av fem. Nå teller R_PRI sett «på taket» (R_CAP) med i andelen, (c + R_PRI · R_CAP) / (n + R_PRI),
+   så vekten virker fra første sett også for en ny spiller: står et angrep alt i et sett i utkastet, trekkes det sjeldnere i resten. Med full
+   historikk er det nesten som før. */
+const R_HN = 80, R_CAP = 0.07, R_POW = 2,   /* v149: 0.1 og 1.6 før (Jazz 9.12: mer variasjon i angrepene) */
+  R_RET = 0.8, R_PRI = 12, R_LN = 8;
+const rHist = () => { const F = S && S.fac; if (!F) return []; if (!Array.isArray(F.rh)) F.rh = []; return F.rh; };
+/* Et nytt sett er bygget: inn i historikken (lagres med spillet) og i lagregelen (minnet). */
+function rHistAdd(mv) { const h = rHist(); h.push(mv.slice()); while (h.length > R_HN) h.shift(); h._v = (h._v | 0) + 1; R_LAST.push(mv.slice()); if (R_LAST.length > R_LN) R_LAST.shift(); }
+/* Hvor mange av settene i historikken hvert angrep står i, regnet én gang per nytt sett (feltene _c og _v på lista kommer ikke med i lagringen). */
+const rCnt = () => { const h = rHist(); if (h._c && h._cv === (h._v | 0)) return h._c; const c = {}; for (const s of h) for (const x of s) c[x] = (c[x] || 0) + 1; h._c = c; h._cv = h._v | 0; return c; };
+const rFreqW = x => { const f = ((rCnt()[x] || 0) + R_PRI * R_CAP) / (rHist().length + R_PRI); return f > R_CAP ? Math.pow(R_CAP / f, R_POW) : 1; };
+/* mv3 (v2-movesets, 15.12): et angrep som er brukt mye, byttes bare med et som er nesten like sterkt (pickQ i roleBuild). R_QP = hvor mye nærmere det
+   beste et angrep må være for å trekkes like ofte; R_QBS, R_QBC og R_QBF = hvor sterke kandidatene må være mot det beste i egen type, i dekningen og i
+   fyllet (val: styrken slik den treffer).
+   Lagregelen er sterkere: et angrep som står i et av de seks siste settene (R_LAST: i praksis utkastet som bygges nå), teller R_SEEN1 for hvert av dem i
+   trekningen (før 0,75 i dekningen, og først når det sto i to), så det samme angrepet sjelden står to ganger i ett utkast når et nesten like sterkt finnes.
+   Står det beste alt i utkastet (lagregelen), eller er det svært mye brukt (rFreqW under R_QWB), er kandidatene de som er minst R_QBD så sterke. */
+const R_QP = 4, R_QBS = 0.78, R_QBC = 0.8, R_QBF = 0.8, R_SEEN0 = 0.6, R_SEEN1 = 0.1, R_QBD = 0.7, R_QWB = 0.4;
+const rFresh = x => rFreqW(x) * Math.pow(R_VARY ? R_SEEN1 : R_SEEN0, rSeen(x));   /* mv4: den sterke lagregelen bare når utkastet rettes (facVary) */
+const R_NOSW = new Set(['Dual Chop', 'Double Hit', 'Double Kick']);
 /* Verktøyene fra rentMoves (samme regning: val = styrken slik den treffer, tact = poengene for det taktiske), for én Pokémon. null = poolen har
    fire eller færre angrep (da gjelder rentMoves). */
 function rentKit(m) {
@@ -1706,19 +1864,38 @@ function roleBuild(K, role, fx) {
   const near = (l, sc, f) => { l = l.filter(x => !pick.includes(x)); if (!l.length) return null; const b = sc(l[0]), c = l.filter(x => sc(x) >= b * f); return c[rr(c.length)]; };
   const any = l => { l = l.filter(x => !pick.includes(x)); return l.length ? l[rr(l.length)] : null; };
   const add = x => { if (x != null && !pick.includes(x) && pick.length < 4) { pick.push(x); if (MOVES[x][4] > 0) tys.add(tyOf(x)); return true; } return false; };
-  const sv = x => val(x) * (fx ? 1 : rFreqW(x) * (MOVES[x][0] === 'Return' ? R_RET : 1));
-  const stab = (n = 2) => { let k = 0; for (const t of own) { if (k >= n) break; if (add(near(dmg.filter(x => tyOf(x) === t && val(x) >= 45).sort((a, b) => sv(b) - sv(a)), sv, 0.78))) k++; } };
+  /* mv3: «det beste» er det q (uten historikken) ville valgt. Kandidatene er de som er minst f så sterke som det etter qb (styrken: val; uten qb er det q
+     selv), og blant dem trekkes det med vekten (q / beste)^R_QP · w (friskheten: rFreqW når w mangler). Før gikk rFreqW inn i selve styrken, så et svakt
+     angrep som sjelden er brukt (Giga Impact, Dual Chop) kunne vinne over et godt som var brukt mye. fx = uten trekning: det beste etter q, som før.
+     Friskheten (rFresh): rFreqW og lagregelen; i egen type står Return litt sjeldnere (R_RET, fa4b). Et angrep som bruker to runder (oppladning eller
+     hvile etterpå: Hyper Beam, Giga Impact, Solar Beam …) tas bare når det er det beste, aldri i stedet for et annet; det samme gjelder de svake
+     doble slagene i R_NOSW (Dual Chop, Double Hit, Double Kick: huben 15.12, «ikke med Giga Impact eller Dual Chop»). */
+  const pickQ = (l, q, f, w, qb) => {
+    l = l.filter(x => !pick.includes(x)); if (!l.length) return null;
+    let b = -Infinity, bx = l[0]; for (const x of l) { const v = q(x); if (v > b) { b = v; bx = x; } }
+    if (fx) return bx; if (!(b > 0)) return l[rnd(l.length)];
+    if ((R_VARY && rSeen(bx)) || rFreqW(bx) < R_QWB) f = Math.min(f, R_QBD);
+    qb = qb || q; const bb = qb(bx), c = l.filter(x => x === bx || (qb(x) >= bb * f && !RECHARGE.has(MOVES[x][0]) && !CHARGE[MOVES[x][0]] && !R_NOSW.has(MOVES[x][0]))), wt = c.map(x => Math.pow(Math.max(0, q(x)) / b, R_QP) * (w ? w(x) : rFresh(x)));
+    let r = Math.random() * wt.reduce((a, v) => a + v, 0); for (let i = 0; i < c.length; i++) { r -= wt[i]; if (r <= 0) return c[i]; } return c[c.length - 1];
+  };
+  const fw = x => rFresh(x) * (MOVES[x][0] === 'Return' ? R_RET : 1), fwc = rFresh;
+  const stab = (n = 2) => { let k = 0; for (const t of own) { if (k >= n) break; if (add(pickQ(dmg.filter(x => tyOf(x) === t && val(x) >= 45), val, R_QBS, fw))) k++; } };
   const cover = x => { const t = tyOf(x); let n = 0; for (let d = 0; d < TYN.length; d++) { const best = Math.max(0, ...[...tys].map(a => CH[a][d])); if (CH[t][d] > 1 && best <= 1) n += 1; else if (CH[t][d] >= 1 && best < 1) n += 0.5; } return n; };
   /* Dekningen: som i rentMoves, men Normal-angrep uten STAB (Return, Double-Edge) treffer aldri supereffektivt og teller litt mindre. Lagregelen (R_SEENW)
      teller bare i trekningen: med fx (rentRoleFit, huskes for hele økta) ville rollene en art kan få, ellers avhenge av hva som ble bygget før (gx7). */
-  const cv = x => val(x) * (1 + 0.12 * cover(x)) * (tyOf(x) === 0 && !own.includes(0) ? 0.85 : 1) * (!fx && rSeen(x) >= 2 ? R_SEENW : 1) * (fx ? 1 : rFreqW(x));
+  /* mv3: cv er dekningen alene (hva den treffer og hvor hardt); lagregelen og rFreqW er friskheten (fwc) i trekningen, og kandidatene må være minst R_QBC
+     så sterke (val) som det dekningen ville valgt. Fyllet trekker på samme måte (R_QBF), ett angrep om gangen med dekningen regnet på nytt; før tok det det
+     øverste etter den vektede styrken, uten nedre grense. */
+  const cv = x => val(x) * (1 + 0.12 * cover(x)) * (tyOf(x) === 0 && !own.includes(0) ? 0.85 : 1);
   const covs = () => dmg.filter(x => !tys.has(tyOf(x)) && !pick.includes(x)).sort((a, b) => cv(b) - cv(a));
-  const fill = () => { for (const x of covs()) { if (pick.length >= 4) break; if (val(x) >= 40) add(x); } for (const x of dmg) add(x); };
-  const ailBest = () => { const sc = x => tact(x) * (fx ? 1 : rFreqW(x)); return near(K.ail.slice().sort((a, b) => sc(b) - sc(a)), sc, 0.8); };
+  const fill = () => { if (fx) { for (const x of covs()) { if (pick.length >= 4) break; if (val(x) >= 40) add(x); } }
+    else while (pick.length < 4 && add(pickQ(covs().filter(x => val(x) >= 40), cv, R_QBF, fwc, val)));
+    for (const x of dmg) add(x); };
+  const ailBest = () => pickQ(K.ail, tact, 0.8);
   switch (role) {
-    case 'atk': stab(); add(near(covs(), cv, 0.8)); add(K.prio.length ? near(K.prio, val, 0.8) : K.piv.length ? any(K.piv) : null); fill(); break;
-    case 'setup': if (!K.boost.length) return null; stab(); add(near(covs(), cv, 0.8));
-      { const fits = K.boost.filter(x => boostFits(x, pick)); if (!add(near(fits.length ? fits : K.boost, tact, 0.78))) return null; } fill(); break;
+    case 'atk': stab(); add(pickQ(covs(), cv, R_QBC, fwc, val)); add(K.prio.length ? pickQ(K.prio, val, 0.8) : K.piv.length ? any(K.piv) : null); fill(); break;
+    case 'setup': if (!K.boost.length) return null; stab(); add(pickQ(covs(), cv, R_QBC, fwc, val));
+      { const fits = K.boost.filter(x => boostFits(x, pick)); if (!add(pickQ(fits.length ? fits : K.boost, tact, 0.78))) return null; } fill(); break;
     case 'wall': {
       if (!K.heal.length && !K.rest.length) return null;
       stab(1); add(K.heal.length ? near(K.heal, tact, 0.9) : K.rest[0]); if (!K.heal.length && K.talk.length) add(K.talk[0]);
@@ -1732,13 +1909,13 @@ function roleBuild(K, role, fx) {
       const sup = [].concat(K.haz, K.scr, K.tail); if (!sup.length) return null;
       stab(1); const w = sup.map(x => MOVES[x][0] === 'Stealth Rock' ? 2 : 1); let r = fx ? 0 : Math.random() * w.reduce((a, c) => a + c, 0), s1 = sup[0]; for (let i = 0; i < sup.length; i++) { r -= w[i]; if (r <= 0) { s1 = sup[i]; break; } }
       add(s1); if (!fx && Math.random() < 0.5) add(any(sup)); else add(any([].concat(K.util, K.piv)));
-      add(near(covs(), cv, 0.8)); fill(); break; }
-    case 'tr': if (!K.tr.length) return null; add(K.tr[0]); stab(); add(near(covs(), cv, 0.8)); fill(); break;
+      add(pickQ(covs(), cv, R_QBC, fwc, val)); fill(); break; }
+    case 'tr': if (!K.tr.length) return null; add(K.tr[0]); stab(); add(pickQ(covs(), cv, R_QBC, fwc, val)); fill(); break;
     case 'wx': {
       if (!K.wx.length) return null; const w = any(K.wx), k = R_WX[MOVES[w][0]]; add(w);
       const fav = { rain: ['Thunder', 'Hurricane'], sun: ['Solar Beam'], hail: ['Blizzard'], sand: [] }[k], wty = { rain: 10, sun: 9, hail: 14, sand: 5 }[k];
       for (const x of dmg) if (fav.includes(MOVES[x][0]) && val(x) >= 60 && pick.length < 3) add(x);
-      add(near(dmg.filter(x => tyOf(x) === wty && val(x) >= 45), val, 0.88)); stab(); add(near(covs(), cv, 0.8)); fill(); break; }
+      add(pickQ(dmg.filter(x => tyOf(x) === wty && val(x) >= 45), val, 0.88)); stab(); add(pickQ(covs(), cv, R_QBC, fwc, val)); fill(); break; }
     default: return null;
   }
   if (pick.length < 4) for (const x of K.stat) { if (pick.length >= 4) break; if (tact(x) >= 4 && boostFits(x, pick)) add(x); }
@@ -1780,8 +1957,7 @@ function rentMovesRole(m, r) {
   const W = Object.assign({}, rentRoleFit(m).W); if (r && r <= 2) for (const k in ROLER1) if (W[k]) W[k] *= ROLER1[k];
   const role = Object.keys(W).length ? pickW(W) : null;
   const mv = role ? roleBuild(K, role) : null, out = mv && mv.length === 4 ? mv : rentMoves(m);
-  R_LAST.push(out.slice()); if (R_LAST.length > 6) R_LAST.shift();
-  R_HIST.push(out.slice()); if (R_HIST.length > R_HN) R_HIST.shift();
+  rHistAdd(out);
   return out;
 }
 /* r = runden en leie-Pokémon trekkes for (trappa i runde 1–2); trenerne og bossene sender ingen (0). */
@@ -1806,12 +1982,12 @@ let _facRef = null, _facElite = null;
 const FACELN = 35, FACX = { raw: 95, el: 85 };
 function facElite() {
   if (_facElite) return _facElite; const l = []; for (let id = 1; id <= 649; id++) if (facFit(id)) l.push([facPow(id), id]); l.sort((a, b) => b[0] - a[0]);
-  return (_facElite = l.slice(0, FACELN).map(([, id]) => { const m = { id, lv: FACLV, sh: 0, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(id) }; m.mv = rentMoves(m, 1); return m; }));
+  return (_facElite = l.slice(0, FACELN).map(([, id]) => { const m = { id, lv: FACLV, sh: 0, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: facNat(id, 0, rentMoves({ id, mega: 0, lv: FACLV, sh: 0, iv: [15, 15, 15, 15, 15, 15], ev: [0, 0, 0, 0, 0, 0], nat: 0 }, 1, 1)) }; m.mv = rentMoves(m, 1, 1); return m; }));   /* mv2: panelet som før */
 }
 function facRefs() {
   if (_facRef) return _facRef;
   const l = []; for (let id = 1; id <= 649; id++) { if (isLeg(id) || (D(id)[6] & 4) || (EVO[id] && EVO[id].length) || reqLv(id) > FACLV + 12) continue; const s = bstSum(id); if (s >= 440 && s <= 600) l.push(id); }
-  return (_facRef = l.filter((_, i) => i % 3 === 1).map(id => { const m = { id, lv: FACLV, sh: 0, iv: [15, 15, 15, 15, 15, 15], ev: [0, 0, 0, 0, 0, 0], nat: 0 }; m.mv = rentMoves(m, 1); return m; }));
+  return (_facRef = l.filter((_, i) => i % 3 === 1).map(id => { const m = { id, lv: FACLV, sh: 0, iv: [15, 15, 15, 15, 15, 15], ev: [0, 0, 0, 0, 0, 0], nat: 0 }; m.mv = rentMoves(m, 1, 1); return m; }));   /* mv2: panelet som før */
 }
 /* Én mot én mot hver i panelet. out = andelen av motstanderens HP den tar per runde (i snitt, treffsikkerheten medregnet), inc = det den selv mister. */
 /* fr1: det beste angrepet slik duellen ser det. d = skaden per runde (FACDROP og FACHPW: snittet over duellen), rc = rekylen (andelen av skaden). */
@@ -1982,9 +2158,31 @@ function facOffer(r, o) {
   if (free && Math.random() < (o.seal ? FACEARLYS : FACEARLY)) { const sw = l.map((m, i) => i).filter(i => i < 6 && !l[i].mega && !facRare(l[i])); if (sw.length) { l.forEach(m => used.add(m.id)); const a = facAce(rg, used, tys, r, o.seal); if (a) { a.early = 1; l[sw[rnd(sw.length)]] = a; } } }
   /* Nivå 3 (gx10, bare eieren): 1 + r av de vanlige byttes med en ace, høyst 5. */
   if (o.gx >= 3) { const sw = l.map((m, i) => i).filter(i => !l[i].mega && !facRare(l[i])); for (let j = 0, n = Math.min(sw.length, 5, 1 + r); j < n; j++) { const a = facAce(rg, used, tys, r); if (a) l[sw[j]] = a; } }
+  facVary(l, r);   /* mv4 */
   /* lk0 = det måleren sto på før dette tilbudet: skjermen fyller den ball for ball (facLuckShow i bui.js). */
   if (F) F.lk0 = facLuck();
   if (free && F) { F.lk0 = facLuck(); F.luck = kind ? 0 : Math.min(FACLUCKN, facLuck() + 7);   /* lk1 */ F.seen = (F.seen || []).concat(l.map(m => m.id)).slice(-FACSEENN); }
+  return l;
+}
+/* mv4 (v2-movesets, 15.12): utkastet som helhet. Står samme skadeangrep i to av settene, bygges ett av dem på nytt (helst der angrepet er dekning, ikke
+   egen type) med de andre i lagregelen (R_LAST), høyst R_VARN ganger. Det nye settet trekkes som ellers (pickQ), så et svakere angrep kommer bare inn
+   hvis det er nesten like sterkt. Settet som byttes, går ut av historikken (S.fac.rh). r = runden rollene trekkes for (som i facMon). */
+const R_VARN = 3; let R_VARY = 0;
+function facVary(l, r) {
+  const tried = new Set();
+  for (let k = 0; k < R_VARN; k++) {
+    const c = {}; l.forEach((m, i) => { for (const x of m.mv) if (MOVES[x][4] > 0) (c[x] = c[x] || []).push(i); });
+    let j = -1, jx = -1;
+    for (const pass of [0, 1]) { for (const x in c) { if (c[x].length < 2) continue; for (const i of c[x]) { const m = l[i]; if (LEGSET[m.id] || tried.has(i)) continue;
+      if (pass || !mTypes(m).includes(MOVES[x][1])) { j = i; jx = +x; break; } } if (j >= 0) break; } if (j >= 0) break; }
+    if (j < 0) return l;
+    tried.add(j); const m = l[j], old = m.mv.slice(), h = rHist(), key = old.join();
+    for (let i = h.length - 1; i >= 0; i--) if (h[i].join() === key) { h.splice(i, 1); h._v = (h._v | 0) + 1; break; }
+    R_LAST.length = 0; l.forEach((o, i) => { if (i !== j) R_LAST.push(o.mv.slice()); });
+    R_VARY = 1; try { facSet(m, r); } finally { R_VARY = 0; }
+    /* Står angrepet der fortsatt (ingen nesten like sterk erstatning), beholdes det gamle settet, også i historikken. */
+    if (m.mv.includes(jx)) { const nk = m.mv.join(); for (let i = h.length - 1; i >= 0; i--) if (h[i].join() === nk) { h.splice(i, 1); break; } h.push(old.slice()); while (h.length > R_HN) h.shift(); h._v = (h._v | 0) + 1; m.mv = old; }
+  }
   return l;
 }
 /* KARTET (nf1). Natta er FACEND akter à FACN − 1 steg og en vokter. På hvert steg tilbys to eller tre noder, og du velger én:
@@ -2054,7 +2252,7 @@ function facSetW(m, wd) {
   const W0 = rentRoleFit(m).W, W = {}; for (const k in W0) W[k] = W0[k] * (S0[k] == null ? 1 : S0[k]);
   const role = Object.keys(W).length ? pickW(W) : null, mv = role ? roleBuild(K, role) : null;
   m.mv = mv && mv.length === 4 ? mv : rentMoves(m);
-  R_LAST.push(m.mv.slice()); if (R_LAST.length > 6) R_LAST.shift(); R_HIST.push(m.mv.slice()); if (R_HIST.length > R_HN) R_HIST.shift();
+  rHistAdd(m.mv);
   return m;
 }
 /* Vokterens lag: ett av essene (de første i lista) og resten trukket blant de andre, uten artene du selv har. Esset står først (bossTeam sender det sist). */
@@ -2073,7 +2271,7 @@ function facStart() {
    de sju nye er samme art som en av dem (før kunne Dragonite stå både blant de nye og i laget). */
 function facOffer2(r, o, old) {
   const l = facOffer(r, Object.assign({}, o, { used: (old || []).map(m => m.id) }));
-  if (!l.some(m => m.rr === 'ace')) { const i = l.findIndex(m => !m.mega && !facRare(m)), used = new Set(l.map(m => m.id).concat((old || []).map(m => m.id))), a = i >= 0 ? facAce(r, used, null, r, o && o.seal) : null; if (a) { a.early = 1; l[i] = a; } }
+  if (!l.some(m => m.rr === 'ace')) { const i = l.findIndex(m => !m.mega && !facRare(m)), used = new Set(l.map(m => m.id).concat((old || []).map(m => m.id))), a = i >= 0 ? facAce(r, used, null, r, o && o.seal) : null; if (a) { a.early = 1; l[i] = a; facVary(l, r); } }   /* mv4: esset også */
   return l.concat(old || []);
 }
 function facPick(idx) { const R = S.fac.run; R.team = idx.map(i => R.offer[i]); R.offer = null; R.foe = null; save(); }
@@ -2276,7 +2474,7 @@ const pwtOpen = () => !!S.lad.day && !dayStop() && modeOn('pwt') && (!!pwtRun() 
    modeDone(k) = modusen har ikke mer å gi denne kampdagen. Når dagen er ferdig (dayDone), viser raidet seg hvis et venter (raidUnhide).
    En kampdag fra i går kan spilles helt til en ny økt starter. Er den ferdig, går forsiden tilbake til vanlig (se ladderCard). */
 const modeDone = k => k === 'pwt' && !MODES.includes('pwt') ? true : k === 'week' ? wkDone() : k === 'league' ? ladLost() || ladDone() : k === 'factory' ? facLost() : pwt().day === S.lad.day && !pwtRun() && !pwtXb();
-const dayDone = () => !!S.lad.day && (dayShut() || (MODESN < MODES.length ? modeSt().ks.length >= MODESN && modeSt().ks.every(modeDone) : MODES.every(modeDone)));
+const dayDone = () => !!S.lad.day && (dayShut() || (MODESN < MODES.length ? modeSt().ks.length >= MODESN && modeSt().ks.every(modeDone) && !(ukaOn() && ukaK().pick) : MODES.every(modeDone)));   /* uka1b: valget som venter */
 const dayOld = () => !!S.lad.day && S.lad.day !== dayKey();
 /* «Not today»: ingen kamper denne kampdagen. Kan ikke gjøres om. */
 function daySkip() { if (!S.lad.day || dayDone() || simPending() || S.live) return false; S.lad.skip = S.lad.day; raidUnhide(); stamp(); save(); return true; }
@@ -2396,8 +2594,8 @@ function autoBattle(B) {
 }
 function simDay() {
   if (!simCan()) return null;
-  const k = simMode(), real = S, day = S.lad.day; let out = null;
-  S = JSON.parse(JSON.stringify(real)); SIMRUN = 1;
+  const k = simMode(), real = S, day = S.lad.day, lgd0 = LGD; let out = null;
+  S = JSON.parse(JSON.stringify(real)); SIMRUN = 1; LGD = 0;   /* lgd1b: simuleringen tar dobbelkampene som én mot én */
   try {
     const c0 = S.coins, x0 = {}; S.mons.forEach(m => { x0[m.u] = m.xp; });
     let played = 0, won = 0;
@@ -2414,7 +2612,7 @@ function simDay() {
     out = { day, k, played, won, coins: Math.max(0, Math.round((S.coins - c0) * SIMPAY)), xp };
     /* Steg 7: stjernene slik simuleringen endte (kontroll.md: en simulert ligadag gir det stjerneutfallet simuleringen fikk). */
     if (k === 'league') { const L = S.lad; out.div = {}; for (const q of DIVK) if (L[q] !== undefined) out.div[q] = L[q] && typeof L[q] === 'object' ? JSON.parse(JSON.stringify(L[q])) : L[q]; out.dn = L.n; }
-  } catch (_) { out = null; } finally { S = real; SIMRUN = 0; }
+  } catch (_) { out = null; } finally { S = real; SIMRUN = 0; LGD = lgd0; }
   if (out) { S.sim = out; stamp(); save(); }
   return out;
 }
@@ -2723,12 +2921,12 @@ function rageClear(B, ev) {
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
 /* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
-const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1 };
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, boost: 1 };   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
   try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
    Ho-Oh reiser seg med 35 %, Dialga handler oftere, Palkia og Giratina hjelper laget litt, Thundurus slår hardere i Therian-form). */
-const RAIDMHP = { 250: 0.62, 483: 0.92, 484: 1.08, 487: 1.2, 642: 0.93 };
+const RAIDMHP = { 250: 0.62, 483: 0.74, 484: 1.08, 487: 1.2, 642: 0.93 };   /* 483: 0.74 (mek1c): hun hviler aldri, og Roar of Time er et vanlig angrep; T3@100 står der det sto */
 const mkChip = (ev, s, k) => ev.push({ t: 'chip', side: 'foe', k: k || 'eff', s });
 const mkBan = (ev, n) => ev.push({ t: 'mek', side: 'foe', n });
 const THER = id => MEGA.findIndex(m => m[0] === id && m[1] === 'Therian') + 1;
@@ -2772,13 +2970,27 @@ const RAIDM = {
   /* Ho-Oh: reiser seg én gang fra asken (raidKo). Varslet ved 70 % (ikke først i raseriet: ett stort treff kunne ellers felle den før varselet). */
   250: { varsel: f => `${f.name}'s sacred flames are still burning…`, chip: 'Rises once' },
   641: TH, 642: TH, 645: TH,
+  /* sak2: Deoxys varsler runden før formbyttet (Defense Forme etter DEOXT runder), og Meloetta før Pirouette i raseriet. */
+  386: { runde: (B, f, ev) => { if (f.mega === DEOXA && !B.rage && B.turn === DEOXT - 1 && f.hp > f.max / 2) { ev.push({ t: 'msg', s: `${f.name} is shifting its shape…` }); mkChip(ev, 'Defense Forme next turn', 'eff'); } } },
+  648: { varsel: f => `${f.name}'s song is changing…`, chip: 'Pirouette at ½ HP' },
+  /* sak2: Lugias virvel holder deg fast (MONDAY §3, «virvelen holder deg fast»): varsel runden før, så tre runder uten bytte (B.hold, canSwitch i battle.js), med
+     banner og nedtelling; Lugia bruker ikke Whirlwind eller Roar mens du holdes (aiStatus og aiBig). Hver sjette runde: varsel i 2, 8 …, virvelen i 3, 9 …, fri i 7, 13 … */
+  249: { runde: (B, f, ev) => {
+    if (B.hold > 0) { B.hold--; if (B.hold > 0) mkChip(ev, `Whirlpool ${B.hold}`, 'conf'); else ev.push({ t: 'msg', s: 'The whirlpool let go!' }); return; }
+    if (B.turn % 6 === 2) { ev.push({ t: 'msg', s: 'The sea is starting to swirl…' }); mkChip(ev, 'Whirlpool next turn', 'conf'); }
+    else if (B.turn % 6 === 3) { B.hold = 3; mkBan(ev, 'Whirlpool'); ev.push({ t: 'msg', s: 'The whirlpool holds your team in place!' }); mkChip(ev, `Whirlpool ${B.hold}`, 'conf'); } } },
   382: { varsel: () => 'The sea is starting to rise…', chip: 'Primal at ½ HP' },
   383: { varsel: () => 'The ground is starting to burn…', chip: 'Primal at ½ HP' },
 };
 const mkOf = (B, f) => !!f && !!f.big && !!B.raid && !(B.tr && B.tr.dk) && !!RAIDMK[f.id] && RAIDM[f.id];
-function raidMek(B, f, ev) {
+/* sak2: varselet ved 70 % for seg, så raidField kan gi det før raseriet: ett slag fra over 70 % til under halv HP fikk før raseriet uten varsel. */
+function raidMekWarn(B, f, ev) {
   const M = mkOf(B, f); if (!M || f.hp <= 0 || B.over) return;
   if (M.varsel && !B.rage && !B.mw && f.hp <= f.max * Math.min(0.85, rageAt(f.id) + 0.2)) { B.mw = 1; ev.push({ t: 'msg', s: M.varsel(f) }); if (M.chip) mkChip(ev, M.chip, 'eff'); }
+}
+function raidMek(B, f, ev) {
+  const M = mkOf(B, f); if (!M || f.hp <= 0 || B.over) return;
+  raidMekWarn(B, f, ev);
   if (M.runde) M.runde(B, f, ev);
 }
 /* I raseriet: true hvis mekanikken tar plassen til +1 i verdiene (Therian). */
@@ -2803,11 +3015,12 @@ function raidField(B, ev) {
   const N = nmOf('me', b), F = f.name;
   /* Deoxys åpner i Attack Forme, går i Defense Forme når to runder er gått, og tilbake i Attack Forme når den blir rasende. */
   if (f.id === DEOXYS && f.mega === DEOXA && !B.rage && B.turn >= DEOXT && f.hp > f.max / 2) raidForm(B, ev, DEOXD);
+  raidMekWarn(B, f, ev);   /* sak2: varselet før raseriet, også når ett slag tar bossen under halv HP */
   if (!B.rage && f.hp <= f.max * rageAt(B.tr.dk ? 0 : f.id)) { B.rage = 1; ev.push({ t: 'env', k: 'rage', s: `${F} is enraged!` }); if (!raidMekRage(B, f, ev) && !(f.id === DEOXYS && raidForm(B, ev, DEOXA)) && !(f.id === 648 && formTo(B, 'foe', f, PIROU, ev)) && !rageMega(B, ev)) changeStats(B, 'foe', D0.up, ev); arcFirst(B, ev); rageClear(B, ev); }
   raidMek(B, f, ev);   /* v2-kamp: mekanikkene per art (RAIDM) */
   if (b.hp <= 0 || b.v.away) return;
   /* Arceus bytter plate i fase 2 (3.1, låst av Jazz 21.11: byttene starter på løftet i låta): den første idet han blir rasende (arcFirst), så hver ARCEV2-te runde. */
-  if (f.id === ARCEUS && !B.tr.dk && B.rage) { B.arc = (B.arc || 0) + 1; if (B.arc > ARCEV2) { B.arc = 1; arcPlate(B, ev); } }
+  if (f.id === ARCEUS && !B.tr.dk && B.rage) { B.arc = (B.arc || 0) + 1; if (B.arc > ARCEV2) { B.arc = 1; arcPlate(B, ev); } else if (B.arc === ARCEV2 && RAIDMK[493]) mkChip(ev, 'Plate change next turn', 'eff'); }   /* sak2: merket runden før platebyttet */
   B.fld = (B.fld || 0) + 1;
   if (B.fld < (B.rage ? RAIDEV2 : RAIDEV)) return;
   B.fld = 0;
@@ -3182,7 +3395,7 @@ function raidBattle(lead, demo, R0) {
   const RN = demo ? R : raidNow(R), dd = diff(), lv = raidFoeLv(RN), e = Math.round((R.dk ? 85 : 60) * dd.ev), foe = { id: R.id, lv, sh: R.dk ? 2 : R.sh ? 1 : 0, g: rollG(R.id), mega: R.id === DEOXYS ? DEOXA : defForm(R.id), ms: raidMega(R), iv: [31, 31, 31, 31, 31, 31].map(v => Math.round(v * (0.5 + dd.iv / 2))), ev: [e, e, e, e, e, e], nat: 0, mv: null, drive: R.id === 649 ? driveFor(party) : null };
   if (!demo) foe.xl = raidXl(R);
   foe.mv = demo === 150 ? legLevelMoves(150, lv) : raidMoves(R.id, lv, R.dk, party, foe);
-  const B = mkBattle(demo ? party : party.map(evSrc), [foe], legTr(R.id, R.dk), { mode: demo ? 'lab' : 'raid', raid: 1, st: TCL.supreme, k: 'legend', rd: 0, n: 0, lap: 0, ti: 0, bag: bagN(), xm: 3 * dd.xp, sm: 1, dc: dd.coin, boost: { mode: '', m: 1, xp: 1 } });
+  const B = mkBattle(demo ? party : party.map(evSrc), [foe], legTr(R.id, R.dk), { mode: demo ? 'lab' : 'raid', raid: 1, st: TCL.supreme, k: 'legend', rd: 0, n: 0, lap: 0, ti: 0, bag: bagN(), xm: 3 * dd.xp * ngMult(), sm: 1, dc: dd.coin, boost: { mode: '', m: 1, xp: 1 } });
   B.tr.skill = dd.sk; if (demo) labMega(B); else evApply(B);
   /* Steg 7.0: signaturen den varsler (sigCheck i battle.js), og to handlinger i raseriet på Hard (bigAgain). */
   { const rs = demo === 150 ? null : raidSetOf(R.id, R.dk); if (rs) B.tr.sigm = rs.fx[0]; B.rage2 = RAGE2 && (S.diff == null ? 2 : S.diff) === 2 ? 1 : 0; }
@@ -3212,10 +3425,10 @@ function finishRaid(B) {
   const win = B.over === 'win', id = B.tr.leg, R = S.raid, nm = B.tr.n, t = B.tr.lt, res = { mode: 'raid', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: 'legend', leg: id };
   if (win) {
     grantXp(B, res); achInit().rw++; recCheck('raid:' + id + (B.tr.dk ? 'd' : ''), B.turn, res, 1);
-    const full = Math.round(RAIDCOIN[t - 1] * (B.dc || 1) * evCoin()), chs = !!(R && !R.ev);   /* bel3: halvparten nå, resten i kistene */
+    const full = Math.round(RAIDCOIN[t - 1] * (B.dc || 1) * evCoin() * ngMult()), chs = !!(R && !R.ev);   /* bel3: halvparten nå, resten i kistene */
     res.coins = chs ? Math.round(full / 2) : full; S.coins += res.coins; evPerk(res);
     if (chs) { rchFlush(); const G = raidGrade(B); S.rch = { g: G.g, n: G.g + 1, c: raidChests(full, G.t), o: [], id: B.tr.dk ? 150 : id, at: dayKey(), cr: [G.nf ? 1 : 0, G.nb ? 1 : 0, G.fast ? 1 : 0], tn: G.tn, md: G.med }; res.rch = G.g + 1; }
-    const c = RAIDCANDY[t - 1]; S.items.candy = (S.items.candy || 0) + c; res.items.push(`${c} × Rare Candy`);
+    const c = ngCandy(RAIDCANDY[t - 1]); S.items.candy = (S.items.candy || 0) + c; res.items.push(`${c} × Rare Candy`);
     if (t >= 2) { const n = t >= 4 ? 3 : 1; S.items.ultra = (S.items.ultra || 0) + n + 1; res.items.push(`${n + 1} × Ultra Ball`); }
     if (t >= 4) giveCharm(res);
     /* Mega: en vanlig stein fra de store (noen ganger fra de vanlige legendariske), og den legendariskes egen stein første gang den slås. */
@@ -3275,3 +3488,190 @@ function finishPraid(B) {
 }
 /* I demoen er Mewtwo hele historien: slår du den, reiser den seg som Dark Mewtwo (dark), akkurat som i et ekte raid. */
 const finishLab = B => ({ mode: 'lab', win: B.over === 'win', ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: B.k, dark: B.over === 'win' && B.raid && B.tr && B.tr.leg === 150 && !B.tr.dk ? 1 : 0 });
+/* ---------- GYM LEADER (v2, gd1, 15.12): DU FORSVARER TITTELEN (dev/steg7/v2/GYM_LEADER.md, Jazz 15.12) ----------
+   Bak nøkkelen gd2 (localStorage fokusdex.gd2 = '1'; GD2 = 1 her gjør den til standard): et valg blant dagens moduser ('gym', som ekspedisjonen).
+   Du velger en type og 3–6 Pokémon av typen fra boksen (høyst én legendarisk eller mytisk, og høyst én med Mega-stein), og alle står på nivå GDLV.
+   Kamp 1–5 er trenere som vil ha merket (lagene på GDSZ), kamp 6 en hovedperson fra spillene (GDPRO). Merket kommer etter kamp 6, og så kan du
+   fortsette i det uendelige: hver kamp litt sterkere (GDUP), hver sjette en ny hovedperson, og premiene i en ring på seks som vokser (GDRING).
+   STYRKEN følger laget ditt («på ditt nivå»): utfordrernes arter trekkes rundt snittet av lagets vurdering (tp, facPow) + GDK[kamp][0] + GDPADJ[typen],
+   med IV-ene regnet inn som i facMon, og GDTADJ[typen] ganger hvor mange av dem som har en type som slår din (motangrep). Tallene er stilt med botene
+   (sim/gd.js; utgangspunktet var prototypen, steg7/v2/sim/kalib_ut.json). Ingen veske, friskt lag til hver kamp, og laget er låst i forsøket
+   (run.team er kopier på nivå GDLV, tatt da forsøket startet). XP-en går til de ekte Pokémonene (u).
+   S.gd = { b: { type: { r: runden, d: dagen, us: laget } }, best: { type: beste kamp vunnet }, run: null | { ty, team, tp, k: neste kamp, sc: hovedpersonene
+   i forsøket, foe, d }, tries: { d, n }, lp: { type: forrige hovedperson }, teams: { type: siste lag } }. */
+let GD2 = 0; try { GD2 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.gd2') === '1' ? 1 : 0; } catch (_) {}
+const gd2 = () => GD2;
+function gd2Set(v, keep) { GD2 = v ? 1 : 0; if (keep) { try { if (GD2) localStorage.setItem('fokusdex.gd2', '1'); else localStorage.removeItem('fokusdex.gd2'); } catch (_) {} } return GD2; }
+MODEN.gym = 'Gym Leader';
+const GDLV = 50, GDN = 6, GDTRY = 2, GDSZ = [3, 4, 4, 5, 5, 6], GDEGG = 120, GDEGGSH = 0.1, GDSHM = 2, GDXP = 1.2, GDC5 = 0.04, GDC6 = 0.5, GDCB = 1, GDCE = 0.1, GDCUP = 1.1, GDLUP = 2;   /* gd2 */
+/* Kamp 1–6: [vurdering mot lagets snitt, IV-grunnlag (facIvs), ferdighet, taktikk, motangrep (før GDTADJ), trente verdier (252 i de største)].
+   Kamp 6 er hovedpersonen: IV minst GDIVF og én Mega. Videre: GDUP mer per kamp, trenerne GDTR under hovedpersonene. */
+const GDK = [[-16, -1, 0.6, 0, 1, 0], [-12, 1, 0.66, 0.1, 1, 0], [-9, 3, 0.72, 0.2, 1, 0], [-6, 5, 0.8, 0.3, 2, 1], [-4, 7, 0.86, 0.4, 2, 1], [0, 8, 0.96, 0.8, 3, 2]];
+let GDUP = 1.5, GDTR = 3, GDIVF = 20;
+/* Innstillingen per type (prototypen, kalibrert mot den vanlige boten 15.12 natt, og så stilt mot den flinke): motangrepene ganges med GDTADJ, og
+   vurderingen flyttes med GDPADJ. Bug, Grass, Fighting og Ice tåler nesten ingen motangrep; Normal, Flying, Ground og Dragon trenger flere. */
+const GDTADJ = { bug: 0, grass: 0.16, fighting: 0.06, rock: 0.21, ice: 0.1, fairy: 0.21, ghost: 0.68, steel: 0.9, electric: 0.58, dark: 0.58, psychic: 1.3, water: 1.3, poison: 1.43, fire: 1.13, ground: 2.5, normal: 2.5, flying: 2.5, dragon: 2.5 };
+const GDPADJ = { normal: 8, fighting: -7, flying: 9, poison: 2, ground: 9, rock: -6, bug: -8, ghost: 0, steel: 0, fire: 1, water: 2, grass: -6, electric: -2, psychic: 3, ice: -8, dragon: 5, dark: -2, fairy: -5 };
+/* Nivået til hovedpersonen per type (GDPL, −2 til +2), stilt med botene: vurderingen alene flytter lite, for det er esset, Megaen, treningen og hjernen
+   som avgjør (gd_kalib, 15.12). −2: esset er en starter som ikke slår typen din, ingen Mega, trent i én verdi, IV minst 12 og en enklere hjerne.
+   −1: esset slår ikke typen din, IV minst 16 og en enklere hjerne. 0: som beskrevet. +1: IV minst 24 og en motangrep til. +2: i tillegg en legendarisk fra regionen (GDLEGR).
+   +3 og +4: i tillegg står hovedpersonen på nivå 53 og 56 (GDLVP per trinn), for mot de sterkeste lagene (legendariske og Mega på 50) rekker ikke artene og treningen alene. */
+const GDPL = { normal: 2, fighting: 0, flying: 4, poison: -2, ground: 3, rock: 0, bug: -1, ghost: -1, steel: -1, fire: 2, water: 2, grass: -1, electric: 1, psychic: 3, ice: -2, dragon: 4, dark: 0, fairy: -2 };
+/* «På ditt nivå»: GDPL er stilt med laget til Jazz (snittet GDTP per type, 15.12). Et lag som er sterkere eller svakere enn det, flytter nivået ett trinn per
+   GDTPS i snittet, så en venn med et svakere Flying-lag ikke møter det Jazz sitt lag med Lugia og Mega Gyarados møter. */
+const GDTP = { normal: 76.3, fighting: 67.2, flying: 79, poison: 63.5, ground: 73.5, rock: 68.5, bug: 65.3, ghost: 67.7, steel: 67.2, fire: 69.8, water: 73.8, grass: 60.8, electric: 70.5, psychic: 72.3, ice: 61.8, dragon: 84, dark: 70.8, fairy: 62.7 }, GDTPS = 3;
+const gdPl = (ty, tp) => { const n = TYPES[ty]; return Math.max(-2, Math.min(4, (GDPL[n] | 0) + (tp != null && GDTP[n] != null ? Math.round((tp - GDTP[n]) / GDTPS) : 0))); };
+const GDLVP = 3, GDLEGR = [null, [144, 145, 146], [243, 244, 245], [377, 378, 379, 380, 381], [480, 481, 482, 485, 486, 488], [638, 639, 640, 641, 642, 645]];
+/* Hovedpersonene (kamp 6, 12, 18 …): [navn, bilde i pakken, region (REG), egne arter som alltid er med]. Startene i regionen står i GDSTART:
+   den som slår typen din, er esset (ellers den sterkeste). Calem og Serena (generasjon 6) finnes ikke i pakken. */
+const GDPRO = [['Red', 'red', 1, [25]], ['Leaf', 'leaf', 1, []], ['Ethan', 'ethan', 2, []], ['Lyra', 'lyra', 2, []], ['Brendan', 'brendan', 3, []], ['May', 'may', 3, []],
+  ['Lucas', 'lucas', 4, []], ['Dawn', 'dawn', 4, []], ['Hilbert', 'hilbert', 5, []], ['Hilda', 'hilda', 5, []], ['Nate', 'nate', 5, []], ['Rosa', 'rosa', 5, []]];
+const GDSTART = [null, [3, 6, 9], [154, 157, 160], [254, 257, 260], [389, 392, 395], [497, 500, 503]];
+/* gd2 (Jazz 15.12): PAKKENE fra kamp 6 (bosskampen) og hver seier etter, bedre for hver: GDPK[kamp − GDN] = [pakken, antall], den siste gjelder videre.
+   De ligger i S.fpk som pakkene fra Nightfall. MYNTENE: kamp 1–5 GDC5 av kveldspremien hver, kamp 6 GDC6, og GDCB i tillegg for et nytt merke; videre GDCE,
+   som stiger GDCUP per kamp. VANSKELIGHETEN etter merket stiger GDLUP nivåer per kamp (52, 54, 56 …), med IV, trening, taktikk og flere motangrep, så rekka
+   tar slutt av seg selv (gdSpec). Ringen av gjenstander fra gd1 (Rare Candy, Mint, Gold Bottle Cap, røkelse, Mega Stone, Master Ball) er tatt ut. */
+const GDPK = [['div', 1], ['fbr', 1], ['lux', 1], ['lux', 2], ['crown', 1], ['crown', 1], ['crown', 2]];
+const gdSt = () => S.gd || (S.gd = { b: {}, best: {}, run: null, tries: null });
+const gdTys = id => [D(id)[1], D(id)[2]].filter(t => t >= 0);
+const gdOfTy = (m, ty) => !!m && gdTys(m.id).includes(ty);
+const gdPw = id => facPow(id) || Math.round(bstSum(id) / 8);
+const gdDay = () => S.lad.day || dayKey();
+const gdFails = () => { const t = gdSt().tries; return t && t.d === gdDay() ? t.n : 0; };
+const gdLeft = () => Math.max(0, GDTRY - gdFails());
+const gdOn = () => !!gd2() && modeOn('gym');
+const gdOpen = () => gdOn() && !dayShut() && (!!gdSt().run || gdLeft() > 0);
+const gdBadges = () => Object.keys(gdSt().b).length;
+const gdBeats = T => TYPES.map((x, a) => a).filter(a => CH[a][T] === 2);
+/* Laget: 3–6 ulike Pokémon av typen, høyst én legendarisk eller mytisk, og høyst én med Mega-stein. '' når laget holder, ellers hvorfor ikke. */
+function gdWhy(ty, us) {
+  const ms = (us || []).map(monBy);
+  if (ms.some(m => !m)) return 'One of them is not in your box any more.';
+  if (ms.length < 3) return 'Pick at least 3.';
+  if (ms.length > 6) return 'Six at most.';
+  if (new Set(us).size !== us.length) return 'Each one only once.';
+  if (ms.some(m => !gdOfTy(m, ty))) return `All must be ${TYN[ty]} type.`;
+  if (ms.filter(m => isLeg(m.id)).length > 1) return 'One legendary at most.';
+  if (ms.filter(m => m.ms).length > 1) return 'One Mega at most.';
+  return '';
+}
+/* Kopien som kjemper: den ekte Pokémonen på nivå GDLV (u står, så XP-en finner veien hjem). */
+const gdCopy = m => { const x = JSON.parse(JSON.stringify(m)); x.lv = GDLV; x.xp = xpAt(GDLV); if (!x.mv || !x.mv.length) x.mv = defaultMoves(x.id, GDLV); delete x.mega; return x; };
+/* Forslaget (knappen «Suggest» og simene): de sterkeste av typen i boksen etter vurderingen (en Mega teller litt ekstra), innenfor reglene. */
+function gdBest(ty, n) {
+  const best = new Map();
+  for (const m of S.mons) { if (!gdOfTy(m, ty)) continue; const o = best.get(m.id), s = (m.iv || []).reduce((a, b) => a + b, 0) + (m.ms ? 200 : 0); if (!o || s > o.s) best.set(m.id, { m, s }); }
+  const c = [...best.values()].map(x => x.m).sort((a, b) => (gdPw(b.id) + (b.ms ? 6 : 0)) - (gdPw(a.id) + (a.ms ? 6 : 0)));
+  const out = []; let leg = 0, mg = 0;
+  for (const m of c) { if (out.length >= (n || 6)) break; if (isLeg(m.id)) { if (leg) continue; leg++; } if (m.ms) { if (mg) continue; mg++; } out.push(m.u); }
+  return out;
+}
+/* Et nytt forsøk i typen ty med laget us (u-ene). */
+function gdStart(ty, us) {
+  const G = gdSt(); if (gdWhy(ty, us) || G.run) return false;
+  const team = us.map(monBy).map(gdCopy), tp = team.reduce((a, m) => a + gdPw(m.id), 0) / team.length;
+  G.run = { ty, team, tp: Math.round(tp * 10) / 10, k: 1, sc: [], foe: null, d: gdDay(), lk: gdDay() };   /* gd2: lk = låsen */
+  (G.teams || (G.teams = {}))[ty] = us.slice(); save(); return true;
+}
+/* Kamp k: { k, pro (hovedperson), n (antall), off, ivb, ivf (IV minst), sk, iq, cn (motangrep før GDTADJ), evn (trente verdier), mg (Mega), lv (nivå) }.
+   ty og tp (typen og lagets snitt) gir nivået til hovedpersonen (gdPl). gd2: etter merket står alle GDLUP nivåer høyere per kamp, med mer IV, full trening i to
+   verdier, bedre taktikk og flere motangrep, og fra kamp 9 en Mega. Trinnene +3 og +4 (nivået) gjelder også trenerne etter merket. */
+function gdSpec(k, ty, tp) {
+  const pro = k % GDN === 0, g = Math.max(0, k - GDN), pl = ty != null ? gdPl(ty, tp) : 0;
+  let o;
+  if (k <= GDN) { const q = GDK[k - 1]; o = { k, pro, n: GDSZ[k - 1], off: q[0], ivb: q[1], ivf: pro ? GDIVF : 0, sk: q[2], iq: q[3], cn: q[4], evn: q[5], mg: pro ? 1 : 0 }; }
+  else { const q = GDK[GDN - 1]; o = { k, pro, n: 6, off: q[0] + GDUP * g - (pro ? 0 : GDTR), ivb: q[1], ivf: Math.min(31, GDIVF + 2 * g - (pro ? 0 : 2)), sk: 0.96, iq: Math.min(1, 0.8 + 0.04 * g), cn: q[4] + Math.min(3, g >> 1) - (pro ? 0 : 1), evn: 2, mg: pro || g >= 3 ? 1 : 0, lv: GDLV + GDLUP * g }; }
+  if (pro && pl) { o.pl = pl; o.ivf = Math.max(0, Math.min(31, o.ivf + 4 * pl)); o.aceC = pl >= 0 ? 1 : 0; if (pl < 0) { o.sk = Math.min(o.sk, 0.9); o.iq = Math.min(o.iq, 0.6); } if (pl <= -2) { o.mg = 0; o.evn = 1; } if (pl >= 1) o.cn += 1; if (pl >= 2) o.leg = 1; }
+  if (pl >= 3 && (pro || g > 0)) o.lv = (o.lv || GDLV) + GDLVP * (pl - 2);
+  return o;
+}
+/* En art til utfordreren: vurderingen nær c (vinduet vider seg ut til minst fire passer), bare typene i bt (motangrep) og regionen reg når de er gitt. */
+function gdMon(c, ivb, used, bt, reg) {
+  const lo = reg ? REG[reg].a : 1, hi = reg ? REG[reg].b : 649;
+  for (let h = FACPH[1]; h <= 60; h += 8) {
+    const pool = []; let tot = 0;
+    for (let id = lo; id <= hi; id++) { if (!facFit(id) || used.has(id) || (bt && !gdTys(id).some(t => bt.includes(t)))) continue; const d = Math.abs(facPow(id) - c); if (d > h) continue; const w = 0.5 + 0.5 * (1 - d / h); pool.push([id, w]); tot += w; }
+    if (pool.length < 4) continue;
+    let x = Math.random() * tot, id = pool[pool.length - 1][0]; for (const [i, w] of pool) { x -= w; if (x <= 0) { id = i; break; } }
+    used.add(id); return facSet({ id, lv: GDLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0);
+  }
+  return reg ? gdMon(c, ivb, used, bt, 0) : bt ? gdMon(c, ivb, used, null, 0) : facMon(4, used, 3);
+}
+const gdEv = (m, e) => { const o = BST[m.id - 1].map((b, i) => [b, i]).sort((a, b) => b[0] - a[0]); m.ev = [0, 0, 0, 0, 0, 0]; for (let q = 0; q < e; q++) m.ev[o[q][1]] = 252; return m; };
+/* Hovedpersonen: ikke den samme som sist i typen, og ikke en som alt er møtt i forsøket. */
+function gdProPick(R) {
+  const G = gdSt(), last = (G.lp || {})[R.ty], all = GDPRO.map((p, i) => i), l = all.filter(i => !(R.sc || []).includes(i) && i !== last), a = l.length ? l : all.filter(i => i !== last);
+  return a[rnd(a.length)];
+}
+/* Den neste utfordreren (lagres i run.foe til kampen er spilt). */
+function gdFoe() {
+  const G = gdSt(), R = G.run; if (R.foe) return R.foe;
+  const T = R.ty, Q = gdSpec(R.k, T, R.tp), used = new Set(R.team.map(m => m.id)), bt = gdBeats(T), tn = TYPES[T];
+  const cn = Math.max(0, Math.min(Q.n, Math.round(Q.cn * (GDTADJ[tn] != null ? GDTADJ[tn] : 1)))), c = R.tp + Q.off + (GDPADJ[tn] || 0) - FACIVP * (Math.max(0, Math.min(31, Q.ivb + 12.5)) - 15);
+  const isC = m => gdTys(m.id).some(t => bt.includes(t)), mk = id => { used.add(id); return facSet({ id, lv: GDLV, sh: 0, iv: facIvs(Q.ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0); };
+  let team = [], f;
+  if (Q.pro) {
+    const pi = gdProPick(R), P = GDPRO[pi], reg = P[2], st = GDSTART[reg].filter(id => !used.has(id)), sb = st.filter(id => gdTys(id).some(t => bt.includes(t))), sn = st.filter(id => !sb.includes(id));
+    const sid = (Q.aceC === 0 ? (sn.length ? sn : st) : (sb.length ? sb : st)).slice().sort((a, b) => gdPw(b) - gdPw(a))[0], own = P[3].filter(id => !used.has(id)).map(mk);
+    const ace = sid ? mk(sid) : null; let nc = (ace && isC(ace) ? 1 : 0) + own.filter(isC).length;
+    const rest = []; while (rest.length + own.length + (ace ? 1 : 0) < Q.n) { const want = nc < cn, m = gdMon(c, Q.ivb, used, want ? bt : null, reg); if (isC(m)) nc++; rest.push(m); }
+    for (let i = rest.length - 1; i > 0; i--) { const j = rnd(i + 1), x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
+    if (Q.leg) { const l = GDLEGR[reg].filter(id => !used.has(id)), lc = l.filter(id => gdTys(id).some(t => bt.includes(t))), la = lc.length ? lc : l; if (la.length && rest.length) rest[rnd(rest.length)] = mk(la[rnd(la.length)]); }
+    team = own.concat(rest); if (ace) team.push(ace);   /* esset sist (bossen sender det til slutt) */
+    f = { pro: 1, pi, team };
+    R.sc = (R.sc || []).concat([pi]); (G.lp || (G.lp = {}))[T] = pi;
+  } else {
+    let nc = 0; while (team.length < Q.n) { const want = nc < cn, m = gdMon(c, Q.ivb, used, want ? bt : null, 0); if (isC(m)) nc++; team.push(m); }
+    for (let i = team.length - 1; i > 0; i--) { const j = rnd(i + 1), x = team[i]; team[i] = team[j]; team[j] = x; }
+    const ace0 = POOL.trainer.length - TACE.length, pool = R.k >= 4 ? POOL.trainer.map((t, i) => i).filter(i => i >= ace0) : POOL.trainer.map((t, i) => i);
+    f = { ci: pool[rnd(pool.length)], team };
+  }
+  for (const m of team) { if (Q.evn) gdEv(m, Q.evn); if (Q.ivf) m.iv = m.iv.map(v => Math.max(v, Q.ivf)); if (Q.lv) m.lv = Q.lv; }
+  if (Q.mg) { const l = team.map((m, i) => i).filter(i => !isLeg(team[i].id) && megaOpts(team[i].id).length), i = l.includes(team.length - 1) ? team.length - 1 : l.length ? l[rnd(l.length)] : -1; if (i >= 0) team[i].ms = megaOpts(team[i].id)[0]; }
+  Object.assign(f, { sk: Q.sk, iq: Q.iq, k: R.k });
+  R.foe = f; save(); return f;
+}
+/* Treneren i kampen. tr.gd = { ty, k } gir gym-hallen til typen (c3/t_gym.js, raid3c.js tFam og tKey); i 2D er det hallen (a-hall) i typens farge. */
+function gdInfo(f) {
+  const R = gdSt().run, T = R.ty, o = { skill: Math.min(1, f.sk * diff().sk), iq: f.iq * facIqD(), fr: 1, v: 0, ty: T, gd: { ty: T, k: f.k || R.k }, arena: 'hall' };
+  if (f.pro) { const P = GDPRO[f.pi]; return trainerOf('trainer', 0, Object.assign(o, { n: P[0], img: P[1], cn: 'Super Challenger', title: 'Super Challenger', boss: true, int: 3 })); }
+  return trainerOf('trainer', f.ci, Object.assign(o, { int: (f.k || R.k) >= 4 ? 1 : 0 }));
+}
+function gdBattle() {
+  const R = gdSt().run; R.lk = gdDay(); const f = gdFoe(), cp = m => Object.assign({}, m, { iv: (m.iv || []).slice(), ev: (m.ev || []).slice(), mv: (m.mv || []).slice() });
+  return mkBattle(R.team.map(cp), f.team.map(cp), gdInfo(f), { mode: 'gd', k: R.k, ty: R.ty, round: 4, w: 3, sm: smFor('gym'), dc: diff().coin, bag: 0, xm: xpMult() * diff().xp, boost: { mode: '', m: 1, xp: 1 }, megaN: 1, tag: `Gym Leader · ${TYN[R.ty]} · battle ${R.k}${R.k <= GDN ? '/' + GDN : ''}` });
+}
+/* Kveldspremien i ligaen (divPurse uten å betale den), med kampbonusen for Gym Leader. */
+const gdPurse = () => Math.max(1, Math.round(DVPURSE * divRef() * smFor('gym')));
+/* Premien for kamp k: merket på kamp 6, og pakkene fra kamp 6 (GDPK). Teksten til den, og myntene (nb = et nytt merke). */
+function gdPrize(k) { if (k < GDN) return null; const p = GDPK[Math.min(GDPK.length - 1, k - GDN)], q = { pk: p[0], n: p[1] }; if (k === GDN) q.k = 'badge'; return q; }
+const gdPkTx = q => !q || !q.pk || !PACKS[q.pk] ? '' : `${q.n > 1 ? q.n + ' × ' : ''}${PACKS[q.pk].n}`;
+const gdPrizeTx = q => !q ? '' : q.k === 'badge' ? 'the badge + ' + gdPkTx(q) : gdPkTx(q);
+const gdCoins = (k, nb) => { const p = gdPurse(); return k < GDN ? Math.round(p * GDC5) : k === GDN ? Math.round(p * (GDC6 + (nb ? GDCB : 0))) : Math.round(p * GDCE * Math.pow(GDCUP, k - GDN - 1)); };
+/* XP til de ekte Pokémonene på laget, som modeXp (rundt det Nightfall gir), litt mer for hver kamp. */
+function gdXp(R, res) {
+  const xm = xpMult() * diff().xp, cx = GDXP * (1 + 0.08 * Math.min(10, R.k - 1));
+  for (const c of R.team) { const m = monBy(c.u); if (!m) continue; const x = Math.round(4 * 60 * m.lv / 7 * 0.18 * cx * xm); if (!(x > 0)) continue; const l0 = m.lv, x0 = m.xp; xpAdd(m, x); res.ups.push(Object.assign({ u: m.u, xp: x, l0, l1: m.lv, x0 }, m.lv > l0 ? learnUp(m, l0) : {})); }
+}
+/* Et tapt forsøk (kampen tapt, forlatt eller gitt opp): rekorden står, og et forsøk er brukt. */
+function gdLose(d) { const G = gdSt(), R = G.run; if (R) G.best[R.ty] = Math.max(G.best[R.ty] || 0, R.k - 1); d = d || gdDay(); G.tries = { d, n: (G.tries && G.tries.d === d ? G.tries.n : 0) + 1 }; G.run = null; }
+function finishGd(B) {
+  const G = gdSt(), R = G.run; if (!R) return { mode: 'gd', win: false, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k: B.k || 0, ty: B.ty || 0, best: 0, left: gdLeft() };   /* forsøket er alt over (gitt opp på en annen enhet) */
+  const win = B.over === 'win', k = R.k, T = R.ty, f = R.foe || {};
+  const res = { mode: 'gd', win, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k, ty: T, pro: f.pro ? 1 : 0, pi: f.pro ? f.pi : -1 };
+  if (!win) { gdLose(); res.best = G.best[T] || 0; res.left = gdLeft(); save(); return res; }
+  R.foe = null; gdXp(R, res);
+  const q = gdPrize(k), nb = k === GDN && !G.b[T];
+  res.coins = gdCoins(k, nb);
+  if (k === GDN) {
+    res.purse = 1;
+    if (nb) { G.b[T] = { r: 1, d: gdDay(), us: R.team.map(m => m.u) }; res.badge = 1; res.nbc = Math.round(gdPurse() * GDCB); S.eggs.push({ need: GDEGG, got: 0, ty: T }); res.egg = 1; res.items.push(`A ${TYN[T]} Egg`); res.perks.push(`A new badge: ${res.nbc.toLocaleString('en-US')} extra coins.`); res.perks.push(`${TYN[T]} shinies are twice as likely while you hold the badge.`); }
+    else res.perks.push(`You defended the ${TYN[T]} badge again.`);
+  }
+  if (q && q.pk && PACKS[q.pk]) { S.fpk = S.fpk || {}; S.fpk[q.pk] = (S.fpk[q.pk] || 0) + q.n; res.pkw = [[q.pk, q.n]]; res.items.push(`${q.n} × ${PACKS[q.pk].n}`); }
+  S.coins += res.coins; G.best[T] = Math.max(G.best[T] || 0, k); res.best = G.best[T];
+  R.k = k + 1; res.next = { k: R.k, pro: R.k % GDN === 0, prize: gdPrize(R.k) };
+  save(); return res;
+}
+/* Typens shiny-sjarm: ×GDSHM for arter av en type du har merket til (gd2). */
+const gdShm = id => { if (!gd2() || !S.gd || !S.gd.b) return 1; const t = gdTys(id); return t.some(x => S.gd.b[x]) ? GDSHM : 1; };
