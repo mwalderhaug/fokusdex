@@ -1,19 +1,19 @@
 /* Laget og Pokémon-visningen (lag.js, v2-layout del 1). Rommet ligger over byen og flaten (town.css), alltid natt: lys tekst på mørkt blått.
    Tallene er punkter på 390 × 844 fra skissene (mock.css: .bar, .tg, .bxg, .fa3, .fl3, .gr, .sl, .pluss, .mv, .kr, .ef, .lv og de blå glass-reglene).
    --lgT = toppen på knappene, --lgB = bunnen på linja (samme sted som byens linje), --lgk = sonen krympet på lave skjermer. */
-.lg{position:fixed;inset:0;z-index:30;overflow:hidden;color:#fbf1dc;font-family:var(--font);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+.lg-rom{position:fixed;inset:0;z-index:30;overflow:hidden;color:#fbf1dc;font-family:var(--font);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
   --lgT:max(14px,calc(env(safe-area-inset-top,0px) + 6px));--lgB:max(14px,calc(env(safe-area-inset-bottom,0px) + 4px));--ink2:rgba(251,241,220,.8);--ink3:rgba(251,241,220,.56);--serif:Georgia,"Times New Roman",serif;--tyink:#17130f;
   transition:opacity .2s ease}
-.lg[hidden]{display:none}
-.lg.lg-out{opacity:0;pointer-events:none}
-.lg.lg-solid{background:linear-gradient(#0b1330,#060a1c)}
-.lg button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.lg .tn{font-variant-numeric:tabular-nums}
+.lg-rom[hidden]{display:none}
+.lg-rom.lg-out{opacity:0;pointer-events:none}
+.lg-rom.lg-solid{background:linear-gradient(#0b1330,#060a1c)}
+.lg-rom button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lg-rom .tn{font-variant-numeric:tabular-nums}
 /* tonen: rommets eget lag over flaten (blå; shiny-kortet kryssfader til isblått) */
 .lg-tone{position:absolute;left:0;right:0;top:0;height:640px;pointer-events:none;mix-blend-mode:screen;transition:opacity .25s ease;
   background:radial-gradient(300px circle at 50% calc(var(--lgT) + 190px),rgba(111,159,224,.42),rgba(111,159,224,.14) 150px,rgba(111,159,224,0) 300px)}
 .lg-tone.lg-ice{opacity:0;background:radial-gradient(300px circle at 50% calc(var(--lgT) + 190px),rgba(159,220,255,.46),rgba(159,220,255,.15) 150px,rgba(159,220,255,0) 300px)}
-.lg.lg-sh .lg-tone{opacity:0}.lg.lg-sh .lg-tone.lg-ice{opacity:1}
+.lg-rom.lg-sh .lg-tone{opacity:0}.lg-rom.lg-sh .lg-tone.lg-ice{opacity:1}
 /* skjermene: én kolonne (440 px på brede skjermer); den som går, tar ikke trykk */
 .lg-scr{position:absolute;inset:0}
 .lg-scr.lg-gone{pointer-events:none}
@@ -49,7 +49,7 @@
 /* laget som flyr mellom skjermene (lgFly) */
 .lg-fly{position:absolute;inset:0;z-index:6;pointer-events:none}
 /* typeikonene i rommet (samme som tyIc, i størrelsen --ts) */
-.lg .lg-ty{width:var(--ts,26px);height:var(--ts,26px)}.lg .lg-ty svg{width:66%;height:66%}
+.lg-rom .lg-ty{width:var(--ts,26px);height:var(--ts,26px)}.lg-rom .lg-ty svg{width:66%;height:66%}
 /* stjernene (reserven for strsEl): appens stjerner i størrelsen --s med mellomrom --g */
 .lg-st{gap:var(--g,2px)}.lg-st i{width:var(--s,14px);height:var(--s,14px);background:rgba(200,218,255,.16)}
 .lg-st i.on{background:linear-gradient(150deg,#fff3c0 0%,#ffd463 35%,#eba92c 70%,#b97410 100%);filter:drop-shadow(0 0 3px rgba(255,190,80,.35))}
@@ -59,8 +59,8 @@
 .lgf{position:relative;display:block;flex:none}
 .lgf .sprb{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;align-items:flex-end;justify-content:center}
 .lgf .spr{width:auto;height:auto;max-width:none;object-fit:fill;filter:drop-shadow(0 6px 5px rgba(2,5,20,.55))}
-.lg .sprb.shiny::after,.lg .sprb.dark::after{display:none}
-@media (prefers-reduced-motion:reduce){.lg,.lg-tone{transition:none}}
+.lg-rom .sprb.shiny::after,.lg-rom .sprb.dark::after{display:none}
+@media (prefers-reduced-motion:reduce){.lg-rom,.lg-tone{transition:none}}
 /* TEAM (14): seks like ruter, 14 px marg og 10 px mellom, høyden delt likt mellom toppen og linja (194 px på 390 × 844, minst 150) */
 .lg-tg{position:absolute;left:14px;right:14px;top:calc(var(--lgT) + 60px);bottom:calc(var(--lgB) + 94px);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(150px,1fr));gap:10px;touch-action:none}
 .lg-tile{position:relative;border-radius:24px!important;background:linear-gradient(rgba(74,100,164,.3),rgba(32,48,98,.36))!important;box-shadow:inset 0 0 0 1px rgba(200,218,255,.13);text-align:left}
@@ -69,7 +69,7 @@
 .lg-tile>b{position:absolute;left:15px;bottom:34px;max-width:calc(100% - 82px);font-size:17px;font-weight:660;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lg-tile>u{position:absolute;right:15px;bottom:34px;text-decoration:none;font-size:17px;font-weight:720;line-height:20px;display:flex;align-items:center;gap:4px}
 .lg-tile>u .lg-i{color:#ffcf7a}
-.lg-tile>.strs{position:absolute;left:14px;bottom:12px}
+.lg-tile>.strs,.lg-tile>.fgs{position:absolute;left:14px;bottom:12px}
 .lg-tile.opp::before{content:"";position:absolute;left:50%;bottom:54px;width:120px;height:26px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,190,90,.5),rgba(255,190,90,0));pointer-events:none}
 .lg-add{display:grid;place-items:center;color:rgba(251,241,220,.62)}
 .lg-tile.lg-drag{z-index:3;box-shadow:inset 0 0 0 1.5px rgba(255,214,140,.7),0 14px 30px rgba(0,0,0,.55)}
@@ -138,7 +138,7 @@
 .lg-spv .lg-bxg{top:calc(var(--lgT) + 60px)}
 .lg-bc{position:relative;height:112px;min-width:0}
 .lg-bc .lg-fig{position:absolute;left:calc(50% - 41px);bottom:30px;width:82px;height:74px}
-.lg-bc>.strs{position:absolute;left:0;right:0;bottom:10px;margin:0 auto;width:max-content}
+.lg-bc>.strs,.lg-bc>.fgs{position:absolute;left:0;right:0;bottom:10px;margin:0 auto;width:max-content}
 .lg-q{position:absolute;left:66px;right:66px;top:var(--lgT);height:44px;padding:0 16px;border:0;border-radius:22px;background:rgba(30,44,90,.62);box-shadow:inset 0 0 0 1px rgba(200,218,255,.3);color:#fbf1dc;font:600 17px var(--font);outline:none;-webkit-appearance:none;appearance:none}
 .lg-q::placeholder{color:rgba(251,241,220,.5)}
 /* ANGREPENE (18): figuren med foten på y 236, plassene 176 × 108 på y 246 og 364, «Swap for» y 498, forslagene 114 × 118 på y 532, «Beats» y 676 */

@@ -54,7 +54,7 @@ const lgBarHtml = b => `<span class="lg-bic">${b.i || ''}</span><span class="lg-
 /* ---------- Rommet ---------- */
 function lgRoot() {
   if (LG.el) { if (!LG.el.isConnected) document.body.appendChild(LG.el); return LG.el; }
-  const e = document.createElement('div'); e.id = 'lgrom'; e.className = 'lg'; e.hidden = true; e.setAttribute('role', 'region'); e.setAttribute('aria-label', tl('Team'));
+  const e = document.createElement('div'); e.id = 'lgrom'; e.className = 'lg-rom'; e.hidden = true; e.setAttribute('role', 'region'); e.setAttribute('aria-label', tl('Team'));
   e.innerHTML = '<i class="lg-tone" aria-hidden="true"></i><i class="lg-tone lg-ice" aria-hidden="true"></i><div class="lg-bar" hidden></div><div class="lg-fly" aria-hidden="true"></div>';
   /* reserven for figurene: størrelsen settes når bildet er lastet (load bobler ikke, så den fanges på vei ned) */
   e.addEventListener('load', ev => { const t = ev.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.lgf')) lgFit(t); }, true);
