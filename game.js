@@ -210,8 +210,9 @@ function pkNewIds(min, ex) {
   return out;
 }
 function pkIvMin(st) { const v = rollIv(), sum = () => v.reduce((a, b) => a + b, 0); for (let i = 0; i < 400 && starsFor(sum()) < st; i++) { const j = rnd(6); v[j] = Math.min(31, v[j] + 1 + rnd(8)); } return v; }
+const PGMDX = 487;
 function packDraw(k, demo, ex) {
-  const P = PACKS[k], gold = Math.random() < (P.god || 0), sls = gold ? pkGoldSlots(P) : P.slots;
+  const P0 = PACKS[k], P = k === 'master' && typeof pgOn === 'function' && pgOn() && Object.keys(S.caught || {}).length >= PGMDX ? Object.assign({}, P0, { slots: P0.slots.map((sl, i) => i === 0 ? Object.assign({}, sl, { nw: 1 }) : i === 1 ? Object.assign({}, sl, { st: 4 }) : sl) }) : P0, gold = Math.random() < (P.god || 0), sls = gold ? pkGoldSlots(P) : P.slots;
   return sls.map(sl => {
     const r = Math.random(), lg = r < (sl.leg || 0) ? legEnc(P.shm) : null, ep = !lg && r < (sl.leg || 0) + (sl.ep || 0);
     let nw = 0; if (!lg && sl.nw) { let ids = pkNewIds(gold ? sl.min : 0, ex); if (!ids.length && gold) ids = []; if (ids.length) { nw = ids[rnd(ids.length)]; if (ex) ex.add(nw); } }
@@ -605,7 +606,8 @@ const mTypes = m => { const g = megaOf(m), p = plateTy(m); return p >= 0 ? [p, -
    r = et tall i [0, 1) når størrelsen skal følge noe fast (migrate17). Vises bare når den ikke er Normal, og på reisen først når den er forklart. */
 const SZN = ['Small', 'Normal', 'Large', 'Giant'], SZHP = [0.97, 1, 1.03, 1.06];
 const szOf = m => m && m.sz != null ? m.sz : 1;
-const rollSz = (id, r) => { if (isLeg(id)) return 1; r = r == null ? Math.random() : r; return r < 0.02 ? 3 : r < 0.17 ? 2 : r < 0.32 ? 0 : 1; };
+const rollSz = (id, r) => { if (isLeg(id)) return 1; r = r == null ? Math.random() : r; if (typeof pgOn === 'function' && pgOn() && Object.keys(S.caught || {}).length >= 500) return r < 0.04 ? 3 : r < 0.34 ? 2 : r < 0.49 ? 0 : 1;   /* pg6 (7c): Large og Giant ×2 */
+  return r < 0.02 ? 3 : r < 0.17 ? 2 : r < 0.32 ? 0 : 1; };
 const szOn = () => !jOn() || has('size');
 /* Hvor mye høyere verdiene til en shiny er: SHINYST, en shiny Arceus SHINYARC, ellers 1 (statsOf, og shiny-linja i Battle Frontier, ff2). */
 const shMul = m => m && m.sh ? (m.sh === 1 && m.id === ARCEUS ? SHINYARC : SHINYST) : 1;
@@ -643,7 +645,9 @@ function shinyGain(m) {
   const base = Object.assign({}, m, { sh: 0, iv: [15, 15, 15, 15, 15, 15], ht: null }), ivs = Object.assign({}, m, { sh: 0, ht: null }), a = statsOf(base), b = statsOf(ivs), c = statsOf(m);
   return { d: c.map((v, i) => v - a[i]), iv: b.map((v, i) => v - a[i]), sum: c.reduce((x, y) => x + y, 0) - a.reduce((x, y) => x + y, 0) };
 }
-const rollIv = egg => Array.from({ length: 6 }, () => egg ? Math.max(rnd(32), rnd(32)) : rnd(32));
+/* pg6 (forslag 7b): IV-gulvet etter Dex-sporet (bak pg). */
+const pgIvF = () => { if (!(typeof pgOn === 'function' && pgOn())) return 0; const n = Object.keys(S.caught || {}).length; return n >= 600 ? 10 : n >= 500 ? 8 : n >= 400 ? 5 : 0; };
+const rollIv = egg => { const f = pgIvF(); return Array.from({ length: 6 }, () => { const v = egg ? Math.max(rnd(32), rnd(32)) : rnd(32); return f ? Math.max(f + rnd(32 - f), egg ? v : 0) : v; }); };
 function ensure(m) {
   if (!m.iv) m.iv = rollIv(); if (!m.ev) m.ev = [0, 0, 0, 0, 0, 0]; if (m.nat == null) m.nat = rnd(25); if (!m.nm) m.nm = [];
   /* Kjønnet til dem som fantes før kjønn ble innført, følger av nummeret og fangsttidspunktet, så det blir likt på alle enheter. */
