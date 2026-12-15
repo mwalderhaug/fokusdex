@@ -382,7 +382,7 @@ void main(){ if (vG < .01) discard; vec3 N = normalize(vN); if (!gl_FrontFacing)
       const P = [at(box(2.3, 0.34, 1.0), STONE[0], 0.17, STONE[1] - 0.1), at(box(0.12, 2.3, 0.12), STONE[0] - 0.7, 1.2, STONE[1] - 0.75, 0, 0.35), at(box(0.12, 2.3, 0.12), STONE[0] + 0.7, 1.2, STONE[1] - 0.75, 0, 0.35),
         at(box(0.2, 0.16, 0.5), STONE[0] - 0.95, 1.42, STONE[1] - 0.2), at(box(0.2, 0.16, 0.5), STONE[0] + 0.95, 1.42, STONE[1] - 0.2), at(box(0.14, 3.3, 0.14), STONE[0] + 1.45, 1.65, STONE[1] - 0.5), at(box(1.6, 0.12, 0.12), STONE[0] + 0.7, 3.24, STONE[1] - 0.5),
         at(box(0.1, 0.1, 0.9), STONE[0] + 0.05, 3.2, STONE[1] - 0.1, 0, -0.3), at(new T.CylinderGeometry(0.07, 0.03, 0.5, 7), STONE[0] + 0.05, 2.85, STONE[1] + 0.32, 0, 0.5),
-        at(new T.CylinderGeometry(0.02, 0.02, 1.7, 5), STONE[0] - 1.75, 0.85, STONE[1] + 0.5), at(box(0.3, 0.2, 0.16), STONE[0] - 1.75, 1.76, STONE[1] + 0.56, 0.5, 0.3)]; addM(merge(T, P), steel); }
+        ].concat(S.noLamp ? [] : [at(new T.CylinderGeometry(0.02, 0.02, 1.7, 5), STONE[0] - 1.75, 0.85, STONE[1] + 0.5), at(box(0.3, 0.2, 0.16), STONE[0] - 1.75, 1.76, STONE[1] + 0.56, 0.5, 0.3)]); addM(merge(T, P), steel); }   /* gs1: arenaen uten den døde lampa (S.noLamp), som sto rett bak ham */
     /* skanneplatene: seks på rad langs siktet */
     { const g = new T.CylinderGeometry(0.46, 0.5, 0.09, 28).translate(0, 0.045, 0); S.pads = [0, 1, 2, 3, 4, 5].map(k => { const u = { uRg: u4(), uRgC: u3(1, 0.1, 0.06) }, p = padAt(k), m = addM(g, sh(VSD, SGF, u), p[0], 0, p[1]); return { m, u, p }; }); }
     /* kablene: buer fra taket, og løse ender som henger */
@@ -743,7 +743,7 @@ void main(){`).replace(a, a + ` col += base * (uL0c * plq(uL0, vW, N) + uL1c * p
     ev: { enter: { len: 0.6, cues: [[0, 'tick']] }, field: { len: 1.6, cues: [[0, 'rumble'], [0.45, 'hit'], [0.45, 'sfx', 'Lock On']] }, rage: { len: 1.5, cues: [[0, 'rumble'], [0.5, 'cry']] } } });
   X.arena(649, { home: [HOME2[0], 0, HOME2[1]], foe: [377, 198], me: [190, 372], models: [], edge: null, env: ENV,
     cam: f => ({ fv: CAMB[6], cp: CAMB.slice(0, 3), kq: 0.02, tg: CAMB.slice(3, 6) }),
-    place(K, T, fig) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); mkAns(T, S); return S; },
+    place(K, T, fig) { const S = { scene: new T.Scene(), figs: [], T, noLamp: 1 }; place(T, S); mkAns(T, S); return S; },   /* gs1: uten lampa i kampen */
     dress(S, K, T, fig, m) { S.meG = [m.x, 0, m.z]; },
     state(S, t, o, st) { const { p2, fT } = st, rg = sm5(p2), fa = fT < 98 ? fT : -1, dk = drvNow(), j = DIX[dk], D = DRV[dk];
       S.TM = { team: [], dk, j, why: '', cnt: [0, 0, 0, 0], key: 'a|' + dk }; for (const h of S.holo) h.m.visible = false; const hp = [HOME2[0], 1.5, HOME2[1]]; S.eyeM = S.drvP = S.muz = hp; S.hipP = [HOME2[0], 1, HOME2[1]];
