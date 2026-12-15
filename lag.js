@@ -80,6 +80,7 @@ function lgRoot() {
   e.innerHTML = '<i class="lg-tone" aria-hidden="true"></i><i class="lg-tone lg-ice" aria-hidden="true"></i><div class="lg-bar" hidden></div><div class="lg-fly" aria-hidden="true"></div>';
   /* reserven for figurene: størrelsen settes når bildet er lastet (load bobler ikke, så den fanges på vei ned) */
   e.addEventListener('load', ev => { const t = ev.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.lgf')) lgFit(t); }, true);
+  e.addEventListener('touchstart', () => {}, { passive: true });   /* så :active (trykklyset) virker på iPhone, som i dex.js */
   document.body.appendChild(e); LG.el = e;
   if (typeof lgGest === 'function') lgGest(e);
   return e;
@@ -276,7 +277,8 @@ LGV.grow = t => {
   const sel = LG.gs || 'all', P = lgPlan(m, sel), on = k => sel === 'all' || sel === k, sh = m.sh === 1, A = lgPlan(m, 'all');
   const y = Object.assign({}, m, { lv: on('lv') && P.lv ? P.L.to : m.lv, ev: on('tr') && P.tr ? P.R.T.slice() : m.ev, ht: on('st') && P.st ? [1, 1, 1, 1, 1, 1] : m.ht }), p0 = pwOf(m), p1 = pwOf(y);
   const T = P.R.T, ts = T.reduce((a, b) => a + b, 0), tn = ts ? m.ev.reduce((a, v, i) => a + Math.min(v, T[i]), 0) / ts : 1, t0 = lgT(m), nx = A.st ? t0.indexOf('-') : -1;
-  const row = (k, i, h, w, ok) => `<div class="lg-gr lg-a${LG.gs === k ? ' on' : ''}${ok ? '' : ' off'}" style="top:${290 + i * 108}px" data-a="lggs" data-k="${k}" role="button"><div><h3>${h}</h3>${w}</div><button type="button" class="lg-pl" data-a="lggs" data-k="${k}" aria-label="${tl('Grow')}"${ok ? '' : ' disabled'}>${lgI('plus', 24, 2.4)}</button></div>`;
+  const dn = { lv: m.lv >= 100, tr: !A.tr, st: !A.st && !(A.H && A.H.n) };
+  const row = (k, i, h, w, ok) => `<div class="lg-gr lg-a${LG.gs === k ? ' on' : ''}${ok ? '' : ' off'}" style="top:${290 + i * 108}px" data-a="lggs" data-k="${k}" role="button"><div><h3>${h}</h3>${w}</div><button type="button" class="lg-pl${!ok && dn[k] ? ' dn' : ''}" data-a="lggs" data-k="${k}" aria-label="${!ok && dn[k] ? tl('Fully grown') : tl('Grow')}"${ok ? '' : ' disabled'}>${!ok && dn[k] ? lgI('check', 22, 2.6) : lgI('plus', 24, 2.4)}</button></div>`;
   const rows = row('lv', 0, `${tl('Level')} <span class="tn">${m.lv}${A.lv ? ` <em>${lgI('up', 15, 3.2)} ${A.L.to}</em>` : ''}</span>`, `<div class="lg-sl"><i class="ny" style="width:${A.L.to}%"></i><i style="width:${m.lv}%"></i></div>`, A.lv)
     + row('tr', 1, `${tl('Training')} <i>${tl('Recommended')}</i>`, `<div class="lg-sl"><i class="ny" style="width:100%"></i><i style="width:${Math.round(tn * 100)}%"></i></div>`, A.tr)
     + row('st', 2, `${tl('Stars')}${!A.st && A.H.n ? ` <i>${tl('From Lv {n}', { n: HTLV })}</i>` : ''}`, `<span class="lg-gs">${lgStars(m, 31, 8, t0, nx)}</span>`, A.st && (sel !== 'st' || P.st));
@@ -320,6 +322,7 @@ function lgBoxList(sp) {
   if (B.m === 'new' && !sp) return L.sort((a, b) => (b.at || 0) - (a.at || 0) || b.u - a.u);
   const pw = new Map(L.map(m => [m, pwOf(m)])); return L.sort((a, b) => pw.get(b) - pw.get(a));
 }
+const lgBxEmp = t => `<p class="lg-emp">${t.sp ? tl('No spare') : LG.bx.q || LG.bx.ty >= 0 ? tl('No match') : LG.bx.m === 'shiny' ? tl('No shiny yet') : tl('No match')}</p>`;
 const lgCell = m => `<button type="button" class="lg-bc" data-a="lgmon" data-u="${m.u}" aria-label="${lgEsc(mName(m))}"><span class="lg-fig" data-u="${m.u}">${lgFig(m, 82, 74, 1.1, { lazy: 1 })}</span>${bornStars(m) >= 4 || m.sh === 1 ? lgStars(m, 14, 1) : ''}</button>`;
 function lgBoxBar(t) {
   const B = LG.bx;
@@ -334,10 +337,10 @@ LGV.box = t => {
     : lgHead(tl('Box'), `<button type="button" class="lg-rb lg-a" data-a="lgsq" aria-label="${tl('Search')}">${lgI('search', 22, 2.2)}</button>`);
   const fa = t.sp ? '' : `<div class="lg-fa3 lg-a">${[['best', tl('Best')], ['new', tl('New')], ['shiny', tl('Shiny')]].map(([k, n]) => `<button type="button" class="${B.m === k ? 'on' : ''}" data-a="lgbf" data-k="${k}" aria-pressed="${B.m === k}">${n}</button>`).join('')}<button type="button" class="ty${B.ty >= 0 ? ' on' : ''}" data-a="lgbf" data-k="type" aria-pressed="${B.ty >= 0}">${tyb}</button></div>`
     + (B.tyo ? `<div class="lg-typ">${Array.from({ length: 18 }, (_, i) => `<button type="button" class="${B.ty === i ? 'on' : ''}" data-a="lgbt" data-k="${i}" aria-label="${TYN[i]}">${lgTy(i, 28)}</button>`).join('')}</div>` : '');
-  return { bar: lgBoxBar(t), h: `<div class="lg-col${t.sp ? ' lg-spv' : ''}">${head}${fa}<div class="lg-bxg">${L.slice(0, B.n).map(lgCell).join('')}</div></div>`,
+  return { bar: lgBoxBar(t), h: `<div class="lg-col${t.sp ? ' lg-spv' : ''}">${head}${fa}<div class="lg-bxg">${L.slice(0, B.n).map(lgCell).join('') || lgBxEmp(t)}</div></div>`,
     after: n => { const g = n.querySelector('.lg-bxg'), q = n.querySelector('.lg-q');
       if (g) g.addEventListener('scroll', () => { if (g.scrollTop + g.clientHeight > g.scrollHeight - 360 && B.n < LG.bl.length) { const a = B.n; B.n = Math.min(LG.bl.length, B.n + 40); g.insertAdjacentHTML('beforeend', LG.bl.slice(a, B.n).map(lgCell).join('')); } }, { passive: true });
-      if (q) { q.addEventListener('input', () => { B.q = q.value.trim().toLowerCase(); B.n = 40; const L2 = LG.bl = lgBoxList(0); g.innerHTML = L2.slice(0, B.n).map(lgCell).join(''); g.scrollTop = 0; }); if (!q.value) setTimeout(() => q.focus(), 60); } } };
+      if (q) { q.addEventListener('input', () => { B.q = q.value.trim().toLowerCase(); B.n = 40; const L2 = LG.bl = lgBoxList(0); g.innerHTML = L2.slice(0, B.n).map(lgCell).join('') || lgBxEmp(t); g.scrollTop = 0; }); if (!q.value) setTimeout(() => q.focus(), 60); } } };
 };
 
 /* ---------- Angrepene (skisse 18) ---------- */
@@ -350,7 +353,15 @@ function lgEf(x) {
   return v[9] > 0 || (v[10] > 0 && !v[4]) ? ['', tl('heals')] : null;
 }
 const lgBeats = mv => { const out = []; for (let T = 0; T < 18; T++) if (mv.some(x => MOVES[x][4] > 0 && typeEff(MOVES[x][1], { ty: [T, -1] }) > 1)) out.push(T); return out; };
-const lgMvBox = (x, a, k, on) => { const v = MOVES[x], d = lgDots(x), e = lgEf(x); return `<button type="button" class="lg-mvb lg-a${LGINK.has(v[1]) ? ' dk' : ''}${Math.max(...v[0].split(/[ -]/).map(w => w.length)) > 10 ? ' lw' : ''}${on ? ' on' : ''}" data-a="${a}" data-k="${k}" style="--k:var(--k${v[1]})"><span class="u">${lgTy(v[1], 30)}<span class="lg-kr">${[0, 1, 2, 3, 4].map(i => `<i class="${i < d ? 'on' : ''}"></i>`).join('')}</span></span><span><h4>${lgEsc(v[0])}</h4>${e ? `<span class="lg-ef">${e[0]}${e[1]}</span>` : ''}</span></button>`; };
+/* Det lengste ordet i navnet, målt i px på 16 px i appens skrift (--w): «Swap for»-flisene krymper skriften til ordet får plass (lag.css), så det aldri brytes
+   midt i («Flamethrowe / r»). Huskes per navn. */
+const LGW = new Map();
+function lgWw(s) {
+  let w = LGW.get(s); if (w != null) return w;
+  try { const c = LGW.c || (LGW.c = document.createElement('canvas').getContext('2d')); c.font = `720 16px ${getComputedStyle(LG.el || document.body).fontFamily}`; w = Math.ceil(Math.max(...s.split(/[ -]/).map(x => c.measureText(x).width))); } catch (_) { w = s.length * 9; }
+  LGW.set(s, w); return w;
+}
+const lgMvBox = (x, a, k, on) => { const v = MOVES[x], d = lgDots(x), e = lgEf(x); return `<button type="button" class="lg-mvb lg-a${LGINK.has(v[1]) ? ' dk' : ''}${on ? ' on' : ''}" data-a="${a}" data-k="${k}" style="--k:var(--k${v[1]});--w:${lgWw(v[0])}"><span class="u">${lgTy(v[1], 30)}<span class="lg-kr">${[0, 1, 2, 3, 4].map(i => `<i class="${i < d ? 'on' : ''}"></i>`).join('')}</span></span><span><h4>${lgEsc(v[0])}</h4>${e ? `<span class="lg-ef">${e[0]}${e[1]}</span>` : ''}</span></button>`; };
 function lgSugs(m) {
   const a = suggestMoves(m).filter(x => !m.mv.includes(x)), pool = movesAt(m.id, m.lv).concat(typeof extraMoves === 'function' ? extraMoves(m) : []).filter((x, i, l) => l.indexOf(x) === i && !m.mv.includes(x) && !a.includes(x) && !(typeof DEADMV !== 'undefined' && DEADMV.has(x)));
   return a.concat(pool.sort((p, q) => lgDots(q) - lgDots(p))).slice(0, 3);
@@ -360,9 +371,10 @@ LGV.moves = t => {
   const best = suggestMoves(m), bN = lgBeats(best).length, B = lgBeats(m.mv), same = best.length && best.every(x => m.mv.includes(x)) && m.mv.length === best.length;
   return { ice: m.sh === 1, bar: { i: lgI('spark', 25, 1.9, 1), t: tl('Best four'), s: same ? tl('{n} types', { n: bN }) : tl('{n} types, now {m}', { n: bN, m: B.length }), b: same ? null : { t: tl('Pick'), a: 'lgpick', u: m.u } },
     h: `<div class="lg-col">${lgHead('')}<div class="lg-stg"><div class="lg-dz"><span class="lg-fig lg-mfc" data-u="${m.u}">${lgFig(m, 150, 130, 2)}</span>
-    <div class="lg-mg">${m.mv.map((x, i) => lgMvBox(x, 'lgslot', i, LG.mv === i)).join('')}</div>
-    <div class="lg-swf lg-a"><b>${tl('Swap for')}</b><button type="button" data-a="lgall" data-u="${m.u}">${tl('See all')}</button></div><div class="lg-sg">${lgSugs(m).map(x => lgMvBox(x, 'lgsug', x, LG.ms === x)).join('')}</div>
-    <div class="lg-beat lg-a"><b>${tl('Beats')}</b><span>${B.map(x => lgTy(x, 28)).join('')}</span></div></div></div></div>` };
+    <div class="lg-mg">${m.mv.map((x, i) => lgMvBox(x, 'lgslot', i, LG.mv === i)).join('')}${Array.from({ length: Math.max(0, 4 - m.mv.length) }, (_, j) => j ? '<span class="lg-mve" aria-hidden="true"></span>'
+      : `<button type="button" class="lg-mve lg-a${LG.mv === m.mv.length ? ' on' : ''}" data-a="lgslot" data-k="${m.mv.length}" aria-label="${tl('Empty')}">${lgI('plus', 26, 2.2)}</button>`).join('')}</div>
+    <div class="lg-swf lg-a"><b>${tl('Swap for')}</b><button type="button" data-a="lgall" data-u="${m.u}">${tl('See all')}</button></div><div class="lg-sg">${lgSugs(m).map(x => lgMvBox(x, 'lgsug', x, LG.ms === x)).join('') || `<p class="lg-emp">${tl('No other moves yet')}</p>`}</div>
+    <div class="lg-beat lg-a"><b>${tl('Beats')}</b><span>${B.map(x => lgTy(x, 28)).join('') || `<em>${tl('nothing yet')}</em>`}</span></div></div></div></div>` };
 };
 function lgMvSwap(m) {
   if (LG.mv < 0 || LG.ms < 0 || !m || m.mv.includes(LG.ms) || (typeof locked === 'function' && locked())) return;
@@ -531,5 +543,6 @@ if (typeof LNO !== 'undefined') for (const [k, v] of Object.entries({
   'Search': 'Søk', 'Close': 'Lukk', 'Best': 'Best', 'New': 'Nye', 'Type': 'Type', 'first': 'først', 'power': 'styrke', 'slows': 'bremser', 'paralyzes': 'lammer', 'sleep': 'søvn', 'freezes': 'fryser', 'burns': 'brenner',
   'poisons': 'forgifter', 'confuses': 'forvirrer', 'heals': 'heler', 'Best four': 'Beste fire', '{n} types': '{n} typer', '{n} types, now {m}': '{n} typer, nå {m}', 'Pick': 'Velg', 'Swap for': 'Bytt med', 'See all': 'Se alle',
   'Beats': 'Slår', 'Nickname': 'Kallenavn', 'Favourite': 'Favoritt', 'Compare': 'Sammenlign', 'Swap': 'Bytt', 'Sell for': 'Selg for', 'All details': 'Alle detaljer', 'no stat up or down': 'ingen verdi opp eller ned',
-  'Base stats of the species': 'Grunnverdiene til arten', '{n} is now your partner.': '{n} er nå partneren din.', 'Save': 'Lagre', 'Tap again to sell for': 'Trykk igjen for å selge for', 'Sold for {n} coins.': 'Solgt for {n} mynter.'
+  'Base stats of the species': 'Grunnverdiene til arten', '{n} is now your partner.': '{n} er nå partneren din.', 'Save': 'Lagre', 'Tap again to sell for': 'Trykk igjen for å selge for', 'Sold for {n} coins.': 'Solgt for {n} mynter.',
+  'Empty': 'Tom', 'No other moves yet': 'Ingen andre angrep ennå', 'nothing yet': 'ingenting ennå', 'No match': 'Ingen treff', 'No shiny yet': 'Ingen shiny ennå'
 })) if (LNO[k] == null) LNO[k] = v;

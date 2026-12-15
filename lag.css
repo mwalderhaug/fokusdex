@@ -48,6 +48,16 @@
 .lg-bb{flex:none;min-width:88px;height:48px;padding:0 20px!important;border-radius:24px;font-size:17px!important;font-weight:720!important;color:#2b1608!important;background:linear-gradient(#ffe9b6,#f0b25a)!important;box-shadow:0 3px 0 #a5621f,inset 0 1px 0 rgba(255,255,255,.7)}
 .lg-bb:disabled{color:rgba(251,241,220,.6)!important;background:rgba(255,255,255,.08)!important;box-shadow:inset 0 0 0 1px rgba(255,214,140,.25);cursor:default}
 .lg-bb:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #a5621f,inset 0 1px 0 rgba(255,255,255,.7)}
+/* trykklyset: alt som kan trykkes på, gir litt etter (som .btn i style.css; lgRoot har touchstart-lytteren som iPhone trenger). Ruta som dras (.lg-drag),
+   flyttes av lgDrag og står utenfor */
+.lg-tile:not(.lg-drag),.lg-fl3 button,.lg-mvb,.lg-mve,.lg-bc,.lg-gt,.lg-gr,.lg-pl,.lg-bk,.lg-kn,.lg-rb,.lg-fa3 button,.lg-typ button,.lg-swf button{transition:transform .14s ease,box-shadow .14s ease}
+.lg-tile:not(.lg-drag):active,.lg-fl3 button:active,.lg-gt:active{transform:scale(.97)}
+.lg-gr:active{transform:scale(.985)}
+.lg-mvb:active,.lg-mve:active,.lg-bc:active{transform:scale(.95)}
+.lg-bk:active,.lg-kn:active,.lg-rb:active,.lg-fa3 button:active,.lg-typ button:active,.lg-swf button:active{transform:scale(.92)}
+.lg-pl:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #a5621f,inset 0 1px 0 rgba(255,255,255,.7)}
+/* tomme tilstander: én dempet linje (Box uten treff, angrepene uten forslag) */
+.lg-emp{grid-column:1/-1;margin:0;padding:52px 0 0;text-align:center;font-size:16px;line-height:22px;color:var(--ink3)}
 /* laget som flyr mellom skjermene (lgFly) */
 .lg-fly{position:absolute;inset:0;z-index:6;pointer-events:none}
 /* typeikonene i rommet (lgTy): en skive i typens farge fra spillene (--k0–--k17 over, som i Scarlet/Violet og HOME) med et fylt symbol i blekket --ki:
@@ -70,7 +80,7 @@
    fordeles over og under); figuren i en boks på 104 × 84 (høyst 1,15 ×), navnet 16 px, nivået dempet og stjernene 15 px. Hele ruta er knappen (minst 136 px høy). */
 .lg-tg{position:absolute;left:20px;right:20px;top:calc(var(--lgT) + 60px);bottom:calc(var(--lgB) + 94px);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(136px,164px));align-content:center;gap:12px;touch-action:none}
 .lg-tile{position:relative;border-radius:22px!important;background:linear-gradient(rgba(70,96,160,.2),rgba(30,46,96,.26))!important;box-shadow:inset 0 0 0 1px rgba(200,218,255,.1);text-align:left}
-.lg-tile small{position:absolute;z-index:1;left:9px;top:9px;padding:2px 7px;border-radius:10px;font-size:13px;font-weight:620;line-height:16px;color:#ffd78a;background:rgba(12,20,50,.55)}
+.lg-tile small{position:absolute;z-index:1;left:10px;top:-9px;padding:1px 8px;border-radius:9px;font-size:13px;font-weight:620;line-height:16px;color:#ffd78a;background:#1a2552;box-shadow:inset 0 0 0 1px rgba(255,214,140,.4),0 2px 6px rgba(0,0,0,.35)}
 .lg-tile .lg-fig{position:absolute;left:calc(50% - 52px);bottom:60px;width:104px;height:84px}
 .lg-tile>b{position:absolute;left:14px;bottom:33px;max-width:calc(100% - 74px);font-size:16px;font-weight:640;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lg-tile>u{position:absolute;right:14px;bottom:33px;text-decoration:none;font-size:15px;font-weight:650;line-height:20px;color:var(--ink2);display:flex;align-items:center;gap:3px}
@@ -101,7 +111,7 @@
 .lg-fl3{position:absolute;left:14px;right:14px;top:464px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .lg-fl3 button,.lg-gr,.lg-gt{background:linear-gradient(rgba(74,100,164,.3),rgba(32,48,98,.36))!important;box-shadow:inset 0 0 0 1px rgba(200,218,255,.13)}
 .lg-fl3 button{height:88px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-size:16px!important;font-weight:620}
-.lg-fl3 .o{height:34px;display:flex;align-items:center;justify-content:center;gap:4px}
+.lg-fl3 .o{height:34px;display:flex;align-items:center;justify-content:center;gap:3px}
 .lg-fl3 .ball{--s:34px}
 .lg-pw{font-size:24px;font-weight:700;color:#ffe0a0}
 .lg-noit{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(200,218,255,.3)}
@@ -123,7 +133,8 @@
 .lg-sl i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,#f0b25a,#ffe0a0)}
 .lg-sl i.ny{background:repeating-linear-gradient(115deg,rgba(255,224,160,.75) 0 5px,rgba(255,224,160,.4) 5px 10px)}
 .lg-pl{justify-self:end;width:50px;height:50px;border-radius:25px;display:grid;place-items:center;color:#2b1608!important;background:linear-gradient(#ffe9b6,#f0b25a)!important;box-shadow:0 3px 0 #a5621f,inset 0 1px 0 rgba(255,255,255,.7)}
-.lg-pl:disabled{opacity:.28;cursor:default}
+.lg-pl:disabled{opacity:1;cursor:default;color:rgba(200,218,255,.42)!important;background:rgba(255,255,255,.05)!important;box-shadow:inset 0 0 0 1.5px rgba(200,218,255,.16)}
+.lg-pl.dn{color:#ffd78a!important;box-shadow:inset 0 0 0 1.5px rgba(255,214,140,.4)}   /* ferdig: et hake-merke, ikke et grått pluss */
 .lg-gs{display:flex;align-items:center;height:34px}
 .lg-st i.nx{background:linear-gradient(150deg,#fff,#dfe6f1 45%,#aeb9cd);opacity:.8;filter:drop-shadow(0 0 8px rgba(225,235,255,1));animation:lgNx 2.4s ease-in-out infinite}
 @keyframes lgNx{0%,100%{opacity:.55}50%{opacity:.95}}
@@ -162,6 +173,9 @@
   background:linear-gradient(165deg,color-mix(in oklab,var(--k) 86%,#fff) 0%,var(--k) 48%,color-mix(in oklab,var(--k) 80%,#000) 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.14),0 6px 14px rgba(0,0,0,.45)}
 .lg-mvb.dk{--ki:var(--kd);text-shadow:none;background:linear-gradient(165deg,color-mix(in oklab,var(--k) 80%,#fff) 0%,var(--k) 55%,color-mix(in oklab,var(--k) 90%,#000) 100%)!important}
 .lg-mvb.on{box-shadow:0 0 0 3px #ffe3a0,0 0 26px rgba(255,200,100,.65),0 9px 20px rgba(0,0,0,.6)}
+/* en tom plass (færre enn fire angrep): stiplet; den første tar et forslag som de andre plassene */
+.lg-rom .lg-mve{border:1.5px dashed rgba(200,218,255,.3);border-radius:22px;display:grid;place-items:center;color:rgba(200,218,255,.55);background:rgba(30,46,96,.16)}
+.lg-rom .lg-mve.on{border:1.5px solid #ffe3a0;color:#ffe3a0;box-shadow:0 0 22px rgba(255,200,100,.35)}
 .lg-mvb .u{display:flex;align-items:center;justify-content:space-between}
 .lg-mvb .lg-ty{background:var(--ki);color:var(--k);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .lg-mvb h4{margin:0;font-size:19px;font-weight:720;line-height:1.15}
@@ -172,9 +186,11 @@
 .lg-swf button::after{content:"";position:absolute;inset:-6px -3px}
 .lg-swf button{position:relative;height:32px;padding:0 13px!important;border-radius:16px;font-size:14px!important;font-weight:650;color:#ffe0a0!important;box-shadow:inset 0 0 0 1px rgba(255,214,140,.5)}
 .lg-sg{position:absolute;left:14px;right:14px;top:428px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:118px;gap:10px}
-.lg-sg .lg-mvb{padding:12px 11px!important}.lg-sg .lg-mvb.lw h4{font-size:14px;letter-spacing:-.01em}.lg-sg .lg-mvb h4{font-size:16px;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}.lg-sg .lg-kr{gap:3px}.lg-sg .lg-kr i{width:8px;height:8px}.lg-sg .lg-ty{--ts:26px!important}
+.lg-sg .lg-mvb{padding:12px 11px!important;container-type:inline-size}.lg-sg .lg-mvb h4{font-size:clamp(13px,calc(100cqw * 15.6 / var(--w,1)),16px)}.lg-sg .lg-kr{gap:3px}.lg-sg .lg-kr i{width:8px;height:8px}.lg-sg .lg-ty{--ts:26px!important}
 .lg-beat{position:absolute;left:18px;right:14px;top:566px;display:flex;align-items:flex-start;gap:8px}
 .lg-beat b{font:700 19px/28px var(--serif);text-shadow:0 2px 10px rgba(0,0,0,.7);flex:none}
 .lg-beat>span{display:flex;flex-wrap:wrap;gap:4px}
+.lg-beat em{font-style:normal;font-size:15px;line-height:28px;color:var(--ink3)}
+.lg-sg .lg-emp{padding:0;line-height:118px}
 /* arkene over kortet */
 .lg-mo .btn{justify-content:center;gap:8px}
