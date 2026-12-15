@@ -352,13 +352,13 @@ function cry(id, delay = 0, vol = 0.45, deep = 0) {
    SND gir lyden for hver handling (ellers tap). Trykket spilles etter handlingen: har handlingen selv spilt en lyd (SNDP settes i out()),
    faller trykklyden bort, så ingenting blir dobbelt. En handling kan si fra selv med snd('warn') eller snd('') (stille).
    OWN = handlinger som skal være stille når de ikke spiller noe med en gang (kampen, kastet og filmene har sine egne lyder litt etter). */
-const OWN = new Set(['prgo', 'wkisle', 'wkout', 'wkskip', 'wkintok', 'wkshgo', 'wkshdl', 'wkshtx', 'wkgo', 'wkdo', 'wkpick', 'wkdoor', 'wkstop', 'wkcpb', 'wkbagu', 'wksnag', 'wkpun', 'wkchest', 'wkchall', 'wkmintok', 'wkcap', 'evpick', 'mgive', 'triv', 'trev', 'start', 'throw', 'buy', 'buy10', 'pack', 'pkopen', 'pkflip', 'pkhunt', 'evolve', 'sestart', 'sound', 'hunt', 'cries', 'candy', 'selldupes', 'sell', 'bmove', 'bsw', 'bgo', 'fgo', 'bdone', 'btap', 'music', 'lforget', 'tgive', 'tskip', 'fenter', 'fpick', 'mopen', 'msel', 'mgo', 'evinfo', 'lresume', 'lgive', 'lgiveo', 'buse', 'btypes', 'honyes', 'clkagain', 'help', 'tour', 'tourend', 'swopen', 'swtap', 'swundo', 'swnext', 'fstats', 'achget', 'achall', 'sbxsnd', 'held', 'heldgive', 'heldoff', 'heldshop', 'heldbuy', 'form', 'tswp', 'tswgo', 'pkrel', 'early', 'bforfeit', 'bmega', 'berry', 'showfilm', 'tutteach', 'tutlearn']);
+const OWN = new Set(['prgo', 'wkisle', 'wkout', 'wkskip', 'wkintok', 'wkshgo', 'wkshdl', 'wkshtx', 'wkgo', 'wkdo', 'wkpick', 'wkdoor', 'wkstop', 'wkcpb', 'wkbagu', 'wksnag', 'wkpun', 'wkchest', 'wkchall', 'wkmintok', 'wkcap', 'evpick', 'mgive', 'triv', 'trev', 'start', 'throw', 'buy', 'buy10', 'pack', 'pkopen', 'pkflip', 'pkhunt', 'evolve', 'sestart', 'sound', 'hunt', 'cries', 'candy', 'lvup', 'trrec', 'trhtall', 'trteam', 'selldupes', 'sell', 'bmove', 'bsw', 'bgo', 'fgo', 'bdone', 'btap', 'music', 'lforget', 'tgive', 'tskip', 'fenter', 'fpick', 'mopen', 'msel', 'mgo', 'evinfo', 'lresume', 'lgive', 'lgiveo', 'buse', 'btypes', 'honyes', 'clkagain', 'help', 'tour', 'tourend', 'swopen', 'swtap', 'swundo', 'swnext', 'fstats', 'achget', 'achall', 'sbxsnd', 'held', 'heldgive', 'heldoff', 'heldshop', 'heldbuy', 'form', 'tswp', 'tswgo', 'pkrel', 'early', 'bforfeit', 'bmega', 'berry', 'showfilm', 'tutteach', 'tutlearn']);
 const SND = {
   /* Faner og sider */
   tab: 'tab', lagv: 'tab', dexr: 'tab', sbxtab: 'tab', shopt: 'tab', tourgo: 'tab', toshop: 'tab', bteam: 'tab', sbxsounds: 'tab',
   /* Valg og brytere */
   fag: 'chip', min: 'chip', reg: 'chip', sort: 'chip', sety: 'chip', extog: 'chip', sbxr: 'chip', sbxo: 'chip', pktog: 'chip', look: 'chip', xmas: 'chip', hfx: 'chip', hty: 'chip', rdet: 'chip',
-  stknow: 'chip', stdiff: 'chip', streg: 'chip', seopen: 'chip', know: 'chip', helpmore: 'chip', trsel: 'chip', bxg: 'chip', bxf: 'chip', dupt: 'chip', dauto: 'chip', tord: 'chip', cmp: 'chip', cmpick: 'chip',
+  stknow: 'chip', stdiff: 'chip', streg: 'chip', seopen: 'chip', know: 'chip', helpmore: 'chip', trsel: 'chip', shyhunt: 'chip', bxg: 'chip', bxf: 'chip', dupt: 'chip', dauto: 'chip', tord: 'chip', cmp: 'chip', cmpick: 'chip',
   tsws: 'chip', mvinfo: 'chip', mvtog: 'chip', pause: 'chip', pick: 'chip', smore: 'chip', adm: 'chip', fsnd: 'chip', lang: 'chip', diff: 'chip', adv: 'chip', wday: 'chip',
   trtip: 'chip', rlead: 'chip', blead: 'chip', flead: 'chip', labmode: 'chip', bfast: 'chip', bdx: 'chip', bmusic: 'chip', fview: 'chip', fsel: 'chip', wsel: 'chip',
   /* Et ark eller en meny åpnes */
@@ -389,7 +389,7 @@ let CLK = '', SNDP = 0;
 const snd = k => { CLK = k || ''; };
 /* Handlingene låsen under et løp stopper (steg 1b.7). De som åpner et ark der noe bare kan endres (bytte, angrepsvalget), stoppes ved
    døra, så forklaringen kommer før arbeidet. Salg stoppes bare for dem som står på laget. */
-const LOCKA = new Set(['lead', 'party', 'tsw', 'tswgo', 'tswr', 'candy', 'heldgive', 'heldoff', 'mgive', 'triv', 'trev', 'trclr', 'evolve', 'form', 'mvpick', 'mvsug', 'mvsave', 'diff', 'tutteach', 'egginh', 'diffdn']);
+const LOCKA = new Set(['lead', 'party', 'tsw', 'tswgo', 'tswr', 'candy', 'lvup', 'trrec', 'trhtall', 'trteam', 'heldgive', 'heldoff', 'mgive', 'triv', 'trev', 'trclr', 'evolve', 'form', 'mvpick', 'mvsug', 'mvsave', 'diff', 'tutteach', 'egginh', 'diffdn']);
 const lockStops = (a, el) => (LOCKA.has(a) || ACTLOCK.has(a) || (a === 'sell' && S.party.includes(+el.dataset.u))) && typeof runLock === 'function' && !!runLock();
 /* easy1: etter at graden er byttet */
 const diffDone = () => { save(); render(); setRe(); toast(`Difficulty: ${diff().n}. It stays fixed from the first battle of a run until the run is over.`); };
@@ -975,7 +975,8 @@ const mTyIcs = m => mTypes(m).filter(t => t >= 0).map(t => tyIc(t)).join(''), mT
 /* Stjerneraden (ønske 18): de fødte stjernene fylt, de fra hypertrening dempet, resten tomme. Størrelsen står bare når den ikke er Normal. */
 const JT = ['Decent', 'Above average', 'Great', 'Outstanding', 'Flawless'];
 Object.defineProperty(JT, 4, { get: () => typeof pgOn === 'function' && pgOn() ? 'Exceptional' : 'Flawless' });   /* pg7: navnet bak nøkkelen */
-const starRow = (m, cls) => { const b = bornStars(m), n = nowStars(m); return `<span class="strs${cls ? ' ' + cls : ''}" role="img" aria-label="Born with ${b} of 5 stars${n > b ? ', ' + n + ' with training' : ''}">${Array.from({ length: 5 }, (_, i) => `<i class="${i < b ? 'on' : i < n ? 'tr' : ''}"></i>`).join('')}</span>`; };
+/* st2 (2A): gull = født (on), sølv = trent (sv), diamant = shiny (dm, og raden får dia for glansen). Uten nøkkelen som før (trent = tr, blek gull). */
+const starRow = (m, cls) => { const b = bornStars(m), n = nowStars(m), v2 = st2On(), dia = v2 && m.sh === 1; return `<span class="strs${dia ? ' dia' : ''}${cls ? ' ' + cls : ''}" role="img" aria-label="${dia ? 'Shiny, ' : ''}Born with ${b} of 5 stars${n > b ? ', ' + n + ' with training' : ''}">${Array.from({ length: 5 }, (_, i) => `<i class="${i < b ? (dia ? 'on dm' : 'on') : i < n ? (v2 ? 'sv' : 'tr') : ''}"></i>`).join('')}</span>`; };
 /* big = på kortet: med ikonet, så det er tydelig at brikken er størrelsen. I listene er det bare ordet. */
 const szTag = (m, big) => szOn() && szOf(m) !== 1 ? `<span class="szt sz${szOf(m)}${big ? ' big' : ''}">${big ? icn('size') : ''}${SZN[szOf(m)]}</span>` : '';
 /* Hva størrelsen gjør, sagt som naturen under sekskanten: «Large ▲ HP +3 %». Shedinja har alltid 1 HP. */
@@ -992,7 +993,7 @@ const tipEl = (k, txt, lvl) => (S.tip && S.tip[k]) || know() > (lvl == null ? 2 
 function cardTip(m) {
   const sz = szOf(m), up = natUp(m.nat), dn = natDn(m.nat);
   return tipEl('ty', tl('Every Pokémon and every move has a type. Types beat each other like rock, paper, scissors: Water beats Fire, Fire beats Grass, Grass beats Water.'), 0)
-    || (potOn() ? tipEl('st', tl('Filled stars are what it was born with, and they never change. Fainter stars come from training.'), 1) : '')
+    || (potOn() ? (st2On() ? tipEl('st2', tl('Gold stars are what it was born with, and they make it stronger. Silver ones come from training. Diamond means shiny.'), 1) : tipEl('st', tl('Filled stars are what it was born with, and they never change. Fainter stars come from training.'), 1)) : '')
     || (potOn() && up !== dn ? tipEl('nat', tl('Its nature, {n}, lifts {a} by 10 % and lowers {b}.', { n: NAT[m.nat], a: SN[up], b: SN[dn] }), 1) : '')
     || (szOn() && sz !== 1 ? tipEl('sz', tl('{n}: {p} % HP against a Normal one. Size is something it is born with, and it can never be trained.', { n: SZN[sz], p: (SZHP[sz] > 1 ? '+' : '') + Math.round((SZHP[sz] - 1) * 100) })) : '');
 }
@@ -1013,7 +1014,7 @@ function teamView(head) {
         <span class="tc-p tn"><b>${nb(pw)}</b><small>power</small></span></button>
       ${cmp ? '' : `<button type="button" class="tc-x" data-a="tsw" data-u="${m.u}" aria-label="Swap ${esc(mName(m))} for another Pokémon">${icn('swap')}</button>`}</div>`; };
   const empty = S.party.length < 6 && !cmp ? `<button type="button" class="tc empty" data-a="tsw" data-u="0">${icn('plus')}<span>${S.mons.length > S.party.length ? 'Add a Pokémon' : 'An empty place'}</span><small class="tn">${S.party.length}/6</small></button>` : '';
-  return `${head}${lockEl()}
+  return `${head}${lockEl()}${tr2On() ? trTeamRow() : ''}
     <div class="tctl"><div class="seg sm2" role="group" aria-label="Order"><button type="button" data-a="tord" data-k="" aria-pressed="${U.tord !== 'pw'}">Team order</button><button type="button" data-a="tord" data-k="pw" aria-pressed="${U.tord === 'pw'}">Strongest</button></div>
       ${mons.length > 1 ? `<button type="button" class="chip cmpb" data-a="cmp" aria-pressed="${!!cmp}">${icn('scale')}Compare</button>` : ''}</div>
     ${cmp ? `<p class="sm tcmp">${tl('Tap two to see them side by side.')}</p>` : tipEl('pw', tl('Power is what a Pokémon really brings right now: level, training, nature, shiny and size all count, not only the species.'))}
@@ -1109,7 +1110,7 @@ function monSheet(m, re) {
       ${nx ? `<p class="sm tn" style="margin-top:7px">Next: ${esc(MOVES[nx.mv][0])} at level ${nx.lv}</p>` : ''}</div>
     <div class="mc-l">
       ${has('train') ? `<button type="button" class="crow" data-a="train" data-u="${m.u}"><span class="ic">${icn('gym')}</span><span class="sp"><b>Train</b><small>${evSum(m)} of ${EVTOT} EVs placed</small></span>${icn('chev')}</button>` : ''}
-      <div class="crow cnd"><span class="ic">${ballEl('candy', '26px')}</span><span class="sp"><b>Rare Candy</b><small class="tn">${capOf(m) ? `Lv ${m.lv} is your cap · a higher division raises it` : cd ? cd + ' in the bag · 2,500 XP each' : 'None in the bag'}</small></span><button type="button" class="btn sm2" data-a="candy" data-u="${m.u}" data-n="1"${cd > 0 && !capOf(m) ? '' : ' disabled'}>+1</button><button type="button" class="btn sm2" data-a="candy" data-u="${m.u}" data-n="10"${cd > 1 && !capOf(m) ? '' : ' disabled'}>+${Math.min(10, Math.max(2, cd))}</button></div>
+      ${tr2On() ? lvRow(m) : `<div class="crow cnd"><span class="ic">${ballEl('candy', '26px')}</span><span class="sp"><b>Rare Candy</b><small class="tn">${capOf(m) ? `Lv ${m.lv} is your cap · a higher division raises it` : cd ? cd + ' in the bag · 2,500 XP each' : 'None in the bag'}</small></span><button type="button" class="btn sm2" data-a="candy" data-u="${m.u}" data-n="1"${cd > 0 && !capOf(m) ? '' : ' disabled'}>+1</button><button type="button" class="btn sm2" data-a="candy" data-u="${m.u}" data-n="10"${cd > 1 && !capOf(m) ? '' : ' disabled'}>+${Math.min(10, Math.max(2, cd))}</button></div>`}
       ${typeof fxpRow === 'function' ? fxpRow(m) : ''}
       ${has('held') ? heldRow(m) : ''}</div>
     ${evoLine(m.id, m.id)}
@@ -1183,6 +1184,21 @@ function megaCard(m) {
 }
 /* Trening: seks rader med verdi, IV og EV. IV-feltet er halvparten så bredt som EV-feltet, fordi full IV er verdt 31 poeng på nivå 100 og full EV 63:
    da ser man at de to har ulike tak. Den valgte verdien får kjøpene under. Etter et kjøp tegnes innholdet om på stedet, så arket ikke glir inn på nytt. */
+/* tr2: nivåraden på kortet (Level up og To level 100 med prisen; Rare Candy i sekken brukes først), hurtigknappene i Train-arket og «Train team». */
+const tr2Pay = p => p.cd ? `${p.cd} ${ballEl('candy', '15px')}${p.coins ? ' + ' + coinEl(p.coins) : ''}` : coinEl(p.coins);
+function lvRow(m) {
+  const cap = typeof lvCap === 'function' ? Math.min(100, lvCap()) : 100, at = capOf(m), one = lvPlan(m, m.lv + 1), all = lvPlan(m, 100), cd = S.items.candy || 0;
+  return `<div class="crow cnd lvr"><span class="ic">${ballEl('candy', '26px')}</span><span class="sp"><b>Level</b><small class="tn">${at ? `Lv ${m.lv} is your cap · a higher division raises it` : `Higher levels cost more${cd ? ` · your ${cd} Rare Candy are used first` : ''}`}</small></span></div>
+    ${at ? '' : `<div class="lvq"><button type="button" class="btn sm2" data-a="lvup" data-u="${m.u}" data-n="${m.lv + 1}"${one.coins <= S.coins ? '' : ' disabled'}>Level up ${tr2Pay(one)}</button><button type="button" class="btn sm2 pri" data-a="lvup" data-u="${m.u}" data-n="100"${one.coins <= S.coins ? '' : ' disabled'}>${cap < 100 ? `To Lv ${cap}` : 'To level 100'} ${tr2Pay(all)}</button></div>`}`;
+}
+function trQuick(m) {
+  const R = trRec(m), H = htAllCost(m), ok = htOk(m);
+  return `<div class="lvq trq"><button type="button" class="btn sm2 pri" data-a="trrec"${!R.same && R.cost <= S.coins ? '' : ' disabled'}>${R.same ? 'Recommended EVs ✓' : `Recommended EVs ${R.cost < 0 ? `+${coinEl(-R.cost)} back` : coinEl(R.cost)}`}</button><button type="button" class="btn sm2 gold" data-a="trhtall"${ok && H.n && H.cost <= S.coins ? '' : ' disabled'}>${!ok ? `Hyper train all · Lv ${HTLV}` : H.n ? `Hyper train all ${coinEl(H.cost)}` : 'All hyper trained ✓'}</button></div>`;
+}
+function trTeamRow() {
+  if (locked()) return ''; const P = teamPlan();
+  return `<div class="card trtm"><div class="sp"><b>Train team</b><small class="sm tn">${P.n ? 'Levels, recommended EVs and Hyper Training for all six, as far as your coins go' : 'Everyone is trained as far as they can go'}</small></div><button type="button" class="btn sm2 pri" data-a="trteam"${P.n ? '' : ' disabled'}>${P.n ? `Train ${coinEl(P.coins)}` : 'Done ✓'}</button></div>`;
+}
 function trainSheet(m) {
   const d = D(m.id), st = statsOf(m), up = natUp(m.nat), dn = natDn(m.nat), free = EVTOT - evSum(m);
   if (U.tri == null) U.tri = BST[m.id - 1].indexOf(Math.max(...BST[m.id - 1]));
@@ -1197,7 +1213,7 @@ function trainSheet(m) {
     : `<div class="trb fix">${m.ev[i] ? `<button type="button" class="btn sm2" data-a="trclr">Clear</button>` : ''}<span class="sm" style="align-self:center">${m.ev[i] >= EVMAX ? `This stat is at the cap of ${EVMAX}.` : `All ${EVTOT} EVs are placed. Clear a stat to move them.`}</span></div>`;
   const ivb = ht ? '<span class="pill" style="color:var(--gold)">Hyper trained</span>' : ivv >= 31 ? '<span class="pill" style="color:var(--gold)">Perfect</span>'
     : htOk(m) ? `<button type="button" class="btn sm2 gold" data-a="triv"${S.coins >= ic ? '' : ' disabled'}>Hyper Train ${coinEl(ic)}</button>` : `<span class="pill">From Lv ${HTLV}</span>`;
-  const html = `${trainTip(m, i)}<div class="trs"><div class="trh"><span></span><span></span><span>IV · max 31</span><span>EV · max ${EVMAX}</span></div>${rows}</div>
+  const html = `${tr2On() ? trQuick(m) : ''}${trainTip(m, i)}<div class="trs"><div class="trh"><span></span><span></span><span>IV · max 31</span><span>EV · max ${EVMAX}</span></div>${rows}</div>
     <div class="card2 trx"><div class="row" style="justify-content:space-between"><b>${SN[i]}</b><span class="sm tn" style="${natc(i)}">${st[i]}${up !== dn && i === up ? ' · nature +10 %' : up !== dn && i === dn ? ' · nature −10 %' : ''}</span></div>
       ${shed ? '<p class="sm">Shedinja always has 1 HP, so there is nothing to train here.</p>' : `<div class="trl"><span class="sm"><b>IV</b> <b class="tn">${m.iv[i]}</b> of 31${ht ? ' · counts as 31' : ''}<br>${ht || ivv >= 31 ? 'Nothing more to gain here.' : `Born with it. Hyper Training makes it count as 31: +${dIv} now, +${dIv100} at Lv 100.`}</span>${ivb}</div>
       <div class="sm"><b>EV</b> <b class="tn">${m.ev[i]}</b> of ${EVMAX} · ${VIT[i]}${dEv > 0 ? `<br>Room for ${room} more: +${dEv} now, +${dEv100} at Lv 100.` : ''}</div>${evb}`}</div>
@@ -1232,7 +1248,7 @@ VIEW.dex = () => {
   const r = U.dex || S.region, g = REG[r], open = S.regions.includes(r);
   let cells = '';
   for (let id = g.a; id <= g.b; id++) {
-    if (S.caught[id]) { const c = countOf(id); cells += `<button type="button" class="cell" data-a="spec" data-k="${id}" aria-label="${esc(D(id)[0])}"><span class="n tn">${id}</span>${spr(id, { lazy: 1 })}${c > 1 ? `<span class="c tn">×${c}</span>` : ''}</button>`; }
+    if (S.caught[id]) { const c = countOf(id), gb = st2On() ? gstBest(id) : 0; cells += `<button type="button" class="cell" data-a="spec" data-k="${id}" aria-label="${esc(D(id)[0])}${gb >= 4 ? ', best born ' + gb + ' stars' : ''}"><span class="n tn">${id}</span>${spr(id, { lazy: 1 })}${c > 1 ? `<span class="c tn">×${c}</span>` : ''}${gb >= 4 ? `<span class="gst tn">★${gb}</span>` : ''}</button>`; }   /* st2: beste fødte i gull */
     else if (S.seen[id]) cells += `<button type="button" class="cell" data-a="spec" data-k="${id}" aria-label="Seen, not caught"><span class="n tn">${id}</span>${spr(id, { sil: 1, lazy: 1 })}</button>`;
     else cells += `<span class="cell un"><span class="q tn">${id}</span></span>`;
   }
@@ -1254,6 +1270,11 @@ function specSheet(id) {
 }
 
 /* ---------- Butikk ---------- */
+/* sh2: typejakten. Én type om dagen, gratis: ville Pokémon av typen er SH2HUNT ganger så ofte shiny i gresset den dagen. */
+function shHuntCard() {
+  const t = shHunt();
+  return `<div class="card shyh"><div class="row" style="justify-content:space-between"><b>Shiny hunt</b><span class="sm">${t >= 0 ? esc(TYN[t]) + ' today' : 'Pick a type'}</span></div><p class="sm" style="margin:6px 0 10px">${tl('Pick a type for today. Wild Pokémon of that type are 3 times as likely to be shiny.')}</p><div class="shyt">${TYN.map((n, i) => `<button type="button" class="ty tyk" data-a="shyhunt" data-k="${i}" style="background:var(--t${i})" aria-pressed="${i === t}">${TYG[i] ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TYG[i]}"/></svg>` : ''}${n}</button>`).join('')}</div></div>`;
+}
 /* Det raden sier om det du har: antall, eller hvor lenge noe virker. */
 const hLeft = ms => { const h = Math.max(1, Math.ceil(ms / 36e5)); return h >= 48 ? Math.ceil(h / 24) + ' days' : h + ' h'; };
 const shopHave = k => k === 'lure' || k === 'slure' ? (S[k] > 0 ? `${S[k]} session${S[k] > 1 ? 's' : ''} left` : 'not in use') : k === 'prism' ? (S.prism ? 'waiting for the next raid' : 'not in use') : SHOP[k].sb ? (S.shb && S.shb.k === k && shinyBoost() > 1 ? `burning · ${hLeft(S.shb.until - Date.now())} left` : 'not lit') : k === 'incense' ? (S.incOn ? 'lit' : 'not lit') : `own ${shopOwn(k)}`;
@@ -1303,8 +1324,8 @@ VIEW.butikk = () => {
     <p class="sm" style="text-align:center">${full ? tl('Catch some waiting encounters first.') : tl('Tap a pack for the odds.')}</p>`;
   else if (tab === 'tutors') body = `<p class="sm">${tl('Tutors teach moves a Pokémon never learns by level. Pick a move, see who on your team can learn it, and teach it with one tap.')}</p>${lockEl()}<div class="stack">${TUTORS.map(tutCard).join('')}</div>
     <p class="sm">${tl('An evolved Pokémon can also pick the moves its earlier forms learned, and one hatched from an egg knows an egg move. Both are free: open its card in Team and tap Change.')}</p>`;
-  else body = SHOPGRP[tab].map(name => { const ks = SHELF.find(s => s[0] === name)[1]; return `${SHOPGRP[tab].length > 1 ? `<div class="lab sh">${name}</div>` : ''}<div class="card slist">${ks.map(shopRow).join('')}</div>`; }).join('');
-  if (tab === 'shiny') body = `<button type="button" class="card odds" data-a="sinfo" data-k="glint" aria-label="Your shiny odds right now"><span class="sm">Your shiny odds now</span><b class="tn">1 in ${nb(Math.round(1 / Math.min(SHINYCAP, shinyOdds())))}</b>${shinyBoost() > 1 ? `<span class="pill on tn">×${shinyBoost()} incense</span>` : ''}</button>` + body;
+  else body = SHOPGRP[tab].map(name => { const ks = SHELF.find(s => s[0] === name)[1].filter(k => !(k === 'candy' && tr2On()));   /* tr2: nivåene kjøpes på kortet */ return `${SHOPGRP[tab].length > 1 ? `<div class="lab sh">${name}</div>` : ''}<div class="card slist">${ks.map(shopRow).join('')}</div>`; }).join('');
+  if (tab === 'shiny') body = `<button type="button" class="card odds" data-a="sinfo" data-k="glint" aria-label="Your shiny odds right now"><span class="sm">${sh2On() ? 'Your shiny odds in the grass' : 'Your shiny odds now'}</span><b class="tn">1 in ${nb(Math.round(1 / (sh2On() ? Math.min(SH2G.cap, grassOdds()) : Math.min(SHINYCAP, shinyOdds()))))}</b>${shinyBoost() > 1 ? `<span class="pill on tn">×${shinyBoost()} incense</span>` : ''}</button>` + (sh2On() ? shHuntCard() : '') + body;
   if (tab === 'items' && has('held')) body += `<div class="lab sh">To hold in battle</div><button type="button" class="card srow-l" data-a="heldshop"><span class="ic">${heldEl('oran', '30px')}</span><span class="sp"><b>Berries, plates and gear</b><span class="sm tn">own ${Object.keys(HELD).reduce((a, k) => a + heldTotal(k), 0)}</span></span>${icn('chev')}</button>`;
   return `<div class="row" style="justify-content:space-between"><h1 class="big">Shop</h1>${coinEl(S.coins)}</div>
     <div class="seg${tabs.length > 4 ? ' s5' : ''}">${tabs.map(([k, n]) => `<button type="button" data-a="shopt" data-k="${k}" aria-pressed="${tab === k}">${n}${k === 'packs' && S.fpk && Object.keys(S.fpk).length ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>${body}`;
@@ -1942,7 +1963,7 @@ const oddsEl = e => { const o = oddsOf(e, E.ball); return `Catch odds: <b class=
 function catchCard(r, e) {
   const m = r.mon, j = judge(m), st = Math.min(4, ['Decent', 'Above average', 'Great', 'Outstanding', 'Flawless', 'Exceptional'].indexOf(j.t)) + 1, reg = regOf(e.id), tot = REG[reg].b - REG[reg].a + 1, n = countOf(e.id);
   return `<div class="ecard"><div class="row" style="justify-content:center;gap:8px"><b class="ecard-h">${r.took ? 'It is yours.' : 'Caught!'}</b>${r.crit ? '<span class="pill ecrit">Critical capture</span>' : ''}</div>
-    ${potOn() ? `<div class="epot" role="img" aria-label="Born with ${st} of 5 stars: ${j.t}"><span class="sm">Born with</span><span class="epot-s">${Array.from({ length: 5 }, (_, i) => `<i class="${i < st ? 'on' : ''}" style="animation-delay:${0.25 + i * 0.16}s"></i>`).join('')}</span><b class="epot-t" style="animation-delay:${0.3 + st * 0.16}s">${j.t}</b></div>
+    ${potOn() ? `<div class="epot" role="img" aria-label="Born with ${st} of 5 stars: ${j.t}"><span class="sm">Born with</span><span class="epot-s">${Array.from({ length: 5 }, (_, i) => `<i class="${i < st ? (st2On() && m.sh === 1 ? 'on dm' : 'on') : ''}" style="animation-delay:${0.25 + i * 0.16}s"></i>`).join('')}</span><b class="epot-t" style="animation-delay:${0.3 + st * 0.16}s">${j.t}</b></div>
     <div class="sm tn ecard-n">${NAT[m.nat]} nature · best stat ${SN[j.best]}${szTag(m)}</div>` : szOn() && szOf(m) !== 1 ? `<div class="sm tn ecard-n">${szTag(m)}</div>` : ''}
     ${r.xp ? `<div class="sm tn exp1">+${nb(r.xp)} shared XP${r.k >= 2 ? ` · combo ${r.k}` : ''}</div>` : ''}
     ${r.bonus.c ? `<div class="ecoin"><b>+${coinEl(r.bonus.c)}</b><span class="sm">${esc(r.bonus.why.join(' · '))}</span></div>` : ''}
@@ -2113,6 +2134,11 @@ const A = {
   mgive: el => { const m = monBy(+el.dataset.u), k = +el.dataset.k; if (!m) return; const had = megaOpts(m.id).includes(m.ms) || isLeg(m.id); if (bondMega(m, k)) { sfx.evo(); render(); monSheet(m, 1); toast(had ? `${megaName(k)} it is.` : `${mName(m)} now holds a Mega Stone.`); } },
   train: el => { const m = monBy(+el.dataset.u); if (!m) return; U.tru = m.u; U.tri = null; trainSheet(m); },
   trsel: el => { const m = monBy(U.tru); if (!m) return; U.tri = +el.dataset.k; trainSheet(m); },
+  lvup: el => { const m = monBy(+el.dataset.u); if (!m || !tr2On()) return; const l0 = m.lv, c0 = S.coins, k = buyLv(m, +el.dataset.n); if (k) { sfx.coin(); render(); monSheet(m, 1); toast(`${mName(m)}: Lv ${l0} → ${m.lv}${c0 > S.coins ? ` for ${nb(c0 - S.coins)} coins` : ''}.`); } },   /* tr2 */
+  trrec: () => { const m = monBy(U.tru); if (!m || !tr2On()) return; const c0 = S.coins; if (trRecGo(m)) { sfx.coin(); render(); trainSheet(m); toast(`${mName(m)}: recommended EVs${c0 > S.coins ? ` for ${nb(c0 - S.coins)} coins` : c0 < S.coins ? `, ${nb(S.coins - c0)} coins back` : ''}.`); } },   /* tr2 */
+  trhtall: () => { const m = monBy(U.tru); if (!m || !tr2On()) return; const c0 = S.coins, k = htAll(m); if (k) { sfx.coin(); render(); trainSheet(m); toast(`${mName(m)}: ${k} ${k > 1 ? 'stats' : 'stat'} hyper trained for ${nb(c0 - S.coins)} coins.`); } },   /* tr2 */
+  trteam: () => { if (!tr2On()) return; const c0 = S.coins, k = trainTeam(); if (k) { sfx.coin(); render(); toast(`Your team is trained${c0 > S.coins ? ` for ${nb(c0 - S.coins)} coins` : ''}.`); } },   /* tr2 */
+  shyhunt: el => { if (!sh2On()) return; const t = +el.dataset.k; if (!(t >= 0 && t < TYN.length)) return; S.shy = { d: dayKey(), t }; save(); render(); toast(`Shiny hunt: ${TYN[t]} today. Wild ${TYN[t]} Pokémon are 3 times as likely to be shiny.`); },   /* sh2 */
   trback: () => { const m = monBy(U.tru); if (m) monSheet(m); else closeSheet(); },
   triv: () => { const m = monBy(U.tru); if (!m) return; const i = U.tri; if (buyIv(m, i)) { sfx.coin(); render(); trainSheet(m); toast(`${SN[i]} is Hyper trained: it now counts as IV 31.`); } },
   trev: el => { const m = monBy(U.tru); if (!m) return; const i = U.tri, n = buyEv(m, i, +el.dataset.n); if (n) { sfx.coin(); render(); trainSheet(m); } },

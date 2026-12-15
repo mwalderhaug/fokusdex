@@ -1601,7 +1601,7 @@ function finishLeague(B) {
 }
 /* Bytte etter en boss: du gir fra deg en fra laget og får en av deres. Sier du nei, får du et møte i stedet. */
 function doTrade(x, mine) {
-  const i = S.party.indexOf(mine.u); unbond(mine); dropHeld(mine);
+  const i = S.party.indexOf(mine.u); unbond(mine); dropHeld(mine); if (typeof gstNote === 'function') gstNote(mine);   /* st2: Dex husker den */
   S.mons = S.mons.filter(m => m !== mine); S.party = S.party.filter(u => u !== mine.u);
   const m = addMon(x.id, x.lv, 0, 0, x.g); m.iv = x.iv; m.nat = x.nat;
   S.party = S.party.filter(u => u !== m.u); S.party.splice(i < 0 ? S.party.length : i, 0, m.u);
@@ -2848,7 +2848,7 @@ function raidSpawn(res) {
   S.rpity = t >= 4 && !mew ? 0 : (S.rpity || 0) + 1;
   /* hid = ikke vist ennå: den viser seg først når dagens kamper er spilt, simulert eller hoppet over (raidUnhide), som en overraskelse.
      sh = shiny: 1 av SHINYN, eller PRISMP når en Prism Lure er kjøpt (den brukes opp her). */
-  const sh = Math.random() < (S.prism ? PRISMP : (legOwn(id) ? 3 : 1) / SHINYN) ? 1 : 0; S.prism = 0;   /* div9b: tre ganger sjansen når du alt har arten */
+  const sh = Math.random() < (S.prism ? (typeof sh2On === 'function' && sh2On() ? SH2PRISM : PRISMP) : (legOwn(id) ? 3 : 1) / SHINYN) ? 1 : 0; S.prism = 0;   /* sh2: Prism Lure 1 av 20 */   /* div9b: tre ganger sjansen når du alt har arten */
   S.raid = { id, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), day: '', tries: 0, at: dayKey(), nw: 0, hid: 1, sh }; S.rwait = 0; delete S.rnot;
   if (res) res.raid = id;
   return true;

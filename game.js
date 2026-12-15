@@ -5,6 +5,12 @@
 
 const TYN = ['Normal', 'Fighting', 'Flying', 'Poison', 'Ground', 'Rock', 'Bug', 'Ghost', 'Steel', 'Fire', 'Water', 'Grass', 'Electric', 'Psychic', 'Ice', 'Dragon', 'Dark', 'Fairy'];
 const TIERS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
+/* v2-TRENING (15.12, Jazz 14.15): stjernene (st2), shiny (sh2) og treningen (tr2), hver bak sin nøkkel (localStorage fokusdex.st2 / .sh2 / .tr2 = '1'),
+   av som standard. v2tSet(k, på, behold) slår en av eller på (behold = lagres i localStorage); simene og testene bruker den uten behold. */
+let ST2 = 0, SH2 = 0, TR2 = 0;
+try { if (typeof localStorage !== 'undefined') { ST2 = localStorage.getItem('fokusdex.st2') === '1' ? 1 : 0; SH2 = localStorage.getItem('fokusdex.sh2') === '1' ? 1 : 0; TR2 = localStorage.getItem('fokusdex.tr2') === '1' ? 1 : 0; } } catch (_) {}
+const st2On = () => ST2, sh2On = () => SH2, tr2On = () => TR2;
+function v2tSet(k, v, keep) { const on = v ? 1 : 0; if (k === 'st2') ST2 = on; else if (k === 'sh2') SH2 = on; else if (k === 'tr2') TR2 = on; else return 0; if (keep) { try { if (on) localStorage.setItem('fokusdex.' + k, '1'); else localStorage.removeItem('fokusdex.' + k); } catch (_) {} } return on; }
 /* Regioner = generasjoner. c er prisen for å låse opp. */
 /* Områdene: a–b = artene som hører til. Et nytt område åpner seg når du er erfaren nok (trenernivå lv) eller har samlet nok arter (dex), det som kommer først. */
 const REG = [null, { n: 'Kanto', a: 1, b: 151, lv: 1, dex: 0 }, { n: 'Johto', a: 152, b: 251, lv: 5, dex: 30 }, { n: 'Hoenn', a: 252, b: 386, lv: 9, dex: 70 }, { n: 'Sinnoh', a: 387, b: 493, lv: 14, dex: 120 }, { n: 'Unova', a: 494, b: 649, lv: 19, dex: 180 }];
@@ -157,13 +163,13 @@ const PKLEGW = [0, 1, 0.25, 1.3, 0.1];
    områdene dine har sin vekt (PKLEGW) uansett hvor mange du eier, så det kan bli en du har fra før. Bare raidene følger samlingen (raidPick).
    Før v88 ble de du eier, holdt utenfor, og den siste som manglet fikk hele sjansen: med alle andre fanget ble hvert legendariske kort Arceus
    (Jazz 20.11: «denne endringen skjer i Raids, ikke packs»; sim/t_lp.js). */
-function legEnc(shm) {
+function legEnc(shm, xo) {
   const ids = typeof LEG === 'undefined' ? [] : Object.keys(LEG).map(Number).filter(id => (PKLEGW[LEG[id].t] || 0) > 0 && S.regions.includes(regOf(id)));
-  if (!ids.length) return Object.assign(genEnc({ leg: 1, shm }), { myst: 1 });
+  if (!ids.length) return Object.assign(genEnc(Object.assign({ leg: 1, shm }, xo)), { myst: 1 });
   let tot = 0; const w = ids.map(id => { const x = PKLEGW[LEG[id].t]; tot += x; return x; });
   let x = Math.random() * tot, id = ids[ids.length - 1];
   for (let i = 0; i < ids.length; i++) { x -= w[i]; if (x <= 0) { id = ids[i]; break; } }
-  return Object.assign(genEnc({ ids: [id], shm }), { myst: 1 });
+  return Object.assign(genEnc(Object.assign({ ids: [id], shm }, xo)), { myst: 1 });
 }
 const PACKS = {
   poke: { n: 'Poké Pack', p: 250, c: '#d98f7e', d: 'Three Pokémon. One is uncommon or better.', slots: [{ luck: 0 }, { luck: 0.5 }, { min: 1, luck: 0.1, leg: 0.00075 }], shm: 1, evo: 0.1, god: 0.005, tr: 0 },
@@ -214,9 +220,9 @@ const PGMDX = 487;
 function packDraw(k, demo, ex) {
   const P0 = PACKS[k], P = k === 'master' && typeof pgOn === 'function' && pgOn() && Object.keys(S.caught || {}).length >= PGMDX ? Object.assign({}, P0, { slots: P0.slots.map((sl, i) => i === 0 ? Object.assign({}, sl, { nw: 1 }) : i === 1 ? Object.assign({}, sl, { st: 4 }) : sl) }) : P0, gold = Math.random() < (P.god || 0), sls = gold ? pkGoldSlots(P) : P.slots;
   return sls.map(sl => {
-    const r = Math.random(), lg = r < (sl.leg || 0) ? legEnc(P.shm) : null, ep = !lg && r < (sl.leg || 0) + (sl.ep || 0);
+    const r = Math.random(), lg = r < (sl.leg || 0) ? legEnc(P.shm, { pkr: 1 }) : null, ep = !lg && r < (sl.leg || 0) + (sl.ep || 0);
     let nw = 0; if (!lg && sl.nw) { let ids = pkNewIds(gold ? sl.min : 0, ex); if (!ids.length && gold) ids = []; if (ids.length) { nw = ids[rnd(ids.length)]; if (ex) ex.add(nw); } }
-    const e = packCard(lg || genEnc(nw ? { ids: [nw], shm: P.shm } : { min: ep ? 3 : sl.min || 0, luck: sl.luck || 0, shm: P.shm, evo: P.evo || 0 }));
+    const e = packCard(lg || genEnc(nw ? { ids: [nw], shm: P.shm, pkr: 1 } : { min: ep ? 3 : sl.min || 0, luck: sl.luck || 0, shm: P.shm, evo: P.evo || 0, pkr: 1 }));
     if (sl.st && !e.sh && !e.myst && starsFor(e.iv.reduce((a, b) => a + b, 0)) < sl.st) e.iv = pkIvMin(sl.st);
     if (demo) { delete e.myst; if (lg) e.lg = 1; if (PKPS.includes(lineRoot(e.id))) e.ps = 1; } return e; });
 }
@@ -232,7 +238,9 @@ const pkCatch = e => !!(e && e.myst && !e.pr);
    pakkens svakeste kort, og shiny blir et tilfeldig av de andre, så vernet tar aldri noe fra deg. Oddsene i Shop (packOdds) er uten vernet; hvor
    mange pakker det er igjen (pityOf), står på arket (packSheet i ui.js). */
 const PKPITY = { master: { leg: 40, sh: 30 }, lux: { leg: 10, sh: 15 }, crown: { leg: 4, sh: 6 } };   /* Crown 3 → 4 pakker (pks18) */
-const pityOf = k => { const c = PKPITY[k]; if (!c) return null; const s = (S.pity && S.pity[k]) || {}; return { leg: Math.max(1, c.leg - (s.leg || 0)), sh: Math.max(1, c.sh - (s.sh || 0)) }; };
+const pityOf = k => { const c = PKPITY[k]; if (!c) return null; const s = (S.pity && S.pity[k]) || {}; return { leg: Math.max(1, c.leg - (s.leg || 0)), sh: Math.max(1, c.sh * shPityM() - (s.sh || 0)) }; };
+/* sh2: shiny-vernet i pakkene er doblet (SH2P.pity). */
+const shPityM = () => typeof sh2On === 'function' && sh2On() ? SH2P.pity : 1;
 function pkPity(k, out) {
   const c = PKPITY[k]; if (!c) return;
   if (!S.pity || typeof S.pity !== 'object' || Array.isArray(S.pity)) S.pity = {};
@@ -240,9 +248,9 @@ function pkPity(k, out) {
   for (const p of out) {
     s.leg++; s.sh++;
     if (p.some(e => e.myst)) s.leg = 0;
-    else if (s.leg >= c.leg) { let w = 0; p.forEach((e, i) => { if (lo(e) < lo(p[w])) w = i; }); p[w] = packCard(legEnc(PACKS[k].shm)); s.leg = 0; }
+    else if (s.leg >= c.leg) { let w = 0; p.forEach((e, i) => { if (lo(e) < lo(p[w])) w = i; }); p[w] = packCard(legEnc(PACKS[k].shm, { pkr: 1 })); s.leg = 0; }
     if (p.some(e => e.sh)) s.sh = 0;
-    else if (s.sh >= c.sh) { const ok = p.filter(e => !e.myst); if (ok.length) { const e = ok[rnd(ok.length)]; e.sh = 1; e.iv = [31, 31, 31, 31, 31, 31]; } s.sh = 0; }
+    else if (s.sh >= c.sh * shPityM()) { const ok = p.filter(e => !e.myst); if (ok.length) { const e = ok[rnd(ok.length)]; e.sh = 1; e.iv = [31, 31, 31, 31, 31, 31]; } s.sh = 0; }
   }
 }
 /* Kjøp og åpne n pakker på én gang (ønske 13). Gratispakker brukes først, og ti koster ti ganger prisen (ingen rabatt: pk4). Ti eller flere har alltid
@@ -254,7 +262,7 @@ function openPacks(k, n) {
   const free = Math.min(n, (S.fpk && S.fpk[k]) || 0), pay = n - free;
   if (S.pend.length > PACKMAX || (pay > 0 && (S.coins < P.p * pay || (P.lv && tlv() < P.lv) || (P.dv && typeof divBest === 'function' && divBest() < P.dv)))) return null;
   const ex = new Set(), out = Array.from({ length: n }, () => packDraw(k, 0, ex));
-  if (n >= 10 && !out.some(p => p.some(e => e.t >= 2))) { const p = out[n - 1], sl = P.slots[P.slots.length - 1]; p[p.length - 1] = packCard(genEnc({ min: 2, luck: sl.luck || 0, shm: P.shm, evo: P.evo || 0 })); }
+  if (n >= 10 && !out.some(p => p.some(e => e.t >= 2))) { const p = out[n - 1], sl = P.slots[P.slots.length - 1]; p[p.length - 1] = packCard(genEnc({ min: 2, luck: sl.luck || 0, shm: P.shm, evo: P.evo || 0, pkr: 1 })); }
   pkPity(k, out);
   if (free) { S.fpk[k] -= free; if (S.fpk[k] <= 0) delete S.fpk[k]; }
   S.coins -= P.p * pay; out.cw = Object.assign({}, S.caught); out.nc = 0;
@@ -373,7 +381,7 @@ const praidBy = k => (Array.isArray(S.praid) ? S.praid : []).find(r => r.k === k
    t = andelen av kortene i hver klasse. Gullpakken (god) er blandet inn med sin sjanse (pa1), så tallene stemmer med trekningen. */
 function packOdds(k) {
   const P = PACKS[k], g = P.god || 0, a = slotOdds(P.slots), b = g ? slotOdds(pkGoldSlots(P)) : a, mix = (x, y) => (1 - g) * x + g * y;
-  const sh1 = Math.min(SHINYCAP, shinyOdds() * P.shm * (typeof evShiny === 'function' ? evShiny() : 1));
+  const sh1 = typeof sh2On === 'function' && sh2On() ? Math.min(SH2P.cap, shinyOdds() * SHINYN / SH2P.n * P.shm * (typeof evShiny === 'function' ? evShiny() : 1)) : Math.min(SHINYCAP, shinyOdds() * P.shm * (typeof evShiny === 'function' ? evShiny() : 1));
   return { rare: mix(a.rare, b.rare), epic: mix(a.epic, b.epic), leg: mix(a.leg, b.leg), shiny: 1 - Math.pow(1 - sh1, P.slots.length), t: a.t.map((x, i) => mix(x, b.t[i])), gold: g };
 }
 function slotOdds(slots) {
@@ -390,10 +398,12 @@ function slotOdds(slots) {
 /* Salgsverdi: sjeldenheten teller mest. Steg 1.7: epic er sjeldnere og verdt mer (før 450), og det den er født med teller (salgsbonus):
    STARSELL etter fødte stjerner (1–5), SZSELL etter størrelsen. En shiny har alltid fem stjerner, og det ligger alt i de fem gangene. */
 const SELL = [10, 30, 100, 1000, 3000], STARSELL = [1, 1, 1, 1.2, 2, 4], SZSELL = [1, 1, 1.2, 3];
+/* st2 (1A): salget følger gullstjernene sterkere. */
+const STARSELL2 = [1, 1, 1.5, 2, 4, 10];
 /* Et salg gir aldri under SELLMIN (dup1, 1.12): et vanlig duplikat fra en pakke ga 3 mynter. Det løfter en pakke med under 10 mynter i snitt (en Poké Pack
    gir rundt halve prisen tilbake om alt selges, med PKSELL 0,5 fra dup8), så ingen pakke blir lønnsom å kjøpe for å selge. */
 const SELLMIN = 10;
-const qualM = m => (m.iv && !m.sh ? STARSELL[starsFor(m.iv.reduce((a, b) => a + b, 0))] : 1) * SZSELL[szOf(m)];
+const qualM = m => (m.iv && !m.sh ? (st2On() ? STARSELL2 : STARSELL)[starsFor(m.iv.reduce((a, b) => a + b, 0))] : 1) * SZSELL[szOf(m)];
 /* Et kort fra en pakke kan slippes for mynter (sammendraget etter åpningen): det gir det den ville vært verdt solgt. Et vanlig kort er alt i samlingen
    (e.u, v92) og selges derfra (sell, samme verdi); et som venter i gresset, tas bort derfra. Legendariske slippes ikke. */
 const encValue = e => Math.max(SELLMIN, Math.round(SELL[e.t] * (e.sh ? 5 : 1) * (e.pk ? PKSELL : 1) * qualM(e)));
@@ -613,7 +623,7 @@ const szOn = () => !jOn() || has('size');
 const shMul = m => m && m.sh ? (m.sh === 1 && m.id === ARCEUS ? SHINYARC : SHINYST) : 1;
 /* m.xl (steg 7, område 2) = ekte styrke over nivå 100: verdiene regnes som på nivå lv + xl. Bare motstandere har det (Legend og raidene øverst). */
 function statsOf(m) {
-  const b = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], up = natUp(m.nat), dn = natDn(m.nat), sx = shMul(m), L = m.lv + (m.xl || 0);
+  const b = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], up = natUp(m.nat), dn = natDn(m.nat), sx = shMul(m) * goldM(m), L = m.lv + (m.xl || 0);
   return b.map((B, i) => {
     const core = Math.floor((2 * B + ivOf(m, i) + Math.floor(m.ev[i] / 4)) * L / 100);
     if (i === 0) return m.id === 292 ? 1 : Math.floor(Math.floor((core + L + 10) * sx) * SZHP[szOf(m)]);
@@ -639,6 +649,12 @@ function judge(m) {
    STYRKEN (ønske 20) = summen av verdiene slik de er nå (nivå, IV, EV, natur, shiny, form og størrelse): det den faktisk stiller med. */
 const starsFor = s => s >= (typeof pgOn === 'function' && pgOn() ? PGS5 : 186) ? 5 : s >= 151 ? 4 : s >= 121 ? 3 : s >= 91 ? 2 : 1;
 const bornStars = m => starsFor(m.iv.reduce((a, b) => a + b, 0)), nowStars = m => starsFor(m.iv.reduce((a, b, i) => a + ivOf(m, i), 0));
+/* st2 (1A): gullkraften. Hver gullstjerne (født) over den første gir ST2G på alle verdiene, bare for spillerens egne (m.u finnes). */
+const ST2G = 0.02;
+const goldM = m => st2On() && m && m.u != null && m.iv ? 1 + ST2G * Math.max(0, bornStars(m) - 1) : 1;
+/* st2 (1A): Dex husker den beste fødte per art (S.gsv = { art: beste IV-sum }), også når den er solgt eller byttet bort. gstBest = stjernene. */
+function gstNote(m) { if (!m || !m.iv || m.sh) return; const s = m.iv.reduce((a, b) => a + b, 0), o = S.gsv || (S.gsv = {}); if ((o[m.id] || 0) < s) o[m.id] = s; }
+function gstBest(id) { let s = (S.gsv || {})[id] || 0; for (const m of S.mons) if (m.id === id && m.iv && !m.sh) s = Math.max(s, m.iv.reduce((a, b) => a + b, 0)); return s ? starsFor(s) : 0; }
 const pwOf = m => statsOf(m).reduce((a, b) => a + b, 0);
 /* Det en shiny har over en vanlig av samme art med de samme nivåene og treningen (IV 15 i alt): per verdi, og hvor mye av det som er IV-ene. */
 function shinyGain(m) {
@@ -672,8 +688,8 @@ const evRoom = (m, i) => Math.max(0, Math.min(EVMAX - m.ev[i], EVTOT - evSum(m))
 /* Så mange poeng et ønske om n faktisk gir: aldri mer enn det er plass til og råd til. */
 const trainCut = () => typeof evPrice === 'function' ? evPrice() : 1, evPriceOf = n => Math.ceil(n * EVP * trainCut());
 const evCan = (m, i, n) => { n = Math.max(0, Math.min(n, evRoom(m, i))); while (n > 0 && evPriceOf(n) > S.coins) n--; return n; };
-function buyEv(m, i, n) { n = locked() ? 0 : evCan(m, i, n); if (!(n > 0)) return 0; m.ev[i] += n; S.coins -= evPriceOf(n); dupUnmark(m); save(); return n; }
-function clearEv(m, i) { const n = locked() ? 0 : m.ev[i]; if (n) { m.ev[i] = 0; save(); } return n; }
+function buyEv(m, i, n) { n = locked() ? 0 : evCan(m, i, n); if (!(n > 0)) return 0; m.ev[i] += n; const pc = evPriceOf(n); S.coins -= pc; if (tr2On()) { m.evc = m.evc || [0, 0, 0, 0, 0, 0]; m.evc[i] += pc; } dupUnmark(m); save(); return n; }   /* tr2: m.evc = det EV-ene kostet */
+function clearEv(m, i) { const n = locked() ? 0 : m.ev[i]; if (n) { if (tr2On() && m.evc && m.evc[i]) { S.coins += m.evc[i]; m.evc[i] = 0; } m.ev[i] = 0; save(); } return n; }   /* tr2: det de kostet, kommer tilbake */
 /* Hypertrening av én verdi: prisen (0 når verdien alt er 31), og om nivået er høyt nok. */
 const PGHTP = 65, PGS5 = 165;   /* pg7 (forslag 8 og 9) */
 const ivCost = (m, i) => ivOf(m, i) >= 31 ? 0 : Math.ceil((typeof pgOn === 'function' && pgOn() ? PGHTP * (31 - ivOf(m, i)) : HTP) * trainCut());
@@ -766,12 +782,12 @@ const encTr = e => isLeg(e.id) ? 4 : (TEMPER[e.tp] || TEMPER.calm).tr;
    (uten andre bonuser: 1 av 79 ved 10, 1 av 37 ved 20, 1 av 21 ved 30 og taket 1 av 15 fra 38; rundt én shiny i en kjede på 40).
    En fanget i kjeden fødes også litt bedre: hver IV er minst CHAINIV[0]·n (høyst CHAINIV[1]), og fra CHAINEGG[0] kan den kunne et egg-angrep. */
 const CHAINK = [0.2, 0.008], CHAINIV = [0.5, 15], CHAINEGG = [5, 0.05, 0.5];
-const chainOdds = n => Math.min(SHINYCAP, shinyOdds() * (1 + CHAINK[0] * n + CHAINK[1] * n * n));
+const chainOdds = (n, id) => typeof sh2On === 'function' && sh2On() ? Math.min(SH2G.kcap, grassOdds() * (1 + CHAINK[0] * n + CHAINK[1] * n * n) * shHuntM(id)) : Math.min(SHINYCAP, shinyOdds() * (1 + CHAINK[0] * n + CHAINK[1] * n * n));   /* sh2: gresset */
 const plainEnc = e => !e.sh && !e.myst && !e.sure && !e.pk && !e.iv && !e.rr && e.ch == null && e.t < 4 && !isLeg(e.id);
 function chainFuel() { const C = S.chain; if (!C) return null; const t = tierOf(C.id); let f = null; for (const e of S.pend) if (plainEnc(e) && e.t >= t && (!f || e.t < f.t)) f = e; return f; }
 function chainEnter() {
   const C = S.chain, f = chainFuel(); if (!C || !f) return null;
-  const e = genEnc({ ids: [C.id] }); e.sh = Math.random() < chainOdds(C.n) ? 1 : 0; e.ch = C.n; S.pend[S.pend.indexOf(f)] = e; save();
+  const e = genEnc({ ids: [C.id] }); e.sh = Math.random() < chainOdds(C.n, C.id) ? 1 : 0; e.ch = C.n; S.pend[S.pend.indexOf(f)] = e; save();
   return e;
 }
 function chainCaught(e, mon) {
@@ -1867,6 +1883,15 @@ const SHINYCAP = 1 / 15, SHINYST = 1.05, PRISMP = 0.2;
 /* En shiny Arceus er den eneste som får mer: SHINYARC i stedet for SHINYST, så den står over alt annet i spillet, også Mega-formene. */
 const SHINYARC = 1.1;
 const shinyBoost = () => S.shb && S.shb.until > Date.now() ? S.shb.m : 1;
+/* sh2 (v2-trening, Jazz 14.15 «3A» og 13.50 «hovedsakelig de man finner i gresset»): shiny i linjer, bak nøkkelen sh2.
+   Gresset (o.gr: møtene fra øktene og eksamensmerkene, de legendariske i gresset, kjeden og enga): 1 av SH2G.n i stedet for 1 av SHINYN, taket SH2G.cap
+   (kjeden SH2G.kcap). Pakkene (o.pkr: kjøpte og gratis): 1 av SH2P.n, taket SH2P.cap og shiny-vernet ganget med SH2P.pity. Raid: Prism Lure SH2PRISM.
+   Alt annet (trenerne, egg, ekspedisjonen, reisen) er som før. Rekka, Shiny Charm, røkelsen og Lucky Day ganger som før, men aldri over taket.
+   Typejakt: S.shy = { d: dag, t: type } gir ×SH2HUNT i gresset for arter med typen, den dagen. Uten nøkkelen er encShP nøyaktig det gamle uttrykket. */
+const SH2G = { n: 1000, cap: 1 / 100, kcap: 1 / 50 }, SH2P = { n: 600, cap: 1 / 30, pity: 2 }, SH2PRISM = 0.05, SH2HUNT = 3;
+const shHunt = () => typeof sh2On === 'function' && sh2On() && S.shy && S.shy.d === dayKey() && S.shy.t != null ? S.shy.t : -1;
+const shHuntM = id => { const t = shHunt(); return t >= 0 && id && D(id) && (D(id)[1] === t || D(id)[2] === t) ? SH2HUNT : 1; };
+const grassOdds = () => shinyOdds() * SHINYN / SH2G.n;
 const shinyOdds = () => (1 / SHINYN) * (1 + Math.min(typeof pgOn === 'function' && pgOn() ? pgShLv() : streak(), 10) * 0.05) * (S.charm > 0 ? CHARM.m : 1) * shinyBoost() * (typeof pgOn === 'function' && pgOn() ? 1 + PGCR * pgCrests().length : 1);   /* pg2: trinnet; pg4: crestene */
 
 /* pg9 (forslag 11): en ny legendarisk får 31 i tre tilfeldige verdier (bak pg). */
@@ -1931,7 +1956,16 @@ function genEnc(o = {}) {
   const evoP = o.egg || o.ids || o.leg ? 0 : o.evo != null ? o.evo : EVOLUCK * L;
   if (evoP > 0 && Math.random() < evoP) for (let nx; (nx = (EVO[id] || []).filter(y => reqLv(y) <= P && !isLeg(y) && S.regions.includes(regOf(y)))).length;) id = nx[rnd(nx.length)];
   const lv = o.egg ? 1 : wildLv(id, tierOf(id));
-  return { id, lv, sh: Math.random() < Math.min(SHINYCAP, shinyOdds() * (o.egg ? 4 : 1) * (o.shm || 1) * (typeof evShiny === 'function' ? evShiny() : 1) * (typeof gdShm === 'function' ? gdShm(id) : 1)) ? 1 : 0, t: tierOf(id), tp: temperOf(id), tr: isLeg(id) ? 4 : TEMPER[temperOf(id)].tr, g: rollG(id) };
+  return { id, lv, sh: Math.random() < encShP(o, id) ? 1 : 0, t: tierOf(id), tp: temperOf(id), tr: isLeg(id) ? 4 : TEMPER[temperOf(id)].tr, g: rollG(id) };
+}
+/* Shiny-sjansen for et møte eller kort (sh2: linjene gresset og pakkene; ellers og uten nøkkelen som før). */
+function encShP(o, id) {
+  o = o || {}; const ev = typeof evShiny === 'function' ? evShiny() : 1, gd = typeof gdShm === 'function' ? gdShm(id) : 1;
+  if (typeof sh2On === 'function' && sh2On()) {
+    if (o.gr) return Math.min(SH2G.cap, grassOdds() * ev * gd * shHuntM(id));
+    if (o.pkr) return Math.min(SH2P.cap, shinyOdds() * SHINYN / SH2P.n * (o.shm || 1) * ev * gd);
+  }
+  return Math.min(SHINYCAP, shinyOdds() * (o.egg ? 4 : 1) * (o.shm || 1) * ev * gd);
 }
 /* Pokémonen et møte blir: arten, nivået, shiny og kjønnet, og fra et pakkekort det den er født med (IV-ene, naturen og størrelsen). Fangsten (throwBall)
    og et pakkekort som går rett i samlingen (openPacks, pkSweep) går begge gjennom her. */
@@ -2013,13 +2047,13 @@ function engBonus() {
   const P = refLv(), miss = []; let tot = 0;
   for (const r of S.regions) for (let id = REG[r].a; id <= REG[r].b; id++) { if (isLeg(id) || S.caught[id] || tierOf(id) < 2 || reqLv(id) > P) continue; const w = wOf(id); miss.push([id, w]); tot += w; }
   let e;
-  if (miss.length) { let x = Math.random() * tot, id = miss[miss.length - 1][0]; for (const [i, w] of miss) { x -= w; if (x <= 0) { id = i; break; } } e = genEnc({ ids: [id] }); }
-  else e = genEnc({ min: 2, luck: 1.5 });
+  if (miss.length) { let x = Math.random() * tot, id = miss[miss.length - 1][0]; for (const [i, w] of miss) { x -= w; if (x <= 0) { id = i; break; } } e = genEnc({ ids: [id], gr: 1 }); }
+  else e = genEnc({ min: 2, luck: 1.5, gr: 1 });
   e.bn = 'b'; return e;
 }
 /* Gulltua: minst rare og født med minst fire stjerner (som premieballene i cupen). En shiny har fulle IV-er uansett. */
 function engGold() {
-  const e = genEnc({ min: 2, luck: 2 });
+  const e = genEnc({ min: 2, luck: 2, gr: 1 });
   if (!e.sh) { e.iv = starterIv().map(v => Math.min(31, v + 2)); e.nat = rnd(25); }
   e.bn = 'g'; return e;
 }
@@ -2027,7 +2061,7 @@ function engGold() {
    Kalles når trinnet nås, og når enga åpnes senere samme dag (nye møter fra økter og kamper). Gir hvor mange som ble shiny. */
 function engShRoll() {
   const G = engDay(); if (!G.sh) return 0;
-  const p = Math.min(SHINYCAP, shinyOdds() * (typeof evShiny === 'function' ? evShiny() : 1)), q = p < 1 ? Math.max(0, (Math.min(SHINYCAP, p * ENGSH) - p) / (1 - p)) : 0;
+  const g2 = typeof sh2On === 'function' && sh2On(), cap = g2 ? SH2G.cap : SHINYCAP, p = Math.min(cap, (g2 ? grassOdds() : shinyOdds()) * (typeof evShiny === 'function' ? evShiny() : 1)), q = p < 1 ? Math.max(0, (Math.min(cap, p * ENGSH) - p) / (1 - p)) : 0;   /* sh2: gresset */
   let n = 0;
   for (const e of S.pend) if (!e.es && plainEnc(e)) { e.es = 1; if (Math.random() < q) { e.sh = 1; n++; } }
   return n;
@@ -2221,8 +2255,8 @@ function grant(fag, real, full, plan, re) {
      En hel økt på 45 minutter eller mer har i tillegg en liten sjanse (LEGSTIR) for at noe legendarisk rører seg. Begge er en tredel av det de var:
      de store kommer i raid, og et legendarisk møte i gresset skal være en sjelden overraskelse. */
   const legP = LEGSES * (1 + luck * 0.5) + Math.min(streak(), 10) * 0.0001;
-  for (let i = 0; i < n; i++) encs.push(Math.random() < legP ? legEnc() : genEnc({ fag, luck }));
-  if (full && planned >= 45 && okReal >= planned && Math.random() < Math.min(LEGSTIR[1], LEGSTIR[0] + 0.0015 * streak())) { encs.push(legEnc()); R.gifts.push('Something legendary is stirring in the grass.'); }
+  for (let i = 0; i < n; i++) encs.push(Math.random() < legP ? legEnc(undefined, { gr: 1 }) : genEnc({ fag, luck, gr: 1 }));   /* sh2: gresset */
+  if (full && planned >= 45 && okReal >= planned && Math.random() < Math.min(LEGSTIR[1], LEGSTIR[0] + 0.0015 * streak())) { encs.push(legEnc(undefined, { gr: 1 })); R.gifts.push('Something legendary is stirring in the grass.'); }
   { const bk = berryFind(okReal); if (bk) R.gifts.push(`Your team found ${/^[AEIOU]/.test(HELD[bk].n) ? 'an' : 'a'} ${HELD[bk].n}. A Pokémon can hold it in battle.`); }
   /* Eksamensperioden: merket teller ned mot eksamen. Tida i faget teller fram til og med eksamensdagen (se EXN). */
   const fg = S.fag[fag];
@@ -2231,9 +2265,9 @@ function grant(fag, real, full, plan, re) {
     const reach = Math.floor(exFrac(fg) * 4);
     while (fg.xm < reach && !exGate(fg)) {
       fg.xm++;
-      if (fg.xm < 3) { encs.push(genEnc({ fag, min: 2, luck: 2 })); R.gifts.push(`${F(fag).n}: ${fg.xm * 25}% of the way to the exam. A rare encounter is waiting.`); }
-      else if (fg.xm < 4) { encs.push(genEnc({ fag, min: 3, luck: 1.5 })); R.gifts.push(`${F(fag).n}: 75% of the way to the exam. An epic encounter is waiting.`); }
-      else { encs.push(legEnc()); R.gifts.push(`Exam day: the ${F(fag).n} badge is yours. A legendary encounter is waiting.`); }
+      if (fg.xm < 3) { encs.push(genEnc({ fag, min: 2, luck: 2, gr: 1 })); R.gifts.push(`${F(fag).n}: ${fg.xm * 25}% of the way to the exam. A rare encounter is waiting.`); }
+      else if (fg.xm < 4) { encs.push(genEnc({ fag, min: 3, luck: 1.5, gr: 1 })); R.gifts.push(`${F(fag).n}: 75% of the way to the exam. An epic encounter is waiting.`); }
+      else { encs.push(legEnc(undefined, { gr: 1 })); R.gifts.push(`Exam day: the ${F(fag).n} badge is yours. A legendary encounter is waiting.`); }
     }
   }
   if (jOn() && has('shiny') && !(S.jx || {}).sh) { (S.jx = S.jx || {}).sh = 1; encs.push(jShiny()); R.jsh = 1; }
@@ -2343,7 +2377,7 @@ let SOLDPASS = null;
 function sell(m) {
   SOLDPASS = null;
   if (S.mons.length <= 1 || (S.party.includes(m.u) && locked())) return 0;
-  const v = sellValue(m); unbond(m); dropHeld(m); if (typeof eggPass === 'function') SOLDPASS = eggPass(m);
+  const v = sellValue(m); unbond(m); dropHeld(m); if (typeof eggPass === 'function') SOLDPASS = eggPass(m); gstNote(m);   /* st2: Dex husker den */
   S.mons = S.mons.filter(x => x !== m); S.party = S.party.filter(u => u !== m.u);
   if (!S.party.length && S.mons.length) { S.party.push(S.mons[0].u); dupUnmark(S.mons[0]); }
   S.coins += v; return v;
@@ -2447,6 +2481,62 @@ function toggleParty(m) {
 const CANDYXP = 2500;
 function useCandyN(m, n) { let k = 0; const l0 = m.lv; while (!locked() && k < n && S.items.candy > 0 && !capOf(m)) { S.items.candy--; xpAdd(m, CANDYXP); k++; } if (k) { if (m.lv > l0) learnUp(m, l0); dupUnmark(m); save(); } return k; }
 function useCandy(m) { return useCandyN(m, 1) > 0; }
+/* tr2 (v2-trening, Jazz 14.15): NIVÅER FOR MYNTER rett på Pokémonen. TR2XPC = mynter per XP, det samme som Rare Candy i butikken (150 for 2 500 XP), så
+   høyere nivåer koster mer per nivå og det blir ikke billigere å nå 100 enn før. Rare Candy i sekken brukes først (hele candy som ikke går forbi målet),
+   resten betales med mynter. lvPlan(m, til) = { to, need, cd, coins } innenfor taket i ligaen; buyLv kjøper så høyt det er råd til. */
+const TR2XPC = 150 / CANDYXP;
+function lvPlan(m, to) {
+  const cap = typeof lvCap === 'function' ? Math.min(100, lvCap()) : 100, t = Math.max(m.lv, Math.min(to, cap)), need = Math.max(0, XPT[t] - m.xp);
+  const cd = Math.min(S.items.candy || 0, Math.floor(need / CANDYXP)), rest = need - cd * CANDYXP;
+  return { to: t, need, cd, coins: Math.ceil(rest * TR2XPC) };
+}
+function buyLv(m, to) {
+  if (!m || locked()) return 0;
+  let P = lvPlan(m, to);
+  while (P.to > m.lv && P.coins > S.coins) P = lvPlan(m, P.to - 1);
+  if (!(P.to > m.lv)) return 0;
+  const l0 = m.lv;
+  if (P.cd) { S.items.candy -= P.cd; xpAdd(m, P.cd * CANDYXP); }
+  const rest = Math.max(0, XPT[P.to] - m.xp); if (rest) xpAdd(m, rest);
+  S.coins -= P.coins;
+  if (m.lv > l0) learnUp(m, l0); dupUnmark(m); save(); return m.lv - l0;
+}
+/* tr2: anbefalt EV (som trenerne i ligaen, divEv): 252 i angrepet arten bruker og 252 i fart, eller i HP for de trege, og 6 til overs. Shedinja har alltid
+   1 HP, så de 6 går i forsvar. trRec = hva det koster: nye EV med dagens pris, minus det de som fjernes kostet (m.evc). */
+function recEv(m) {
+  const b = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], e = [6, 0, 0, 0, 0, 0]; e[b[1] >= b[3] ? 1 : 3] = 252;
+  if (b[5] >= 85 || m.id === 292) e[5] = 252; else e[0] += 252; if (m.id === 292) { e[0] = 0; e[2] = 6; } return e;
+}
+function trRec(m) {
+  const T = recEv(m); let add = 0, back = 0;
+  for (let i = 0; i < 6; i++) { if (T[i] > m.ev[i]) add += T[i] - m.ev[i]; else if (m.ev[i] > T[i] && m.evc && m.evc[i]) back += Math.round(m.evc[i] * (m.ev[i] - T[i]) / m.ev[i]); }
+  return { T, add, back, cost: evPriceOf(add) - back, same: T.every((v, i) => v === m.ev[i]) };
+}
+function trRecGo(m) {
+  if (!m || locked()) return 0; const R = trRec(m); if (R.same || R.cost > S.coins) return 0;
+  const c = m.evc = m.evc || [0, 0, 0, 0, 0, 0], buy = evPriceOf(R.add);
+  for (let i = 0; i < 6; i++) { if (m.ev[i] > R.T[i] && c[i]) c[i] -= Math.round(c[i] * (m.ev[i] - R.T[i]) / m.ev[i]); else if (R.T[i] > m.ev[i] && R.add) c[i] += Math.round(buy * (R.T[i] - m.ev[i]) / R.add); }
+  m.ev = R.T.slice(); S.coins -= R.cost; dupUnmark(m); save(); return 1;
+}
+/* tr2: hypertrening av alle verdiene som ikke er 31 (fra nivå HTLV), med samlet pris. */
+const htAllCost = m => { let n = 0, c = 0; for (let i = 0; i < 6; i++) { const x = ivCost(m, i); if (x > 0) { n++; c += x; } } return { n, cost: c }; };
+function htAll(m) { if (!m || locked() || !htOk(m)) return 0; const H = htAllCost(m); if (!H.n || H.cost > S.coins) return 0; let k = 0; for (let i = 0; i < 6; i++) if (ivCost(m, i) > 0 && buyIv(m, i)) k++; return k; }
+/* tr2: hele laget: nivå til taket, anbefalt EV og hypertrening, i den rekkefølgen og så langt myntene rekker. teamPlan() = prisen på knappen. */
+function teamPlan() {
+  let cd = S.items.candy || 0, coins = 0, n = 0; const cap = typeof lvCap === 'function' ? Math.min(100, lvCap()) : 100;
+  for (const m of S.party.map(monBy).filter(Boolean)) {
+    const t = Math.max(m.lv, cap), need = Math.max(0, XPT[t] - m.xp), c = Math.min(cd, Math.floor(need / CANDYXP)); cd -= c;
+    if (need > 0) { n++; coins += Math.ceil((need - c * CANDYXP) * TR2XPC); }
+    const R = trRec(m); if (!R.same) { n++; coins += Math.max(0, R.cost); }
+    if (Math.max(m.lv, t) >= HTLV) { const x = Object.assign({}, m, { lv: Math.max(m.lv, t) }), H = htAllCost(x); if (H.n) { n++; coins += H.cost; } }
+  }
+  return { n, coins };
+}
+function trainTeam() {
+  if (locked()) return 0; let k = 0;
+  for (const m of S.party.map(monBy).filter(Boolean)) { if (buyLv(m, 100)) k++; if (trRecGo(m)) k++; if (htAll(m)) k++; }
+  if (k) save(); return k;
+}
 function buy(k) {
   const it = SHOP[k];
   if (!it || S.coins < it.p || (it.lv && tlv() < it.lv) || (it.ring && !S.ring) || shopFull(k)) return false;
@@ -2492,9 +2582,12 @@ const pgCrests = () => [1, 2, 3, 4, 5].filter(r => { const c = S.caught || {}; f
 function pgCrestCheck(R) { if (!(typeof pgOn === 'function' && pgOn())) return; const got = S.pgcr || (S.pgcr = []); for (const r of pgCrests()) { if (got.includes(r)) continue; got.push(r); S.fpk = S.fpk || {}; S.fpk.crown = (S.fpk.crown || 0) + 1; if (R && R.gifts) R.gifts.push(`${REG[r].n} Crest: every ${REG[r].n} species caught. Shiny odds +${Math.round(PGCR * 100)} % for good, and a Crown Pack.`); } }
 /* pg5 (forslag 6): shiny-samlingen og premiene. */
 const PGSHP = [[25, 'glint'], [50, 'gleam'], [100, 'prism'], [200, 'crown', 1], [400, 'crown', 2]];
+/* sh2: sjeldnere shiny, så premiene kommer ved 5 / 10 / 25 / 50 / 100 / 200 shiny-arter (huben 15.12, sammen med v2-plan). pgShp() er lista som gjelder. */
+const PGSHP2 = [[5, 'glint'], [10, 'gleam'], [25, 'prism'], [50, 'crown', 1], [100, 'crown', 2], [200, 'crown', 3]];
+const pgShp = () => typeof sh2On === 'function' && sh2On() ? PGSHP2 : PGSHP;
 function pgShinyIds() { const o = S.pgsd || (S.pgsd = {}); for (const m of S.mons || []) if (m.sh === 1) o[m.id] = 1; return Object.keys(o).map(Number); }
 function pgShinyCheck(R) { if (!(typeof pgOn === 'function' && pgOn())) return; const n = pgShinyIds().length, got = S.pgsh || (S.pgsh = []);
-  for (const [at, k, c] of PGSHP) { if (n < at || got.includes(at)) continue; got.push(at); let tx = '';
+  for (const [at, k, c] of pgShp()) { if (n < at || got.includes(at)) continue; got.push(at); let tx = '';
     if (k === 'glint' || k === 'gleam') { const it = SHOP[k]; if (!(shinyBoost() > it.sb[0])) S.shb = { k, m: it.sb[0], until: Date.now() + it.sb[1] * 36e5 }; tx = `${it.n}, lit for ${it.sb[1]} hours`; }
     else if (k === 'prism') { S.prism = 1; tx = 'a Prism Lure for your next raid'; } else { S.fpk = S.fpk || {}; S.fpk.crown = (S.fpk.crown || 0) + c; tx = c > 1 ? `${c} Crown Packs` : 'a Crown Pack'; }
     if (R && R.gifts) R.gifts.push(`${at} shiny species: ${tx}.`); } }
