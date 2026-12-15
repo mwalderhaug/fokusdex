@@ -570,16 +570,18 @@ const V2I = (() => {
     }
     /* Et lyspunkt: mykt hele veien ut, ingen kant og ingen ring. */
     function ember(g, x, y, r, a) { if (a <= 0) return; GLOW(g, x, y, r * 8, '255,40,28', 0.3 * a); GLOW(g, x, y, r * 2.6, '255,48,32', 0.9 * a); DOT(g, x, y, r, '#ff4a34', a); DOT(g, x, y, r * 0.5, '#ff9c84', a * 0.9); }
-    let baked = null, edges;
+    const baked = {}; let edges;
     const art = () => img(artUrl(ART), 1), rise = u => (1 - eo(seg(u, -0.9, 3.0))) * 118;
     /* Silhuetten bakes én gang: kanten av stjernelys og den mørke formen i ett bilde, tonet ut nedover (den reiser seg ut av mørket). */
     function bake(o, red) {
-      if (baked && baked.red === !!red) return baked; const b = box(o), k = 2, w = b[2] * k, h = b[3] * k, c = document.createElement('canvas'); c.width = w + 12; c.height = h + 12; const x = c.getContext('2d'), rim = sil(o, red ? '#d08486' : '#b9c6ff'), dark = sil(o, INK);
+      const bk = red ? 'r' : 'b'; if (baked[bk]) return baked[bk]; const b = box(o), k = 2, w = b[2] * k, h = b[3] * k, c = document.createElement('canvas'); c.width = w + 12; c.height = h + 12; const x = c.getContext('2d'), rim = sil(o, red ? '#d08486' : '#b9c6ff'), dark = sil(o, INK);
       x.globalAlpha = 0.55; for (let i = 0; i < 10; i++) { const an = i / 10 * TAU; x.drawImage(rim, b[0], b[1], b[2], b[3], 6 + cos(an) * 2.8, 6 + sin(an) * 2.8, w, h); } x.globalAlpha = 1; x.drawImage(dark, b[0], b[1], b[2], b[3], 6, 6, w, h);
       const gr = x.createLinearGradient(0, h * 0.46, 0, h * 0.84); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.globalCompositeOperation = 'destination-in'; x.fillStyle = gr; x.fillRect(0, 0, c.width, c.height);
-      return (baked = { c, b, k, red: !!red });
+      return (baked[bk] = { c, b, k });
     }
     return {
+      /* Bakes mens åpningen går (kalt fra preload), så det ikke blir et hakk idet figuren reiser seg. Gir true når det er gjort. */
+      prep() { const o = art(); if (o.ok !== 1) return false; bake(o, false); if (EYEV === 'c') bake(o, true); if (EYEV === 'a') headLight(o); return true; },
       big: 1, rise, paths: [{ p: P.arc(0, 40, 240, PI * 1.13, PI * 1.87), w: 1, sg: 6, c: 0, b: 0.45 }], keys: [], tint: [1, 0.4, 0.3],
       /* Kanten av figuren som punkter [x, y, styrke], når tegningen er kommet: stjernestøvet legger seg langs den. */
       edge() {
@@ -611,8 +613,14 @@ const V2I = (() => {
         }
         const lw = m ? 1 / MINI.s * 0.2 : 1;
         g.save(); if (m) { g.beginPath(); g.rect(-170, -175, 340, 330); g.clip(); g.scale(0.62, 0.62); } else g.translate(0, rise(u));
-        FILL(g, col, INK, on); LN(g, col, 0, 1, 1.4 * lw, '#aab6f0', 0.5 * on, m ? 0 : 0.6);
-        eyes.forEach(e => slit(g, e[0], e[1], e[2], 0, e[3], m ? 1 : io(seg(u, 1.5, 2.6)), m ? 0 : 0.5 + 0.5 * sin(u * 2.2), m ? 0 : 0.26));
+        const pl0 = m ? 0 : 0.5 + 0.5 * sin(u * 2.2), kc = EYEV === 'c' && !m ? io(seg(u, 0.6, 3.2)) * on : 0;
+        if (kc > 0) { g.globalCompositeOperation = 'lighter'; GLOW(g, 0, -20, 340, '170,18,40', 0.26 * kc * (0.92 + 0.08 * pl0)); GLOW(g, 0, -60, 170, '214,40,36', 0.13 * kc); g.globalCompositeOperation = 'source-over'; }
+        FILL(g, col, INK, on); LN(g, col, 0, 1, 1.4 * lw, kc > 0 ? '#d08486' : '#aab6f0', 0.5 * on, m ? 0 : 0.6);
+        if (EYEV === 'a' && !m) {   /* hodet ser rett fram her, så begge irisene synes under hvert sitt bryn, og pannen tar et svakt lys */
+          const kl = io(seg(u, 1.0, 2.8)), k = io(seg(u, 1.4, 2.7)); if (kl > 0) { g.save(); g.beginPath(); P.trace(g, col); g.clip(); GLOW(g, 0, -34, 92, '150,96,40', 0.42 * kl); g.restore(); }
+          for (const q of [-1, 1]) { LN(g, P.line(q * 14, 1, q * 48, -15), 0, 1, 1.6, '#8a5a30', 0.55 * kl); iris(g, q * 31, -4, 6.5, -q * 25 * PI / 180, k, pl0); }
+        } else if (EYEV === 'b' && !m) { const k = eo(seg(u, 1.2, 3.6)), a = k * k * (0.86 + 0.14 * pl0); ember(g, -30, -4, 2.1, a); ember(g, 30, -4, 2.1, a); }
+        else if (!EYEV) eyes.forEach(e => slit(g, e[0], e[1], e[2], 0, e[3], m ? 1 : io(seg(u, 1.5, 2.6)), m ? 0 : 0.5 + 0.5 * sin(u * 2.2), m ? 0 : 0.26));
         g.restore();
       }
     };
@@ -1086,6 +1094,7 @@ const V2I = (() => {
   function preload() {
     try { ST.team.forEach(m => img(sprUrl(m.id, m.sh), 1)); PICS[3].imgs(); } catch (_) {}
     const tr = () => { try { PICS[4].imgs(); } catch (_) {} };
+    let n = 0; const pb = () => { try { if (!root || PICS[5].prep() || ++n > 60) return; } catch (_) { return; } setTimeout(pb, 400); }; setTimeout(pb, 300);
     try { packReady().then(ok => ok ? PACK.portraits(['lance', 'blue', 'cynthia', 'n', 'diantha', 'ghetsis']) : 0).catch(() => 0).then(() => { tr(); setTimeout(tr, 400); }); } catch (_) { tr(); }
   }
   /* Til utvikling og opptak: valgene i adressen (bare når ?v2i står der): &t=sekunder, &neu=1 som ny spiller, &replay=1, &calm=1, &fps=1, &rec=1, &dpr=. */
