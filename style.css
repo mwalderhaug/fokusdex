@@ -1064,6 +1064,8 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
 .arena .bs.foe.rage .spr{animation:ragePulse .8s ease-in-out infinite;filter:drop-shadow(0 0 6px var(--cc)) saturate(1.3)}
 /* pu1: lerretet arenaen lyser spriten på, får ikke CSS-gløden (arenaens kantlys bærer raseriet, arena.js litDom) */
 .arena .bs.foe.rage .spr.lit{animation:none;filter:none}
+/* rg2: i en egen arena (.arn) får heller ikke bildet CSS-gløden, også før arenaen har lyst det (et formbytte) */
+.arena.arn .bs.foe.rage .spr{animation:none;filter:none}
 /* Steg 7.0: raidbossen samler kraft til signaturen sin (sigCheck): hvit glød som puster raskere enn raseriet, til den slippes løs. */
 @keyframes sigPulse{50%{filter:drop-shadow(0 0 18px #fff) drop-shadow(0 0 6px var(--cc)) brightness(1.3)}}
 .arena .bs.foe.sigq .spr{animation:sigPulse .5s ease-in-out infinite;filter:drop-shadow(0 0 9px #fff) drop-shadow(0 0 3px var(--cc))}

@@ -25,6 +25,8 @@ const ARENA = (() => {
   A.has = id => !!A.defs[id];
   /* Plassene i bildet (512 × 384, før kampens kamera zoomer): den legendariske og din egen. */
   A.FOE = [377, 198]; A.ME = [190, 372];
+  /* tarn1: i trenerkampene (g5) står din Pokémon som i Black/White (25 %, 106,25 % av arenaen): plassen i bildet før kameraet, for kampens zoom cz. */
+  A.meG5 = cz => [230.4 + (128 - 230.4) / cz, 307.2 + (408 - 307.2) / cz];
   /* Størrelsen den legendariske får i kampen: pose = { cz, k } fra kampen (foePose i bui.js), med samme tak som kampskjermen setter (seat i bui.js),
      så den aldri kuttes av kanten eller toppen. sp = bildet (med animasjonen, som har målene til GIF-ruta). */
   A.fit = (pose, sp) => { const an = sp && sp.ani, w = an ? an.gw : sp ? sp.cv.width : 96, h = an ? an.gh : sp ? sp.cv.height : 96, cz = pose.cz, fx = 256 * (0.45 + 0.286 * cz), fy = 192 * (0.8 - 0.285 * cz); return { cz, k: min(pose.k, max(60, min(150, 2 * (256 - fx) - 6)) / (w * 0.8 * cz), max(50, min(106, fy - 5)) / (h * 0.8 * cz)), km: pose.km || 1.9 }; };
@@ -78,7 +80,8 @@ const ARENA = (() => {
       if (!on || !back.isConnected) return; raf = requestAnimationFrame(step); if (held) return;
       /* Holder ikke enheten 60 bilder i sekundet (målt over tid), tegnes annethvert bilde. */
       if (slow > 30 && (skip = !skip)) return;
-      const c0 = performance.now(), T = now(), S = state(T, Object.assign({ cc: cur.cc, ev, hits, val, p2: ev.rage == null ? 0 : eo(seg(T, ev.rage + 0.5, ev.rage + 3.2)), rage: ev.rage != null, ft: dom.foe.ft || 0, ftm: dom.me.ft || 0, fk: kOf(dom.foe, 1), mk: kOf(dom.me, 1.9) }, F3 ? { fig3: 1, foe: F3.foe, me: F3.me } : null));
+      const g5 = arEl && arEl.classList.contains('g5'), czA = g5 ? parseFloat(arEl.style.getPropertyValue('--cz')) || 1.1 : 1;   /* tarn1 */
+      const c0 = performance.now(), T = now(), S = state(T, Object.assign({ cc: cur.cc, ev, hits, val, p2: ev.rage == null ? 0 : eo(seg(T, ev.rage + 0.5, ev.rage + 3.2)), rage: ev.rage != null, ft: dom.foe.ft || 0, ftm: dom.me.ft || 0, fk: kOf(dom.foe, 1), mk: kOf(dom.me, 1.9) }, g5 ? { me: A.meG5(czA), g5: 1 } : null, F3 ? { fig3: 1, foe: F3.foe, me: F3.me } : null));
       const rs = K.gl() ? C.RS : 1, B = I.buf(rs), g = B.getContext('2d'), P = I.newP(); cur.p2 = S.p2;   /* pu1: til kantlyset i litDom */
       g.setTransform(rs, 0, 0, rs, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.clearRect(0, 0, W, H);
       I.set(g, T, P, cur, rs);
