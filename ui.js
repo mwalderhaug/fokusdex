@@ -442,7 +442,8 @@ function renderNav() {
   $('#nav').innerHTML = NAV.filter(([k]) => k !== 'butikk' || !jOn() || has('shop')).map(([k, n, p]) => `<button type="button" data-a="tab" data-k="${k}"${U.tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${k === 'fokus' && tw ? NAVTOWN : p}</svg><span>${k === 'fokus' && tw ? tl('Town') : n}</span>${(k === 'fokus' && S.pend.length) || (k === 'profil' && U.as && U.as.open) ? '<i class="dot"></i>' : ''}</button>`).join('');
 }
 function render() {
-  buildFags();
+  buildFags(); U.dk = dayKey();   /* dagen som er tegnet (dayTurn) */
+  if (U.last && !(S.started && oldOpen())) U.last = 0;   /* kampene fra i går er ferdige eller lukket: dagen er ny igjen */
   if (!S.started) { $('#nav').hidden = true; $('#main').innerHTML = ''; return intro(); }
   /* Juletemaet: forhåndsvisningen utenfor sesongen er bare for Admin view, og dagen kan ha skiftet (30.11 → 1.12) mens appen står åpen. */
   LOOK.pv = admOn(); if (LOOK.xmas() !== ('xmas' in document.documentElement.dataset)) LOOK.apply();
@@ -477,7 +478,26 @@ const VIEW = {};
    i dag, og Sandbox, teller som ferdig. */
 /* En gammel kampdag som ikke er spilt ferdig, står åpen til neste økt (startTimer). Den vises på forsiden også før «Done for today». */
 const oldOpen = () => typeof dayOld === 'function' && has('battles') && S.party.length > 0 && dayOld() && (!!simPending() || !dayDone());
-const dayOpenQ = () => !S.started || !!SBX || admOn() || S.dn === dayKey() || (S.lad && S.lad.day === dayKey());
+const dayOpenQ = () => !S.started || !!SBX || admOn() || S.dn === dayKey() || (S.lad && S.lad.day === dayKey()) || (!!U.last && oldOpen());
+/* GÅRSDAGENS KAMPER MED BYEN (smooth 15.12; gjennomspillingen: med byen viser studieskjermen bare måleren, så kampene fra i går, som står åpne til neste økt,
+   kunne ikke nås: «Back to the battles» lukket bare arket). Studieskjermen får knappen «Back to last night's battles», og den og «Back to the battles» i arket
+   tar deg til byen slik den sto i går kveld (U.last: dagen står åpen så lenge de kampene gjør det, linja sier «LAST NIGHT»). Ferdig eller en ny økt: tilbake til
+   studieskjermen. localStorage fokusdex.oldt = '0' gir det gamle. */
+const oldtOn = () => { try { return localStorage.getItem('fokusdex.oldt') !== '0'; } catch (_) { return true; } };
+const oldTown = () => oldtOn() && typeof townOn === 'function' && townOn() && typeof townPref === 'function' && townPref().ev !== 'list' && oldOpen();
+const oldBack = () => `<button type="button" class="btn wide gold st-old" data-a="oldbt">${icn('flag')}<span><b>${tl("Back to last night's battles")}</b><small>${tl('They close when you start a session.')}</small></span></button>`;
+/* DAGSKIFTET (smooth 15.12; gjennomspillingen: appen sto åpen på byen over natta, og neste morgen gjorde «Go» og «Open» ingenting): render() husker dagen
+   den tegnet (U.dk). Har dagen skiftet når siden vises igjen, eller mens den står åpen (hvert halve minutt), tegnes appen på nytt, så den nye dagen står der
+   (studieskjermen før «Done for today»). Aldri midt i en økt, en kamp, et ark eller et rom i byen: da tegnes den når det lukkes, og trykkene i byen og i
+   fanelinja tegner den nye dagen i stedet for å gjøre noe fra i går (dayStale, i klikket). localStorage fokusdex.dayt = '0' gir det gamle. */
+const daytOn = () => { try { return localStorage.getItem('fokusdex.dayt') !== '0'; } catch (_) { return true; } };
+const dayStale = () => !!S.started && !!U.dk && U.dk !== dayKey() && daytOn();
+function dayTurn() {
+  if (!dayStale() || S.timer || !$('#ov').hidden || !$('#sheet').hidden || (typeof BT !== 'undefined' && BT.B) || (typeof TWN !== 'undefined' && TWN.room)) return false;
+  render(); return true;
+}
+setInterval(dayTurn, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') dayTurn(); });
 /* ADMIN VIEW: eieren (isAdmin) ser det samme som alle andre, til bryteren «Admin view» slås på. Da er alt framme uansett om dagen er ferdig, og
    Sandbox står der. Valget huskes på denne enheten. */
 const admOn = () => { if (U.adm == null) { try { U.adm = localStorage.getItem(KEY + '.adm') === '1'; } catch (_) { U.adm = false; } } return !!U.adm && isAdmin(); };
@@ -675,7 +695,10 @@ function achSheet() {
     const s = achState(a), full = s.got >= s.max, r = achRew(a, Math.min(s.max - 1, s.got)), body = `<b>${TYN[a.ty]}</b><span class="sm tn">${s.done >= s.max ? s.val : `${s.val} of ${s.next}`}</span>${achPips(s)}${s.open ? `<span class="tyget">Claim ${nb(r.c)}</span>` : ''}`;
     return s.open ? `<button type="button" class="tyc rdy" id="ach-${a.k}" data-a="achget" data-k="${a.k}" style="--tc:var(--t${a.ty})" aria-label="${TYN[a.ty]} collector: claim ${nb(r.c)} coins">${body}</button>` : `<div class="tyc${full ? ' full' : ''}" id="ach-${a.k}" style="--tc:var(--t${a.ty})">${body}</div>`;
   };
-  const html = `<div class="row" style="justify-content:space-between"><h2 class="h" style="font-size:22px;margin:0">Achievements</h2></div>
+  /* «Profile ›» (finpuss-resten 15.12): bildet i toppstripa åpner Achievements, og herfra går én knapp videre til Profile når fanene er åpne (dayOpenQ).
+     localStorage fokusdex.achp = '0' gir det gamle. */
+  const achp = dayOpenQ() && (() => { try { return localStorage.getItem('fokusdex.achp') !== '0'; } catch (_) { return true; } })();
+  const html = `<div class="row" style="justify-content:space-between;align-items:center"><h2 class="h" style="font-size:22px;margin:0">Achievements</h2>${achp ? `<button type="button" class="btn sm2 achp" data-a="achprof">${tl('Profile')} ›</button>` : ''}</div>
     <div class="ahead" style="--rk:${R.c}">${avFrame(R, 'lg', 1)}<div class="sp"><div class="sm">Your rank</div><b class="arank">${R.n}</b>
       <div class="bar"><i style="width:${pct}%;background:${R.c}"></i></div><div class="sm tn" style="margin-top:5px">${R.p} of ${tot} medals${R.nn ? ` · ${R.next - R.p} more to ${R.nn}` : ' · the highest rank'}</div></div></div>
     <div class="rkl">${RANKS.map((r, i) => `<span class="${i <= R.i ? 'on' : ''}${i === R.i ? ' now' : ''}" style="--rk:${r[2]}"><b>${r[0]}</b><i class="tn">${r[1]}</i></span>`).join('')}</div>
@@ -857,7 +880,7 @@ VIEW.fokus = () => {
   /* En vanlig dag ligger kampene nederst. På en eventdag står eventet og kampene øverst, og det som har med studeringen å gjøre, under. */
   const CL = clockLock(); if (CL) top += clockCard(CL);
   const nfp = typeof myPacksN === 'function' ? myPacksN() : 0, fpk = nfp ? `<button type="button" class="btn wide gold" data-a="claim">${icn('gift')}${tl('Claim rewards')} · ${nfp} ${nfp === 1 ? tl('pack') : tl('packs')}</button>` : '';
-  if (typeof townStudy === 'function' && townStudy(open)) return top + hero + ses + workRow() + xmasRow() + today + (open ? townBar() : studyFoot()) + admRow();   /* kv3: med byen er studieskjermen bare måleren (Jazz 15.12) */
+  if (typeof townStudy === 'function' && townStudy(open)) return top + hero + ses + workRow() + xmasRow() + today + (open ? townBar() : (oldTown() ? oldBack() : '') + studyFoot()) + admRow();   /* kv3: med byen er studieskjermen bare måleren (Jazz 15.12) */
   if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + ses + workRow() + xmasRow() + today + (typeof ukaLine === 'function' ? ukaLine(0) : '') + studyFoot() + admRow();   /* uka4: «Tonight» */
   { const twp = typeof townPage === 'function' ? townPage(top) : ''; if (twp) return twp; }   /* kv1: kveldsbyen (town.js) i stedet for stabelen, med nøkkelen på */
   /* Etter «Done for today»: økta er foldet sammen til én rad («Study more») til den åpnes. */
@@ -2077,7 +2100,7 @@ function evoShow(m, from) {
 
 /* ---------- Handlinger ---------- */
 const A = {
-  tab: el => { if (!dayOpenQ()) return; if (typeof townRoomTab === 'function' && townRoomTab(el.dataset.k)) return; U.tab = el.dataset.k; U.cmp = null; render(); $('#main').scrollTop = 0; enter(); },
+  tab: el => { if (!dayOpenQ()) { if (dayStale()) render(); return; } if (typeof townRoomTab === 'function' && townRoomTab(el.dataset.k)) return; U.tab = el.dataset.k; U.cmp = null; render(); $('#main').scrollTop = 0; enter(); },
   smore: () => { U.more = !U.more; render(); },
   today: () => todaySheet(),
   pset: el => setSheet(el.dataset.k),
@@ -2101,7 +2124,7 @@ const A = {
   fag: el => { U.fag = el.dataset.k; render(); },
   min: el => { U.min = +el.dataset.k; render(); },
   reg: el => { const r = +el.dataset.k, was = S.routes.includes(r); U.dex = r; toggleRoute(r); if (was && S.routes.includes(r)) toast('At least one route has to stay on.'); render(); },
-  oldbt: () => { closeSheet(); if (!dayOpenQ()) render(); setTimeout(() => { const e = $('#oldbt') || $('.oldday'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); },
+  oldbt: () => { closeSheet(); if (oldTown()) { const go = () => { U.last = 1; U.tstudy = 0; U.sopen = 0; U.tab = 'fokus'; render(); const m = $('#main'); if (m) m.scrollTop = 0; }; return typeof townTeleport === 'function' ? townTeleport(go, { kort: 1, by: 1 }) : go(); } if (!dayOpenQ()) render(); setTimeout(() => { const e = $('#oldbt') || $('.oldday'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); },
   start: el => { if (fairGate()) return; if (typeof SBX !== 'undefined' && SBX) return toast('Leave the sandbox before you start a session: nothing in here is saved.'); if (workClash()) return; if (!(el && el.dataset.ok) && typeof dayOld === 'function' && dayOld() && (simPending() || !dayDone())) return openSheet(`<h2 class="h" style="margin-top:0">Yesterday's battles are still open</h2><p class="sm">${simPending() ? 'A simulated result is waiting for your answer. ' : ''}Starting a focus session closes the battles from your last battle day, and what you have not played or accepted is lost.</p><div class="acts"><button type="button" class="btn gold" data-a="oldbt">Back to the battles</button><button type="button" class="btn nf" data-a="start" data-ok="1">Start the session anyway</button></div>`); closeSheet(); const why = honestWhy(); if (why) return honestAsk(why); startTimer(FAGS[U.fag] ? U.fag : curFag(), U.min || S.last.min); sfx.start(); showTimer(); },
   honyes: el => { honestOk(el.dataset.k); closeOv(); startTimer(FAGS[U.fag] ? U.fag : curFag(), U.min || S.last.min); sfx.start(); showTimer(); },
   clkagain: async el => { el.disabled = true; el.textContent = 'Checking…'; await netTime(); closeSheet(); render(); const L = clockCheck(); if (L) clockSheet(L); else { sfx.ok(); toast('The clock is fine.'); } },
@@ -2152,6 +2175,7 @@ const A = {
   close: () => closeSheet(),
   avatar: () => avSheet(false),
   ach: () => achSheet(),
+  achprof: () => { closeSheet(); if (!dayOpenQ()) return; U.tab = 'profil'; U.tstudy = 0; U.cmp = null; render(); $('#main').scrollTop = 0; enter(); },
   achget: el => {
     const a = achBy(el.dataset.k), R0 = rankOf(), r = achClaim(el.dataset.k); if (!r) return;
     sfx.coin(); buzz(12); U.asN = null; render(); achSheet(); toast(`${a.n}: ${rewTxt(r)}`);
@@ -2322,16 +2346,27 @@ const A = {
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]');
   const fn = el && !el.disabled && (A[el.dataset.a] || BA[el.dataset.a] || HA[el.dataset.a] || (typeof XA !== 'undefined' && XA[el.dataset.a]) || WA[el.dataset.a] || actFind(el.dataset.a));   /* actFind: områdenes egne tabeller (steg 7, k0) */
+  if (fn && dayStale() && !S.timer && el.closest('#main, #nav') && $('#ov').hidden && $('#sheet').hidden) { render(); return; }   /* dagskiftet: et trykk på gårsdagens side tegner den nye dagen (dayTurn) */
   if (fn) { press(el, fn); return; }
   if (ev.target.id === 'sheet') { sfx.close(); closeSheet(); }
 });
 let volT = 0;
+/* PRØVELYDEN PÅ MUSIKKSKYVEREN (finpuss-resten 15.12; effektskyveren prøves med et treff og trykkskyveren med et tikk, men musikkskyveren var stum når ingen
+   låt spilte): står ingen låt og spiller, starter en kamplåt fra pakken på den nye styrken, og den tones ut 1,6 s etter siste flytt. Spiller en låt alt, er den
+   prøven (PACK.vol). localStorage fokusdex.mprev = '0' gir det gamle. */
+const MPREV = { t: 0, f: '' };
+function musPrev() {
+  if (!S.sound || S.music === 0 || typeof PACK === 'undefined' || !PACK.ok || !PACK.music || !PACK.man || !PACK.man.music) return;
+  try { if (localStorage.getItem('fokusdex.mprev') === '0') return; } catch (_) {}
+  if (!MPREV.f) { if (PACK.playing()) return; const e = PACK.man.music.find(x => x.c === 'trainer') || PACK.man.music.find(x => x.c !== 'special'); if (!e) return; MPREV.f = e.f; if (PACK.unlock) PACK.unlock(); PACK.music(e.f); }
+  clearTimeout(MPREV.t); MPREV.t = setTimeout(() => { if (PACK.track() === MPREV.f) PACK.music('', { out: 0.8 }); MPREV.f = ''; }, 1600);
+}
 document.addEventListener('input', ev => {
   const v = ev.target.dataset && ev.target.dataset.v;
   if (!v) return;
   S[v] = +ev.target.value; $('#vv-' + v).textContent = S[v] + '%';
   const now = performance.now(); if (now - volT < 180) return; volT = now;
-  if (v === 'mvol') { if (typeof PACK !== 'undefined' && PACK.vol) PACK.vol(); if (typeof MUSIC !== 'undefined') MUSIC.vol(); } else if (v === 'vol') { if (MIXOLD || !(typeof PACK !== 'undefined' && PACK.sfx('Hit Normal Damage', 0.9))) sfx.chip(); } else if (v === 'tvol') sfx.btick(); else {   /* lyd1: effektskyveren prøves med et treff (trykkene har sin egen) */ const p = partner(); if (p && now - (window.cryT || 0) > 700) { window.cryT = now; cry(p.id, 0, 0.45); } }
+  if (v === 'mvol') { if (typeof PACK !== 'undefined' && PACK.vol) PACK.vol(); if (typeof MUSIC !== 'undefined') MUSIC.vol(); musPrev(); } else if (v === 'vol') { if (MIXOLD || !(typeof PACK !== 'undefined' && PACK.sfx('Hit Normal Damage', 0.9))) sfx.chip(); } else if (v === 'tvol') sfx.btick(); else {   /* lyd1: effektskyveren prøves med et treff (trykkene har sin egen) */ const p = partner(); if (p && now - (window.cryT || 0) > 700) { window.cryT = now; cry(p.id, 0, 0.45); } }
 });
 document.addEventListener('change', ev => { if (ev.target.dataset && ev.target.dataset.v) save(); });
 document.addEventListener('input', ev => { const t = ev.target; if (t.dataset && t.dataset.f && U.sd && U.sd[+t.dataset.i]) { U.sd[+t.dataset.i][t.dataset.f] = t.value; const e = $('#se-err'); if (e) e.textContent = ''; } });

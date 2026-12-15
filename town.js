@@ -740,7 +740,9 @@ function townLyktVinter(K) {
   // ---------- himmelen og granskogen rundt lysningen ----------
   g.fillStyle = lin(0, 0, 0, 340, [0, '#030b14'], [0.4, '#08202a'], [0.75, '#123a3c'], [1, '#2f5d58']); g.fillRect(0, 0, W, 344);
   for (let i = 0; i < 170; i++) { const x = r() * W, y = r() * 290, b = r(); ell(x, y, b > 0.94 ? 1 : 0.35 + b * 0.4, b > 0.94 ? 1 : 0.35 + b * 0.4, A('#e8fff6', 0.25 + b * 0.6)); if (b > 0.94) glow(x, y, 6, '#bcffe6', 0.45); }
-  maane(62, 148, 13, 1); glow(196, 190, 190, '#ffb765', 0.2);
+  /* månen (samlingen, som Havna i pakke 1): ut fra under avataren og nivået i toppstripa, til den åpne himmelen mellom greinene og skogen til venstre
+     (62,148 → 34,236; 100,190 som i Havna står bak en grein her). localStorage fokusdex.lyktm = '0' gir det gamle. */
+  { const old = (() => { try { return localStorage.getItem('fokusdex.lyktm') === '0'; } catch (_) { return false; } })(); maane(old ? 62 : 34, old ? 148 : 236, 13, 1); } glow(196, 190, 190, '#ffb765', 0.2);
   const skog = (yb, h0, h1, c0, c1, st) => { for (let x = -10; x < W + 14; x += st * (0.7 + r() * 0.6)) { const h = h0 + r() * (h1 - h0), w = h * 0.24; poly([[x - w, yb + 2], [x, yb - h], [x + w, yb + 2]], lin(x - w, 0, x + w, 0, [0, c0], [1, c1])); if (V) poly([[x - w * 0.52, yb - h * 0.3], [x, yb - h], [x - w * 0.04, yb - h * 0.56], [x - w * 0.22, yb - h * 0.42]], A('#dfeef2', 0.32)); } };
   skog(316, 34, 66, '#17353c', '#0a1c23', 8); myk(6, () => { g.fillStyle = A('#5a8f8a', 0.3); g.fillRect(-20, 300, W + 40, 22); }); skog(340, 50, 92, '#10282e', '#05131a', 12);
 
@@ -878,10 +880,23 @@ function townPanelHtml(k, st) {
 }
 /* Linja nederst: kveldens modus, gangeren og «Go» (som ukaLine, i byens drakt). Navnet viser uka (med uka) eller LEAGUE-panelet.
    Før kampene kan åpnes (openNeed), står «{n} min left» avslått der «Go» står (pakke 1: før så «Go» klar ut og ga bare en toast). Gangeren åpner hjelpen om bonusen. */
+/* Kampene fra i går står åpne (dayOld, ikke ferdige), og byen viser dem (todayMode tar den dagen): linja og lappen sier «LAST NIGHT» i stedet for «TONIGHT». */
+const townOldQ = () => typeof dayOld === 'function' && dayOld() && typeof dayDone === 'function' && !dayDone() && (typeof oldtOn !== 'function' || oldtOn());
+/* LAPPEN OVER LINJA (smooth 15.12): det som står åpent i kveld uten et eget sted i byen, ett om gangen. «Keep one of your rentals» (Nightfall-premien, S.fac.keep:
+   før sto den bare på seierskortet og ble skrevet over av neste akt), så ekspedisjonen fra fredag som står åpen lørdag ved siden av Nightfall (før fantes ingen vei
+   dit fra byen). localStorage fokusdex.twxt = '0' gir det gamle (ingen lapp). */
+function townXtraHtml(st) {
+  try { if (localStorage.getItem('fokusdex.twxt') === '0') return ''; } catch (_) {}
+  if (S.fac && S.fac.keep && S.fac.keep.length) return `<button type="button" class="tw-xb" data-a="fkeeps">${icn('gift')}<b>${tl('Keep one of your rentals')}</b></button>`;
+  const M = st.mode, T = typeof todayMode === 'function' && M.uka ? todayMode() : null, ks = S.mode && S.mode.day === S.lad.day ? S.mode.ks : [];
+  if (T && T.open && T.k !== 'week' && ks.includes('week') && typeof ukaPlay === 'function' && ukaPlay('week')) return `<button type="button" class="tw-xb" data-a="wkisle">${icn('globe')}<b>${tl('The Expedition is still open')}</b></button>`;
+  return '';
+}
 function townLineHtml(st) {
   const M = st.mode, need = townNeed(M);
   const right = M.done ? `<span class="tw-ok" role="img" aria-label="${tl('Done')}">${icn('check')}</span>` : need > 0 ? `<button type="button" class="tw-go" disabled>${tl('{n} min left', { n: need })}</button>` : M.go ? `<button type="button" class="tw-go" data-a="${M.go === 'bdone' ? 'twgo' : M.go}">${M.go === 'mopen' ? tl('Choose') : tl('Go')}</button>` : '';
-  return `<button type="button" class="tw-ln" data-a="${M.uka ? 'ukweek' : 'twpl'}" data-k="league" aria-label="${tl('Tonight')}: ${townEsc(M.n)}"><span class="tw-ic">${icn(typeof UKAIC !== 'undefined' ? UKAIC[M.k] || 'spark' : 'flag')}</span><span class="tw-tx"><small>${tl('TONIGHT')}</small><b>${townEsc(M.n)}</b>${M.sub ? `<i>${townEsc(M.sub)}</i>` : ''}</span></button>${M.done || M.shut ? '' : `<button type="button" class="tw-x" data-a="help" data-k="bonus" aria-label="${tl('Coins ×{x} tonight', { x: M.x })}: ${tl('The battle bonus')}">×${M.x}</button>`}${right}`;
+  const old = townOldQ();
+  return `<button type="button" class="tw-ln" data-a="${M.uka ? 'ukweek' : 'twpl'}" data-k="league" aria-label="${old ? tl('Last night') : tl('Tonight')}: ${townEsc(M.n)}"><span class="tw-ic">${icn(typeof UKAIC !== 'undefined' ? UKAIC[M.k] || 'spark' : 'flag')}</span><span class="tw-tx"><small>${old ? tl('LAST NIGHT') : tl('TONIGHT')}</small><b>${townEsc(M.n)}</b>${M.sub ? `<i>${townEsc(M.sub)}</i>` : ''}</span></button>${M.done || M.shut ? '' : `<button type="button" class="tw-x" data-a="help" data-k="bonus" aria-label="${tl('Coins ×{x} tonight', { x: M.x })}: ${tl('The battle bonus')}">×${M.x}</button>`}${right}`;
 }
 
 /* ---------- Motoren ---------- */
@@ -908,7 +923,7 @@ function townState() {
 function townBuild() {
   const el = document.createElement('div'); el.className = 'town'; el.dataset.a = 'twx'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', tl('Town'));
   el.innerHTML = `<div class="tw-sc"><canvas class="tw-cv" aria-hidden="true"></canvas><div class="tw-lts" aria-hidden="true"></div><div class="tw-liv" aria-hidden="true"></div><canvas class="tw-fx" aria-hidden="true" hidden></canvas><div class="tw-gr" aria-hidden="true"></div><span class="tw-pt" data-a="twpl" data-k="team" aria-hidden="true"></span><div class="tw-pls"></div><button type="button" class="tw-lapp" data-a="twpl" data-k="league" hidden>${icn('flame')}<b>${tl('Tonight')}</b></button></div>`
-    + `<div class="tw-hud"><div class="tw-panel" data-a="twnop" aria-live="polite"></div><div class="tw-line"></div></div>${TWN.dbg ? '<div class="tw-dbg" aria-hidden="true"></div>' : ''}`;
+    + `<div class="tw-hud"><div class="tw-panel" data-a="twnop" aria-live="polite"></div><div class="tw-line"></div><div class="tw-xt"></div></div>${TWN.dbg ? '<div class="tw-dbg" aria-hidden="true"></div>' : ''}`;
   TWN.el = el; TWN.sc = el.querySelector('.tw-sc'); TWN.cv = el.querySelector('.tw-cv'); TWN.lts = el.querySelector('.tw-lts'); TWN.fx = el.querySelector('.tw-fx'); TWN.liv = el.querySelector('.tw-liv');
 }
 /* Mot DOM-en etter render: roten flyttes inn i plassholderen (samme lerret, ingen ny maling), tilstanden leses, oppsettet regnes, og lysene settes. */
@@ -926,13 +941,14 @@ function townMount() {
   const np = (S.pend || []).length, names = { league: st.mode.n, team: tl('Team'), packs: tl('Packs'), dex: tl('Dex'), raid: tl('Raid'), study: tl('Study'), grass: np ? `${tl('Grass')}: ${np === 1 ? tl('1 wild Pokémon waiting') : tl('{n} wild Pokémon waiting', { n: np })}` : tl('Grass') };
   TWN.el.querySelector('.tw-pls').innerHTML = Object.entries(th.places).map(([k, p]) => p.r.map((q, i) => `<button type="button" class="tw-pl" data-a="twpl" data-k="${k}"${i ? ' aria-hidden="true" tabindex="-1"' : ` aria-label="${townEsc(k === 'league' ? `${tl('Arena')}: ${names[k]}` : names[k])}"`} style="left:${q[0]}px;top:${q[1]}px;width:${q[2] - q[0]}px;height:${q[3] - q[1]}px"></button>`).join('')).join('');
   /* «Tonight: Nightfall»: lappen sier kveldens modus (pakke 1), og står dempet til kampene kan åpnes (openNeed). */
-  const lp = TWN.el.querySelector('.tw-lapp'), L = th.places.league.lapp, lt = `${tl('Tonight')}: ${st.mode.n}`; lp.hidden = !st.tonight; lp.style.left = L[0] + 'px'; lp.style.top = L[1] + 'px';
+  const lp = TWN.el.querySelector('.tw-lapp'), L = th.places.league.lapp, lt = `${townOldQ() ? tl('Last night') : tl('Tonight')}: ${st.mode.n}`; lp.hidden = !st.tonight; lp.style.left = L[0] + 'px'; lp.style.top = L[1] + 'px';
   if (lp.lastChild.textContent !== lt) lp.lastChild.textContent = lt; lp.classList.toggle('lock', townNeed(st.mode) > 0);
   townGrass(st);
   // partneren står på kaia (appens egen sprite, mykt skalert)
   const p = partner(), pt = TWN.el.querySelector('.tw-pt'), [px, py, pw] = th.partner;
   if (p) { const key = `${p.id}|${p.sh}|${p.mega}`; if (pt.dataset.p !== key) { pt.dataset.p = key; pt.innerHTML = spr(p.id, { ani: 1, sh: p.sh, mega: p.mega, s: pw + 'px' }); } pt.style.left = (px - pw / 2) + 'px'; pt.style.top = (py - pw) + 'px'; pt.style.width = pt.style.height = pw + 'px'; pt.hidden = false; } else pt.hidden = true;
   TWN.el.querySelector('.tw-line').innerHTML = townLineHtml(st);
+  { const x = TWN.el.querySelector('.tw-xt'), h = townXtraHtml(st); if (x && x.innerHTML !== h) x.innerHTML = h; }
   if (TWN.sel) townSel(TWN.sel, 1); else townPanel('');
   townLayout();
   if (away && !tp && TWN.ok) townCamOut(TWN.lt ? TOWNTABPL[TWN.lt] || '' : TWN.from || '');   /* fanen du var i sist, ellers stedet du gikk inn i (et rom) */
@@ -1124,7 +1140,14 @@ function townCamGo(k, then) {
   const z = 2.2, kk = TWN.k, [cx, cy] = p.c, tx = TWN.dx + cx * kk * (1 - z), ty = TWN.dy + cy * kk * (1 - z);
   TWN.busy = 1; el.classList.remove('tw-out'); el.classList.add('tw-in', 'tw-cam');
   sc.style.transition = 'transform .42s cubic-bezier(.45,0,.6,1), opacity .42s ease'; sc.style.transform = `translate(${tx}px,${ty}px) scale(${kk * z})`; sc.style.opacity = '0';
-  setTimeout(() => { TWN.busy = 0; TWN.from = k; try { then(); } finally { if (TWN.el && TWN.el.isConnected) townLayout(); } }, 400);
+  setTimeout(() => { TWN.busy = 0; TWN.from = k; try { then(); } finally { if (TWN.el && TWN.el.isConnected) { if (townOvWait()) setTimeout(() => { if (TWN.el && TWN.el.isConnected && !TWN.room) townLayout(); }, 320); else townLayout(); } } }, 400);
+}
+/* Kom et overlegg i full skjerm over byen (kampene, raidet, enga), venter kameraet med å gå tilbake til overlegget har tonet seg inn (.ovfade, 0,2 s). Før sto
+   hele byen i full lysstyrke i ett bilde mellom den mørke zoomen og overlegget som tonet inn over den (samlingen, smooth 15.12: målt i t_ovg, et sprang på +70
+   i lysstyrke). Et ark dekker ikke byen: da går kameraet tilbake med en gang, som før. localStorage fokusdex.ovg = '0' gir det gamle. */
+function townOvWait() {
+  try { if (localStorage.getItem('fokusdex.ovg') === '0') return false; } catch (_) {}
+  const o = document.getElementById('ov'); return !!o && !o.hidden;
 }
 /* Tilbake fra en fane eller studieskjermen: byen starter inne ved stedet du kom fra og går ut på 0,36 s (linja og lappen kommer etter). Uten et sted
    (Profile) kommer byen inn fra litt nærmere midten. */
@@ -1343,6 +1366,7 @@ if (typeof window !== 'undefined') {
 for (const [k, v] of Object.entries({
   'Town': 'Byen', 'Evening town': 'Kveldsbyen', 'Harbour': 'Havna', 'Castle Rock': 'Borgberget', 'Mountain': 'Fjellet', 'Lantern Tree': 'Lyktetreet', 'Winter': 'Vinter', 'Spring': 'Vår', 'List': 'Liste',
   'Auto has snow from December to February and grass the rest of the year. Now: {s}.': 'Auto har snø fra desember til februar og gress resten av året. Nå: {s}.',
+  'LAST NIGHT': 'I GÅR KVELD', 'Last night': 'I går kveld', "Back to last night's battles": 'Tilbake til kampene fra i går', 'They close when you start a session.': 'De lukkes når du starter en økt.', 'Keep one of your rentals': 'Behold en av leiene', 'The Expedition is still open': 'Ekspedisjonen står fortsatt åpen',
   'League': 'Ligaen', 'Arena': 'Arenaen', 'Team': 'Laget', 'Packs': 'Pakkene', 'Dex': 'Dex', 'Raid': 'Raid', 'Study': 'Studier', 'Battles': 'Kampene', 'Open': 'Åpne', 'Shop': 'Butikken', 'Soon': 'Snart', 'Quiet': 'Stille', 'Rest': 'Hvile',
   'Coins ×{x} tonight': 'Mynter ×{x} i kveld', 'No battles tonight': 'Ingen kamper i kveld', 'Done for tonight': 'Ferdig for i kveld', 'No raid right now': 'Ingen raid nå', 'From a pack · one attempt': 'Fra en pakke · ett forsøk',
   'From {n} · one attempt': 'Fra {n} · ett forsøk', 'A legendary Pokémon': 'En legendarisk Pokémon', 'attempt {n} of {m}': 'forsøk {n} av {m}', 'Challenge it': 'Utfordre', 'Again tomorrow': 'Igjen i morgen', 'Tomorrow': 'I morgen', 'Face it': 'Møt den',

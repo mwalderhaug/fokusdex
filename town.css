@@ -132,3 +132,15 @@ body:has(.tw-back) #nav{display:none}
 .tw-gr.on .tw-gn{display:flex}
 @keyframes twGn{0%,100%{box-shadow:0 2px 0 #2a6e42,0 0 8px rgba(126,224,150,.4)}50%{box-shadow:0 2px 0 #2a6e42,0 0 18px rgba(126,224,150,.75)}}
 @media (prefers-reduced-motion:reduce){.tw-lapp,.tw-gn,.tw-gr.on .tw-tue b,.tw-gr.ras .tw-tue b{animation:none}.tw-panel,.tw-line,.tw-cv,.tw-fl{transition:none}.town.tw-out .tw-hud{animation:none}}
+/* LAPPEN OVER LINJA (townXtraHtml, smooth 15.12): det som står åpent uten et eget sted (en Nightfall-premie, lørdagens ekspedisjon), ett om gangen, i lappens drakt.
+   Den viker med linja (panelet, inn i et sted). */
+.tw-xt{position:absolute;left:12px;right:12px;bottom:calc(max(14px,calc(env(safe-area-inset-bottom,0px) + 4px)) + 76px);display:flex;justify-content:center;pointer-events:none;transition:opacity .2s ease}
+.tw-xt:empty{display:none}
+.tw-xb{pointer-events:auto;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 16px 0 12px;border-radius:20px;border:1px solid #ffefc4;background:linear-gradient(#ffdc95,#f0a84a);color:#3a1d08;font:700 15px/1 var(--font);box-shadow:0 3px 0 #9a5418,0 0 16px rgba(255,180,80,.45);cursor:pointer;-webkit-tap-highlight-color:transparent;animation:twLapp 3.2s ease-in-out infinite}
+.tw-xb .icn{width:18px;height:18px}
+.tw-line.off+.tw-xt,.town.tw-in .tw-xt,.town.tw-cam .tw-xt{opacity:0;visibility:hidden}
+@media (prefers-reduced-motion:reduce){.tw-xb{animation:none}}
+/* «Back to last night's battles» på studieskjermen (oldBack i ui.js): gull som «Claim rewards», ikonet til venstre og to linjer */
+.st-old{min-height:56px;gap:10px;border-radius:28px;margin-bottom:10px}
+.st-old>span{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.st-old small{font-size:12px;font-weight:500;opacity:.78}

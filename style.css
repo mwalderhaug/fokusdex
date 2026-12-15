@@ -980,6 +980,9 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
   --pix:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 /* Banen og menyen er to skjermer over hverandre (begge 4:3), som på en DS. Bredden holdes igjen så begge får plass i høyden. */
 .ov.battle .ovin{gap:8px;max-width:clamp(280px,calc((var(--appH,100dvh) - 96px)*.66),600px)}
+/* btc (arena.js): kampen samlet loddrett i midten; auto-marger blir 0 når det ikke er plass, så ingenting havner utenfor */
+html.btc .ov.battle .ovin>.btop{margin-top:auto}
+html.btc .ov.battle .ovin>.bmenu{margin-bottom:auto}
 .btop{display:flex;align-items:center;gap:10px;min-height:34px}
 .btn-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;padding:4px 0}
 /* Skjermen: arenaen og tekstboksen henger sammen som én flate. */
