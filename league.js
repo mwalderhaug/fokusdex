@@ -3577,6 +3577,7 @@ function gdStart(ty, us) {
   const G = gdSt(); if (gdWhy(ty, us) || G.run) return false;
   const team = us.map(monBy).map(gdCopy), tp = team.reduce((a, m) => a + gdPw(m.id), 0) / team.length;
   G.run = { ty, team, tp: Math.round(tp * 10) / 10, k: 1, sc: [], foe: null, d: gdDay(), lk: gdDay() };   /* gd2: lk = låsen */
+  if (typeof gd3 === 'function' && gd3() && G.cp && G.cp[ty]) { G.run.k = GDN; G.run.cp = 1; delete G.cp[ty]; }   /* gd3: forsøket starter ved sjekkpunktet */
   (G.teams || (G.teams = {}))[ty] = us.slice(); save(); return true;
 }
 /* Kamp k: { k, pro (hovedperson), n (antall), off, ivb, ivf (IV minst), sk, iq, cn (motangrep før GDTADJ), evn (trente verdier), mg (Mega), lv (nivå) }.
@@ -3748,6 +3749,12 @@ function gd3Foe() {
 /* P6: premien faller aldri fra én kamp til den neste (verdien = prisen × antallet, League Pack etter divisjonen). */
 const gd3PkV = q => q && q.pk && PACKS[q.pk] ? PACKS[q.pk].p * (q.n || 1) : 0;
 function gd3Prize(k) { const q = gdPrize0(k); if (!q || k <= GDN) return q; const p = gd3Prize(k - 1); if (p && gd3PkV(p) > gd3PkV(q)) { const r = { pk: p.pk, n: p.n }; return r; } return q; }
+/* Forslag 3 (RAPPORT_10_5.md): (a) premien slutter å vokse etter kamp GD3KMAX, og Gym Leader gir høyst GD3DAY kveldspremier i mynter per dag (S.gd.dc);
+   (b) et sjekkpunkt foran kamp 6: taper du for superutfordreren, starter neste forsøk i typen der (S.gd.cp[type]). */
+const GD3KMAX = 12, GD3DAY = 3;
+const gd3Left = () => { const G = gdSt(), d = gdDay(); return Math.max(0, Math.round(GD3DAY * gdPurse()) - (G.dc && G.dc.d === d ? G.dc.c : 0)); };
+const gd3Coins = (k, nb) => Math.min(gdCoins0(Math.min(k, GD3KMAX), nb), gd3Left());
+function gd3Paid(c) { const G = gdSt(), d = gdDay(); G.dc = { d, c: (G.dc && G.dc.d === d ? G.dc.c : 0) + Math.max(0, c | 0) }; }
 /* Den neste utfordreren (lagres i run.foe til kampen er spilt). */
 function gdFoe() {
   const G = gdSt(), R = G.run; if (R.foe) return R.foe;
@@ -3794,19 +3801,20 @@ function gdPrize(k) { return typeof gd3 === 'function' && gd3() ? gd3Prize(k) : 
 function gdPrize0(k) { if (k < GDN) return null; const p = GDPK[Math.min(GDPK.length - 1, k - GDN)], q = { pk: p[0], n: p[1] }; if (k === GDN) q.k = 'badge'; return q; }
 const gdPkTx = q => !q || !q.pk || !PACKS[q.pk] ? '' : `${q.n > 1 ? q.n + ' × ' : ''}${PACKS[q.pk].n}`;
 const gdPrizeTx = q => !q ? '' : q.k === 'badge' ? 'the badge + ' + gdPkTx(q) : gdPkTx(q);
-const gdCoins = (k, nb) => { const p = gdPurse(); return k < GDN ? Math.round(p * GDC5) : k === GDN ? Math.round(p * (GDC6 + (nb ? GDCB : 0))) : Math.round(p * GDCE * Math.pow(GDCUP, k - GDN - 1)); };
+const gdCoins = (k, nb) => typeof gd3 === 'function' && gd3() ? gd3Coins(k, nb) : gdCoins0(k, nb);   /* gd3: forslag 3a */
+const gdCoins0 = (k, nb) => { const p = gdPurse(); return k < GDN ? Math.round(p * GDC5) : k === GDN ? Math.round(p * (GDC6 + (nb ? GDCB : 0))) : Math.round(p * GDCE * Math.pow(GDCUP, k - GDN - 1)); };
 /* XP til de ekte Pokémonene på laget, som modeXp (rundt det Nightfall gir), litt mer for hver kamp. */
 function gdXp(R, res) {
   const xm = xpMult() * diff().xp, cx = GDXP * (1 + 0.08 * Math.min(10, R.k - 1));
   for (const c of R.team) { const m = monBy(c.u); if (!m) continue; const x = Math.round(4 * 60 * m.lv / 7 * 0.18 * cx * xm); if (!(x > 0)) continue; const l0 = m.lv, x0 = m.xp; xpAdd(m, x); res.ups.push(Object.assign({ u: m.u, xp: x, l0, l1: m.lv, x0 }, m.lv > l0 ? learnUp(m, l0) : {})); }
 }
 /* Et tapt forsøk (kampen tapt, forlatt eller gitt opp): rekorden står, og et forsøk er brukt. */
-function gdLose(d) { const G = gdSt(), R = G.run; if (R) G.best[R.ty] = Math.max(G.best[R.ty] || 0, R.k - 1); d = d || gdDay(); G.tries = { d, n: (G.tries && G.tries.d === d ? G.tries.n : 0) + 1 }; G.run = null; }
+function gdLose(d) { const G = gdSt(), R = G.run; if (R) G.best[R.ty] = Math.max(G.best[R.ty] || 0, R.k - 1); if (R && typeof gd3 === 'function' && gd3() && R.k === GDN) (G.cp || (G.cp = {}))[R.ty] = 1;   /* gd3: sjekkpunktet (forslag 3b) */ d = d || gdDay(); G.tries = { d, n: (G.tries && G.tries.d === d ? G.tries.n : 0) + 1 }; G.run = null; }
 function finishGd(B) {
   const G = gdSt(), R = G.run; if (!R) return { mode: 'gd', win: false, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k: B.k || 0, ty: B.ty || 0, best: 0, left: gdLeft() };   /* forsøket er alt over (gitt opp på en annen enhet) */
   const win = B.over === 'win', k = R.k, T = R.ty, f = R.foe || {};
   const res = { mode: 'gd', win, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k, ty: T, pro: f.pro ? 1 : 0, pi: f.pro ? f.pi : -1 };
-  if (!win) { gdLose(); res.best = G.best[T] || 0; res.left = gdLeft(); save(); return res; }
+  if (!win) { gdLose(); if (typeof gd3 === 'function' && gd3() && k === GDN) res.perks.push('Checkpoint: your next try in this gym starts at the super challenger.'); res.best = G.best[T] || 0; res.left = gdLeft(); save(); return res; }
   R.foe = null; gdXp(R, res);
   const q = gdPrize(k), nb = k === GDN && !G.b[T];
   res.coins = gdCoins(k, nb);
@@ -3816,7 +3824,7 @@ function finishGd(B) {
     else res.perks.push(`You defended the ${TYN[T]} badge again.`);
   }
   if (q && q.pk && PACKS[q.pk]) { S.fpk = S.fpk || {}; S.fpk[q.pk] = (S.fpk[q.pk] || 0) + q.n; res.pkw = [[q.pk, q.n]]; res.items.push(`${q.n} × ${PACKS[q.pk].n}`); }
-  S.coins += res.coins; G.best[T] = Math.max(G.best[T] || 0, k); res.best = G.best[T];
+  S.coins += res.coins; if (typeof gd3 === 'function' && gd3()) gd3Paid(res.coins); G.best[T] = Math.max(G.best[T] || 0, k); res.best = G.best[T];
   R.k = k + 1; res.next = { k: R.k, pro: R.k % GDN === 0, prize: gdPrize(R.k) };
   save(); return res;
 }
