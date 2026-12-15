@@ -485,7 +485,7 @@ async function dkCut(B, started) {
   const air = BT.air && BT.air.pause ? BT.air : null; if (air) air.pause(1);   /* lufta ('dk150') står stille under cutscenen, som arenaen i primalCut */
   c3warm(); buzz([30, 50, 30, 50]);
   const base = fxCue(B), cue = (n, v) => { if (gone()) return; if (n === 'cry') { cry(150, 0, 0.8, 1); buzz([80, 40, 260]); } else if (c3snd(n)) buzz(c3snd(n)(v) || 30); else base(n, v); };
-  const pinf = CINE.info(id), bedF = started && pinf && pinf.mus && pinf.mus.bed ? pinf.mus.bed : ''; if (bedF) PACK.sting(bedF, false, () => Math.max(0, PACK.clock()));
+  const pinf = CINE.info(id), bedF = started && pinf && pinf.mus && pinf.mus.bed ? pinf.mus.bed : ''; if (bedF) PACK.sting(bedF, false, () => Math.max(0, PACK.clock()), BEDFILM[id] || 0);
   const pl = CINE.play(cv, id, { name: B.tr.n, cc: B.tr.cc, cue, clock: started ? () => PACK.clock() : null }); requestAnimationFrame(() => root.classList.add('on'));
   let skipped = false; const skip = () => { if (skipped) return; skipped = true; ftap(); sk.hidden = true; if (bedF) PACK.stingOut(0.1); pl.skip(); };
   const tm = setTimeout(() => { if (!gone() && !skipped) sk.hidden = false; }, 900); sk.addEventListener('click', skip);
@@ -715,7 +715,7 @@ async function legendIntro(B) {
   }
   const started = own ? await PACK.music(own, mus.skip ? { at: info.at, loop: false, out: 0.3, skip: mus.skip, xin: mus.xin || 0 } : { at: info.at, loop: false, out: 0.3 }) : tk ? await (seq ? PACK.seq(tk, seq, cold ? { at: -(cold[0] - t0f), skip: cold[1], xin: mus.xf || 0, loop: false, out: 0.3 } : { at: info.at }) : PACK.music(tk, V ? { at: 0, loop: false, out: 0.3 } : { at: info.at })) : false; if (gone()) { PACK.seqStop(0.1); return; }
   const seqOn = !!seq && started, noskip = started && mus && mus.noskip && !introSeen(tr.leg) ? mus.noskip : 0;
-  const ownOn = !!own && started, bedOn = !!(started && mus && mus.bed && (ownOn || !mus.song)); if (bedOn) PACK.sting(mus.bed, false, () => Math.max(0, PACK.clock()) + t0f);   /* sengen følger låta: filmens egen introlåt, eller kamplåta når filmen går på den (Kyogre) */
+  const ownOn = !!own && started, bedOn = !!(started && mus && mus.bed && (ownOn || !mus.song)); if (bedOn) PACK.sting(mus.bed, false, () => Math.max(0, PACK.clock()) + t0f, BEDFILM[id] || 0);   /* sengen følger låta: filmens egen introlåt, eller kamplåta når filmen går på den (Kyogre) */
   const hs = bedOn && mus.hold ? mus.hold : null; if (hs) PACK.loopWarm(hs[0]);   /* Hold-sløyfa (def.mus.hold: [fil, styrke, fra]): hører til sengen */
   let stop = () => {};
   if (started) music(''); else { PACK.music(''); stop = epicIntro('ultra', info.R); }
@@ -1381,7 +1381,7 @@ async function primalCut(B, e) {
   const tl = kyOn(B) && PACK.track() === kyTk(B) ? kyTl(B) : null; if (tl) { kyS(B).cut = 1; const r0 = PACK.rel(tl.pre, PACK.pos(1)); if (!(tl.slack && r0 >= 0 && r0 <= tl.slack)) PACK.seek(tl.pre, { x: 0.12 }); }
   const pl = CINE.play(cv, id, { name: B.tr.n, cc: B.tr.cc, cue, clock: tl ? () => { const q = PACK.pos(); return q < 0 ? -1 : PACK.rel(tl.pre, q); } : null }); requestAnimationFrame(() => root.classList.add('on'));
   /* Filmens lydseng (def.mus.bed, Kyogre): følger låtas klokke fra filmens start, og kuttes ved Skip og når filmen er over. */
-  const pinf = CINE.info(id), bedF = tl && pinf && pinf.mus && pinf.mus.bed ? pinf.mus.bed : ''; if (bedF) PACK.sting(bedF, false, () => Math.max(0, PACK.rel(tl.pre, PACK.pos())));
+  const pinf = CINE.info(id), bedF = tl && pinf && pinf.mus && pinf.mus.bed ? pinf.mus.bed : ''; if (bedF) PACK.sting(bedF, false, () => Math.max(0, PACK.rel(tl.pre, PACK.pos())), BEDFILM[id] || 0);
   let skipped = false; const skip = () => { if (skipped) return; skipped = true; ftap(); sk.hidden = true; if (bedF) PACK.stingOut(0.1); if (tl && PACK.rel(tl.pre, PACK.pos(1)) < PACK.rel(tl.pre, tl.stab) - 0.75) PACK.seek(tl.stab - 0.72, { x: 0.06 }); pl.skip(); };
   const tm = setTimeout(() => { if (!gone() && !skipped) sk.hidden = false; }, 900); sk.addEventListener('click', skip);
   const key = k => { if (k.key === 'Enter' || k.key === ' ' || k.key === 'Escape') skip(); }; document.addEventListener('keydown', key);
