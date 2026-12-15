@@ -7,7 +7,10 @@
 /* lysene som lever (townLights): egne lag over bildet, gløden lagt på med screen som glow() i klossene; temaets live-lag (tw-fx) over dem */
 .tw-lts,.tw-fx{position:absolute;left:0;top:0;width:390px;height:844px;pointer-events:none}
 .tw-lt{position:absolute;pointer-events:none;opacity:0}
-.tw-tn,.tw-halo,.tw-raidg,.tw-selg{mix-blend-mode:screen}
+.tw-tn,.tw-halo,.tw-pool,.tw-raidg,.tw-selg{mix-blend-mode:screen}
+/* livet i byen (townLifeBuild): små lag som beveger seg med Web Animations (transform og opacity), klippet til bildet */
+.tw-liv{position:absolute;left:0;top:0;width:390px;height:844px;pointer-events:none;overflow:hidden}
+.tw-lv{position:absolute;pointer-events:none;will-change:transform,opacity}
 .tw-selg{width:140px;height:112px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,210,122,1),rgba(255,210,122,.5) 25%,rgba(255,210,122,.13) 60%,rgba(255,210,122,0))}
 /* stedene: usynlige knapper over husene (navnet står på huset) */
 .tw-pl{position:absolute;border:0;padding:0;margin:0;background:none;border-radius:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}

@@ -139,11 +139,20 @@ function townKit(cv, S, o = {}) {
   /* Snø på tak, istapper, vinduer, skilt, røyk og lykter. Om våren (vinter = false) er pute og tapper tomme. */
   const tapper = (x0, x1, y) => { if (!vinter) return; for (let x = x0 + 2; x < x1 - 1; x += 3 + r() * 6) { const h = 3 + r() * 8; poly([[x - 1.2, y], [x + 1.2, y], [x + 0.1, y + h]], lin(0, y, 0, y + h, [0, A('#f4f9ff', 0.95)], [1, A('#a9c6ee', 0.55)])); } };
   const pute = (x, y, w, h) => { if (!vinter) return; g.beginPath(); g.moveTo(x - w / 2, y); g.bezierCurveTo(x - w / 2 - 1, y - h * 1.2, x - w / 4, y - h * 1.15, x, y - h * 1.1); g.bezierCurveTo(x + w / 4, y - h * 1.25, x + w / 2 + 1, y - h * 1.1, x + w / 2, y); g.closePath(); g.fillStyle = lin(x - w / 2, y - h, x + w / 2, y, [0, '#ffffff'], [0.6, '#dbe7fa'], [1, '#a9bfe4']); g.fill(); };
+  /* vindu(x, y, w, h, o): varmt lys bak karm og sprosser. o.sk = skodder i den fargen, o.inne = det som står i vinduet: 'gardin' (standard, o.gc = fargen),
+     'bok' (bokrygger på to hyller), 'plante', 'stake' (adventsstaken, sju lys). Om vinteren: rim i hjørnene og snø på brettet og over karmen. */
   const vindu = (x, y, w, h, o = {}) => {
     if (o.sk) for (const sx of [x - w * 0.34 - 3.4, x + w + 3.4]) { box(sx, y - 1, w * 0.34, h + 2, o.sk, 0.8); for (let j = 2; j < h; j += 2.6) line([[sx + 1, y + j], [sx + w * 0.34 - 1, y + j]], 'rgba(0,0,0,.28)', 0.6); }
     box(x - 3, y - 3, w + 6, h + 6, lin(x, y, x + w, y + h, [0, '#f4f7ff'], [1, '#9fb0d0']), 1.2); box(x - 0.9, y - 0.9, w + 1.8, h + 1.8, '#2c1a12', 0.6); box(x, y, w, h, lin(0, y, 0, y + h, [0, '#ffce7c'], [0.6, '#ffb557'], [1, '#e58535']));
-    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = rad(x + w * 0.5, y + h * 0.42, w * 0.75, [0, '#fff3cf'], [1, A('#ffd88f', 0)]); g.fillRect(x, y, w, h); for (const s of [0, 1]) { const a = s ? x + w : x, d = s ? -1 : 1; poly([[a, y], [a + d * w * 0.36, y], [a + d * w * 0.16, y + h * 0.62], [a, y + h * 0.7]], A('#a8472c', 0.42)); } if (o.pl) { ell(x + w * 0.5, y + h, w * 0.3, 3.4, '#3d5b3a'); } g.restore();
-    line([[x + w / 2, y], [x + w / 2, y + h]], '#f3ecdc', 1.3); line([[x, y + h * 0.42], [x + w, y + h * 0.42]], '#f3ecdc', 1.2); box(x - 4.4, y + h + 2.6, w + 8.8, 2.4, '#8c9cc0', 1); pute(x + w / 2, y + h + 3.2, w + 8, 2.8); glow(x + w / 2, y + h / 2, w * 1.9, '#ff9a42', 0.5);
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = rad(x + w * 0.5, y + h * 0.42, w * 0.75, [0, '#fff3cf'], [1, A('#ffd88f', 0)]); g.fillRect(x, y, w, h);
+    const v = o.inne || (o.pl ? 'plante' : 'gardin');
+    if (v === 'gardin') for (const s of [0, 1]) { const a = s ? x + w : x, d = s ? -1 : 1; poly([[a, y], [a + d * w * 0.36, y], [a + d * w * 0.16, y + h * 0.62], [a, y + h * 0.7]], A(o.gc || '#a8472c', 0.42)); }
+    if (v === 'bok') for (const sy of [y + h * 0.41, y + h * 0.9]) { for (let bx = x + 0.5; bx < x + w - 1.2;) { const bw = 1.3 + r() * 1.2, bh = h * (0.25 + r() * 0.1); box(bx, sy - bh, bw, bh, A(['#7a2f3a', '#2f5a7a', '#8a6a2a', '#3f6a4a', '#5a3a6a'][(r() * 5) | 0], 0.82)); bx += bw + 0.35; } box(x, sy, w, 1.1, A('#5a2e14', 0.85)); }
+    if (v === 'plante') { box(x + w * 0.36, y + h * 0.8, w * 0.28, h * 0.2, A('#7a3a22', 0.9), 0.6); for (const [dx, dy] of [[-0.2, -0.16], [0, -0.3], [0.2, -0.16], [-0.1, -0.06], [0.1, -0.08]]) ell(x + w * (0.5 + dx), y + h * (0.84 + dy), w * 0.13, h * 0.1, A('#2f5b3a', 0.88)); }
+    if (v === 'stake') { for (let i = -3; i <= 3; i++) { const lx = x + w * (0.5 + i * 0.115), ly = y + h - 2.4 - (3 - Math.abs(i)) * 1.25; line([[lx, ly + 0.8], [lx, y + h - 0.6]], A('#f6eedd', 0.9), 0.7); ell(lx, ly, 0.75, 0.95, '#fffbe6'); } line([[x + w * 0.12, y + h - 0.7], [x + w * 0.88, y + h - 0.7]], A('#8a5a36', 0.9), 1.1); glow(x + w / 2, y + h - 4, w * 0.5, '#fff0c0', 0.5); }
+    if (vinter) for (const s of [0, 1]) ell(s ? x + w : x, y + h, w * 0.34, h * 0.2, A('#ffffff', 0.3));
+    g.restore();
+    line([[x + w / 2, y], [x + w / 2, y + h]], '#f3ecdc', 1.3); line([[x, y + h * 0.42], [x + w, y + h * 0.42]], '#f3ecdc', 1.2); box(x - 4.4, y + h + 2.6, w + 8.8, 2.4, '#8c9cc0', 1); pute(x + w / 2, y + h + 3.2, w + 8, 2.8); pute(x + w / 2, y - 2.6, w + 5, 1.7); glow(x + w / 2, y + h / 2, w * 1.9, '#ff9a42', 0.5);
   };
   /* skilt(cx, cy, tekst, o): navnet på huset, Georgia 14 px. o.mork = det mørke raidskiltet uten raid (stille, men lesbart: kontrast over 3:1),
      o.lys = { b0, b1, k, t, s, gl } = skiltet tent i en egen farge (raidtårnet med raid). */
@@ -153,30 +162,58 @@ function townKit(cv, S, o = {}) {
     box(x, y, w, h, L ? lin(0, y, 0, y + h, [0, L.b0], [1, L.b1]) : o.mork ? lin(0, y, 0, y + h, [0, '#31486f'], [1, '#22365c']) : lin(0, y, 0, y + h, [0, '#8a5a36'], [0.5, '#6e4426'], [1, '#4d2d18']), 2.6); if (!o.mork && !L) { g.save(); g.beginPath(); g.roundRect(x, y, w, h, 2.6); g.clip(); for (let j = 2; j < h; j += 2.7) line(glatt(q => y + j + (n(q * 0.05 + j, 2) - 0.5) * 2.4, x, x + w, 5), A('#2c160a', 0.35), 0.6); g.restore(); }
     g.strokeStyle = L ? L.k : o.mork ? A('#5c79a8', 0.5) : '#2e190c'; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, w, h, 2.6); g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; const tx = cx + 0.8, ty = cy + 0.8; g.fillStyle = L ? L.s : o.mork ? A('#0c1830', 0.6) : '#24110a'; g.fillText(t, tx + 0.6, ty + 1); g.fillStyle = L ? L.t : o.mork ? '#7a90b4' : '#ffeac2'; g.fillText(t, tx, ty); pute(cx, y + 1, w + 2, o.mork ? 2.4 : 3.8); if (!L && !o.mork) glow(cx, cy, w * 0.62, '#ffb765', 0.22, 0.5);
   };
-  const royk = (x, y, h, dr) => { for (let i = 0; i < 26; i++) { const t = i / 25, q = 2.2 + t * 13; g.globalAlpha = 0.62 * Math.pow(1 - t, 0.8) * (0.6 + r() * 0.4); myk(1.2 + t * 4.5, () => ell(x + dr * t * t + Math.sin(t * 9 + x) * 5 * t, y - h * t, q, q * 0.86, t < 0.12 ? '#ffe2c4' : '#eaf1fc')); } g.globalAlpha = 1; };
+  const royk = (x, y, h, dr, a = 0.62) => { for (let i = 0; i < 26; i++) { const t = i / 25, q = 2.2 + t * 13; g.globalAlpha = a * Math.pow(1 - t, 0.8) * (0.6 + r() * 0.4); myk(1.2 + t * 4.5, () => ell(x + dr * t * t + Math.sin(t * 9 + x) * 5 * t, y - h * t, q, q * 0.86, t < 0.12 ? '#ffe2c4' : '#eaf1fc')); } g.globalAlpha = 1; };
   /* lykt(x, y, h): rammen med mørkt glass, stolpen (h) og snøen. Lyset (lyktLys) tegner motoren når lykta er tent: én per studietime (TOWNT[…].lamps). */
-  const lykt = (x, y, h) => { if (h) { line([[x, y + 8], [x, y + 8 + h]], '#141a2c', 2.6); line([[x - 0.7, y + 8], [x - 0.7, y + 8 + h]], A('#8fa6cf', 0.55), 0.7); ell(x, y + 9 + h, 5, 1.8, vinter ? '#dfe9fa' : '#2c3a30'); } box(x - 4, y - 5, 8, 12, '#161b2b', 1.4); box(x - 2.8, y - 3.6, 5.6, 9, lin(0, y - 4, 0, y + 6, [0, '#3a4262'], [1, '#1c2136']), 0.8); poly([[x - 5.6, y - 5], [x + 5.6, y - 5], [x + 1.6, y - 9], [x - 1.6, y - 9]], '#1b2236'); pute(x, y - 6, 11, 3.6); K.lamps.push([x, y]); };
+  const lykt = (x, y, h) => { if (h) { line([[x, y + 8], [x, y + 8 + h]], '#141a2c', 2.6); line([[x - 0.7, y + 8], [x - 0.7, y + 8 + h]], A('#8fa6cf', 0.55), 0.7); ell(x, y + 9 + h, 5, 1.8, vinter ? '#dfe9fa' : '#2c3a30'); } box(x - 4, y - 5, 8, 12, '#161b2b', 1.4); box(x - 2.8, y - 3.6, 5.6, 9, lin(0, y - 4, 0, y + 6, [0, '#3a4262'], [1, '#1c2136']), 0.8); poly([[x - 5.6, y - 5], [x + 5.6, y - 5], [x + 1.6, y - 9], [x - 1.6, y - 9]], '#1b2236'); pute(x, y - 6, 11, 3.6); K.lamps.push([x, y, h || 0]); };
   /* Lyset i lykta, slik Fable tegnet den: varmt glass og to gløder. glass = bare glasset (over bildet), halo = bare gløden (lyst over, 'screen'). */
   const lyktLys = (x, y, del = 'alt') => { if (del !== 'halo') box(x - 2.8, y - 3.6, 5.6, 9, lin(0, y - 4, 0, y + 6, [0, '#fff6d6'], [1, '#ffbf63']), 0.8); if (del !== 'glass') { glow(x, y + 1, 34, '#ffb55c', 0.75); glow(x, y + 1, 9, '#fff1c8', 0.9); } };
-  /* hus({ x0, x1, yb, ye, ya, type, c, pipe, inn, T, ov, kant, tak, hjorne }): kledning v/h, stein s, takskjegg, snø på taket (vinter) eller takstein (vår),
-     istapper, hjørnebord, grunnmur og inn() for dører og vinduer. */
+  /* hus({ x0, x1, yb, ye, ya, type, c, pipe, inn, T, ov, kant, tak, hjorne, gavl }): kledning v/h, stein s, takskjegg, snø på taket (vinter) eller takstein (vår),
+     istapper, hjørnebord, grunnmur og inn() for dører og vinduer. gavl = spon i gavlen over et bånd i høyde med takfoten. */
   const hus = o => {
     const { x0, x1, yb, ye, ya, c, type, T = 10, ov = 9, kant = '#e9eef9', tak = '#4a2c30' } = o, cx = (x0 + x1) / 2, m = (ye - ya) / ((x1 - x0) / 2), E = ye + ov * m, vegg = [[x0, yb], [x0, ye], [cx, ya], [x1, ye], [x1, yb]];
     myk(6, () => ell(cx + 8, yb, (x1 - x0) / 2 + 12, 7, A('#0a1534', 0.65)));
-    if (o.pipe) { const [px, py, pw, ph] = o.pipe; box(px, py, pw, ph, lin(px, 0, px + pw, 0, [0, '#a2685a'], [1, '#553038'])); for (let j = 4; j < ph; j += 4) line([[px, py + j], [px + pw, py + j]], 'rgba(20,10,20,.4)', 0.6); box(px - 1.6, py - 2, pw + 3.2, 4, '#5b3a40', 0.8); pute(px + pw / 2, py - 1, pw + 5, 5); }
+    if (o.pipe) { const [px, py, pw, ph] = o.pipe; box(px, py, pw, ph, lin(px, 0, px + pw, 0, [0, '#a2685a'], [1, '#553038'])); for (let j = 4; j < ph; j += 4) { line([[px, py + j], [px + pw, py + j]], 'rgba(20,10,20,.4)', 0.6); line([[px + ((j / 4) % 2 ? pw * 0.3 : pw * 0.66), py + j - 4], [px + ((j / 4) % 2 ? pw * 0.3 : pw * 0.66), py + j]], 'rgba(20,10,20,.3)', 0.5); } box(px - 1.6, py - 2, pw + 3.2, 4, '#5b3a40', 0.8); box(px + 1.4, py - 4.4, pw - 2.8, 3, '#2a1a22', 0.6); pute(px + pw / 2, py - 1, pw + 5, 5); }
     g.save(); path(vegg); g.clip(); g.fillStyle = lin(x0, 0, x1, 0, [0, c[0]], [0.45, c[1]], [1, c[2]]); g.fillRect(x0, ya, x1 - x0, yb - ya);
     if (type === 'v') for (let x = x0; x < x1; x += 6.2) { box(x, ya, 6.2, yb - ya, `rgba(${r() < 0.5 ? '0,0,10' : '255,220,200'},${r() * 0.1})`); line([[x, ya], [x, yb]], 'rgba(10,4,16,.42)', 0.9); line([[x + 1, ya], [x + 1, yb]], 'rgba(255,235,220,.13)', 0.6); }
     if (type === 'h') for (let y = ya; y < yb; y += 5.2) { line([[x0, y], [x1, y]], 'rgba(10,10,34,.36)', 0.9); line([[x0, y + 1], [x1, y + 1]], 'rgba(255,255,255,.2)', 0.6); }
     if (type === 's') for (let y = ya, k = 0; y < yb; y += 8.4, k++) for (let x = x0 - (k % 2) * 8; x < x1;) { const w = 11 + r() * 9; box(x + 0.5, y + 0.5, w - 1, 7.4, lin(0, y, 0, y + 8, [0, A('#c4cfe6', 0.2 + r() * 0.16)], [1, A('#1a2444', 0.25 + r() * 0.2)]), 1.8); x += w; }
+    if (o.gavl) { g.save(); g.beginPath(); g.rect(x0, ya, x1 - x0, ye - ya); g.clip(); g.fillStyle = 'rgba(8,10,40,.13)'; g.fillRect(x0, ya, x1 - x0, ye - ya); if (type === 'v') for (let y = ya + 2, k = 0; y < ye; y += 4.6, k++) line([[x0, y], [x1, y]], 'rgba(10,6,24,.34)', 0.8); else for (let y = ya, k = 0; y < ye; y += 5.2, k++) for (let x = x0 + (k % 2) * 2.7; x < x1; x += 5.4) line([[x, y], [x, y + 5.2]], 'rgba(10,6,24,.34)', 0.7); g.restore(); }
     for (let i = 0; i < 240; i++) ell(x0 + r() * (x1 - x0), ya + r() * (yb - ya), 0.5, 0.5, r() < 0.5 ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.09)'); g.fillStyle = lin(0, ye, 0, yb, [0, 'rgba(6,12,40,.42)'], [0.5, 'rgba(6,12,40,.1)'], [1, 'rgba(30,50,110,.36)']); g.fillRect(x0, ya, x1 - x0, yb - ya); myk(3.4, () => line([[x0 - ov, E + 6], [cx, ya + 7], [x1 + ov, E + 6]], A('#040a22', 0.85), 12)); g.restore();
+    if (o.gavl) { box(x0 - 0.5, ye - 1.7, x1 - x0 + 1, 3.4, lin(0, ye - 1.7, 0, ye + 1.7, [0, kant], [1, '#7f90b6']), 0.6); line([[x0, ye + 2.2], [x1, ye + 2.2]], 'rgba(6,10,36,.35)', 1); }
     if (o.hjorne !== 0) for (const x of [x0 - 1, x1 - 4]) box(x, ye - 1, 5, yb - ye + 1, lin(x, 0, x + 5, 0, [0, kant], [1, '#93a3c6']), 0.6);
-    box(x0 - 2, yb - 6, x1 - x0 + 4, 7, lin(0, yb - 6, 0, yb + 1, [0, '#66779c'], [1, '#33456c']), 1.2); if (o.inn) o.inn();
-    line([[x0 - ov, E + 1], [cx, ya + 1], [x1 + ov, E + 1]], tak, 6.5); line([[x0 - ov, E + 3.6], [cx, ya + 3.6], [x1 + ov, E + 3.6]], kant, 2);
+    box(x0 - 2, yb - 6, x1 - x0 + 4, 7, lin(0, yb - 6, 0, yb + 1, [0, '#66779c'], [1, '#33456c']), 1.2); for (let x = x0 + 4 + r() * 6; x < x1 - 4; x += 9 + r() * 8) line([[x, yb - 5.4], [x, yb + 0.4]], 'rgba(12,20,50,.4)', 0.6);
+    if (o.inn) o.inn();
+    line([[x0 - ov, E + 1], [cx, ya + 1], [x1 + ov, E + 1]], tak, 6.5); line([[x0 - ov, E + 3.6], [cx, ya + 3.6], [x1 + ov, E + 3.6]], kant, 2); line([[x0 - ov, E + 5], [cx, ya + 5], [x1 + ov, E + 5]], 'rgba(6,10,36,.3)', 0.8);
     for (const s of [-1, 1]) { const ex = cx + s * ((x1 - x0) / 2 + ov + 2), top = [], bot = [], L = Math.hypot(ex - cx, E - ya), nx = s * (E - ya) / L, ny = -Math.abs(ex - cx) / L; for (let t = 0; t <= 1.0001; t += 0.05) { const bx = cx + (ex - cx) * t, by = ya + (E + 1 - ya) * t, h = vinter ? T * (0.84 + 0.4 * n(t * 5 + x0 + s * 9, 2)) * Math.min(1, Math.sqrt(Math.max(0, (1.02 - t) * 11))) : T * 0.62; top.push([bx + nx * h * 0.35, by + ny * h]); bot.push([bx, by + 1.4 + (vinter && t > 0.2 ? n(t * 13 + x0, 2) * 2.2 : 0)]); }
-      poly([...top, ...bot.reverse()], vinter ? (s < 0 ? lin(cx - 40, ya, cx - 30, E, [0, '#ffffff'], [0.55, '#e3edfd'], [1, '#b7cbed']) : lin(cx + 30, ya, cx + 40, E, [0, '#dfe9fb'], [0.5, '#b4c8ea'], [1, '#86a1d2'])) : (s < 0 ? lin(cx - 40, ya, cx - 30, E, [0, o.takl || '#8a4a44'], [1, tak]) : lin(cx + 30, ya, cx + 40, E, [0, tak], [1, '#1c1424']))); tapper(s < 0 ? ex : ex - 24, s < 0 ? ex + 24 : ex, E + 2); }
+      poly([...top, ...[...bot].reverse()], vinter ? (s < 0 ? lin(cx - 40, ya, cx - 30, E, [0, '#ffffff'], [0.55, '#e3edfd'], [1, '#b7cbed']) : lin(cx + 30, ya, cx + 40, E, [0, '#dfe9fb'], [0.5, '#b4c8ea'], [1, '#86a1d2'])) : (s < 0 ? lin(cx - 40, ya, cx - 30, E, [0, o.takl || '#8a4a44'], [1, tak]) : lin(cx + 30, ya, cx + 40, E, [0, tak], [1, '#1c1424'])));
+      if (vinter) { line(bot, A(s < 0 ? '#7f9ccd' : '#5674ab', 0.6), 1.1); if (s < 0) line(top.slice(1, -2), A('#ffffff', 0.9), 0.8); ell(ex - s * 4, E - 0.6, 5.4, 3.4, s < 0 ? '#eef4ff' : '#b9cdec'); for (let i = 0; i < 7; i++) { const q = top[2 + ((r() * 14) | 0)]; ell(q[0] - nx * 2 + (r() - 0.5) * 4, q[1] + 2.4 + r() * 2, 0.45, 0.45, A('#ffffff', 0.9)); } }
+      tapper(s < 0 ? ex : ex - 24, s < 0 ? ex + 24 : ex, E + 2); }
     if (vinter) { ell(cx, ya - T * 0.82, 7, 3.4, '#f8fbff'); g.save(); g.globalAlpha = 0.95; for (const [a, b] of [[x0 - 4, x0 + 30], [x1 - 34, x1 + 5]]) { pute((a + b) / 2, yb + 2, b - a, 6); } g.restore(); }
   };
-  const K = { g, cv, S, W, H, B, P, r, n, vinter, FILT, A, st, lin, rad, path, poly, line, box, ell, rect, myk, glow, rund, glatt, fjell, frost, tapper, pute, vindu, skilt, royk, lykt, lyktLys, hus, lamps: [],
+  /* gran(x, y, h): gran med snø på greinene (y = foten), månen fra venstre. o.n = lag, o.w = bredden i forhold til høyden. */
+  const gran = (x, y, h, o = {}) => {
+    const N = o.n || 5, w = h * (o.w || 0.36), m = o.c || ['#2f5a4e', '#1b3a38', '#0d2029'];
+    myk(3, () => ell(x + 4, y, w * 0.9, 3, A('#0a1534', 0.5))); box(x - 1.3, y - h * 0.12, 2.6, h * 0.12 + 0.5, '#2b1c1e');
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), by = y - h * 0.07 - h * 0.6 * t, tw = w * (1 - 0.7 * t), th = h * (0.36 - 0.1 * t), ty = by - th, d = th * 0.16;
+      rund([[x, ty - d], [x + tw * 0.5, by - th * 0.42], [x + tw, by], [x + tw * 0.45, by + d * 0.5], [x, by + d], [x - tw * 0.45, by + d * 0.5], [x - tw, by], [x - tw * 0.5, by - th * 0.42]], lin(x - tw, 0, x + tw, 0, [0, m[0]], [0.5, m[1]], [1, m[2]]));
+      if (vinter) rund([[x, ty - d * 1.2], [x + tw * 0.34, by - th * 0.6], [x + tw * 0.66, by - th * 0.2], [x + tw * 0.3, by - th * 0.34], [x, by - th * 0.2], [x - tw * 0.36, by - th * 0.3], [x - tw * 0.9, by - th * 0.02], [x - tw * 0.52, by - th * 0.5]], lin(x - tw, ty, x + tw * 0.7, by, [0, '#ffffff'], [0.5, '#dfeafb'], [1, '#93acd9'])); }
+  };
+  const tonne = (x, y, w, h) => { myk(2, () => ell(x + 2, y, w * 0.7, 2.2, A('#0a1534', 0.5))); box(x - w / 2, y - h, w, h, lin(x - w / 2, 0, x + w / 2, 0, [0, '#8a5c3a'], [0.5, '#6b4228'], [1, '#3a2218']), 2); for (const q of [0.24, 0.78]) box(x - w / 2 - 0.4, y - h * q - 0.9, w + 0.8, 1.8, '#2b2f42', 0.6); for (let i = 1; i < 4; i++) line([[x - w / 2 + i * w / 4, y - h + 1], [x - w / 2 + i * w / 4, y - 1]], 'rgba(20,8,4,.35)', 0.6); pute(x, y - h + 0.6, w + 2, 4); };
+  const kasse = (x, y, w, h) => { myk(2, () => ell(x + 2, y, w * 0.7, 2, A('#0a1534', 0.5))); box(x - w / 2, y - h, w, h, lin(x - w / 2, 0, x + w / 2, 0, [0, '#a5764a'], [1, '#553420']), 0.8); line([[x - w / 2 + 1, y - h + 1], [x + w / 2 - 1, y - 1]], 'rgba(30,12,4,.5)', 0.9); line([[x + w / 2 - 1, y - h + 1], [x - w / 2 + 1, y - 1]], 'rgba(30,12,4,.5)', 0.9); g.strokeStyle = 'rgba(30,12,4,.6)'; g.lineWidth = 0.9; g.strokeRect(x - w / 2 + 0.5, y - h + 0.5, w - 1, h - 1); pute(x, y - h + 0.6, w + 2, 3.4); };
+  const snomann = (x, y, s = 1) => {
+    myk(2.5, () => ell(x + 5 * s, y, 11 * s, 2.6 * s, A('#1c3566', 0.5)));
+    for (const [cy, R] of [[y - 7.2 * s, 8 * s], [y - 18.5 * s, 6 * s], [y - 27.4 * s, 4.4 * s]]) ell(x, cy, R, R * 0.94, rad(x - R * 0.45, cy - R * 0.45, R * 1.9, [0, '#ffffff'], [0.5, '#dbe6f8'], [1, '#8ea7d4']));
+    line([[x - 4 * s, y - 23.6 * s], [x + 4 * s, y - 23.2 * s]], '#c23c34', 2.2 * s); line([[x + 2.6 * s, y - 23 * s], [x + 3.6 * s, y - 18.5 * s]], '#a22f2c', 1.8 * s);
+    line([[x - 5.4 * s, y - 19.5 * s], [x - 11.5 * s, y - 24 * s], [x - 13 * s, y - 26.4 * s]], '#3a2620', 0.9 * s); line([[x - 11.5 * s, y - 24 * s], [x - 13.6 * s, y - 23.4 * s]], '#3a2620', 0.8 * s); line([[x + 5.4 * s, y - 19.5 * s], [x + 11 * s, y - 22.6 * s]], '#3a2620', 0.9 * s);
+    for (const dx of [-1.5, 1.5]) ell(x + dx * s, y - 28.4 * s, 0.6 * s, 0.6 * s, '#1a1620'); poly([[x, y - 27.6 * s], [x + 4.4 * s, y - 26.7 * s], [x, y - 26.2 * s]], '#f08a2c'); for (const dy of [16.5, 19.6]) ell(x, y - dy * s, 0.6 * s, 0.6 * s, '#1a1620');
+  };
+  /* skru(x, y, w): en liten skrugard, isblokker som er presset opp, lyse mot månen. */
+  const skru = (x, y, w) => { myk(2.5, () => ell(x + 3, y + 1, w * 1.1, w * 0.16, A('#16305e', 0.5))); for (let i = 0; i < 6; i++) { const t = (i / 5 - 0.5) * 2, bx = x + t * w, bw = w * (0.2 + r() * 0.22), bh = w * (0.18 + r() * 0.3) * (1 - Math.abs(t) * 0.45), sk = (r() - 0.5) * bw; poly([[bx - bw, y], [bx + sk - bw * 0.2, y - bh], [bx + sk + bw * 0.5, y - bh * 0.72], [bx + bw, y]], lin(bx - bw, 0, bx + bw, 0, [0, '#eef5ff'], [0.5, '#a9c4e6'], [1, '#5a7fb6'])); line([[bx - bw, y], [bx + sk - bw * 0.2, y - bh]], A('#ffffff', 0.8), 0.6); } pute(x, y + 1.5, w * 2.1, w * 0.14); };
+  /* lysflekk(x, y, w, d, a): varmt lys på bakken foran et vindu eller en dør (bredde w, dybde d). */
+  const lysflekk = (x, y, w, d, a = 0.5, c = '#ffb05c') => glow(x, y + d * 0.35, w, c, a, d / w);
+  /* nordlys(y0, a, o): et slør av stråler (inne i 'screen', eller i et eget lag som legges på med screen). */
+  const nordlys = (y0, a, o, x0 = -10, x1 = W + 10) => myk(7, () => { for (let x = x0; x < x1; x += 4) { const y = y0 + Math.sin((x + o) * 0.017) * 26 + n(x * 0.02 + o, 3) * 22, h = 50 + n(x * 0.07 + o, 2) * 64; g.globalAlpha = a * (0.35 + n(x * 0.11 + o, 2)); g.fillStyle = lin(0, y - h, 0, y, [0, A('#3fa7c9', 0)], [0.7, A('#46d6b4', 0.75)], [1, A('#9af5cf', 0)]); g.fillRect(x, y - h, 5, h); } });
+  const K = { g, cv, S, W, H, B, P, r, n, vinter, FILT, A, st, lin, rad, path, poly, line, box, ell, rect, myk, glow, rund, glatt, fjell, frost, tapper, pute, vindu, skilt, royk, lykt, lyktLys, hus, gran, tonne, kasse, snomann, skru, lysflekk, nordlys, lamps: [],
     done() { for (const L of LAG.values()) { L.c.width = L.c.height = 0; } LAG.clear(); } };
   return K;
 }
@@ -196,7 +233,7 @@ const TOWNPL = {
   team: { r: [[244, 518, 390, 742]], sign: [317, 565], c: [317, 640] },
   study: { r: [[152, 688, 240, 752]], sign: [197, 704], c: [197, 712] }
 };
-const TOWNLAMPS = [[162, 678], [232, 678], [298, 646], [121, 441], [141, 417], [267, 432]];
+const TOWNLAMPS = [[162, 678, 28], [232, 678, 28], [298, 646, 0], [121, 441, 22], [141, 417, 14], [267, 432, 18]];   /* x, y og stolpen (0 = på veggen eller masta) */
 const TOWNRAID = { box: [282, 120, 396, 390], win: [338.5, 291], top: [339, 262], base: [339, 352], sign: [339, 364] };
 /* Raidtårnet tent (felles for temaene til Fable maler sitt eget): fiolett lys i vinduet, en svak stråle opp, lys ved foten og skiltet tent. */
 function townRaidOn(K, del) {
@@ -211,8 +248,8 @@ function townRaidOn(K, del) {
   skilt(R.sign[0], R.sign[1], 'RAID', { lys: { b0: '#56368c', b1: '#2c1b50', k: A('#d9c4ff', 0.7), t: '#f6eeff', s: '#160a2e', gl: '#a57bff' } });
 }
 const TOWNT = {
-  havna: { n: 'Harbour', seeds: ['havna-vinter', 'havna-v'], edge: ['#040817', '#2b4473'], places: TOWNPL, lamps: TOWNLAMPS, raid: TOWNRAID, partner: [337, 737, 98], keep: [322, 716],
-    paint: { winter: K => townHavnaVinter(K), spring: K => townStub(K, TOWNSTUB.havna) } },
+  havna: { n: 'Harbour', seeds: ['havna-vinter', 'havna-v'], edge: ['#040817', '#2b4473'], places: TOWNPL, lamps: [[162, 678, 28], [232, 678, 28], [298, 646, 0], [121, 441, 22], [141, 417, 14], [267, 432, 0]], raid: TOWNRAID, partner: [337, 737, 98], keep: [322, 716],
+    paint: { winter: K => townHavnaVinter(K), spring: K => townStub(K, TOWNSTUB.havna) }, life: { winter: L => townHavnaLiv(L) } },
   borg: { n: 'Castle Rock', seeds: ['borg-v', 'borg-n'], edge: ['#0b0820', '#2c2a3c'], places: TOWNPL, lamps: TOWNLAMPS, raid: TOWNRAID, partner: [337, 737, 98], keep: [322, 716],
     paint: { winter: K => townStub(K, TOWNSTUB.borg), spring: K => townStub(K, TOWNSTUB.borg) } },
   fjell: { n: 'Mountain', seeds: ['fjell-v', 'fjell-n'], edge: ['#060d22', '#3a4d6e'], places: TOWNPL, lamps: TOWNLAMPS, raid: TOWNRAID, partner: [337, 737, 98], keep: [322, 716],
@@ -221,14 +258,19 @@ const TOWNT = {
     paint: { winter: K => townStub(K, TOWNSTUB.lykt), spring: K => townStub(K, TOWNSTUB.lykt) } }
 };
 
-/* ---------- D Havna om vinteren (Fable 15.12, havna.js på v2-reserve-1, tatt inn som den er) ----------
-   Endret for appen: byggeklossene ligger i townKit; lyktene tegnes med mørkt glass (lyset er motorens, per studietime); raidskiltet er mørkt, men lesbart
-   (#7a90b4, over 3:1); partneren er appens egen og står over bildet (motoren), bare skyggen er malt; lappen og panelet er motorens. Ellers tegn for tegn. */
+/* ---------- D Havna om vinteren (Fable 15.12, andre runde etter Jazz: «Gjerne gjør det mye bedre med en runde til») ----------
+   Bildet (townHavnaVinter) males én gang; det som lever (townHavnaLiv), er egne lag: fyrlyset som feier, nordlyset, refleksene i råka, frostrøyken,
+   røyken fra pipene, stjerner og snøen som faller. Lyktene tegnes med mørkt glass (lyset er motorens, per studietime), raidskiltet er mørkt, men lesbart
+   (#7a90b4, over 3:1), og partneren er appens egen over bildet (bare skyggen er malt). */
+/* Råka: fra holmen (y 440) til brygga (y 690). Delt av maleren og livet; K trenger bare n (støyen med temaets seed). */
+const townHavnaRaak = K => { const n = K.n, mid = y => 196 + Math.sin((y - 440) * 0.02) * 13 * Math.min(1, (y - 440) / 90), br = y => 11 + (y - 440) * 0.155 + (n(y * 0.07, 2) - 0.5) * 9, VL = [], VR = []; for (let y = 440; y <= 690; y += 5) { VL.push([mid(y) - br(y), y]); VR.push([mid(y) + br(y + 300), y]); } return { mid, br, raak: [...VL, ...[...VR].reverse()] }; };
+/* Vimpelen på ligahuset (x = venstre kant): i bildet når livet er av (K.liv er usann), ellers et eget lag som rører seg i vinden. */
+const townHavnaVimpel = (K, x) => { const { lin, poly, line } = K; poly([[x, 391], [x + 14, 391], [x + 14, 417], [x + 7, 412], [x, 417]], lin(x, 0, x + 14, 0, [0, '#3f70d2'], [1, '#1f3f8e'])); line([[x + 4, 407], [x + 10.5, 397]], '#f5d27c', 1.6); line([[x + 3.6, 402.4], [x + 7, 405.6]], '#f5d27c', 1.4); };
 function townHavnaVinter(K) {
-  const { g, W, H, r, n, A, lin, rad, path, poly, line, box, ell, myk, glow, rund, glatt, fjell, frost, tapper, pute, vindu, skilt, royk, lykt, hus } = K;
+  const { g, W, H, r, n, A, lin, rad, path, poly, line, box, ell, myk, glow, rund, glatt, fjell, frost, tapper, pute, vindu, skilt, royk, lykt, hus, gran, tonne, kasse, snomann, skru, lysflekk, nordlys } = K;
   // ---------- himmelen: stjerner, svakt nordlys og månen ----------
   g.fillStyle = lin(0, 0, 0, 312, [0, '#040817'], [0.3, '#0a1636'], [0.62, '#17305c'], [0.86, '#3d628f'], [1, '#86a6c4']); g.fillRect(0, 0, W, 320);
-  g.save(); g.globalCompositeOperation = 'screen'; for (const [y0, a, o] of [[150, 0.2, 0], [196, 0.14, 40]]) myk(7, () => { for (let x = -10; x < W + 10; x += 4) { const y = y0 + Math.sin((x + o) * 0.017) * 26 + n(x * 0.02 + o, 3) * 22, h = 50 + n(x * 0.07 + o, 2) * 64; g.globalAlpha = a * (0.35 + n(x * 0.11 + o, 2)); g.fillStyle = lin(0, y - h, 0, y, [0, A('#3fa7c9', 0)], [0.7, A('#46d6b4', 0.75)], [1, A('#9af5cf', 0)]); g.fillRect(x, y - h, 5, h); } }); g.restore();
+  g.save(); g.globalCompositeOperation = 'screen'; nordlys(150, 0.12, 0); nordlys(196, 0.08, 40); g.restore();
   for (let i = 0; i < 190; i++) { const x = r() * W, y = r() * 236, b = r(); ell(x, y, b > 0.94 ? 1 : 0.35 + b * 0.4, b > 0.94 ? 1 : 0.35 + b * 0.4, A('#e8f0ff', 0.25 + b * 0.65)); if (b > 0.94) glow(x, y, 6, '#bcd2ff', 0.5); }
   glow(58, 142, 92, '#7fa6e6', 0.4); g.save(); g.beginPath(); g.arc(58, 142, 17, 0, 7); g.clip(); g.fillStyle = A('#2b4a78', 0.35); g.fillRect(38, 122, 40, 40); g.fillStyle = rad(50, 146, 26, [0, '#fffef8'], [1, '#f6edd0']); g.beginPath(); g.arc(58, 142, 17, 0, 7); g.arc(65, 137.5, 15.2, 0, 7, true); g.fill('evenodd'); g.restore(); glow(50, 147, 26, '#fff2cf', 0.45);
 
@@ -236,66 +278,126 @@ function townHavnaVinter(K) {
   for (const [x, y, w] of [[150, 268, 70], [250, 262, 80], [22, 250, 74], [330, 246, 86]]) fjell(x, y, w, 310 - y, '#7f9dc6', '#48689a', '#86a6c4');
   for (const [x, y, w] of [[74, 262, 66], [-6, 240, 66], [392, 236, 84], [292, 272, 56]]) fjell(x, y, w, 312 - y, '#c3d6ee', '#4f70a2', '#8fadc9');
   myk(7, () => { g.fillStyle = A('#b9cfe4', 0.6); g.fillRect(-20, 296, W + 40, 14); });
-  // fyrlyset
-  g.save(); g.globalCompositeOperation = 'screen'; myk(1.6, () => { for (const s of [0, W]) poly([[196, 169], [s, 132], [s, 208], [196, 175]], lin(196, 0, s, 0, [0, A('#fff3cf', 0.85)], [0.25, A('#ffe3a6', 0.34)], [1, A('#ffdf9c', 0.05)])); }); g.restore();
 
-  // ---------- den frosne sjøen: is, sprekker, snøflak og en åpen råk ----------
+  // ---------- den frosne sjøen: snødekt is, blankis, fokksnø, sprekker og månen i isen ----------
   g.fillStyle = lin(0, 300, 0, 690, [0, '#a3bdd6'], [0.1, '#7f9fc4'], [0.4, '#587cab'], [0.75, '#3a5b8f'], [1, '#2b487a']); g.fillRect(0, 303, W, 400);
-  for (let i = 0; i < 90; i++) { const y = 308 + Math.pow(r(), 1.5) * 380, k = (y - 296) / 390, x = r() * W; g.globalAlpha = 0.16 + r() * 0.34; myk(0.8 + k * 3, () => ell(x, y, 14 + k * 62 * r() + 6, 1 + k * 7 * r() + 0.6, r() < 0.75 ? '#dfebfb' : '#25406f')); } g.globalAlpha = 1;
-  for (let i = 0; i < 46; i++) { const y = 312 + Math.pow(r(), 1.3) * 366, k = (y - 296) / 390, p = [[r() * W, y]]; let a = r() < 0.5 ? 0 : Math.PI; for (let j = 0; j < 6; j++) { a += (r() - 0.5) * 1.1; const q = p[p.length - 1]; p.push([q[0] + Math.cos(a) * (8 + 26 * k), q[1] + Math.sin(a) * (2 + 8 * k)]); } line(p.map(([x, yy]) => [x, yy + 0.9]), A('#14294f', 0.35), 0.5 + k); line(p, A('#f1f7ff', 0.5), 0.4 + k * 0.7); }
-  const mid = y => 196 + Math.sin((y - 440) * 0.02) * 13 * Math.min(1, (y - 440) / 90), br = y => 11 + (y - 440) * 0.155 + (n(y * 0.07, 2) - 0.5) * 9, VL = [], VR = []; for (let y = 440; y <= 690; y += 5) { VL.push([mid(y) - br(y), y]); VR.push([mid(y) + br(y + 300), y]); }
-  const raak = [...VL, ...[...VR].reverse()]; myk(3, () => poly(raak, A('#eaf3ff', 0.75))); poly(raak.map(([x, y]) => [x, y - 2.5]), '#e9f2ff'); poly(raak, lin(0, 440, 0, 690, [0, '#2a4877'], [0.4, '#152a52'], [1, '#0a1733']));
-  for (const [x, y, w] of [[176, 600, 15], [222, 628, 19], [186, 655, 17], [205, 560, 10], [214, 668, 12]]) { const p = [[x - w, y], [x - w * 0.5, y - w * 0.26], [x + w * 0.6, y - w * 0.22], [x + w, y + w * 0.04], [x + w * 0.4, y + w * 0.26], [x - w * 0.6, y + w * 0.22]]; poly(p.map(([a, b]) => [a, b + 2.6]), '#5f82b3'); poly(p, lin(x - w, y, x + w, y, [0, '#f5faff'], [1, '#b3c9e8'])); }
-  frost(26, () => [r() * W, 306 + r() * 34, 30 + r() * 50, 4 + r() * 7], 0.42); frost(34, () => { const y = 452 + r() * 220, k = (y - 440) / 250; return [mid(y) + (r() - 0.5) * 2.6 * br(y), y - 8, 12 + 30 * k * r(), 10 + 22 * r()]; }, 0.17);
-  g.save(); g.globalCompositeOperation = 'screen'; for (let i = 0; i < 30; i++) { const y = 470 + r() * 200, k = (y - 440) / 250, x = mid(y) + (r() < 0.5 ? -1 : 1) * br(y) * (0.75 + r() * 0.75), h = 34 + 60 * k * r(); myk(5 + 5 * k, () => { g.globalAlpha = 0.09 + r() * 0.12; line(Array.from({ length: 9 }, (_, j) => [x + Math.sin(j * 0.8 + i) * 5 + j * 1.6, y - h * j / 8]), '#bcd5f2', 7 + 12 * k); }); } g.restore();
+  for (let i = 0; i < 84; i++) { const y = 308 + Math.pow(r(), 1.5) * 378, k = (y - 296) / 390, x = r() * W, lys = r() < 0.78; g.globalAlpha = lys ? 0.16 + r() * 0.32 : 0.08 + r() * 0.13; myk(0.8 + k * 3, () => ell(x, y, 14 + k * 66 * r() + 6, 0.8 + k * 5 * r() + 0.5, lys ? '#dfebfb' : '#22406f')); } g.globalAlpha = 1;
+  for (let i = 0; i < 46; i++) { const y = 312 + Math.pow(r(), 1.4) * 362, k = (y - 296) / 390, x = r() * W - 20, l = 18 + 80 * k * (0.3 + r()); line([[x, y], [x + l * 0.5, y + (r() - 0.5) * 1.6 * k], [x + l, y + (r() - 0.5) * 2.4 * k]], A('#f4f9ff', 0.12 + r() * 0.2), 0.5 + k * 1.3); }
+  for (let i = 0; i < 40; i++) { const y = 312 + Math.pow(r(), 1.3) * 366, k = (y - 296) / 390, p = [[r() * W, y]]; let a = r() < 0.5 ? 0 : Math.PI; for (let j = 0; j < 6; j++) { a += (r() - 0.5) * 1.1; const q = p[p.length - 1]; p.push([q[0] + Math.cos(a) * (8 + 26 * k), q[1] + Math.sin(a) * (2 + 8 * k)]); } line(p.map(([x, yy]) => [x, yy + 0.9]), A('#14294f', 0.35), 0.5 + k); line(p, A('#f1f7ff', 0.5), 0.4 + k * 0.7); }
+  g.save(); g.globalCompositeOperation = 'screen'; myk(5, () => { g.globalAlpha = 0.22; ell(56, 330, 8, 24, '#eaf2ff'); g.globalAlpha = 0.1; ell(54, 352, 14, 20, '#dfeaff'); }); g.restore(); glow(57, 312, 34, '#cfe0ff', 0.3, 0.16);
 
-  g.save(); path(raak); g.clip(); g.globalCompositeOperation = 'screen'; for (let y = 444; y < 690; y += 3.4) { const k = (y - 440) / 250, w = (5 + br(y) * 0.62 * r()) * (1 - k * 0.15); g.globalAlpha = (0.85 - k * 0.5) * (0.5 + r() * 0.5); myk(0.5, () => ell(mid(y) + (r() - 0.5) * 9, y, w, 0.8 + k * 1.1, '#ffc26e')); } g.restore();
+  // ---------- råka: iskant med tykkelse, mørkt vann, lyset fra fyret og porten, flak og sørpe ----------
+  const { mid, br, raak } = townHavnaRaak(K);
+  myk(3, () => poly(raak, A('#eaf3ff', 0.75))); poly(raak.map(([x, y]) => [x, y - 3.6]), '#f4f8ff'); poly(raak.map(([x, y]) => [x, y - 2.2]), lin(0, 438, 0, 690, [0, '#b4d9ee'], [1, '#6c9fd0'])); poly(raak, lin(0, 440, 0, 690, [0, '#2a4877'], [0.4, '#152a52'], [1, '#0a1733']));
+  g.save(); path(raak); g.clip(); glow(196, 446, 36, '#ffb05a', 0.5, 0.6); g.globalCompositeOperation = 'screen';
+  for (let y = 444; y < 690; y += 4.4) { const k = (y - 440) / 250, w = (5 + br(y) * 0.62 * r()) * (1 - k * 0.15); g.globalAlpha = (0.68 - k * 0.4) * (0.5 + r() * 0.5); myk(0.5, () => ell(mid(y) + (r() - 0.5) * 9, y, w, 0.8 + k * 1.1, '#ffc26e')); }
+  g.globalAlpha = 0.55; for (let i = 0; i < 14; i++) { const y = 520 + r() * 165; ell(mid(y) + (r() - 0.5) * 1.5 * br(y), y, 0.7, 0.4, '#cfe0ff'); } g.restore();
+  for (const [x, y, w] of [[176, 600, 15], [222, 628, 19], [186, 655, 17], [205, 560, 10], [214, 668, 12]]) { const p = [[x - w, y], [x - w * 0.5, y - w * 0.26], [x + w * 0.6, y - w * 0.22], [x + w, y + w * 0.04], [x + w * 0.4, y + w * 0.26], [x - w * 0.6, y + w * 0.22]]; myk(1.2, () => poly(p.map(([a, b]) => [a + 1, b + 4]), A('#060f2a', 0.5))); poly(p.map(([a, b]) => [a, b + 2.6]), lin(0, y, 0, y + w * 0.3 + 3, [0, '#8fc0e2'], [1, '#4f78ae'])); poly(p, lin(x - w, y, x + w, y, [0, '#f5faff'], [1, '#b3c9e8'])); line([p[0], p[1], p[2]], A('#ffffff', 0.9), 0.7); }
+  for (let i = 0; i < 18; i++) { const y = 468 + r() * 214, s = r() < 0.5 ? -1 : 1, x = mid(y) + s * br(y) * (0.5 + r() * 0.32), w = 1.6 + r() * 3.6; poly([[x - w, y], [x - w * 0.3, y - w * 0.32], [x + w, y - w * 0.1], [x + w * 0.5, y + w * 0.3]], A('#eaf3ff', 0.55 + r() * 0.35)); }
+  frost(26, () => [r() * W, 306 + r() * 34, 30 + r() * 50, 4 + r() * 7], 0.42); frost(14, () => { const y = 452 + r() * 220, k = (y - 440) / 250; return [mid(y) + (r() - 0.5) * 2.6 * br(y), y - 8, 12 + 30 * k * r(), 10 + 22 * r()]; }, 0.15);
 
+  skru(262, 346, 11); skru(350, 432, 15); skru(146, 556, 17);
   // ---------- raidtårnet på skjæret: mørkt og stille ----------
-  myk(4, () => ell(339, 356, 44, 7, A('#dbe8fb', 0.6))); poly([[298, 358], [312, 340], [326, 333], [352, 332], [368, 342], [382, 358]], lin(0, 332, 0, 358, [0, '#3a537f'], [1, '#22375f'])); pute(339, 338, 46, 5);
-  poly([[323, 338], [326, 272], [331, 264], [336, 272], [341, 262], [347, 270], [353, 266], [355, 338]], lin(323, 0, 355, 0, [0, '#405a88'], [0.3, '#2a4069'], [1, '#182a4d'])); for (let y = 276; y < 336; y += 8) for (let x = 327 + (y % 16 ? 5 : 0); x < 352; x += 10) line([[x, y], [x + 7, y]], A('#0d1b38', 0.5), 0.8); box(334, 284, 9, 15, '#0c1830', 4.5); for (const [x, y, w] of [[331, 266, 8], [341, 264, 8], [352, 268, 7]]) pute(x, y + 1, w, 3.4); skilt(339, 364, 'RAID', { mork: 1 }); g.save(); myk(6, () => { g.globalAlpha = 0.3; ell(339, 330, 52, 14, '#9dbbdd'); }); g.restore();
+  myk(4, () => ell(339, 356, 44, 7, A('#dbe8fb', 0.6))); poly([[298, 358], [312, 340], [326, 333], [352, 332], [368, 342], [382, 358]], lin(0, 332, 0, 358, [0, '#3a537f'], [1, '#22375f'])); pute(339, 338, 46, 5); for (const [x, y, w] of [[305, 352, 12], [372, 351, 13]]) pute(x, y, w, 3);
+  poly([[323, 338], [326, 272], [331, 264], [336, 272], [341, 262], [347, 270], [353, 266], [355, 338]], lin(323, 0, 355, 0, [0, '#405a88'], [0.3, '#2a4069'], [1, '#182a4d'])); for (let y = 276; y < 336; y += 8) for (let x = 327 + (y % 16 ? 5 : 0); x < 352; x += 10) line([[x, y], [x + 7, y]], A('#0d1b38', 0.5), 0.8); line([[324.2, 336], [327, 273]], A('#9db8e4', 0.35), 1); box(334, 284, 9, 15, '#0c1830', 4.5); box(336.5, 312, 4, 6, '#0c1830', 2); for (const [x, y, w] of [[331, 266, 8], [341, 264, 8], [352, 268, 7]]) pute(x, y + 1, w, 3.4); skilt(339, 364, 'RAID', { mork: 1 }); g.save(); myk(6, () => { g.globalAlpha = 0.3; ell(339, 330, 52, 14, '#9dbbdd'); }); g.restore();
 
   // ---------- holmen, fyret og ligahuset ----------
   myk(5, () => ell(196, 452, 92, 9, A('#0d1d40', 0.55))); rund([[106, 456], [120, 434], [142, 426], [196, 421], [252, 426], [272, 437], [282, 452], [240, 460], [150, 460]], lin(0, 421, 0, 460, [0, '#f2f7ff'], [0.4, '#c3d5f0'], [0.62, '#5a739f'], [1, '#2c426c']));
+  for (const [x, y, w, h] of [[118, 454, 9, 5], [131, 458, 6, 3.4], [268, 455, 10, 5.5], [254, 459, 6, 3.2]]) { rund([[x - w, y + h * 0.4], [x - w * 0.5, y - h], [x + w * 0.5, y - h * 0.9], [x + w, y + h * 0.4], [x, y + h * 0.8]], lin(x - w, 0, x + w, 0, [0, '#5b6f97'], [1, '#27365a'])); pute(x - w * 0.1, y - h * 0.55, w * 1.5, h * 0.7); }
   const fw = y => 15.5 + (y - 200) * 0.045; for (let k = 0; k < 5; k++) { const a = 200 + k * 27, b = a + 27.4; poly([[196 - fw(a), a], [196 + fw(a), a], [196 + fw(b), b], [196 - fw(b), b]], k % 2 ? '#f0ece6' : '#c23c34'); }
   poly([[196 - fw(200), 200], [196 + fw(200), 200], [196 + fw(336), 336], [196 - fw(336), 336]], lin(174, 0, 219, 0, [0, 'rgba(225,238,255,.5)'], [0.16, 'rgba(255,255,255,.12)'], [0.45, 'rgba(10,18,54,.08)'], [1, 'rgba(8,14,48,.74)'])); for (let i = 0; i < 160; i++) { const y = 203 + r() * 120, u = Math.pow(r(), 2.4); ell(196 - fw(y) + u * 16, y, 0.5 + r(), 0.4 + r() * 0.6, A('#ffffff', 0.5)); }
-  for (const y of [258, 306]) { box(192.4, y - 1, 7.2, 12, '#2a1a1c', 3.6); box(193.4, y, 5.2, 10, lin(0, y, 0, y + 10, [0, '#ffe9b4'], [1, '#ffa64c']), 2.6); glow(196, y + 5, 15, '#ffad55', 0.6); }
-  poly([[176, 200], [216, 200], [211, 208], [181, 208]], '#3a2230'); box(171, 195, 50, 5, lin(171, 0, 221, 0, [0, '#8d9dc0'], [1, '#2e3c60']), 1.4); pute(196, 196, 50, 3); for (let x = 173; x <= 219; x += 5.75) line([[x, 195], [x, 184]], '#232f50', 1.1); line([[172, 184], [220, 184]], '#31406a', 1.5);
-  box(184.5, 161, 23, 34, '#1d2238', 1.5); box(186, 163, 20, 30, lin(0, 163, 0, 193, [0, '#fff6d8'], [0.5, '#ffffff'], [1, '#ffd07a'])); for (const x of [192.6, 199.4]) line([[x, 163], [x, 193]], '#4a3f46', 1.2); g.beginPath(); g.moveTo(181, 162); g.bezierCurveTo(182, 146, 210, 146, 211, 162); g.closePath(); g.fillStyle = lin(181, 0, 211, 0, [0, '#c2483e'], [1, '#5c1c26']); g.fill(); g.beginPath(); g.moveTo(183, 157); g.bezierCurveTo(185, 143, 206, 143, 208, 156); g.bezierCurveTo(200, 153, 192, 158, 183, 157); g.fillStyle = lin(183, 144, 208, 158, [0, '#ffffff'], [1, '#aec3e8']); g.fill(); line([[196, 148], [196, 134]], '#26304c', 1.6); ell(196, 134, 2.2, 2.2, '#d9b25c'); glow(196, 178, 150, '#ffd88e', 0.8); glow(196, 178, 52, '#fff6dc', 1); glow(196, 178, 96, '#fff0c4', 0.6, 0.07);
+  for (const y of [258, 306]) { box(192.4, y - 1, 7.2, 12, '#2a1a1c', 3.6); box(193.4, y, 5.2, 10, lin(0, y, 0, y + 10, [0, '#ffe9b4'], [1, '#ffa64c']), 2.6); pute(196, y + 11.4, 9, 2); glow(196, y + 5, 15, '#ffad55', 0.6); }
+  poly([[176, 200], [216, 200], [211, 208], [181, 208]], '#3a2230'); box(171, 195, 50, 5, lin(171, 0, 221, 0, [0, '#8d9dc0'], [1, '#2e3c60']), 1.4); pute(196, 196, 50, 3); tapper(172, 220, 200); for (let x = 173; x <= 219; x += 5.75) line([[x, 195], [x, 184]], '#232f50', 1.1); line([[172, 184], [220, 184]], '#31406a', 1.5);
+  box(184.5, 161, 23, 34, '#1d2238', 1.5); box(186, 163, 20, 30, lin(0, 163, 0, 193, [0, '#fff6d8'], [0.5, '#ffffff'], [1, '#ffd07a'])); for (const x of [192.6, 199.4]) line([[x, 163], [x, 193]], '#4a3f46', 1.2); g.beginPath(); g.moveTo(181, 162); g.bezierCurveTo(182, 146, 210, 146, 211, 162); g.closePath(); g.fillStyle = lin(181, 0, 211, 0, [0, '#c2483e'], [1, '#5c1c26']); g.fill(); g.beginPath(); g.moveTo(183, 157); g.bezierCurveTo(185, 143, 206, 143, 208, 156); g.bezierCurveTo(200, 153, 192, 158, 183, 157); g.fillStyle = lin(183, 144, 208, 158, [0, '#ffffff'], [1, '#aec3e8']); g.fill(); line([[196, 148], [196, 134]], '#26304c', 1.6); ell(196, 134, 2.2, 2.2, '#d9b25c');
+  glow(196, 178, 130, '#ffd88e', 0.62); glow(196, 178, 46, '#fff6dc', 0.95);   /* kjeglene som feier, ligger i laget over (townHavnaLiv) */
   hus({ x0: 140, x1: 252, yb: 429, ye: 360, ya: 320, type: 's', c: ['#8c9bbd', '#6d7ca2', '#3d4a72'], tak: '#6a2a2e', hjorne: 0, T: 11, inn() {
-    g.beginPath(); g.moveTo(175, 429); g.lineTo(175, 407); g.arc(196, 407, 21, Math.PI, 0); g.lineTo(217, 429); g.closePath(); g.fillStyle = '#4b5675'; g.fill(); g.beginPath(); g.moveTo(178.5, 429); g.lineTo(178.5, 407); g.arc(196, 407, 17.5, Math.PI, 0); g.lineTo(213.5, 429); g.closePath(); g.fillStyle = lin(0, 389, 0, 429, [0, '#fff0c4'], [0.5, '#ffc768'], [1, '#f08b38']); g.fill(); glow(196, 410, 62, '#ffa54c', 0.8);
-    for (const x of [153, 225]) { line([[x - 1, 391], [x + 15, 391]], '#1a1f33', 1.8); poly([[x, 391], [x + 14, 391], [x + 14, 417], [x + 7, 412], [x, 417]], lin(x, 0, x + 14, 0, [0, '#3f70d2'], [1, '#1f3f8e'])); line([[x + 4, 407], [x + 10.5, 397]], '#f5d27c', 1.6); line([[x + 3.6, 402.4], [x + 7, 405.6]], '#f5d27c', 1.4); }
-  } }); skilt(196, 375, 'LEAGUE'); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
+    g.beginPath(); g.moveTo(174, 429); g.lineTo(174, 407); g.arc(196, 407, 22, Math.PI, 0); g.lineTo(218, 429); g.closePath(); g.fillStyle = lin(174, 0, 218, 0, [0, '#a9b6d4'], [0.5, '#7d8bb0'], [1, '#4b5675']); g.fill();
+    for (let i = 1; i < 8; i++) { const a = Math.PI + i * Math.PI / 8; line([[196 + Math.cos(a) * 17.5, 407 + Math.sin(a) * 17.5], [196 + Math.cos(a) * 22, 407 + Math.sin(a) * 22]], 'rgba(14,20,48,.5)', 0.7); } for (const y of [413, 421]) for (const x of [174, 213.5]) line([[x, y], [x + 4.5, y]], 'rgba(14,20,48,.5)', 0.7);
+    g.beginPath(); g.moveTo(178.5, 429); g.lineTo(178.5, 407); g.arc(196, 407, 17.5, Math.PI, 0); g.lineTo(213.5, 429); g.closePath(); g.fillStyle = lin(0, 389, 0, 429, [0, '#fff0c4'], [0.5, '#ffc768'], [1, '#f08b38']); g.fill();
+    g.save(); g.clip(); g.fillStyle = rad(196, 404, 26, [0, '#fffbe6'], [1, A('#ffd88f', 0)]); g.fillRect(176, 388, 40, 42); for (const s of [-1, 1]) poly([[196 + s * 17.5, 429], [196 + s * 17.5, 393], [196 + s * 12.6, 400], [196 + s * 12.6, 429]], A('#5a2a12', 0.5)); box(178, 425.5, 36, 3.5, A('#7a3a14', 0.4)); g.restore(); glow(196, 410, 62, '#ffa54c', 0.8);
+    for (const x of [153, 225]) { if (!K.liv) townHavnaVimpel(K, x); line([[x - 1, 391], [x + 15, 391]], '#1a1f33', 1.8); pute(x + 7, 390.4, 17, 2.4); }
+  } });
+  for (const [x, w, y] of [[170, 52, 428.6], [165, 62, 432]]) box(x, y, w, 3.6, lin(0, y, 0, y + 3.6, [0, '#93a2c4'], [1, '#52648c']), 1); for (const x of [166, 226]) pute(x, 433.5, 14, 4);
+  skilt(196, 375, 'LEAGUE'); glow(196, 438, 74, '#ffb05a', 0.5, 0.2);
 
-  // ---------- den snødekte haugen til venstre, gangbrua og biblioteket (Dex) ----------
+  // ---------- den snødekte haugen til venstre, granene, gangbrua og biblioteket (Dex) ----------
   const haug = [[-30, 392], [20, 374], [74, 376], [106, 398], [114, 440], [124, 482], [114, 532], [84, 566], [30, 582], [-30, 584]]; myk(5, () => rund(haug.map(([x, y]) => [x + 5, y + 7]), A('#1c3566', 0.5))); rund(haug, lin(0, 376, 118, 580, [0, '#f6faff'], [0.4, '#c9daf3'], [1, '#6f8cc2']));
   g.save(); g.globalAlpha = 0.75; for (const [x, y, a, b, c] of [[96, 440, 13, 34, '#8aa5d4'], [104, 506, 14, 34, '#6b88c0'], [70, 548, 44, 12, '#7e9acc'], [52, 384, 40, 5, '#ffffff'], [26, 528, 38, 8, '#a9c0e6']]) myk(5, () => ell(x, y, a, b, c)); g.restore();
+  gran(15, 434, 80); gran(103, 416, 40, { n: 4 }); gran(109, 550, 42, { n: 4 });
   poly([[99, 474], [112, 480], [156, 434], [146, 429]], '#3b2a2e'); for (let i = 0; i <= 19; i++) { const t = i / 19, x = 100 + 46 * t, y = 474 - 45 * t, w = 12.5 - 3 * t; line([[x, y], [x + w, y + w * 0.45]], '#6b4a3c', 1.9); line([[x, y - 0.7], [x + w, y + w * 0.45 - 0.7]], A('#eef4ff', 0.9), 1.1); } for (const d of [0, 11]) { line([[101 + d, 462 + d * 0.5], [146 + d * 0.8, 418 + d * 0.45]], '#4a343a', 1.6); line([[101 + d, 460.8 + d * 0.5], [146 + d * 0.8, 416.8 + d * 0.45]], '#f2f7ff', 1.1); } lykt(121, 441, 22); lykt(141, 417, 14);
-  hus({ x0: 9, x1: 91, yb: 506, ye: 428, ya: 386, type: 'h', c: ['#e6ebf6', '#bcc7de', '#7483ab'], tak: '#37496e', pipe: [70, 374, 9, 30], T: 10, inn() { for (const x of [18, 42.5, 67]) vindu(x, 438, 15, 18); vindu(18, 473, 15, 18, { pl: 1 }); vindu(67, 473, 15, 18, { pl: 1 }); box(39, 470, 22, 34, '#f1f5fd', 1.4); box(41.5, 473, 17, 31, lin(41, 0, 59, 0, [0, '#3c73a6'], [1, '#234a74']), 1); box(44.5, 477, 11, 8, '#ffcf85', 1); for (const y of [489, 496]) box(44.5, y, 11, 4.6, A('#122c4c', 0.45), 0.8); ell(56, 491, 0.9, 0.9, '#f2cf7c'); g.strokeStyle = '#2f6b47'; g.lineWidth = 2; g.beginPath(); g.arc(50, 481, 4, 0, 7); g.stroke(); } }); skilt(50, 416, 'DEX'); royk(74.5, 368, 92, 34);
+  hus({ x0: 9, x1: 91, yb: 506, ye: 428, ya: 386, type: 'h', c: ['#e6ebf6', '#bcc7de', '#7483ab'], tak: '#37496e', pipe: [70, 374, 9, 30], T: 10, gavl: 1, inn() {
+    vindu(18, 438, 15, 18, { inne: 'bok' }); vindu(42.5, 438, 15, 18, { inne: 'stake' }); vindu(67, 438, 15, 18, { inne: 'bok' }); vindu(18, 473, 15, 18, { inne: 'plante' }); vindu(67, 473, 15, 18, { inne: 'bok' });
+    box(39, 470, 22, 34, '#f1f5fd', 1.4); box(41.5, 473, 17, 31, lin(41, 0, 59, 0, [0, '#3c73a6'], [1, '#234a74']), 1); box(44.5, 477, 11, 8, lin(0, 477, 0, 485, [0, '#ffe2a6'], [1, '#ffb65c']), 1); for (const y of [489, 496]) box(44.5, y, 11, 4.6, A('#122c4c', 0.45), 0.8); ell(56, 491, 0.9, 0.9, '#f2cf7c'); g.strokeStyle = '#2f6b47'; g.lineWidth = 2.2; g.beginPath(); g.arc(50, 481, 4, 0, 7); g.stroke(); ell(50, 485, 1.1, 1.1, '#c23c34');
+    box(37, 503.4, 26, 3.6, lin(0, 503, 0, 507, [0, '#7a8bb0'], [1, '#44567e']), 1);
+  } }); skilt(50, 416, 'DEX'); royk(74.5, 368, 86, 30, 0.26); lysflekk(50, 510, 30, 9, 0.5); for (const [x, y] of [[63, 513], [68, 520], [75, 524], [81, 531], [88, 534]]) ell(x, y, 2, 1.1, A('#4a68a6', 0.5));
 
   // ---------- båten, frosset fast ----------
-  myk(3, () => ell(282, 494, 44, 6, A('#12264e', 0.55))); line([[267, 482], [267, 434]], '#3a2c30', 2.4); for (const x of [250, 310]) line([[267, 436], [x, 484]], A('#1c2644', 0.7), 0.7); lykt(267, 432, 0); box(279, 464, 24, 19, lin(279, 0, 303, 0, [0, '#eef3fc'], [1, '#8e9dc0']), 1.6); vindu(286, 468, 9, 8); pute(291, 465, 28, 6); g.beginPath(); g.moveTo(246, 482); g.bezierCurveTo(252, 497, 262, 498, 276, 498); g.lineTo(300, 498); g.bezierCurveTo(309, 498, 314, 490, 317, 481); g.closePath(); g.fillStyle = lin(0, 481, 0, 498, [0, '#cf4a40'], [0.55, '#8e2a2c'], [1, '#3d1526']); g.fill(); line([[246, 482], [317, 481]], '#f5f8ff', 3); myk(1, () => ell(281, 498, 40, 3, '#e6f0ff'));
+  myk(3, () => ell(282, 494, 44, 6, A('#12264e', 0.55))); line([[267, 482], [267, 434]], '#3a2c30', 2.4); for (const x of [250, 310]) line([[267, 436], [x, 484]], A('#1c2644', 0.7), 0.7); lykt(267, 432, 0); box(279, 464, 24, 19, lin(279, 0, 303, 0, [0, '#eef3fc'], [1, '#8e9dc0']), 1.6); box(279, 464, 24, 3, '#31406a', 1.2); vindu(286, 469, 9, 8); pute(291, 465, 28, 6); g.beginPath(); g.moveTo(246, 482); g.bezierCurveTo(252, 497, 262, 498, 276, 498); g.lineTo(300, 498); g.bezierCurveTo(309, 498, 314, 490, 317, 481); g.closePath(); g.fillStyle = lin(0, 481, 0, 498, [0, '#cf4a40'], [0.55, '#8e2a2c'], [1, '#3d1526']); g.fill(); line([[250, 487], [314, 486]], A('#f5e6d0', 0.5), 0.9); line([[246, 482], [317, 481]], '#f5f8ff', 3); pute(259, 481, 16, 3.4); pute(309, 480.4, 12, 3); myk(1, () => ell(281, 498, 40, 3, '#e6f0ff')); lysflekk(290, 500, 22, 5, 0.4);
 
-  // ---------- brygga: snø, plankekant og lys fra husene ----------
+  // ---------- brygga: snø, tråkk, plankekant og lys fra husene ----------
   const bt = x => 680 + (n(x * 0.03 + 5, 2) - 0.5) * 3; poly([[0, 700], ...glatt(bt, 0, W, 6), [W, 700]], '#f3f8ff'); g.fillStyle = lin(0, 682, 0, 844, [0, '#e3edfc'], [0.16, '#b9cdee'], [0.5, '#7c97c9'], [1, '#3f5a91']); g.fillRect(0, 682, W, 170);
-  g.save(); g.globalAlpha = 0.5; for (let i = 0; i < 34; i++) { const y = 690 + r() * 150; myk(3, () => ell(r() * W, y, 20 + r() * 46, 1.6 + r() * 3.4, r() < 0.5 ? '#f2f8ff' : '#6582b8')); } g.restore();
-  hus({ x0: 6, x1: 145, yb: 682, ye: 584, ya: 532, type: 'v', c: ['#c24a3f', '#98302d', '#571a27'], tak: '#3a1c24', T: 13, ov: 10, inn() {
-    box(30, 602, 90, 80, lin(30, 0, 120, 0, [0, '#eff3fc'], [1, '#9aabcd']), 2); box(34, 606, 82, 76, '#23120e'); g.fillStyle = lin(0, 606, 0, 682, [0, '#ffd68c'], [0.55, '#f5a951'], [1, '#b9652e']); g.fillRect(35, 607, 80, 75); g.fillStyle = rad(75, 620, 52, [0, '#fff3cc'], [1, A('#ffce7c', 0)]); g.fillRect(35, 607, 80, 75); for (const y of [622]) { box(35, y, 80, 2.4, '#7a4526'); for (let x = 39; x < 112; x += 7.4) box(x, y - 6 - r() * 5, 4.6, 12, ['#8a4a5c', '#456a8a', '#a87a3a', '#5a7a52'][(r() * 4) | 0], 0.8); box(35, y + 2, 80, 4, 'rgba(60,24,8,.35)'); }
-    for (const [x, c, d] of [[52, '#4cb4ff', '#1b62c4'], [75, '#c583ff', '#7434c4'], [98, '#ffd353', '#d08a14']]) { myk(1.4, () => ell(x + 1, 655, 10, 2, 'rgba(60,20,0,.55)')); box(x - 9, 627, 18, 27, lin(x - 9, 627, x + 9, 654, [0, c], [1, d]), 1.6); box(x - 9, 627, 18, 5, 'rgba(255,255,255,.5)', 1.2); poly([[x - 8, 634], [x - 3, 634], [x + 4, 653], [x - 1, 653]], 'rgba(255,255,255,.26)'); ell(x, 643, 3.6, 3.6, 'rgba(255,255,255,.78)'); glow(x, 641, 22, c, 0.4); }
-    box(31, 654, 88, 5, lin(0, 654, 0, 659, [0, '#b87a48'], [1, '#6b3c20']), 1); g.fillStyle = lin(0, 659, 0, 682, [0, '#7c4828'], [1, '#4a2818']); g.fillRect(35, 659, 80, 23); for (let x = 42; x < 114; x += 8) line([[x, 660], [x, 682]], 'rgba(30,10,0,.4)', 0.8); glow(75, 636, 78, '#ffa64e', 0.5);
-  } }); skilt(75, 567, 'PACKS');
-  hus({ x0: 247, x1: 386, yb: 682, ye: 584, ya: 534, type: 'h', c: ['#e0a545', '#bd7f2c', '#70431f'], tak: '#4a2a22', T: 13, ov: 10, pipe: [351, 522, 12, 42], inn() { vindu(260, 598, 14, 19, { sk: '#2f5c4a' }); vindu(292, 598, 14, 19, { sk: '#2f5c4a' }); vindu(327, 598, 14, 19, { sk: '#2f5c4a' }); vindu(359, 598, 14, 19, { sk: '#2f5c4a' }); box(260, 634, 29, 48, '#eef3fc', 1.6); box(263.5, 637.5, 22, 44.5, lin(263, 0, 286, 0, [0, '#3a7a5c'], [1, '#1e4636']), 1.2); box(267, 642, 15, 12, '#ffcf85', 1.2); line([[274.5, 642], [274.5, 654]], '#24503e', 1.1); for (const y of [659, 669]) box(267, y, 15, 7, A('#0c2c20', 0.45), 1); ell(282.6, 660, 1.2, 1.2, '#f5d487'); vindu(309, 640, 17, 20, { pl: 1 }); } }); skilt(317, 565, 'TEAM'); royk(357, 515, 112, 22); lykt(298, 646, 0);
+  g.save(); g.globalAlpha = 0.5; for (let i = 0; i < 34; i++) { const y = 690 + r() * 150; myk(3, () => ell(r() * W, y, 20 + r() * 46, 1.6 + r() * 3.4, r() < 0.6 ? '#f2f8ff' : '#6582b8')); } g.restore();
+  g.save(); g.globalAlpha = 0.32; myk(4, () => { line([[78, 700], [120, 722], [176, 742], [197, 748], [232, 738], [268, 706], [276, 692]], '#4f6fae', 9); }); g.restore();
+  hus({ x0: 6, x1: 145, yb: 682, ye: 584, ya: 532, type: 'v', c: ['#c24a3f', '#98302d', '#571a27'], tak: '#3a1c24', T: 13, ov: 10, gavl: 1, inn() {
+    for (const sx of [19.5, 121.5]) { box(sx, 604, 9, 77, lin(sx, 0, sx + 9, 0, [0, '#6a3a26'], [1, '#3e2018']), 1); for (let y = 611; y < 680; y += 7) line([[sx + 1, y], [sx + 8, y]], 'rgba(20,6,2,.45)', 0.7); line([[sx + 1, 606], [sx + 8, 642], [sx + 1, 678]], 'rgba(20,6,2,.35)', 0.8); }
+    box(30, 602, 90, 80, lin(30, 0, 120, 0, [0, '#eff3fc'], [1, '#9aabcd']), 2); box(34, 606, 82, 76, '#23120e'); g.fillStyle = lin(0, 606, 0, 682, [0, '#ffd68c'], [0.55, '#f5a951'], [1, '#b9652e']); g.fillRect(35, 607, 80, 75); for (let x = 43; x < 115; x += 8.2) line([[x, 607], [x, 654]], 'rgba(120,50,10,.16)', 0.7); g.fillStyle = rad(75, 616, 54, [0, '#fff6d6'], [1, A('#ffce7c', 0)]); g.fillRect(35, 607, 80, 75);
+    box(35, 624, 80, 2.4, '#7a4526'); for (let x = 38; x < 110;) { const w = 4 + r() * 3.6, h = 5 + r() * 5.5, f = ['#8a4a5c', '#456a8a', '#a87a3a', '#5a7a52', '#c9a25a'][(r() * 5) | 0]; box(x, 624 - h, w, h, f, 1); box(x, 624 - h, w, 1.5, 'rgba(255,255,255,.35)', 0.8); x += w + 1.6 + r() * 2.4; } box(35, 626.4, 80, 3.6, 'rgba(60,24,8,.32)'); g.fillStyle = 'rgba(50,14,0,.22)'; g.fillRect(35, 607, 80, 4);
+    for (const [x, c, d] of [[52, '#4cb4ff', '#1b62c4'], [75, '#c583ff', '#7434c4'], [98, '#ffd353', '#d08a14']]) { myk(1.4, () => ell(x + 1, 655, 10, 2, 'rgba(60,20,0,.55)')); box(x - 9, 628, 18, 26, lin(x - 9, 628, x + 9, 654, [0, c], [1, d]), 1.6); box(x - 9, 628, 18, 4.6, 'rgba(255,255,255,.5)', 1.2); for (let q = x - 7; q < x + 8; q += 2.4) line([[q, 628.6], [q, 632]], 'rgba(255,255,255,.4)', 0.5); poly([[x - 8, 634], [x - 3, 634], [x + 4, 653], [x - 1, 653]], 'rgba(255,255,255,.26)'); ell(x, 643.5, 3.8, 3.8, 'rgba(255,255,255,.82)'); ell(x, 643.5, 1.5, 1.5, A(d, 0.7)); glow(x, 641, 22, c, 0.4); }
+    box(31, 654, 88, 5, lin(0, 654, 0, 659, [0, '#c08650'], [1, '#6b3c20']), 1); g.fillStyle = lin(0, 659, 0, 682, [0, '#7c4828'], [1, '#4a2818']); g.fillRect(35, 659, 80, 23); for (let x = 42; x < 114; x += 8) line([[x, 660], [x, 682]], 'rgba(30,10,0,.4)', 0.8); glow(75, 636, 78, '#ffa64e', 0.5);
+    for (let i = 0; i < 12; i++) { const ax = 24 + i * 8.5, f = i % 2 ? '#f3ead8' : '#b8342e'; box(ax, 592, 8.5, 11.4, f); ell(ax + 4.25, 603.2, 4.25, 3.4, f); } g.fillStyle = lin(0, 592, 0, 607, [0, 'rgba(255,255,255,.2)'], [0.4, 'rgba(0,0,0,0)'], [1, 'rgba(20,6,10,.4)']); g.fillRect(24, 592, 102, 14.6); pute(75, 593.4, 108, 5.5);
+    for (let i = 0; i < 7; i++) { const lx = 33 + i * 14; ell(lx, 609, 1.3, 1.5, '#fff3c8'); glow(lx, 609, 7, '#ffc46a', 0.8); }
+  } }); skilt(75, 567, 'PACKS'); kasse(13, 683, 13, 11); kasse(14, 672.4, 10, 9); tonne(136, 684, 13, 17);
+  hus({ x0: 247, x1: 386, yb: 682, ye: 584, ya: 534, type: 'h', c: ['#e0a545', '#bd7f2c', '#70431f'], tak: '#4a2a22', T: 13, ov: 10, gavl: 1, pipe: [351, 522, 12, 42], inn() {
+    for (const [x, v] of [[260, 'gardin'], [292, 'stake'], [327, 'gardin'], [359, 'stake']]) vindu(x, 598, 14, 19, { sk: '#2f5c4a', inne: v });
+    line([[250.6, 681], [253, 637]], '#c9503a', 1.6); line([[254.8, 681], [256.8, 638]], '#c9503a', 1.6); for (const [x, y] of [[253, 637], [256.8, 638]]) line([[x, y], [x + 1, y - 3]], '#c9503a', 1.3);
+    box(260, 634, 29, 48, '#eef3fc', 1.6); box(263.5, 637.5, 22, 44.5, lin(263, 0, 286, 0, [0, '#3a7a5c'], [1, '#1e4636']), 1.2); box(267, 642, 15, 12, lin(0, 642, 0, 654, [0, '#ffe2a6'], [1, '#ffb65c']), 1.2); line([[274.5, 642], [274.5, 654]], '#24503e', 1.1); line([[267, 648], [282, 648]], '#24503e', 1); for (const y of [659, 669]) box(267, y, 15, 7, A('#0c2c20', 0.45), 1); ell(282.6, 660, 1.2, 1.2, '#f5d487');
+    for (const x of [258.5, 290.5]) line([[x, 634.5], [x, 628.5]], '#3a2218', 1.6); poly([[254, 634], [295, 634], [292, 627], [257, 627]], lin(0, 627, 0, 634, [0, '#6a3a2a'], [1, '#3a1e18'])); pute(274.5, 628.4, 41, 5); tapper(255, 294, 634.4);
+    box(256, 679.6, 37, 4, lin(0, 680, 0, 684, [0, '#7a8bb0'], [1, '#44567e']), 1);
+    vindu(309, 640, 17, 20, { inne: 'plante' });
+  } }); skilt(317, 565, 'TEAM'); royk(357, 515, 100, 20, 0.26); lykt(298, 646, 0);
   for (const [x, w, a] of [[75, 74, 0.75], [276, 40, 0.6], [318, 34, 0.5], [196, 60, 0.35]]) glow(x, 694, w, '#ffac55', a, 0.26);
-  // plankekanten mot råka, skiltet og lyktene
-  box(148, 681, 96, 8, lin(0, 681, 0, 689, [0, '#6b4c40'], [1, '#33242c']), 1); tapper(150, 242, 688); pute(196, 683, 98, 5.5); for (const x of [152, 240]) { box(x - 4, 672, 8, 14, lin(x - 4, 0, x + 4, 0, [0, '#5c6c92'], [1, '#222d4c']), 2); pute(x, 673, 10, 4.4); }
+  // plankekanten mot råka, pullertene, lyktene og STUDY-skiltet
+  box(148, 681, 96, 8, lin(0, 681, 0, 689, [0, '#6b4c40'], [1, '#33242c']), 1); for (let x = 160; x < 240; x += 12) line([[x, 682], [x, 688.6]], 'rgba(16,8,10,.5)', 0.7); tapper(150, 242, 688); pute(196, 683, 98, 5.5); for (const x of [152, 240]) { box(x - 4, 672, 8, 14, lin(x - 4, 0, x + 4, 0, [0, '#5c6c92'], [1, '#222d4c']), 2); box(x - 4.6, 675, 9.2, 2, '#1a2238', 1); pute(x, 673, 10, 4.4); }
   lykt(162, 678, 28); lykt(232, 678, 28); line([[197, 712], [197, 741]], '#4a2e20', 5); line([[195.6, 712], [195.6, 741]], '#8a5c3c', 1.2); skilt(197, 704, 'STUDY'); poly([[189, 723], [205, 723], [197, 732]], '#8a5a36'); pute(197, 743, 30, 6);
   for (let i = 0; i < 13; i++) { const t = i / 12, x = 214 + 52 * t + (i % 2 ? 2.6 : -2.6), y = 738 - 46 * t; ell(x, y, 2.4 - t, 1.3 - t * 0.5, A('#4a68a6', 0.6)); }
+  for (let i = 0; i < 9; i++) { const t = i / 8, x = 92 + 84 * t + (i % 2 ? 2.4 : -2.4), y = 706 + 34 * t; ell(x, y, 2.3, 1.2, A('#4a68a6', 0.5)); }
+  snomann(122, 754, 1.12);
+  for (let i = 0; i < 46; i++) ell(r() * W, 690 + r() * 84, 0.4, 0.4, A('#ffffff', 0.45 + r() * 0.5));
 
-  // ---------- skyggen under partneren (partneren selv står over bildet), snøværet, korn og vignett ----------
+  // ---------- skyggen under partneren (partneren selv står over bildet), disen, den fjerne snøen og vignetten ----------
   myk(3, () => ell(338, 735, 38, 5, A('#2c4680', 0.65)));
   frost(16, () => [110 + r() * 170, 448 + r() * 16, 18 + r() * 30, 4 + r() * 6], 0.3);
-  for (let i = 0; i < 210; i++) { const z = r(), x = r() * W, y = r() * H, q = 0.5 + z * z * 1.7; g.globalAlpha = 0.35 + 0.5 * r(); if (z > 0.95) { g.globalAlpha = 0.4; myk(0.9, () => ell(x, y, q, q, '#f4f9ff')); } else ell(x, y, q * 0.7, q * 0.7, '#f4f9ff'); } g.globalAlpha = 1;
+  for (let i = 0; i < 120; i++) { const z = r(), x = r() * W, y = r() * H, q = 0.5 + z * z * 1.2; g.globalAlpha = 0.3 + 0.45 * r(); ell(x, y, q * 0.62, q * 0.62, '#f4f9ff'); } g.globalAlpha = 1;
   g.fillStyle = rad(196, 400, 560, [0, 'rgba(0,0,0,0)'], [0.62, 'rgba(3,6,22,.05)'], [1, 'rgba(3,6,22,.62)']); g.fillRect(0, 0, W, H);
+}
+/* Livet i Havna om vinteren (L: spr, add, dot, r, n; se townLifeBuild). Alt går sakte (3 s eller mer) og svakt: ingen blink. */
+function townHavnaLiv(L) {
+  const { spr, add, dot, r } = L, f1 = v => v.toFixed(1);
+  // nordlyset: to slør som bytter på å lyse og siger sakte
+  for (const [y0, o, ms, fa] of [[146, 140, 26000, 0], [188, 260, 34000, 0.45]]) add(spr([-40, 0, 430, 280], Q => Q.nordlys(y0, 0.5, o, -40, 430), 0.22), { blend: 'screen', ease: 'ease-in-out', ms, fase: fa, kf: [{ o: 0.12, t: 'translateX(-12px)' }, { o: 0.8, t: 'translateX(10px)' }, { o: 0.12, t: 'translateX(-12px)' }] });
+  // fyrlyset: linsa går rundt (to kjegler, 20 s per runde). Mot deg er kjegla bred og lys, bort fra deg smal og svak; rett mot deg blir den en myk glød.
+  const T = 20000, bm = spr([196, 108, 500, 248], Q => { const { A, lin, poly, myk } = Q; myk(2.4, () => poly([[196, 174.5], [500, 122], [500, 234], [196, 181.5]], lin(196, 0, 500, 0, [0, A('#fff3cf', 0.95)], [0.18, A('#ffe7b0', 0.46)], [0.62, A('#ffdf9c', 0.15)], [1, A('#ffdf9c', 0)]))); myk(1.2, () => poly([[196, 176.5], [460, 162], [460, 194], [196, 179.5]], lin(196, 0, 460, 0, [0, A('#fffbe8', 0.6)], [0.5, A('#fff0c8', 0.14)], [1, A('#fff0c8', 0)]))); }, 0.5);
+  const kf = ph => Array.from({ length: 25 }, (_, i) => { const a = i / 24 * 2 * Math.PI + ph, c = Math.cos(a), s = Math.sin(a); return { t: `scale(${c.toFixed(3)},${(1 + 0.42 * s).toFixed(3)})`, o: +(0.9 * (0.6 + 0.4 * s) * Math.min(1, Math.abs(c) * 3.5)).toFixed(3) }; });
+  add(bm, { blend: 'screen', org: [0, 70], kf: kf(0), ms: T }); add(bm, { blend: 'screen', org: [0, 70], kf: kf(Math.PI), ms: T });
+  add(spr([126, 108, 266, 248], Q => { Q.glow(196, 178, 70, '#fff1cc', 1); Q.glow(196, 178, 24, '#ffffff', 0.9); }, 0.5), { blend: 'screen', ms: T / 2, kf: Array.from({ length: 13 }, (_, i) => ({ o: +(0.08 + 0.8 * Math.pow(Math.sin(i / 12 * Math.PI), 3)).toFixed(3) })) });
+  // vimplene på ligahuset rører seg så vidt i vinden
+  for (const [x, ms, fa] of [[153, 5200, 0], [225, 6100, 0.3]]) add(spr([x - 3, 389, x + 17, 420], Q => townHavnaVimpel(Q, x)), { org: [10, 2], ease: 'ease-in-out', ms, fase: fa, kf: [{ t: 'skewX(-2.5deg) scaleY(1)' }, { t: 'skewX(3deg) scaleY(.985)', at: 0.45 }, { t: 'skewX(-1deg) scaleY(1)', at: 0.7 }, { t: 'skewX(-2.5deg) scaleY(1)' }] });
+  // refleksene i råka: to sett striper som bytter på å lyse
+  const R = townHavnaRaak(L);
+  for (const [i, ms, fa] of [[0, 3600, 0], [1, 4900, 0.4]]) add(spr([150, 438, 246, 692], Q => { const { g, ell, path } = Q, q = Q.r; for (let j = 0; j < i * 41; j++) q(); g.save(); path(R.raak); g.clip(); for (let y = 446 + i * 2.2; y < 690; y += 5.2) { const k = (y - 440) / 250; g.globalAlpha = (0.85 - k * 0.45) * (0.4 + q() * 0.6); ell(R.mid(y) + (q() - 0.5) * 12, y, (4 + R.br(y) * 0.55 * q()) * (1 - k * 0.15), 0.7 + k * 1.1, '#ffc878'); } g.restore(); }, 0.67), { blend: 'screen', ease: 'ease-in-out', ms, fase: fa, kf: [{ o: 0.12, t: 'translateY(0px)' }, { o: 0.9, t: 'translateY(1.6px)' }, { o: 0.12, t: 'translateY(0px)' }] });
+  // frostrøyken: slør som stiger fra det åpne vannet og driver bort
+  const wisp = spr([0, 0, 84, 54], Q => { const { g, ell, myk } = Q, q = Q.r; for (let i = 0; i < 5; i++) { g.globalAlpha = 0.26 + q() * 0.24; myk(6, () => ell(24 + q() * 36, 22 + q() * 14, 13 + q() * 11, 7 + q() * 5, '#cfe2f7')); } }, 0.34);
+  for (let i = 0; i < 7; i++) { const y = 474 + i * 30 + r() * 10, x = R.mid(y) + (r() - 0.5) * R.br(y) * 1.5, dx = 6 + r() * 14, a = 0.5 + r() * 0.3; add(wisp, { x: x - 42, y: y - 44, ms: 9000 + r() * 6000, fase: r(), kf: [{ o: 0, t: 'translate(0px,8px) scale(.7)' }, { o: a, at: 0.35, t: `translate(${f1(dx * 0.3)}px,-4px) scale(1)` }, { o: 0, t: `translate(${f1(dx)}px,-28px) scale(1.45)` }] }); }
+  // røyken fra pipene (biblioteket og laghuset): ni dotter hver over en svak, fast søyle i bildet, som stiger og driver med vinden
+  const puff = spr([0, 0, 40, 40], Q => { const { g, ell, myk } = Q, q = Q.r; for (let i = 0; i < 6; i++) { g.globalAlpha = 0.34 + q() * 0.2; myk(3.2, () => ell(20 + (q() - 0.5) * 13, 20 + (q() - 0.5) * 11, 7 + q() * 5, 6 + q() * 4, '#e9f0fb')); } }, 0.5);
+  for (const [x, y, h, dr, ms] of [[74.5, 371, 88, 30, 9600], [357, 519, 104, 20, 10600]]) for (let i = 0; i < 9; i++) { const sw = (r() - 0.5) * 7; add(puff, { x: x - 20, y: y - 20, ms, fase: (i + r() * 0.3) / 9, kf: [{ o: 0, t: 'translate(0px,0px) scale(.2)' }, { o: 0.72, at: 0.08, t: `translate(${f1(dr * 0.02)}px,${f1(-h * 0.08)}px) scale(.3)` }, { o: 0.46, at: 0.4, t: `translate(${f1(dr * 0.2 + sw)}px,${f1(-h * 0.42)}px) scale(.62)` }, { o: 0.16, at: 0.75, t: `translate(${f1(dr * 0.6 - sw * 0.5)}px,${f1(-h * 0.77)}px) scale(.95)` }, { o: 0, t: `translate(${dr}px,${-h}px) scale(1.2)` }] }); }
+  // lyset i luka på Packs: et rolig ildskjær
+  add(spr([15, 590, 135, 700], Q => Q.glow(75, 642, 58, '#ffb060', 1), 0.34), { blend: 'screen', ease: 'ease-in-out', ms: 6400, kf: [{ o: 0.1 }, { o: 0.3, at: 0.3 }, { o: 0.14, at: 0.55 }, { o: 0.34, at: 0.8 }, { o: 0.1 }] });
+  // stjerner som blunker rolig
+  for (const [x, y] of [[24, 152], [118, 130], [150, 208], [250, 142], [300, 198], [356, 152], [88, 224]]) dot({ x, y, r: 2.6, soft: 1, c: '#dfeaff', ease: 'ease-in-out', ms: 3400 + r() * 3200, fase: r(), kf: [{ o: 0.1 }, { o: 0.95 }, { o: 0.1 }] });
+  // snøen som faller: tre dybder, de nærmeste er store og myke
+  for (let i = 0; i < 40; i++) { const z = i < 22 ? 0 : i < 35 ? 1 : 2, x = r() * 400 - 5, dr = (6 + r() * 22) * (z + 1) * 0.5, sw = (r() - 0.5) * 14, a = [0.55, 0.75, 0.32][z];
+    dot({ x, y: -8, r: [0.7, 1.1, 2.6][z] * (0.8 + r() * 0.5), soft: z === 2, ms: [30000, 19000, 12500][z] * (0.8 + r() * 0.4), fase: r(), kf: [{ o: a, t: 'translate(0px,0px)' }, { o: a, at: 0.33, t: `translate(${f1(dr * 0.33 + sw)}px,286px)` }, { o: a, at: 0.66, t: `translate(${f1(dr * 0.66 - sw)}px,572px)` }, { o: a, t: `translate(${f1(dr)}px,862px)` }] }); }
 }
 
 /* ---------- Plassholderne (B, E, F og våren i D) ----------
@@ -325,7 +427,7 @@ function townStub(K, P) {
   myk(4, () => ell(339, 356, 44, 7, A('#000000', 0.3))); poly([[323, 338], [326, 272], [331, 264], [336, 272], [341, 262], [347, 270], [353, 266], [355, 338]], lin(323, 0, 355, 0, [0, '#405a88'], [0.3, '#2a4069'], [1, '#182a4d'])); box(334, 284, 9, 15, '#0c1830', 4.5); skilt(339, 364, 'RAID', { mork: 1 });
   hus({ x0: 140, x1: 252, yb: 429, ye: 360, ya: 320, type: 's', c: ['#8c9bbd', '#6d7ca2', '#3d4a72'], tak: '#6a2a2e', takl: '#b05a4c', hjorne: 0, T: 11, inn() { box(178, 392, 36, 37, lin(0, 392, 0, 429, [0, '#fff0c4'], [1, '#f08b38']), 14); glow(196, 410, 62, '#ffa54c', 0.7); } }); skilt(196, 375, 'LEAGUE');
   hus({ x0: 9, x1: 91, yb: 506, ye: 428, ya: 386, type: 'h', c: ['#e6ebf6', '#bcc7de', '#7483ab'], tak: '#37496e', takl: '#5a6c94', pipe: [70, 374, 9, 30], T: 10, inn() { vindu(18, 438, 15, 18); vindu(67, 438, 15, 18); box(39, 470, 22, 34, '#234a74', 1.4); } }); skilt(50, 416, 'DEX'); royk(74.5, 368, 80, 30);
-  lykt(121, 441, 22); lykt(141, 417, 14); lykt(267, 432, 18);
+  lykt(121, 441, 22); lykt(141, 417, 14); lykt(267, 432, P.mid === 'fyr' ? 0 : 18);
   hus({ x0: 6, x1: 145, yb: 682, ye: 584, ya: 532, type: 'v', c: ['#c24a3f', '#98302d', '#571a27'], tak: '#3a1c24', takl: '#8a3a34', T: 13, ov: 10, inn() { box(34, 606, 82, 76, lin(0, 606, 0, 682, [0, '#ffd68c'], [1, '#b9652e']), 2); for (const [x, c] of [[52, '#4cb4ff'], [75, '#c583ff'], [98, '#ffd353']]) box(x - 9, 627, 18, 27, c, 1.6); glow(75, 636, 70, '#ffa64e', 0.45); } }); skilt(75, 567, 'PACKS');
   hus({ x0: 247, x1: 386, yb: 682, ye: 584, ya: 534, type: 'h', c: ['#e0a545', '#bd7f2c', '#70431f'], tak: '#4a2a22', takl: '#8a4a32', T: 13, ov: 10, pipe: [351, 522, 12, 42], inn() { for (const x of [260, 292, 327, 359]) vindu(x, 598, 14, 19); box(263, 637, 22, 45, '#1e4636', 1.2); } }); skilt(317, 565, 'TEAM'); royk(357, 515, 96, 22); lykt(298, 646, 0);
   lykt(162, 678, 28); lykt(232, 678, 28); line([[197, 712], [197, 741]], '#4a2e20', 5); skilt(197, 704, 'STUDY'); pute(197, 743, 30, 6);
@@ -396,7 +498,7 @@ function townLineHtml(st) {
 }
 
 /* ---------- Motoren ---------- */
-const TWN = { cpu: 0, still: 0, el: null, sc: null, cv: null, lts: null, fx: null, fxg: null, base: null, key: '', th: null, se: '', k: 1, dx: 0, dy: 0, S: 1, dpr: 1, raf: 0, st: null, sel: '', hl: 0, spr: {}, lit: [], paintMs: 0, fr: [], cost: [], dbg: 0, ok: 1, lay: '' };
+const TWN = { cpu: 0, still: 0, el: null, sc: null, cv: null, lts: null, liv: null, fx: null, fxg: null, base: null, key: '', th: null, se: '', k: 1, dx: 0, dy: 0, S: 1, dpr: 1, raf: 0, st: null, sel: '', hl: 0, spr: {}, lit: [], paintMs: 0, fr: [], cost: [], dbg: 0, ok: 1, lay: '' };
 try { TWN.dbg = typeof location !== 'undefined' && /[?&]debug=1(&|$)/.test(location.search || '') ? 1 : 0; TWN.meas = TWN.dbg; TWN.cpu = /[?&]towncpu=1(&|$)/.test(location.search || '') ? 1 : 0; } catch (_) {}   /* towncpu=1: lerretene på CPU (verste tilfelle i målingen) */
 /* Byen er det eneste navet om kvelden (Jazz 15.12: «etter trykke på done for today så teleporteres man til nattbyen. Ikke noe todeling»): møter i gresset
    fanges fra STUDY, og nyhetene kommer som et ark over byen. Bare sandkassa, klokkekortet og en skjerm som er for lav til å lese, får den gamle stabelen. */
@@ -418,9 +520,9 @@ function townState() {
 }
 function townBuild() {
   const el = document.createElement('div'); el.className = 'town'; el.dataset.a = 'twx'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', tl('Town'));
-  el.innerHTML = `<div class="tw-sc"><canvas class="tw-cv" aria-hidden="true"></canvas><div class="tw-lts" aria-hidden="true"></div><canvas class="tw-fx" aria-hidden="true" hidden></canvas><span class="tw-pt" data-a="twpl" data-k="team" aria-hidden="true"></span><div class="tw-pls"></div><button type="button" class="tw-lapp" data-a="twpl" data-k="league" hidden>${icn('flame')}<b>${tl('Tonight')}</b></button></div>`
+  el.innerHTML = `<div class="tw-sc"><canvas class="tw-cv" aria-hidden="true"></canvas><div class="tw-lts" aria-hidden="true"></div><div class="tw-liv" aria-hidden="true"></div><canvas class="tw-fx" aria-hidden="true" hidden></canvas><span class="tw-pt" data-a="twpl" data-k="team" aria-hidden="true"></span><div class="tw-pls"></div><button type="button" class="tw-lapp" data-a="twpl" data-k="league" hidden>${icn('flame')}<b>${tl('Tonight')}</b></button></div>`
     + `<div class="tw-hud"><div class="tw-panel" data-a="twnop" aria-live="polite"></div><div class="tw-line"></div></div>${TWN.dbg ? '<div class="tw-dbg" aria-hidden="true"></div>' : ''}`;
-  TWN.el = el; TWN.sc = el.querySelector('.tw-sc'); TWN.cv = el.querySelector('.tw-cv'); TWN.lts = el.querySelector('.tw-lts'); TWN.fx = el.querySelector('.tw-fx');
+  TWN.el = el; TWN.sc = el.querySelector('.tw-sc'); TWN.cv = el.querySelector('.tw-cv'); TWN.lts = el.querySelector('.tw-lts'); TWN.fx = el.querySelector('.tw-fx'); TWN.liv = el.querySelector('.tw-liv');
 }
 /* Mot DOM-en etter render: roten flyttes inn i plassholderen (samme lerret, ingen ny maling), tilstanden leses, oppsettet regnes, og lysene settes. */
 function townMount() {
@@ -455,22 +557,22 @@ function townLayout() {
   TWN.k = k; TWN.dx = dx; TWN.dy = dy; TWN.dpr = dpr; TWN.lay = `${Math.round(vw)}x${Math.round(vh)} k${k.toFixed(3)} dy${Math.round(dy)}`;
   TWN.el.classList.remove('tw-in'); TWN.sc.style.transition = ''; TWN.sc.style.opacity = ''; TWN.sc.style.transform = `translate(${dx}px,${dy}px) scale(${k})`;
   const key = `${townPref().th}|${townSe()}|${S}`;
-  if (TWN.key !== key) { TWN.key = key; TWN.S = S; TWN.base = null; TWN.cv.classList.remove('on'); TWN.lts.innerHTML = ''; clearTimeout(TWN.pt); TWN.pt = setTimeout(townPaint, 30); }   /* males etter at siden er vist: toppstripa og linja kommer først */
+  if (TWN.key !== key) { TWN.key = key; TWN.S = S; TWN.base = null; TWN.cv.classList.remove('on'); TWN.lts.innerHTML = ''; TWN.liv.innerHTML = ''; clearTimeout(TWN.pt); TWN.pt = setTimeout(townPaint, 30); }   /* males etter at siden er vist: toppstripa og linja kommer først */
 }
 /* Bildet males én gang per tema, årstid og størrelse (S lerretspiksler per du), rett i lerretet som vises. Så males lysene som egne små lag (townLights). */
 function townPaint() {
   if (!TWN.el || !TWN.st) return;
   const th = TWN.st.th, se = townSe(), S = TWN.S, t0 = performance.now(), cv = TWN.cv, vin = se === 'winter';
-  const K = townKit(cv, S, { seed: th.seeds[0], nseed: th.seeds[1], vinter: vin });
+  const K = townKit(cv, S, { seed: th.seeds[0], nseed: th.seeds[1], vinter: vin }); K.liv = !!(th.life && th.life[se]);
   (th.paint[se] || th.paint.winter)(K); K.done(); TWN.base = cv; TWN.lamps = K.lamps;
   if (TWN.meas) { const f = document.createElement('canvas'); f.width = f.height = 1; const x = f.getContext('2d'); x.drawImage(cv, 0, 0, 1, 1); x.getImageData(0, 0, 1, 1); }   /* ?debug=1: vent til bildet faktisk er rastret, så tiden er ærlig */
   TWN.paintMs = Math.round(performance.now() - t0);
   // lysene: glasset og gløden i lykta, kveldens lys, raidtårnet tent (fast del og glød), malt med de samme klossene
   const sp = (box, f) => { const c = document.createElement('canvas'), Q = townKit(c, S, { box, seed: th.seeds[0], nseed: th.seeds[1], vinter: vin }); f(Q); Q.done(); return { c, x: box[0], y: box[1] }; };
   const G = th.places.league.glow, gb = [Math.min(...G.map(q => q[0] - q[2])), Math.min(...G.map(q => q[1] - q[2])), Math.max(...G.map(q => q[0] + q[2])), Math.max(...G.map(q => q[1] + q[2]))];
-  TWN.spr = { glass: sp([-6, -6, 6, 8], Q => Q.lyktLys(0, 0, 'glass')), halo: sp([-36, -36, 36, 38], Q => Q.lyktLys(0, 0, 'halo')), tn: sp(gb, Q => G.forEach(([x, y, R, c, a]) => Q.glow(x, y, R, c, a))),
+  TWN.spr = { glass: sp([-6, -6, 6, 8], Q => Q.lyktLys(0, 0, 'glass')), halo: sp([-36, -36, 36, 38], Q => Q.lyktLys(0, 0, 'halo')), pool: sp([-30, -9, 30, 9], Q => Q.glow(0, 0, 30, '#ffb55c', 0.55, 0.28)), tn: sp(gb, Q => G.forEach(([x, y, R, c, a]) => Q.glow(x, y, R, c, a))),
     raid: sp(th.raid.box, Q => (th.raidOn || townRaidOn)(Q, 'fast')), raidg: sp(th.raid.box, Q => (th.raidOn || townRaidOn)(Q, 'glod')) };
-  townLightsBuild(); townLights();
+  townLightsBuild(); townLights(); townLifeBuild();
   cv.classList.add('on');
 }
 /* Lysene som lever, som egne lag over bildet: glasset og gløden i hver lykt, kveldens lys, raidtårnet tent og markeringen. De pulserer med Web Animations
@@ -479,7 +581,7 @@ function townLightsBuild() {
   const th = TWN.st.th, S = TWN.S, sp = TWN.spr, L = TWN.lts; L.innerHTML = '';
   const cl = (s, cls, x, y) => { const c = document.createElement('canvas'); c.width = s.c.width; c.height = s.c.height; c.getContext('2d').drawImage(s.c, 0, 0); c.className = 'tw-lt ' + cls; Object.assign(c.style, { left: (x + s.x) + 'px', top: (y + s.y) + 'px', width: s.c.width / S + 'px', height: s.c.height / S + 'px' }); L.append(c); return c; };
   cl(sp.tn, 'tw-tn', 0, 0);
-  th.lamps.forEach(([x, y]) => { cl(sp.halo, 'tw-halo', x, y); cl(sp.glass, 'tw-glass', x, y); });
+  th.lamps.forEach(([x, y, h]) => { cl(sp.halo, 'tw-halo', x, y); cl(sp.glass, 'tw-glass', x, y); const p = cl(sp.pool, 'tw-pool', x, y + 9 + (h || 0)); if (!h) p.hidden = true; });   /* lyset på bakken under lykter som står på en stolpe */
   cl(sp.raidg, 'tw-raidg', 0, 0); cl(sp.raid, 'tw-raid', 0, 0);
   const s = document.createElement('i'); s.className = 'tw-lt tw-selg'; L.append(s);
 }
@@ -494,8 +596,8 @@ function townLights() {
   const st = TWN.st, L = TWN.lts; if (!L || !L.firstChild || !st) return;
   if (TWN.intro) { TWN.intro = 0; return townIntro(); }
   townAnim(L.querySelector('.tw-tn'), st.tonight ? 1 : 0, [0.82, 1, 0.82], 4200);
-  const ha = L.querySelectorAll('.tw-halo'), gl = L.querySelectorAll('.tw-glass');
-  st.lit.forEach((a, i) => { townAnim(ha[i], a, [1, 0.9, 0.97, 0.88, 1], 2300 + (i * 370) % 900, (i * 0.37) % 1); townAnim(gl[i], a); });
+  const ha = L.querySelectorAll('.tw-halo'), gl = L.querySelectorAll('.tw-glass'), po = L.querySelectorAll('.tw-pool');
+  st.lit.forEach((a, i) => { townAnim(ha[i], a, [1, 0.9, 0.97, 0.88, 1], 2300 + (i * 370) % 900, (i * 0.37) % 1); townAnim(gl[i], a); townAnim(po[i], a, [1, 0.9, 0.97, 0.88, 1], 2300 + (i * 370) % 900, (i * 0.37) % 1); });
   townAnim(L.querySelector('.tw-raidg'), st.raidOn ? 1 : 0, [0.86, 1, 0.86], 4800); townAnim(L.querySelector('.tw-raid'), st.raidOn ? 1 : 0);
   townSelGlow();
 }
@@ -503,6 +605,33 @@ function townSelGlow() {
   const s = TWN.lts && TWN.lts.querySelector('.tw-selg'), p = TWN.sel && TWN.st && TWN.st.th.places[TWN.sel]; if (!s) return;
   if (p) { s.style.left = (p.c[0] - 70) + 'px'; s.style.top = (p.c[1] - 56) + 'px'; }
   townAnim(s, p ? 0.32 : 0, [0.8, 1, 0.8], 2600);
+}
+/* Livet i byen (th.life[årstid](L)): små lag over bildet som beveger seg med Web Animations, bare transform og opacity (på GPU-en), så ingenting tegnes per
+   bilde: røyk, frostrøyk, fyrlyset som feier, reflekser, snø. L.spr(box, paint, q) maler et lite lag med klossene (q = oppløsningen i forhold til bildet; myke
+   ting trenger lite), L.add(lag, { x, y, blend, org, kf, ms, fase, ease }) legger det ut og lar det gå (kf: [{ t: transform, o: opacity, at }]), og L.dot er
+   en rund prikk uten lerret (snø, stjerner). calm() og TWN.still: lagene står stille i den posen fasen gir. */
+function townLifeBuild() {
+  const host = TWN.liv, st = TWN.st; if (!host || !st) return; host.innerHTML = '';
+  const th = st.th, se = townSe(), S = TWN.S, f = th.life && th.life[se]; if (!f) return;
+  const still = !!TWN.still || (typeof calm === 'function' && !!calm());
+  const run = (e, o) => {
+    const k0 = o.kf && o.kf[0]; if (k0) { e.style.opacity = k0.o == null ? 1 : k0.o; if (k0.t) e.style.transform = k0.t; } else if (o.op != null) e.style.opacity = o.op;
+    if (!o.kf || !e.animate) return;
+    const a = e.animate(o.kf.map(k => Object.assign({ opacity: k.o == null ? 1 : k.o }, k.t ? { transform: k.t } : {}, k.at == null ? {} : { offset: k.at })), { duration: o.ms || 4000, iterations: Infinity, iterationStart: o.fase || 0, easing: o.ease || 'linear' });
+    if (still) a.pause();
+  };
+  const L = { S, se, st, th, r: townRng(th.seeds[0] + '-liv'), n: townNoise(th.seeds[1]),
+    spr(box, paint, q = 1) { const c = document.createElement('canvas'), Q = townKit(c, Math.max(0.2, S * q), { box, seed: th.seeds[0], nseed: th.seeds[1], vinter: se === 'winter' }); paint(Q); Q.done(); return { c, x: box[0], y: box[1], w: box[2] - box[0], h: box[3] - box[1], n: 0 }; },
+    add(s, o = {}) {
+      let c = s.c; if (s.n++) { c = document.createElement('canvas'); c.width = s.c.width; c.height = s.c.height; c.getContext('2d').drawImage(s.c, 0, 0); }
+      c.className = 'tw-lv'; const cs = c.style; cs.left = (o.x == null ? s.x : o.x) + 'px'; cs.top = (o.y == null ? s.y : o.y) + 'px'; cs.width = s.w + 'px'; cs.height = s.h + 'px';
+      if (o.blend) cs.mixBlendMode = o.blend; if (o.org) cs.transformOrigin = `${o.org[0]}px ${o.org[1]}px`; host.append(c); run(c, o); return c;
+    },
+    dot(o) {
+      const e = document.createElement('i'); e.className = 'tw-lv'; const cs = e.style; cs.left = (o.x - o.r) + 'px'; cs.top = (o.y - o.r) + 'px'; cs.width = cs.height = (o.r * 2) + 'px'; cs.borderRadius = '50%';
+      cs.background = o.soft ? `radial-gradient(closest-side,${o.c || '#f4f9ff'},rgba(244,249,255,0))` : (o.c || '#f4f9ff'); if (o.blend) cs.mixBlendMode = o.blend; host.append(e); run(e, o); return e;
+    } };
+  f(L);
 }
 /* Temaets eget liv (th.live(g, t, st)): et lerret over bildet som tømmes og tegnes hvert bilde, bare når temaet har det (th.liveBlend = CSS-blandingen,
    'normal' eller 'screen'). Uten live går ingen løkke, bortsett fra tellingen med ?debug=1. */
@@ -524,7 +653,7 @@ const townGo = () => { if (!TWN.raf && TWN.el && TWN.el.isConnected) TWN.raf = r
 /* Målingene (?debug=1, og TOWN.stats() for pw/fps_town.js): bilder per sekund over de siste 4 s, tiden løkka bruker per bilde, lerretene og malingen. */
 function townStats() {
   const f = TWN.fr, n = f.length, dt = n > 1 ? (f[n - 1] - f[0]) / (n - 1) : 0, c = [...TWN.cost].sort((a, b) => a - b), cv = TWN.cv;
-  const lts = TWN.lts ? [...TWN.lts.querySelectorAll('canvas')].reduce((s, e) => s + e.width * e.height, 0) : 0, fx = TWN.fx && !TWN.fx.hidden ? TWN.fx.width * TWN.fx.height : 0;
+  const lts = TWN.el ? [...TWN.el.querySelectorAll('.tw-lts canvas, .tw-liv canvas')].reduce((s, e) => s + e.width * e.height, 0) : 0, fx = TWN.fx && !TWN.fx.hidden ? TWN.fx.width * TWN.fx.height : 0;
   return { fps: dt ? Math.round(10000 / dt) / 10 : 0, ms: c.length ? Math.round(c[Math.floor(c.length / 2)] * 100) / 100 : 0, p95: c.length ? Math.round(c[Math.floor(c.length * 0.95)] * 100) / 100 : 0,
     w: cv ? cv.width : 0, h: cv ? cv.height : 0, mp: cv ? Math.round(cv.width * cv.height / 1e4) / 100 : 0, mb: cv ? Math.round((cv.width * cv.height + lts + fx) * 4 / 1048576 * 10) / 10 : 0,
     paint: TWN.paintMs, S: TWN.S, k: TWN.k, lay: TWN.lay, filt: townFilt(), live: !!(TWN.st && TWN.st.th.live), th: TWN.key };
@@ -579,9 +708,9 @@ function townIn() {
 }
 /* Ankomsten: alt er mørkt, så tennes lyktene én og én (0,38 s mellom), og til slutt kveldens lys og «Tonight». */
 function townIntro() {
-  const st = TWN.st, L = TWN.lts, ha = L.querySelectorAll('.tw-halo'), gl = L.querySelectorAll('.tw-glass'), lp = TWN.el.querySelector('.tw-lapp');
-  [...ha, ...gl].forEach(e => townAnim(e, 0)); townAnim(L.querySelector('.tw-tn'), 0); lp.classList.add('tw-wait');
-  let t = 700; st.lit.forEach((a, i) => { if (!a) return; setTimeout(() => { townAnim(ha[i], a, [1, 0.9, 0.97, 0.88, 1], 2300 + (i * 370) % 900, (i * 0.37) % 1); townAnim(gl[i], a); townSnd('lykt', i); }, t); t += 380; });
+  const st = TWN.st, L = TWN.lts, ha = L.querySelectorAll('.tw-halo'), gl = L.querySelectorAll('.tw-glass'), po = L.querySelectorAll('.tw-pool'), lp = TWN.el.querySelector('.tw-lapp');
+  [...ha, ...gl, ...po].forEach(e => townAnim(e, 0)); townAnim(L.querySelector('.tw-tn'), 0); lp.classList.add('tw-wait');
+  let t = 700; st.lit.forEach((a, i) => { if (!a) return; setTimeout(() => { townAnim(ha[i], a, [1, 0.9, 0.97, 0.88, 1], 2300 + (i * 370) % 900, (i * 0.37) % 1); townAnim(gl[i], a); townAnim(po[i], a, [1, 0.9, 0.97, 0.88, 1], 2300 + (i * 370) % 900, (i * 0.37) % 1); townSnd('lykt', i); }, t); t += 380; });
   setTimeout(() => { townLights(); lp.classList.remove('tw-wait'); }, t + 250);
 }
 /* «Go» før kampene er åpnet: kveldens kamper åpnes (bdone) og du går rett inn i modusen, uten toasten (PLAN.md: fra Done til kampen er det to trykk, «Go»
