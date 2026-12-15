@@ -2814,6 +2814,10 @@ const raidFar = () => Math.min(1, legN() / RAIDFAR);
 const REGIHINT = { 377: { ty: 10, txt: 'water wears the stone to sleep' }, 378: { ty: 9, txt: 'only fire lulls the cold one' }, 379: { ty: 4, txt: 'the earth holds the iron still' } };
 const BRL6 = { a: 1, b: 3, c: 9, d: 25, e: 17, f: 11, g: 27, h: 19, i: 10, j: 26, k: 5, l: 7, m: 13, n: 29, o: 21, p: 15, q: 31, r: 23, s: 14, t: 30, u: 37, v: 39, w: 58, x: 45, y: 61, z: 53 };
 const regiOn = B => !!RAIDMK.regi && !!B && !!B.raid && !!B.foe[0] && !!REGIHINT[B.foe[0].id] && !(B.tr && B.tr.dk);
+/* SPØRSMÅLET DAGER FØR (stor11, STORE_EGENSKAPER nr. 13): et uskyldig spørsmål på forsiden (Fable) avgjør om Latias (svar 0) eller Latios (1) kommer. S.eonq = { d, a }. */
+const eonAsk = () => !!RAIDMK.eonq && !S.eonq && !(legOwn(380) && legOwn(381));
+function eonAnswer(a) { if (!eonAsk()) return false; S.eonq = { d: dayKey(), a: a ? 1 : 0 }; save(); return true; }
+const eonFor = id => { const q = S.eonq; if (!RAIDMK.eonq || !q || !(id === 380 || id === 381) || q.d >= dayKey()) return id; const w = q.a ? 381 : 380, o = q.a ? 380 : 381; delete S.eonq; return legOwn(w) && !legOwn(o) ? o : w; };
 /* NATURKREFTENE (stor8, STORE_EGENSKAPER nr. 10): været over forsiden mens Tornadus ('wind'), Thundurus ('storm') eller Landorus ('calm') venter i raid, til
    det er slått eller borte (S.raid). Et hint, ikke et navn. Fable tegner det (forsiden leser natWx()). */
 const NATWX = { 641: 'wind', 642: 'storm', 645: 'calm' };
@@ -2833,8 +2837,8 @@ function raidPick() {
   /* Har du den mørke, er historien om Mewtwo ferdig: den kommer ikke igjen, heller ikke når alt er samlet. */
   /* div9b: en du alt har (eller som venter), teller med halv vekt i stedet for å presses mot null. */
   const all2 = inT(t).filter(id => !(id === 150 && hasDark()) && !(S.rnot || []).includes(id)), pool = all2.length ? all2 : inT(t), wt = id => legOwn(id) ? 0.5 : 1;
-  let y = Math.random() * pool.reduce((a, id) => a + wt(id), 0); for (const id of pool) { y -= wt(id); if (y <= 0) return id; }
-  return pool[pool.length - 1];
+  let y = Math.random() * pool.reduce((a, id) => a + wt(id), 0); for (const id of pool) { y -= wt(id); if (y <= 0) return eonFor(id); }   /* stor11 */
+  return eonFor(pool[pool.length - 1]);
 }
 /* En trekning om en legendarisk viser seg. Uten p: dagens trekning (RAIDP0 + RAIDPITY for hver studiedag utover RAIDCOOL siden forrige raid; S.rwait
    teller studiedagene og økes i grant). Med p: en ekstra trekning med den sjansen (en vunnet runde), men heller ikke den før RAIDCOOL dager er gått. */
@@ -2982,7 +2986,7 @@ function rageClear(B, ev) {
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
 /* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
-const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, 480: 0, 485: 0, swd: 0, nat: 0, 482: 0, regi: 0, boost: 1 };   /* stor10: regi punktskriften */   /* stor9: 482 Azelfs vilje */   /* stor8: nat været over forsiden */   /* stor6: 485 Heatrans varme; stor7: swd sverdenes prøve */   /* stor5: 480 Uxies minne */   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, 480: 0, 485: 0, swd: 0, nat: 0, 482: 0, regi: 0, eonq: 0, boost: 1 };   /* stor11: eonq spørsmålet om Latias og Latios */   /* stor10: regi punktskriften */   /* stor9: 482 Azelfs vilje */   /* stor8: nat været over forsiden */   /* stor6: 485 Heatrans varme; stor7: swd sverdenes prøve */   /* stor5: 480 Uxies minne */   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
   try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
