@@ -137,7 +137,7 @@ void main(){ vec3 d = normalize(vW - cameraPosition); gl_FragColor = vec4(uFogC 
       S.rg = rg; S.fl = fl; S.hz = hz; S.lz = lz; S.out = out; S.rl = rl; S.k0 = Cr[0].w; },
     scene(As, S3, sn, q) { const P = q.P, rg = S3.rg || 0, fl = S3.fl || 0, hz = S3.hz || 0, lz = S3.lz || 0, out = S3.out == null ? -1 : S3.out, rl = S3.rl == null ? -1 : S3.rl, k0 = S3.k0 || 1;
       C.lightSet({ amb: C.blend('#cfc6c0', '#e0c8b0', fl), sat: 1.02, lift: '#0a0706',
-        lights: [{ col: '#ff9a40', a: 0.16 * k0, h: 0.5 }, { col: '#ffb060', a: 0.14 * fl + 0.14 * hz, h: 0.3 }], rim: [{ col: '#ffa048', dx: -1, dy: 0.25, a: 0.5 * min(k0, 2) }, { col: '#ff8a30', dx: 0, dy: -1, a: 0.3 * fl + 0.2 * hz }, { col: '#8a8ab0', dx: 0.9, dy: 0.5, a: 0.14 }],
+        lights: [{ col: '#ff9a40', a: 0.16 * k0, h: 0.5 }, { col: '#ffb060', a: 0.14 * fl + 0.14 * hz, h: 0.3 }], rim: [{ col: '#ffa048', dx: ASJ ? 1 : -1, dy: 0.25, a: 0.5 * min(k0, 2) }, { col: '#ff8a30', dx: 0, dy: -1, a: 0.3 * fl + 0.2 * hz }, { col: '#8a8ab0', dx: ASJ ? -0.9 : 0.9, dy: 0.5, a: 0.14 }],   /* asj: krystallkanten fra venstre, der krystallene står (notatet og nøkkellyset i 3D; før dx −1: høyre kant), den kalde fyllkanten fra høyre */
         me: { amb: C.blend('#c2bab4', '#d4bea8', fl), lights: [{ col: '#ff9a40', a: 0.12 * k0 + 0.25 * lz, h: 0.5 }], rim: [{ col: '#ffa048', dx: -0.3, dy: 1, a: 0.4 * min(k0, 2) }] } });
       C.contact(As.foe[0] + 2, As.foe[1] + 1, 68 * As.fk, { a: 0.55, col: '#030201', sy: 0.13 }); C.contact(As.me[0], As.me[1] - 3, 62 * As.mk, { a: 0.45, col: '#030201', sy: 0.2 });
       P.bloom = 0.2 + 0.08 * fl; P.bloomT = 0.72; P.vig = 0.3; P.vigc = '#030201'; P.grain = 0.03; P.grade = { sat: 1.04, con: 1.06, exp: 1 };

@@ -38,9 +38,13 @@
   for (const k in RV) { const q = RV[k] = Object.assign({}, P0, RV[k]); for (const f in q) if (typeof q[f] === 'string' && q[f][0] === '#') q[f] = hex(q[f]); q.id = k; if (q.exit) q.exit = [q.exit[0], q.exit[1], hex(q.exit[2])]; if (q.beam) q.beam = q.beam.map(v => typeof v === 'string' ? hex(v) : v); }
   const keyOf = k => k === 'blue' ? 't:rival:0' : 't:' + k;
   const noShow = () => { try { const c = document.getElementById('bgc'); if (!c || c === noShow.c || typeof FX === 'undefined') return; noShow.c = c; const lv = FX.intensity; if (!lv) return; FX.show(null); FX.intensity = lv; c.getContext('2d').clearRect(0, 0, c.width, c.height); } catch (_) {} };
-  const dress2 = (S, Q) => { const back = Q.sun[2] < 0 || Q.exit;
-    C.lightSet({ amb: hx(Q.amb), sat: 1, lift: hx(Q.lift), lights: [], rim: [{ col: hx(Q.rim), dx: 1, dy: 1, a: Q.rimA }], me: { amb: hx(cmul(Q.amb, [1, 1, 1], 0.95)), lights: [], rim: [{ col: hx(Q.rim), dx: 1, dy: 1, a: Q.rimA * 0.7 }] } });
-    if (back && C.cur && C.cur.sp) C.monShadow(S.foe[0], S.foe[1] + 1, 1.6 * S.fk, { box: 1, ft: S.ft, len: 0.7, skew: -0.3, a: 0.36, col: hx(cmul(Q.shC, [1, 1, 1], 0.3)) });
+  /* asj (arenasjekken 15.12): kantlyset (dx > 0 lyser venstre kant) og skyggen følger sola. Står den bak og til høyre for motstanderen i bildet (Barry i solnedgangen,
+     Hugh i skumringen), lyses høyre kant, og skyggen heller mot venstre (før: kantlys til venstre og skygge mot sola). I hulene står lyset (Silvers lyssjakt, utgangen
+     hos Wally) oppe til venstre for motstanderen, som før. */
+  const rimDx = d => (d[2] < 0 ? 256 + FPX * d[0] / -d[2] < AIM[0] : d[0] < 0) ? 1 : -1;
+  const dress2 = (S, Q) => { const back = Q.sun[2] < 0 || Q.exit, dx = ASJ && Q.kind !== 'cave' ? rimDx(Q.sun) : 1;
+    C.lightSet({ amb: hx(Q.amb), sat: 1, lift: hx(Q.lift), lights: [], rim: [{ col: hx(Q.rim), dx, dy: 1, a: Q.rimA }], me: { amb: hx(cmul(Q.amb, [1, 1, 1], 0.95)), lights: [], rim: [{ col: hx(Q.rim), dx, dy: 1, a: Q.rimA * 0.7 }] } });
+    if (back && C.cur && C.cur.sp) C.monShadow(S.foe[0], S.foe[1] + 1, 1.6 * S.fk, { box: 1, ft: S.ft, len: 0.7, skew: -0.3 * dx, a: 0.36, col: hx(cmul(Q.shC, [1, 1, 1], 0.3)) });
     C.contact(S.foe[0], S.foe[1] + 2, 54 * S.fk, { a: 0.5, col: hx(cmul(Q.shC, [1, 1, 1], 0.3)), sy: 0.16 }); };
   const post2 = (P, Q) => { P.bloom = Q.bloom; P.bloomT = 0.7; P.vig = Q.vig; P.vigc = hx(cmul(Q.shC, [1, 1, 1], 0.25)); P.grain = 0.016; P.grade = { sat: 1.04, con: 1.03, exp: 1 }; };
   /* ---------- Reserven i 2D ---------- himmelen (eller hulas mørke), fjellene, bakken og veien inn mot forsvinningspunktet. */

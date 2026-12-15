@@ -182,7 +182,7 @@ void main(){ float ed = 1. - abs(vS.y), n = texture2D(uTex, vec2(vS.x * 2.6 - uS
       S.rg = rg; S.wr = wr; S.hz = hz; S.lf = lf; S.sv = sv; S.out = out; },
     scene(As, S3, sn, q) { const P = q.P, rg = S3.rg || 0, wr = S3.wr || 0, hz = S3.hz || 0, lf = S3.lf || 0, sv = S3.sv || 0, out = S3.out == null ? -1 : S3.out;
       C.lightSet({ amb: C.blend('#eef4e0', '#d4e6c8', rg), sat: 1.05, lift: C.blend('#141e10', '#0a140c', rg),
-        lights: [{ col: '#fff8c0', a: 0.12, h: 0.6, top: 1 }, { col: '#c8ff80', a: 0.22 * lf + 0.12 * hz + 0.12 * sv, h: 0.4 }], rim: [{ col: '#f8ffc8', dx: -0.6, dy: 1, a: 0.5 }, { col: '#bfff80', dx: 0, dy: -1, a: 0.4 * lf + 0.14 * sv }],
+        lights: [{ col: '#fff8c0', a: 0.12, h: 0.6, top: 1 }, { col: '#c8ff80', a: 0.22 * lf + 0.12 * hz + 0.12 * sv, h: 0.4 }], rim: [{ col: '#f8ffc8', dx: ASJ ? 0.6 : -0.6, dy: 1, a: 0.5 }, { col: '#bfff80', dx: 0, dy: -1, a: 0.4 * lf + 0.14 * sv }],   /* asj: solkanten fra venstre, der sola og strålene står (SUNX, SUNY; før dx −0,6) */
         me: { amb: C.blend('#e4ecd6', '#c8dcbe', rg), lights: [{ col: '#fff8c0', a: 0.1, h: 0.6, top: 1 }], rim: [{ col: '#f8ffc8', dx: -0.6, dy: 1, a: 0.45 }] } });
       C.contact(As.foe[0] + 1, As.foe[1] + 1, 58 * As.fk, { a: 0.45, col: '#061006', sy: 0.13 }); C.contact(As.me[0], As.me[1] - 3, 62 * As.mk, { a: 0.42, col: '#061006', sy: 0.2 });
       P.bloom = 0.14 + 0.05 * sv; P.bloomT = 0.84; P.vig = 0.12 + 0.2 * rg; P.vigc = '#061006'; P.grain = 0.02; P.grade = { sat: 1.08 + 0.06 * rg, con: 1.03 + 0.1 * rg, exp: 1 - 0.06 * rg }; P.rays = { x: SUNX, y: SUNY, a: 0.34 + 0.14 * rg, len: 0.8 };

@@ -979,8 +979,8 @@ void main(){ vec3 n = normalize(vO); float an = acos(clamp(dot(n, uNS), -1., 1.)
       S.zap = zap; S.fk = fk; S.chg = chg; S.pu = pu; },
     scene(As, S3, sn, q) { const P = q.P, p2 = As.p2, zap = S3.zap || 0, fk = S3.fk || 0, chg = S3.chg || 0, pu = S3.pu || 0, vio = C.blend('#c9a8ff', '#ff8a9a', p2);
       /* Lyset på figurene: én hard sol fra venstre, fyll fra bakken, og en blå rand fra jorda bak; krystallens lys nedenfra når stedet slår til */
-      C.lightSet({ amb: '#8a8c98', sat: 1, lift: '#06060c', lights: [{ col: '#fff4e4', a: 0.5, h: 0.55 }, { col: vio, a: 0.1 + 0.12 * pu + 0.35 * fk + 0.3 * zap, h: 0.35 }], rim: [{ col: '#fff2e0', dx: -1, dy: -0.35, a: 0.75 }, { col: '#86b4ff', dx: 0.4, dy: -1, a: 0.3 }],
-        me: { amb: '#8a8c98', sat: 1, lights: [{ col: '#fff4e4', a: 0.45, h: 0.6, top: 1 }, { col: vio, a: 0.5 * zap + 0.2 * chg, h: 0.4 }], rim: [{ col: '#fff2e0', dx: -1, dy: -0.4, a: 0.7 }] } });
+      C.lightSet({ amb: '#8a8c98', sat: 1, lift: '#06060c', lights: [{ col: '#fff4e4', a: 0.5, h: 0.55 }, { col: vio, a: 0.1 + 0.12 * pu + 0.35 * fk + 0.3 * zap, h: 0.35 }], rim: [{ col: '#fff2e0', dx: ASJ ? 1 : -1, dy: ASJ ? 0.35 : -0.35, a: 0.75 }, { col: '#86b4ff', dx: 0.4, dy: -1, a: 0.3 }],   /* asj (ar1): solranden fra venstre, der sola står (SUN); dx, dy er retningen lyset går (før dx -1, dy -0,35: randen lå på høyre side, i skyggen) */
+        me: { amb: '#8a8c98', sat: 1, lights: [{ col: '#fff4e4', a: 0.45, h: 0.6, top: 1 }, { col: vio, a: 0.5 * zap + 0.2 * chg, h: 0.4 }], rim: [{ col: '#fff2e0', dx: ASJ ? 1 : -1, dy: ASJ ? 0.4 : -0.4, a: 0.7 }] } });   /* asj (ar1): også din egen får solranden fra venstre */
       C.contact(As.foe[0] + 16, As.foe[1] + 8, 54 * As.fk, { a: 0.6, col: '#000000', sy: 0.14 }); C.contact(As.me[0] + 22, As.me[1] - 3, 60 * As.mk, { a: 0.6, col: '#000000', sy: 0.18 });
       P.bloom = 0.42 + 0.15 * fk + 0.25 * zap; P.bloomT = 0.66; P.vig = MORK() ? 0.5 : 0.42; P.vigc = '#020206'; P.grain = 0; if (zap > 0.5) P.sh = (P.sh || 0) + 1.4 * zap; } });
 })();
