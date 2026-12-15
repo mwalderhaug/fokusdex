@@ -30,12 +30,12 @@ per art, fra steg 2), `raid1` (de vanlige legendariske, klasse 1), `raid3d` (mot
 
 ## Arbeidsmåten
 - **Kvoten stopper på 98 %** (Jazz 2.12: «sett maks grense på 98%. Resten må brukes til skole.»). Sjekk `get_usage` når du starter og omtrent hvert 15. minutt. Ved 98 % for «Weekly · all models» stopper du på et trygt punkt (commit og push), sier fra, og starter ikke noe nytt. Kvotevakta, en egen Haiku-økt, stopper alle Fokusdex-økter ved grensen.
-- Verktøyene ligger i `/home/claude/work` (eierens private repo, `dev/`). Ny økt: se under.
+- Verktøyene ligger i `work/` (eierens private repo, `dev/`): `$FDX_ROOT/work` på Macen, `/home/claude/work` i skyen (ny økt: se under).
 - Endringer gjøres som små Python-patcher i `work/patch/` med `lib.py` (`patch(fil, [(gammel, ny)])`, der teksten må finnes nøyaktig én gang).
-  Gi dem navn etter bestillingen (`m1.py`, `m2.py` …). Etter hver: `sh work/chk.sh` skal si `ok: 29 filer, 5 i c3` og ikke noe mer
+  Gi dem navn etter bestillingen (`m1.py`, `m2.py` …). Etter hver: `sh work/chk.sh` skal si `ok: <N> filer, <M> i c3` (tallene følger grenen: 34 og 80 på v2 15.12) og ikke noe mer
   (den leser alle skriptene samlet, artenes filer i `c3/` hver for seg, og kjører en røyktest av reglene; en linje som starter med `RØYK:` betyr at et navn er forsvunnet).
 - Regeltester: `cd work/sim && node <navn>.js` (skal si `alt ok`). Nettlesertester med Playwright: `cd work/pw && ./srv.sh && node t_<navn>.js`.
-  Serveren stopper mellom svarene, så start den på nytt. Full regresjon: `work/pw/regress10.sh`.
+  Serveren stopper mellom svarene, så start den på nytt. Full regresjon: `work/sim/all.sh` og `python3 work/pw/regmac.py` på Macen, `work/pw/regress10.sh` i skyen.
 - Balanse: `work/sim/boss.js` (finalene i ligaen), `perleg.js` (hvert raid for seg), `prog.js` (progresjonen). Med `DIR=/tmp/kopi` måles en endret kopi.
 - Store tall og beslutninger skrives i `work/NOTES.md` (logg) og `work/HANDOFF.md` (status nå).
 - Tid på skjermen vises som timer og minutter med `hm()` (ui.js): «4 h 20 min», aldri desimaltimer som 4.3.
