@@ -3710,7 +3710,8 @@ Object.assign(LNO, {
 actReg({
   gdtrain: el => { const m = monBy(+el.dataset.u); if (!m || gdSt().run) return; BT.gdtr = 1; sfx.open(); monSheet(m); }
 });
-{ const c0 = closeSheet; closeSheet = function () { const r = c0.apply(this, arguments); if (BT.gdtr) { BT.gdtr = 0; const o = $('#ov'); if (o && o.classList.contains('gdov') && !gdSt().run && BT.gdty != null) { const st = o.scrollTop; gdScreen(); o.scrollTop = st; } } return r; }; }
+/* closeSheet står i ui.js, som lastes etter bui.js: innpakningen legges på når alt er lastet. */
+document.addEventListener('DOMContentLoaded', () => { if (typeof closeSheet !== 'function') return; const c0 = closeSheet; closeSheet = function () { const r = c0.apply(this, arguments); if (BT.gdtr) { BT.gdtr = 0; const o = $('#ov'); if (o && o.classList.contains('gdov') && !gdSt().run && BT.gdty != null) { const st = o.scrollTop; gdScreen(); o.scrollTop = st; } } return r; }; });
 Object.assign(LNO, {
   'Train': 'Tren', 'Train them before the doors open: Rare Candy, training, moves and items. The team locks at the first battle, until the defense is over.': 'Tren dem før dørene åpnes: Rare Candy, trening, angrep og gjenstander. Laget låses ved første kamp, til forsvaret er over.',
   'Lock the team · open the doors': 'Lås laget · åpne dørene', 'for a new badge': 'for et nytt merke', 'Your prize': 'Premien din',
