@@ -2895,6 +2895,9 @@ button.pkm{cursor:pointer}
 .frt i.on{background:var(--gold)}
 .frt b{margin-left:5px;font-size:13px;color:var(--gold)}
 .frt.sm{gap:3px}.frt.sm i{width:6px;height:6px;border-radius:1.5px}
+/* leie-lista (frStars): de fødte stjernene og nivået etter navnet */
+.lineup .strs.frs{margin-left:2px}.lineup .strs.frs i{width:10px;height:10px}
+.lineup .frlv{margin-left:6px;font-size:13px;font-weight:600;color:var(--ink2)}
 .fs-role{display:flex;align-items:center;gap:9px;margin-top:5px;font-size:12.5px;flex-wrap:wrap}
 .fs-plan{margin-top:4px;font-size:12px;line-height:1.35;color:var(--ink2)}
 .fs-why{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}

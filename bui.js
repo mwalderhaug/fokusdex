@@ -3122,6 +3122,10 @@ const nfRoadD = (a, b) => { const P = NFROAD; let d = `M${P[a][0]} ${P[a][1]}`; 
 const NFSTARS = (() => { let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647, l = []; for (let i = 0; i < 52; i++) { const y = 18 + r() * 214, x = 6 + r() * 348; l.push([+x.toFixed(1), +y.toFixed(1), +(0.5 + r() * 0.8).toFixed(2), i % 3]); } return l; })();
 const nfHeat = n => n > 0 ? Math.min(6, 1 + 2 * Math.log(n) / Math.log(5)) : 0;
 /* o.pos = steget du står foran (ellers løpets), o.streak = rekka, o.walk = markøren går fra forrige punkt, o.done = natta er klar (første lys), o.lost = flammen er ute. */
+/* Lucky Run (Jazz sitt bilde 19.36, hubens valg 1A): månen på kartet er flaksmåleren, og ved flaks 0 sto den som en tom sirkel uten forklaring (til høyre mellom
+   Midnight og Daybreak); i et heldig løp gjelder den heller ikke (hver ball er bedre). Den vises først når det er flaks å vise, og ikke i et heldig løp.
+   localStorage fokusdex.nfmo = '0' gir det gamle. */
+const nfMoonHide = lucky => { try { if (localStorage.getItem('fokusdex.nfmo') === '0') return false; } catch (_) {} return !!lucky || !(facLuck() > 0); };
 function nfMapEl(R, o = {}) {
   const N = FACN * FACEND, pos = Math.max(0, Math.min(N, o.pos != null ? o.pos : (R.round - 1) * FACN + R.w)), act = Math.min(FACEND, Math.floor(pos / FACN) + 1), st = o.streak != null ? o.streak : R.streak | 0, heat = o.lost ? 0 : nfHeat(st);
   const u = 'nfm' + (++NFU), W = POOL.warden, sym = S.fac.sym | 0, cc = a => (nfMapWd(R, o, a)[6] || {}).cc, dawn = !!o.done, lucky = nf2() && !!R && !!(R.seal || R.gx) && !dawn && !o.lost;
@@ -3148,7 +3152,7 @@ function nfMapEl(R, o = {}) {
       <linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04040a" stop-opacity=".6"/><stop offset="1" stop-color="#04040a" stop-opacity="0"/></linearGradient>
       <linearGradient id="${u}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04040a" stop-opacity=".34"/><stop offset=".8" stop-color="#04040a" stop-opacity=".3"/><stop offset="1" stop-color="#04040a" stop-opacity="0"/></linearGradient></defs>
     <rect width="360" height="300" fill="url(#${u}s)"/><rect width="360" height="300" fill="url(#${u}d)"/>${dawn ? `<g class="nf-dawn"><rect width="360" height="300" fill="url(#${u}a)"/><rect width="360" height="300" fill="url(#${u}b)"/></g>` : ''}
-    ${stars}${nf2() ? `<g class="nf-moon nfmo-map${facLuck() >= FACLUCKN ? ' full' : ''}" transform="translate(322 172)"><circle r="27" fill="url(#${u}m)"/><circle class="nfmo-d" r="9.4"/><path class="nfmo-l" d="${nfMoonD(facLuck() / FACLUCKN, 9.4)}"/><circle class="nfmo-r" r="9.4"/></g>` : `<g class="nf-moon" transform="translate(322 172)"><circle r="27" fill="url(#${u}m)"/><path d="M2.5 -9a9.4 9.4 0 1 0 6.7 12.3A7.5 7.5 0 0 1 2.5 -9z" fill="#e8efff"/></g>`}
+    ${stars}${nf2() ? nfMoonHide(lucky) ? '' : `<g class="nf-moon nfmo-map${facLuck() >= FACLUCKN ? ' full' : ''}" transform="translate(322 172)"><circle r="27" fill="url(#${u}m)"/><circle class="nfmo-d" r="9.4"/><path class="nfmo-l" d="${nfMoonD(facLuck() / FACLUCKN, 9.4)}"/><circle class="nfmo-r" r="9.4"/></g>` : `<g class="nf-moon" transform="translate(322 172)"><circle r="27" fill="url(#${u}m)"/><path d="M2.5 -9a9.4 9.4 0 1 0 6.7 12.3A7.5 7.5 0 0 1 2.5 -9z" fill="#e8efff"/></g>`}
     <path class="nf-shoot" d="M108 164l22 7" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/>
     <path class="nf-au a" d="M-10 121C52 98 118 133 198 106S318 98 372 114" fill="none" stroke="#6fffd2" stroke-width="11" stroke-linecap="round"/><path class="nf-au b" d="M-10 104C70 122 140 86 214 110S322 118 372 96" fill="none" stroke="#b28cff" stroke-width="8" stroke-linecap="round"/>
     <path d="M0 238C40 224 76 242 124 230S214 216 262 232 330 224 360 234V266H0Z" fill="url(#${u}h)"/><path d="M0 162C50 148 96 166 150 154S250 142 300 156 340 152 360 158V190H0Z" fill="url(#${u}h)"/><path d="M0 88C44 76 100 92 160 80S256 70 306 84 344 78 360 86V116H0Z" fill="url(#${u}h)"/>
@@ -3226,7 +3230,7 @@ function facScreen() {
     : `<div class="card k-${tier}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? `${esc(RARE[tr.kind] ? RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1) : 'Boss')} · ${esc(tr.cn)} · extra rewards` : f.hunt ? tl('Hunter · a stronger team, with an ace') : `${FACNAME} · ${FACACT[act]}${tr.ep ? ' · ' + esc(tl(tr.ep)) : ''}`}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV}</div></div></div></div>`;
   ov(`${nfHead(R, `${FACACT[act]} · ${R.w + 1} / ${FACN}`)}${R.team ? fbLadder(R, { walk: BT.nfwalk }) : ''}
     ${foe}
-    <div><div class="lab">Your rentals · tap the one that leads</div><div class="lineup${BT.fmarch ? ' march' : ''}">${R.team.map((m, i) => `<button type="button" data-a="flead" data-k="${i}" style="--i:${i}" class="${i ? '' : 'lead'}">${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh })}<span class="sp"><b>${esc(mName(m))}</b> ${rateEl(m, { sm: 1, num: 1 })}<br><span class="sm tn">${m.mv.map(x => esc(MOVES[x][0])).join(', ')}</span></span>${i ? '' : '<span class="pill">Leads</span>'}</button>`).join('')}</div></div>
+    <div><div class="lab">Your rentals · tap the one that leads</div><div class="lineup${BT.fmarch ? ' march' : ''}">${R.team.map((m, i) => `<button type="button" data-a="flead" data-k="${i}" style="--i:${i}" class="${i ? '' : 'lead'}">${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh })}<span class="sp"><b>${esc(mName(m))}</b> ${frStars(m)}<br><span class="sm tn">${m.mv.map(x => esc(MOVES[x][0])).join(', ')}</span></span>${i ? '' : '<span class="pill">Leads</span>'}</button>`).join('')}</div></div>
     <button type="button" class="btn wide nf" data-a="fstats">Stats and moves of your four</button>
     ${betfRow('fac')}<div class="acts"><button type="button" class="btn gold" data-a="fgo">${wd ? tl('Face {n}', { n: wd[0] }) : 'Start battle'}</button></div>`, 'tint fbbg nfbg a' + act, 'var(--t8)');
   if (BT.nfwalk && !calm()) { try { tone(294, 0.55, 0.12, 0.035, 'triangle'); tone(440, 0.68, 0.2, 0.03, 'triangle'); } catch (_) {} }
@@ -3343,6 +3347,10 @@ function facSwapScreen() {
    sumCard     hele kortet: bildet, vurderingen med noen få ord om hvorfor, evnen, verdiene som streker med piler, og angrepene.
                o.ref = hvem pilene måles mot, o.cap = teksten under strekene, o.pick = { i, on, full } gir velg-knappen på kortet. */
 const STN6 = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
+/* LEIE-LISTA (Lucky Run, hubens valg 4B og punkt 3): «Your rentals» viste karakteren som fem gule ruter og poengene (100, 90, 91), som leses som nivåer mot
+   trenerens «Lv 50» og blandes med shiny = diamant. Nå står leie-Pokémonens fødte stjerner (starRow, st2: gull, diamant for shiny) og det ekte nivået.
+   localStorage fokusdex.frst = '0' gir det gamle. */
+const frStars = m => { try { if (localStorage.getItem('fokusdex.frst') === '0') return rateEl(m, { sm: 1, num: 1 }); } catch (_) {} return `${typeof starRow === 'function' ? starRow(m, 'frs') : rateEl(m, { sm: 1 })}<span class="frlv tn">Lv ${m.lv}</span>`; };
 const rateEl = (m, o = {}) => { const r = facRate(m); return `<span class="frt${o.sm ? ' sm' : ''}" role="img" aria-label="Rated ${r.n} of 5">${[1, 2, 3, 4, 5].map(i => `<i${i <= r.n ? ' class="on"' : ''}></i>`).join('')}${o.num ? `<b class="tn">${r.p}</b>` : ''}</span>`; };
 /* VERDIENE ELLER BASE STATS (Jazz 28.11). fvals(m) = det kortene, flisene og tabellen viser: v = med dagens event, b = uten, bm = 1 når det er
    artens base stats. Eventet regnes om til base: økningen i verdien delt på det ett basepoeng gir på nivået (2 × nivå / 100, med naturen).
