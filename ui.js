@@ -449,7 +449,7 @@ const NAV = [
 ];
 const NAVTOWN = '<path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.2 9.6v9.9h11.6V9.6"/><path d="M10 19.5v-5.2h4v5.2"/>';
 function renderNav() {
-  const tw = typeof townTab === 'function' && townTab();   /* finpussen 15.12: med byen er første fane et hus, ikke stoppeklokka fra Focus */
+  const tw = typeof townTab === 'function' && townTab() && (typeof townBase !== 'function' || townBase() || (() => { try { return localStorage.getItem('fokusdex.twtb') === '0'; } catch (_) { return false; } })());   /* finpussen 15.12: med byen er første fane et hus, ikke stoppeklokka fra Focus; twtb (samlingen): «Town» først når byen finnes (en ny spiller får den når kampene er låst opp), '0' gir det gamle */
   $('#nav').innerHTML = NAV.filter(([k]) => k !== 'butikk' || !jOn() || has('shop')).map(([k, n, p]) => `<button type="button" data-a="tab" data-k="${k}"${U.tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${k === 'fokus' && tw ? NAVTOWN : p}</svg><span>${k === 'fokus' && tw ? tl('Town') : n}</span>${(k === 'fokus' && S.pend.length) || (k === 'profil' && U.as && U.as.open) ? '<i class="dot"></i>' : ''}</button>`).join('');
 }
 function render() {

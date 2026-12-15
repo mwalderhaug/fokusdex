@@ -853,9 +853,9 @@ function townCard(k, st) {
   if (k === 'raid') {
     const q = st.raid;
     if (!q) return { ic: 'spark', t: tl('Raid'), l: tl('No raid right now'), b: { t: tl('Quiet'), off: 1 } };
-    if (q.k === 'praid') return { ic: 'spark', t: tl('Raid'), l: q.R.by ? tl('From {n} · one attempt', { n: q.R.by }) : tl('From a pack · one attempt'), b: { a: 'praid', d: q.R.k, t: tl('Face it') } };
+    if (q.k === 'praid') return { ic: 'spark', t: tl('Raid'), l: q.R.by ? tl('From {n} · one attempt', { n: q.R.by }) : tl('From a pack · one attempt'), b: { a: 'praid', d: q.R.k, t: rw(tl('Fight'), tl('Face it')) } };
     const R = q.R, nt = (R.tries || 0) + 1, V = typeof raidShow === 'function' ? raidShow(R) : { n: '' }, who = R.seen && V.n ? V.n : tl('A legendary Pokémon');
-    return q.k === 'raid' ? { ic: 'spark', t: tl('Raid'), l: `${who} · ${tl('attempt {n} of {m}', { n: nt, m: raidTries(R) })}`, b: { a: 'raid', t: tl('Challenge') } } : { ic: 'spark', t: tl('Raid'), l: tl('Again tomorrow'), b: { t: tl('Tomorrow'), off: 1 } };
+    return q.k === 'raid' ? { ic: 'spark', t: tl('Raid'), l: `${who} · ${tl('attempt {n} of {m}', { n: nt, m: raidTries(R) })}`, b: { a: 'raid', t: rw(tl('Fight'), tl('Challenge')) } } : { ic: 'spark', t: tl('Raid'), l: tl('Again tomorrow'), b: { t: tl('Tomorrow'), off: 1 } };
   }
   /* TEAM går alltid til laget (U.lag = 'lag'), og PACKS til pakkene (U.shop = 'packs'): twtab, ikke det fanen sist viste (pakke 1). */
   if (k === 'team') { const ev = S.party.map(monBy).filter(m => m && typeof evoOpts === 'function' && evoOpts(m).some(x => x.ok)).length;
@@ -1374,7 +1374,7 @@ if (typeof window !== 'undefined') {
 for (const [k, v] of Object.entries({
   'Town': 'Byen', 'Evening town': 'Kveldsbyen', 'Harbour': 'Havna', 'Castle Rock': 'Borgberget', 'Mountain': 'Fjellet', 'Lantern Tree': 'Lyktetreet', 'Winter': 'Vinter', 'Spring': 'Vår', 'List': 'Liste',
   'Auto has snow from December to February and grass the rest of the year. Now: {s}.': 'Auto har snø fra desember til februar og gress resten av året. Nå: {s}.',
-  'Special event': 'Spesielt event', 'LAST NIGHT': 'I GÅR KVELD', 'Last night': 'I går kveld', "Back to last night's battles": 'Tilbake til kampene fra i går', 'They close when you start a session.': 'De lukkes når du starter en økt.', 'Keep one of your rentals': 'Behold en av leiene', 'The Expedition is still open': 'Ekspedisjonen står fortsatt åpen',
+  'Fight': 'Kjemp', 'Special event': 'Spesielt event', 'LAST NIGHT': 'I GÅR KVELD', 'Last night': 'I går kveld', "Back to last night's battles": 'Tilbake til kampene fra i går', 'They close when you start a session.': 'De lukkes når du starter en økt.', 'Keep one of your rentals': 'Behold en av leiene', 'The Expedition is still open': 'Ekspedisjonen står fortsatt åpen',
   'League': 'Ligaen', 'Arena': 'Arenaen', 'Team': 'Laget', 'Packs': 'Pakkene', 'Dex': 'Dex', 'Raid': 'Raid', 'Study': 'Studier', 'Battles': 'Kampene', 'Open': 'Åpne', 'Shop': 'Butikken', 'Soon': 'Snart', 'Quiet': 'Stille', 'Rest': 'Hvile',
   'Coins ×{x} tonight': 'Mynter ×{x} i kveld', 'No battles tonight': 'Ingen kamper i kveld', 'Done for tonight': 'Ferdig for i kveld', 'No raid right now': 'Ingen raid nå', 'From a pack · one attempt': 'Fra en pakke · ett forsøk',
   'From {n} · one attempt': 'Fra {n} · ett forsøk', 'A legendary Pokémon': 'En legendarisk Pokémon', 'attempt {n} of {m}': 'forsøk {n} av {m}', 'Challenge it': 'Utfordre', 'Again tomorrow': 'Igjen i morgen', 'Tomorrow': 'I morgen', 'Face it': 'Møt den',
