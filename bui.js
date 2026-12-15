@@ -3653,7 +3653,7 @@ function gdLadderEl(R, G) {
 /* Neste utfordrer: en trener (klassen og hvor mange), eller hovedpersonen som silhuett (hvem det er, vises i introen). */
 function gdFoeEl(R) {
   const f = gdFoe(), q = gdPrize(R.k), win = `${nb(gdCoins(R.k, R.k === GDN && !gdSt().b[R.ty]))} coins${q ? ' + ' + gdPrizeTx(q) : ''}`;   /* gd2 */
-  if (f.pro) return `<div class="card gdnx pro">${tsprite(GDPRO[f.pi][1], 'gdsil')}<div class="sp"><div class="sm" style="color:var(--gold)">Battle ${R.k} · ${tl('Super challenger')}</div><b>${tl('Someone you know')}</b><div class="sm tn">${f.team.length} Pokémon · ${tl('a Mega')} · ${tl('their region\'s starter')}</div><div class="sm gdwin">${tl('Win')}: ${win}</div></div></div>`;
+  if (f.pro) return `<div class="card gdnx pro">${tsprite(GDPRO[f.pi][1], 'gdsil')}<div class="sp"><div class="sm" style="color:var(--gold)">Battle ${R.k} · ${tl('Super challenger')}</div><b>${tl('Someone you know')}</b><div class="sm tn">${f.team.length} Pokémon${typeof gd3 === 'function' && gd3() && !f.team.some(m => m.ms) ? '' : ' · ' + tl('a Mega')} · ${tl('their region\'s starter')}</div><div class="sm gdwin">${tl('Win')}: ${win}</div></div></div>`;
   const t = POOL.trainer[f.ci];
   return `<div class="card gdnx">${tsprite(t[1])}<div class="sp"><div class="sm">Battle ${R.k}${R.k <= GDN ? ' of ' + GDN : ''}</div><b>${esc(t[0])}</b><div class="sm tn">${f.team.length} Pokémon · ${tl('wants your badge')}</div><div class="sm gdwin">${tl('Win')}: ${win}</div></div></div>`;
 }
@@ -3664,7 +3664,7 @@ function gdScreen() {
   const top = `<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">${R ? 'Later' : 'Not now'}</button>${pipsEl(GDTRY, gdFails())}</div>`;
   if (R) {
     ov(`${top}<div><div class="evr-k" style="color:var(--t${R.ty})">${TYN[R.ty]} Gym</div><h1 class="big" style="margin-top:6px">${R.k <= GDN ? tl('Defend your title') : tl('Keep defending')}</h1>
-      <p class="sm" style="margin-top:6px">${R.k < GDN ? tl('Trainers come for your badge. Win all six and it is yours.') : R.k === GDN ? tl('The last one is a super challenger: a hero from the games, with their region\'s starter and a Mega.') : tl('Every battle is harder, and every win pays more. A loss ends the defense, and you keep everything you won.')}</p></div>
+      <p class="sm" style="margin-top:6px">${R.k < GDN ? tl('Trainers come for your badge. Win all six and it is yours.') : R.k === GDN ? (typeof gd3 === 'function' && gd3() && !gdFoe().team.some(m => m.ms) ? tl('The last one is a super challenger: a hero from the games, with their region\'s starter.') : tl('The last one is a super challenger: a hero from the games, with their region\'s starter and a Mega.')) : tl('Every battle is harder, and every win pays more. A loss ends the defense, and you keep everything you won.')}</p></div>
       ${gdLadderEl(R, G)}${gdFoeEl(R)}<div><div class="lab">${tl('Your team')} · Lv ${GDLV}</div>${gdTeamEl(R.team)}</div>
       <div class="acts"><button type="button" class="btn gold" data-a="gdgo">${tl('Open the doors')}</button></div>`, 'tint gdov', `var(--t${R.ty})`);
     return;
@@ -3730,6 +3730,7 @@ Object.assign(LNO, {
   "their region's starter": 'starteren fra regionen', 'wants your badge': 'vil ha merket ditt', 'Your team': 'Laget ditt',
   'Trainers come for your badge. Win all six and it is yours.': 'Trenere kommer for å ta merket ditt. Vinn alle seks, så er det ditt.',
   "The last one is a super challenger: a hero from the games, with their region's starter and a Mega.": 'Den siste er en superutfordrer: en hovedperson fra spillene, med starteren fra regionen og en Mega.',
+  "The last one is a super challenger: a hero from the games, with their region's starter.": 'Den siste er en superutfordrer: en hovedperson fra spillene, med starteren fra regionen.',
   'Every battle is harder, and every win pays more. A loss ends the defense, and you keep everything you won.': 'Hver kamp er tøffere, og hver seier betaler mer. Et tap avslutter forsvaret, og du beholder alt du har vunnet.',
   'Tonight you are the Gym Leader': 'I kveld er du Gym Leader', 'Choose your type': 'Velg typen din',
   'Trainers come for your badge: five of them, and then a super challenger. Win all six and the badge is yours.': 'Trenere kommer for å ta merket ditt: fem av dem, og så en superutfordrer. Vinn alle seks, så er merket ditt.',

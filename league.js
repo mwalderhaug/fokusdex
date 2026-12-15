@@ -3609,9 +3609,148 @@ function gdProPick(R) {
   const G = gdSt(), last = (G.lp || {})[R.ty], all = GDPRO.map((p, i) => i), l = all.filter(i => !(R.sc || []).includes(i) && i !== last), a = l.length ? l : all.filter(i => i !== last);
   return a[rnd(a.length)];
 }
+/* gd3 (GYM_UTFORDRERE.md, huben 15.12): utfordrerne i Gym Leader, bak nøkkelen gd3 (virker bare med gd2; localStorage fokusdex.gd3 = '1' eller GD3V = 1).
+   Med gd3 av er lagene og settene som i gd2 med samme frø (gdFoe går rett til gd3Foe bare når gd3() er på).
+   P1  motangrepene har tak (GD3CAP i kamp 1–6, GD3CAPX etter merket, esset medregnet), og resten trekkes uten typene som slår deg;
+       hukommelse: S.gd.fsn[type] = de siste GD3MEM artene du har møtt i typen (på tvers av forsøk og dager) veier GD3MW; ingen art fra de to forrige
+       kampene, og ingen art mer enn to ganger i kamp 1–6; egne konstanter (GD3PH, GD3IVP), og et videre vindu i stedet for facMon (Gym skriver aldri S.fac.fsn).
+   P2  klassen trekkes først, og minst halve laget har klassens typer (TCLASS/TACE); taket på motangrep går foran. Kamp 1–2 alle klassene, fra kamp 3
+       de fra Hiker og opp; samme navn kommer ikke igjen innenfor GD3NAME kamper. Klasser med en type som slår gymtypen kommer oftere.
+   P3  settene bygges med Gym sin egen historikk (S.gd.rh byttes inn for S.fac.rh mens settene bygges), naturen følger settet (facNat) og EV-ene går til
+       angrepsverdien settet bruker, pluss Speed for de raske eller HP for de trege.
+   P4  etter merket: nivå 50 til og med kamp GD3LV9, så høyst +1 per kamp (bare hovedpersonene har trinnene +3/+6); vurderingen stiger GD3UP per kamp,
+       og fra kamp 7 har de gjenstander etter rollen (høyst én Focus Sash).
+   P5  hovedpersonen: regionen trekkes først, så hovedpersonen; esset er starteren som slår typen din (ellers en tilfeldig starter fra regionen); resten
+       fra regionen (vinduet vider seg ut der før noe annet); en Mega fra regionen når den skal ha en; artene minst like sterke som i kamp 5.
+   P6  utfordrerne stiller med høyst ett mer enn deg; premien faller aldri fra én kamp til den neste (gd3Prize). */
+let GD3 = typeof GD3V !== 'undefined' ? GD3V : 0; try { if (!GD3) GD3 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.gd3') === '1' ? 1 : 0; } catch (_) {}
+const gd3 = () => !!GD3 && !!gd2();
+function gd3Set(v, keep) { GD3 = v ? 1 : 0; if (keep) { try { if (GD3) localStorage.setItem('fokusdex.gd3', '1'); else localStorage.removeItem('fokusdex.gd3'); } catch (_) {} } return GD3; }
+const GD3CAP = [1, 2, 2, 2, 2, 3], GD3CAPX = 3, GD3MEM = 80, GD3MW = 0.03, GD3PH = 18, GD3IVP = 0.6, GD3UP = 3.5, GD3LV9 = 9, GD3NAME = 5, GD3ACE = 3, GD3CMIN = 55, GD3CMK = 3;
+/* GD3CMIN: i kamp 1–GD3CMK trekkes artene aldri under denne vurderingen; IV-ene senkes i stedet like mye (svakere IV i stedet for svake arter, Emerald Factory). */
+const gd3Mem = T => { const G = gdSt(); G.fsn = G.fsn || {}; return G.fsn[T] || (G.fsn[T] = []); };
+function gd3Spec(k, ty, tp) {
+  const o = gdSpec(k, ty, tp), pl = o.pl || 0;
+  if (k > GDN) { const q = GDK[GDN - 1], g = k - GDN; o.off = q[0] + GD3UP * g - (o.pro ? 0 : GDTR); }
+  o.lv = GDLV + Math.max(0, k - GD3LV9) + (o.pro && pl >= 3 ? GDLVP * (pl - 2) : 0);
+  return o;
+}
+/* En art: vurderingen nær c, ikke en som er utestengt (ban), bare typene i only og ingen av typene i not når de er gitt, og regionen reg. Vinduet starter på GD3PH
+   og vider seg ut til minst fire passer; så slippes temaet, så regionen (logges i R.fb). Artene du har møtt nylig i typen (mem), veier GD3MW. */
+function gd3Mon(c, ivb, ban, only, not, reg, mem, R) {
+  const lo = reg ? REG[reg].a : 1, hi = reg ? REG[reg].b : 649;
+  for (let h = R && R.k <= GD3CMK ? 10 : GD3PH; h <= 90; h += 8) {   /* kamp 1–3: et smalt vindu rundt gulvet */
+    const pool = []; let tot = 0;
+    for (let id = lo; id <= hi; id++) {
+      if (!facFit(id) || ban(id)) continue; const t = gdTys(id);
+      if (only && !t.some(x => only.includes(x))) continue; if (not && t.some(x => not.includes(x))) continue;
+      const d = Math.abs(facPow(id) - c); if (d > h) continue; const w = (0.5 + 0.5 * (1 - d / h)) * (mem && mem.includes(id) ? GD3MW : 1); pool.push([id, w]); tot += w;
+    }
+    if (pool.length < 4) continue;
+    let x = Math.random() * tot, id = pool[pool.length - 1][0]; for (const [i, w] of pool) { x -= w; if (x <= 0) { id = i; break; } }
+    return facSet({ id, lv: GDLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0);
+  }
+  if (R) R.fb = (R.fb || 0) + 1;
+  if (only) return gd3Mon(c, ivb, ban, null, not, reg, mem, R);
+  if (reg) return gd3Mon(c, ivb, ban, null, not, 0, mem, R);
+  if (not) return gd3Mon(c, ivb, ban, null, null, 0, mem, R);
+  return gd3Mon(c, ivb, id => R && R.team.some(m => m.id === id), null, null, 0, null, null);
+}
+/* Klassen (P2): kamp 1–2 alle, fra kamp 3 de fra Hiker og opp; ikke et navn fra de siste GD3NAME kampene; en klasse med en type som slår gymtypen veier 2,
+   en klasse der gymtypen slår alle typene veier 0,5. */
+function gd3Class(R) {
+  const T = R.ty, bt = gdBeats(T), hk = POOL.trainer.findIndex(t => t[0] === 'Hiker'), recent = (R.cn || []).slice(-GD3NAME);
+  let l = POOL.trainer.map((t, i) => i).filter(i => (R.k <= 2 || i >= hk) && !recent.includes(POOL.trainer[i][0]));
+  if (!l.length) l = POOL.trainer.map((t, i) => i).filter(i => i >= hk);
+  const w = l.map(i => { const ty = POOL.trainer[i][2]; return !ty.length ? 1 : ty.some(x => bt.includes(x)) ? 2 : ty.every(x => CH[T][x] === 2) ? 0.5 : 1; }), tot = w.reduce((a, b) => a + b, 0);
+  let x = Math.random() * tot; for (let j = 0; j < l.length; j++) { x -= w[j]; if (x <= 0) return l[j]; } return l[l.length - 1];
+}
+/* P3: naturen etter settet, og EV-ene etter angrepene settet bruker (evn = hvor mange verdier som får 252). */
+function gd3Ev(m, evn) {
+  const mv = m.mv || [], cls = c => mv.filter(x => MOVES[x] && MOVES[x][4] === c).length, b = m.ms ? MEGA[m.ms - 1][4] : BST[m.id - 1];
+  const phys = cls(1) !== cls(2) ? cls(1) > cls(2) : b[1] >= b[3], e = [0, 0, 0, 0, 0, 0];
+  if (evn >= 1) e[phys ? 1 : 3] = 252; if (evn >= 2) { if (b[5] >= 80) e[5] = 252; else e[0] = 252; }
+  m.ev = e; return m;
+}
+/* P4: gjenstanden etter rollen fra kamp 7 (høyst én Focus Sash; ikke på den som har Megaen). */
+function gd3Items(team, k) {
+  if (k <= GDN) return; let sash = 0;
+  for (const m of team) {
+    if (m.ms) continue; const b = BST[m.id - 1], mv = m.mv || [], phys = mv.filter(x => MOVES[x] && MOVES[x][4] === 1).length >= mv.filter(x => MOVES[x] && MOVES[x][4] === 2).length;
+    const fast = b[5] >= 90, bulky = b[0] + b[2] + b[4] >= 270;
+    if (fast && !bulky && !sash) { m.item = 'sash'; sash = 1; }
+    else if (bulky && !fast) m.item = k >= GDN + 3 ? 'leftovers' : 'sitrus';
+    else m.item = k >= GDN + 3 ? 'lifeorb' : phys ? 'muscleband' : 'wiseglasses';
+  }
+}
+/* Settene med Gym sin egen historikk (S.gd.rh), så Nightfall sin (S.fac.rh, R_LAST) står urørt. */
+function gd3Hist(fn) {
+  const F = S.fac || (S.fac = {}), G = gdSt(), h0 = F.rh, l0 = R_LAST.splice(0, R_LAST.length);
+  F.rh = Array.isArray(G.rh) ? G.rh : []; try { return fn(); } finally { G.rh = F.rh; if (G.rh.length > 80) G.rh.splice(0, G.rh.length - 80); if (h0 === undefined) delete F.rh; else F.rh = h0; R_LAST.splice(0, R_LAST.length); for (const x of l0) R_LAST.push(x); }
+}
+function gd3Foe() {
+  const G = gdSt(), R = G.run; if (R.foe) return R.foe;
+  return gd3Hist(() => {
+    const T = R.ty, Q = gd3Spec(R.k, T, R.tp), tn = TYPES[T], bt = gdBeats(T), mem = gd3Mem(T);
+    const mine = new Set(R.team.map(m => m.id)), prev = new Set([].concat(...(R.hh || []).slice(-2))), cnt = R.hc || {};
+    const used = new Set(), ban = id => mine.has(id) || used.has(id) || prev.has(id) || (R.k <= GDN && (cnt[id] || 0) >= 2);
+    const n = R.k <= GDN ? Math.min(Q.n, R.team.length + 1) : Math.min(6, R.team.length + 1);   /* P6: høyst ett mer enn deg */
+    const cap = R.k <= GDN ? GD3CAP[R.k - 1] : GD3CAPX, cn = Math.max(0, Math.min(cap, n, Math.round(Q.cn * (GDTADJ[tn] != null ? GDTADJ[tn] : 1))));
+    const c5 = R.tp + GDK[4][0] + (GDPADJ[tn] || 0) - GD3IVP * (Math.max(0, Math.min(31, GDK[4][1] + 12.5)) - 15);
+    let c = R.tp + Q.off + (GDPADJ[tn] || 0) - GD3IVP * (Math.max(0, Math.min(31, Q.ivb + 12.5)) - 15); if (Q.pro) c = Math.max(c, c5);   /* P5: gulvet */
+    if (R.k <= GD3CMK && c < GD3CMIN) { Q.ivb -= Math.round((GD3CMIN - c) / GD3IVP); c = GD3CMIN; }   /* svake typer: bedre arter med svakere IV */
+    const isC = m => gdTys(m.id).some(t => bt.includes(t)), take = m => { used.add(m.id); return m; };
+    const mk = id => take(facSet({ id, lv: GDLV, sh: 0, iv: facIvs(Q.ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0));
+    let team = [], f, nc = 0;
+    if (Q.pro) {
+      /* P5: regionen først, så hovedpersonen (ikke den samme som sist i typen, ikke en som alt er møtt i forsøket). */
+      const last = (G.lp || {})[T], regs = [1, 2, 3, 4, 5].filter(r => GDPRO.some((p, i) => p[2] === r && i !== last && !(R.sc || []).includes(i))), reg = regs.length ? regs[rnd(regs.length)] : 1 + rnd(5);
+      const pis = GDPRO.map((p, i) => i).filter(i => GDPRO[i][2] === reg && i !== last && !(R.sc || []).includes(i)), pi = pis.length ? pis[rnd(pis.length)] : gdProPick(R), P = GDPRO[pi], rg = P[2];
+      const st = GDSTART[rg].filter(id => !mine.has(id)), sb = st.filter(id => gdTys(id).some(t => bt.includes(t))), sn = st.filter(id => !sb.includes(id));
+      const pool = Q.aceC === 0 ? (sn.length ? sn : st) : (sb.length ? sb : st), sid = pool.length ? pool[rnd(pool.length)] : 0;
+      const own = P[3].filter(id => !mine.has(id)).map(mk), ace = sid ? mk(sid) : null; nc = (ace && isC(ace) ? 1 : 0) + own.filter(isC).length;
+      const capP = Math.min(GD3ACE, cn + (ace && isC(ace) ? 1 : 0)), rest = [];
+      while (rest.length + own.length + (ace ? 1 : 0) < Math.max(n, 3)) { const want = nc < capP, m = gd3Mon(c, Q.ivb, ban, want ? bt : null, want ? null : bt, rg, mem, R); take(m); if (isC(m)) nc++; rest.push(m); }
+      for (let i = rest.length - 1; i > 0; i--) { const j = rnd(i + 1), x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
+      if (Q.leg) { const l = GDLEGR[rg].filter(id => !mine.has(id) && !used.has(id)), lc = l.filter(id => gdTys(id).some(t => bt.includes(t))), la = (nc < GD3ACE && lc.length) ? lc : l.filter(id => !lc.includes(id)).length ? l.filter(id => !lc.includes(id)) : l; if (la.length && rest.length) rest[rnd(rest.length)] = mk(la[rnd(la.length)]); }
+      /* Megaen: sier spec at det skal være en, og ingen i laget kan, kommer en Mega-art fra regionen inn. */
+      if (Q.mg && !rest.concat(own, ace ? [ace] : []).some(m => !isLeg(m.id) && megaOpts(m.id).length)) {
+        const ml = []; for (let id = REG[rg].a; id <= REG[rg].b; id++) if (!isLeg(id) && megaOpts(id).length && !mine.has(id) && !used.has(id) && facFit(id)) ml.push(id);
+        if (!ml.length) for (let id = 1; id <= 649; id++) if (!isLeg(id) && megaOpts(id).length && !mine.has(id) && !used.has(id) && facFit(id) && !gdTys(id).some(t => bt.includes(t))) ml.push(id);   /* regionen har ingen (Unova): fra en annen, uten motangrep */
+        if (ml.length && rest.length) { const id = ml.sort((a, b) => Math.abs(facPow(a) - c) - Math.abs(facPow(b) - c))[0]; rest[rest.length - 1] = mk(id); }
+      }
+      team = own.concat(rest); if (ace) team.push(ace);
+      f = { pro: 1, pi, team }; R.sc = (R.sc || []).concat([pi]); (G.lp || (G.lp = {}))[T] = pi;
+    } else {
+      /* P2: klassen først, så laget: motangrepene (høyst taket), så klassens typer til minst halve laget, så partnere uten motangrep. */
+      const ci = gd3Class(R), th = POOL.trainer[ci][2], half = Math.ceil(n / 2); let nth = 0;
+      while (team.length < n) {
+        let m;
+        if (nc < cn) m = gd3Mon(c, Q.ivb, ban, th.length && th.some(x => bt.includes(x)) && nth < half ? th.filter(x => bt.includes(x)) : bt, null, 0, mem, R);
+        else if (th.length && nth < half) m = gd3Mon(c, Q.ivb, ban, th, bt, 0, mem, R);
+        else m = gd3Mon(c, Q.ivb, ban, null, bt, 0, mem, R);
+        take(m); if (isC(m)) nc++; if (th.length && gdTys(m.id).some(x => th.includes(x))) nth++; team.push(m);
+      }
+      for (let i = team.length - 1; i > 0; i--) { const j = rnd(i + 1), x = team[i]; team[i] = team[j]; team[j] = x; }
+      f = { ci, team }; R.cn = (R.cn || []).concat([POOL.trainer[ci][0]]);
+    }
+    if (Q.mg) { const l = team.map((m, i) => i).filter(i => !isLeg(team[i].id) && megaOpts(team[i].id).length), i = l.includes(team.length - 1) ? team.length - 1 : l.length ? l[rnd(l.length)] : -1; if (i >= 0) team[i].ms = megaOpts(team[i].id)[0]; }
+    for (const m of team) { if (Q.ivf) m.iv = m.iv.map(v => Math.max(v, Q.ivf)); m.lv = Q.lv; m.nat = facNat(m.id, m.ms || 0, m.mv); gd3Ev(m, Q.evn); }
+    gd3Items(team, R.k);
+    /* Hukommelsen: artene i denne kampen (de to forrige kampene, hvor mange ganger i kamp 1–6, og de siste GD3MEM i typen). */
+    const ids = team.map(m => m.id); R.hh = (R.hh || []).concat([ids]).slice(-3); if (R.k <= GDN) { R.hc = R.hc || {}; for (const id of ids) R.hc[id] = (R.hc[id] || 0) + 1; }
+    for (const id of ids) { const i = mem.indexOf(id); if (i >= 0) mem.splice(i, 1); mem.push(id); } while (mem.length > GD3MEM) mem.shift();
+    Object.assign(f, { sk: Q.sk, iq: Q.iq, k: R.k, g3: 1 });
+    R.foe = f; save(); return f;
+  });
+}
+/* P6: premien faller aldri fra én kamp til den neste (verdien = prisen × antallet, League Pack etter divisjonen). */
+const gd3PkV = q => q && q.pk && PACKS[q.pk] ? PACKS[q.pk].p * (q.n || 1) : 0;
+function gd3Prize(k) { const q = gdPrize0(k); if (!q || k <= GDN) return q; const p = gd3Prize(k - 1); if (p && gd3PkV(p) > gd3PkV(q)) { const r = { pk: p.pk, n: p.n }; return r; } return q; }
 /* Den neste utfordreren (lagres i run.foe til kampen er spilt). */
 function gdFoe() {
   const G = gdSt(), R = G.run; if (R.foe) return R.foe;
+  if (gd3()) return gd3Foe();   /* gd3 */
   const T = R.ty, Q = gdSpec(R.k, T, R.tp), used = new Set(R.team.map(m => m.id)), bt = gdBeats(T), tn = TYPES[T];
   const cn = Math.max(0, Math.min(Q.n, Math.round(Q.cn * (GDTADJ[tn] != null ? GDTADJ[tn] : 1)))), c = R.tp + Q.off + (GDPADJ[tn] || 0) - FACIVP * (Math.max(0, Math.min(31, Q.ivb + 12.5)) - 15);
   const isC = m => gdTys(m.id).some(t => bt.includes(t)), mk = id => { used.add(id); return facSet({ id, lv: GDLV, sh: 0, iv: facIvs(Q.ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0); };
@@ -3650,7 +3789,8 @@ function gdBattle() {
 /* Kveldspremien i ligaen (divPurse uten å betale den), med kampbonusen for Gym Leader. */
 const gdPurse = () => Math.max(1, Math.round(DVPURSE * divRef() * smFor('gym')));
 /* Premien for kamp k: merket på kamp 6, og pakkene fra kamp 6 (GDPK). Teksten til den, og myntene (nb = et nytt merke). */
-function gdPrize(k) { if (k < GDN) return null; const p = GDPK[Math.min(GDPK.length - 1, k - GDN)], q = { pk: p[0], n: p[1] }; if (k === GDN) q.k = 'badge'; return q; }
+function gdPrize(k) { return typeof gd3 === 'function' && gd3() ? gd3Prize(k) : gdPrize0(k); }   /* gd3: premien faller aldri */
+function gdPrize0(k) { if (k < GDN) return null; const p = GDPK[Math.min(GDPK.length - 1, k - GDN)], q = { pk: p[0], n: p[1] }; if (k === GDN) q.k = 'badge'; return q; }
 const gdPkTx = q => !q || !q.pk || !PACKS[q.pk] ? '' : `${q.n > 1 ? q.n + ' × ' : ''}${PACKS[q.pk].n}`;
 const gdPrizeTx = q => !q ? '' : q.k === 'badge' ? 'the badge + ' + gdPkTx(q) : gdPkTx(q);
 const gdCoins = (k, nb) => { const p = gdPurse(); return k < GDN ? Math.round(p * GDC5) : k === GDN ? Math.round(p * (GDC6 + (nb ? GDCB : 0))) : Math.round(p * GDCE * Math.pow(GDCUP, k - GDN - 1)); };
