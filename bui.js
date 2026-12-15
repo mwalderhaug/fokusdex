@@ -664,7 +664,7 @@ function hpCard(B) {
 const introSeen = id => !!(S.isn && S.isn[id]);
 function introSaw(id) { if (!S.isn || typeof S.isn !== 'object') S.isn = {}; if (S.isn[id]) return; S.isn[id] = 1; save(true); }
 /* Kampvinkelen (--cz, som camFit) og størrelsen den legendariske får (som sprK) når kampen starter: filmene som ender i arenaen, bruker dem. */
-const foePose = B => { const f = B.foe[0], m = B.me[0], h = Math.max(htOf(f.id, f.mega), m ? htOf(m.id, m.mega) : 0); return { cz: h <= 1.6 ? 1.1 : h >= 4 ? 1 : 1.1 - 0.1 * (h - 1.6) / 2.4, k: hK(htOf(f.id, f.mega)) }; };
+const foePose = B => { const f = B.foe[0], m = B.me[0], h = Math.max(htOf(f.id, f.mega), m ? htOf(m.id, m.mega) : 0); return { cz: h <= 1.6 ? 1.1 : h >= 4 ? 1 : 1.1 - 0.1 * (h - 1.6) / 2.4, k: B.tr && B.tr.wild ? raidK(f.id, hK(htOf(f.id, f.mega))) : hK(htOf(f.id, f.mega)) }; };   /* kg1: som sprK */
 /* Filmen når en legendarisk Pokémon viser seg (raid.js og raidf.js). Hver av de store har sin egen, lagt på slagene i låta si, og trioene og de mindre har
    roligere filmer. Låta starter med filmen og fortsetter inn i kampen. Filmen kan hoppes over. Med «redusert bevegelse» vises bare et stillbilde. */
 async function legendIntro(B) {
@@ -1262,7 +1262,10 @@ function paintBox(side) {
    Din egen står nærmest kameraet og er større enn motstanderen. De legendariske i raid får litt ekstra. */
 const hK = h => Math.max(0.84, Math.min(1.42, 1 + (h < 1 ? 0.1 : 0.13) * Math.log2(h)));
 /* Din egen står nærmest kameraet og tegnes rundt dobbelt så stor som motstanderen, som i Black og White (høyden teller mindre der, ellers fyller de største hele skjermen). */
-const sprK = (side, b) => { const k = hK(htOf(b.id, b.mega)); return side === 'me' ? Math.min(2.3, 1.9 * Math.pow(k, 0.6)) : k; };
+/* kg1 (15.12): de små raidbossene blir større: en legendarisk i raid står aldri mindre enn RAIDK0 (før ned til 0,84). Taket i seat står. Nøkkelen 'gk1' i G3D.alt[art] gir det gamle. */
+const RAIDK0 = 1.1;
+const raidK = (id, k) => { try { if (typeof G3D !== 'undefined' && G3D.alt && /(^|[^a-z0-9])gk1([^a-z0-9]|$)/.test(String(G3D.alt[id] || ''))) return k; } catch (_) {} return Math.max(RAIDK0, k); };
+const sprK = (side, b) => { const k = hK(htOf(b.id, b.mega)); return side === 'me' ? Math.min(2.3, 1.9 * Math.pow(k, 0.6)) : BT.B && BT.B.tr && BT.B.tr.wild ? raidK(b.id, k) : k; };
 /* Din Pokémon står midt på plattformen sin, som ligger nederst i bildet bak tekstboksen. Er den så liten at den ville forsvunnet bak boksen,
    flyttes den så langt bakover på plattformen at godt over halve kroppen vises (--ly = hvor mye). Regnes ut når bildet er lastet,
    sammen med taket på størrelsen (--k) for begge sider. */
