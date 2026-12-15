@@ -27,6 +27,8 @@ body:has(#ov:not([hidden])) .tw-liv{display:none}
 .tw-lapp .icn{width:14px;height:14px;fill:#3a1d08;stroke:none}
 .tw-lapp[hidden]{display:none}
 .tw-lapp{transition:opacity .6s ease}
+/* før kampene kan åpnes (openNeed): lappen står dempet og puster ikke */
+.tw-lapp.lock{opacity:.6;animation:none;box-shadow:0 2px 0 #9a5418;filter:saturate(.6)}
 @keyframes twLapp{0%,100%{box-shadow:0 2px 0 #9a5418,0 0 10px rgba(255,180,80,.4)}50%{box-shadow:0 2px 0 #9a5418,0 0 20px rgba(255,180,80,.7)}}
 /* linja nederst og panelet deler plassen: ett av dem om gangen */
 .tw-hud{position:absolute;inset:0;pointer-events:none}
@@ -41,18 +43,21 @@ body:has(#ov:not([hidden])) .tw-liv{display:none}
 .tw-tx small{font-size:13px;font-weight:650;letter-spacing:.12em;color:#f2b865}
 .tw-tx b{font-size:18px;font-weight:680;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tw-tx i{font-style:normal;font-size:14px;color:rgba(248,236,210,.74);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tw-x{flex:none;font-size:15px;font-weight:700;color:#3a1d08;background:#f2c46a;border-radius:11px;padding:5px 8px;font-variant-numeric:tabular-nums}
+.tw-x{flex:none;font:inherit;font-size:15px;font-weight:700;color:#3a1d08;background:#f2c46a;border:0;border-radius:11px;padding:5px 8px;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tw-go{flex:none;min-width:88px;height:48px;padding:0 20px;border-radius:24px;border:0;font:inherit;font-size:17px;font-weight:720;color:#2b1608;background:linear-gradient(#ffe9b6,#f0b25a);box-shadow:0 3px 0 #a5621f,inset 0 1px 0 rgba(255,255,255,.7);cursor:pointer}
+/* «{n} min left» (pakke 1) i v2-layoutens 66 px-linje: avslått, i linjas egen tekststørrelse (som .tw-tx i) */
+.tw-go:disabled{min-width:0;padding:0 16px;font-size:14px;font-weight:600;color:#cdbfa6;background:rgba(242,196,106,.12);box-shadow:inset 0 0 0 1px rgba(242,196,106,.28);cursor:default}
 .tw-ok{flex:none;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:#f2c46a;background:rgba(242,196,106,.14)}
 .tw-ok .icn{width:18px;height:18px}
 .tw-panel{min-height:72px;display:grid;grid-template-columns:46px minmax(0,1fr) auto;grid-template-areas:"ic tx bt";align-items:center;column-gap:12px;row-gap:9px;padding:12px 10px 12px 12px;border-radius:22px;background:linear-gradient(#2d2232,#1c1520);border:1px solid rgba(243,230,200,.24);box-shadow:0 12px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .24s ease,transform .24s cubic-bezier(.2,.8,.2,1),visibility 0s linear .24s}
 .tw-panel.on{opacity:1;visibility:visible;transform:none;transition:opacity .24s ease,transform .24s cubic-bezier(.2,.8,.2,1)}
 .tw-pic{grid-area:ic;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:#3b2d36;color:#f3e6c8;box-shadow:inset 0 0 0 1px rgba(243,230,200,.14)}
 .tw-pic.tn{background:linear-gradient(#ffdc95,#f0a84a);color:#3a1d08}
+.tw-pic.gr{background:linear-gradient(#a8e8b0,#4fae6a);color:#10301a}
 .tw-pic .icn{width:24px;height:24px}
 .tw-ptx{grid-area:tx;min-width:0;display:flex;flex-direction:column;gap:5px}
 .tw-ptx>b{font-size:19px;font-weight:700;line-height:1.1;color:#f8ecd2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tw-ptx>span{font-size:13px;line-height:1.25;color:rgba(248,236,210,.74);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tw-ptx>span{font-size:13px;line-height:1.25;color:rgba(248,236,210,.74);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .tw-pbtn{grid-area:bt;height:44px;padding:0 18px;border-radius:22px;border:0;font:inherit;font-size:15px;font-weight:700;color:#2b1608;cursor:pointer;background:linear-gradient(#ffe6ad,#f0b25a);box-shadow:0 3px 0 #a5621f}
 .tw-pbtn:disabled{background:#2c2733;color:#a79fb6;box-shadow:inset 0 0 0 1px rgba(200,196,220,.18);font-weight:600;cursor:default}
 /* uka i LEAGUE-panelet: dagene vises først når du trykker på stedet (sju like ruter under navnet, over hele bredden) */
@@ -67,7 +72,9 @@ body:has(#ov:not([hidden])) .tw-liv{display:none}
 /* toppstripa over byen: lys tekst på natthimmelen (også i lys modus), med en mørk toning bak */
 .wrap:has(>.town){--ink:#f6efe2;--ink2:rgba(246,239,226,.76);--ink3:rgba(246,239,226,.58);--bg:#16122a;--track:rgba(246,239,226,.18);color:var(--ink)}
 .wrap:has(>.town)>.top{position:relative;z-index:3}
-.wrap:has(>.town)>.top::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 132px);background:linear-gradient(rgba(3,5,16,.62),rgba(3,5,16,0));pointer-events:none;z-index:-1}
+/* Den mørke toningen bak toppstripa ligger i byen selv (pakke 1): som .top::before (position:fixed, z-index −1 inne i .top) la iOS den ut mot .top, og det ga et
+   mørkt rektangel med harde kanter i himmelen (Jazz sitt bilde 15.12). */
+.town::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 132px);background:linear-gradient(rgba(3,5,16,.62),rgba(3,5,16,0));pointer-events:none}
 .wrap:has(>.town)>.helpb{z-index:4}
 body:has(.town) .topfade,body:has(.town) .xsnow,body:has(.town) .xlights{display:none}
 /* studieskjermen etter STUDY i byen: «Back to town» nederst, og ingen faner (studiet og spillet blandes ikke, Jazz 15.12) */
@@ -77,11 +84,16 @@ body:has(.tw-back) #nav{display:none}
 .tw-tp.kort{transition-duration:.3s}
 .tw-tp.in{opacity:1}
 .tw-tp.ut{opacity:0;transition:opacity .85s ease}
-/* inn i et sted (townEnter): panelet og lappen viker mens kameraet går mot huset; linja står stille på samme sted til rommets linje tar over (tw-hid).
+/* inn i et rom (townEnter, v2-layout): panelet og lappen viker mens kameraet går mot huset; linja står stille på samme sted til rommets linje tar over (tw-hid).
    Lappen venter på lyktene ved ankomsten. tw-now: linja og panelet bytter uten overgang (townBack, under rommet som toner ut). */
 .town.tw-in .tw-panel,.town.tw-in .tw-lapp{opacity:0;transition:opacity .25s ease}
 .town.tw-in .tw-line,.town.tw-in .tw-panel{pointer-events:none}
 .town.tw-now .tw-line,.town.tw-now .tw-panel{transition:none!important}
+/* inn i et sted uten rom (townCamGo, pakke 1): linja viker også, mens kameraet går mot huset (tw-cam kommer sammen med tw-in) */
+.town.tw-cam .tw-hud{opacity:0;transition:opacity .25s ease}
+/* ut igjen (townCamOut): linja og lappen kommer etter kameraet */
+.town.tw-out .tw-hud{animation:twIn .34s ease .14s both}
+@keyframes twIn{from{opacity:0}to{opacity:1}}
 /* FLATEN (townFlate): byen uskarp og mørk som eget lag over bildet, under linja; den toner inn på 0,3 s når et rom åpnes (tw-rom) og ut på 0,2 s.
    Mens rommet står, er byen skjult under den (tw-hid) og livslagene av, og linja og lappen tar ikke trykk. */
 .tw-fl{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .2s ease}
@@ -89,10 +101,46 @@ body:has(.tw-back) #nav{display:none}
 .town.tw-rom .tw-liv{display:none}
 .town.tw-hid .tw-hud,.town.tw-hid .tw-lapp{visibility:hidden}
 .town.tw-hid .tw-sc{visibility:hidden}
-/* toppstripa (treneren, myntene, ?) står over byen: den viker med byen når et rom åpnes, og kommer tilbake med den */
+/* toppstripa (treneren, myntene, ?) står over byen: den viker med byen når et rom åpnes, og kommer tilbake med den. Toningen bak den ligger i byen
+   (.town::after, pakke 1) og viker med den, så rommet står på flaten slik v2-layout tegnet det. */
 .wrap:has(>.town)>.top,.wrap:has(>.town)>.helpb{transition:opacity .2s ease}
 .wrap:has(>.town.tw-rom)>.top,.wrap:has(>.town.tw-rom)>.helpb{opacity:0;pointer-events:none;transition-duration:.3s}
+.town::after{transition:opacity .2s ease}
+.town.tw-rom::after{opacity:0;transition-duration:.3s}
 .tw-lapp.tw-wait{opacity:0}
 /* Appearance: de fire temaene i to rader */
-.seg.tw-thseg{display:grid;grid-template-columns:1fr 1fr}
-@media (prefers-reduced-motion:reduce){.tw-lapp{animation:none}.tw-panel,.tw-line,.tw-cv,.tw-fl{transition:none}}
+.seg.tw-thseg{display:grid;grid-auto-flow:row;grid-template-columns:1fr 1fr;border-radius:18px}
+/* GRESSET (townGrass, pakke 1): tuer, et skilt som de malte (Georgia 14 px, tre med årer, snø på toppen om vinteren) og tallet i en grønn lapp. Alt i byens du. */
+.tw-gr{position:absolute;left:0;top:0;width:390px;height:844px;pointer-events:none}
+.tw-gr[hidden]{display:none}
+.tw-gr::before{content:"";position:absolute;left:4px;top:712px;width:118px;height:52px;border-radius:50%;background:radial-gradient(closest-side,rgba(126,224,150,.26),rgba(126,224,150,0));opacity:0;transition:opacity .6s ease;mix-blend-mode:screen}
+.tw-gr.on::before{opacity:1}
+.tw-tue{position:absolute;width:18px;height:17px;display:flex;align-items:flex-end;justify-content:center;gap:.6px;transform:translate(-50%,-100%) scale(var(--s,1));transform-origin:50% 100%;opacity:.72}
+.tw-tue b{display:block;width:3.4px;border-radius:3px 3px 1px 1px;background:linear-gradient(#78c48c,#2c6a4b);transform-origin:50% 100%}
+.tw-tue b:nth-child(1){height:10px;--r:-17deg;transform:rotate(-17deg)}.tw-tue b:nth-child(2){height:15px;--r:3deg;transform:rotate(3deg)}.tw-tue b:nth-child(3){height:11.5px;--r:16deg;transform:rotate(16deg)}
+.town[data-se="winter"] .tw-tue::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-2.5px;height:5px;border-radius:50%;background:radial-gradient(closest-side,#f3f7ff,#c7d6f0 70%,rgba(199,214,240,0))}
+.tw-gr.on .tw-tue{opacity:1}
+.tw-gr.on .tw-tue b{background:linear-gradient(#9be3a8,#3b8a5e);animation:twRas 1.25s ease-in-out infinite;animation-delay:var(--d,0s)}
+.tw-gr.ras .tw-tue b{animation:twRas .32s ease-in-out 4}
+@keyframes twRas{0%,100%{transform:rotate(var(--r))}50%{transform:rotate(calc(var(--r) + 11deg))}}
+.tw-gpost{position:absolute;width:5px;height:27px;margin-left:-2.5px;border-radius:1px;background:linear-gradient(90deg,#8a5c3c 0 28%,#4a2e20 28%)}
+.tw-skilt{position:absolute;transform:translate(-50%,-50%);height:21px;padding:0 7.5px 0 9.1px;display:flex;align-items:center;border-radius:2.6px;border:1px solid #2e190c;font:700 14px/1 Georgia,serif;letter-spacing:1.6px;color:#ffeac2;text-shadow:.6px 1px 0 #24110a;white-space:nowrap;
+  background:repeating-linear-gradient(180deg,rgba(44,22,10,.22) 0 .6px,transparent .6px 2.7px),linear-gradient(#8a5a36,#6e4426 50%,#4d2d18);box-shadow:1px 3px 2px rgba(5,10,30,.6),0 0 16px rgba(255,183,101,.2)}
+.town[data-se="winter"] .tw-skilt::before{content:"";position:absolute;left:-2px;right:-2px;top:-3.6px;height:4.6px;border-radius:4px 4px 2px 2px;background:linear-gradient(#ffffff,#dbe6f8);box-shadow:0 1px 0 rgba(90,120,180,.45)}
+.tw-gn{position:absolute;display:none;align-items:center;gap:3px;padding:3px 7px 3px 5px;border-radius:11px;border:1px solid #e2ffe4;background:linear-gradient(#b5f0bb,#5fbf78);color:#0f2a17;font:700 12.5px/1 var(--font);font-variant-numeric:tabular-nums;box-shadow:0 2px 0 #2a6e42,0 0 12px rgba(126,224,150,.55);animation:twGn 3.2s ease-in-out infinite}
+.tw-gn .icn{width:13px;height:13px;stroke-width:2.4}
+.tw-gr.on .tw-gn{display:flex}
+@keyframes twGn{0%,100%{box-shadow:0 2px 0 #2a6e42,0 0 8px rgba(126,224,150,.4)}50%{box-shadow:0 2px 0 #2a6e42,0 0 18px rgba(126,224,150,.75)}}
+@media (prefers-reduced-motion:reduce){.tw-lapp,.tw-gn,.tw-gr.on .tw-tue b,.tw-gr.ras .tw-tue b{animation:none}.tw-panel,.tw-line,.tw-cv,.tw-fl{transition:none}.town.tw-out .tw-hud{animation:none}}
+/* LAPPEN OVER LINJA (townXtraHtml, smooth 15.12): det som står åpent uten et eget sted (en Nightfall-premie, lørdagens ekspedisjon), ett om gangen, i lappens drakt.
+   Den viker med linja (panelet, inn i et sted). */
+.tw-xt{position:absolute;left:12px;right:12px;bottom:calc(max(14px,calc(env(safe-area-inset-bottom,0px) + 4px)) + 76px);display:flex;justify-content:center;pointer-events:none;transition:opacity .2s ease}
+.tw-xt:empty{display:none}
+.tw-xb{pointer-events:auto;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 16px 0 12px;border-radius:20px;border:1px solid #ffefc4;background:linear-gradient(#ffdc95,#f0a84a);color:#3a1d08;font:700 15px/1 var(--font);box-shadow:0 3px 0 #9a5418,0 0 16px rgba(255,180,80,.45);cursor:pointer;-webkit-tap-highlight-color:transparent;animation:twLapp 3.2s ease-in-out infinite}
+.tw-xb .icn{width:18px;height:18px}
+.tw-line.off+.tw-xt,.town.tw-in .tw-xt,.town.tw-cam .tw-xt{opacity:0;visibility:hidden}
+@media (prefers-reduced-motion:reduce){.tw-xb{animation:none}}
+/* «Back to last night's battles» på studieskjermen (oldBack i ui.js): gull som «Claim rewards», ikonet til venstre og to linjer */
+.st-old{min-height:56px;gap:10px;border-radius:28px;margin-bottom:10px}
+.st-old>span{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.st-old small{font-size:12px;font-weight:500;opacity:.78}

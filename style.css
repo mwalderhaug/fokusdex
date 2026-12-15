@@ -112,7 +112,7 @@ body:has(#ov:not([hidden])) .xlights{display:none}
 [data-xmas] .wrap:has(>.xrow)::after{content:"";flex:none;height:calc(84px + env(safe-area-inset-bottom,0px));margin:0 -16px calc(-96px - env(safe-area-inset-bottom,0px));pointer-events:none;background:var(--xpile) left bottom/96px 40px no-repeat,var(--xpileR) right bottom/110px 44px no-repeat,var(--xbank) left bottom/120px 24px repeat-x}
 /* jul3b: i studiefasen (uten menylinja, .main.nonav: bunnpolstring 22 px + safe-area) står fonnen som i jul2, 44 px høy rett under den nederste raden. */
 [data-xmas] .main.nonav>.wrap:has(>.xrow)::after{height:44px}
-[data-xmas] #nav::before{content:"";position:absolute;left:22px;right:22px;top:-7px;height:14px;pointer-events:none;background:var(--xcap) center top/96px 14px repeat-x;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
+[data-xmas] #nav::before{content:"";position:absolute;left:22px;right:22px;top:0;height:14px;pointer-events:none;background:var(--xcap) center top/96px 14px repeat-x;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
 /* Snøkappene på Focus-siden: kortene rett i siden (og kampkortene), og Start. Bare pynt i kanten: aldri over teksten, og ingen trykk. */
 [data-xmas] .wrap:has(>.xrow)>.card,[data-xmas] .wrap:has(>.xrow)>#oldbt>.card,[data-xmas] .wrap:has(>.xrow) .ses .go{position:relative}
 [data-xmas] .wrap:has(>.xrow)>.card::before,[data-xmas] .wrap:has(>.xrow)>#oldbt>.card::before,[data-xmas] .wrap:has(>.xrow) .ses .go::before{content:"";position:absolute;left:18px;right:18px;top:-6px;height:14px;pointer-events:none;background:var(--xcap) left top/96px 14px repeat-x;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent)}
@@ -382,8 +382,10 @@ svg.defs{position:absolute}
 .egg::after{content:"";position:absolute;left:8px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--sage);box-shadow:9px 6px 0 -1px var(--gold)}
 
 /* Laget */
-.wrap.enter>*{animation:rise .32s cubic-bezier(.2,.7,.2,1) both}
-.wrap.enter>*:nth-child(2){animation-delay:.03s}.wrap.enter>*:nth-child(3){animation-delay:.06s}.wrap.enter>*:nth-child(n+4){animation-delay:.09s}
+.wrap.enter>*{animation:rise .24s cubic-bezier(.2,.7,.2,1) both}
+.wrap.enter>*:nth-child(3){animation-delay:.02s}.wrap.enter>*:nth-child(n+4){animation-delay:.04s}
+/* Finpussen 15.12: toppstripa (hjelpeknappen og tittelraden) står stille mellom fanene, og resten kommer fortere (før sto siden tom i 70–100 ms). */
+.wrap.enter>.helpb,.wrap.enter>.helpb+*{animation:none}
 .teamrow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 16px;text-align:left}
 .tr-s{flex:1;display:flex;align-items:center;gap:4px;min-width:0}
 .tr-s i{width:30px;height:30px;margin:4px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line);flex:none}
@@ -721,7 +723,7 @@ button.mvc[aria-pressed="false"]{opacity:.62}
 @keyframes sfade{from{opacity:.4}to{opacity:1}}
 /* ---------- BOX OG DUPLICATES (Dusk, steg 1.7) ---------- */
 .bxc{display:flex;flex-direction:column;gap:8px}
-.bxso,.bxfl{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}.bxso::-webkit-scrollbar,.bxfl::-webkit-scrollbar{display:none}
+.bxso,.bxfl{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.bxso::-webkit-scrollbar,.bxfl::-webkit-scrollbar{display:none}
 .bxso .chip,.bxfl .chip{flex:none;min-height:34px;padding:0 13px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px}.bxfl .chip .icn{font-size:14px}
 .bxfl .chip:disabled{opacity:.4}
 .bxs{display:flex;flex-direction:column;gap:8px}.bxs+.bxs{margin-top:14px}
@@ -978,6 +980,9 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
   --pix:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 /* Banen og menyen er to skjermer over hverandre (begge 4:3), som på en DS. Bredden holdes igjen så begge får plass i høyden. */
 .ov.battle .ovin{gap:8px;max-width:clamp(280px,calc((var(--appH,100dvh) - 96px)*.66),600px)}
+/* btc (arena.js): kampen samlet loddrett i midten; auto-marger blir 0 når det ikke er plass, så ingenting havner utenfor */
+html.btc .ov.battle .ovin>.btop{margin-top:auto}
+html.btc .ov.battle .ovin>.bmenu{margin-bottom:auto}
 .btop{display:flex;align-items:center;gap:10px;min-height:34px}
 .btn-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;padding:4px 0}
 /* Skjermen: arenaen og tekstboksen henger sammen som én flate. */
@@ -4211,5 +4216,32 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .gdpkr{display:flex;flex-wrap:wrap;gap:8px}
 .gdpk{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:14px;background:color-mix(in srgb,var(--pc,var(--gold)) 16%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc,var(--gold)) 45%,transparent)}
 .gdpk .pk-ic{width:22px;height:28px}
+
+/* ---------- Finpussen 15.12, pakke 2 (felles UI, lag og Dex) ---------- */
+/* Kjønnstegnet er en SVG (gs i ui.js), så det aldri klippes av navnet. */
+.gx{display:inline-block;line-height:1;vertical-align:-.04em}.gx svg{display:block;width:.8em;height:.8em;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+/* Partner som merke på sirkelen (før brøt den navnelinja, og kortet ble 16 px høyere). */
+.tc-o{position:relative}.tc-o>.ptn{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);font-size:9.5px;padding:1px 7px;white-space:nowrap;background:color-mix(in srgb,var(--panel) 82%,transparent);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.trtm small .up{font-weight:600}
+.trtm .btn.arm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:auto;min-height:44px;padding:6px 12px;line-height:1.15}.trtm .btn.arm small{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;opacity:.9}
+/* Dex: én linje over fanene, og ruteknappen brytes ikke. */
+.dxtl{margin-top:4px;text-wrap:balance}.rtb{white-space:nowrap;flex:none}
+/* Rangen i toppstripa: mørkere i lys modus (Elite var nesten usynlig på hvitt). */
+.rkt{color:var(--rk)}[data-theme="light"] .rkt{color:color-mix(in srgb,var(--rk) 55%,#000)}
+/* Tannhjulet i byen: Profile (lyd, musikk, utseende og synk) med ett trykk. */
+.tgear{flex:none;width:34px;height:34px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;color:var(--ink);background:var(--card2);box-shadow:0 0 0 1px var(--line);cursor:pointer}.tgear .icn{font-size:19px}.tgear:active{transform:scale(.92)}
+.top-r .bar{max-width:100%}
+/* Julesnøen på fanesidene bare i tittelstripa, og uten det nære laget foran (fnuggene ble lest som tegn i teksten). */
+body:has(#nav:not([hidden])) .xsnow.xfront{display:none}
+body:has(#nav:not([hidden])) .xsnow{-webkit-mask-image:linear-gradient(#000 calc(env(safe-area-inset-top,0px) + 50px),transparent calc(env(safe-area-inset-top,0px) + 110px));mask-image:linear-gradient(#000 calc(env(safe-area-inset-top,0px) + 50px),transparent calc(env(safe-area-inset-top,0px) + 110px))}
+/* Overgangene: en fullskjerm toner inn når den åpnes; spøkelsene (ovGhost, shGhost i ui.js) toner ut og glir ned. */
+.ov.ovfade{animation:fade .2s ease}
+.ov.ovghost{pointer-events:none;animation:ovout .2s ease forwards!important}.ovghost *{animation:none!important;transition:none!important}
+@keyframes ovout{from{opacity:1}to{opacity:0}}
+.sheetwrap.shghost{pointer-events:none;animation:ovout .18s ease-in forwards}.shghost .sheet{animation:shout .18s ease-in forwards!important}.shghost .sheet *{animation:none!important;transition:none!important}
+@keyframes shout{from{transform:none}to{transform:translateY(110%)}}
+/* Raidskjermen: «Start the raid» står alltid synlig nederst, med en mørk toning bak. */
+.ov .acts:has(>[data-a="raidgo"]){position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:2}
+.ov .acts:has(>[data-a="raidgo"])::before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:calc(-16px - env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(6,8,18,0),rgba(6,8,18,.85) 45%);z-index:-1;pointer-events:none}
 
 .wnimg{display:block;width:100%;height:auto;border-radius:12px;margin:8px 0 4px}   /* v164: bildene i What's new */

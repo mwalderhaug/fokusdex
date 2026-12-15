@@ -826,9 +826,12 @@ function chainCaught(e, mon) {
 const KEY = 'fokusdex.v1';
 /* NYSTART (v164): v2-introen, «Start fresh» og NG+ kommer ved nytt semester (Jazz 15.12); til da er de av. */
 const NYSTART = false;
-/* LYDMIKSEN (lyd1–lyd4, 15.12, LYDMIKS.md): localStorage fokusdex.mix = 'gammel' gir miksen fra før (til å sammenligne gammel og ny på samme bygg),
-   ellers den nye. Leses én gang når appen starter. */
-const MIXOLD = (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.mix') === 'gammel'; } catch (_) { return false; } })();
+/* LYDMIKSEN (lyd1–lyd4, 15.12, LYDMIKS.md): MIXOLD = miksen fra før (main v162). lyd11 (15.12, Jazz: «Juster all lyd til slik de var før»): den er standard igjen,
+   og localStorage fokusdex.mix = 'ny' gir den nye (til å sammenligne på samme bygg). Leses én gang når appen starter. */
+const MIXOLD = (() => { try { return !(typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.mix') === 'ny'); } catch (_) { return true; } })();
+/* lyd11: skyverne slik den gamle miksen leser dem. En lagring på mig 22 (demoen: migrate22 ga musikken 70 → 100 og skrikene ×1,434) regnes tilbake (÷1,434, som cryK),
+   så den låter som før og ingen skyver flytter seg. Effektskyveren (vol) rørte migrate22 aldri, så den leses som den står. En ny migrering (mig 23) må holde dette riktig. */
+const sld = k => { const v = S[k] == null ? 70 : S[k]; return MIXOLD && S.mig >= 22 && k !== 'vol' ? Math.min(100, v / 1.434) : v; };
 function fresh() {
   return {
     v: 1, mig: MIXOLD ? 21 : 22, rev: 0, at: '', xp: 0, coins: 0, uid: 1, started: 0,
@@ -1492,7 +1495,7 @@ function migrate19() {
 /* seal1 (15.12, Jazz: «alle får verdi = 1 på fortune seal … neste nightfall skal alle få to sjanser uansett (første med seal og andre uten)»): én gang per
    lagring (S.sl1): nøyaktig ett Fortune Seal (også for den som hadde flere), dagens forsøk i Nightfall nullstilt, og det første løpet bryter seglet av
    seg selv (S.fac.fs1, facStart i league.js). */
-function sealReset() { S.items = S.items || {}; S.items.fseal = 1; S.fac.tries = null; S.fac.lost = ''; S.fac.fs1 = 1; S.sl1 = 1; }
+function sealReset() { S.items = S.items || {}; S.items.fseal = 1; if (!(S.fac.tries && S.lad && S.fac.tries.d === S.lad.day)) { S.fac.tries = null; S.fac.lost = ''; } S.fac.fs1 = 1; S.sl1 = 1; }
 function migrate22() {
   if (S.mvol == null || S.mvol === 70) S.mvol = 100;
   S.cvol = Math.min(100, Math.round((S.cvol == null ? 70 : S.cvol) * 1.434));
@@ -2534,9 +2537,9 @@ function useCandy(m) { return useCandyN(m, 1) > 0; }
    høyere nivåer koster mer per nivå og det blir ikke billigere å nå 100 enn før. Rare Candy i sekken brukes først (hele candy som ikke går forbi målet),
    resten betales med mynter. lvPlan(m, til) = { to, need, cd, coins } innenfor taket i ligaen; buyLv kjøper så høyt det er råd til. */
 const TR2XPC = 150 / CANDYXP;
-function lvPlan(m, to) {
+function lvPlan(m, to, cdv) {   /* cdv: Rare Candy å regne med (standard: det som er i sekken) */
   const cap = typeof lvCap === 'function' ? Math.min(100, lvCap()) : 100, t = Math.max(m.lv, Math.min(to, cap)), need = Math.max(0, XPT[t] - m.xp);
-  const cd = Math.min(S.items.candy || 0, Math.floor(need / CANDYXP)), rest = need - cd * CANDYXP;
+  const cd = Math.min(cdv != null ? cdv : S.items.candy || 0, Math.floor(need / CANDYXP)), rest = need - cd * CANDYXP;
   return { to: t, need, cd, coins: Math.ceil(rest * TR2XPC) };
 }
 function buyLv(m, to) {
@@ -2552,9 +2555,15 @@ function buyLv(m, to) {
 }
 /* tr2: anbefalt EV (som trenerne i ligaen, divEv): 252 i angrepet arten bruker og 252 i fart, eller i HP for de trege, og 6 til overs. Shedinja har alltid
    1 HP, så de 6 går i forsvar. trRec = hva det koster: nye EV med dagens pris, minus det de som fjernes kostet (m.evc). */
+/* tt1 (finpussen 15.12): HP får høyst 252 (før 258 for de trege: 6 + 252), og naturen teller: angrepsverdien velges med naturens ×1,1 / ×0,9, en natur som
+   senker farten gir HP i stedet for fart, og en som øker den, gir fart. */
 function recEv(m) {
-  const b = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], e = [6, 0, 0, 0, 0, 0]; e[b[1] >= b[3] ? 1 : 3] = 252;
-  if (b[5] >= 85 || m.id === 292) e[5] = 252; else e[0] += 252; if (m.id === 292) { e[0] = 0; e[2] = 6; } return e;
+  const b = m.mega ? MEGA[m.mega - 1][4] : BST[m.id - 1], e = [0, 0, 0, 0, 0, 0], up = natUp(m.nat), dn = natDn(m.nat), nm = i => up === dn ? 1 : i === up ? 1.1 : i === dn ? 0.9 : 1;
+  e[b[1] * nm(1) >= b[3] * nm(3) ? 1 : 3] = 252;
+  if (m.id === 292) { e[5] = 252; e[2] = 6; return e; }   /* Shedinja har alltid 1 HP */
+  const fast = up !== dn && dn === 5 ? false : up !== dn && up === 5 ? true : b[5] >= 85;
+  if (fast) { e[5] = 252; e[0] = 6; } else { e[0] = 252; e[2] = 6; }
+  return e;
 }
 function trRec(m) {
   const T = recEv(m); let add = 0, back = 0;
@@ -2570,20 +2579,45 @@ function trRecGo(m) {
 /* tr2: hypertrening av alle verdiene som ikke er 31 (fra nivå HTLV), med samlet pris. */
 const htAllCost = m => { let n = 0, c = 0; for (let i = 0; i < 6; i++) { const x = ivCost(m, i); if (x > 0) { n++; c += x; } } return { n, cost: c }; };
 function htAll(m) { if (!m || locked() || !htOk(m)) return 0; const H = htAllCost(m); if (!H.n || H.cost > S.coins) return 0; let k = 0; for (let i = 0; i < 6; i++) if (ivCost(m, i) > 0 && buyIv(m, i)) k++; return k; }
-/* tr2: hele laget: nivå til taket, anbefalt EV og hypertrening, i den rekkefølgen og så langt myntene rekker. teamPlan() = prisen på knappen. */
-function teamPlan() {
-  let cd = S.items.candy || 0, coins = 0, n = 0; const cap = typeof lvCap === 'function' ? Math.min(100, lvCap()) : 100;
+/* tr2: hele laget: nivå til taket, EV og hypertrening, i den rekkefølgen og så langt myntene rekker. teamPlan() = prisen på knappen.
+   tt1 (finpussen 15.12, Jazz: «Train team» skrev over EV-ene han hadde satt selv, brukte 87 % av myntene uten å spørre, og laget ble svakere): ingen EV flyttes
+   lenger. Bare ledig plass (EVTOT minus det som står) fylles mot recEv, i rekkefølgen angrepsverdien, fart eller HP, og de 6. Hvert steg prøves på en kopi av
+   Pokémonen, og et steg som ikke gir mer power, hoppes over. teamSteps(bud) = stegene med bud mynter (standard: de du har; Infinity: alt), i den rekkefølgen
+   trainTeam tar dem: { st, n, coins, gain, cut } (cut = myntene rakk ikke til alt). */
+function teamSteps(bud) {
+  const st = [], cap = typeof lvCap === 'function' ? Math.min(100, lvCap()) : 100; let coins = bud == null ? S.coins : bud, cd = S.items.candy || 0, cut = 0;
+  if (locked()) return { st, n: 0, coins: 0, gain: 0, cut: 0 };
   for (const m of S.party.map(monBy).filter(Boolean)) {
-    const t = Math.max(m.lv, cap), need = Math.max(0, XPT[t] - m.xp), c = Math.min(cd, Math.floor(need / CANDYXP)); cd -= c;
-    if (need > 0) { n++; coins += Math.ceil((need - c * CANDYXP) * TR2XPC); }
-    const R = trRec(m); if (!R.same) { n++; coins += Math.max(0, R.cost); }
-    if (Math.max(m.lv, t) >= HTLV) { const x = Object.assign({}, m, { lv: Math.max(m.lv, t) }), H = htAllCost(x); if (H.n) { n++; coins += H.cost; } }
+    const x = Object.assign({}, m, { ev: m.ev.slice(), ht: m.ht ? m.ht.slice() : null });
+    if (x.lv < cap) {
+      let P = lvPlan(x, cap, cd); if (P.coins > coins) { cut = 1; while (P.to > x.lv && P.coins > coins) P = lvPlan(x, P.to - 1, cd); }
+      if (P.to > x.lv) { const p0 = pwOf(x); x.lv = P.to; x.xp = Math.max(x.xp, XPT[P.to]); const g = pwOf(x) - p0; if (g > 0) { st.push({ u: m.u, k: 'lv', to: P.to, coins: P.coins, g }); coins -= P.coins; cd -= P.cd; } else { x.lv = m.lv; x.xp = m.xp; } }
+    }
+    { const T = recEv(x), atk = T[1] ? 1 : 3, ord = [atk, T[5] === EVMAX ? 5 : 0, 0, 2, 5].filter((i, j, a) => a.indexOf(i) === j && T[i] > x.ev[i]), add = [0, 0, 0, 0, 0, 0];
+      let room = EVTOT - evSum(x), A = 0;
+      for (const i of ord) { const k = Math.max(0, Math.min(T[i] - x.ev[i], EVMAX - x.ev[i], room)); add[i] = k; room -= k; A += k; }
+      if (A > 0 && evPriceOf(A) > coins) { cut = 1; let n = A; while (n > 0 && evPriceOf(n) > coins) n--; let left = n; for (const i of ord) { const k = Math.min(add[i], left); add[i] = k; left -= k; } A = n; }
+      if (A > 0) { const p0 = pwOf(x); for (let i = 0; i < 6; i++) x.ev[i] += add[i]; const g = pwOf(x) - p0; if (g > 0) { const c = evPriceOf(A); st.push({ u: m.u, k: 'ev', add, coins: c, g }); coins -= c; } else for (let i = 0; i < 6; i++) x.ev[i] -= add[i]; }
+    }
+    if (x.lv >= HTLV) {
+      const l = [0, 1, 2, 3, 4, 5].filter(i => ivCost(x, i) > 0).sort((a, b) => ivOf(x, a) - ivOf(x, b)), is = []; let c = 0;
+      for (const i of l) { const p = ivCost(x, i); if (p > coins - c) { cut = 1; continue; } is.push(i); c += p; }
+      if (is.length) { const p0 = pwOf(x), h0 = x.ht; x.ht = (x.ht || [0, 0, 0, 0, 0, 0]).slice(); for (const i of is) x.ht[i] = 1; const g = pwOf(x) - p0; if (g > 0) { st.push({ u: m.u, k: 'ht', is, coins: c, g }); coins -= c; } else x.ht = h0; }
+    }
   }
-  return { n, coins };
+  return { st, n: st.length, coins: st.reduce((a, s) => a + s.coins, 0), gain: st.reduce((a, s) => a + s.g, 0), cut };
 }
-function trainTeam() {
-  if (locked()) return 0; let k = 0;
-  for (const m of S.party.map(monBy).filter(Boolean)) { if (buyLv(m, 100)) k++; if (trRecGo(m)) k++; if (htAll(m)) k++; }
+function teamPlan() { const P = teamSteps(Infinity); return { n: P.n, coins: P.coins, gain: P.gain }; }
+/* Det minste ett steg kan koste (ett nivå, 4 EV, én verdi hypertrent): det knappen sier når myntene ikke rekker til noe. */
+const teamLow = Q => Math.min(...Q.st.map(s => { const m = monBy(s.u); return !m ? Infinity : s.k === 'lv' ? lvPlan(m, m.lv + 1).coins : s.k === 'ev' ? evPriceOf(Math.min(4, s.add.reduce((a, b) => a + b, 0))) : Math.min(...s.is.map(i => ivCost(m, i))); }));
+function trainTeam(bud) {
+  if (locked()) return 0; const P = teamSteps(bud); let k = 0;
+  for (const s of P.st) {
+    const m = monBy(s.u); if (!m) continue;
+    if (s.k === 'lv') { if (buyLv(m, s.to)) k++; }
+    else if (s.k === 'ev') { const A = s.add.reduce((a, b) => a + b, 0), c = evPriceOf(A); if (A > 0 && c <= S.coins && evSum(m) + A <= EVTOT && s.add.every((v, i) => m.ev[i] + v <= EVMAX)) { const e = m.evc = m.evc || [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 6; i++) if (s.add[i]) { m.ev[i] += s.add[i]; e[i] += Math.round(c * s.add[i] / A); } S.coins -= c; dupUnmark(m); k++; } }
+    else if (s.k === 'ht') { let j = 0; for (const i of s.is) if (buyIv(m, i)) j++; if (j) k++; }
+  }
   if (k) save(); return k;
 }
 function buy(k) {

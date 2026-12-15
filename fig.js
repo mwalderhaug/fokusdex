@@ -168,10 +168,12 @@ async function figMeasure(url) {
 }
 
 /* ---------- Stjernene (LAYOUT_V2 «Stjernene»; stj() i mock/skjermer.js) ----------
-   Ti fasetter som metall. Født = gull, trent = sølv i samme form, shiny = diamant (hvit kjerne, blå og rosa fasetter, hvit kant, glimt i tuppene og en lys
-   glorie), tom = utskåret plass. Hver stjernetype lages én gang, som et bilde i CSS (stjCss), så Box med hundrevis av rader ikke får hundrevis av gradienter.
-   En rad med diamanter glinser: et hvitt lysbånd går over raden på 0,9 s hvert 2,4. sekund, og glimtene i tuppene tennes etter det, én og én (fig.css).
-   Med «reduser bevegelse» står de stille, med glimtene tent, som i skissen. */
+   Ti fasetter som metall. Født = gull, trent = sølv i samme form, shiny = diamant, tom = utskåret plass. Hver stjernetype lages én gang, som et bilde i CSS
+   (stjCss), så Box med hundrevis av rader ikke får hundrevis av gradienter.
+   Diamanten (Jazz 15.12: «gjør shiny litt mer "diamant farge på" litt mer glinsende»): kald blåhvit i samme slipte form som gull og sølv (lyset oppe til
+   venstre), en hvit tavle i midten med kanter ut til tuppene, ild (svake regnbuefarger) i fire fasetter og en hvit kant innenfor den mørkeblå. En rad med
+   diamanter glinser rolig: en glans med regnbuekanter går over raden, stjerne for stjerne, og små gnister i tuppene blinker sakte hver for seg (fig.css).
+   Med «reduser bevegelse» står glansen stille midt på stjernen og gnistene står tent. Dex-en (.dx-s) beholder diamantene fra før (d0, Jazz likte Dex-en). */
 const stjP = (i, r) => { const a = -Math.PI / 2 + i * Math.PI / 5; return [50 + Math.cos(a) * r, 50 + Math.sin(a) * r]; };
 function stjSvg(k) {
   const P = Array.from({ length: 10 }, (_, i) => stjP(i, i % 2 ? 22.5 : 49)), f = p => p.map(n => n.toFixed(1)).join(','), o = P.map(f).join(' ');
@@ -180,6 +182,17 @@ function stjSvg(k) {
   if (k === '-') return S(`<polygon points="${o}" fill="rgba(0,0,0,.42)" stroke="rgba(255,226,178,.34)" stroke-width="5" stroke-linejoin="round"/>`);
   if (k === '*') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 2 2"><defs><radialGradient id="b"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#dff6ff" stop-opacity=".75"/><stop offset="1" stop-color="#9fe0ff" stop-opacity="0"/></radialGradient></defs><circle r=".62" fill="url(#b)"/><path d="M0 -1C.09 -.16 .16 -.09 1 0C.16 .09 .09 .16 0 1C-.09 .16 -.16 .09 -1 0C-.16 -.09 -.09 -.16 0 -1z" fill="#fff"/></svg>`;
   if (k === 'd') {
+    const c = ['#ffffff', '#e2f4ff', '#a9d9fb', '#6fb0e8', '#1f4f93'], ild = { 1: '#ffbfe6', 4: '#b6ffe4', 6: '#ffe9a6', 9: '#d2c2ff' }, tv = [0, 2, 4, 6, 8].map(i => stjP(i, 13));
+    return S(`<defs><radialGradient id="t" cx=".4" cy=".36" r=".75"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cdeeff"/></radialGradient></defs>`
+      + `<polygon points="${o}" fill="${c[2]}" stroke="${c[4]}" stroke-width="5" stroke-linejoin="round"/>` + P.map((p, i) => {
+        const q = P[(i + 1) % 10], a = (i + 0.5) * Math.PI / 5 - Math.PI / 2, l = -(Math.cos(a) * 0.55 + Math.sin(a) * 0.85) + (i % 2 ? -0.34 : 0.34), n = l > 0.75 ? 0 : l > 0.2 ? 1 : l > -0.35 ? 2 : 3, t = `points="50,50 ${f(p)} ${f(q)}"`;
+        return `<polygon ${t} fill="${c[n]}"/>` + (ild[i] ? `<polygon ${t} fill="${ild[i]}" opacity=".42"/>` : '');
+      }).join('')
+      + tv.map((p, j) => `<path d="M${f(p)}L${f(P[2 * j])}" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".6"/>`).join('')
+      + `<polygon points="${tv.map(f).join(' ')}" fill="url(#t)" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>`
+      + `<polygon points="${o}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>`);
+  }
+  if (k === 'd0') {
     const T = P.map((p, i) => [f(p), f(P[(i + 1) % 10]), f(stjP(i + 0.5, 12)), f(stjP(i - 0.5, 12))]), bx = 26;
     const F = ['rgba(255,255,255,.92)', 'rgba(38,120,240,.5)', 'rgba(255,255,255,.35)', 'rgba(150,90,255,.42)', 'rgba(255,255,255,.75)', 'rgba(30,150,240,.46)', 'rgba(255,170,230,.5)', 'rgba(255,255,255,.6)', 'rgba(70,90,235,.46)', 'rgba(255,255,255,.85)'];
     return S(`<defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".2" stop-color="#9beaff"/><stop offset=".4" stop-color="#4fa8ff"/><stop offset=".56" stop-color="#d9c2ff"/><stop offset=".72" stop-color="#ffc4ea"/><stop offset=".86" stop-color="#7fe0ff"/><stop offset="1" stop-color="#fff"/></linearGradient><clipPath id="c"><polygon points="${o}"/></clipPath></defs>`
@@ -200,7 +213,7 @@ function stjCss() {
   if (stjOk || typeof document === 'undefined' || !document.head) return; stjOk = 1;
   const u = k => `url("data:image/svg+xml,${encodeURIComponent(stjSvg(k))}")`, e = document.createElement('style'), m = u('m');
   e.id = 'fgs-img';
-  e.textContent = `.fgs-g{background-image:${u('g')}}.fgs-s{background-image:${u('s')}}.fgs-e{background-image:${u('-')}}.fgs-d{background-image:${u('d')}}`
+  e.textContent = `.fgs-g{background-image:${u('g')}}.fgs-s{background-image:${u('s')}}.fgs-e{background-image:${u('-')}}.fgs-d{background-image:${u('d')}}.dx-s .fgs-d{background-image:${u('d0')}}`
     + `.fgs-d::before{-webkit-mask-image:${m};mask-image:${m}}.fgs-d::after{background-image:${u('*')}}`;
   document.head.appendChild(e);
 }

@@ -24,9 +24,23 @@ function raidArrive() {
   if (calm() || typeof CINE === 'undefined' || !CINE.fx) { done(); sfx.event(); return true; }
   CINE.fxPrep('omen').then(() => {
     if (!root.isConnected) return; root.classList.add('on'); BSFX.dread();
-    return CINE.fx($('#rarrcv'), 'omen', { cc: '#e3c577', txt: 'A legendary Pokémon\nhas shown itself', cue: n => { if (!root.isConnected) return; if (n === 'beat') { BSFX.beat(); buzz([70, 90, 110]); } else if (n === 'boom') { BSFX.mv('boom', 3); buzz([90, 60, 240]); } } });
+    rarrTitle(root, 'A legendary Pokémon\nhas shown itself');   /* rv1: tittelen i HTML, filmen tegner den ikke (txt: ' ') */
+    return CINE.fx($('#rarrcv'), 'omen', { cc: '#e3c577', txt: ' ', cue: n => { if (!root.isConnected) return; if (n === 'beat') { BSFX.beat(); buzz([70, 90, 110]); } else if (n === 'boom') { BSFX.mv('boom', 3); buzz([90, 60, 240]); } } });
   }).then(done, done);
   return true;
+}
+/* rv1 (polish 15.12): lerretet til varselet er 4:3 og fyller høyden, så på en telefon ser en bare den midterste tredjedelen, og tittelen som filmen tegnet,
+   ble kuttet («legendary Pokémo»). Nå står tittelen i HTML over lerretet, midt i det synlige, med samme skrift (FdxDS) og samme gang som filmen: skrevet
+   fram fra 0,4 til 2,0 s og tonet ut fra 2,6 til 2,8 s. Delen som ikke er skrevet ennå, holder plassen (usynlig), så linjene står stille. */
+function rarrTitle(root, s) {
+  const L = s.split('\n'), tot = L.reduce((n, q) => n + q.length, 0), el = document.createElement('div'); el.className = 'rarr-t'; el.setAttribute('aria-hidden', 'true');
+  el.style.cssText = 'position:absolute;left:12px;right:12px;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;color:#fff;font-family:FdxDS,ui-monospace,Menlo,monospace;font-size:clamp(22px,10.5vw,44px);line-height:1.2;text-shadow:0 3px 0 #88764a,0 0 16px rgba(227,197,119,.35)';
+  root.insertBefore(el, root.querySelector('.rarr-c')); const t0 = performance.now(); let id = 0, last = -1;
+  const draw = () => { if (!el.isConnected) return; const t = (performance.now() - t0) / 1000, n = Math.floor(Math.max(0, Math.min(1, (t - 0.4) / 1.6)) * tot);
+    if (n !== last) { last = n; let left = n; el.innerHTML = L.map(q => { const k = Math.max(0, Math.min(q.length, left)); left -= q.length; return `${esc(q.slice(0, k))}<span style="visibility:hidden">${esc(q.slice(k))}</span>`; }).join('<br>'); }
+    el.style.opacity = String(1 - Math.max(0, Math.min(1, (t - 2.6) / 0.2))); if (t < 2.85) id = requestAnimationFrame(draw); else el.remove(); };
+  id = requestAnimationFrame(draw);
+  return { stop: () => { cancelAnimationFrame(id); el.remove(); } };
 }
 
 /* ---------- Raidet er vunnet ---------- */

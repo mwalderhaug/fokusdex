@@ -15,24 +15,47 @@ const hStars = n => `<span class="epot-s">${Array.from({ length: 5 }, (_, i) => 
 const hMeter = () => '<span class="meter hmeter" aria-hidden="true"><span class="z" style="left:36%;width:30%"></span><span class="g" style="left:47.5%;width:7%"></span><span class="m" style="left:58%"></span></span>';
 const hMyPartner = () => { const p = typeof partner === 'function' ? partner() : null; return p ? p.id : 25; };
 const hLink = (k, t) => `<button type="button" class="hlink" data-a="help" data-k="${k}">${t} ›</button>`;
+/* v2 (pakke 1): hjelpen følger det som er på: uka (én modus per dag), kveldsbyen og enga. hIc = appens egne ikoner (icn, eller fanelinjas med 'nav:<fane>')
+   i stedet for Unicode-tegn som ◷ og ☗. */
+const hUka = () => typeof ukaOn === 'function' && !!ukaOn(), hTown = () => typeof townOn === 'function' && !!townOn(), hEng = () => typeof engOn === 'function' && !!engOn();
+const hIc = (k, c) => { const n = k.indexOf('nav:') === 0 && typeof NAV !== 'undefined' ? NAV.find(x => x[0] === k.slice(4)) : null; return `<span class="hsym" style="--hc:${c || 'var(--gold)'};font-size:21px">${n ? `<svg class="icn" viewBox="0 0 24 24" aria-hidden="true">${n[2]}</svg>` : icn(k)}</span>`; };
+/* Uka i ord, fra rotasjonen (UKAP i league.js): «Monday and Thursday the Trainer League, …». */
+function hWeek() {
+  if (typeof UKAP === 'undefined' || typeof ukaMn !== 'function') return '';
+  const D = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], by = {};
+  [1, 2, 3, 4, 5, 6, 0].forEach(d => { const k = UKAP[d]; (by[k] = by[k] || []).push(D[d]); });
+  const l = Object.entries(by).map(([k, ds]) => `${k === 'league' || k === 'week' ? 'the ' : ''}<b>${ukaMn(k)}</b> on ${ds.join(' and ')}`);
+  return l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l.join('');
+}
 
 /* ---------- Emnene ---------- */
 const HELP = [
+  { k: 'town', n: 'The town', s: 'Your evening, one tap from everything', ic: () => hIc('flag', 'var(--gold)'), body: () => `
+    ${hP('After <b>Done for today</b> the town is your menu. Tap a house to go straight in, and <b>Town</b> in the tab bar takes you back.')}
+    ${hRow(hIc('sword', 'var(--gold)'), 'ARENA · tonight\'s battles', `Each day has its own mode. <b>Go</b> on the TONIGHT line starts it, and a tap on TONIGHT shows the week. The ×-number beside it is tonight's coin bonus.`)}
+    ${hRow('<span class="grass live"><i></i><i></i><i></i><i></i></span>', 'GRASS · the wild Pokémon', 'Everything your sessions found waits here, with the number on the sign. Tap GRASS to catch them.')}
+    ${hRow(hIc('clock', 'var(--sage)'), 'STUDY · another session', 'Back to the timer for one more session. <b>Back to town</b> brings you out again.')}
+    ${hRow(hIc('nav:lag', 'var(--blue)'), 'TEAM, DEX and PACKS', 'Your team, the Dex, and the Shop with your packs.')}
+    ${hRow(hIc('spark', 'var(--violet)'), 'RAID', 'The tower lights up when a legendary Pokémon is waiting.')}
+    ${hRow(hIc('flame', 'var(--gold)'), 'The lanterns', 'One lantern lights for every hour you studied today.')}
+    ${hNote('Rather have the old list? Profile › Appearance › Evening town › List.')}
+    <div class="hmore">${hLink('modes', 'Battles')}${hLink('catch', 'Encounters and catching')}</div>` },
+
   { k: 'start', n: 'How it works', s: 'Study, collect, battle', ic: () => hMon(hMyPartner(), '40px'), body: () => `
     ${hP('Fokusdex turns your study time into a Pokémon adventure. The loop is the same every day:')}
     ${hRow(hSym('1', 'var(--sage)'), 'Study with the timer on', 'Every minute gives XP and coins. Your Pokémon level up while you work.')}
-    ${hRow('<span class="grass live"><i></i><i></i><i></i><i></i></span>', 'Wild Pokémon show up', 'One for every 20 minutes. They wait in the grass until your session is done, and then you catch them.')}
-    ${hRow(hSym('3', 'var(--gold)'), 'Battle when you are done', `After ${OPENMIN} minutes of focus, press <b>Done for today</b> and pick a battle mode. The more you studied today, the more the battles pay.`)}
+    ${hRow('<span class="grass live"><i></i><i></i><i></i><i></i></span>', 'Wild Pokémon show up', `One for every 20 minutes. They wait in the grass until your session is done, and then you catch them${hTown() ? ': tap <b>GRASS</b> in the town' : ''}.`)}
+    ${hRow(hSym('3', 'var(--gold)'), 'Battle when you are done', hUka() ? `After ${OPENMIN} minutes of focus, press <b>Done for today</b>${hTown() ? ', and the town opens' : ''}. Each day has its own mode: tap <b>TONIGHT</b> to see the week, and <b>Go</b> to start. The more you studied today, the more the battles pay.` : `After ${OPENMIN} minutes of focus, press <b>Done for today</b> and pick a battle mode. The more you studied today, the more the battles pay.`)}
     ${hNote('The game only gives. A day you skip costs you nothing, and nothing you own is ever taken away.')}
-    <div class="hmore">${hLink('timer', 'Subjects and the timer')}${hLink('bonus', 'The battle bonus')}${hLink('modes', 'Battles')}</div>` },
+    <div class="hmore">${hTown() ? hLink('town', 'The town') : ''}${hLink('timer', 'Subjects and the timer')}${hLink('bonus', 'The battle bonus')}${hLink('modes', 'Battles')}</div>` },
 
-  { k: 'timer', n: 'Subjects and the timer', s: 'What counts, and how a session works', ic: () => hSym('◷', 'var(--sage)'), body: () => `
+  { k: 'timer', n: 'Subjects and the timer', s: 'What counts, and how a session works', ic: () => hIc('clock', 'var(--sage)'), body: () => `
     ${hH('Your subjects')}
-    ${hP('Add up to four subjects under <b>Profile → Edit subjects</b>. The Pokémon types you pick for a subject show up more often in its sessions. In an exam period (Profile → Badges) each badge counts down to its exam and gives encounters on the way. Work days are under Profile → Settings → Advanced options: the app is locked while you work, and work adds a little to the battle bonus.')}
+    ${hP('Add up to four subjects under <b>Profile › School and work › Subjects</b>. The Pokémon types you pick for a subject show up more often in its sessions. In an exam period (Profile › School and work › Exam period) each badge counts down to its exam and gives encounters on the way. Work days are under Profile › School and work › Work: the app is locked while you work, and work adds a little to the battle bonus.')}
     ${hH('Other things')}
     ${hP(`Job applications, music, reading and the like can be logged too. They count at <b>half value</b> (×${OTHERW}) for the battle bonus and your daily goal, give a little less XP, and do not train your partner. Encounters still come every 20 minutes. Their hours are kept apart from your subject hours.`)}
     ${hH('A session')}
-    ${hRow(hSym('▶', 'var(--sage)'), 'Pick, then Start', 'Choose a subject and a length on the Focus page, and press Start. You can lock your phone: the timer follows the clock.')}
+    ${hRow(hSym('▶', 'var(--sage)'), 'Pick, then Start', `Choose a subject and a length on the study screen${hTown() ? ' (STUDY in the town, in the evening)' : ''}, and press Start. You can lock your phone: the timer follows the clock.`)}
     ${hRow(hSym('❙❙', 'var(--ink2)'), 'Pause or finish early', 'Pause stops the clock. Finish now ends the session, and you are rewarded for the minutes you did.')}
     ${hRow(hSym('×1.5', 'var(--gold)'), 'Rested bonus', 'Your first session of the day gives one and a half times the XP and coins.')}
     ${hRow(hSym('zZ', 'var(--blue)'), 'A tired team', `Past your daily goal of ${hm(S.cap)} your team is tired: half XP and no new encounters. Tomorrow it is rested again.`)}
@@ -44,32 +67,34 @@ const HELP = [
     ${hP(`With no study the bonus is ×0.5. It grows evenly and peaks at <b>×${top.toFixed(1)}</b> when you reach your goal of ${hm(g)}. Right now it is <b>×${now}</b>.`)}
     ${hH('A higher goal, a higher peak')}
     <div class="hgrid">${[120, 240, 360, 480].map(c => `<span class="${S.cap === c ? 'on' : ''}"><b class="tn">${c / 60} h</b><span class="sm tn">×${topFor(c).toFixed(1)}</span></span>`).join('')}</div>
-    ${hP('Set your goal under <b>Profile → Daily goal</b>. Pick one you can reach on a normal day: the bonus is counted against your own goal.')}
+    ${hP('Set your goal under <b>Profile › School and work › Daily goal</b>. Pick one you can reach on a normal day: the bonus is counted against your own goal.')}
     ${hH('What else multiplies coins')}
-    ${hRow(hSym('★', 'var(--gold)'), `Today's bonus mode: ×${DAYCOIN}`, 'One of the three battle modes pays extra each day. You see which when you choose.')}
+    ${hRow(hSym('★', 'var(--gold)'), hUka() ? `Tonight's mode: ×${DAYCOIN}` : `Today's bonus mode: ×${DAYCOIN}`, hUka() ? 'The mode of the day always pays extra. Tap TONIGHT to see the week.' : 'One of the three battle modes pays extra each day. You see which when you choose.')}
     ${hRow(hSym('◎', 'var(--gold)'), `Gold Rush event: ×${EVCOIN}`, 'One of the special events.')}
     ${hRow(hSym('2×', 'var(--sage)'), 'First League win of the day', 'Pays double.')}
-    ${hRow(hSym('⚑', 'var(--red)'), 'Difficulty', DIFF.map(d => `${d.n} ×${d.coin}`).join(' · ') + '. Hard pays the most of everything: coins, XP, Rare Candy, and legendary raids come nearly twice as often. Change it under Profile.')}` ; } },
+    ${hRow(hSym('⚑', 'var(--red)'), 'Difficulty', DIFF.map(d => `${d.n} ×${d.coin}`).join(' · ') + '. Hard pays the most of everything: coins, XP, Rare Candy, and legendary raids come nearly twice as often. Change it under Profile › Battles.')}` ; } },
 
   { k: 'catch', n: 'Encounters and catching', s: 'Rarity, throws, and what a catch gives', ic: () => ballEl('poke', '30px'), body: () => `
     ${hH('Where they come from')}
-    ${hP('A session finds one Pokémon for every 20 minutes, and one more if you finish a session of 25 minutes or longer. Longer sessions find rarer ones. Battles give encounters too. They all wait in the grass until you have time.')}
+    ${hP(`A session finds one Pokémon for every 20 minutes, and one more if you finish a session of 25 minutes or longer. Longer sessions find rarer ones. Battles give encounters too. They all wait in the grass until you have time${hTown() ? ': in the evening they stand under the <b>GRASS</b> sign in the town, with the number on it. Tap it to go in' : ''}.`)}
     ${hH('Rarity')}
     <div class="hgrid tiers">${TIERS.map((t, i) => `<span><b class="tier r${i}">${t}</b><span class="sm tn">+${NEWCOIN[i]}</span></span>`).join('')}</div>
     ${hP('The number is the coins a <b>new species</b> gives the first time you catch it. Before you step in, the dots at the top show what is waiting, by colour.')}
     ${hP('A whole evolution line shares one rarity. <b class="tier r3">Epic</b> is every line that ends among the very strongest, from Dragonite to Gyarados, and they are all hard to find. Below that, it is how hard the first form is to find, plus how strong the line becomes in the end: Charizard\'s line is <b class="tier r2">Rare</b>.')}
-    ${hH('Throwing')}
+    ${hEng() ? `${hH('Catching in the grass')}
+    ${hP(`Everything that waits stands in the grass at once. <b>Hold</b> a patch and <b>let go</b> when the ring is in the <b style="color:var(--sage)">green</b> band. What you already have is caught right there. A patch with <b>!</b> (a new species), a sparkle (a shiny) or a star opens the full encounter with a tap.`)}
+    ${hP(`Every throw in the zone raises your <b>combo</b>, and the ring closes faster the higher it is. A miss costs the ball and half your combo, never the Pokémon. The combo lasts all day: at ${ENGSTEP[0]} a bonus patch appears, at ${ENGSTEP[1]} the odds of a shiny rise for the rest of the day, and at ${ENGSTEP[2]} a golden patch appears.`)}
+    ${hH('The full encounter')}` : hH('Throwing')}
     ${hMeter()}
-    ${hP('A marker runs back and forth. Press <b>Throw</b> when it is in the <b style="color:var(--sage)">green</b> zone for a good throw, or in the <b style="color:var(--gold)">gold</b> for a perfect one. You get three throws, four for a legendary. Then it runs.')}
+    ${hP(`${hEng() ? 'A new species, a shiny or a star gets the full encounter: a' : 'A'} marker runs back and forth. Press <b>Throw</b> when it is in the <b style="color:var(--sage)">green</b> zone for a good throw, or in the <b style="color:var(--gold)">gold</b> for a perfect one. You get three throws, four for a legendary. Then it runs.`)}
     ${hRow(ballEl('poke', '30px'), 'Poké Ball', 'The standard ball.')}
     ${hRow(ballEl('great', '30px'), `Great Ball · ×${BALLM.great}`, 'Better odds and a wider zone. In the Shop from trainer level 3.')}
     ${hRow(ballEl('ultra', '30px'), `Ultra Ball · ×${BALLM.ultra}`, 'The best odds. From trainer level 7.')}
     ${hRow(ballEl('dusk', '30px'), 'Dusk Ball', `Ultra Ball odds, and a third better on legendary Pokémon. From trainer level ${SHOP.dusk.lv}.`)}
     ${hRow(ballEl('master', '30px'), 'Master Ball', `Never fails. You can carry one, and it is never thrown unless you pick it. From trainer level ${SHOP.master.lv}.`)}
     ${hRow(hSym('+', 'var(--gold)'), 'Golden Razz Berry', 'Feed it to the Pokémon in front of you: one more throw, and better odds on every throw.')}
-    ${hH('The grass as one run')}
-    ${hP(`Once you have ${ENGMIN} species, everything that waits stands in the grass at once. <b>Hold</b> a patch and <b>let go</b> when the ring is in the <b style="color:var(--sage)">green</b> band. What you already have is caught right there. A patch with <b>!</b> (a new species), a sparkle (a shiny) or a star opens the full encounter with a tap.`)}
-    ${hP(`Every throw in the zone raises your <b>combo</b>, and the ring closes faster the higher it is. A miss costs the ball and half your combo, never the Pokémon. The combo lasts all day: at ${ENGSTEP[0]} a bonus patch appears, at ${ENGSTEP[1]} the odds of a shiny rise for the rest of the day, and at ${ENGSTEP[2]} a golden patch appears.`)}
+    ${hEng() ? '' : `${hH('The grass as one run')}
+    ${hP(`Once you have ${ENGMIN} species, everything that waits stands in the grass at once. <b>Hold</b> a patch and <b>let go</b> when the ring is in the <b style="color:var(--sage)">green</b> band, and what you already have is caught right there.`)}`}
     ${hP('Every catch adds <b>shared XP</b> to a pot. Pour it into anyone in your box from their card: the more you catch, the more your team grows.')}
     ${hH('After the catch')}
     ${hRow(hStars(4), 'Potential · IVs', `The stars show how good the Pokémon was born: one star is plain, five is flawless. From Lv ${HTLV} Hyper Training can make up for low ones.`)}
@@ -78,21 +103,21 @@ const HELP = [
     ${hRow(hSym('✦', 'var(--gold)'), 'Shiny Pokémon', (() => { const p = partner(), x = p ? shinyEx(p.id, p.lv) : null; return `A rare other colour. It is born with perfect IVs, and every finished stat is ${Math.round((SHINYST - 1) * 100)} % higher on top of that${x ? `: a shiny ${esc(D(p.id)[0])} at level ${p.lv} has ${nb(x.b)} power against ${nb(x.a)} for an average one` : ''}. Incense from the Shop raises the odds for a while.`; })())}
     <div class="hmore">${hLink('train', 'IVs, EVs and training')}${hLink('shop', 'Balls and packs')}</div>` },
 
-  { k: 'team', n: 'Your team', s: 'Partner, levels, evolution and moves', ic: () => hSym('☗', 'var(--blue)'), body: () => `
+  { k: 'team', n: 'Your team', s: 'Partner, levels, evolution and moves', ic: () => hIc('nav:lag', 'var(--blue)'), body: () => `
     ${hRow(hMon(hMyPartner()), 'Six on the team, one partner', 'The first Pokémon on your team is your partner. It gets all the XP from your study minutes. The other five get 30 %.')}
     ${hRow(hSym('Lv', 'var(--sage)'), 'Levels', 'Study and League battles give XP. A higher level means higher stats and new moves.')}
     ${hRow(hSym('⇪', 'var(--violet)'), 'Evolution', 'When a Pokémon is ready, its card says so. Open it under Team and press Evolve. Some need an Evolution Stone from the Shop.')}
     ${hRow(hSym('4', 'var(--red)'), 'Four moves', 'A Pokémon knows four moves in battle. You choose which four on its card, among everything it has learned.')}
     ${typeof tutOn === 'function' && tutOn() ? hRow(hSym('+', 'var(--sage)'), 'More moves', 'An evolved Pokémon can also pick what its earlier forms learned. The tutors in the Shop teach moves it never learns by level, and a Pokémon hatched from an egg knows an egg move.') : ''}
-    ${hRow(hSym('▦', 'var(--ink2)'), 'The Box', 'Everything else you have caught, region by region. Sort it by rarity, power, level, number or newest. The Duplicates tab beside it lists every species you have more than one of: the best one stays (a shiny first, then the one born with the most stars, then the strongest), and one button sells the rest. Shinies, legendaries, Giants and four- or five-star ones are only sold if you tap them.')}
+    ${hRow(hIc('box', 'var(--ink2)'), 'The Box', 'Everything else you have caught, region by region. Sort it by rarity, power, level, number or newest. The Duplicates tab beside it lists every species you have more than one of: the best one stays (a shiny first, then the one born with the most stars, then the strongest), and one button sells the rest. Shinies, legendaries, Giants and four- or five-star ones are only sold if you tap them.')}
     ${hH('Types')}
     ${hP('Every move and every Pokémon has a type. A move that is <b>super effective</b> does double damage, and one that is not very effective does half. Water beats Fire, Fire beats Grass, Grass beats Water, and so on. In battle the move menu shows how each move will hit.')}
     <div class="hmore">${hLink('train', 'Training')}${hLink('held', 'Items to hold')}${hLink('mega', 'Mega Evolution')}</div>` },
 
-  { k: 'modes', n: 'Battles', s: 'Three modes, one a day', ic: () => '<span class="ficon hfi">L</span>', body: () => `
-    ${hP('When you are done studying, press <b>Done for today</b>. You then choose <b>one</b> of three modes for that day. The other two wait for your next battle day.')}
+  { k: 'modes', n: 'Battles', get s() { return hUka() ? 'One mode each day' : 'Three modes, one a day'; }, ic: () => '<span class="ficon hfi">L</span>', body: () => `
+    ${hUka() ? hP(`Each day has its own mode, the same every week: ${hWeek()}. Press <b>Done for today</b>${hTown() ? ', then <b>Go</b> on the TONIGHT line in the town' : ', then <b>Go</b>'}. Tap <b>TONIGHT</b> to see the week.`) : hP('When you are done studying, press <b>Done for today</b>. You then choose <b>one</b> of three modes for that day. The other two wait for your next battle day.')}
     ${helpModes()}
-    ${hNote(`One of the three pays bonus coins each day (×${DAYCOIN}). It is shown when you choose.`)}
+    ${hNote(hUka() ? `The mode of the day always pays bonus coins (×${DAYCOIN}).` : `One of the three pays bonus coins each day (×${DAYCOIN}). It is shown when you choose.`)}
     ${hH('In a battle')}
     ${hRow(hSym('⚔', 'var(--red)'), 'Fight, Bag, Pokémon', 'Pick a move, use an item from the Shop, or switch to another Pokémon. The move menu shows the type and how well it will hit.')}
     ${hRow(hSym('A', 'var(--blue)'), 'Skip the text', 'Tap the battle screen, or press Enter or Space, to finish a message and go on to the next. Moves and animations still play out.')}
@@ -151,7 +176,7 @@ const HELP = [
     ${hRow(heldEl('leftovers', '30px'), 'Gear', 'It lasts. Leftovers heal a little every turn, a Life Orb makes every move hit harder at a cost, an Eviolite toughens a Pokémon that can still evolve, and so on.')}
     ${hH('Where they come from')}
     ${hRow('<span class="coin hcoin"><i></i></span>', 'The Shop', 'Under <b>To hold in battle</b>. Berries are cheap, and plates and gear are something to save for. More opens as your trainer level rises.')}
-    ${hRow(hSym('◷', 'var(--sage)'), 'Focus sessions', `A session of ${BERRYMIN} minutes or more can turn up a berry. The longer the session, the better the odds.`)}
+    ${hRow(hIc('clock', 'var(--sage)'), 'Focus sessions', `A session of ${BERRYMIN} minutes or more can turn up a berry. The longer the session, the better the odds.`)}
     ${hRow('<span class="raid-sp qm hqm"><i>?</i></span>', 'Raids', 'A legendary you beat leaves the plate of its type.')}
     ${hH('How to use them')}
     ${hP('Open <b>Team</b>, tap a Pokémon, and press <b>Give</b> under Holding. A plate that matches one of its moves is marked. Plates and gear can be moved between your Pokémon as often as you like, and they come back to the bag if you sell the one holding them.')}
@@ -167,7 +192,7 @@ const HELP = [
 
   { k: 'shop', n: 'Coins, the Shop and packs', s: 'Where coins come from and what they buy', ic: () => '<span class="coin hcoin"><i></i></span>', body: () => `
     ${hH('Where coins come from')}
-    ${hRow(hSym('◷', 'var(--sage)'), 'Study', '3 coins a minute, and a little extra for a finished session.')}
+    ${hRow(hIc('clock', 'var(--sage)'), 'Study', '3 coins a minute, and a little extra for a finished session.')}
     ${hRow(hSym('⚔', 'var(--red)'), 'Battles', 'Most of your coins. Multiplied by today\'s battle bonus.')}
     ${hRow(ballEl('poke', '30px'), 'Catching and selling', 'New species give coins, and duplicates can be sold from the Duplicates tab under Team.')}
     ${hH('What to buy')}
@@ -183,7 +208,7 @@ const HELP = [
     ${hP('The percentage is the chance of a <b>legendary</b> in one pack.')}` },
 
   { k: 'ach', n: 'Achievements and rank', s: 'Medals, rewards and the frame around your picture', ic: () => hSym('★', 'var(--gold)'), body: () => { const R = rankOf(); return `
-    ${hP('Tap <b>your picture</b> at the top of the Focus page to open your achievements.')}
+    ${hP('Tap <b>your picture</b> at the top of the screen to open your achievements.')}
     <div class="hach" style="--rk:${R.c}">${avFrame(R, 'lg', 1)}<div class="sp"><b style="color:${R.c}">${R.n}</b><p class="sm">${R.p} of ${achTotal()} medals${R.nn ? ` · ${R.next - R.p} more to ${R.nn}` : ''}</p></div></div>
     ${hRow(hSym('●', 'var(--gold)'), 'Steps and medals', 'An achievement has up to five steps: study hours, species caught, League wins and so on. When a step is reached, a gold dot shows on your picture. Claim it for a reward, and it counts as one medal.')}
     ${hRow(hSym('◆', 'var(--violet)'), 'Rank', `Medals raise your rank: ${RANKS.map(r => `${r[0]} at ${r[1]}`).join(', ')}. The rank is the frame and stamp around your picture.`)}
@@ -194,7 +219,7 @@ const HELP = [
   { k: 'fair', n: 'Fair play', s: 'What the game checks, and what it trusts you with', ic: () => hSym('✓', 'var(--sage)'), body: () => `
     ${hP('Fokusdex cannot see whether you are really studying. It trusts you with that, and closes the shortcuts it can:')}
     ${hRow(hSym('⟲', 'var(--sage)'), 'Leaving a battle', 'The battle is saved after every turn and goes on where it was. Giving up counts as a loss.')}
-    ${hRow(hSym('◷', 'var(--red)'), 'The device clock', 'If the clock is set back or ahead, sessions and battles pause until it is right again. Big jumps leave a mark on your profile.')}
+    ${hRow(hIc('clock', 'var(--red)'), 'The device clock', 'If the clock is set back or ahead, sessions and battles pause until it is right again. Big jumps leave a mark on your profile.')}
     ${hRow(hSym('⇄', 'var(--blue)'), 'Backups and sync', 'Only a newer save can replace the one on the device.')}
     ${hRow(hSym('?', 'var(--gold)'), 'Honest check', 'If you start a session in the middle of the night, or after a very long day, the game asks whether you are really studying.')}
     ${hNote('Cheating is optional, but your integrity pays for it. Be honest with yourself.')}` },
@@ -213,7 +238,9 @@ const HEV = { surge: 'Three of your Pokémon that have a Mega form start every b
 function helpModes() {
   return hRow('<span class="ficon hfi">L</span>', 'Trainer League', `Your own team, ${LAPN} battles a lap. A trainer first, then the class rises as you go, and a Champion waits at the end. You never see who is next before the intro. Every win gives the whole team XP, and bosses give Rare Candy and items. One loss ends the lap, and the next lap starts from battle 1. One lap a day. In the lowest divisions a won lap moves you up; higher up, won laps give stars, lost laps take them, and three stars move you up: higher divisions have stronger trainers and much better prizes.`)
     + hRow('<span class="ficon hfi">F</span>', FACNAME, `You fight your way through the night with rented Pokémon instead of your own, and everything is Lv ${FACLV}. ${FACEND} acts of ${FACN} battles, from ${FACACT[1]} to ${FACACT[FACEND]}, and every trainer is stronger than the one before. A Warden guards the end of each act and hands out a Sigil, and the ${FACSYM[FACEND]} Sigil at ${FACACT[FACEND].toLowerCase()} ends the run. You win coins, items and encounters, and your own team gets XP for every win. Each rental is rated with one to five marks for how good it really is, and now and then one of the seven balls is rare. You pick your four at the start and again after battle 8; in between you keep them, and after a win you can swap in one of the beaten trainer's Pokémon. Every rental and every trainer's Pokémon has a role, like Sweeper, Wall or Support, and the card shows the plan. Clear an act, and you keep one of your four rentals. ${FACLIVES} runs a day.`)
-    + (!MODES.includes('pwt') ? '' : hRow('<span class="ficon hfi">W</span>', 'World Tournament', `A knockout cup, three rounds, three on three, and a new cup each weekday. You see each other's whole team, and both pick three in secret. Coins and XP for every round, and a pack of encounters for the winner.`));
+    + (!MODES.includes('pwt') || hUka() ? '' : hRow('<span class="ficon hfi">W</span>', 'World Tournament', `A knockout cup, three rounds, three on three, and a new cup each weekday. You see each other's whole team, and both pick three in secret. Coins and XP for every round, and a pack of encounters for the winner.`))
+    + (!hUka() ? '' : hRow(hIc('gym', 'var(--sage)'), 'Gym Leader', typeof GDLV !== 'undefined' ? `You are the Gym Leader, and you defend the title. Pick a type and three to six Pokémon of that type from your box; they all fight at Lv ${GDLV}. Battles 1 to 5 are trainers who want your badge, and battle ${GDN} is a famous face from the games. After that you can go on as long as you like: every battle a little stronger, and the prizes grow. ${GDTRY} attempts a day.` : 'You defend your own gym against challengers.')
+      + hRow(hIc('globe', 'var(--blue)'), 'Expedition', `On Fridays a portal opens to an island where the battles are not like the others${typeof WKDAY !== 'undefined' ? ` (from study day ${WKDAY})` : ''}. When the expedition is done, the rest of Friday is your pick. One you miss on Friday is still open on Saturday.`));
 }
 /* IV og EV. Brukes både i hubben og første gang Train åpnes. */
 function helpTrain() {
@@ -228,19 +255,20 @@ function helpTrain() {
    HGRP = gruppene og emnene i rutenettet. HSUB = emner som hører under et annet (lenket derfra, ikke egne ruter). */
 /* Emnene som hører til noe spilleren ikke har møtt ennå (reisen), vises ikke før det er åpnet. */
 const HELPJ = { modes: 'battles', bonus: 'battles', events: 'held', train: 'train', held: 'held', mega: 'train', shop: 'shop', ach: 'shop' };
-const helpOk = k => typeof jOn !== 'function' || !jOn() || (k === 'raids' ? !!S.humb : !HELPJ[k] || has(HELPJ[k]));
-const HGRP = [['The basics', ['start', 'timer', 'catch']], ['Your Pokémon', ['team', 'train', 'held']], ['Battles', ['modes', 'raids']], ['More', ['shop', 'ach', 'sync']]];
+const helpOk = k => k === 'town' ? hTown() && (typeof jOn !== 'function' || !jOn() || has('battles')) : typeof jOn !== 'function' || !jOn() || (k === 'raids' ? !!S.humb : !HELPJ[k] || has(HELPJ[k]));
+const HGRP = [['The basics', ['town', 'start', 'timer', 'catch']], ['Your Pokémon', ['team', 'train', 'held']], ['Battles', ['modes', 'raids']], ['More', ['shop', 'ach', 'sync']]];
 const HSUB = { modes: ['bonus', 'events'], held: ['mega'], sync: ['fair'] };
-const HSHORT = { start: 'How it works', timer: 'The timer', catch: 'Catching', team: 'Your team', train: 'Training', held: 'Held items', modes: 'Battles', raids: 'Raids', shop: 'Shop', ach: 'Medals', sync: 'Saving', bonus: 'The battle bonus', events: 'Special events', mega: 'Mega Evolution', fair: 'Fair play' };
+const HSHORT = { town: 'The town', start: 'How it works', timer: 'The timer', catch: 'Catching', team: 'Your team', train: 'Training', held: 'Held items', modes: 'Battles', raids: 'Raids', shop: 'Shop', ach: 'Medals', sync: 'Saving', bonus: 'The battle bonus', events: 'Special events', mega: 'Mega Evolution', fair: 'Fair play' };
 const HLEAD = {
+  town: { pic: () => `<div class="tr-modes">${hIc('sword')}${hIc('grass', 'var(--sage)')}${hIc('clock', 'var(--sage)')}</div>`, t: 'After Done for today the town is your menu: tap a house to go straight in. ARENA has tonight\'s battles, GRASS the wild Pokémon from your sessions, and STUDY takes you back to the timer.' },
   start: { pic: () => `<div class="hl-flow">${icn('clock')}<i></i><span class="grass live"><i></i><i></i><i></i><i></i></span><i></i>${icn('sword')}</div>`, t: 'Study with the timer on. Every minute gives XP and coins, and every 20 minutes a wild Pokémon turns up. When the day is done, your team battles. The game only gives: a day you skip costs nothing.' },
   timer: { pic: () => '<span class="go tr-go">Start 45 min</span>', t: 'Pick a subject and a length, and press Start. You can lock the phone: the timer follows the clock. Your own subjects count in full, and other things at half value for the battle bonus.' },
-  catch: { pic: () => `<div class="hl-col">${ballEl('poke', '40px')}${hMeter()}</div>`, t: 'Wild Pokémon wait in the grass until you have time. Stop the marker in the green zone to catch one, or in the gold for a perfect throw. You get three throws before it runs.' },
+  catch: { pic: () => hEng() ? `<div class="tr-modes"><span class="grass live"><i></i><i></i><i></i><i></i></span>${ballEl('poke', '40px')}</div>` : `<div class="hl-col">${ballEl('poke', '40px')}${hMeter()}</div>`, get t() { return hEng() ? (hTown() ? 'Wild Pokémon wait in the grass until you have time: tap GRASS in the town. Hold a patch and let go when the ring is in the green band. A new species or a shiny gets the full encounter.' : 'Wild Pokémon wait in the grass until you have time. Hold a patch and let go when the ring is in the green band. A new species or a shiny gets the full encounter.') : 'Wild Pokémon wait in the grass until you have time. Stop the marker in the green zone to catch one, or in the gold for a perfect throw. You get three throws before it runs.'; } },
   team: { pic: () => spr(hMyPartner(), { ani: 1, s: '96px' }), t: 'Six Pokémon fight for you. The first is your partner: it gets all the XP from your study minutes, the others 30 %. Tap one in Team to see its power and moves, or to swap it.' },
   train: { pic: () => '<div class="hl-col"><span class="hl-stars">★★★<i>★★</i></span><span class="tb hbx" style="width:140px"><i style="width:62%"></i></span></div>', get t() { return typeof st2On === 'function' && st2On() ? 'Gold stars show how strong a Pokémon was born, and every gold star past the first makes it 2 % stronger. Silver stars come from training. Diamond stars mean shiny.' : 'Stars show how strong a Pokémon was born. Training with coins adds on top of that, and your partner trains a little for every two minutes you study.'; } },
   held: { pic: () => heldEl('sitrus', '56px'), t: 'A Pokémon can hold one item in battle: a berry that heals it, a plate that makes one type hit harder, or gear. Give it on the card under Team.' },
   mega: { pic: () => '<span class="gem mg" style="width:56px;height:56px"></span>', t: 'The first Champion you beat gives you the Mega Ring. One Pokémon holding its Mega Stone can then Mega Evolve each battle, from the move menu.' },
-  modes: { pic: () => '<div class="tr-modes"><span class="ficon hfi">L</span><span class="ficon hfi">F</span><span class="ficon hfi">W</span></div>', t: 'After {min} minutes of study, press Done for today and pick one mode: the Trainer League with your own team, Nightfall with rentals, or the World Tournament.', v: () => ({ min: OPENMIN }) },
+  modes: { pic: () => hUka() ? `<div class="tr-modes">${['flag', 'tower', 'gym', 'globe'].map(k => hIc(k)).join('')}</div>` : '<div class="tr-modes"><span class="ficon hfi">L</span><span class="ficon hfi">F</span><span class="ficon hfi">W</span></div>', get t() { return hUka() ? 'Each day has its own mode: the Trainer League, Nightfall, Gym Leader or, on Fridays, the Expedition. After {min} minutes of study, press Done for today, then Go. Tap TONIGHT to see the week.' : 'After {min} minutes of study, press Done for today and pick one mode: the Trainer League with your own team, Nightfall with rentals, or the World Tournament.'; }, v: () => ({ min: OPENMIN }) },
   bonus: { pic: () => `<div class="tr-bar">${hBar(0.62, 0.5, goalTop().toFixed(1))}</div>`, t: 'Every minute you study today raises today\'s battle bonus, from ×0.5 up to ×{top} at your goal. It multiplies the coins your battles pay.', v: () => ({ top: goalTop().toFixed(1) }) },
   events: { pic: () => `<span class="evc-ic hev" style="--ec:${EVENTS.gold.c};transform:scale(1.5)">${EVENTS.gold.ic}</span>`, t: 'About every third battle day is special: more coins, Mega forms for three of yours, better shiny odds and more. Events are only ever for you, never for your opponents.' },
   raids: { pic: () => '<span class="raid-sp qm hqm tr-raid"><i>?</i></span>', t: 'Now and then a legendary Pokémon shows itself after the day\'s battles. It fights your whole team, and you get {n} attempts, one a day. Win, and it is yours.', v: () => ({ n: RAIDTRIES }) },
@@ -283,7 +311,7 @@ function tourSteps() {
   if (nw) return [
     { pic: `<span class="tr-mon">${spr(pid, { ani: 1, s: '120px' })}</span>`, n: tl('Meet {name}', { name: nm }), t: tl('A Pokémon is a creature that grows with you. {name} gains experience for every minute you study.', { name: nm }) },
     { pic: go, n: tl('Study, and more appear'), t: tl('Press Start and put the phone away. Every 20 minutes a wild Pokémon turns up and waits for you.') },
-    { pic: `<div class="hl-col">${ballEl('poke', '44px')}${hMeter()}</div>`, n: tl('Catch them afterwards'), t: tl('Stop the marker in the green zone, and the ball does the rest.') },
+    { pic: `<div class="hl-col">${ballEl('poke', '44px')}${hMeter()}</div>`, n: tl('Catch them afterwards'), t: hEng() ? tl('Hold a patch of grass and let go when the ring is in the green band.') : tl('Stop the marker in the green zone, and the ball does the rest.') },
     { pic: `<div class="tr-vs">${spr(pid, { s: '84px' })}<b>VS</b>${spr(19, { s: '84px', sil: 1 })}</div>`, n: tl('Then your team battles'), t: tl('After {min} minutes of study in a day, press Done for today. Your Pokémon then fight other trainers.', { min }) }
   ];
   return (old ? [{ pic: `<span class="tr-mon">${spr(pid, { ani: 1, s: '120px' })}</span>`, n: tl('A lot is new'), t: tl('Fokusdex has been updated. Here is the daily round as it works now, in three cards.') }] : []).concat([
@@ -334,3 +362,13 @@ const HA = {
   trtipok: () => { (S.tip || (S.tip = {})).train = 1; U.trhelp = 0; save(true); const m = monBy(U.tru); if (m) trainSheet(m); },
   trtip: () => { U.trhelp = U.trhelp ? 0 : 1; const m = monBy(U.tru); if (m) trainSheet(m); }
 };
+
+/* Norsk (S.lang = 'no') for ledetekstene som kom med v2 (pakke 1). */
+if (typeof LNO !== 'undefined') for (const [k, v] of Object.entries({
+  'The town': 'Byen',
+  'After Done for today the town is your menu: tap a house to go straight in. ARENA has tonight\'s battles, GRASS the wild Pokémon from your sessions, and STUDY takes you back to the timer.': 'Etter Done for today er byen menyen din: trykk på et hus for å gå rett inn. ARENA har kveldens kamper, GRASS de ville Pokémonene fra øktene, og STUDY tar deg tilbake til timeren.',
+  'Wild Pokémon wait in the grass until you have time: tap GRASS in the town. Hold a patch and let go when the ring is in the green band. A new species or a shiny gets the full encounter.': 'De ville Pokémonene venter i gresset til du har tid: trykk på GRASS i byen. Hold på en tue og slipp når ringen er i det grønne feltet. En ny art eller en shiny får hele møtet.',
+  'Wild Pokémon wait in the grass until you have time. Hold a patch and let go when the ring is in the green band. A new species or a shiny gets the full encounter.': 'De ville Pokémonene venter i gresset til du har tid. Hold på en tue og slipp når ringen er i det grønne feltet. En ny art eller en shiny får hele møtet.',
+  'Each day has its own mode: the Trainer League, Nightfall, Gym Leader or, on Fridays, the Expedition. After {min} minutes of study, press Done for today, then Go. Tap TONIGHT to see the week.': 'Hver dag har sin modus: Trainer League, Nightfall, Gym Leader eller, på fredager, ekspedisjonen. Etter {min} minutter studier trykker du Done for today, så Go. Trykk på TONIGHT for å se uka.',
+  'Hold a patch of grass and let go when the ring is in the green band.': 'Hold på en tue i gresset og slipp når ringen er i det grønne feltet.'
+})) if (LNO[k] == null) LNO[k] = v;

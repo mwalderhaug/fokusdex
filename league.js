@@ -759,7 +759,7 @@ const modeSt = () => { const d = S.lad.day; if (d && (!S.mode || S.mode.day !== 
   if (M === S.mode && d === FRI.d && (M.ks.length !== 1 || M.ks[0] !== 'week') && friLock()) M.ks = ['week'];
   if (M === S.mode && d && ukaOn()) ukaFix(M);   /* uka1 */
   return M; };
-const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'league' && (ladGx() || lgOpen())));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* lg2: gaven åpner ligaen */
+const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'factory' && S.lad.day === '2026-12-15') || (k === 'league' && (ladGx() || lgOpen())));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* lg2: gaven åpner ligaen */
 const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : ukaOn() ? (modeSt(), ukaK().pick ? 1 : 0) : Math.max(0, MODESN - modeSt().ks.length);
 function modePick(k) {
   /* Ekspedisjonen (week.js) er et fjerde valg på dager den står åpen. Den har ingen special event: uka er lik for alle. */
@@ -811,7 +811,7 @@ function ukaK(d) {
   if ((M && M.f1) || (!(M && M.ks.length) && typeof jOn === 'function' && jOn() && !(S.jx || {}).b)) { T.k = 'league'; T.first = 1; return T; }
   if (base === 'gym' && !ukaGym()) { T.k = ''; T.free = 1; T.soon = 'gym'; }
   if (base === 'week') { T.wk = ukaWk(d); if (T.wk === 'open') T.lock = 'week'; else { T.k = ''; T.free = 1; } }
-  if (T.free) { const p = M ? M.ks.find(x => x !== 'week' && MODES.includes(x)) : ''; if (p) T.k = p; else T.pick = 1; }
+  if (T.free) { const p = M ? M.ks.find(x => x !== 'week' && ukaFree(x)) : ''; if (p) T.k = p; else T.pick = 1; }
   return T;
 }
 /* Skriver dagens regel inn i S.mode, som resten av appen leser (modeOn, modePicks, ligaen, Frontier): den tildelte modusen, fredagens ekspedisjon
@@ -826,13 +826,16 @@ function ukaFix(M) {
   if (EVMODE[T.k]) evRoll(T.k);
 }
 /* Det frie valget (fredag etter ekspedisjonen, og reservedagene): én modus, som så er dagens. */
+/* Hva det frie valget kan bli: modusene i MODES, og Gym Leader når den er åpen (gd2 står ikke i MODES; smooth 15.12: fredagens «Be the Gym Leader today»
+   ble ikke tatt, arket lukket seg og linja sa fortsatt «Your pick»). localStorage fokusdex.ukgy = '0' gir det gamle (bare MODES). */
+const ukaFree = k => MODES.includes(k) || (k === 'gym' && ukaGym() && (() => { try { return localStorage.getItem('fokusdex.ukgy') !== '0'; } catch (_) { return true; } })());
 function ukaPick(M, k) {
   const T = ukaK(M.day);
-  if (!T.pick || !MODES.includes(k) || M.ks.includes(k)) return false;
-  M.ks.push(k); evRoll(k); stamp(); save(); return true;
+  if (!T.pick || !ukaFree(k) || M.ks.includes(k)) return false;
+  M.ks.push(k); if (MODES.includes(k)) evRoll(k); stamp(); save(); return true;   /* Gym Leader har ingen event (som i modePick) */
 }
 /* Dagens bonus gjelder modusen som spilles i dag (og alle valgene mens det frie valget venter). */
-const ukaBo = k => { if (!ukaOn()) return false; const T = ukaK(); return T.k === k || (!!T.pick && MODES.includes(k)); };
+const ukaBo = k => { if (!ukaOn()) return false; const T = ukaK(); return T.k === k || (!!T.pick && ukaFree(k)); };
 const ukaBoost = () => ({ mode: ukaK().k || '', m: 1.5, xp: 1.3, c: DAYCOIN });
 /* Kan modusen k spilles nå (kampdagen er åpen)? */
 const ukaPlay = k => k === 'league' ? ladderOpen() : k === 'factory' ? facOpen() : k === 'pwt' ? pwtOpen() : k === 'week' ? !!(typeof wkOffer === 'function' && wkOffer()) : k === 'gym' ? (typeof gymOpen === 'function' ? !!gymOpen() : modeOn('gym')) : false;
@@ -2534,7 +2537,7 @@ function facStart() {
   S.fac.pkn = 0; S.fac.pkk = {}; if (nfo()) nfoRunEnd(); S.fac.fsn = [];
   /* seal1: det første løpet etter sealReset (game.js) bryter seglet av seg selv (Jazz: «første med seal og andre uten»). */
   const fs1 = !!S.fac.fs1 && (S.items.fseal | 0) > 0; if (S.fac.fs1) S.fac.fs1 = 0; if (fs1) S.items.fseal--;
-  S.fac.run = { round: 1, w: 0, streak: 0, offer: fs1 ? facOffer(1, { gx: Math.max(FACSEALGX, gx), seal: 1, mg: 1 }) : facOffer(1, { gx }), open: 0, team: null, foe: null, map: facMapGen(), path: [], node: null }; if (gx) S.fac.run.gx = gx; if (fs1) S.fac.run.seal = 1; if (nf2()) nfWdAt(S.fac.run, 1); save();
+  S.fac.run = { round: 1, w: 0, streak: 0, offer: fs1 ? facOffer(1, { gx: Math.max(FACSEALGX, gx), seal: 1, mg: 1 }) : facOffer(1, { gx }), open: 0, team: null, foe: null, map: facMapGen(), path: [], node: null }; if (gx) S.fac.run.gx = gx; if (fs1) { S.fac.run.seal = 1; S.fac.run.fsb = 1; }   /* ptx4: fsBroke (bui.js) sier fra */ if (nf2()) nfWdAt(S.fac.run, 1); save();
 }
 /* fd5: det andre utkastet. Sju nye der minst én er et ess, og så dine fire (old) bak dem. segl1: dine fire står i used før trekningen, så ingen av
    de sju nye er samme art som en av dem (før kunne Dragonite stå både blant de nye og i laget). */
