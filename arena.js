@@ -25,6 +25,10 @@
    localStorage 'fokusdex.asj' = '0' (leses når siden lastes). I koden: ASJ ? nytt : gammelt; i style.css klassen asj på <html>. */
 const ASJ = (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.asj') === '0' ? 0 : 1; } catch (_) { return 1; } })();
 try { if (ASJ && typeof document !== 'undefined' && document.documentElement) document.documentElement.classList.add('asj'); } catch (_) {}
+/* KAMPEN LODDRETT I MIDTEN (samlingen, finpuss-resten 15.12): arenaen og menyen er to faste 4:3-skjermer, så på en høy telefon (390 × 844) sto rundt 210 px
+   tomme under menyen. Med klassen btc på <html> står toppstripa, arenaen og menyen samlet i midten (auto-marger, så ingenting kan rulles utenfor), og menyen kommer
+   nærmere tommelen. Leses når siden lastes. localStorage fokusdex.btc = '0' gir det gamle. */
+try { if (typeof document !== 'undefined' && document.documentElement && localStorage.getItem('fokusdex.btc') !== '0') document.documentElement.classList.add('btc'); } catch (_) {}
 const ARENA = (() => {
   const C = CINE, K = C.kit, I = C._, { W, H, max, min, floor, c01, seg, eo } = K, A = { defs: {} };
   A.def = (id, d) => { A.defs[id] = d; d.id = id; if (d.film) K.film(id, Object.assign({ gl: 1, ani: 1, arena: id, use: d.use || [] }, d.film)); };
