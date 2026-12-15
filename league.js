@@ -552,7 +552,7 @@ function nf2Set(v, keep) { NF2 = v ? 1 : 0; if (keep) { try { if (NF2) localStor
 /* [navn, bilde, tittel, type, artene (de tre første kan være esset), låt, { cn, cc, ep, ace, mg, vwk }]. Plassen i WARDEN (4–11) er bildet 'nf:<plass>'. */
 WARDEN.push(
   ['Hati', 'nf:4', '', 16, [473, 131, 452, 461, 471, 478, 615, 614, 584, 124, 359, 262, 319, 365], '', { cn: 'Warden of Dusk', cc: '#8fe3ff', ep: 'the Moon-Hunter', ace: 3 }],
-  ['Huginn', 'nf:5', '', 2, [430, 630, 628, 178, 528, 164, 169, 561, 18, 22, 277, 97, 203], '', { cn: 'Warden of Dusk', cc: '#ff7f8e', ep: 'the Thought-Raven', ace: 3 }],
+  ['Huginn', 'nf:5', '', 2, [430, 630, 628, 178, 528, 164, 169, 561, 18, 22, 277, 97, 203], '', { cn: 'Warden of Dusk', cc: '#ff7f8e', ep: 'the Thought-Raven', ace: 3, slack: 99 }],   /* nfo0: slack, så Mandibuzz og Braviary ikke blir Vullaby og Rufflet */
   ['Nótt', 'nf:6', '', 16, [197, 468, 479, 210, 184, 430, 452, 435, 609, 122, 593, 426, 282, 36, 429], '', { cn: 'Warden of Midnight', cc: '#9b8cff', ep: 'Night Herself', ace: 3 }],
   ['Hrímfaxi', 'nf:7', '', 14, [130, 376, 260, 131, 365, 473, 395, 530, 212, 227, 437, 471, 503, 589, 615], '', { cn: 'Warden of Midnight', cc: '#cdeeff', ep: 'the Frost-Mane', ace: 3 }],
   ['Draug', 'nf:8', '', 4, [567, 142, 330, 623, 450, 526, 141, 464, 530, 472, 344, 473, 479, 348, 537], '', { cn: 'Warden of the Small Hours', cc: '#97e3a4', ep: 'the Restless', ace: 3 }],
@@ -2291,17 +2291,19 @@ function facFoe() {
     const r = Math.max(1, Math.min(FACEND, R.round)), T = facBossOf(r), ultra = !!R.top;
     const k = ultra ? pickUltra(r - 1) : 'warden', live = ultra && typeof poolLive === 'function' ? poolLive(k) : null, i = !ultra ? nfWdAt(R, r) : live && live.length ? live[rnd(live.length)] : rnd(POOL[k].length), u = ultra ? TCL[k].i - 6 : 0;
     /* De sjeldne (u = 1 til 3 for klasse 7 til 9) ligger alltid et hakk eller mer over rundens boss, så de sjeldneste er vanskeligst også her. */
-    const st = { iv: Math.min(31, T.iv + (u ? 4 + 4 * u : 0)), ev: T.ev + 8 * u, q: u ? 2 : T.q, slack: u >= 3 ? 99 : Math.max(T.slack, u ? [6, 14, 99][u - 1] : 0), mg: TCL[k].i >= 8 || (!ultra && !!(POOL.warden[i][6] || {}).mg) };   /* nf8: Dag bærer en Mega-stein */
+    const st = { iv: Math.min(31, T.iv + (u ? 4 + 4 * u : 0)), ev: T.ev + 8 * u, q: u ? 2 : T.q, slack: u >= 3 ? 99 : Math.max(T.slack, u ? [6, 14, 99][u - 1] : 0, ultra ? 0 : (POOL.warden[i][6] || {}).slack | 0),   /* nfo0: vokterens eget slack (Huginn) */ mg: TCL[k].i >= 8 || (!ultra && !!(POOL.warden[i][6] || {}).mg) };   /* nf8: Dag bærer en Mega-stein */
     if (!ultra && nf2()) { S.fac.wl = (Array.isArray(S.fac.wl) ? S.fac.wl : [-1, -1, -1, -1]).slice(0, FACEND); S.fac.wl[r - 1] = i; st.iv = Math.max(0, Math.min(31, st.iv + ((POOL.warden[i][6] || {}).vwk | 0))); }   /* nf12 */
     const dd = diff(), ez = S.diff === 0 && r === 2; st.iv = Math.round(st.iv * dd.iv * (ez ? FACEZ2.iv : 1)); st.ev = Math.round(st.ev * dd.ev);
     f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u) * (ez ? FACEZ2.sk : 1), iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : ez ? FACEZ2.mons : T.mons || 4, FACLV, st, true, ultra ? null : facWardenTeam(i, ez ? FACEZ2.mons : T.mons || 4, used)).map(m => ultra ? facSet(m) : facSetW(m, i)), hint: POOL[k][i][3] };
   } else {
     /* a2 (9.12): tre som før (FACFAD lettere) og esset sist, trukket som en leie-Pokémon fra FACFAR runder fram. */
     /* nf1, Hunter: de tre trekkes som for treneren ett steg senere og uten lettelsen (FACFAD), og esset er alltid fra akten etter. */
-    const rr = Math.max(1, Math.min(FACEND, R.round)), dd = FACFADD[S.diff == null ? 2 : S.diff] || 0, hw = hunt ? Math.min(FACN - 1, R.w + 1) : R.w, team = Array.from({ length: FACFA ? 3 : 4 }, () => facMon(rr, used, hw, null, 0, 0, (FACFA && !hunt ? FACFAD : 0) + dd));
-    if (FACFA) { const a = facMon(Math.min(FACEND, rr + (hunt || (rr > 1 && S.diff !== 0) ? FACFAR : 0)), used, null, null, 0, 0, dd); a.fa = 1; team.push(a); }
-    const nt = nf2() && !hunt ? nfTrPick(rr, R) : -1;   /* nf12 */
+    const rr = Math.max(1, Math.min(FACEND, R.round)), dd = FACFADD[S.diff == null ? 2 : S.diff] || 0, hw = hunt ? Math.min(FACN - 1, R.w + 1) : R.w, team = [];
+    /* nfo0: nattreneren trekkes først (nf12), så kjernen, og facMon bare på plassene som står ledige (før ble tre trukket og to overskrevet). */
+    const nt = nf2() && !hunt ? nfTrPick(rr, R) : -1;
     if (nt >= 0) for (let k = 0; k < 2; k++) { const m = nfCoreMon(rr, used, hw, NFTR[nt][4].core, (FACFA ? FACFAD : 0) + dd); if (m) team[k] = m; }
+    for (let k = 0; k < (FACFA ? 3 : 4); k++) if (!team[k]) team[k] = facMon(rr, used, hw, null, 0, 0, (FACFA && !hunt ? FACFAD : 0) + dd);
+    if (FACFA) { const a = facMon(Math.min(FACEND, rr + (hunt || (rr > 1 && S.diff !== 0) ? FACFAR : 0)), used, null, null, 0, 0, dd); a.fa = 1; team.push(a); }
     team.forEach(m => { const t = D(m.id)[1]; cnt[t] = (cnt[t] || 0) + 1; });
     f = { ci: rnd(POOL.trainer.length), team, hint: +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] };
     if (hunt) f.hunt = 1;
