@@ -2527,7 +2527,7 @@ function begin(id, o) {
   S.rs = reg; S.regions = [reg]; S.region = reg; S.routes = [reg];
   if (o.know != null) S.know = Math.max(0, Math.min(2, +o.know || 0)); if (o.diff != null && DIFF[o.diff]) S.diff = +o.diff;
   S.started = 1; S.wn = WNV; S.j = 1; S.jd = 0; S.ulk = {}; S.js = []; S.jx = {}; if (typeof TOURV !== 'undefined') S.tour = TOURV;
-  if (S.ng && S.ng.ark && typeof ukaOn === 'function' && ukaOn()) ngOpenAll();   /* ngo1: NG+ med alt åpent */
+  if (S.ng && S.ng.ark && typeof ukaOn === 'function' && ukaOn() && ngoOn()) ngOpenAll();   /* ngo1: NG+ med alt åpent (ngo2: fokusdex.ngo = '0' gir reisen som før) */
   let head = 0;
   for (const f in S.fag) { const g = S.fag[f]; head += g.b || 0; g.ms = g.t > 0 ? Math.min(3, Math.floor((g.b || 0) / (g.t * 60) * 4)) : 0; }
   const coins = Math.round(Math.min(head, STARTCAP) / 60 * 60);
@@ -2632,6 +2632,7 @@ const ngCan = () => typeof S !== 'undefined' && !!S && !!S.started && !S.timer &
    Først arkiveres den gamle (på enheten nå, i repoet før neste opplasting), så nullstilles alt utenom innstillingene, og stjernene følger med.
    Gir true når det er gjort. Uten plass til kopien på enheten gjøres ingenting (da står laget som før). */
 /* ngo1 (Jazz 15.12): den som starter på nytt (NG+), får alt åpent fra første dag, men ikke trenernivået. Kalles av begin for en lagring fra ngFresh. */
+const ngoOn = () => { try { return typeof localStorage === 'undefined' || localStorage.getItem('fokusdex.ngo') !== '0'; } catch (_) { return true; } };
 function ngOpenAll() {
   S.jdone = 1; S.humb = 1; S.jx = Object.assign({}, S.jx, { b: 1, sh: 1 }); S.ulk = S.ulk || {}; for (const f of JOURNEY) S.ulk[f[0]] = 1;
   S.regions = [1, 2, 3, 4, 5]; S.routes = [1, 2, 3, 4, 5]; S.ng.open = 1;
