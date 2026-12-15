@@ -9,7 +9,7 @@
       (til testing). Alle andre sendes rett tilbake til appen, før noe er kopiert. ALLE = true (demo_bygg.py --alle) åpner den for alle.
    4. KOPIEN: første gang kopieres lagringen (fokusdex.v1) til demoens egne nøkler, med det samme laget (Jazz 15.12: «Demoen skal inkludere laget man har …
       Så alt blir som et nytt slipp.»). What's new i v2 vises én gang (wn = 0). v2-introen og den nye starten er av i demoen (de kommer ved nytt semester).
-   5. LINJA ØVERST: «Demo v2» og tilbake til Fokusdex.
+   5. MERKET: «Demo v2 ‹» i sidetittelen (tilbake til Fokusdex), i flyten, så det aldri dekker noe.
    1 og 2 settes alltid først, så heller ikke de millisekundene v2-koden kan rekke å kjøre før en omdirigering, kan røre de ekte nøklene eller GitHub. */
 (() => {
   const P = 'fokusdex.', D = 'fokusdex.demo.', LES = new Set(['fokusdex.gh', 'fokusdex.packman', 'fokusdex.pack', 'fokusdex.packhint']);
@@ -38,17 +38,15 @@
   /* 5. Linja øverst. Språket følger demolagringen (S.lang), som resten av appen. */
   const no = () => { try { return JSON.parse(g0.call(ls, D + 'v1') || '{}').lang === 'no'; } catch (_) { return false; } };
   const T = (en, nb) => no() ? nb : en;
-  const bar = () => {
-    if (document.getElementById('demobar')) return;
-    const b = document.createElement('div'); b.id = 'demobar';
-    b.style.cssText = 'position:fixed;z-index:2147483000;left:calc(env(safe-area-inset-left,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + 6px);display:flex;gap:5px;align-items:center;white-space:nowrap;'
-      + 'font:600 11px/1 system-ui,-apple-system,sans-serif;color:#fff;background:rgba(20,20,28,.78);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:4px 5px 4px 9px;'
-      + '-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto';
-    const btn = (txt, title, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = txt; x.title = title; x.setAttribute('aria-label', title);
-      x.style.cssText = 'font:inherit;color:inherit;background:rgba(255,255,255,.14);border:0;border-radius:999px;padding:4px 8px;cursor:pointer;white-space:nowrap'; x.onclick = fn; return x; };
-    const l = document.createElement('span'); l.textContent = 'Demo v2'; b.appendChild(l);
-    b.appendChild(btn('‹ Fokusdex', T('Back to Fokusdex', 'Tilbake til Fokusdex'), () => { location.href = '../'; }));
-    document.body.appendChild(b);
-  };
+  /* Merket står i sidetittelen (h1.big i #main: Team, Dex, Shop, Profile …), i flyten, så det aldri dekker noe (Jazz 15.12: pillen øverst dekket titlene og profilraden).
+     Det settes inn på nytt hver gang en side tegnes (render bytter innholdet i #main). Et trykk tar deg tilbake til Fokusdex. */
+  const css = () => { if (document.getElementById('democss')) return; const st = document.createElement('style'); st.id = 'democss';
+    st.textContent = '.demochip{display:inline-flex;align-items:center;margin-left:10px;vertical-align:middle;font:600 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.02em;'
+      + 'color:inherit;opacity:.8;border:1px solid currentColor;border-radius:999px;padding:4px 8px;text-decoration:none;white-space:nowrap}';
+    document.head.appendChild(st); };
+  const chip = () => { const m = document.getElementById('main'); if (!m) return;
+    for (const h of m.querySelectorAll('h1.big')) if (!h.querySelector('.demochip')) { const a = document.createElement('a'); a.className = 'demochip'; a.href = '../'; a.textContent = 'Demo v2 ‹';
+      a.title = T('Back to Fokusdex', 'Tilbake til Fokusdex'); a.setAttribute('aria-label', 'Demo v2. ' + T('Back to Fokusdex', 'Tilbake til Fokusdex')); h.appendChild(a); } };
+  const bar = () => { css(); chip(); const m = document.getElementById('main'); if (m) new MutationObserver(chip).observe(m, { childList: true, subtree: true }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bar); else bar();
 })();
