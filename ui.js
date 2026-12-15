@@ -301,7 +301,7 @@ const FILMDB0 = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c
    nivået fra målingen (filmMus); effektene følger sin egen knapp som før. På 70 og lavere er alt som før. */
 /* lyd4 (R3): i den nye miksen er filmene målt på nytt med musikken på 100 (MUSTRIM 1) og effektene uten løft, til −16 ±1 LUFS i appen, sann topp ≤ −1 dBTP og S max ≤ I + 5.
    Filmene og kampen ligger da på samme nivå, så kampen som fortsetter på filmens låt, glir høyst rundt 1 dB. FILMDB0 er tallene fra før (den gamle miksen). */
-const FILMDB1 = { 'c3:383': -1.7, 'c3:383p': -3.4, 'c3:382': 2.6, 'c3:382p': -0.7, 'c3:144': 0.8, 'c3:493': 0.4, 'c3:493p': -1.2, 'c3:dk150': -0.8, 'c3:dk150p': 2.4, 'c3:491': -0.7, 'c3:386': 1.9, 'c3:384': -0.2, 'c3:249': 2.5, 'c3:250': -1.4, 'c3:487': 0.1, 'c3:483': 0.3, 'c3:484': 0.3, 'c3:646': 3.3, 'c3:494': -1.2, 'c3:643': -0.3, 'c3:644': -0.2, 'c3:486': 1.1 };
+const FILMDB1 = { 'c3:383': -1.7, 'c3:383p': -3.4, 'c3:382': 2.6, 'c3:382p': -0.7, 'c3:144': 0.8, 'c3:493': 0.4, 'c3:493p': -1.2, 'c3:dk150': -0.8, 'c3:dk150p': 2.4, 'c3:491': -0.7, 'c3:386': 1.9, 'c3:384': -0.2, 'c3:249': 2.5, 'c3:250': -1.4, 'c3:487': 0.1, 'c3:483': 0.3, 'c3:484': 0.3, 'c3:646': 3.3, 'c3:494': -1.2, 'c3:643': -0.3, 'c3:644': -0.2, 'c3:486': 1.5 };
 const FILMDB = MIXOLD ? FILMDB0 : FILMDB1;
 /* lyd6 (R12): sengen i disse filmene så mange dB lavere i tillegg til PACK.BEDDB (målt: lydmiks_filmer.md). */
 const ROARK = MIXOLD ? {} : { 646: 0.75, 643: 0.89 };   /* lyd8 (R11): brølet per art i filmene (Kyurem −2,5 dB, Reshiram −1 dB) */
