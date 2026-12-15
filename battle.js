@@ -737,6 +737,7 @@ function useMove0(B, s, k, ev, ord) {
   const u = act(B, s), o = opp(s), t = act(B, o), N = nmOf(s, u), V = u.v, say = x => ev.push({ t: 'msg', s: x });
   if (u.hp <= 0) return;
   if (V.held) { if (V.held.hp > 0 && V.held.v.sky === u) return; V.held = null; }   /* mek8 L3: holdes i lufta av Sky Drop */
+  if (V.rgDorm > 0 && u.big) { V.rgDorm--; say(`${N} is dormant…`); return; }   /* stor10: Regi-en sover etter det riktige første treffet */
   V.mva = (V.mva || 0) + 1;   /* mek3 M5: handlinger siden den kom inn (Fake Out virker på den første) */
   if (stOn(u)) stTick(u);   /* RAIDST: én av bossens runder er brukt for det som ligger på den, uansett hva som stopper den (rister det av seg i endTurn) */
   const wasProt = V.lastProt; V.lastProt = 0; V.dbond = 0; V.grudge = 0; V.mefirst = 0;
@@ -941,6 +942,7 @@ function useMove0(B, s, k, ev, ord) {
     if (tore) say(tore === 'sash' ? `${N}'s power tore through the Focus Sash!` : `${N}'s power broke through Sturdy!`);
     ev.push(...cev);   /* mek9 L12: det som skjedde ved slagene */
     if (B.heatOn && s === 'me' && m[1] === 10 && total + subD > 0) B.cool = 1;   /* stor6: vann kjøler Heatran */
+    if (s === 'me' && total + subD > 0 && !B.rgi && typeof regiOn === 'function' && regiOn(B)) { B.rgi = 1; if (m[1] === REGIHINT[t.id].ty && t.hp > 0) { t.v.rgDorm = 2; say(`The old script was right: ${t.name} fell dormant!`); } }   /* stor10 */
     if (t.hp <= 0 && total > 0 && tab === 'innardsout' && u.hp > 0) { abSay(ev, o, t); u.hp = Math.max(0, u.hp - Math.min(hp0, Math.floor(mx(u)))); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }, { t: 'msg', s: `${N} was hurt!` }); }
     if (t.status === 'frz' && (m[1] === 9 || m[0] === 'Scald') && t.hp > 0) { t.status = ''; ev.push({ t: 'status', side: o, st: '' }); say(`${nmOf(o, t)} thawed out!`); }
     /* Smack Down slår målet i bakken: Ground-angrep treffer det, og det mister svevingen. Den som var i lufta, kommer ned. */
