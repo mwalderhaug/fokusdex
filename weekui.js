@@ -425,7 +425,9 @@ const WA = {
     if (o.bo) wkSndChime(1); else sfx.ok();
     if (o.end) closeOv(); else wkScreen(1); wkResultSheet(o);
   },
-  wkleave: el => { if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.textContent = 'Tap again: the expedition ends'; snd('warn'); return; } if (wkLeave()) { closeSheet(); wkEndScreen(); } },
+  /* ptx6 (polish 15.12): andre trykk heter «End expedition» (rød), og knappen slipper etter 3 s, så den aldri står væpnet. */
+  wkleave: el => { clearTimeout(el._wkT); if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.dataset.t0 = el.textContent; el.classList.add('danger'); el.textContent = tl('End expedition'); snd('warn');
+    el._wkT = setTimeout(() => { if (!el.isConnected || el.dataset.ok !== '1') return; el.dataset.ok = ''; el.classList.remove('danger'); el.textContent = el.dataset.t0 || 'Head home'; }, 3000); return; } if (wkLeave()) { closeSheet(); wkEndScreen(); } },
   wkrule: el => wkRuleSheet(el.dataset.k || (wkView() || {}).ty),
   /* En lukket dør eller et rom i mørket: gå inn, og se hva det var. */
   wkdoor: el => {
@@ -1536,3 +1538,5 @@ function wkCss() {
 `; document.head.appendChild(st);
 }
 /* ===== STEG 7 SLUTT ===== */
+/* ptx6 (polish 15.12) */
+if (typeof LNO !== 'undefined' && LNO['End expedition'] == null) LNO['End expedition'] = 'Avslutt ekspedisjonen';
