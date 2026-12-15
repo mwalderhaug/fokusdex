@@ -553,8 +553,16 @@ function townLook() {
 }
 /* Profile › Admin: bryteren for nøkkelen, så byen kan prøves på telefonen. */
 const townAdm = () => typeof tog === 'function' ? `<div class="tgls">${tog('twkey', townOn(), 'Evening town (test)')}</div>` : '';
+/* Skiltene på skjermen (testene og Fable: står teksten fritt?): midten fra temaet, bredden slik skilt() regner den (Georgia 14 px, 1,6 px mellom bokstavene). */
+const TOWNSIGN = { league: 'LEAGUE', team: 'TEAM', packs: 'PACKS', dex: 'DEX', raid: 'RAID', study: 'STUDY' };
+function townSigns() {
+  const st = TWN.st; if (!st || !TWN.el || !TWN.el.isConnected) return [];
+  const c = document.createElement('canvas').getContext('2d'); c.font = '700 14px Georgia, serif'; c.letterSpacing = '1.6px';
+  const sc = TWN.sc.getBoundingClientRect(), k = TWN.k;
+  return Object.entries(st.th.places).map(([key, p]) => { const w = c.measureText(TOWNSIGN[key]).width + 17, [x, y] = p.sign; return { k: key, x, y, w, l: sc.left + (x - w / 2) * k, t: sc.top + (y - 10.5) * k, r: sc.left + (x + w / 2) * k, b: sc.top + (y + 10.5) * k }; });
+}
 /* For målingene og testene. */
-const TOWN = { on: townOn, set: townSet, pref: townPref, setPref: townPrefSet, season: townSeason, stats: townStats, show: townShow, mode: townMode, T: TOWNT, kit: townKit, state: () => TWN.st, eng: TWN, go: townGo, lights: townLights };
+const TOWN = { on: townOn, set: townSet, pref: townPref, setPref: townPrefSet, season: townSeason, stats: townStats, show: townShow, mode: townMode, T: TOWNT, kit: townKit, state: () => TWN.st, eng: TWN, go: townGo, lights: townLights, signs: townSigns };
 const TOWNPH = 104;   /* det høyeste panelet (LEAGUE med uka): byen holder teksten over det */
 
 actReg({
