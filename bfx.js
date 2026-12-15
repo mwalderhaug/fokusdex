@@ -487,6 +487,24 @@ const FX = (() => {
   const band = (g, Q, w0, w1, c) => { g.strokeStyle = c; g.lineCap = 'round'; const n = Q.length - 1; for (let i = 0; i < n; i++) { g.lineWidth = Math.max(0.5, lerp(w0, w1, i / n)); g.beginPath(); g.moveTo(Q[i][0], Q[i][1]); g.lineTo(Q[i + 1][0], Q[i + 1][1]); g.stroke(); } };
   const bz2 = (p, q, r, t) => { const u = 1 - t; return [u * u * p[0] + 2 * u * t * q[0] + t * t * r[0], u * u * p[1] + 2 * u * t * q[1] + t * t * r[1]]; };
   const star4 = (g, x, y, s, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s * 0.16, y - s * 0.16); g.lineTo(x + s, y); g.lineTo(x + s * 0.16, y + s * 0.16); g.lineTo(x, y + s); g.lineTo(x - s * 0.16, y + s * 0.16); g.lineTo(x - s, y); g.lineTo(x - s * 0.16, y - s * 0.16); g.closePath(); g.fill(); };
+  /* Felles former for signaturene og forvarslene deres: havflaten, lyskula, magmasprekken, deltategnet, uret, perlen og solskiva med regnbuevifte. */
+  const MAGM = ['#fff3b0', '#ffb02a', '#ff5a1a', '#8a1c08'], GULL = ['#fffbe0', '#ffd84a', '#c98a12'], TIMC = ['#ffffff', '#bcd6ff', '#5f8cf0', '#1c2a8a'], TIMM = '#c58bff', PERL = ['#ffffff', '#ffc9ea', '#ff7cc4', '#c2338a', '#5a1552'], REGN = ['#ff5a5a', '#ffa040', '#ffe24a', '#6fe07a', '#5fd0ff', '#6f8cff', '#c07aff'];
+  const sgSea = (g, lv, f) => { const y = x => lv + Math.sin(x * 0.07 + f * 24) * 2.4 + Math.sin(x * 0.19 - f * 33) * 1.3, gr = g.createLinearGradient(0, lv, 0, 192); gr.addColorStop(0, 'rgba(70,160,255,0.36)'); gr.addColorStop(1, 'rgba(6,20,96,0.78)'); g.fillStyle = gr;
+    g.beginPath(); g.moveTo(0, 192); for (let x = 0; x <= 256; x += 8) g.lineTo(x, y(x)); g.lineTo(256, 192); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(215,246,255,0.85)'; g.lineWidth = 1.3; g.beginPath(); for (let x = 0; x <= 256; x += 8) g[x ? 'lineTo' : 'moveTo'](x, y(x)); g.stroke(); };
+  const sgOrb = (g, x, y, r, pu) => { glow(g, x, y, r * 2.6 * pu, '70,170,255', 0.75); const og = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 0.5, x, y, Math.max(1, r)); og.addColorStop(0, '#ffffff'); og.addColorStop(0.45, '#9fe2ff'); og.addColorStop(1, '#1e5bd8'); g.fillStyle = og; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  const sgMagma = (g, Q, fd) => { if (Q.length < 2) return; g.lineJoin = 'round'; g.lineCap = 'round'; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * fd; g.strokeStyle = MAGM[2]; g.lineWidth = 10; line2(g, Q); g.stroke(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = fd; g.strokeStyle = MAGM[3]; g.lineWidth = 4.8; line2(g, Q); g.stroke(); g.strokeStyle = MAGM[1]; g.lineWidth = 2.8; line2(g, Q); g.stroke(); g.strokeStyle = MAGM[0]; g.lineWidth = 1.2; line2(g, Q); g.stroke(); };
+  const sgDelta = (g, x, y, s, al) => { const tri = q => { g.beginPath(); g.moveTo(x, y - q); g.lineTo(x - q * 0.866, y + q * 0.5); g.lineTo(x + q * 0.866, y + q * 0.5); g.closePath(); };
+    g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * al; g.strokeStyle = GULL[2]; g.lineWidth = 9; tri(s); g.stroke(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = al; g.strokeStyle = GULL[1]; g.lineWidth = 4; tri(s); g.stroke(); g.strokeStyle = GULL[0]; g.lineWidth = 1.5; tri(s); g.stroke(); g.globalAlpha = 0.7 * al; g.strokeStyle = GULL[1]; g.lineWidth = 1.5; tri(s * 0.55); g.stroke(); };
+  const sgDial = (g, x, y, r, th, tm, al) => { if (al <= 0 || r < 2) return; g.globalAlpha = al; glow(g, x, y, r * 1.3, '80,130,255', 0.3);
+    g.strokeStyle = TIMC[1]; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.lineWidth = 1; g.beginPath(); g.arc(x, y, r * 0.84, 0, TAU); g.stroke();
+    g.strokeStyle = TIMC[0]; g.lineCap = 'butt'; for (let i = 0; i < 12; i++) { const q = i / 12 * TAU, r0 = r * (i % 3 ? 0.75 : 0.64); g.lineWidth = i % 3 ? 1 : 2.2; g.beginPath(); g.moveTo(x + Math.cos(q) * r * 0.84, y + Math.sin(q) * r * 0.84); g.lineTo(x + Math.cos(q) * r0, y + Math.sin(q) * r0); g.stroke(); }
+    g.lineCap = 'round'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(th) * r * 0.46, y + Math.sin(th) * r * 0.46); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(tm) * r * 0.8, y + Math.sin(tm) * r * 0.8); g.stroke();
+    g.fillStyle = TIMM; g.beginPath(); g.moveTo(x, y - 4.5); g.lineTo(x + 3.2, y); g.lineTo(x, y + 4.5); g.lineTo(x - 3.2, y); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x - 1, y - 1, 2, 2); };
+  const sgPearl = (g, x, y, r) => { glow(g, x, y, r * 3, '255,150,215', 0.75); const pg = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 0.5, x, y, Math.max(1, r)); pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.5, PERL[1]); pg.addColorStop(1, PERL[2]); g.fillStyle = pg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  const sgHalo = (g, hx, hy, k, f) => { g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) { const q = -Math.PI + Math.PI * (i + 0.5) / 7 + Math.sin(f * 7) * 0.05, L = 20 + 34 * k, hw = 0.13; g.globalAlpha = 0.62 * k; g.fillStyle = REGN[i]; g.beginPath(); g.moveTo(hx + Math.cos(q - hw) * 12, hy + Math.sin(q - hw) * 12); g.lineTo(hx + Math.cos(q) * L, hy + Math.sin(q) * L); g.lineTo(hx + Math.cos(q + hw) * 12, hy + Math.sin(q + hw) * 12); g.closePath(); g.fill(); }
+    g.globalAlpha = k; glow(g, hx, hy, 30 * k, '255,225,140', 0.85); g.globalCompositeOperation = 'source-over'; g.lineWidth = 1.3; for (let i = 0; i < 7; i++) { g.globalAlpha = 0.8 * k; g.strokeStyle = REGN[i]; g.beginPath(); g.arc(hx, hy, (25 + i * 1.5) * (0.7 + 0.3 * k), Math.PI, TAU); g.stroke(); } };
   Object.assign(OWN, {
     /* Origin Pulse (Kyogre): havet stiger over banen, fem kuler av dypblått lys tennes rundt Kyogre, strålene går i høye buer og samles i målet,
        og en vannsøyle står til værs der de slår ned. */
@@ -495,15 +513,11 @@ const FX = (() => {
       const ORB = Array.from({ length: N }, (_, i) => { const q = -Math.PI * (0.1 + 0.8 * i / (N - 1)), x = a.x + Math.cos(q) * 38, y = vis(a.y - 6, 14) + Math.sin(q) * 30, tx = b.x + (i - 2) * 5, ty = b.y - 2 + Math.abs(i - 2) * 2;
         return { x, y, tx, ty, cx: (x + tx) / 2 + (i - 2) * 9, cy: Math.min(y, ty) - 44 - (i % 2) * 12, t0: 0.05 + i * 0.045, tl: tH - 0.04 + i * 0.02 }; });
       veil(T, 'rgba(4,14,60,1)', 'rgba(4,14,60,0)', 0.5, 0.2, 0.8);
-      const sea = (x, lv, f) => lv + Math.sin(x * 0.07 + f * 24) * 2.4 + Math.sin(x * 0.19 - f * 33) * 1.3;
-      FN(T, (g, f) => { const up = eo(seg(f, 0, 0.3)) * (1 - eio(seg(f, 0.76, 1))); if (up <= 0.01) return; const lv = 192 - 84 * up;
-        const gr = g.createLinearGradient(0, lv, 0, 192); gr.addColorStop(0, 'rgba(70,160,255,0.36)'); gr.addColorStop(1, 'rgba(6,20,96,0.78)'); g.fillStyle = gr;
-        g.beginPath(); g.moveTo(0, 192); for (let x = 0; x <= 256; x += 8) g.lineTo(x, sea(x, lv, f)); g.lineTo(256, 192); g.closePath(); g.fill();
-        g.strokeStyle = 'rgba(215,246,255,0.85)'; g.lineWidth = 1.3; g.beginPath(); for (let x = 0; x <= 256; x += 8) g[x ? 'lineTo' : 'moveTo'](x, sea(x, lv, f)); g.stroke(); });
+      FN(T, (g, f) => { const up = eo(seg(f, 0, 0.3)) * (1 - eio(seg(f, 0.76, 1))); if (up > 0.01) sgSea(g, 192 - 84 * up, f); });
       /* kulene, hver med en lysende åre inn til Kyogre */
       FN(T, (g, f) => { for (let i = 0; i < N; i++) { const q = ORB[i], k = eback(seg(f, q.t0, q.t0 + 0.12)), go = seg(f, q.tl - 0.22, q.tl - 0.15); if (k <= 0 || go >= 1) continue; const r = 8 * k * (1 - go), pu = 1 + 0.12 * Math.sin(f * 60 + i * 2);
           g.globalAlpha = 0.6 * Math.min(1, k) * (1 - go); g.strokeStyle = '#58c8ff'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(a.x, a.y + 12); g.quadraticCurveTo((a.x + q.x) / 2, q.y + 4, q.x, q.y); g.stroke();
-          g.globalAlpha = 1; glow(g, q.x, q.y, r * 2.6 * pu, '70,170,255', 0.75); const og = g.createRadialGradient(q.x - r * 0.3, q.y - r * 0.3, 0.5, q.x, q.y, Math.max(1, r)); og.addColorStop(0, '#ffffff'); og.addColorStop(0.45, '#9fe2ff'); og.addColorStop(1, '#1e5bd8'); g.fillStyle = og; g.beginPath(); g.arc(q.x, q.y, r, 0, TAU); g.fill(); } });
+          g.globalAlpha = 1; sgOrb(g, q.x, q.y, r, pu); } });
       /* strålene: bånd av lys langs hver sin bue, med hodet først og halen etter */
       FN(T, (g, f) => { for (let i = 0; i < N; i++) { const q = ORB[i], t0 = q.tl - 0.22, sh = Math.pow(seg(f, t0, q.tl), 1.2), st = Math.pow(seg(f, t0 + 0.1, q.tl + 0.1), 1.2); if (sh <= 0 || st >= 1) continue;
           const Q = []; for (let j = 0; j <= 12; j++) Q.push(bz2([q.x, q.y], [q.cx, q.cy], [q.tx, q.ty], lerp(st, sh, j / 12)));
@@ -527,7 +541,7 @@ const FX = (() => {
     /* Precipice Blades (Groudon): en glødende sprekk løper langs bakken mot målet, kjempeblader av stein skyter opp på rekke, hver større enn den forrige,
        de to siste på hver side av målet, og lava slår opp mellom dem. */
     'Precipice Blades': (a, b, P, o) => {
-      const T = 1800, tH = 0.6, dir = b.x >= a.x ? 1 : -1, ga = feet(a), gb = feet(b), RK = ['#c79a70', '#7a4e34', '#2c1b14'], MG = ['#fff3b0', '#ffb02a', '#ff5a1a', '#8a1c08'], x0 = a.x + dir * 8;
+      const T = 1800, tH = 0.6, dir = b.x >= a.x ? 1 : -1, ga = feet(a), gb = feet(b), RK = ['#c79a70', '#7a4e34', '#2c1b14'], MG = MAGM, x0 = a.x + dir * 8;
       const CR = jag2([x0, ga], [b.x, gb], 4, 0.09);
       const BL = [0.22, 0.46, 0.7].map((k, i) => ({ x: lerp(x0, b.x, k), y: lerp(ga, gb, k) + 2, h: 46 + i * 15, w: 26 + i * 7, t0: 0.26 + i * 0.09, lean: dir * (0.07 + R() * 0.07), s: i, sd: i % 2 ? 1 : -1 }));
       BL.push({ x: b.x - 28, y: gb + 3, h: 106, w: 42, t0: 0.55, lean: -0.15, s: 5, sd: -1 }, { x: b.x + 28, y: gb + 3, h: 95, w: 38, t0: 0.575, lean: 0.17, s: 5, sd: 1 });
@@ -545,7 +559,7 @@ const FX = (() => {
       veil(T, 'rgba(255,90,20,0)', 'rgba(255,70,10,1)', 0.36, 0.2, 0.78);
       /* sprekken */
       FN(T, (g, f) => { const pc = eo(seg(f, 0.02, 0.26)) * (CR.length - 1), fd = 1 - seg(f, 0.84, 1); if (fd <= 0) return; const n = Math.floor(pc), Q = CR.slice(0, n + 1); if (n < CR.length - 1) { const p = CR[n], q = CR[n + 1], k = pc - n; Q.push([lerp(p[0], q[0], k), lerp(p[1], q[1], k)]); } if (Q.length < 2) return;
-        g.lineJoin = 'round'; g.lineCap = 'round'; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * fd; g.strokeStyle = MG[2]; g.lineWidth = 10; line2(g, Q); g.stroke(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = fd; g.strokeStyle = MG[3]; g.lineWidth = 4.8; line2(g, Q); g.stroke(); g.strokeStyle = MG[1]; g.lineWidth = 2.8; line2(g, Q); g.stroke(); g.strokeStyle = MG[0]; g.lineWidth = 1.2; line2(g, Q); g.stroke();
+        sgMagma(g, Q, fd);
         if (n < CR.length - 1) { const h = Q[Q.length - 1]; glow(g, h[0], h[1], 10, '255,220,140', 0.9); } });
       /* lavaen som slår opp under målet, bak de to siste bladene */
       FN(T, (g, f) => { const u = eo(seg(f, tH - 0.01, tH + 0.08)), dn = seg(f, 0.76, 0.92); if (u <= 0 || dn >= 1) return; const H = 62 * u * (1 - dn * 0.7), al = 1 - dn; g.globalCompositeOperation = 'lighter'; g.globalAlpha = al; glow(g, b.x, gb - 14, 44, '255,120,30', 0.6); g.globalCompositeOperation = 'source-over';
@@ -562,7 +576,7 @@ const FX = (() => {
     /* Dragon Ascent (Rayquaza): en slange av smaragdlys skyter til værs fra Rayquaza, himmelen mørkner og en stjerne tennes høyt oppe,
        så stuper en grønn komet ned i målet, og deltategnet i gull slår ut fra nedslaget. */
     'Dragon Ascent': (a, b, P, o) => {
-      const T = 1700, tH = 0.62, dir = b.x >= a.x ? 1 : -1, gb = feet(b), E = ['#eafff2', '#8dffb0', '#19c46a', '#0b5a34'], GD = ['#fffbe0', '#ffd84a', '#c98a12'], S0 = [b.x - dir * 52, -30];
+      const T = 1700, tH = 0.62, dir = b.x >= a.x ? 1 : -1, gb = feet(b), E = ['#eafff2', '#8dffb0', '#19c46a', '#0b5a34'], GD = GULL, S0 = [b.x - dir * 52, -30];
       const ux = b.x - S0[0], uy = b.y - S0[1], ul = Math.hypot(ux, uy), vx = ux / ul, vy = uy / ul, ex = S0[0] + vx * 36 / vy, sx = lerp(a.x, ex, 0.7);
       /* himmelen mørkner ovenfra */
       FN(T, (g, f) => { const k = Math.min(seg(f, 0.1, 0.3), 1 - seg(f, 0.7, 0.92)); if (k <= 0) return; const gr = g.createLinearGradient(0, 0, 0, 160); gr.addColorStop(0, 'rgba(2,18,12,0.8)'); gr.addColorStop(1, 'rgba(2,18,12,0)'); g.globalAlpha = k; g.fillStyle = gr; g.fillRect(0, 0, 256, 160); });
@@ -582,8 +596,7 @@ const FX = (() => {
       at(T * tH, () => { FN(620, (g, f) => { const k = eo(f), al = Math.pow(1 - f, 1.3), cy = b.y - 2, pl = 1 - seg(f, 0, 0.5);
           if (pl > 0) { const hw = 3 + 12 * pl, gr = g.createLinearGradient(b.x - hw, 0, b.x + hw, 0); gr.addColorStop(0, 'rgba(25,196,106,0)'); gr.addColorStop(0.5, '#eafff2'); gr.addColorStop(1, 'rgba(25,196,106,0)'); g.globalAlpha = 0.75 * pl; g.fillStyle = gr; g.fillRect(b.x - hw, 0, hw * 2, gb); }
           const rx = 86 * k, r0 = rx * 0.7; g.globalAlpha = 0.6 * al; g.fillStyle = E[1]; g.beginPath(); g.ellipse(b.x, gb, rx, rx * 0.2, 0, 0, TAU); g.moveTo(b.x + r0, gb); g.ellipse(b.x, gb, r0, r0 * 0.2, 0, 0, TAU); g.fill('evenodd');
-          const s = 20 + 44 * k, tri = q => { g.beginPath(); g.moveTo(b.x, cy - q); g.lineTo(b.x - q * 0.866, cy + q * 0.5); g.lineTo(b.x + q * 0.866, cy + q * 0.5); g.closePath(); };
-          g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * al; g.strokeStyle = GD[2]; g.lineWidth = 9; tri(s); g.stroke(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = al; g.strokeStyle = GD[1]; g.lineWidth = 4; tri(s); g.stroke(); g.strokeStyle = GD[0]; g.lineWidth = 1.5; tri(s); g.stroke(); g.globalAlpha = 0.7 * al; g.strokeStyle = GD[1]; g.lineWidth = 1.5; tri(s * 0.55); g.stroke(); });
+          sgDelta(g, b.x, cy, 20 + 44 * k, al); });
         for (let i = 0; i < 18; i++) { const q = -Math.PI * R(), v = 170 + R() * 170; add({ x: b.x + Math.cos(q) * 8, y: b.y + Math.sin(q) * 8, vx: Math.cos(q) * v, vy: Math.sin(q) * v, life: 0.26 + R() * 0.1, c: [E[0], E[1], GD[1]][i % 3], k: 'ln', len: 0.09, w: 2 }); }
         for (let i = 0; i < 14; i++) at(60 + i * 34, () => add({ x: b.x + (R() - 0.5) * 60, y: b.y + (R() - 0.5) * 36, vy: -24 - R() * 30, life: 0.6, s: 3 + R() * 3, c: i % 3 ? [E[0], E[1]] : GD, k: 'sp' }));
         shake(460, 6, 0); });
@@ -595,12 +608,7 @@ const FX = (() => {
     /* Roar of Time (Dialga): et ur tennes rundt Dialga og viserne spinner opp til de slår tolv, brølet ruller som bølgefronter i en kjegle av lys mot målet,
        og der står tiden stille: et ur fryser over målet, sprekker og knuses i diamanter. */
     'Roar of Time': (a, b, P, o) => {
-      const T = 1850, tH = 0.6, tS = 0.73, C = ['#ffffff', '#bcd6ff', '#5f8cf0', '#1c2a8a'], M = '#c58bff', cx = a.x, cy = vis(a.y - 4, 40), tx = b.x, ty = vis(b.y - 2, 34), an = Math.atan2(ty - cy, tx - cx), D = Math.hypot(tx - cx, ty - cy), ca = Math.cos(an), sa = Math.sin(an);
-      const dial = (g, x, y, r, th, tm, al) => { if (al <= 0 || r < 2) return; g.globalAlpha = al; glow(g, x, y, r * 1.3, '80,130,255', 0.3);
-        g.strokeStyle = C[1]; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.lineWidth = 1; g.beginPath(); g.arc(x, y, r * 0.84, 0, TAU); g.stroke();
-        g.strokeStyle = C[0]; g.lineCap = 'butt'; for (let i = 0; i < 12; i++) { const q = i / 12 * TAU, r0 = r * (i % 3 ? 0.75 : 0.64); g.lineWidth = i % 3 ? 1 : 2.2; g.beginPath(); g.moveTo(x + Math.cos(q) * r * 0.84, y + Math.sin(q) * r * 0.84); g.lineTo(x + Math.cos(q) * r0, y + Math.sin(q) * r0); g.stroke(); }
-        g.lineCap = 'round'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(th) * r * 0.46, y + Math.sin(th) * r * 0.46); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(tm) * r * 0.8, y + Math.sin(tm) * r * 0.8); g.stroke();
-        g.fillStyle = M; g.beginPath(); g.moveTo(x, y - 4.5); g.lineTo(x + 3.2, y); g.lineTo(x, y + 4.5); g.lineTo(x - 3.2, y); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(x - 1, y - 1, 2, 2); };
+      const T = 1850, tH = 0.6, tS = 0.78, C = TIMC, M = TIMM, dial = sgDial, cx = a.x, cy = vis(a.y - 4, 40), tx = b.x, ty = vis(b.y - 2, 34), an = Math.atan2(ty - cy, tx - cx), D = Math.hypot(tx - cx, ty - cy), ca = Math.cos(an), sa = Math.sin(an);
       veil(T, 'rgba(10,8,52,1)', 'rgba(22,14,74,1)', 0.52, 0.12, 0.82);
       /* uret hos Dialga: viserne spinner opp og slår tolv */
       FN(T, (g, f) => { const u = seg(f, 0.02, 0.33), al = seg(f, 0, 0.07) * (1 - seg(f, 0.5, 0.62)); if (al <= 0) return; const r = 40 * eback(seg(f, 0, 0.13)), tm = -Math.PI / 2 + TAU * (u + 6 * u * u), th = -Math.PI / 2 + TAU * (0.25 * u + 1.75 * u * u);
@@ -617,8 +625,8 @@ const FX = (() => {
       /* tiden stopper hos målet: uret står, sprekker og knuses */
       const KR = [0.4, 2.3, 4.4].map(q => jag2([tx, ty], [tx + Math.cos(q) * 33, ty + Math.sin(q) * 33], 3, 0.16));
       FN(T, (g, f) => { if (f < tH || f > tS + 0.16) return; const x = tx, y = ty;
-        if (f < tS) { const slam = 1 + 0.3 * (1 - eo(seg(f, tH, tH + 0.035))); dial(g, x, y, 34 * slam, -2.62, -0.52, 1); const wh = 1 - seg(f, tH, tH + 0.09); if (wh > 0) { g.globalAlpha = 0.5 * wh; g.fillStyle = '#eaf2ff'; g.beginPath(); g.arc(x, y, 34 * slam, 0, TAU); g.fill(); }
-          const kc = seg(f, tH + 0.07, tS - 0.01); if (kc > 0) { g.globalAlpha = 1; g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.lineJoin = 'round'; for (const Q of KR) { line2(g, Q.slice(0, Math.max(2, Math.ceil(Q.length * kc)))); g.stroke(); } } }
+        if (f < tS) { const slam = 1 + 0.3 * (1 - eo(seg(f, tH, tH + 0.035))); dial(g, x, y, 34 * slam, -2.62, -0.52, 1); const wh = 1 - seg(f, tH, tH + 0.07); if (wh > 0) { g.globalAlpha = 0.35 * wh; g.fillStyle = '#eaf2ff'; g.beginPath(); g.arc(x, y, 34 * slam, 0, TAU); g.fill(); }
+          const kc = seg(f, tH + 0.1, tS - 0.01); if (kc > 0) { g.globalAlpha = 1; g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.lineJoin = 'round'; for (const Q of KR) { line2(g, Q.slice(0, Math.max(2, Math.ceil(Q.length * kc)))); g.stroke(); } } }
         else { const k = seg(f, tS, tS + 0.16); g.globalAlpha = 0.4 * (1 - k); g.strokeStyle = C[1]; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 34 * (1 + 0.6 * eo(k)), 0, TAU); g.stroke(); } });
       at(T * 0.36, () => shake(T * 0.24, 2.4, 1));
       at(T * tS, () => { for (let i = 0; i < 18; i++) { const q = i / 18 * TAU + R() * 0.3, v = 50 + R() * 120, r0 = 10 + R() * 22; add({ x: tx + Math.cos(q) * r0, y: ty + Math.sin(q) * r0, vx: Math.cos(q) * v, vy: Math.sin(q) * v - 40, ay: 240, s: 5 + R() * 7, life: 0.4 + R() * 0.3, c: [C[0], C[1], C[2]], k: 'di', r: R() * TAU, vr: 8 - R() * 16 }); }
@@ -628,14 +636,14 @@ const FX = (() => {
     /* Spacial Rend (Palkia): en perle lyser opp ved skulderen til Palkia og vokser til en halvmåne av rosa lys som kastes mot målet;
        der den treffer, revner rommet på skrå gjennom målet, stjernene synes i mørket bak, og riften smeller igjen. */
     'Spacial Rend': (a, b, P, o) => {
-      const T = 1650, tH = 0.56, an = Math.atan2(b.y - a.y, b.x - a.x), ca = Math.cos(an), sa = Math.sin(an), PK = ['#ffffff', '#ffc9ea', '#ff7cc4', '#c2338a', '#5a1552'], sx = a.x + ca * 12, sy = a.y - 6 + sa * 8, ph = an + 1.12, cp = Math.cos(ph), sp = Math.sin(ph), L = 80, NR = 18, ry = Math.min(b.y, 138 - Math.abs(sp) * L);
+      const T = 1650, tH = 0.56, an = Math.atan2(b.y - a.y, b.x - a.x), ca = Math.cos(an), sa = Math.sin(an), PK = PERL, sx = a.x + ca * 12, sy = a.y - 6 + sa * 8, ph = an + 1.12, cp = Math.cos(ph), sp = Math.sin(ph), L = 80, NR = 18, ry = Math.min(b.y, 138 - Math.abs(sp) * L);
       const J = Array.from({ length: NR + 1 }, () => [0.75 + R() * 0.5, 0.75 + R() * 0.5]), ST = Array.from({ length: 30 }, () => [(R() * 2 - 1) * L * 0.92, (R() * 2 - 1) * 11, R() * TAU, R() < 0.25 ? 1.6 : 1]);
       const cres = (g, x, y, r, w, al) => { if (al <= 0) return; const A = 1.2, n = 14, ox = x - ca * r, oy = y - sa * r, sh = (rr, ww) => { g.beginPath(); for (let i = 0; i <= n; i++) { const q = an - A + 2 * A * i / n; g[i ? 'lineTo' : 'moveTo'](ox + Math.cos(q) * rr, oy + Math.sin(q) * rr); } for (let i = n; i >= 0; i--) { const u = i / n, q = an - A + 2 * A * u, r2 = rr - ww * Math.sin(Math.PI * u); g.lineTo(ox + Math.cos(q) * r2, oy + Math.sin(q) * r2); } g.closePath(); };
         g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.3 * al; g.fillStyle = PK[2]; sh(r + 3, w + 7); g.fill(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = al; const gr = g.createRadialGradient(ox, oy, Math.max(1, r - w), ox, oy, r); gr.addColorStop(0, PK[3]); gr.addColorStop(0.45, PK[2]); gr.addColorStop(0.8, PK[1]); gr.addColorStop(1, PK[0]); g.fillStyle = gr; sh(r, w); g.fill(); };
       veil(T, 'rgba(44,8,54,1)', 'rgba(14,4,32,1)', 0.44, 0.14, 0.82);
       korn(sx, sy, [PK[0], PK[1]], 16, 32, 400);
       /* perlen hos Palkia, og halvmånen som vokser ut av den og kastes */
-      FN(T, (g, f) => { const pk = eo(seg(f, 0, 0.2)) * (1 - seg(f, 0.26, 0.34)); if (pk > 0) { const r = 7.5 * pk; glow(g, sx, sy, r * 3, '255,150,215', 0.75); const pg = g.createRadialGradient(sx - r * 0.3, sy - r * 0.3, 0.5, sx, sy, Math.max(1, r)); pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.5, PK[1]); pg.addColorStop(1, PK[2]); g.fillStyle = pg; g.beginPath(); g.arc(sx, sy, r, 0, TAU); g.fill(); }
+      FN(T, (g, f) => { const pk = eo(seg(f, 0, 0.2)) * (1 - seg(f, 0.26, 0.34)); if (pk > 0) sgPearl(g, sx, sy, 7.5 * pk);
         if (f > tH + 0.02) return; const gk = eo(seg(f, 0.14, 0.3)), k = Math.pow(seg(f, 0.3, tH), 1.5), px0 = sx + ca * 10, py0 = sy + sa * 10, r = 14 + 12 * gk + 18 * k, w = 3 + 6 * gk + 6 * k;
         if (k > 0) for (let j = 3; j >= 1; j--) { const kk = Math.max(0, k - j * 0.07); cres(g, lerp(px0, b.x, kk), lerp(py0, ry, kk), r - j * 2, w, 0.22 * (4 - j) / 3 * Math.min(1, k * 6)); }
         cres(g, lerp(px0, b.x, k), lerp(py0, ry, k), r, w, gk * (1 - seg(f, tH, tH + 0.02))); });
@@ -654,13 +662,11 @@ const FX = (() => {
     /* Sacred Fire (Ho-Oh): en solskive med en vifte i regnbuens farger tennes bak Ho-Oh, en fugl av ild stuper i en bue mot målet,
        og der den lander, står en søyle av gyllen ild under en regnbue, med fjær som daler ned. */
     'Sacred Fire': (a, b, P, o) => {
-      const T = 1750, tH = 0.58, gb = feet(b), G = ['#ffffff', '#fff3b8', '#ffd24a', '#ff8a2a', '#d8401a'], RB = ['#ff5a5a', '#ffa040', '#ffe24a', '#6fe07a', '#5fd0ff', '#6f8cff', '#c07aff'], hx = a.x, hy = a.y - 6, p0 = [a.x, a.y - 8], p1 = [(a.x + b.x) / 2, Math.min(a.y, b.y) - 46], p2 = [b.x, b.y - 2];
+      const T = 1750, tH = 0.58, gb = feet(b), G = ['#ffffff', '#fff3b8', '#ffd24a', '#ff8a2a', '#d8401a'], RB = REGN, hx = a.x, hy = vis(a.y - 6, 30), p0 = [a.x, a.y - 8], p1 = [(a.x + b.x) / 2, Math.min(a.y, b.y) - 46], p2 = [b.x, b.y - 2];
       const kOf = f => Math.pow(seg(f, 0.27, tH), 1.45), pos = k => bz2(p0, p1, p2, k);
       veil(T, 'rgba(255,200,90,1)', 'rgba(255,130,40,0)', 0.2, 0.2, 0.8);
       /* solskiva og regnbueviften bak Ho-Oh */
-      FN(T, (g, f) => { const k = eo(seg(f, 0, 0.22)) * (1 - seg(f, 0.34, 0.5)); if (k <= 0) return; g.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 7; i++) { const q = -Math.PI + Math.PI * (i + 0.5) / 7 + Math.sin(f * 7) * 0.05, L = 20 + 34 * k, hw = 0.13; g.globalAlpha = 0.62 * k; g.fillStyle = RB[i]; g.beginPath(); g.moveTo(hx + Math.cos(q - hw) * 12, hy + Math.sin(q - hw) * 12); g.lineTo(hx + Math.cos(q) * L, hy + Math.sin(q) * L); g.lineTo(hx + Math.cos(q + hw) * 12, hy + Math.sin(q + hw) * 12); g.closePath(); g.fill(); }
-        g.globalAlpha = k; glow(g, hx, hy, 30 * k, '255,225,140', 0.85); g.globalCompositeOperation = 'source-over'; g.lineWidth = 1.3; for (let i = 0; i < 7; i++) { g.globalAlpha = 0.8 * k; g.strokeStyle = RB[i]; g.beginPath(); g.arc(hx, hy, (25 + i * 1.5) * (0.7 + 0.3 * k), Math.PI, TAU); g.stroke(); } });
+      FN(T, (g, f) => { const k = eo(seg(f, 0, 0.22)) * (1 - seg(f, 0.34, 0.5)); if (k > 0) sgHalo(g, hx, hy, k, f); });
       /* ildfuglen sett ovenfra: tre lange halefjær, to vinger som slår, kropp, hode og nebb */
       FN(T, (g, f) => { if (f < 0.25 || f > tH + 0.02) return; const k = kOf(f), [x, y] = pos(k), q = pos(Math.min(1, k + 0.03)), th = k < 0.97 ? Math.atan2(q[1] - y, q[0] - x) : Math.atan2(p2[1] - p1[1], p2[0] - p1[0]), sc = (1 + 0.85 * k) * eo(seg(f, 0.25, 0.32)), fl = Math.sin(f * 42), al = 1 - seg(f, tH, tH + 0.02);
         if (sc <= 0.01) return; g.translate(x, y); g.rotate(th); g.scale(sc, sc); g.globalAlpha = al; g.globalCompositeOperation = 'lighter'; glow(g, -2, 0, 30, '255,150,50', 0.55); g.globalCompositeOperation = 'source-over';
@@ -683,6 +689,33 @@ const FX = (() => {
       o.hit = Math.round(T * tH); return T;
     },
   });
+  /* FORVARSLENE: runden før slipper raidbossen signaturen løs («… is gathering its power! Roar of Time comes next turn.»). Da vises et lite forvarsel i
+     artens eget bilde hos bossen, uten treff: havet stiger og kulene tennes, bakken slår sprekker, deltategnet lyser, uret tikker, perlen gløder,
+     solskiva står opp. Hver gir lengden i millisekunder (F.gather). */
+  const OWNG = {
+    'Origin Pulse': a => { const T = 950, cy = vis(a.y - 6, 14);
+      FN(T, (g, f) => { const up = Math.min(eo(seg(f, 0, 0.35)), 1 - eio(seg(f, 0.62, 1))); if (up > 0.01) sgSea(g, 192 - 66 * up, f);
+        for (let i = 0; i < 3; i++) { const q = -Math.PI * (0.25 + 0.25 * i), k = eback(seg(f, 0.08 + i * 0.1, 0.28 + i * 0.1)) * (1 - seg(f, 0.7, 0.94)); if (k > 0) { g.globalAlpha = Math.min(1, k); sgOrb(g, a.x + Math.cos(q) * 34, cy + Math.sin(q) * 28, 7 * k, 1 + 0.15 * Math.sin(f * 40 + i * 2)); } } });
+      return T; },
+    'Precipice Blades': a => { const T = 900, gy = feet(a), CR = [0.2, 1.1, 2.0, 2.9, 3.9, 5.2].map(q => jag2([a.x, gy], [a.x + Math.cos(q) * (30 + R() * 14), gy + Math.sin(q) * 11], 3, 0.14));
+      FN(T, (g, f) => { const k = eo(seg(f, 0, 0.45)), fd = 1 - seg(f, 0.68, 1); if (fd <= 0) return; g.globalAlpha = fd; glow(g, a.x, gy, 34 * k, '255,120,30', 0.6); for (const Q of CR) sgMagma(g, Q.slice(0, Math.max(2, Math.ceil(Q.length * k))), fd); });
+      for (let i = 0; i < 14; i++) at(i * 40, () => add({ x: a.x + (R() - 0.5) * 60, y: gy, vy: -36 - R() * 50, life: 0.55, s: 2 + R() * 1.5, c: MAGM, k: 'sq' }));
+      shake(500, 1.6, 1); return T; },
+    'Dragon Ascent': a => { const T = 900, cy = vis(a.y - 4, 30);
+      FN(T, (g, f) => { const k = Math.min(eo(seg(f, 0, 0.3)), 1 - seg(f, 0.68, 1)); if (k <= 0) return; g.globalAlpha = k; glow(g, a.x, cy, 42, '40,220,120', 0.5); sgDelta(g, a.x, cy, 17 + 8 * k + 1.5 * Math.sin(f * 30), k); });
+      for (let i = 0; i < 16; i++) at(i * 45, () => add({ x: a.x + (R() - 0.5) * 40, y: a.y + 18, vy: -200 - R() * 120, life: 0.32, c: ['#eafff2', '#8dffb0'], k: 'ln', len: 0.07, w: 1 }));
+      return T; },
+    'Roar of Time': a => { const T = 1000, cy = vis(a.y - 4, 40);
+      FN(T, (g, f) => { const al = Math.min(seg(f, 0, 0.16), 1 - seg(f, 0.76, 1)), n = Math.floor(f * 8), e = eo(seg(f * 8 - n, 0, 0.35)); sgDial(g, a.x, cy, 38 * eback(seg(f, 0, 0.22)), -Math.PI / 2 + 0.26, -Math.PI / 2 + TAU / 12 * (n - 1 + e), al); });
+      return T; },
+    'Spacial Rend': a => { const T = 900, x = a.x, y = vis(a.y - 8, 22);
+      FN(T, (g, f) => { const k = Math.min(eo(seg(f, 0, 0.3)), 1 - seg(f, 0.7, 1)); if (k <= 0) return; g.lineWidth = 1.4; for (let i = 0; i < 3; i++) for (const q of [0.3, 3.4]) { g.globalAlpha = 0.85 * k; g.strokeStyle = PERL[1 + i % 2]; g.beginPath(); g.ellipse(x, y, 16 + i * 7, 6 + i * 3, f * 5 + i * 1.05, q, q + 2.3); g.stroke(); } g.globalAlpha = k; sgPearl(g, x, y, 8 * k); });
+      korn(x, y, [PERL[0], PERL[1]], 12, 30, 420); return T; },
+    'Sacred Fire': a => { const T = 900, hx = a.x, hy = vis(a.y - 6, 30);
+      FN(T, (g, f) => { const k = Math.min(eo(seg(f, 0, 0.3)), 1 - seg(f, 0.68, 1)); if (k > 0) sgHalo(g, hx, hy, k, f); });
+      for (let i = 0; i < 6; i++) at(60 + i * 70, () => add({ x: hx + (R() - 0.5) * 44, y: hy + 10, vy: -30 - R() * 24, s: 7, life: 0.6, c: ['#ffd24a', '#fff3b8'], k: 'lf', r: R() * TAU, vr: 4 - R() * 8 }));
+      return T; },
+  };
   /* SIG: arten → angrepet den bruker i appen → signaturen som spilles (nøkkelen i OWN). STY: hvordan angriperen beveger seg under signaturen (stilene i bui.js:
      'cast' lader og skyter, 'stomp' hopper og slår i bakken), i stedet for det angrepets klasse ville gitt. */
   const SIG = { 382: { 'Water Spout': 'Origin Pulse' }, 383: { 'Eruption': 'Precipice Blades' }, 384: { 'Outrage': 'Dragon Ascent' } };
@@ -717,9 +750,9 @@ const FX = (() => {
     if (tier >= 3) at(ms * 0.75, () => flash(P[0], 0.12, 0.3));
   };
   /* Første runde av et angrep som tar to: lys som samles, vind, jord som spruter eller vann som plasker, etter hva angrepet gjør. */
-  F.gather = (name, a, ty) => {
+  F.gather = (name, a, ty, uid) => {
     if (!g) return 500;
-    const P = PAL[ty] || PAL[0];
+    const P = PAL[ty] || PAL[0], gk = ownKey([name], uid); if (gk && OWNG[gk]) return OWNG[gk](a, P);   /* signaturene har sitt eget forvarsel */
     if (/Solar|Sky Attack/.test(name)) { for (let i = 0; i < 30; i++) at(i * 22, () => { const an = R() * TAU, r = 50 + R() * 40; fly({ x: a.x + Math.cos(an) * r, y: a.y + Math.sin(an) * r * 0.7 }, a, 380, { s: 3, c: ['#fff', P[0], P[1]], k: 'sp' }); }); add({ x: a.x, y: a.y, s: 3, gs: 22, life: 0.9, c: ['#fff', P[0]], k: 'ci', hold: 1 }); at(700, () => { ring(a.x, a.y, '#fff', 6, 60, 0.3, 2); flash(P[0], 0.14, 0.3); }); return 950; }
     if (/Dig/.test(name)) { for (let i = 0; i < 5; i++) at(i * 70, () => burst(a.x + (R() - 0.5) * 20, a.y + 14, PAL[4], 6, 80, 'rk', 5, 0.45, 300)); shake(380, 2, 1); return 560; }
     if (/Dive/.test(name)) { for (let i = 0; i < 4; i++) at(i * 60, () => burst(a.x, a.y + 10, PAL[10], 8, 100, 'dr', 4, 0.5, 340)); ring(a.x, a.y + 12, PAL[10][0], 6, 50, 0.4, 2); return 520; }

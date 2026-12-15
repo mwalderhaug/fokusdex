@@ -1963,9 +1963,10 @@ async function playAnim0(B, e) {
   }
   if (e.away) { sp.classList.remove('away'); await bwait(200); }
   textAway(); stageOn(K, a, b); sp.classList.add('cast');
-  if (e.charge) { BSFX.charge(2, m[4]); const ms = FX.gather(m[0], a, m[1]); await Promise.all([gatherMot(sp, m[0], d), bwait(ms)]); return; }
-  const wms = m[4] === 0 ? 300 : 250 + tier * 110;
-  FX.charge(a, m[1], tier, wms, m[4]); if (tier >= 1 || m[4] !== 1) BSFX.charge(tier, m[4]);
+  if (e.charge) { BSFX.charge(2, m[4]); const ms = FX.gather(m[0], a, m[1], uid); await Promise.all([gatherMot(sp, m[0], d), bwait(ms)]); return; }
+  /* En signatur har oppladningen i selve animasjonen: den felles (ring og gnister) hoppes over, og angriperen spenner seg bare kort. */
+  const sgn = !self && !!FX.ownStyle(m, uid), wms = sgn ? 140 : m[4] === 0 ? 300 : 250 + tier * 110;
+  if (!sgn) FX.charge(a, m[1], tier, wms, m[4]); if (tier >= 1 || m[4] !== 1) BSFX.charge(tier, m[4]);
   await windUp(K, sp, d, wms);
   if (BT.B !== B || !sp.isConnected) return;
   const an = FX.own(m, uid) ? null : PACK.animFor(m);
