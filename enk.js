@@ -9,6 +9,9 @@
    igjen. Før: «Edit team» gikk til den gamle Team-fanen uten vei tilbake, og raidskjermene hadde ingen.
    RAIDENE: tallet på raid du kan ta nå står på RAID-huset i byen (et merke ved skiltet, også i navnet til knappen) og øverst på raidskjermen («Raid 1 of 4 ›»,
    et trykk viser neste). Før: byen viste bare det første, og det legendariske raidet var borte så lenge et pakke-raid ventet.
+   LUFT OG STYRKE (Jazz 15.12 kl. 20.48: «litt mer luft i mellom hver og litt mindre kaos» og «power rating både i box og på laget og der man skal bytte
+   ut/inn pokemons»): Box og byttevelgeren har tre i bredden i egne stille ruter med luft mellom, og styrken (pwOf, som 1,858) står likt oppe til venstre i hver
+   rute i Box, i velgeren og på laget (enkDecor, også for rutene Box legger til når du blar eller søker). Velgeren viser styrken til den som skal ut i linja.
    Alt er kroker rundt funksjonene i lag.js, town.js, bui.js og ui.js (ingen linjer endret der), så flettingen mellom grenene rører ikke denne fila.
    Kommentarene er norske, appens tekst engelsk; norsk står i LNO-blokka nederst. Testen: dev/pw/t_enk.js. */
 
@@ -18,9 +21,12 @@ try { ENKK = localStorage.getItem('fokusdex.enk') === '0' ? 0 : 1; const q = typ
 const enkOn = () => !!ENKK;
 function enkSet(v, keep) {
   ENKK = v ? 1 : 0; if (keep) try { if (ENKK) localStorage.removeItem('fokusdex.enk'); else localStorage.setItem('fokusdex.enk', '0'); } catch (_) {}
-  try { enkBadge(); } catch (_) {}
+  try { enkBadge(); enkRootCls(); } catch (_) {}
   return ENKK;
 }
+/* Klassen enk-on på <html> bærer stilen i enk.css (luften i Box og styrkene), så '0' gir det gamle. */
+const enkRootCls = () => { try { document.documentElement.classList.toggle('enk-on', enkOn()); } catch (_) {} };
+enkRootCls();
 /* ret = skjermen før kampen som venter på at du går ut av rommet (satt av «Edit team»), cur = den som gjelder for rommet som står nå. */
 const ENK = { ret: null, cur: null };
 /* Rommet for laget finnes (lag2 på og byen i appen). Uten det gjør «Edit team» det samme som før. */
@@ -94,7 +100,7 @@ if (typeof LGV !== 'undefined' && LGV.box) {
   LGV.box = t => { const V = f(t); if (!enkOn() || t.pick == null || !V) return V;
     const out = t.pick ? monBy(t.pick) : null;
     V.h = V.h.replace(`<h2 class="lg-tit lg-a">${tl('Box')}</h2>`, `<h2 class="lg-tit lg-a">${out ? tl('Swap {n}', { n: lgEsc(mName(out)) }) : tl('Add to the team')}</h2>`);
-    V.bar = { i: lgI('swap', 24, 2.2), t: out ? tl('Tap one to swap in') : tl('Tap one to add') };
+    V.bar = Object.assign({ i: lgI('swap', 24, 2.2), t: out ? tl('Tap one to swap in') : tl('Tap one to add') }, out ? { s: `${lgEsc(mName(out))} · ${nb(pwOf(out))} ${tl('power')}` } : {});
     return V; };
 }
 if (typeof lgBoxList === 'function') {
@@ -107,7 +113,14 @@ if (typeof LGA !== 'undefined') {
   LGA.lgmon = el => { const t = lgTop(); if (enkOn() && t && t.s === 'box' && t.pick != null) return enkPick(t, lgM(el)); return fm(el); };
   LGA.lgadd0 = el => enkOn() && enkBox(0) ? undefined : fa(el);
 }
-if (typeof lagOpen === 'function') { const f = lagOpen; lagOpen = function () { ENK.cur = ENK.ret; ENK.ret = null; return f.apply(this, arguments); }; }
+/* Styrken i hver rute (laget, Box og velgeren): settes inn når rutene kommer i rommet, også de Box legger til når du blar eller søker (en MutationObserver). */
+function enkDecor(root) {
+  if (!enkOn() || !root || typeof pwOf !== 'function') return;
+  root.querySelectorAll('.lg-bc[data-u]:not(.enk-p),.lg-tile[data-u]:not(.enk-p)').forEach(e => { const m = monBy(+e.dataset.u); e.classList.add('enk-p'); if (m) e.insertAdjacentHTML('afterbegin', `<span class="enk-pw tn" aria-label="${tl('Power')} ${nb(pwOf(m))}">${nb(pwOf(m))}</span>`); });
+}
+if (typeof lagOpen === 'function') { const f = lagOpen; lagOpen = function () { ENK.cur = ENK.ret; ENK.ret = null; const x = f.apply(this, arguments);
+  try { if (LG.el && !ENK.mo) { ENK.mo = new MutationObserver(() => enkDecor(LG.el)); ENK.mo.observe(LG.el, { childList: true, subtree: true }); } enkDecor(LG.el); } catch (_) {}
+  return x; }; }
 if (typeof lgClose === 'function') {
   const f = lgClose;
   lgClose = function () { const r = ENK.cur, open = typeof lgOpenQ === 'function' && lgOpenQ(); ENK.cur = null; const x = f.apply(this, arguments);
@@ -132,5 +145,5 @@ try { enkBadge(); } catch (_) {}   /* byen kan alt stå (ui.js tegnet den før d
 if (typeof LNO !== 'undefined') for (const [k, v] of Object.entries({
   'Swap {n}': 'Bytt {n}', 'Tap one to swap in': 'Trykk på en for å bytte inn', 'Tap one to add': 'Trykk på en for å sette på laget', '{a} is in for {b}.': '{a} er inne for {b}.',
   '{a} joined the team.': '{a} ble med på laget.', 'Raid {a} of {b}': 'Raid {a} av {b}', 'Next': 'Neste', 'Edit team': 'Endre laget', '1 raid': '1 raid', '{n} raids': '{n} raid',
-  'Your team is locked during a run.': 'Laget er låst mens et løp pågår.', 'Add to the team': 'Sett på laget'
+  'Your team is locked during a run.': 'Laget er låst mens et løp pågår.', 'Add to the team': 'Sett på laget', 'power': 'styrke', 'Power': 'Styrke'
 })) if (LNO[k] == null) LNO[k] = v;
