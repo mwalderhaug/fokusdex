@@ -480,13 +480,19 @@ function townLightsBuild() {
   cl(sp.raidg, 'tw-raidg', 0, 0); cl(sp.raid, 'tw-raid', 0, 0);
   const s = document.createElement('i'); s.className = 'tw-lt tw-selg'; L.append(s);
 }
-const townAnim = (e, a, kf, ms, delay = 0) => { if (!e) return; if (e._tw) e._tw.cancel(); e.style.opacity = a; e._tw = null; if (a > 0.003 && kf && e.animate && !TWN.still) e._tw = e.animate(kf.map(f => ({ opacity: Math.min(1, a * f) })), { duration: ms, iterations: Infinity, easing: 'ease-in-out', delay }); };
+/* townAnim(e, a, kf, ms, fase): lyset e står på a og pulserer etter kf (ganger a) i ms; et nytt nivå tones inn eller ut på 0,9 s (en lykt som tennes, tårnet som lyser). */
+const townAnim = (e, a, kf, ms, fase = 0) => {
+  if (!e) return; const from = e.style.opacity === '' ? a : +e.style.opacity; if (e._tw && e._tw.a === a) return;
+  if (e._tw) e._tw.cancel(); e.style.opacity = a; e._tw = null; if (!e.animate || TWN.still) return;
+  const fade = Math.abs(from - a) > 0.02 ? 900 : 0; if (fade) e.animate([{ opacity: from }, { opacity: kf ? Math.min(1, a * kf[0]) : a }], { duration: fade, easing: 'ease-out' });
+  if (a > 0.003 && kf) { e._tw = e.animate(kf.map(f => ({ opacity: Math.min(1, a * f) })), { duration: ms, iterations: Infinity, easing: 'ease-in-out', delay: fade, iterationStart: fase }); e._tw.a = a; }
+};
 function townLights() {
   const st = TWN.st, L = TWN.lts; if (!L || !L.firstChild || !st) return;
   townAnim(L.querySelector('.tw-tn'), st.tonight ? 1 : 0, [0.82, 1, 0.82], 4200);
   const ha = L.querySelectorAll('.tw-halo'), gl = L.querySelectorAll('.tw-glass');
-  st.lit.forEach((a, i) => { townAnim(ha[i], a, [1, 0.9, 0.97, 0.88, 1], 2300 + (i * 370) % 900, -i * 710); if (gl[i]) gl[i].style.opacity = a; });
-  townAnim(L.querySelector('.tw-raidg'), st.raidOn ? 1 : 0, [0.86, 1, 0.86], 4800); const rs = L.querySelector('.tw-raid'); if (rs) rs.style.opacity = st.raidOn ? 1 : 0;
+  st.lit.forEach((a, i) => { townAnim(ha[i], a, [1, 0.9, 0.97, 0.88, 1], 2300 + (i * 370) % 900, (i * 0.37) % 1); townAnim(gl[i], a); });
+  townAnim(L.querySelector('.tw-raidg'), st.raidOn ? 1 : 0, [0.86, 1, 0.86], 4800); townAnim(L.querySelector('.tw-raid'), st.raidOn ? 1 : 0);
   townSelGlow();
 }
 function townSelGlow() {
