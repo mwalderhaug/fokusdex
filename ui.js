@@ -846,8 +846,9 @@ VIEW.fokus = () => {
   /* En vanlig dag ligger kampene nederst. På en eventdag står eventet og kampene øverst, og det som har med studeringen å gjøre, under. */
   const CL = clockLock(); if (CL) top += clockCard(CL);
   const nfp = typeof myPacksN === 'function' ? myPacksN() : 0, fpk = nfp ? `<button type="button" class="btn wide gold" data-a="claim">${icn('gift')}${tl('Claim rewards')} · ${nfp} ${nfp === 1 ? tl('pack') : tl('packs')}</button>` : '';
+  if (typeof townStudy === 'function' && townStudy(open)) return top + hero + ses + workRow() + xmasRow() + today + (open ? townBar() : studyFoot()) + admRow();   /* kv3: med byen er studieskjermen bare måleren (Jazz 15.12) */
   if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + ses + workRow() + xmasRow() + today + (typeof ukaLine === 'function' ? ukaLine(0) : '') + studyFoot() + admRow();   /* uka4: «Tonight» */
-  { const twp = typeof townPage === 'function' ? townPage(top) : ''; if (twp) return twp; if (typeof townBar === 'function') top += townBar(); }   /* kv1: kveldsbyen (town.js) i stedet for stabelen, med nøkkelen på */
+  { const twp = typeof townPage === 'function' ? townPage(top) : ''; if (twp) return twp; }   /* kv1: kveldsbyen (town.js) i stedet for stabelen, med nøkkelen på */
   /* Etter «Done for today»: økta er foldet sammen til én rad («Study more») til den åpnes. */
   const sesRow = U.sopen ? ses : `<button type="button" class="card sesrow" data-a="sopen" aria-expanded="false">${icn('clock')}<span class="sp"><b>Study more</b><span class="sm tn">${esc(F(fag).n)}<i class="sep"></i>${min} min</span></span>${icn('chev')}</button>`;
   const battles = S.party.length ? (has('battles') ? raidCard() + (typeof ukaLine === 'function' ? ukaLine(1) : '') + ladderCard() : lockCard('battles')) : '';
@@ -2024,7 +2025,7 @@ const A = {
   fpk: () => { const L = typeof myPacks === 'function' ? myPacks() : []; if (!L.length) return render(); myPacksOpen(L[0][0], L[0][1]); },   /* v146: den billigste sorten først (myPacksOpen) */
   newsok: el => { S.news = (S.news || []).filter(k => k !== el.dataset.k); save(true); render(); },
   /* «Done for today»: resten av appen kommer fram. Er det studert nok til kampene (og de er åpnet for deg), åpnes kampdagen med det samme. */
-  dn: () => { if (typeof fairGate === 'function' && fairGate()) return; S.dn = dayKey(); stamp(); save(); sfx.open(); render(); $('#main').scrollTop = 0; enter();
+  dn: () => { if (typeof fairGate === 'function' && fairGate()) return; S.dn = dayKey(); stamp(); save(); if (typeof townIn === 'function' && townIn()) return; sfx.open(); render(); $('#main').scrollTop = 0; enter();
     if (jReveal()) { U.jfrom = 'dn'; return; }
     if (has('battles') && S.party.length && openNeed() <= 0 && (!S.lad.day || (dayOld() && dayDone()))) BA.bdone(); else if (typeof raidArrive === 'function') raidArrive(); },
   lagv: el => { U.lag = el.dataset.k; U.cmp = null; render(); enter(); },

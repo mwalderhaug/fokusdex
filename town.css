@@ -20,6 +20,7 @@
 .tw-lapp{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:5px;padding:6px 12px 6px 9px;border-radius:14px;border:1px solid #ffefc4;background:linear-gradient(#ffdc95,#f0a84a);color:#3a1d08;font:700 13px/1 var(--font);letter-spacing:.01em;white-space:nowrap;cursor:pointer;box-shadow:0 2px 0 #9a5418,0 0 14px rgba(255,180,80,.5);animation:twLapp 3.2s ease-in-out infinite}
 .tw-lapp .icn{width:14px;height:14px;fill:#3a1d08;stroke:none}
 .tw-lapp[hidden]{display:none}
+.tw-lapp{transition:opacity .6s ease}
 @keyframes twLapp{0%,100%{box-shadow:0 2px 0 #9a5418,0 0 10px rgba(255,180,80,.4)}50%{box-shadow:0 2px 0 #9a5418,0 0 20px rgba(255,180,80,.7)}}
 /* linja nederst og panelet deler plassen: ett av dem om gangen */
 .tw-hud{position:absolute;inset:0;pointer-events:none}
@@ -62,9 +63,16 @@
 .wrap:has(>.town)>.top::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 132px);background:linear-gradient(rgba(3,5,16,.62),rgba(3,5,16,0));pointer-events:none;z-index:-1}
 .wrap:has(>.town)>.helpb{z-index:4}
 body:has(.town) .topfade,body:has(.town) .xsnow,body:has(.town) .xlights{display:none}
-/* stabelen etter STUDY: «‹ Town» øverst */
-.tw-back{align-self:flex-start;display:inline-flex;align-items:center;gap:4px}
-.tw-back .icn{transform:scaleX(-1)}
+/* studieskjermen etter STUDY i byen: «Back to town» nederst, og ingen faner (studiet og spillet blandes ikke, Jazz 15.12) */
+body:has(.tw-back) #nav{display:none}
+/* teleporten (townTeleport): et nattslør over skjermen, så byen under */
+.tw-tp{position:fixed;inset:0;z-index:75;pointer-events:none;opacity:0;background:radial-gradient(120% 85% at 50% 42%,#20345f 0%,#0b1330 55%,#04060f 100%);transition:opacity .48s ease}
+.tw-tp.kort{transition-duration:.3s}
+.tw-tp.in{opacity:1}
+.tw-tp.ut{opacity:0;transition:opacity .85s ease}
+/* inn i et sted (townEnter): linja og lappen viker mens kameraet går mot huset; lappen venter på lyktene ved ankomsten */
+.town.tw-in .tw-hud,.town.tw-in .tw-lapp{opacity:0;transition:opacity .25s ease}
+.tw-lapp.tw-wait{opacity:0}
 /* Appearance: de fire temaene i to rader */
 .seg.tw-thseg{display:grid;grid-template-columns:1fr 1fr}
 @media (prefers-reduced-motion:reduce){.tw-lapp{animation:none}.tw-panel,.tw-line,.tw-cv{transition:none}}
