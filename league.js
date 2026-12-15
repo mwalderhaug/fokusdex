@@ -3641,13 +3641,14 @@ function gdProPick(R) {
 let GD3 = typeof GD3V !== 'undefined' ? GD3V : 0; try { if (!GD3) GD3 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.gd3') === '1' ? 1 : 0; } catch (_) {}
 const gd3 = () => !!GD3 && !!gd2();
 function gd3Set(v, keep) { GD3 = v ? 1 : 0; if (keep) { try { if (GD3) localStorage.setItem('fokusdex.gd3', '1'); else localStorage.removeItem('fokusdex.gd3'); } catch (_) {} } return GD3; }
-const GD3CAP = [1, 2, 2, 2, 2, 3], GD3CAPX = 3, GD3MEM = 80, GD3MW = 0.03, GD3PH = 18, GD3IVP = 0.6, GD3UP = 3.5, GD3LV9 = 9, GD3NAME = 5, GD3ACE = 3, GD3CMIN = 55, GD3CREL = 8, GD3CMK = 3, GD3K45 = -3;
+const GD3CAP = [1, 2, 2, 2, 2, 3], GD3CAPX = 3, GD3MEM = 80, GD3MW = 0.03, GD3PH = 18, GD3IVP = 0.6, GD3UP = 4.5, GD3LV9 = 9, GD3NAME = 5, GD3ACE = 3, GD3CMIN = 55, GD3CREL = 8, GD3CMK = 3, GD3K45 = -3, GD3K6 = -3, GD3IVF6 = 6, GD3SK6 = 0.85;
 /* GD3CMIN: i kamp 1–GD3CMK trekkes artene aldri under denne vurderingen (og aldri over lagets snitt − GD3CREL); IV-ene senkes i stedet like mye (svakere IV i stedet for svake arter, Emerald Factory). */
 const gd3Mem = T => { const G = gdSt(); G.fsn = G.fsn || {}; return G.fsn[T] || (G.fsn[T] = []); };
 function gd3Spec(k, ty, tp) {
   const o = gdSpec(k, ty, tp), pl = o.pl || 0;
   if (k > GDN) { const q = GDK[GDN - 1], g = k - GDN; o.off = q[0] + GD3UP * g - (o.pro ? 0 : GDTR); }
   else if (k >= 4 && !o.pro) o.off += GD3K45;   /* naturen og EV-ene følger nå settet: kamp 4–5 litt lettere */
+  if (o.pro && k === GDN) { o.off += GD3K6; o.ivf = Math.max(0, o.ivf - GD3IVF6); o.sk = Math.min(o.sk, GD3SK6); }   /* superutfordreren i kamp 6, stilt mot 55–65 % for den flinke boten på Hard */
   o.lv = GDLV + Math.max(0, k - GD3LV9) + (o.pro && pl >= 3 ? GDLVP * (pl - 2) : 0);
   return o;
 }
@@ -3774,9 +3775,9 @@ const gd3PkV = q => q && q.pk && PACKS[q.pk] ? PACKS[q.pk].p * (q.n || 1) : 0;
 function gd3Prize(k) { const q = gdPrize0(k); if (!q || k <= GDN) return q; const p = gd3Prize(k - 1); if (p && gd3PkV(p) > gd3PkV(q)) { const r = { pk: p.pk, n: p.n }; return r; } return q; }
 /* Forslag 3 (RAPPORT_10_5.md): (a) premien slutter å vokse etter kamp GD3KMAX, og Gym Leader gir høyst GD3DAY kveldspremier i mynter per dag (S.gd.dc);
    (b) et sjekkpunkt foran kamp 6: taper du for superutfordreren, starter neste forsøk i typen der (S.gd.cp[type]). */
-const GD3KMAX = 12, GD3DAY = 3;
+const GD3KMAX = 12, GD3DAY = 3, GD3C5 = 0.06;   /* GD3C5: myntene for kamp 1–5 (gd2: GDC5 = 0.04), så en vanlig spiller ikke får færre mynter per Gym-dag enn i gd2 med sjekkpunktet */
 const gd3Left = () => { const G = gdSt(), d = gdDay(); return Math.max(0, Math.round(GD3DAY * gdPurse()) - (G.dc && G.dc.d === d ? G.dc.c : 0)); };
-const gd3Coins = (k, nb) => Math.min(gdCoins0(Math.min(k, GD3KMAX), nb), gd3Left());
+const gd3Coins = (k, nb) => Math.min(k < GDN ? Math.round(gdPurse() * GD3C5) : gdCoins0(Math.min(k, GD3KMAX), nb), gd3Left());
 function gd3Paid(c) { const G = gdSt(), d = gdDay(); G.dc = { d, c: (G.dc && G.dc.d === d ? G.dc.c : 0) + Math.max(0, c | 0) }; }
 /* Den neste utfordreren (lagres i run.foe til kampen er spilt). */
 function gdFoe() {
