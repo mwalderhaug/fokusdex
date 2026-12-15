@@ -1211,7 +1211,7 @@ function trQuick(m) {
 /* tt1 (finpussen 15.12): kortet sier hva det gjør og hva det gir, og knappen spør før den bruker myntene (A.trteam). */
 function trTeamRow() {
   if (locked()) return ''; const P = teamPlan();
-  return `<div class="card trtm"><div class="sp"><b>Train team</b><small class="sm tn">${P.n ? `Levels, EVs in the free space and Hyper Training for the whole team, as far as your coins go. EVs you placed stay. <b class="up">+${nb(P.gain)} power</b>` : 'Everyone is trained as far as they can go'}</small></div><button type="button" class="btn sm2 pri" data-a="trteam"${P.n ? '' : ' disabled'}>${P.n ? `Train ${coinEl(P.coins)}` : 'Done ✓'}</button></div>`;
+  return `<div class="card trtm"><div class="sp"><b>Train team</b><small class="sm tn">${P.n ? `Levels, EVs in free space and Hyper Training for the whole team. EVs you placed stay. <b class="up">+${nb(P.gain)} power</b>` : 'Everyone is trained as far as they can go'}</small></div><button type="button" class="btn sm2 pri" data-a="trteam"${P.n ? '' : ' disabled'}>${P.n ? `Train ${coinEl(P.coins)}` : 'Done ✓'}</button></div>`;
 }
 function trainSheet(m) {
   const d = D(m.id), st = statsOf(m), up = natUp(m.nat), dn = natDn(m.nat), free = EVTOT - evSum(m);
@@ -2192,7 +2192,7 @@ const A = {
   /* tt1 (finpussen 15.12): første trykk viser hva det koster (som Sell), det andre trener. Rekker ikke myntene til noe, sier den fra. */
   trteam: el => { if (!tr2On()) return; const P = teamSteps();
     if (!P.n) { snd('warn'); const Q = teamSteps(Infinity); return toast(Q.n ? `Not enough coins yet: the cheapest step costs ${nb(teamLow(Q))}, and you have ${nb(S.coins)}.` : 'Everyone is trained as far as they can go.'); }
-    if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.innerHTML = `Tap again to spend ${coinEl(P.coins)}`; return; }
+    if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.classList.add('arm'); el.innerHTML = `<span>Tap again</span><small>to spend ${coinEl(P.coins)}</small>`; return; }
     const pw = () => S.party.map(monBy).filter(Boolean).reduce((s, m) => s + pwOf(m), 0), c0 = S.coins, p0 = pw(), n = { lv: 0, ev: 0, ht: 0 }; P.st.forEach(s => { n[s.k]++; });
     if (!trainTeam()) { snd('warn'); return; }
     sfx.coin(); render();
