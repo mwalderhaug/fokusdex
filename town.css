@@ -1,6 +1,7 @@
 /* Kveldsbyen (town.js, bak nøkkelen townOn()). Alt står under .town eller :has(.town), så resten av appen er som før.
    Byen er alltid natt: teksten er lys på mørkt, også når appen står i lys modus. Ingen blink: lappen puster sakte (3,2 s), og panelet glir inn. */
-.town{position:fixed;inset:0;z-index:0;overflow:hidden;background:linear-gradient(var(--twa,#040817),var(--twb,#2b4473));touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Høyden følger appens ramme (--appH, ui.js): iOS 26 regner Hjem-skjerm-appen én statuslinje for kort (812 av 874), og byen sluttet der med bare inset:0 (kv10). */
+.town{position:fixed;inset:0;height:var(--appH,auto);z-index:0;overflow:hidden;background:linear-gradient(var(--twa,#040817),var(--twb,#2b4473));touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tw-sc{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0}
 .tw-cv{position:absolute;left:0;top:0;width:390px;height:844px;opacity:0;transition:opacity .45s ease}
 .tw-cv.on{opacity:1}
@@ -69,7 +70,7 @@ body:has(.town) .topfade,body:has(.town) .xsnow,body:has(.town) .xlights{display
 /* studieskjermen etter STUDY i byen: «Back to town» nederst, og ingen faner (studiet og spillet blandes ikke, Jazz 15.12) */
 body:has(.tw-back) #nav{display:none}
 /* teleporten (townTeleport): et nattslør over skjermen, så byen under */
-.tw-tp{position:fixed;inset:0;z-index:75;pointer-events:none;opacity:0;background:radial-gradient(120% 85% at 50% 42%,#20345f 0%,#0b1330 55%,#04060f 100%);transition:opacity .48s ease}
+.tw-tp{position:fixed;inset:0;height:var(--appH,auto);z-index:75;pointer-events:none;opacity:0;background:radial-gradient(120% 85% at 50% 42%,#20345f 0%,#0b1330 55%,#04060f 100%);transition:opacity .48s ease}
 .tw-tp.kort{transition-duration:.3s}
 .tw-tp.in{opacity:1}
 .tw-tp.ut{opacity:0;transition:opacity .85s ease}
