@@ -552,7 +552,7 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
   const TRX = X.follow(t => xA(t), { f: 1.3, z: 1, t0: PRE - 1.2 });
   const HEADW = t => { const c = center(t); return [c[0], c[1] + 2.2, c[2] + 0.6]; };
   const MH = nrm([MOON[0], 0, MOON[2]]);            /* retningen mot månen langs bakken: de store bildene ser den veien, så Shaymin står mot det lyseste av himmelen */
-  const ACAM = [0.8, 3.0, 24, -4.6, 3.0, 0.6, 34];
+  const ACAM = [0.8, 3.0, 24, -4.6, 3.0, 0.6, 34], ACAMB = [1.2, 8.5, 31, -4.6, 1.6, 0.6, 34];   /* jg1: ACAMB = arenaens kamera, høyere og lenger unna (filmen bruker ACAM) */
   const SRC = [
     /* 1 den døde enga under disen, med den skitne flekken der månen står: stedet og sagnet */
     t => { const k = sm5(t / 5); return [mix(17.5, 16.6, k), mix(1.2, 1.9, k), mix(40, 38, k), 17 + MH[0] * 60, 6.5, 40 + MH[2] * 60, 46]; },
@@ -678,7 +678,7 @@ void main(){ float u = vQ.x, v = vQ.y, edge = 1. - pow(abs(v), 2.6), vein = smoo
       for (let i = 0; i < 90; i++) { g.fillStyle = rnd(i, 9) > 0.3 ? 'rgba(255,150,190,0.6)' : 'rgba(240,240,230,0.6)'; g.fillRect(floor(512 * rnd(i, 7)), 240 + floor(140 * rnd(i, 8)), 2, 1); } },
     ev: { enter: { len: 0.6, cues: [[0, 'tick']] }, field: { len: 1.6, cues: [[0, 'rumble'], [0.45, 'hit'], [0.45, 'sfx', 'Petal Dance']] }, rage: { len: 1.5, cues: [[0, 'rumble'], [0.5, 'cry']] } } });
   X.arena(492, { home: AHOME, foe: [377, 198], me: [190, 372], models: [], edge: null, env: ENV,
-    cam: f => ({ fv: ACAM[6], cp: ACAM.slice(0, 3), kq: 0.02, tg: ACAM.slice(3, 6) }),
+    cam: f => ({ fv: ACAMB[6], cp: ACAMB.slice(0, 3), kq: 0.02, tg: ACAMB.slice(3, 6) }),
     place(K, T, fig) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); return S; },
     dress(S, K, T, fig, m) { S.meG = [m.x, 0, m.z]; },
     state(S, t, o, st) { const { p2, fT } = st, rg = sm5(p2), fa = fT < 98 ? fT : -1, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 2) : 0, fh = o.fh == null ? 99 : o.fh, fk = fh < 3 ? Math.exp(-fh * 2.6) : 0, pu = 0.5 + 0.5 * sin(TAU * t / 6.4);
