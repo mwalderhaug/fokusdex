@@ -26,6 +26,7 @@ const G3C = (() => {
   const K = G3D.K, C = CINE.kit, { sin, cos, PI, TAU, abs, max, min, floor, c01, mix, seg, io, eo, ei, back, hit, rnd, hex } = K, kf = C.kf;
   X.DEPS[487] = ['br'];   /* Giratina runde 2 (Opus 8.12): treneren er Brendan-standarden */
   X.DEPS[150] = ['br'];   /* Mewtwo 4.6: treneren på hylla */
+  X.DEPS[383] = ['fx'];   /* Groudon runde 11.12: flammene fra den felles verktøykassa (c3/fx.js) */
   X.DEPS[384] = ['br'];   /* Brendan, personen i introen (c3/br.js, G3C.br; Rayquaza del 3, Opus 8.12). En art som vil ha ham, legges til her med 'br' */
 
   /* ---------- Småting alle bruker ---------- */
