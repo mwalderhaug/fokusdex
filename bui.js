@@ -1848,6 +1848,8 @@ async function ebxPlay(key, side, o, until) {
   if (o.away) sp.classList.remove('away');
   /* De aller lengste animasjonene spilles litt fortere, så ingen angrep tar mye lengre tid enn de andre. */
   const rate = spdF() * EBXR * Math.min(1.5, Math.max(1, Math.sqrt(rec.busy / 140))), pl = EBXP.play(rec, rate); if (!pl) return null;
+  /* sky1: målet Sky Drop slipper, står i opptaket skjult til kula har falt (hide); figuren selv tas fram nå som opptaket styrer bildet inne i den. */
+  if (o.awayT) { const tp = $('#s-' + opp(side)); if (tp) { tp.classList.remove('away'); clearMot(tp); } }
   if (KC.on && until === 'hit') kamLead(1000 * rec.hit / (40 * rate));
   if (o.sound) textAway();
   { const tint = o.sound ? EBXTINT[o.sound[0]] : '', cvs = tint ? [...document.querySelectorAll('#arena canvas.ebx')] : [];
@@ -2005,8 +2007,8 @@ async function playAnim0(B, e) {
   /* Animasjonen fra Elite Battle DX hvis pakken har den: den styrer selv kamera, lys og bevegelser, så resten av scenen her hoppes over. */
   const xk = calm() || FX.own(m, uid) ? '' : PACK.ebxFor(m);   /* v2-kamp: de egne animasjonene (kamp7) går foran de lånte */
   if (xk) {
-    const pl = await ebxPlay(xk, side, { self: self && !e.charge, hitNum: e.charge ? 1 : 0, hide: e.away ? [side] : [], keep: e.keep || [], away: e.away, sound: m }, e.charge || m[4] === 0 || self ? 'main' : 'hit');
-    if (pl) { K.style = 'own'; K.ebx = 1; K.done = pl.done; return; }
+    const pl = await ebxPlay(xk, side, { self: self && !e.charge, hitNum: e.charge ? 1 : 0, hide: (e.away ? [side] : []).concat(e.awayT ? [opp(side)] : []), keep: e.keep || [], away: e.away, awayT: e.awayT, sound: m }, e.charge || m[4] === 0 || self ? 'main' : 'hit');   /* sky1: awayT */
+    if (pl) { K.style = 'own'; K.ebx = 1; K.done = pl.done; if (e.awayT) skyBack(opp(side)); return; }
   }
   if (e.away) { sp.classList.remove('away'); await bwait(200); }
   textAway(); stageOn(K, a, b); sp.classList.add('cast');
@@ -2030,6 +2032,7 @@ async function playAnim0(B, e) {
     if (kind === 'quake' || kind === 'boom') shake(T / spdF(), kind === 'boom' ? 8 : 4 + tier * 1.5, 1);
     else if (kind === 'beam' && tier >= 2) shake(hit / spdF(), 1 + tier * 0.8, 1);
     await bwait(hit); if (m[4]) PACK.mvEnd(mh, MVTAIL);
+    if (e.awayT) skyBack(opp(side), 1);   /* sky1: målet kommer ned i det angrepet treffer */
   } else {
     const r = FX.move(m, a, b, { roll: e.roll, self: BOOM.has(m[0]), tier, pal: MVPAL[m[0]], uid, lift: (t0, t1, fade) => sigLift(B, side, sp, d, t0, t1, fade), wobble: ms => wob(opp(side), ms) });
     if (KC.on && m[4]) kamLead(r.hit / spdF());
@@ -2037,6 +2040,7 @@ async function playAnim0(B, e) {
     launch(K, sp, d, r.hit);
     K.done = bwait(r.ms); mvDone(K.done);
     await bwait(m[4] ? r.hit : r.ms); if (m[4]) PACK.mvEnd(mh, MVTAIL);
+    if (e.awayT) skyBack(opp(side), 1);   /* sky1 */
   }
 }
 /* ---------- MINDRE STOPP (v2-kamp, Jazz 14.12: «det blir så sykt mye stopp og informering av booster osv.»; V2_PLAN 9.2) ----------
@@ -2230,6 +2234,20 @@ async function playOne(B, e) {
   else if (e.t === 'form') { const el = $('#s-' + side); if (el) { FX.open(fxPos(side), ''); BSFX.ball(); el.innerHTML = spr(e.id, { ani: 1, sh: e.sh, back: side === 'me', mega: e.mega }); } await bwait(480); }
   else if (e.t === 'wx') { const a = $('#arena'); if (e.k) { a.dataset.wx = e.k; FX.weather(e.k); await bwait(640); } else delete a.dataset.wx; }
 }
+/* sky1 (v2-kamp 15.12, Jazz: «machamp og pokemons må komme tilbake når den blå kula droppes ned, ikke før»): i andre runde av Sky Drop slipper motoren
+   brukeren og målet (to vanish av, så «… used Sky Drop!» og animasjonen). Er ev[i] en av dem, merkes animasjonen: brukeren hentes fram av den (away) og
+   målet også (awayT), så begge står skjult til kula har falt (EBDX SKYDROP_DOWN viser dem selv etter fallet; uten pakken kommer målet i det angrepet treffer).
+   I doble må plassen stemme (pm og pf fra dblTag og skyFree). Gir true når hendelsen er tatt hånd om (og skal hoppes over). */
+function skyRel(ev, i) {
+  const e = ev[i]; if (!e || e.t !== 'vanish' || e.on) return false;
+  let j = i + 1; while (j < ev.length && (ev[j].t === 'msg' || (ev[j].t === 'vanish' && !ev[j].on))) j++;
+  const a = ev[j], sl = e.side === 'me' ? 'pm' : 'pf';
+  if (!a || a.t !== 'anim' || a.charge || !(a.mi >= 0) || !MOVES[a.mi] || MOVES[a.mi][0] !== 'Sky Drop' || e[sl] !== a[sl]) return false;
+  if (a.side === e.side) a.away = 1; else a.awayT = 1;
+  return true;
+}
+/* sky1: målet som kula slapp, står fram (fra playAnim0 i det kula treffer, og når EBDX-opptaket har tatt over figuren). un = også bildet inne i figuren. */
+function skyBack(side, un) { const sp = $('#s-' + side); if (sp) { sp.classList.remove('away'); clearMot(sp); } if (side === 'foe') fig3Mark('away', 0); if (un) EBXP.unhide(side); }
 async function playEv(ev) {
   BT.busy = true; drawMenu();
   const B = BT.B;
@@ -2246,6 +2264,7 @@ async function playEv(ev) {
     }
     /* Den som kommer ned igjen fra lufta, hentes fram av selve angrepsanimasjonen (hvis angrepet blir noe av: bare tekst imellom, og så animasjonen). */
     if (e.t === 'vanish' && !e.on) { let j = i + 1; while (j < ev.length && ev[j].t === 'msg') j++; if (j < ev.length && ev[j].t === 'anim' && ev[j].side === e.side && !ev[j].charge) { ev[j].away = 1; continue; } }
+    if (skyRel(ev, i)) continue;   /* sky1: Sky Drop slipper begge først når kula treffer */
     /* Første runde av et to-runders angrep: teksten («… flew up high!») kommer før animasjonen, så den gamle teksten ikke blir stående. */
     if (e.t === 'anim' && e.charge && !e.sw && ev[i + 1] && ev[i + 1].t === 'msg') { const m2 = ev[i + 1]; m2.hold = 200; e.sw = 1; ev[i + 1] = e; ev[i] = m2; i--; continue; }
     /* Teksten «… used …!» står bare et øyeblikk: animasjonen er det som skal ha tiden. */
