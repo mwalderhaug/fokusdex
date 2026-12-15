@@ -1710,12 +1710,12 @@ function facMon(r, used, w, tys, wide, ro, dp) {
      to kamper på rad (R.nfl = artene i forrige kamp). S.fac.fsx = artene fra de NFOFSXN siste løpene (nyeste først) med vektene NFOFSXW, så runde 2 samme
      dag og neste kveld ikke møter de samme igjen. facStart legger løpet som var inn i S.fac.fsx før S.fac.fsn tømmes. */
 const NFOBAN = new Set([132, 235, 202, 201]);
-const NFOPF = [[31, 33, 35, 37], [39, 40, 41, 43], [44, 45, 46, 48], [49, 50, 50, 51]], NFOPH = 24, NFOIVF = [[-8, -7, -6, -4], [-8, -7, -6, -4], [-4, -3, -2, 0], [0, 0, 0, 1]], NFOAIV = [-3, -3, 0, 0], NFOAC = [7, 6, 0, 0];
-const NFOFSNN = 70, NFOFSXN = 6, NFOFSXW = [0.2, 0.2, 0.5, 0.5, 0.5, 0.5], NFOLAST = 0.35;
-/* Minnet som vekter (1 = ikke møtt): S.fac.fsn (dette løpet) og S.fac.fsx (de siste løpene, ganget sammen). */
+const NFOPF = [[31, 33, 35, 37], [39, 40, 41, 43], [44, 45, 46, 48], [49, 50, 50, 51]], NFOPH = 24, NFOIVF = [[-8, -7, -6, -4], [-8, -7, -6, -4], [-4, -3, -2, 0], [0, 0, 0, 1]], NFOAIV = [-3, -5, 0, 0], NFOAC = [7, 6, 0, 0];
+const NFOFSNN = 70, NFOFSNW = 0.04, NFOFSXN = 6, NFOFSXW = [0.2, 0.2, 0.5, 0.5, 0.5, 0.5], NFOLAST = 0.35;
+/* Minnet som vekter (1 = ikke møtt): S.fac.fsn (dette løpet, NFOFSNW) og S.fac.fsx (de siste løpene, ganget sammen). */
 function nfoMem() {
   const F = S.fac || {}, M = new Map();
-  for (const id of F.fsn || []) M.set(id, FACFSNW);
+  for (const id of F.fsn || []) M.set(id, NFOFSNW);
   (Array.isArray(F.fsx) ? F.fsx : []).forEach((l, k) => { for (const id of new Set(Array.isArray(l) ? l : [])) M.set(id, (M.get(id) || 1) * (NFOFSXW[k] == null ? 1 : NFOFSXW[k])); });
   return M;
 }
@@ -1746,7 +1746,8 @@ function nfoRole(p, st) {
   const W0 = rentRoleFit(p.m).W, W = {}; for (const k in W0) W[k] = W0[k] * (st && st[k] != null ? st[k] : 1);
   return (p.r = Object.keys(W).length ? pickW(W) : null);
 }
-function nfoBuild(p) { const mv = p.r && p.K ? roleBuild(p.K, p.r) : null; p.m.mv = mv && mv.length === 4 ? mv : rentMoves(p.m); rHistAdd(p.m.mv); return p.m; }
+function nfoBuild(p) { let mv = null; R_VARY = 1; try { mv = p.r && p.K ? roleBuild(p.K, p.r) : null; } finally { R_VARY = 0; }   /* nfo7: lagregelen som i utkastene */
+  p.m.mv = mv && mv.length === 4 ? mv : rentMoves(p.m); rHistAdd(p.m.mv); return p.m; }
 /* Esset: trukket som en leie-Pokémon fra akten r (FACPB, IV 8 + 3r, naturen som passer med FACNATP), men med motstandernes minne, og helst blant
    trenerens typer (tys, NFOACEW). nfo6: ba = akten kampen står i; NFOAC[ba] trekker midten ned og NFOAIV[ba] IV-ene (uten å flytte midten), så gapet
    til de tre holder seg innen 30. */
@@ -1834,9 +1835,10 @@ function nfoCast(R) {
 }
 /* Lista til treneren i akten (eller den nærmeste akten treneren har): [vanlige, uvanlige, sjeldne]. */
 const nfoList = (T, a) => T.l[a] || T.l[T.a.reduce((b, x) => Math.abs(x - a) < Math.abs(b - a) ? x : b, T.a[0])] || [[], [], []];
-/* Én fra lista: nivået først (NFOTIER; et nivå uten noen i vinduet faller bort), så arten i nivået. 0 = ingen i vinduet. */
+/* Én fra lista: nivået først (NFOTIER, ganget med snittet av minnet i nivået, så et nivå der alle er møtt, sjelden trekkes; et nivå uten noen i vinduet
+   faller bort), så arten i nivået. 0 = ingen i vinduet. */
 function nfoPickL(L, c, used, M) {
-  const W = {}; NFOTIER.forEach((p, t) => { if ((L[t] || []).some(id => !used.has(id) && !NFOBAN.has(id) && facFit(id) && Math.abs(facPow(id) - c) <= NFOPH + 8)) W[t] = p; });
+  const W = {}; NFOTIER.forEach((p, t) => { const l = (L[t] || []).filter(id => !used.has(id) && !NFOBAN.has(id) && facFit(id) && Math.abs(facPow(id) - c) <= NFOPH + 8); if (l.length) W[t] = p * l.reduce((s, id) => s + (M.get(id) || 1), 0) / l.length; });
   if (!Object.keys(W).length) return 0; const l = L[+pickW(W)];
   return nfoPick(c, NFOPH, used, M, id => l.includes(id));
 }
