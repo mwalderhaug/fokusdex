@@ -961,7 +961,7 @@ vec4 skum(sampler2D tx, vec2 p, float t, float tett, float alder, float fw){ if 
   float ag = clamp(alder / 12., 0., 1.), kok = clamp(tett - 1., 0., 1.), tt = min(tett, 1.); vec2 q = p * .021 + vec2(t, -t * .7) * .0012; float e = .006, h = skH(tx, q), hx = skH(tx, q + vec2(e, 0.)), hz = skH(tx, q + vec2(0., e));
   vec2 nb = vec2(h - hx, h - hz) * (5. + 7. * kok) * (1. - .75 * ag), c = skCel(p * .55 + (h - .5) * 3.); float ed = c.y - c.x, w = mix(.55, .06, sqrt(ag)), aa = fw * .55 + 1e-3;
   float lace = 1. - smoothstep(w - aa, w + aa, ed); lace = mix(lace, min(w * 1.6, 1.), smoothstep(.12, .5, aa));
-  float body = smoothstep(.38, .62, h * .8 + tt * .5 - ag * 1.1), cov = max(body, lace * (.3 + .7 * tt) * (1. - ag * ag)) * smoothstep(0., .2, tt) * (1. - smoothstep(.8, 1., ag));
+  float hf = texture2D(tx, q * 4.1 + .19).g, body = smoothstep(.38, .62, (h * .45 + hf * .55) * .8 + tt * .5 - ag * 1.1), cov = max(body, lace * (.3 + .7 * tt) * (1. - ag * ag)) * smoothstep(0., .2, tt) * (1. - smoothstep(.8, 1., ag));
   return vec4(cov, nb, mix(.5, 1., smoothstep(.3, .62, h)) * (1. - .25 * kok)); }
 `;
   FX.GLSL.SKUM = SKUM;
