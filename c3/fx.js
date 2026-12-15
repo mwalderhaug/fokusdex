@@ -928,6 +928,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(camera
                        farger: { dyp: '#0b2a3a', lys: '#2fa39a', himmel: '#9cc4dc', horisont: '#d8e6ee', skum: '#eef6fa', sol: '#fff2d6' }, sol: [x, y, z] (retning), seed })
        hav.hoyde(x, z, t) → y        hav.punkt(x, z, t) → [x, y, z] der vannet i (x, z) er nå        hav.normal(x, z, t) → [nx, ny, nz]
        hav.fart(x, z, t) → [vx, vy, vz] vannets fart i flaten (til sprut, skum og det som flyter)   hav.tabell() → [{ lambda, c, T, A, retning }]
+     REGNET: F.hav({ regn: 0–1 }) eller hav.regn(v): ringer fra dråpene på flaten (Kyogre-familien), med F.korn('regn') for dråpene i lufta.
      KROPPER I VANNET: hav.inni(i, { a, b, r, farge, demp, synlig }) (i 0–3): en kapsel inne i vannet som synes gjennom flaten, mørkere og blåere jo dypere den ligger, og bare der
        refleksen ikke tar over: hvalen i bølgen (Manaphy), Kyogre under flaten. Flere kapsler gir en form. Den tegnes ikke selv: den er bare det vi ser gjennom vannet.
      RINGENE: hav.ring(i, { p: [x, z], t0, A, lambda }) (i 0–7): ringer etter et plask. Fronten går med gruppefarten, toppene med fasefarten (en ring trekker nye ringer etter
@@ -986,10 +987,16 @@ ${HAV}
 void main(){ vec4 w0 = modelMatrix * vec4(position, 1.); vec2 p = w0.xz; vec3 d, nn; float J, fb; hav(p, uFxT, d, nn, J, fb); vec3 w = vec3(p.x + d.x, uY0 + d.y, p.y + d.z);
   vW = w; vP0 = p; vH = d.y; vec4 mv = viewMatrix * vec4(w, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
   const FS_HAV = `varying vec3 vW; varying vec2 vP0; varying float vZ, vH; uniform float uFxT; uniform sampler2D uTex; uniform vec3 uDeep, uScat, uSky, uHor, uFoamC, uSunC, uSun; uniform float uSkum, uGlit;
-uniform vec4 uInA[4], uInB[4], uInC[4]; uniform float uDyS[24], uDyH[24], uMpu; uniform vec4 uDyB;
+uniform vec4 uInA[4], uInB[4], uInC[4]; uniform float uDyS[24], uDyH[24], uMpu, uRegn; uniform vec4 uDyB;
 ${CO}
 ${HAV}
 ${SKUM}
+/* regn på flaten (Kyogre-familien): ringer som tennes og brer seg ut fra dråper i to lag celler (0,6 og 0,4 m), tettheten uRegn 0–1; gir skråningen til normalen */
+vec2 havRegn(vec2 p, float t){ vec2 n = vec2(0.); for (int l = 0; l < 2; l++) { float s = l == 0 ? 1.6 : 2.7; vec2 q = p * s + float(l) * 7.31, i = floor(q), f = fract(q);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)), c = i + o; float h = h21(c + float(l) * 31.7); if (h > uRegn) continue;
+    float ph = fract(t * (.9 + .5 * h21(c + 9.1)) + h * 13.); vec2 d = o + .2 + .6 * vec2(h21(c + 3.1), h21(c + 5.7)) - f; float r = length(d), x_ = r - ph * .85;
+    n += d / max(r, 1e-3) * sin(x_ * 42.) * exp(-x_ * x_ * 90.) * (1. - ph) * (1. - ph) * s; } }
+  return n * .06; }
 /* brekket som eldes: når fronten av hvitt vann gikk over punktet (dønningens tabell, 24 steg fra brekket) og hvor høy den var da → (tett, alder i s); 0 der den ikke har vært */
 vec2 havBore(vec2 p, float t){ if (uDyB.z < .5 || t < uDyB.x) return vec2(0.); float s = -dot(p - uDyL, uDy.xy), tp = -1., hh = 0.;
   for (int i = 0; i < 23; i++) { float a = uDyS[i], b = uDyS[i + 1]; if (s <= a && s > b) { float f = (a - s) / max(a - b, 1e-4); tp = uDyB.x + (float(i) + f) * uDyB.y; hh = mix(uDyH[i], uDyH[i + 1], f); } }
@@ -998,7 +1005,7 @@ vec2 havBore(vec2 p, float t){ if (uDyB.z < .5 || t < uDyB.x) return vec2(0.); f
 float havCap(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float r){ vec3 ba = pb - pa, oa = ro - pa; float baba = dot(ba, ba), bard = dot(ba, rd), baoa = dot(ba, oa), rdoa = dot(rd, oa), oaoa = dot(oa, oa);
   float a = baba - bard * bard, b = baba * rdoa - baoa * bard, c = baba * oaoa - baoa * baoa - r * r * baba, h = b * b - a * c;
   if (h >= 0.) { float t = (-b - sqrt(h)) / a, y = baoa + t * bard; if (y > 0. && y < baba) return t; vec3 oc = y <= 0. ? oa : ro - pb; b = dot(rd, oc); c = dot(oc, oc) - r * r; h = b * b - c; if (h > 0.) return -b - sqrt(h); } return -1.; }
-void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); vec3 N = normalize(nn), V = normalize(cameraPosition - vW), L = normalize(uSun); float nv = dot(N, V); if (nv < .02) { N = normalize(N + V * (.02 - nv)); nv = .02; }
+void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); if (uRegn > 0.) nn.xz -= havRegn(vP0 * uMpu, uFxT); vec3 N = normalize(nn), V = normalize(cameraPosition - vW), L = normalize(uSun); float nv = dot(N, V); if (nv < .02) { N = normalize(N + V * (.02 - nv)); nv = .02; }
   float fr = .02 + .98 * pow(1. - nv, 5.); vec3 R = reflect(-V, N), sky = mix(uHor, uSky, pow(clamp(R.y, 0., 1.), .45));
   float th = clamp(vH / max(uHs, 1e-3) + .35, 0., 1.6), sss = pow(clamp(dot(V, -L) * .5 + .5, 0., 1.), 5.) * th * (1. - fr);
   vec3 water = uDeep * (uShC * 1.6 + uKeyC * (.25 + .55 * max(dot(N, L), 0.))) + uScat * sss * (uKeyC * .9 + .1);
@@ -1021,7 +1028,7 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); vec3 N = nor
       uNw: uv(n), uY0: uv(o.y || 0), uHs: uv(max(Hs, 1e-3)), uC: uv(new T.Vector2(...(o.senter || [0, 0]))), uFade: uv(new T.Vector2((o.r || 600) * 0.55, (o.r || 600) * 0.92)),
       uRg: uv(Array.from({ length: 8 }, () => new T.Vector4())), uRgK: uv(Array.from({ length: 8 }, () => new T.Vector4(1, 1, 1, 1))), uDy: uv(new T.Vector4()), uDy2: uv(new T.Vector4(1, 0, 0, 0)), uDyL: uv(new T.Vector2()),
       uInA: uv(Array.from({ length: 4 }, () => new T.Vector4())), uInB: uv(Array.from({ length: 4 }, () => new T.Vector4())), uInC: uv(Array.from({ length: 4 }, () => new T.Vector4())),
-      uDyS: uv(new Array(24).fill(0)), uDyH: uv(new Array(24).fill(0)), uDyB: uv(new T.Vector4()), uMpu: uv(mpu), uDyW: uv(new T.Vector2()), uSkum: uv(o.skum == null ? 0.7 : o.skum), uGlit: uv(o.glitter == null ? 1 : o.glitter), uSun: uv(new T.Vector3(...(o.sol || [0.3, 0.25, -1]))) };
+      uDyS: uv(new Array(24).fill(0)), uDyH: uv(new Array(24).fill(0)), uDyB: uv(new T.Vector4()), uMpu: uv(mpu), uDyW: uv(new T.Vector2()), uRegn: uv(o.regn || 0), uSkum: uv(o.skum == null ? 0.7 : o.skum), uGlit: uv(o.glitter == null ? 1 : o.glitter), uSun: uv(new T.Vector3(...(o.sol || [0.3, 0.25, -1]))) };
     const fg = Object.assign({ dyp: '#0b2a3a', lys: '#2fa39a', himmel: '#9cc4dc', horisont: '#d8e6ee', skum: '#eef6fa', sol: '#fff2d6' }, o.farger || {});
     Object.assign(u, { uDeep: uv(col3(T, fg.dyp)), uScat: uv(col3(T, fg.lys)), uSky: uv(col3(T, fg.himmel)), uHor: uv(col3(T, fg.horisont)), uFoamC: uv(col3(T, fg.skum)), uSunC: uv(col3(T, fg.sol)) });
     /* skiva: ringer med lik faktor mellom (tette i midten) og na sektorer */
@@ -1045,6 +1052,7 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); vec3 N = nor
     const H = { o3: m, u, W, g, mpu };
     H.punkt = (x, z, t) => { const q = p0(x, z, t), d = D(q[0], q[1], t); return [q[0] + d[0], u.uY0.value + d[1], q[1] + d[2]]; };
     H.hoyde = (x, z, t) => H.punkt(x, z, t)[1];
+    H.regn = v => { u.uRegn.value = c01(v); return H; };   /* regnet på flaten 0–1 (med F.korn('regn') for dråpene i lufta) */
     H.normal = (x, z, t) => { const e = 0.05 * (o.mpu ? 1 / o.mpu : 1), a = H.hoyde(x + e, z, t) - H.hoyde(x - e, z, t), b = H.hoyde(x, z + e, t) - H.hoyde(x, z - e, t); return v3n([-a, 2 * e, -b]); };
     H.fart = (x, z, t) => { const q = p0(x, z, t), h = 1 / 240, a = D(q[0], q[1], t - h), b = D(q[0], q[1], t + h); return [(b[0] - a[0]) / (2 * h), (b[1] - a[1]) / (2 * h), (b[2] - a[2]) / (2 * h)]; };
     H.tabell = () => W.map(w => ({ lambda: +(w.lam * mpu).toFixed(2), c: +(w.om / w.k * mpu).toFixed(2), T: +(TAU / w.om).toFixed(2), A: +(w.A * mpu).toFixed(3), retning: [+w.d[0].toFixed(2), +w.d[1].toFixed(2)] }));
