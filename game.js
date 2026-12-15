@@ -1849,7 +1849,7 @@ const SHINYCAP = 1 / 15, SHINYST = 1.05, PRISMP = 0.2;
 /* En shiny Arceus er den eneste som får mer: SHINYARC i stedet for SHINYST, så den står over alt annet i spillet, også Mega-formene. */
 const SHINYARC = 1.1;
 const shinyBoost = () => S.shb && S.shb.until > Date.now() ? S.shb.m : 1;
-const shinyOdds = () => (1 / SHINYN) * (1 + Math.min(typeof pgOn === 'function' && pgOn() ? pgShLv() : streak(), 10) * 0.05) * (S.charm > 0 ? CHARM.m : 1) * shinyBoost();   /* pg2: trinnet */
+const shinyOdds = () => (1 / SHINYN) * (1 + Math.min(typeof pgOn === 'function' && pgOn() ? pgShLv() : streak(), 10) * 0.05) * (S.charm > 0 ? CHARM.m : 1) * shinyBoost() * (typeof pgOn === 'function' && pgOn() ? 1 + PGCR * pgCrests().length : 1);   /* pg2: trinnet; pg4: crestene */
 
 function addMon(id, lv, sh, egg, g) {
   const m = { u: S.uid++, id, lv, xp: xpAt(lv), sh: sh === 2 ? 2 : sh ? 1 : 0, fav: 0, at: Date.now(), iv: sh ? [31, 31, 31, 31, 31, 31] : rollIv(egg), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25), mv: (typeof legSet === 'function' && legSet(id, sh === 2)) || defaultMoves(id, lv), g: g == null ? rollG(id) : g };
@@ -2142,6 +2142,7 @@ function grant(fag, real, full, plan, re) {
   /* Fordel fra toppbosser: flere mynter i de neste øktene. */
   /* pg2 (10.6, forslag 13): velkommen tilbake. Første økt etter to eller flere dager uten studier gir en Master Pack, én gang per gang. */
   if (typeof pgOn === 'function' && pgOn() && rested && !(re && re.again) && S.pgwb !== k && Object.keys(S.log).some(x => x < k && S.log[x].m > 0)) { const gone = [1, 2].every(i => !((S.log[dayKey(addDays(new Date(k + 'T12:00'), -i))] || {}).m > 0)); if (gone) { S.pgwb = k; S.fpk = S.fpk || {}; S.fpk.master = (S.fpk.master || 0) + 1; R.gifts.push('Welcome back! A Master Pack is waiting for you.'); R.wb = 1; } }
+  pgCrestCheck(R);   /* pg4 */
   if (S.boost && S.boost.n > 0) { R.coins = Math.round(R.coins * S.boost.m); S.boost.n--; R.gifts.push(`Boss perk: ${S.boost.m}× coins${S.boost.n ? ` · ${S.boost.n} more session${S.boost.n > 1 ? 's' : ''}` : ''}`); if (!S.boost.n) S.boost = null; }
   S.xp += R.xp; S.coins += R.coins;
   /* Kampbonusen før og etter økta, til oppsummeringen. */
@@ -2464,6 +2465,10 @@ const PGDS = [200, 300, 400, 500, 600], PGDL = [10, 20, 30, 40], PGCM = 0.04;
 function pgSteps() { const n = Object.keys(S.caught || {}).length, l = Object.keys(S.caught || {}).filter(id => isLeg(+id)).length, a = PGDS.filter(x => n >= x).length, b = PGDL.filter(x => l >= x).length;
   const ns = PGDS.find(x => n < x), nl = PGDL.find(x => l < x); return { n: a + b, sp: n, lg: l, next: ns ? { k: 'species', at: ns, left: ns - n } : nl ? { k: 'legendaries', at: nl, left: nl - l } : null }; }
 const pgCm = () => typeof pgOn === 'function' && pgOn() && !(typeof PGNOCM !== 'undefined' && PGNOCM) ? 1 + PGCM * pgSteps().n : 1;   /* PGNOCM: simene kan slå den av */
+/* pg4 (forslag 5): crestene for fullførte regioner (PGCR per crest på shiny-sjansen), og Crown Pack én gang per region. */
+const PGCR = 0.1;
+const pgCrests = () => [1, 2, 3, 4, 5].filter(r => { const c = S.caught || {}; for (let id = REG[r].a; id <= REG[r].b; id++) if (!c[id]) return false; return true; });
+function pgCrestCheck(R) { if (!(typeof pgOn === 'function' && pgOn())) return; const got = S.pgcr || (S.pgcr = []); for (const r of pgCrests()) { if (got.includes(r)) continue; got.push(r); S.fpk = S.fpk || {}; S.fpk.crown = (S.fpk.crown || 0) + 1; if (R && R.gifts) R.gifts.push(`${REG[r].n} Crest: every ${REG[r].n} species caught. Shiny odds +${Math.round(PGCR * 100)} % for good, and a Crown Pack.`); } }
 const pgDays = () => { let n = 0; for (const k in S.log || {}) if (S.log[k] && S.log[k].m > 0) n++; return n; };
 const regReady = r => { if (pgOn()) { const g = PGREG[regOrder().indexOf(r)]; return !!g && (tlv() >= g.lv || pgDays() >= g.d); } const g = regNeed(r); return !!g && (tlv() >= g.lv || dexAll() >= g.dex); };
 function unlockRegions() {
