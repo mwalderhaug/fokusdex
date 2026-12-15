@@ -205,7 +205,7 @@ const hi = (B, b) => b && b.item && !(B && B.mroom) && !b.v.embargo ? HELD[b.ite
 function heldUse(B, s, b, ev) {
   const k = b.item, h = HELD[k]; if (!h) return null;
   b.item = ''; b.used = k; ev.push({ t: 'held', side: s, n: h.n });
-  if (h.g === 'once' && s === 'me' && b.src && b.src.u && typeof monBy === 'function') { const m = monBy(b.src.u); if (m && m.item === k) delete m.item; if (b.src.item === k) delete b.src.item; }
+  if (h.g === 'once' && s === 'me' && b.stole !== k && b.src && b.src.u && typeof monBy === 'function') {   /* mek11 L35: ikke et stjålet */ const m = monBy(b.src.u); if (m && m.item === k) delete m.item; if (b.src.item === k) delete b.src.item; }
   return h;
 }
 /* Bær som virker når HP-en er lav: Oran og Sitrus ved halv HP, de fem som løfter en verdi ved en firedel. */
@@ -340,7 +340,9 @@ const airOn = B => [act(B, 'me'), act(B, 'foe')].some(b => b && b.hp > 0 && (ab(
 const abSay = (ev, s, b, txt) => ev.push({ t: 'abil', side: s, n: ABN[ab(b)], s: txt || `${nmOf(s, b)}'s ${ABN[ab(b)]}!` });
 /* Fysiske angrep som ikke rører ved målet (de utløser ikke Static, Rough Skin og lignende). */
 const NOCON = new Set(['Earthquake', 'Magnitude', 'Bulldoze', 'Rock Slide', 'Rock Throw', 'Rock Tomb', 'Rock Blast', 'Stone Edge', 'Smack Down', 'Rock Wrecker', 'Bullet Seed', 'Seed Bomb', 'Razor Leaf', 'Pin Missile', 'Twineedle', 'Icicle Spear', 'Icicle Crash', 'Ice Shard', 'Bone Club', 'Bonemerang', 'Bone Rush',
-  'Barrage', 'Egg Bomb', 'Explosion', 'Self-Destruct', 'Fling', 'Gunk Shot', 'Poison Sting', 'Sand Tomb', 'Spike Cannon', 'Sacred Fire', 'Psycho Cut', 'Present', 'Pay Day', 'Beat Up', 'Feint', 'Metal Burst', 'Natural Gift', 'Secret Power', 'Attack Order', 'Magnet Bomb', 'Fusion Bolt', 'Freeze Shock', 'Sky Attack', 'Poison Tail']);
+  'Barrage', 'Egg Bomb', 'Explosion', 'Self-Destruct', 'Fling', 'Gunk Shot', 'Poison Sting', 'Sand Tomb', 'Spike Cannon', 'Sacred Fire', 'Psycho Cut', 'Present', 'Pay Day', 'Beat Up', 'Feint', 'Metal Burst', 'Natural Gift', 'Secret Power', 'Attack Order', 'Magnet Bomb', 'Fusion Bolt', 'Freeze Shock', 'Sky Attack', 'Fissure']);   /* mek11 L33: Poison Tail rører målet, Fissure gjør det ikke (Showdown) */
+/* mek11 L33: spesialangrep som rører målet (flags.contact i Showdown). */
+const SPCON = new Set(['Grass Knot', 'Petal Dance', 'Wring Out', 'Trump Card']);
 /* Stopper egenskapen til målet t dette angrepet? Gir egenskapen, eller ''. Brukes både av kampen og av motstanderens vurdering. */
 function abImm(u, t, m) {
   const a = t.hp > 0 && !mold(u) ? ab(t) : '', ty = m[1]; if (!a || m[4] === 0) return '';
@@ -392,7 +394,7 @@ function wxCheck(B, ev) {
 /* Står den på bakken (til Electric Terrain)? */
 const grounded = b => !!GRAV || !(b.ty.includes(2) || ab(b) === 'levitate' || b.v.mag || b.v.tele);
 /* Det som teller som berøring, pulsangrep, bitt og kutt (Tough Claws, Mega Launcher, Strong Jaw, Sharpness), og angrep med en tilleggsvirkning (Sheer Force). */
-const contact = m => m[4] === 1 && !NOCON.has(m[0]);
+const contact = m => (m[4] === 1 && !NOCON.has(m[0])) || SPCON.has(m[0]);
 const PULSE = new Set(['Aura Sphere', 'Dark Pulse', 'Dragon Pulse', 'Water Pulse']), BITE = new Set(['Bite', 'Crunch', 'Fire Fang', 'Ice Fang', 'Thunder Fang', 'Poison Fang', 'Hyper Fang']);
 const SLICE = new Set(['Razor Leaf', 'Slash', 'Fury Cutter', 'Air Cutter', 'Aerial Ace', 'Leaf Blade', 'Night Slash', 'Air Slash', 'X-Scissor', 'Psycho Cut', 'Cross Poison', 'Sacred Sword', 'Secret Sword', 'Razor Shell']);
 const hasSec = m => m[4] > 0 && ((m[7] > 0 && m[7] <= 6) || m[15] > 0 || (m[6] === 6 && m[12].length > 0) || (m[6] === 7 && m[12].some(s => s[1] > 0)));
@@ -425,7 +427,7 @@ function startAbil(B) { const ev = []; GRAV = B.grav || 0; WILD = !!B.tr.wild; f
 function abHit(B, s, o, u, t, m, ev) {
   const a = ab(t); if (!a) return;
   if (a === 'justified' && m[1] === 16 && t.hp > 0 && t.sg[1] < 6) { abSay(ev, o, t); changeStats(B, o, [[2, 1]], ev); }
-  if (m[4] !== 1 || NOCON.has(m[0]) || u.hp <= 0) return;
+  if (!contact(m) || u.hp <= 0) return;   /* mek11 L33 */
   if (a === 'roughskin' || a === 'ironbarbs') { abSay(ev, o, t); u.hp = Math.max(0, u.hp - Math.max(1, Math.floor(mx(u) / 8))); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }, { t: 'msg', s: `${nmOf(s, u)} was hurt!` }); return; }
   const ail = a === 'static' ? 1 : a === 'flamebody' ? 4 : a === 'poisonpoint' ? 5 : a === 'effectspore' ? [5, 1, 2][rnd(3)] : 0;
   if (ail && Math.random() < 0.3) { const tmp = []; if (applyAil(B, s, ail, tmp, false)) { abSay(ev, o, t); ev.push(...tmp); } }
@@ -437,7 +439,7 @@ function powOf(B, u, t, m, ord) {
   if (n === 'Stored Power') p = 20 + 20 * boosts(u);
   if (n === 'Weather Ball' && !B.wx.k && ab(u) === 'megasol') p *= 2;
   if ((n === 'Facade' && u.status) || (n === 'Hex' && t.status) || (n === 'Venoshock' && t.status === 'psn') || (n === 'Brine' && t.hp <= t.max / 2) || (n === 'Wake-Up Slap' && t.status === 'slp') || (n === 'Smelling Salts' && t.status === 'par')
-    || (n === 'Payback' && ord === 1) || ((n === 'Revenge' || n === 'Avalanche') && u.v.hit) || (n === 'Acrobatics' && !u.item) || (n === 'Weather Ball' && B.wx.k) || (n === 'Assurance' && t.v.hit) || (n === 'Retaliate' && B.sd[sideOf(B, u)].fell === B.turn - 1)) p *= 2;
+    || (n === 'Payback' && ord === 1 && t.v.inT !== B.turn) || ((n === 'Revenge' || n === 'Avalanche') && u.v.hit) || (n === 'Acrobatics' && !u.item) || (n === 'Weather Ball' && B.wx.k) || (n === 'Assurance' && t.v.hit) || (n === 'Retaliate' && B.sd[sideOf(B, u)].fell === B.turn - 1)) p *= 2;
   if ((m[1] === 12 && u.v.charge) || (ROLL.has(n) && u.v.curl)) p *= 2;
   if (u.v.mefirst) p = Math.floor(p * 1.5);
   if (n === 'Solar Beam' && B.wx.k && B.wx.k !== 'sun' && B.wx.k !== 'wind' && ab(u) !== 'megasol') p = Math.floor(p / 2);
@@ -518,7 +520,7 @@ function changeStats(B, s, list, ev, byFoe) {
 function sendOut(B, s, i, ev, txt) {
   const b = (s === 'me' ? B.me : B.foe)[i], sd = B.sd[s], N = nmOf(s, b);
   if (s === 'me') B.a = i; else B.b = i;
-  unform(b); b.v = {}; b.sg = Z8(); if (b.tox) b.tox = 1;
+  unform(b); b.v = { inT: B.turn }; b.sg = Z8(); if (b.tox) b.tox = 1;   /* mek11 L27: inT = runden den kom inn (Payback) */
   if (B.pass && B.pass.s === s) { b.sg = B.pass.sg; Object.assign(b.v, B.pass.v); B.pass = null; }
   /* Spikes og Toxic Spikes treffer bare den som står på bakken (gx5, v112): ikke Flying, Levitate, Magnet Rise eller Telekinesis, med mindre Gravity
      virker (grounded). Regnes etter nullstillingen over, så Magnet Rise fra forrige gang den sto inne ikke teller. Før ble bare Flying-typen sjekket. */
@@ -780,6 +782,9 @@ function useMove0(B, s, k, ev, ord) {
   let pierce = 1;
   if (m[0] === 'Dream Eater' && t.status !== 'slp') { say('But it failed!'); return stop(); }
   if (m[0] === 'Snore' && u.status !== 'slp') { say('But it failed!'); return stop(); }
+  /* mek11 L35: Fling kaster gjenstanden (borte resten av kampen, ikke i lagringen), Natural Gift spiser bæret; uten gjenstand (eller bær) feiler de. */
+  if (m[0] === 'Fling' || m[0] === 'Natural Gift') { const h = hi(B, u); if (!h || (m[0] === 'Natural Gift' && !(h.g === 'once' && !h.sash))) { say('But it failed!'); return stop(); }
+    if (m[0] === 'Fling') { say(`${N} flung its ${h.n}!`); u.lost = u.item; u.item = ''; } else heldUse(B, s, u, ev); }
   if (m[0] === 'Fake Out' && V.mva > 1) { say('But it failed!'); return stop(); }
   if (m[0] === 'Sucker Punch') { const ti = B.intent ? B.intent[o] : -1; if ((B.moved && B.moved[o]) || ti == null || (ti >= 0 && MOVES[ti][4] === 0) || ti === -2) { say('But it failed!'); return stop(); } }
   if (m[0] === 'Last Resort' && !(u.mv.length > 1 && u.mv.every((x, j) => j === k || (V.used && V.used[j])))) { say('But it failed!'); return stop(); }
@@ -892,6 +897,7 @@ function useMove0(B, s, k, ev, ord) {
         if (m[0] === 'Knock Off' && t.hp > 0 && !(t.id === ARCEUS && HELD[t.item].ty != null)) { t.lost = t.item; t.item = ''; say(`${N} knocked off ${lc(nmOf(o, t))}'s ${tn}!`); }
         else if ((m[0] === 'Bug Bite' || m[0] === 'Pluck') && once && u.hp > 0) { const h = heldUse(B, o, t, ev); say(`${N} stole and ate ${lc(nmOf(o, t))}'s ${tn}!`); if ((h.heal || h.hp) && u.hp < u.max) { u.hp = Math.min(u.max, u.hp + Math.max(1, h.hp || Math.floor(u.max * h.heal))); ev.push({ t: 'heal', side: s, hp: u.hp, q: 1 }); } }
         else if (m[0] === 'Incinerate' && once) { heldUse(B, o, t, ev); say(`${nmOf(o, t)}'s ${tn} was burnt up!`); }
+        else if ((m[0] === 'Thief' || m[0] === 'Covet') && !u.item && u.hp > 0 && !(t.id === ARCEUS && HELD[t.item].ty != null)) { u.item = u.stole = t.item; t.item = ''; say(`${N} stole ${lc(nmOf(o, t))}'s ${tn}!`); }   /* mek11 L35 */
       }
       if (t.hp > 0) berryCheck(B, o, ev);
       if (u.hp > 0) berryCheck(B, s, ev);
@@ -1062,7 +1068,7 @@ function estDmg(B, u, t, m) {
   let d = dmgOf(B, u, t, m, powOf(B, u, t, m, 1), false, false) * hitsFor(B, u, m, true) * accOf(B, m, u, t) * (ab(u) === 'parentalbond' && !m[13] && m[6] !== 9 ? 1.25 : 1);
   if ((CHARGE[m[0]] && !(m[0] === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol'))) || rechOf(u, m[0])) d *= 0.6;
   if (m[0] === 'Focus Punch') d *= 0.4;
-  if ((m[0] === 'Dream Eater' && t.status !== 'slp') || (m[0] === 'Snore' && u.status !== 'slp') || (m[0] === 'Fake Out' && u.v.mva)) d = 0;
+  if ((m[0] === 'Dream Eater' && t.status !== 'slp') || (m[0] === 'Snore' && u.status !== 'slp') || (m[0] === 'Fake Out' && u.v.mva) || ((m[0] === 'Fling' || m[0] === 'Natural Gift') && !hi(B, u))) d = 0;   /* mek11 L35 */
   return d;
 }
 const bestDmg = (B, u, t) => u.mv.reduce((best, x) => x.pp > 0 ? Math.max(best, estDmg(B, u, t, MOVES[x.i])) : best, 0);
@@ -1416,11 +1422,18 @@ function useItem(B, k, i, ev) {
 }
 /* Resten av runden etter at angrepene i køen q er gjort. Bytter spilleren ut midt i runden (U-turn, Volt Switch, Baton Pass),
    stopper runden her til den nye er valgt (B.need = 2), og sendIn gjør resten. Motstanderen velger selv og runden går videre. */
+/* mek11 L28: har b Pursuit som valgt angrep (k, eller angrepet Encore holder den til)? */
+const purOf = (b, k) => k >= 0 && !!b.mv[k] && !b.v.rech && MOVES[b.mv[b.v.enc ? b.v.enc.k : k].i][0] === 'Pursuit';
 function runQueue(B, q, ev) {
   while (q.length) {
     const [s, k, who, ord] = q.shift();
     if (B.over || who.hp <= 0 || act(B, s) !== who) continue;
     useMove(B, s, k, ev, ord); B.moved[s] = 1; settle(B, ev); if (s === 'foe') sigCheck(B, ev);
+    /* mek11 L28: går brukeren ut med U-turn eller Volt Switch, og motstanderen har Pursuit i køen, slår den først, med dobbel styrke. */
+    if (B.pivot === s && !B.over && B.lastM[s] >= 0 && PIVOT.has(MOVES[B.lastM[s]][0])) {
+      const o = opp(s), j = q.findIndex(([s2, k2, w2]) => s2 === o && w2.hp > 0 && act(B, o) === w2 && purOf(w2, k2));
+      if (j >= 0) { const [s2, k2] = q.splice(j, 1)[0]; B.pursuit = 1; useMove(B, s2, k2, ev, 0); B.pursuit = 0; B.moved[s2] = 1; settle(B, ev); }
+    }
     if (B.pivot) {
       const side = B.pivot; B.pivot = null;
       if (!B.over && act(B, side).hp > 0) {

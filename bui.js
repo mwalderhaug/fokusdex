@@ -1126,7 +1126,7 @@ const MVX = {
   'Rollout': 'Keeps rolling for up to five turns, twice as strong with every hit.', 'Ice Ball': 'Keeps rolling for up to five turns, twice as strong with every hit.',
   'Fury Cutter': 'Twice as strong each time it is used in a row (up to 160).', 'Echoed Voice': 'Stronger each time it is used in a row (up to 200).',
   'False Swipe': '+Always leaves the foe with at least 1 HP.', 'Present': 'Power 40, 80 or 120 at random, but one time in five it heals the foe instead.', 'Magnitude': 'Power between 10 and 150, at random.',
-  'Pursuit': '+Twice as strong against a foe that is switching out.', 'Rapid Spin': '+Clears spikes, rocks, Leech Seed and traps from its own side.',
+  'Pursuit': '+Twice as strong against a foe that is switching out, and hits it before it leaves, also when it uses U-turn or Volt Switch.', 'Rapid Spin': '+Clears spikes, rocks, Leech Seed and traps from its own side.',
   'Hidden Power': 'Its type follows the IVs of the Pokémon that uses it.', 'Future Sight': 'Strikes two turns later.', 'Doom Desire': 'Strikes two turns later.',
   'Beat Up': 'One hit from every healthy Pokémon on the team.', 'Fake Out': 'Strikes first and makes the foe flinch. Only works on the first turn out.', 'Uproar': 'Attacks for three turns in a row. No one can fall asleep meanwhile, and sleepers wake up.',
   'Spit Up': 'Power 100 for each Stockpile. Fails without one.', 'Facade': '+Twice as strong when the user is burned, poisoned or paralyzed.', 'Focus Punch': 'Fails if the user is hit first. Strikes last.',
@@ -1136,7 +1136,7 @@ const MVX = {
   'Eruption': 'The more HP the user has left, the harder it hits.', 'Water Spout': 'The more HP the user has left, the harder it hits.', 'Secret Power': 'May paralyze the foe (30 %).',
   'Weather Ball': 'Twice as strong in any weather, and takes the type of the weather.', 'Brine': '+Twice as strong when the foe is at half HP or less.', 'Feint': '+Hits through Protect.',
   'Pluck': "+Eats the foe's berry and gets its effect.", 'Bug Bite': "+Eats the foe's berry and gets its effect.", 'U-turn': '+The user switches out after the hit.', 'Volt Switch': '+The user switches out after the hit.',
-  'Payback': '+Twice as strong if the user moves after the foe.', 'Assurance': '+Twice as strong if the foe has already been hurt this turn.',
+  'Payback': '+Twice as strong if the user moves after the foe, but not against one that just switched in.', 'Assurance': '+Twice as strong if the foe has already been hurt this turn.',
   'Trump Card': 'The less PP it has left, the harder it hits (power 40 to 200).', 'Wring Out': 'The more HP the foe has left, the harder it hits (up to 120).', 'Crush Grip': 'The more HP the foe has left, the harder it hits (up to 120).',
   'Punishment': 'Stronger for each stat boost the foe has (power 60 to 200).', 'Last Resort': 'Only works after every other move it knows has been used.', 'Sucker Punch': 'Strikes first, but fails unless the foe is about to attack.',
   'Gyro Ball': 'The slower the user is than the foe, the harder it hits (up to 150).', 'Electro Ball': 'The faster the user is than the foe, the harder it hits (power 40 to 150).', 'Judgment': 'Takes the type of the plate the user holds.',
@@ -1147,7 +1147,9 @@ const MVX = {
   'Incinerate': "+Burns up the foe's berry.", 'Acrobatics': '+Twice as strong when the user holds no item.', 'Retaliate': '+Twice as strong if a teammate fainted on the turn before.',
   'Final Gambit': 'The user faints, and the foe loses as much HP as the user had left.', 'Thunder': '+Never misses in rain, and is half as accurate in harsh sunlight.', 'Hurricane': '+Never misses in rain, and is half as accurate in harsh sunlight.',
   'Blizzard': '+Never misses in hail.', 'Triple Kick': 'Kicks up to three times, harder each time. Each kick can miss, and a miss ends it.', 'Tri Attack': 'May paralyze, burn or freeze the foe (20 %).', 'Solar Beam': '+Fires at once in harsh sunlight, and is weaker in other weather.',
-  'Shadow Force': '+Hits through Protect.', 'Sky Drop': 'Carries the foe into the sky on the first turn, where it cannot move, and drops it on the second. Fails against a substitute or a foe of 200 kg or more, and Flying types take no damage.',
+  'Shadow Force': '+Hits through Protect.', 'Poison Fang': 'May badly poison the foe (50 %).', 'Skull Bash': '+Raises its Defense on the first turn.',
+  'Fling': 'Throws its held item at the foe (power 50), and the item is gone for the rest of the battle. Fails without one.', 'Natural Gift': 'Uses up its held berry to attack (power 70). Fails without one.',
+  'Thief': "+Takes the foe's held item when the user holds none (for the rest of the battle).", 'Covet': "+Takes the foe's held item when the user holds none (for the rest of the battle).", 'Sky Drop': 'Carries the foe into the sky on the first turn, where it cannot move, and drops it on the second. Fails against a substitute or a foe of 200 kg or more, and Flying types take no damage.',
   'Surf': '+Also hits a foe that is underwater, twice as hard.', 'Whirlpool': '+Also hits a foe that is underwater, twice as hard.', 'Earthquake': '+Also hits a foe that is underground, twice as hard.',
   /* statusangrep */
   'Whirlwind': 'Forces the foe to switch out. Strikes last.', 'Roar': 'Forces the foe to switch out. Strikes last.', 'Disable': 'Stops the foe from using its last move for four turns.', 'Mist': "The team's stats cannot be lowered for five turns.",
@@ -1193,15 +1195,17 @@ function mvAuto(mv) {
   else if (a === 8) out.push('Traps the foe for four or five turns, and it loses an eighth of its HP each turn.');   /* mek10 L25 */
   if (mv[12].length) {
     const self = cat === 7 || (cat !== 6 && mv[17] === 1), c = mv[11], may = mv[4] > 0 && c && c < 100, who = self ? 'its' : "the foe's";
-    const grp = sign => { const l = mv[12].filter(s => (s[1] > 0) === (sign > 0)); if (!l.length) return ''; const mag = Math.min(3, Math.abs(l[0][1])), names = mvAnd(l.map(s => STN[s[0] - 1]));
-      return may ? `May ${sign > 0 ? 'raise' : 'lower'} ${who} ${names}${pc(c)}.` : `${sign > 0 ? MVHOW[mag] : MVLOW[mag]}${sign > 0 ? 'raises' : 'lowers'} ${who} ${names}.`.replace(/^./, x => x.toUpperCase()); };
+    /* mek11 L34: hver størrelse for seg (Shift Gear: «Raises its Attack and sharply raises its Speed.»). */
+    const grp = sign => { const l = mv[12].filter(s => (s[1] > 0) === (sign > 0)); if (!l.length) return ''; const mg = s => Math.min(3, Math.abs(s[1]));
+      if (may) return `May ${sign > 0 ? 'raise' : 'lower'} ${who} ${mvAnd(l.map(s => STN[s[0] - 1]))}${pc(c)}.`;
+      return ([...new Set(l.map(mg))].map(mag => `${sign > 0 ? MVHOW[mag] : MVLOW[mag]}${sign > 0 ? 'raises' : 'lowers'} ${who} ${mvAnd(l.filter(s => mg(s) === mag).map(s => STN[s[0] - 1]))}`).join(' and ') + '.').replace(/^./, x => x.toUpperCase()); };
     [grp(1), grp(-1)].filter(Boolean).forEach(x => out.push(x));
   }
   if (mv[9] > 0) out.push(`The user heals by ${mv[9] === 50 ? 'half' : mv[9] === 75 ? 'three quarters of' : mv[9] + ' % of'} the damage dealt.`);
   if (mv[9] < 0) out.push(`The user takes ${mv[9] === -25 ? 'a quarter' : mv[9] === -33 ? 'a third' : mv[9] === -50 ? 'half' : -mv[9] + ' %'} of the damage in recoil.`);
   if (mv[10] > 0 && mv[4] === 0) out.push(`Heals ${mv[10] === 50 ? 'half' : mv[10] + ' %'} of its HP.`);
   if (mv[15]) out.push(mv[15] >= 100 ? 'Makes the foe flinch.' : `May make the foe flinch${pc(mv[15])}.`);
-  if (mv[16] > 0) out.push('High critical-hit rate.');
+  if (mv[16] >= 3) out.push('Always lands a critical hit.'); else if (mv[16] > 0) out.push('High critical-hit rate.');   /* mek11 L34 */
   if (RECHARGE.has(n)) out.push('The user must rest on the next turn.');
   if (BOOM.has(n)) out.push('The user faints after the blast.');
   if (mv[5] > 0 && mv[4] > 0) out.push('Strikes first.'); else if (mv[5] < 0 && mv[4] > 0) out.push('Strikes last.');
