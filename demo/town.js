@@ -1159,9 +1159,31 @@ actReg({
   twev: el => { townPrefSet('ev', el.dataset.v); if (typeof setRe === 'function') setRe(); render(); },
   twkey: () => { townSet(!townOn(), 1); if (typeof setRe === 'function') setRe(); render(); }
 }, { own: ['twpl', 'twx', 'twnop', 'twstudy', 'twback', 'twgo', 'twroom'] });
+/* VINDUET (kv10; Jazz 15.12, Demo v2 på iPhonen: «av og til tegnes hele siden krympet til omtrent 2/3 i øvre venstre hjørne, med svart under og til høyre»).
+   iOS kan la Hjem-skjerm-appen stå zoomet ut etter et appbytte eller en rotasjon (bildet: skala 0,6725 i iOS 26 sitt for korte vindu, 402 × 812 av 874).
+   Appen zoomer aldri ut (minimum-scale=1 i index.html). Står siden likevel under 1, får viewport-taggen startskala 1,0001 med 1 som gulv i to bilder og så den
+   gamle igjen, og motoren regner skalaen på nytt til 1 (townVp; gulv og tak alene flytter ikke en skala som står). Størrelsen som endres mens siden er skjult
+   (kortet i appveksleren), venter til siden vises igjen (townRe): byen rives ikke ned til stabelen og tegnes på nytt i bakgrunnen. Test: work/pw/t_townvp.js. */
+function townVp() {
+  const v = window.visualViewport, m = document.querySelector('meta[name="viewport"]');
+  if (!v || !m || !(v.scale < 0.99) || TWN.vpm) return false;
+  const c = m.getAttribute('content'); TWN.vpm = 1; TWN.vpn = (TWN.vpn || 0) + 1;
+  m.setAttribute('content', c.replace(/,?\s*(initial|minimum|maximum)-scale=[^,]*/g, '') + ',initial-scale=1.0001,minimum-scale=1');
+  requestAnimationFrame(() => requestAnimationFrame(() => { m.setAttribute('content', c); TWN.vpm = 0; }));
+  return true;
+}
+function townRe() {
+  clearTimeout(TWN.rt);
+  TWN.rt = setTimeout(() => {
+    if (document.hidden) return;   /* appbyttet: venter til siden vises (visibilitychange kaller townRe igjen) */
+    townVp();
+    if (TWN.el && TWN.el.isConnected) townLayout(); else if (!TWN.ok && townOn()) { TWN.ok = 1; if (typeof U !== 'undefined' && U.tab === 'fokus' && typeof render === 'function') render(); }
+  }, 120);
+}
 if (typeof window !== 'undefined') {
-  window.addEventListener('resize', () => { clearTimeout(TWN.rt); TWN.rt = setTimeout(() => { if (TWN.el && TWN.el.isConnected) townLayout(); else if (!TWN.ok && townOn()) { TWN.ok = 1; if (typeof U !== 'undefined' && U.tab === 'fokus' && typeof render === 'function') render(); } }, 120); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) townGo(); });
+  ['resize', 'orientationchange', 'pageshow'].forEach(e => window.addEventListener(e, townRe));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', townRe);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { townGo(); townRe(); } });
 }
 
 /* Norsk (S.lang = 'no'): bare ord som ikke alt har en oversettelse. */

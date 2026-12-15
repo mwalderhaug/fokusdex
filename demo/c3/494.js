@@ -565,8 +565,8 @@ void main(){ float k = vUv.x, y = abs(vUv.y * 2. - 1.), n = texture2D(uTex, vec2
       S.maker.material.uniforms.uGo.value = 0.6 * zap; S.ring.forEach((I, i) => { I.o3.visible = k > 0.02; I.u.uA.value = 0.8 * k; I.u.uH.value = 0.5 * (0.4 + 0.6 * k) * (1 + 0.6 * zap); if (I.glor) I.glor.o3.visible = k > 0.1; }); F.lys(0, [0, 0.4, 0], '#ff8a30', 3, 1.2 * k);
       S.lamp.material.uniforms.uA.value = 0.8 + 0.2 * sin(t * 1.3); K.face(S.lamp); S.rg = rg; S.zap = zap; },
     scene(As, S3, sn, q) { const P = q.P, rg = S3.rg || 0, zap = S3.zap || 0;
-      C.lightSet({ amb: C.blend('#f2dcc0', '#ffc890', rg), sat: 1.04, lift: '#2a1410', lights: [{ col: '#ffb060', a: 0.1 + 0.25 * rg + 0.4 * zap, h: 0.4 }], rim: [{ col: '#ffe0a8', dx: -0.4, dy: -1, a: 0.85 }, { col: '#ff9a40', dx: 0.3, dy: 0.6, a: 0.3 * rg + 0.5 * zap }],
-        me: { amb: '#f0dcc4', sat: 1, lights: [{ col: '#ffb060', a: 0.1 + 0.3 * zap, h: 0.6, top: 1 }], rim: [{ col: '#ffe0a8', dx: -0.35, dy: -1, a: 0.6 }] } });
+      C.lightSet({ amb: C.blend('#f2dcc0', '#ffc890', rg), sat: 1.04, lift: '#2a1410', lights: [{ col: '#ffb060', a: 0.1 + 0.25 * rg + 0.4 * zap, h: 0.4 }], rim: [{ col: '#ffe0a8', dx: ASJ ? 0.4 : -0.4, dy: ASJ ? 1 : -1, a: 0.85 }, { col: '#ff9a40', dx: ASJ ? -0.3 : 0.3, dy: ASJ ? -0.6 : 0.6, a: 0.3 * rg + 0.5 * zap }],
+        me: { amb: '#f0dcc4', sat: 1, lights: [{ col: '#ffb060', a: 0.1 + 0.3 * zap, h: 0.6, top: 1 }], rim: [{ col: '#ffe0a8', dx: ASJ ? 0.35 : -0.35, dy: ASJ ? 1 : -1, a: 0.6 }] } });   /* asj (ka1): kantlyset fra sola bak ham til venstre (SUN). dx, dy er retningen lyset GÅR (K.mon i raidk.js, som pu1 i arena.js), så fortegnet er snudd: før lå kanten på undersiden */
       C.contact(As.foe[0], As.foe[1] + 30, 34 * As.fk, { a: 0.4, col: '#1a1420', sy: 0.16 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.4, col: '#1a1420', sy: 0.2 });
       P.bloom = 0.16 + 0.2 * zap; P.bloomT = 0.86; P.vig = 0.18; P.vigc = '#3a1a10'; P.grain = 0.015; P.grade = { tint: '#fff2e2', sat: 1.12, con: 1.03, exp: 1 }; if (zap > 0.5) P.sh = (P.sh || 0) + 1.0 * zap; } });
 })();

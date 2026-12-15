@@ -571,6 +571,13 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       S.k = k; S.pk = pk; S.rw = 0; S.glo = 0.3 * pk;
     },
     back: (S, t) => skyQ(S, t),   /* 2b.3: filmens stormhimmel (før: backdrop, mørke klumper i 2D) */
+    /* asj (arenasjekken 15.12, ar1): uten 3D-figuren (Gen 5-bildet: kamper der figuren ikke var klar innen 4 s) ligger Kyogre i havet. Bildet står 18 rader lavere
+       (style.css, .fig0), så bunnen står i ringen av skum rundt plassen hans (uWade), og havet bak figurene legges over det som stikker under vannlinja, med skum
+       langs linja (som lavaen til Groudon i c3/383.js). Før svevde bildet: 2D-arenaens kMid (raid2.js) trenger 2D-havet (S.u) og tegnet ingenting her. */
+    mid: ASJ ? S => { const t = S.t, y = S.foe[1] - 1, line = [];
+      for (let x = S.foe[0] - 120; x <= S.foe[0] + 120; x += 6) line.push([x, y + 2 * sin(x * 0.08 + t * 1.7) + 1.2 * sin(x * 0.23 - t * 2.5)]);
+      if (S.back) C.seaOver(S.back, line, S.foe[1] + 48);
+      C.seaFoam(line, { a: 0.55 + 0.2 * S.p2, w: 0.75, size: 6, up: 14, seed: 93 }); } : null,
     scene(S, A, sn, q) {
       const P = q.P, t = S.t, p2 = S.p2, pk = A.pk || 0, fl = A.fl || 0, k = A.k || 1;
       /* Lyset på figurene: kaldt og dempet som uværet; lynet gir hardt kantlys, og lyset under vannet når opp nedenfra som Primal. */

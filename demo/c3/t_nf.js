@@ -116,10 +116,13 @@
     L.T = T; L.wd = V.wd; L.act = V.act; V.L = L; if (X) X.nfT = T - (dbg.T || 0); return L; };   /* nfT: kampens egen tid, til verktøyene */
   /* Det gamle bakgrunnsshowet (lysbånd og gnister i typens farge, bfx.js) hører ikke hjemme på et sted: det stoppes, og lerretet tømmes (styrken står, så treffene er som før). */
   const noShow = () => { try { const c = document.getElementById('bgc'); if (!c || c === noShow.c || typeof FX === 'undefined') return; noShow.c = c; const lv = FX.intensity; if (!lv) return; FX.show(null); FX.intensity = lv; c.getContext('2d').clearRect(0, 0, c.width, c.height); } catch (_) {} };
-  /* Lyset på de to figurene, og kontaktskyggene. */
-  const dress2 = (S, L) => {
-    C.lightSet({ amb: hx(L.amb), sat: 1, lift: hx(L.lift), lights: L.topA > 0.01 ? [{ col: hx(L.topC), a: L.topA, h: 0.6, top: 1 }] : [], rim: [{ col: hx(L.rimC), dx: 1, dy: 1, a: L.rimA }],
-      me: { amb: hx(L.meAmb), lights: [], rim: [{ col: hx(L.rimC), dx: 1, dy: 1, a: L.rimA * 0.7 }] } });
+  /* Lyset på de to figurene, og kontaktskyggene.
+     asj (arenasjekken 15.12): kantlyset (dx > 0 lyser venstre kant) kommer fra den siden lyset (L.key, retningen MOT lyset) står i bildet: bak motstanderen gjelder hvor det
+     ses på himmelen, foran (bak kameraet) siden det kommer fra. I akt 3 og hos Mara står månen bak og til høyre for motstanderen, så der lyses høyre kant (før alltid
+     venstre). Skiftet ligger mellom kampene (klokka n ≈ 1,88 og 2,85), aldri midt i en. */
+  const dress2 = (S, L) => { const kd = L.key, dx = ASJ && kd ? ((kd[2] < 0 ? 256 + FPX * kd[0] / -kd[2] < AIM[0] : kd[0] < 0) ? 1 : -1) : 1;
+    C.lightSet({ amb: hx(L.amb), sat: 1, lift: hx(L.lift), lights: L.topA > 0.01 ? [{ col: hx(L.topC), a: L.topA, h: 0.6, top: 1 }] : [], rim: [{ col: hx(L.rimC), dx, dy: 1, a: L.rimA }],
+      me: { amb: hx(L.meAmb), lights: [], rim: [{ col: hx(L.rimC), dx, dy: 1, a: L.rimA * 0.7 }] } });
     if (L.shA > 0.02 && C.cur && C.cur.sp) C.monShadow(S.foe[0], S.foe[1] + 1, 1.6 * S.fk, { box: 1, ft: S.ft, len: L.shL, skew: L.shS, a: L.shA, col: hx(L.sdC) });
     C.contact(S.foe[0], S.foe[1] + 2, 54 * S.fk, { a: 0.5, col: hx(L.sdC), sy: 0.16 }); };
   const post2 = (P, L) => { P.bloom = L.bloom; P.bloomT = 0.7; P.vig = L.vig; P.vigc = hx(L.vigC); P.grain = 0.018; P.grade = { sat: L.sat2, con: L.con, exp: 1 }; };

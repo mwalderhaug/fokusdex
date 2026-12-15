@@ -1078,7 +1078,7 @@ vec3 dkR2(vec3 col, vec3 base, vec3 N, vec3 V, vec3 w){
     scene(As, S3, sn, q) { const P = q.P, p2 = As.p2, zap = S3.zap || 0, fk = S3.fk || 0, chg = S3.chg || 0, hb = Math.pow(0.5 + 0.5 * sin(TAU * As.t / 0.79), 3), red = C.blend('#cfe2ff', '#ff9aa6', p2);
       /* Lyset på figurene: kaldt og mørkt, med en lys rand fra månen bak til høyre; når stedet slår til, mørkner alt først */
       const mk = S3.mk || 0; C.lightSet({ amb: C.blend('#8f9bb4', '#30384a', max(0.6 * chg, 0.5 * mk)), sat: 0.9, lift: '#04060c', lights: [{ col: red, a: 0.2 + 0.1 * hb + 0.3 * fk, h: 0.5 }], rim: [{ col: red, dx: -0.3, dy: -1, a: 0.75 }],
-        me: { amb: C.blend('#97a3bd', '#343c50', max(0.6 * chg, 0.3 * mk)), sat: 0.92, lights: [{ col: '#bcd4ff', a: 0.22 + 0.35 * zap, h: 0.6, top: 1 }], rim: [{ col: red, dx: 1, dy: -1, a: 0.6 + 0.3 * zap }] } });
+        me: { amb: C.blend('#97a3bd', '#343c50', max(0.6 * chg, 0.3 * mk)), sat: 0.92, lights: [{ col: '#bcd4ff', a: 0.22 + 0.35 * zap, h: 0.6, top: 1 }], rim: [{ col: red, dx: ASJ ? -1 : 1, dy: -1, a: 0.6 + 0.3 * zap }] } });   /* asj (ar1): randen på din egen fra høyre, der månen og speilingen i sjøen er (før dx 1: fra venstre, der ingenting lyser) */
       C.contact(As.foe[0], As.foe[1] + 8, 58 * As.fk, { a: 0.55, col: '#000000', sy: 0.16 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.55, col: '#000000', sy: 0.2 });
       P.bloom = 0.42 + 0.15 * fk + 0.2 * zap; P.bloomT = 0.62; P.vig = 0.5 + 0.2 * chg; P.vigc = '#020308'; P.grain = 0.04; if (zap > 0.5) P.sh = (P.sh || 0) + 1.6 * zap; },
     fig: figArena,

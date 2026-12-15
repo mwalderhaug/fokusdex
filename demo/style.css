@@ -1130,6 +1130,10 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
    Din Pokémon står midt på den og er stor nok til at overkroppen vises over boksen (de små flyttes litt bakover, se seatMe). */
 .arena.has-scene .bs.foe{left:calc(45% + 28.6%*var(--cz));top:calc(80% - 28.5%*var(--cz))}
 .arena.has-scene .bs.me{left:calc(45% - 8%*var(--cz));top:calc(80% + 17%*var(--cz) - var(--ly,0%))}
+/* asj (arenasjekken 15.12): Kyogre i 3D-arenaen uten 3D-figuren (.fig0: Gen 5-bildet, c3/382.js). GIF-en svømmer opp og ned (0–27 rader over bunnen av ruta,
+   18 i snitt), så den svevde rundt 26 pt over skummet rundt plassen hans. Plassen flyttes ned 18 rader, og arenaens mid legger havet over det som stikker
+   under vannlinja. 2D-arenaen (raid2.js) og 3D-figuren står som før. */
+.asj .arena.fig0.lg382 .bs.foe{margin-top:calc(18px*var(--z)*var(--k,1)*var(--cz))}
 /* Den legendariske som 3D-figur (raid3c.js): figuren tegnes av arenaen, så bildet er usynlig og boksen står der figuren står (lavakanten, 362 × 228 av 512 × 384).
    Din egen står nede til venstre og er kuttet av bildekanten, som i Black og White (132 × 452). */
 .arena.fig3 .bs.foe{left:calc(45% + 25.7%*var(--cz));top:calc(80% - 20.62%*var(--cz))}
@@ -1137,6 +1141,10 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
 .arena.fig3 .bs.foe .spr{opacity:0!important;animation:none!important}
 /* ky1: Kyogre har sin egen plass med 3D-figuren (at [330, 200] i c3/382.js), så boksen og treffene følger figuren */
 .arena.fig3.lg382 .bs.foe{left:calc(45% + 19.45%*var(--cz));top:calc(80% - 27.92%*var(--cz))}
+/* asj (arenasjekken 15.12): den mørke Mewtwo er PokeAPI-stillbildet (96 × 96, dkPaint) med 13 tomme rader under føttene, mens GIF-ene har føttene i kanten av ruta.
+   I 3D-arenaen hans (c3/150.js, 'dk150', på bakken) sto føttene derfor 17 pt over kontaktskyggen og plassen: plassen flyttes ned like mye som de tomme radene,
+   så øynene (.sineye), treffene og EBDX følger med. */
+.asj .arena.arn.lgdk .bs.foe{margin-top:calc(13px*var(--z)*var(--k,1)*var(--cz))}
 /* Laget til 3D-figuren: over dempingen og effektene bak figurene, under din egen. Følger kameraet som bakgrunnen (.cam og #world). */
 .cam.f3k{z-index:auto;pointer-events:none}.cam.f3k .world{z-index:auto}
 .arena.has-scene .trn{top:11%}
