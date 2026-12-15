@@ -2743,7 +2743,8 @@ function raidRoll(p) {
 function raidCatch(id, dk, res, sh) {
   const e = genEnc({ ids: [id] }), isNew = !S.caught[id], m = addMon(id, e.lv, dk ? 2 : sh ? 1 : 0, 0, e.g);
   /* div9b: en duplikat er ikke bortkastet: den får 31 i sine tre beste verdier. */
-  if (!isNew && !dk && Array.isArray(m.iv)) { BST[id - 1].map((b, i) => [b, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).forEach(([, i]) => { m.iv[i] = 31; }); if (res) res.dup = 1; }
+  if (typeof pgOn === 'function' && pgOn()) { if (!dk && !sh && Array.isArray(m.iv)) m.iv = m.iv.map(v => v >= 31 ? 31 : 5 + rnd(27)); }   /* pg9: fra 5 i raid, og ingen duplikatregel */
+  else if (!isNew && !dk && Array.isArray(m.iv)) { BST[id - 1].map((b, i) => [b, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).forEach(([, i]) => { m.iv[i] = 31; }); if (res) res.dup = 1; }
   if (res) { res.cau = { u: m.u, isNew }; if (isNew) { res.cau.c = NEWCOIN[tierOf(id)] || 0; S.coins += res.cau.c; } }
   return m;
 }
