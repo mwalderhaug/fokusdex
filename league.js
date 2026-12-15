@@ -3626,12 +3626,13 @@ function gdProPick(R) {
 let GD3 = typeof GD3V !== 'undefined' ? GD3V : 0; try { if (!GD3) GD3 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.gd3') === '1' ? 1 : 0; } catch (_) {}
 const gd3 = () => !!GD3 && !!gd2();
 function gd3Set(v, keep) { GD3 = v ? 1 : 0; if (keep) { try { if (GD3) localStorage.setItem('fokusdex.gd3', '1'); else localStorage.removeItem('fokusdex.gd3'); } catch (_) {} } return GD3; }
-const GD3CAP = [1, 2, 2, 2, 2, 3], GD3CAPX = 3, GD3MEM = 80, GD3MW = 0.03, GD3PH = 18, GD3IVP = 0.6, GD3UP = 3.5, GD3LV9 = 9, GD3NAME = 5, GD3ACE = 3, GD3CMIN = 55, GD3CMK = 3;
+const GD3CAP = [1, 2, 2, 2, 2, 3], GD3CAPX = 3, GD3MEM = 80, GD3MW = 0.03, GD3PH = 18, GD3IVP = 0.6, GD3UP = 3.5, GD3LV9 = 9, GD3NAME = 5, GD3ACE = 3, GD3CMIN = 55, GD3CMK = 3, GD3K45 = -3;
 /* GD3CMIN: i kamp 1–GD3CMK trekkes artene aldri under denne vurderingen; IV-ene senkes i stedet like mye (svakere IV i stedet for svake arter, Emerald Factory). */
 const gd3Mem = T => { const G = gdSt(); G.fsn = G.fsn || {}; return G.fsn[T] || (G.fsn[T] = []); };
 function gd3Spec(k, ty, tp) {
   const o = gdSpec(k, ty, tp), pl = o.pl || 0;
   if (k > GDN) { const q = GDK[GDN - 1], g = k - GDN; o.off = q[0] + GD3UP * g - (o.pro ? 0 : GDTR); }
+  else if (k >= 4 && !o.pro) o.off += GD3K45;   /* naturen og EV-ene følger nå settet: kamp 4–5 litt lettere */
   o.lv = GDLV + Math.max(0, k - GD3LV9) + (o.pro && pl >= 3 ? GDLVP * (pl - 2) : 0);
   return o;
 }
@@ -3706,18 +3707,18 @@ function gd3Foe() {
       /* P5: regionen først, så hovedpersonen (ikke den samme som sist i typen, ikke en som alt er møtt i forsøket). */
       const last = (G.lp || {})[T], regs = [1, 2, 3, 4, 5].filter(r => GDPRO.some((p, i) => p[2] === r && i !== last && !(R.sc || []).includes(i))), reg = regs.length ? regs[rnd(regs.length)] : 1 + rnd(5);
       const pis = GDPRO.map((p, i) => i).filter(i => GDPRO[i][2] === reg && i !== last && !(R.sc || []).includes(i)), pi = pis.length ? pis[rnd(pis.length)] : gdProPick(R), P = GDPRO[pi], rg = P[2];
-      const st = GDSTART[rg].filter(id => !mine.has(id)), sb = st.filter(id => gdTys(id).some(t => bt.includes(t))), sn = st.filter(id => !sb.includes(id));
+      const st = GDSTART[rg].filter(id => !ban(id)), sb = st.filter(id => gdTys(id).some(t => bt.includes(t))), sn = st.filter(id => !sb.includes(id));
       const pool = Q.aceC === 0 ? (sn.length ? sn : st) : (sb.length ? sb : st), sid = pool.length ? pool[rnd(pool.length)] : 0;
-      const own = P[3].filter(id => !mine.has(id)).map(mk), ace = sid ? mk(sid) : null; nc = (ace && isC(ace) ? 1 : 0) + own.filter(isC).length;
+      const own = P[3].filter(id => !ban(id)).map(mk), ace = sid ? mk(sid) : null; nc = (ace && isC(ace) ? 1 : 0) + own.filter(isC).length;
       const capP = Math.min(GD3ACE, cn + (ace && isC(ace) ? 1 : 0)), rest = [];
       while (rest.length + own.length + (ace ? 1 : 0) < Math.max(n, 3)) { const want = nc < capP, m = gd3Mon(c, Q.ivb, ban, want ? bt : null, want ? null : bt, rg, mem, R); take(m); if (isC(m)) nc++; rest.push(m); }
       for (let i = rest.length - 1; i > 0; i--) { const j = rnd(i + 1), x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
-      if (Q.leg) { const l = GDLEGR[rg].filter(id => !mine.has(id) && !used.has(id)), lc = l.filter(id => gdTys(id).some(t => bt.includes(t))), la = (nc < GD3ACE && lc.length) ? lc : l.filter(id => !lc.includes(id)).length ? l.filter(id => !lc.includes(id)) : l; if (la.length && rest.length) rest[rnd(rest.length)] = mk(la[rnd(la.length)]); }
+      if (Q.leg) { const l = GDLEGR[rg].filter(id => !ban(id)), lc = l.filter(id => gdTys(id).some(t => bt.includes(t))), la = (nc < GD3ACE && lc.length) ? lc : l.filter(id => !lc.includes(id)).length ? l.filter(id => !lc.includes(id)) : l; if (la.length && rest.length) rest[rnd(rest.length)] = mk(la[rnd(la.length)]); }
       /* Megaen: sier spec at det skal være en, og ingen i laget kan, kommer en Mega-art fra regionen inn. */
       if (Q.mg && !rest.concat(own, ace ? [ace] : []).some(m => !isLeg(m.id) && megaOpts(m.id).length)) {
-        const ml = []; for (let id = REG[rg].a; id <= REG[rg].b; id++) if (!isLeg(id) && megaOpts(id).length && !mine.has(id) && !used.has(id) && facFit(id)) ml.push(id);
-        if (!ml.length) for (let id = 1; id <= 649; id++) if (!isLeg(id) && megaOpts(id).length && !mine.has(id) && !used.has(id) && facFit(id) && !gdTys(id).some(t => bt.includes(t))) ml.push(id);   /* regionen har ingen (Unova): fra en annen, uten motangrep */
-        if (ml.length && rest.length) { const id = ml.sort((a, b) => Math.abs(facPow(a) - c) - Math.abs(facPow(b) - c))[0]; rest[rest.length - 1] = mk(id); }
+        const okC = id => nc < GD3ACE || !gdTys(id).some(t => bt.includes(t)), ml = []; for (let id = REG[rg].a; id <= REG[rg].b; id++) if (!isLeg(id) && megaOpts(id).length && !ban(id) && facFit(id) && okC(id)) ml.push(id);
+        if (!ml.length) for (let id = 1; id <= 649; id++) if (!isLeg(id) && megaOpts(id).length && !ban(id) && facFit(id) && !gdTys(id).some(t => bt.includes(t))) ml.push(id);   /* regionen har ingen (Unova): fra en annen, uten motangrep */
+        if (ml.length && rest.length) { const id = ml.sort((a, b) => Math.abs(facPow(a) - c) - Math.abs(facPow(b) - c))[0], out = rest[rest.length - 1]; if (isC(out)) nc--; rest[rest.length - 1] = mk(id); if (isC(rest[rest.length - 1])) nc++; }
       }
       team = own.concat(rest); if (ace) team.push(ace);
       f = { pro: 1, pi, team }; R.sc = (R.sc || []).concat([pi]); (G.lp || (G.lp = {}))[T] = pi;
