@@ -557,12 +557,22 @@ void main(){ gl_FragColor = vec4(atmo(vec3(.012, .014, .018), vW), 1.); }`;
     act(S, t, o) { const k = kropp(S, t); S.k = k; S.setBody(k.P, k.G); figLight(S, t, 0); S.solve(); stage(S, t, 0); },
     shots: SHOTS });
   const SKIN = { bg: '#070b0c', top: '#f2c84a', bot: '#3a4a3a', cap: '#c8d8c0', grad: ['#fff6d0', '#f2c84a', '#b07a1a'], lv: '#f6ecc8', ink: [6, 10, 10] };
-  X.reg('c3:486', { spid: 486, skin: SKIN, cues: CUES, roar: () => -99,
+  const FILMREG = { spid: 486, skin: SKIN, cues: CUES, roar: () => -99,
     look(S, t, P, q) { const sol = S.sol || 0, E = S.E; P.bloom = 0.3; P.bloomT = 0.7; P.vig = 0.58; P.vigc = '#020406'; P.grain = 0.03; P.grade = { tint: '#eaf2f4', sat: 1.02, con: 1.06, lift: '#010305', exp: 1 };
       const cp = K.camPos(), sp = K.proj(cp.x + SUN[0] * 900, cp.y + SUN[1] * 900, cp.z + SUN[2] * 900); if (sp.z < 1 && sol > 0.02) P.rays = { x: sp.x, y: sp.y, a: 0.42 * sol, len: 0.8 };   /* strålene fra sola, med kjempen som skygge i dem */
       if (E.brol) { E.hR.sjokk(P, 8); E.tak.sjokk(P, 7); E.staar.sjokk(P, 8); E.brol.sjokk(P, 18); for (const s of E.steg) s.r.sjokk(P, 9); } },
     fx(S, t, P, q) { const a = t - Q.NEVE; if (a > 0 && a < 0.7) { const h = S.bp('RHand'), p = K.proj(h[0], h[1], h[2]); if (p.z < 1) (P.shock || (P.shock = [])).push({ x: p.x, y: p.y, r: 20 + 420 * a, w: 30, a: 14 * (1 - a / 0.7) }); } },
-    over: (x, t, o) => X.plate(x, t - Q.NAVN, Object.assign({}, o, { name: 'Regigigas', skin: SKIN })) });
+    over: (x, t, o) => X.plate(x, t - Q.NAVN, Object.assign({}, o, { name: 'Regigigas', skin: SKIN })) };
+
+  /* ---------- v5 bak en nøkkel: G3D.alt[486] = 'v5' (live: &gammel=v5) spiller c3/486v5.js i stedet, med sin egen låt, seng og lengde. Fila hentes bare da. ---------- */
+  const grab = (id, d) => { const f0 = C.film; let cap = null; C.film = (i, q) => { cap = q; return f0(i, q); }; try { X.reg(id, d); } finally { C.film = f0; } return cap; };
+  X.f486 = X.f486 || {}; X.r486 = (ver, d) => { X.f486[ver] = grab('c3:' + ver + '_486', d); };
+  const altV = () => /(^|[^a-z0-9])v5([^a-z0-9]|$)/.test(alt()) ? 'v5' : '', altJ = {}, altLoad = v => altJ[v] || (altJ[v] = new Promise((res, rej) => { if (X.f486[v]) return res(true); const s = document.createElement('script'); s.src = X.base + '486' + v + '.js'; s.onload = () => res(true); s.onerror = () => { altJ[v] = null; rej(new Error('c3 486' + v)); }; document.head.appendChild(s); }));
+  { const Fm = grab('c3:486', FILMREG), draw0 = Fm.draw, pre0 = Fm.pre, ny = () => { const v = altV(); return v && X.f486[v] ? X.f486[v] : null; }, klar = () => { const A = ny(); return A && G3D.isReady('c3:' + altV() + '_486') ? A : null; };
+    Fm.pre = () => { const v = altV(); return v ? altLoad(v).then(() => G3D.ready('c3:' + v + '_486')) : pre0(); };
+    Fm.draw = (t, P, cur) => { const A = klar(); return A ? A.draw(t, P, cur) : draw0(t, P, cur); };
+    for (const n of ['len', 'R', 'at', 'mus', 'cues']) { const v0 = Fm[n]; Object.defineProperty(Fm, n, { get: () => { const A = ny(); return A ? A[n] : v0; }, configurable: true, enumerable: true }); }
+    if (altV()) altLoad(altV()).catch(() => 0); }
 
   /* ---------- Arenaen i kampen ('c3:486a'): dalen slik filmen slutter. Sola er oppe, åsen ligger som urd rundt hullet den reiste seg av, og fotsporene går mot oss.
      Kameraet ser på skrå forbi sola, så ingenting står bak den legendariske: bare himmelen og skogen langt bak. ---------- */
