@@ -26,7 +26,7 @@
     return f0(inp, init); };
   window.DEMO = true;
   /* 3. Hvem slipper inn. ADMIN er den samme lista som i game.js. */
-  const ALLE = false, ADMIN = ['mwalderhaug'];
+  const ALLE = true, ADMIN = ['mwalderhaug'];
   const eier = () => { try { const gh = JSON.parse(g0.call(ls, 'fokusdex.gh') || 'null'); if (!gh || !gh.ok || !gh.t || !gh.repo) return false;
     const [own, name] = String(gh.repo).split('/'); return ADMIN.includes(String(own || '').trim().toLowerCase()) && !/save[_-]+[A-Za-z0-9][\w-]*$/i.test(String(name || '').trim()); } catch (_) { return false; } };
   let apen = ALLE; try { apen = ALLE || eier() || g0.call(ls, 'fokusdex.demo2') === '1'; } catch (_) {}
