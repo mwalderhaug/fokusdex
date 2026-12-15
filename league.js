@@ -518,6 +518,7 @@ const LAGMIN = 12, LAGMAX = 14, LAGW = {}, DVCORE = new Map();   /* DVCORE: oppf
   }
 })();
 function divSrc(d, st, src) {
+  if (lg2() && lgSt(st)) return lgSrc(d, st, src);   /* lg2 */
   if (!st || !st.dv) return src;
   const t = src.map(divFull), D0 = DIVS[st.dv], o = d[6] || {}, pl = (DVPL[d[0]] || (o.fx ? o.fx[1] : [])).map(divFull);
   if (st.bst) for (let k = 3; k < t.length; k++) if (bstSum(t[k]) < st.bst) { const r = pl.filter(id => !t.includes(id) && bstSum(id) >= st.bst && !isLeg(id)).sort((a, b) => bstSum(b) - bstSum(a))[0]; if (r) t[k] = r; }
@@ -1232,7 +1233,7 @@ function bossTeam(d, n, base, st, flat, pre) {
   const team = ids.map((id, k) => { const ace = k === ids.length - 1, lv = flat ? base : Math.max(3, Math.min(100, base + (ace ? 1 : -1 - rnd(2)))); return foeMon(st.f2 ? id : fitForm(id, lv, st.slack || 0), lv, k >= ids.length - tn ? tq : st); });
   /* Mega: Champion og Supreme Boss (klasse 8 og 9) bærer Mega Ring på Normal og Hard. Esset får steinen hvis arten har en Mega-form, ellers den
      sterkeste av de andre som har det. Den mega-utvikler seg første gang den angriper. */
-  if (megaCls(st)) {
+  if (lg2() && lgSt(st) ? lgMega(st) : megaCls(st)) {
     const c = team.map((m, k) => k).filter(k => megaOpts(team[k].id).length);
     if (c.length) { const k = c.includes(team.length - 1) ? team.length - 1 : c.sort((a, b) => bstSum(team[b].id) - bstSum(team[a].id))[0], o = megaOpts(team[k].id); team[k].ms = o[rnd(o.length)]; if (st.shm) team[k].sh = 1;
       /* Steg 7 (div9a): to Mega per lag fra Titan, og shiny Mega fra Mythic. */
@@ -1287,7 +1288,204 @@ function trainerOf(k, i, x) {
     sc: e.sc || '', th: k === 'evilboss' ? 'evil' : e.th || '', cc: e.cc || '', sp: e.sp || 0, film: e.film || '',
     arena: boss ? 'hall' : d[3], v: i % 3, mre: boss ? d[5] || '' : '' }, x || {});
 }
-const foeTeam = (k, d, n, base, st, flat, pre) => divHeld(k === 'trainer' ? regTeam(d[2], n, base, st) : k === 'evilteam' ? regTeam(d[4], n, base, st) : bossTeam(d, n, base, st, flat, pre), st);
+/* ---------- LIGAMOTSTANDERNE V2 (lg2, fase 2): VANLIGE TRENERE OG GRUNTS, OG GULVET OG REGLENE FOR BOSSENE ----------
+   Bare i ligaen fra Bronze (st.dv) og bare med nøkkelen (lg2, se divSt). Briefen: dev/steg7/v2/LIGA_MOTSTANDERE.md, punkt 3.2–3.6.
+   - ARTSNIVÅET er ekte styrke (facPow), ikke BST. LGPT[div] = målet for snittet per klasse: [vanlige og grunts, gym og admin, E4/rival/leder, finalen].
+     Artene trekkes i et vindu (LGW) rundt et senter som er satt slik at snittet av vinduet er målet (lgDraw), med vekten 0,5 + 0,5 · (1 − avstand / LGW)
+     som i Nightfall (nfCoreMon). GULVET: ingen art under målet − LGFL (14 for vanlige og grunts, 10 for bossene). «Ett angrep»-artene (LGONE) og arter
+     med færre enn to skadeangrep i divisjonen kommer aldri fra Bronze.
+   - KLASSENE følger divisjonen (lgTcls): Youngster, Lass, Bug Catcher, Swimmer og Fisherman til og med Gold; Hiker, Bird Keeper, Black Belt, Psychic og
+     Scientist fra Silver til Elite; Ace Trainer, Veteran, Pokémon Ranger, Dragon Tamer og Battle Girl fra Platinum og opp.
+   - LAGET (lgTeam): klassens tema på minst 60 % av plassene (70 % fra Gold, 80 % fra Elite; grunts bare teamets typer fra Gold), resten partnere som
+     dekker svakhetene (weakN). Aldri to fra samme utviklingsrekke (lineBase), og en art som alt står i to andre lag i runden, trekkes ikke (S.lad.lgs).
+     Den sterkeste er esset (sist).
+   - SETTENE (lgSet): rollen trekkes blant dem som passer arten (lgRoleFit: som rentRoleFit, med divisjonens angrep og en egen nøkkel), settet bygges
+     av roleBuild med ligaens egen historikk (LG_HIST, LG_LAST), så Frontier ikke påvirkes. Det de kan lære, følger divisjonen (lgPool): nivåangrep,
+     formene før fra Bronze, lærerne fra Diamond (bossene fra Gold). lgFix: aldri noe fra LGNEVER fra Bronze, minst to skadeangrep, minst ett med STAB,
+     og oppbygging bare når den passer settet (boostFits).
+   - GJENSTANDENE (lgHeld): antallet fra divisjonen som før. Lederen (den første) får Focus Sash (høyst én per lag), Sweeper Lum Berry eller Life Orb,
+     Attacker Life Orb, Expert Belt eller platen i egen type, Wall Leftovers eller Rocky Helmet, og et bær mot en 4×-svakhet der den finnes.
+   - NATUR OG EV etter settet (lgNatEv): fysisk Adamant eller Jolly, spesiell Modest eller Timid, Wall Bold, Impish, Calm eller Careful med HP.
+   - BOSSENE (lgSrc, lgMega): se divSrc og bossTeam. */
+const LGPT = [null, null, [42, 45, 48, 50], [44, 47, 50, 52], [46, 49, 52, 54], [48, 51, 54, 56], [50, 53, 56, 58], [53, 56, 59, 61], [55, 58, 61, 63],
+  [57, 60, 63, 65], [59, 61, 64, 66], [60, 62, 65, 67], [61, 63, 66, 68], [62, 64, 67, 69], [63, 65, 68, 70], [64, 66, 69, 71]];
+const LGFL = [14, 10, 10, 10], LGW = 14;
+const LGONE = new Set([235, 132, 201, 225, 202, 292]);   /* Smeargle, Ditto, Unown, Delibird, Wobbuffet, Shedinja */
+const LGNEVER = new Set(['Spit Up', 'Swallow', 'Last Resort', 'Synchronoise', 'Dream Eater', 'Snore', 'Fissure', 'Sheer Cold', 'Guillotine', 'Horn Drill', 'Final Gambit',
+  'Memento', 'Healing Wish', 'Present', 'Sketch', 'Transform', 'Splash', 'Bide', 'Explosion', 'Self-Destruct', 'Natural Gift', 'Fling', 'Belch']);
+const LGTC = [[0, 1, 2, 4, 8], [3, 5, 6, 7, 9], [10, 11, 12, 13, 14, 15, 16]];   /* lav, midt og høy (plassen i POOL.trainer) */
+const lgTcls = dv => { dv = dv || 1; return [].concat(dv <= 4 ? LGTC[0] : [], dv >= 3 && dv <= 9 ? LGTC[1] : [], dv >= 5 ? LGTC[2] : []); };
+/* Kolonnen i LGPT og LGAI for en klasse (nøkkelen) og for klassenummeret i st.i. */
+const lgCol = k => k === 'trainer' || k === 'evilteam' ? 0 : k === 'gym' || k === 'eviladmin' ? 1 : k === 'e4' || k === 'rival' || k === 'evilboss' ? 2 : 3;
+const lgColI = i => i === 2 || i === 4 ? 1 : i >= 5 && i <= 7 ? 2 : i >= 8 ? 3 : 0;
+const lgTarget = (dv, c) => LGPT[Math.max(2, Math.min(DIVN, dv | 0))][c | 0];
+const lgMvOk = (x, dv) => !(dv >= 2 && LGNEVER.has(MOVES[x][0]));
+function lgPool(id, lv, dv, boss) {
+  let l = movesAt(id, lv); if (dv >= 2) l = l.concat(preMoves(id, lv)); if (dv >= 6 || (boss && dv >= 4)) l = l.concat(tutFoe(id, lv));
+  return l.filter((x, i, a) => a.indexOf(x) === i && !DEADMV.has(x) && lgMvOk(x, dv));
+}
+/* Artene en vanlig trener eller grunt kan ha i divisjonen: ferdig utviklet, ikke legendarisk, ikke fra LGONE, og minst to skadeangrep. */
+const _lgFull = {};
+function lgFull(dv) {
+  if (_lgFull[dv]) return _lgFull[dv];
+  const lv = DIVS[dv].lo, l = [];
+  for (let id = 1; id <= 649; id++) {
+    const d = D(id); if (!d || isLeg(id) || (EVO[id] && EVO[id].length) || (d[6] & 4) || LGONE.has(id)) continue;
+    if (lgPool(id, lv, dv, 0).filter(x => MOVES[x][4] > 0 && (MOVES[x][2] > 0 || FIXED[MOVES[x][0]])).length < 2) continue;
+    l.push(id);
+  }
+  return (_lgFull[dv] = l);
+}
+/* Én art fra l: vektet rundt et senter der snittet av vinduet er målet tgt. Ingen under gulvet fl. null når ingen passer. */
+function lgDraw(l, tgt, fl) {
+  l = l.filter(id => facPow(id) >= fl); if (!l.length) return null;
+  const p = l.map(facPow), w = c => p.map(v => Math.abs(v - c) <= LGW ? 0.5 + 0.5 * (1 - Math.abs(v - c) / LGW) : 0);
+  const mean = c => { const ws = w(c); let s = 0, n = 0; ws.forEach((x, i) => { s += x * p[i]; n += x; }); return n ? s / n : c; };
+  let lo = tgt - LGW, hi = tgt + LGW; for (let k = 0; k < 18; k++) { const c = (lo + hi) / 2; if (mean(c) < tgt) lo = c; else hi = c; }
+  let ws = w((lo + hi) / 2); if (!ws.some(x => x > 0)) ws = p.map(v => 1 / (1 + Math.abs(v - tgt)));
+  let x = Math.random() * ws.reduce((a, b) => a + b, 0); for (let i = 0; i < l.length; i++) { x -= ws[i]; if (x <= 0) return l[i]; }
+  return l[l.length - 1];
+}
+/* Artene i runden: S.lad.lgs = { k: dag|runde, t: { kamp: [arter] } }. lgAvoid(n) = artene som alt står i to andre lag i runden. */
+function lgRound() { const L = S.lad, k = (L.day || '') + '|' + (L.lap | 0); if (!L.lgs || L.lgs.k !== k) L.lgs = { k, t: {} }; return L.lgs; }
+function lgAvoid(n) { const R = lgRound(), c = {}; for (const j in R.t) if (+j !== n) for (const id of R.t[j]) c[id] = (c[id] || 0) + 1; return new Set(Object.keys(c).filter(id => c[id] >= 2).map(Number)); }
+function lgNote(n, team) { lgRound().t[n] = team.map(m => m.id); }
+/* Rollene som passer arten med divisjonens angrep (som rentRoleFit, vurdert på nivå FACLV): huskes per art, Mega-form og divisjon. */
+const _lgfit = {};
+function lgRoleFit(m, dv, pool) {
+  const k = m.id + ':' + (m.mega || 0) + ':' + dv; if (_lgfit[k]) return _lgfit[k];
+  const b = { id: m.id, mega: m.mega || 0, lv: FACLV, sh: 0, iv: [15, 15, 15, 15, 15, 15], ev: [0, 0, 0, 0, 0, 0], nat: 0 }, K = rentKit(b, pool), out = { W: {}, p: {} };
+  if (K) { const W = rentRoles(b, K); for (const r in W) { const mv = roleBuild(K, r, 1); if (!mv || mv.length < 4) continue; out.p[r] = facRate(Object.assign({}, b, { mv })).p; }
+    const best = Math.max(0, ...Object.values(out.p)); for (const r in out.p) if (out.p[r] >= best - R_GAP) out.W[r] = W[r]; }
+  return (_lgfit[k] = out);
+}
+const LG_HIST = [], LG_LAST = [];
+function lgSet(m, dv, boss) {
+  if (LEGSET[m.id]) return legSet(m.id);
+  const pool = lgPool(m.id, m.lv, dv, boss); let mv = null, K = null;
+  if (pool.length > 4) {
+    K = rentKit(m, pool);
+    if (K) { const W = lgRoleFit(m, dv, pool).W, role = Object.keys(W).length ? pickW(W) : 'atk';
+      R_HREF = LG_HIST; R_LREF = LG_LAST; try { mv = roleBuild(K, role) || roleBuild(K, 'atk'); } finally { R_HREF = R_LREF = null; } }
+  }
+  mv = lgFix(m, mv || pool.slice(0, 4), pool, dv, K);
+  LG_LAST.push(mv.slice()); if (LG_LAST.length > 6) LG_LAST.shift();
+  LG_HIST.push(mv.slice()); if (LG_HIST.length > R_HN) LG_HIST.shift();
+  return mv;
+}
+/* Retter settet: «aldri»-lista (Sleep Talk bare med Rest), fire angrep der poolen har det, minst to skadeangrep, minst ett med STAB når poolen har et
+   brukbart, og oppbygging bare når den passer (boostFits). Det som tas ut, er det minst viktige statusangrepet. */
+function lgFix(m, mv, pool, dv, K) {
+  const d = D(m.id), own = [d[1], d[2]].filter(t => t >= 0), b = BST[m.id - 1], phys = b[1] >= b[3], dm = x => MOVES[x][4] > 0;
+  const v = x => { if (K) return K.val(x); const q = MOVES[x]; let p = (q[2] || (FIXED[q[0]] ? 45 : 60)) * (q[3] ? q[3] / 100 : 1); if (CHARGE[q[0]] || RECHARGE.has(q[0])) p *= 0.55; return p * ((q[4] === 1) === phys ? 1 : 0.7) * (own.includes(q[1]) ? 1.5 : 1); };
+  const ty = x => K ? K.tyOf(x) : MOVES[x][1], nm = x => MOVES[x][0];
+  let s = mv.filter((x, i, a) => a.indexOf(x) === i && lgMvOk(x, dv));
+  const rest = () => pool.filter(x => !s.includes(x) && lgMvOk(x, dv) && !(nm(x) === 'Sleep Talk' && !s.some(y => nm(y) === 'Rest')));
+  const best = () => rest().filter(dm).sort((a, c) => v(c) - v(a))[0];
+  const keep = x => { const q = MOVES[x]; return q[6] === 3 || q[0] === 'Rest' || (q[12].length && q[17] === 1) || R_HAZ.has(q[0]) || q[0] === 'Trick Room' || !!R_WX[q[0]]; };
+  const drop = () => { const st = s.filter(x => !dm(x)); return st.find(x => !keep(x)) || st[st.length - 1]; };
+  if (dv >= 2) s = s.filter(x => nm(x) !== 'Sleep Talk' || s.some(y => nm(y) === 'Rest'));
+  for (const x of rest().filter(dm).sort((a, c) => v(c) - v(a))) { if (s.length >= 4) break; s.push(x); }
+  for (const x of rest()) { if (s.length >= 4) break; if (boostFits(x, s)) s.push(x); }
+  for (let g = 0; g < 4 && s.filter(dm).length < 2; g++) { const a = best(); if (a == null) break; if (s.length < 4) { s.push(a); continue; } const o = drop(); if (o == null) break; s[s.indexOf(o)] = a; }
+  const stab = x => dm(x) && (own.includes(ty(x)) || own.includes(MOVES[x][1]));
+  if (!s.some(stab)) {
+    const a = rest().filter(x => stab(x) && (v(x) >= 40 || (MOVES[x][2] || 0) >= 40)).sort((p, c) => v(c) - v(p))[0];
+    if (a != null) { const ds = s.filter(dm).sort((p, c) => v(p) - v(c)); if (ds.length >= 2) s[s.indexOf(ds[0])] = a; else if (s.length < 4) s.push(a); else { const o = drop(); if (o != null) s[s.indexOf(o)] = a; } }
+  }
+  for (let i = 0; i < s.length; i++) if (!boostFits(s[i], s)) { const a = best(); if (a != null) s[i] = a; else s.splice(i--, 1); }
+  return s.slice(0, 4);
+}
+/* Natur og EV etter settet (der divisjonen gir natur: nat, og full trening: evf). Wall: den svakeste forsvarsverdien løftes, med HP. */
+function lgNatEv(m, st) {
+  const mv = m.mv.map(x => MOVES[x]).filter(x => x[4] > 0 && !FIXED[x[0]] && x[6] !== 9), ph = mv.filter(x => x[4] === 1).length, b = BST[m.id - 1];
+  const phys = ph * 2 > mv.length || (ph * 2 === mv.length && b[1] >= b[3]), fast = b[5] >= 85, wall = roleOfSet(m.mv) === 'wall', dfi = b[2] <= b[4] ? 2 : 4;
+  m.nat = st.nat ? (wall ? (dfi === 2 ? (phys ? 8 : 5) : (phys ? 23 : 20)) : phys ? (fast ? 13 : 3) : (fast ? 10 : 15)) : rnd(25);   /* Impish, Bold, Careful, Calm, Jolly, Adamant, Timid, Modest */
+  if (st.evf) { const e = [6, 0, 0, 0, 0, 0]; if (wall) { e[0] = 252; e[dfi] = 252; } else { e[phys ? 1 : 3] = 252; if (fast) e[5] = 252; else e[0] += 252; } m.ev = e; }
+  else m.ev = Array.from({ length: 6 }, () => Math.min(85, st.ev));
+}
+function lgMon(id, lv, st, dv, boss) {
+  const m = { id, lv, sh: 0, g: rollG(id), iv: Array.from({ length: 6 }, () => Math.min(31, st.iv + rnd(32 - st.iv))), ev: [0, 0, 0, 0, 0, 0], nat: 0, mv: [] };
+  m.mv = lgSet(m, dv, boss); lgNatEv(m, st); return m;
+}
+/* Laget til en vanlig trener eller grunt (theme = typene, grunt = Evil Team, col = kolonnen i LGPT: 0, eller 2 for utfordreren). */
+function lgTeam(theme, n, base, st, grunt, col) {
+  const dv = Math.max(2, st.dv | 0), c = col | 0, tgt = lgTarget(dv, c), fl = tgt - LGFL[c], share = grunt && dv >= 4 ? 1 : dv >= 9 ? 0.8 : dv >= 4 ? 0.7 : 0.6;
+  const on = theme.length ? Math.max(1, Math.ceil(share * n - 1e-9)) : n, avoid = lgAvoid(S.lad ? S.lad.n | 0 : -1), ids = [], tys = new Set(), all = lgFull(dv);
+  const isOn = id => { const d = D(id); return !theme.length || theme.includes(d[1]) || theme.includes(d[2]); };
+  const line = id => !ids.some(x => lineBase(x) === lineBase(id)), free = id => !avoid.has(id) && line(id);
+  for (let k = 0; k < n; k++) {
+    /* I rekkefølge: på eller utenfor temaet som plassen skal, så det andre, så uten runderegelen; gulvet holder hele veien, og først helt til slutt
+       tas en under gulvet. Svakhetene og en ny hovedtype er ønsker innenfor hvert trinn. */
+    const want = k < on, w0 = weakN(ids), wk = id => weakN(ids.concat(id)); let id = null;
+    for (const l0 of [all.filter(id => free(id) && isOn(id) === want), all.filter(id => free(id) && isOn(id) !== want), all.filter(line)]) {
+      let l = l0.filter(id => facPow(id) >= fl); if (!l.length) continue;
+      if (want) { const l2 = l.filter(id => wk(id) <= Math.max(3, w0)); if (l2.length) l = l2; } else { const mn = Math.min(...l.map(wk)); l = l.filter(id => wk(id) === mn); }
+      const l3 = l.filter(id => !tys.has(D(id)[1])); if (l3.length >= 3) l = l3;
+      id = lgDraw(l, tgt, fl); if (id != null) break;
+    }
+    if (id == null) id = lgDraw(all.filter(line), tgt, -99); if (id == null) break; ids.push(id); tys.add(D(id)[1]);
+  }
+  const ace = ids.reduce((a, x) => facPow(x) > facPow(a) ? x : a, ids[0]), rest = ids.filter(x => x !== ace);
+  for (let i = rest.length - 1; i > 0; i--) { const j = rnd(i + 1), x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
+  return rest.concat(ace).map((id, k, a) => lgMon(id, Math.max(2, base - (k < a.length - 1 ? 1 + rnd(2) : 0)), st, dv, 0));
+}
+/* Gjenstandene etter rollen (antallet fra divisjonen som i divHeld: et bær på esset i Gold–Platinum, ellers held stykker, esset og lederen først). */
+const lgW4 = m => { const d = D(m.id); for (let t = 0; t < 18; t++) if (CH[t][d[1]] * (d[2] >= 0 && d[2] !== d[1] ? CH[t][d[2]] : 1) >= 4 && HELD['r' + t]) return t; return -1; };
+const LGITEM = { setup: ['lum', 'lifeorb'], wall: ['leftovers', 'rockyhelmet'], status: ['leftovers'], support: ['leftovers'], atk: ['lifeorb', 'expertbelt'], tr: ['lifeorb', 'expertbelt'], wx: ['lifeorb', 'expertbelt'] };
+function lgItem(m, lead) {
+  if (lead) return 'sash';
+  const r = roleOfSet(m.mv), w = lgW4(m); if (w >= 0 && Math.random() < 0.5) return 'r' + w;
+  const l = LGITEM[r] || LGITEM.atk, own = [D(m.id)[1], D(m.id)[2]].filter(t => t > 0 && HELD['p' + t] && m.mv.some(x => MOVES[x][4] > 0 && MOVES[x][1] === t));
+  if (l === LGITEM[r] && (r === 'atk' || r === 'tr' || r === 'wx') && own.length && Math.random() < 0.3) return 'p' + own[rnd(own.length)];
+  return l[rnd(l.length)];
+}
+function lgHeld(team, st) {
+  if (!team.length || (!st.held && !st.berry)) return team;
+  const ace = team[team.length - 1];
+  if (!st.held) { const w = lgW4(ace); ace.item = w >= 0 ? 'r' + w : 'sitrus'; return team; }
+  const ord = [team.length - 1]; if (team.length > 1) ord.push(0); for (let j = team.length - 2; j >= 1; j--) ord.push(j);
+  for (let k = 0; k < Math.min(st.held, ord.length); k++) { const j = ord[k]; team[j].item = lgItem(team[j], j === 0 && team.length > 1); }
+  return team;
+}
+/* BOSSENE (bare dette fra fase 3): esset og signaturen står, men
+   - ingen legendariske under Mythic, og aldri hos gymledere og admins (de går ut, og den neste rykker fram: N har Zoroark som ess); fra Mythic bare egne
+     (DVLG og det figuren har i laget sitt), aldri fra DVLX;
+   - aldri to fra samme utviklingsrekke, heller ikke etter fitForm i Rookie (Gardevoir og Gallade er én rekke);
+   - gulvet (målet − 10) gjelder alle plasser, også esset (fra Bronze): en art under gulvet byttes med en fra figurens eget utvalg (DVPL eller fx[1]);
+   - BST-gulvet fra Ultra (plass 4–6) står som før. */
+function lgSrc(d, st, src) {
+  const dv = st.dv | 0, c = lgColI(st.i), o = d[6] || {}, F = dv ? divFull : (x => x);
+  const pl = (DVPL[d[0]] || (o.fx ? o.fx[1] : [])).concat(d[4]).map(divFull).filter((x, i, a) => x && a.indexOf(x) === i);
+  const own = [].concat(DVLG[d[0]] || []).filter(Boolean), legOk = dv >= 12 && c !== 1, keepLeg = id => legOk && (own.includes(id) || d[4].includes(id));
+  let t = src.map(F).filter(id => !isLeg(id) || keepLeg(id));
+  t = t.filter((id, i) => t.findIndex(x => lineBase(x) === lineBase(id)) === i);
+  const tgt = dv >= 2 ? lgTarget(dv, c) : 50, fl = dv >= 2 ? tgt - LGFL[c] : -99, free = id => !isLeg(id) && !(dv >= 2 && LGONE.has(id)) && !t.some(x => lineBase(x) === lineBase(id));
+  /* Er utvalget for tynt (adminene har seks arter), tas en art av figurens egen type (d[3]) fra hele lista (lgFull) i stedet. LGRPL teller det til rapporten. */
+  const mates = () => lgFull(Math.max(2, dv)).filter(id => { const x = D(id); return x[1] === d[3] || x[2] === d[3]; });
+  const rep = f => { let r = lgDraw(pl.filter(free), tgt, f); if (r == null && dv >= 2) { r = lgDraw(mates().filter(free), tgt, f); if (r != null) LGRPL[d[0]] = (LGRPL[d[0]] || 0) + 1; } return r; };
+  while (t.length < src.length) { const id = rep(fl) || rep(-99); if (id == null) break; t.push(id); }
+  if (dv >= 2) for (let k = 0; k < t.length; k++) if (!isLeg(t[k]) && (facPow(t[k]) < fl || LGONE.has(t[k]))) { const r = rep(fl); if (r != null) t[k] = r; else LGTHIN[d[0] + ':' + dv] = (LGTHIN[d[0] + ':' + dv] || 0) + 1; }
+  if (st.bst) for (let k = 3; k < t.length; k++) if (!isLeg(t[k]) && bstSum(t[k]) < st.bst) { const r = pl.filter(id => free(id) && bstSum(id) >= st.bst && facPow(id) >= fl).sort((a, b) => bstSum(b) - bstSum(a))[0]; if (r) t[k] = r; }
+  if (legOk) {
+    const L = own.filter(id => !t.includes(id)); for (let i = L.length - 1; i > 0; i--) { const j = rnd(i + 1), x = L[i]; L[i] = L[j]; L[j] = x; }
+    for (let n = Math.min(DIVS[dv].leg | 0, Math.max(0, t.length - 3)), k = t.length - 1; n > 0 && L.length; n--, k--) if (!isLeg(t[k])) t[k] = L.shift();
+  }
+  return t;
+}
+const LGRPL = {}, LGTHIN = {};   /* lg2, til rapporten: figurene som fikk en art av egen type utenfor utvalget, og figur:divisjon der ingen av egen type nådde gulvet (antall) */
+/* Mega bare fra Champion (heller ikke i Rookie-finalen). */
+const lgMega = st => megaCls(st) && (st.dv | 0) >= 10;
+/* KI-TRINNET (briefen 3.7) på Hard: LGAI[div] = [vanlige og grunts, gym og admin, E4/rival/leder, finalen]. Normal er ett trinn ned og Easy to, aldri
+   under 0. Utfordreren regnes som E4, og opprykksfinalen og De fire som finalen. Trinnene står i battle.js (kiAct). */
+const LGAI = [null, [0, 1, 1, 2], [0, 1, 2, 2], [0, 1, 2, 2], [1, 1, 2, 3], [1, 1, 2, 3], [1, 2, 3, 3], [1, 2, 3, 3], [1, 2, 3, 3], [2, 2, 3, 4], [2, 2, 3, 4],
+  [2, 2, 3, 4], [2, 3, 4, 4], [2, 3, 4, 4], [3, 3, 4, 5], [3, 4, 5, 5]];
+function lgAi(t, p) {
+  const dv = Math.max(1, Math.min(DIVN, (p.st.dv || divN()) | 0)), col = t.ch ? 2 : (t.dch || t.g4 || t.n >= LAPN - 1) ? 3 : lgCol(t.k), dd = S.diff == null ? 2 : S.diff;
+  return Math.max(0, LGAI[dv][col] - (2 - dd));
+}
+const foeTeam = (k, d, n, base, st, flat, pre) => lg2() && lgSt(st) && st.dv && (k === 'trainer' || k === 'evilteam') ? lgHeld(lgTeam(k === 'trainer' ? d[2] : d[4], n, base, st, k === 'evilteam', 0), st)
+  : divHeld(k === 'trainer' ? regTeam(d[2], n, base, st) : k === 'evilteam' ? regTeam(d[4], n, base, st) : bossTeam(d, n, base, st, flat, pre), st);
 
 /* ---------- Ligaen: utfordreren og veiskillet (steg 1c.5, Jazz valgte blant L1–L4 og W1–W4) ----------
    UTFORDREREN (L1): en sjelden gang står en omreisende utfordrer i stedet for en av kampene midt i runden (kamp 3–7), med et lag bygget
@@ -1317,6 +1515,8 @@ function chlMake() {
 }
 /* Laget: fire–fem på måfå, og esset sist: shiny, med full IV som alle shiny, i den formen nivået tillater. */
 function chlTeam(t, p) {
+  if (lg2() && p.st.dv) { const ace = lgMon(t.ch.a, Math.min(100, p.lv + 1), p.st, p.st.dv, 1); ace.sh = 1; ace.iv = [31, 31, 31, 31, 31, 31];   /* lg2 */
+    return lgTeam([], Math.max(2, p.n - 1), p.lv, p.st, false, 2).filter(m => lineBase(m.id) !== lineBase(ace.id)).concat([ace]); }
   const ace = foeMon(fitForm(t.ch.a, p.lv + 1, p.st.slack || 0), Math.min(100, p.lv + 1), Object.assign({}, p.st, { q: tutOn() ? 3 : p.st.q }));
   ace.sh = 1; ace.iv = [31, 31, 31, 31, 31, 31];
   return regTeam([], Math.max(2, p.n - 1), p.lv, p.st).filter(m => lineBase(m.id) !== lineBase(ace.id)).concat([ace]);
@@ -1393,7 +1593,7 @@ function nextTrainer() {
     if (i >= 0) { const t = { n: L.n, lap: L.lap, k, i, sup: 0, g4: L.n + 1, lk: 'supreme' }; if ((POOL[k][i][6] || {}).fx) t.v = drawTeam(POOL[k][i], true); L.next = t; return t; } }
   if (L.n >= LAPN - 1 && divPromo()) { const c = divChamp(); if (c) { const t = { n: L.n, lap: L.lap, k: c.k, i: c.i, sup: 0, dch: 1 }; if (c.lk) t.lk = c.lk; if ((POOL[c.k][c.i][6] || {}).fx) t.v = drawTeam(POOL[c.k][c.i], true); L.next = t; return t; } }
   const k = L.n >= LAPN - 1 ? (Math.random() < (ladGx() ? Math.max(LGXSUP, SUPP(L.lap)) : SUPP(L.lap)) ? 'supreme' : 'champ') : ORDER[climb(L.n, L.c || 0) - 1];
-  const pool = POOL[k], all = poolLive(k), mk = i => { const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((pool[i][6] || {}).fx) t.v = drawTeam(pool[i], true); return t; };
+  const pool = POOL[k], all = lg2() && k === 'trainer' ? poolLive(k).filter(i => lgTcls(divN()).includes(i)) : poolLive(k), mk = i => { const t = { n: L.n, lap: L.lap, k, i, sup: 0 }; if ((pool[i][6] || {}).fx) t.v = drawTeam(pool[i], true); return t; };
   let c = all.filter(i => !(L.seen || []).includes(k + i));
   if (!c.length) c = all;
   /* Blant de aller største kommer de to spesielle oftest (SPW ganger så ofte som de andre), og ikke den samme to ganger på rad. */
@@ -1425,11 +1625,12 @@ function leagueCoins(st, lap) {
    lgd1: er kampen en dobbel (lgdAt), går lead og lead2 ut sammen, og kampen bygges med dblNew (dbl.js, hentet før kampen starter: lgdStart i bui.js). */
 function newBattle(lead, lead2) {
   const t = nextTrainer(), p = leaguePlan(t), d = POOL[t.k][t.i], tr = trainerInfo(t), dbl = lgdAt(t.n, t) && typeof dblNew === 'function';
-  tr.skill = p.st.sk;
+  tr.skill = p.st.sk; if (lg2()) tr.ai = lgAi(t, p);
   const party = S.party.map(monBy).filter(Boolean); party.sort((a, b) => (b.u === lead) - (a.u === lead) || (dbl ? (b.u === lead2) - (a.u === lead2) : 0));
   const x = { mode: 'league', st: p.st, ch: t.ch || null, k: t.k, lk: t.lk, rd: p.ri.rd, n: t.n, lap: t.lap, dv: divN(), megaN: (p.st.mg | 0) >= 2 ? 2 : 1, ti: t.i, bag: bagN(), xm: xpMult() * diff().xp, sm: smFor('league'), dc: diff().coin, boost: dayBoost() };
   if (dbl) Object.assign(x, { dblv: 'c5', cam: 1, lgd: 1 });
   const lv = dbl ? Math.min(100, p.lv + LGDLV) : p.lv; if (dbl && p.lv + LGDLV > 100) tr.skill += (1 - tr.skill) * LGDSK;
+  if (lg2()) { const me = party.map(evSrc), ft = t.ch ? chlTeam(t, p) : foeTeam(t.k, d, p.n, lv, p.st, false, t.v); lgNote(t.n, ft); return evApply((dbl ? dblNew : mkBattle)(me, ft, tr, x)); }
   return evApply((dbl ? dblNew : mkBattle)(party.map(evSrc), t.ch ? chlTeam(t, p) : foeTeam(t.k, d, p.n, lv, p.st, false, t.v), tr, x));
 }
 /* XP til hele laget etter kampen. Alle får like mye, uansett hvem som kjempet. Sterkere motstandere og høyere klasse gir mer, og de som ligger
@@ -1782,15 +1983,16 @@ const R_AIL = [1, 2, 4, 5, 14, 18];
 /* LAGREGELEN (som Showdown: «høyst én Stealth Rock»): et skadeangrep som alt står i to av de seks siste settene som ble bygget, teller 25 % mindre
    i dekningen. De seks siste er nesten det samme som de sju i et tilbud og de fire på et lag. */
 const R_LAST = [], R_SEENW = 0.75;
-const rSeen = x => { let n = 0; for (const l of R_LAST) if (l.includes(x)) n++; return n; };
+let R_HREF = null, R_LREF = null;   /* lg2: ligaens egen historikk (LG_HIST, LG_LAST) mens et ligasett bygges */
+const rSeen = x => { let n = 0; for (const l of (R_LREF || R_LAST)) if (l.includes(x)) n++; return n; };
 /* a1 (9.12): andelen av de siste R_HN settene et angrep står i. Over R_CAP teller det (R_CAP / andelen)^R_POW så mye i trekningen. */
 const R_HIST = [], R_HN = 80, R_CAP = 0.07, R_POW = 2,   /* v149: 0.1 og 1.6 før (Jazz 9.12: mer variasjon i angrepene) */
   R_RET = 0.8;
-const rFreqW = x => { if (R_HIST.length < 20) return 1; let c = 0; for (const s of R_HIST) if (s.includes(x)) c++; const f = c / R_HIST.length; return f > R_CAP ? Math.pow(R_CAP / f, R_POW) : 1; };
+const rFreqW = x => { const H = R_HREF || R_HIST; if (H.length < 20) return 1; let c = 0; for (const s of H) if (s.includes(x)) c++; const f = c / H.length; return f > R_CAP ? Math.pow(R_CAP / f, R_POW) : 1; };
 /* Verktøyene fra rentMoves (samme regning: val = styrken slik den treffer, tact = poengene for det taktiske), for én Pokémon. null = poolen har
    fire eller færre angrep (da gjelder rentMoves). */
-function rentKit(m) {
-  const all = rentPool(m.id, m.lv); if (all.length <= 4) return null;
+function rentKit(m, pool) {
+  const all = pool || rentPool(m.id, m.lv); if (all.length <= 4) return null;
   const st = statsOf(m), ab = abilityOf(m.id, m.mega), own = mTypes(m).filter(t => t >= 0), atk = st[1] * (ab === 'hugepower' || ab === 'purepower' ? 2 : 1), top = Math.max(atk, st[3], 1);
   const mvOf = x => MOVES[x][0] === 'Hidden Power' ? mvEff(null, { src: m }, MOVES[x]) : MOVES[x], tyOf = x => { const mv = mvOf(x); return ATE[ab] != null && mv[1] === 0 ? ATE[ab] : mv[1]; };
   const val = x => {
