@@ -162,14 +162,26 @@
       const X = small(sw * m, sh * m, 0), w2 = sw * m, h2 = sh * m; if (hd) X.putImageData(hd, 0, 0); else X.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh); X.globalCompositeOperation = 'source-atop';
       /* En farge eller fargeovergang blandet inn i figuren (bare der figuren er), med en blandemåte: multiply, lighten, saturation, color-dodge, screen. */
       const mf = (fill, mode, al) => { if (al <= 0.004) return; const Y = small(w2, h2, 1); Y.fillStyle = fill; Y.fillRect(0, 0, w2, h2); Y.globalCompositeOperation = 'destination-in'; Y.drawImage(sA, 0, 0, w2, h2, 0, 0, w2, h2); X.globalCompositeOperation = mode; X.globalAlpha = c01(al); X.drawImage(sB, 0, 0, w2, h2, 0, 0, w2, h2); X.globalAlpha = 1; X.globalCompositeOperation = 'source-atop'; };
-      const edge = (r, k) => { const Y = small(w2, h2, 1); Y.drawImage(sA, 0, 0, w2, h2, 0, 0, w2, h2); Y.globalCompositeOperation = 'source-in'; Y.fillStyle = r.col; Y.fillRect(0, 0, w2, h2); Y.globalCompositeOperation = 'destination-out'; Y.drawImage(sA, 0, 0, w2, h2, (r.dx || 0) * m * (r.w || 1), (r.dy == null ? 1 : r.dy) * m * (r.w || 1), w2, h2); X.globalAlpha = c01((r.a == null ? 0.9 : r.a) * k); X.drawImage(sB, 0, 0, w2, h2, 0, 0, w2, h2); X.globalAlpha = 1; };
+      const edge = (r, k, rt, ri) => { const Y = small(w2, h2, 1), ex = (r.dx || 0) * m * (r.w || 1), ey = (r.dy == null ? 1 : r.dy) * m * (r.w || 1);
+        if (ri) { const n0 = Math.hypot(r.dx || 0, r.dy == null ? 1 : r.dy) || 1, sx = Math.round((r.dx || 0) / n0) * m, sy = Math.round((r.dy == null ? 1 : r.dy) / n0) * m;   /* lys3: den andre pikselen langs lyset (hele piksler) */
+          Y.drawImage(sA, 0, 0, w2, h2, sx, sy, w2, h2); Y.globalCompositeOperation = 'source-in'; Y.fillStyle = r.col; Y.fillRect(0, 0, w2, h2); Y.globalCompositeOperation = 'destination-in'; Y.drawImage(sA, 0, 0, w2, h2, 0, 0, w2, h2);
+          Y.globalCompositeOperation = 'destination-out'; Y.drawImage(sA, 0, 0, w2, h2, 2 * sx, 2 * sy, w2, h2); }
+        else { Y.drawImage(sA, 0, 0, w2, h2, 0, 0, w2, h2); Y.globalCompositeOperation = 'source-in'; Y.fillStyle = r.col; Y.fillRect(0, 0, w2, h2); Y.globalCompositeOperation = 'destination-out'; Y.drawImage(sA, 0, 0, w2, h2, ex, ey, w2, h2); }
+        if (rt > 0) { const n = Math.hypot(r.dx || 0, r.dy == null ? 1 : r.dy) || 1; Y.globalCompositeOperation = 'destination-in'; Y.drawImage(sA, 0, 0, w2, h2, -Math.round((r.dx || 0) / n * rt) * m, -Math.round((r.dy == null ? 1 : r.dy) / n * rt) * m, w2, h2); }   /* lys1: bare der kroppen er minst rt piksler tykk bak kanten */
+        X.globalAlpha = c01((r.a == null ? 0.9 : r.a) * k); if (ri) X.globalCompositeOperation = 'screen'; X.drawImage(sB, 0, 0, w2, h2, 0, 0, w2, h2); X.globalAlpha = 1; X.globalCompositeOperation = 'source-atop'; };
+      /* lys1: nøkkellyset over kroppen (SL.key): lyset går i retningen (dx, dy); siden det kommer fra, lyses i col, og den andre siden går mot skyggen sh. */
+      const keyL = (q, k) => { const n = Math.hypot(q.dx || 0, q.dy || 0) || 1, ux = (q.dx || 0) / n, uy = (q.dy || 0) / n, hh = ay * m, cx = w2 / 2, cy = hh * 0.55, L = 0.5 * (abs(ux) * w2 + abs(uy) * hh) + 1;
+        if (q.as > 0.004 && q.sh) { const g1 = X.createLinearGradient(cx - ux * L, cy - uy * L, cx + ux * L, cy + uy * L); g1.addColorStop(0, '#ffffff'); g1.addColorStop(0.42, '#ffffff'); g1.addColorStop(1, q.sh); mf(g1, 'multiply', q.as * k); }
+        if (q.a > 0.004 && q.col) { const g2 = X.createLinearGradient(cx - ux * L, cy - uy * L, cx + ux * L, cy + uy * L); g2.addColorStop(0, q.col); g2.addColorStop(0.55, rgba(q.col, 0)); mf(g2, 'screen', q.a * k); } };
       if (sl > 0) {
         if (SL.sat != null && SL.sat < 1) mf('#808080', 'saturation', (1 - SL.sat) * sl);
         if (SL.amb) mf(SL.amb, 'multiply', sl);
         if (SL.lift) mf(SL.lift, 'lighten', sl);
         for (const L of SL.lights || []) { const hh = ay * (L.h || 0.6) * m, gr = X.createLinearGradient(0, L.top ? 0 : ay * m, 0, L.top ? hh : ay * m - hh), cd = blend('#000000', L.col, 0.6); gr.addColorStop(0, cd); gr.addColorStop(1, rgba(cd, 0)); mf(gr, 'color-dodge', (L.a == null ? 0.5 : L.a) * sl);
           const g2 = X.createLinearGradient(0, L.top ? 0 : ay * m, 0, L.top ? hh * 0.7 : ay * m - hh * 0.7); g2.addColorStop(0, L.col); g2.addColorStop(1, rgba(L.col, 0)); mf(g2, 'screen', (L.a == null ? 0.5 : L.a) * 0.3 * sl); }
-        for (const r of SL.rim || []) edge(r, sl);
+        if (SL.key) keyL(SL.key, sl);   /* lys1 */
+        for (const r of SL.rim || []) edge(r, sl, r.rt != null ? r.rt : SL.rt || 0, r.ri != null ? r.ri : SL.ri || 0);
+        if (SL.haze && SL.haze.a > 0.004) mf(SL.haze.col, 'source-atop', SL.haze.a * sl);   /* lys1: disen til slutt, over lyset og kantene */
       }
       if (o.col) { X.fillStyle = o.col; X.fillRect(0, 0, w2, h2); }
       if (o.dark) { X.globalAlpha = c01(o.dark); X.fillStyle = o.darkc || '#000'; X.fillRect(0, 0, w2, h2); X.globalAlpha = 1; }
@@ -189,7 +201,7 @@
   /* Skyggen på bakken: silhuetten lagt ned mot kameraet. len = lengden (andel av høyden), skew = hvor skrått den faller. */
   K.monShadow = (x, y, s, o) => { o = o || {}; mon(x, y, s, Object.assign({}, o, { col: o.col || '#000', a: o.a == null ? 0.4 : o.a, tf: [1, 0, o.skew || 0, -(o.len || 0.28)], lit: null, rim: null, dark: 0, cut: null, add: 0 })); };
   /* Skyggen under føttene når figuren selv ikke kan tegnes: en tett kontaktskygge der den står, og en myk skygge rundt. w = bredden. */
-  K.contact = (x, y, w, o) => { o = o || {}; const a = o.a == null ? 1 : o.a, col = o.col || '#000000'; K.blob(x + (o.dx || 0), y, w * 0.95, col, 0.34 * a, 0, o.sy || 0.2); K.blob(x, y - w * 0.01, w * 0.5, col, 0.55 * a, 0, (o.sy || 0.2) * 0.7); };
+  K.contact = (x, y, w, o) => { if (K.contactSkip && K.contactSkip(x, y, w, o)) return; o = o || {}; const a = o.a == null ? 1 : o.a, col = o.col || '#000000'; K.blob(x + (o.dx || 0), y, w * 0.95, col, 0.34 * a, 0, o.sy || 0.2); K.blob(x, y - w * 0.01, w * 0.5, col, 0.55 * a, 0, (o.sy || 0.2) * 0.7); };
   /* Speilbildet i vann, is eller blankt gulv: figuren opp ned under føttene. */
   K.monRefl = (x, y, s, o) => { o = o || {}; mon(x, y, s, Object.assign({}, o, { a: o.a == null ? 0.3 : o.a, tf: [1, 0, 0, -(o.len || 0.8)], cut: null })); };
   /* Figuren bygges av biter som samler seg (k 0 → 1), eller løses opp (k 1 → 0). o = { spread, seed, col, sz }. */
