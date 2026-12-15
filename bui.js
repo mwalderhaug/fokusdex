@@ -352,11 +352,21 @@ const fig3Mark = (n, v) => { const a = BT.arena; if (a && a.on && a.fig3 && a.ma
 function arnSync(B, e) {
   const a = BT.arena; if (!a || !a.on || !a.mark || !B) return;
   if (e && e.t === 'mek') a.mark('mek', e.n);
-  if (e && e.t === 'form' && e.side === 'foe') a.mark('form', e.mega || 0);   /* formbyttet uten cutscene (Deoxys' former, Therian) */
-  const wx = B.wx && B.wx.k || '', pr = B.wx && B.wx.pr ? 1 : 0, dw = B.dw ? 1 : 0, m = B.me && B.me[B.a], slp = m && m.hp > 0 && m.status === 'slp' ? 1 : 0, S0 = a.sak || (a.sak = { wx: '', pr: 0, dw: 0, slp: 0 });
+  if (e && ((e.t === 'form' && e.side === 'foe') || (e.t === 'mega' && e.side === 'foe' && e.forme))) a.mark('form', e.mega || 0);   /* formbyttet uten cutscene: Mews Transform, og (sak2) Deoxys' former, Pirouette og Therian, som er Mega-hendelser med forme */
+  const f = B.foe && B.foe[B.b], wx = B.wx && B.wx.k || '', pr = B.wx && B.wx.pr ? 1 : 0, dw = B.dw ? 1 : 0, m = B.me && B.me[B.a], slp = m && m.hp > 0 && m.status === 'slp' ? 1 : 0, S0 = a.sak || (a.sak = { wx: '', pr: 0, dw: 0, slp: 0, p3: 0, slow: -1, hold: 0, plate: -1 });
+  /* sak2: Arceus under 25 % (fase 3, én gang, ikke Shadow Mewtwo), Slow Start-rundene som er igjen, og Lugias virvel. */
+  const p3 = f && B.raid && !(B.tr && B.tr.dk) && f.id === 493 && f.hp > 0 && f.hp <= f.max * 0.25 ? 1 : 0, slow = f && f.v && f.v.slow != null ? f.v.slow : -1, hold = B.hold > 0 ? 1 : 0, plate = f && f.id === 493 && f.ty ? f.ty[0] : -1;
   if (wx !== S0.wx || pr !== S0.pr) { S0.wx = wx; S0.pr = pr; a.mark('wx', wx); a.mark('pr', pr); }
   if (dw !== S0.dw) { S0.dw = dw; a.mark('dw', dw); }
   if (slp !== S0.slp) { S0.slp = slp; a.mark('slp', slp); }
+  if (p3 && !S0.p3) { S0.p3 = 1; a.mark('p3', 1); }
+  if (slow !== S0.slow) { S0.slow = slow; if (slow >= 0) a.mark('slow', slow); }
+  if (hold !== S0.hold) { S0.hold = hold; a.mark('hold', hold); }
+  /* sak2: tilstandene som data på kampskjermen, til rammebruddene Fable bygger i stilarket (ingen stil her): data-dw, data-plate, data-p3, data-slp og et kort data-mk. */
+  const ar = document.getElementById('arena'); if (!ar) return;
+  const ds = (k, v) => { const s = v === 0 || v === -1 || v === '' || v == null ? null : String(v); if (s == null) { if (ar.hasAttribute('data-' + k)) ar.removeAttribute('data-' + k); } else if (ar.getAttribute('data-' + k) !== s) ar.setAttribute('data-' + k, s); };
+  ds('dw', dw); ds('slp', slp); ds('p3', S0.p3); if (plate !== S0.plate) { S0.plate = plate; ds('plate', plate > 0 ? plate : null); }
+  if (e && e.t === 'mek') { ar.setAttribute('data-mk', e.n); const n = e.n; setTimeout(() => { if (ar.getAttribute('data-mk') === n) ar.removeAttribute('data-mk'); }, 2600); }
 }
 /* Hvor de to står, i effektenes 512 × 384, og hvor stor figuren til den legendariske er. */
 const fxAt = B => { const a = anc('foe', 0), m = anc('me', 0), ar = $('#arena'), sp = $('#s-foe'), cz = parseFloat(ar.style.getPropertyValue('--cz')) || 1.1, k = parseFloat(sp && sp.style.getPropertyValue('--k')) || 1; return { x: a.x * 2, y: a.y * 2, mx: m.x * 2, my: m.y * 2, cc: B.tr.cc || '#ffffff', s: 1.6 * k * cz }; };
@@ -1523,7 +1533,7 @@ async function typeOut(s) {
   el.textContent = s; BT.tap = null;
 }
 /* div11b: viktige meldinger står etter lengden, 1,3–2,6 s (0,8 av det i rask kamp); de andre som før. */
-const BIGMSG = /is enraged!|fury wiped out|moves again in its fury|is gathering its power|unleashes the power it gathered|restored its strength|primal power|Mega Evolved|reverted to its primal|is starting to stir|finally got its act together|is about to stop|is starting to twist|is starting to distort|is studying your team|sacred flames are still burning|rose from its ashes|true form is stirring|is starting to rise|is starting to burn/;   /* v2-kamp: varslene om raidmekanikkene (RAIDM) */
+const BIGMSG = /is enraged!|fury wiped out|moves again in its fury|is gathering its power|unleashes the power it gathered|restored its strength|primal power|Mega Evolved|reverted to its primal|is starting to stir|finally got its act together|is about to stop|is starting to twist|is starting to distort|is studying your team|sacred flames are still burning|rose from its ashes|true form is stirring|is starting to rise|is starting to burn|is shifting its shape|song is changing|sea is starting to swirl|whirlpool holds your team|chose Doom Desire as its destiny/;   /* sak2: Deoxys, Meloetta, Lugia og Doom Desire */   /* v2-kamp: varslene om raidmekanikkene (RAIDM) */
 const bigReadMs = s => Math.min(2600, Math.max(1300, 42 * String(s || '').length)) * (bFast() ? 0.8 : 1);
 async function say(s, hold, big) {
   await typeOut(s);
