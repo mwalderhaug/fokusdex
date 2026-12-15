@@ -1940,11 +1940,12 @@ async function playAnim(B, e) {
   bcamStart(B, e); const r = await playAnim0(B, e); if (!e.self && !e.charge) bcamHit(); return r;
 }
 /* En signatur kan løfte angriperen ut av bildet og sette den hjem igjen (Dragon Ascent: Rayquaza stiger til værs med lyset og er tilbake i det kometen slår ned).
-   Opp fra t0, hjemme ved t1 (millisekunder i spillets tid). Med 3D-figuren sier arenaen fra selv (away), som ved Fly. */
-function sigLift(B, side, sp, d, t0, t1) {
+   Opp fra t0, hjemme ved t1 (millisekunder i spillets tid). Med 3D-figuren sier arenaen fra selv (away), som ved Fly. fade = bare borte (Shadow Force). */
+function sigLift(B, side, sp, d, t0, t1, fade) {
   if (calm() || !sp) return;
   const ok = () => BT.B === B && sp.isConnected, f3 = side === 'foe';
   setTimeout(() => { if (!ok()) return; sp.dataset.lift = '1'; if (f3) fig3Mark('away', 1);
+    if (fade) { sp.classList.add('away'); return; }   /* bare borte (Shadow Force), uten oppstigning */
     mot(sp, [{ transform: T2(0, 0, 1) }, { transform: T2(0, 5 * d.u, 1.08, 0.88), offset: 0.3 }, { transform: T2(0, -170 * d.u, 0.9, 1.25) }], 330, 'cubic-bezier(.5,0,.8,.4)').then(() => { if (sp.isConnected && sp.dataset.lift === '1') sp.classList.add('away'); }); }, t0 / spdF());
   setTimeout(() => { if (!sp.isConnected || sp.dataset.lift !== '1') return; sp.dataset.lift = ''; sp.classList.remove('away'); clearMot(sp); if (f3 && BT.B === B) fig3Mark('away', 0); }, t1 / spdF());
 }
@@ -1984,7 +1985,7 @@ async function playAnim0(B, e) {
     else if (kind === 'beam' && tier >= 2) shake(hit / spdF(), 1 + tier * 0.8, 1);
     await bwait(hit); if (m[4]) PACK.mvEnd(mh, MVTAIL);
   } else {
-    const r = FX.move(m, a, b, { roll: e.roll, self: BOOM.has(m[0]), tier, pal: MVPAL[m[0]], uid, lift: (t0, t1) => sigLift(B, side, sp, d, t0, t1), wobble: ms => wob(opp(side), ms) });
+    const r = FX.move(m, a, b, { roll: e.roll, self: BOOM.has(m[0]), tier, pal: MVPAL[m[0]], uid, lift: (t0, t1, fade) => sigLift(B, side, sp, d, t0, t1, fade), wobble: ms => wob(opp(side), ms) });
     if (KC.on && m[4]) kamLead(r.hit / spdF());
     PACK.sfxTrim(r.ms / spdF() / 1000 + 0.15);
     launch(K, sp, d, r.hit);

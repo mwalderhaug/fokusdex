@@ -716,10 +716,147 @@ const FX = (() => {
       for (let i = 0; i < 6; i++) at(60 + i * 70, () => add({ x: hx + (R() - 0.5) * 44, y: hy + 10, vy: -30 - R() * 24, s: 7, life: 0.6, c: ['#ffd24a', '#fff3b8'], k: 'lf', r: R() * TAU, vr: 4 - R() * 8 }));
       return T; },
   };
+  /* ---------- Signaturene, del 2: Shadow Force, Psystrike, Judgment, Aeroblast og Crush Grip ---------- */
+  /* Felles former: en stråle som smalner mellom to punkter, en avrundet firkant, gullhjulet til Arceus, luftkula til Lugia og prikkene til Regigigas. */
+  const ray = (g, p, q, w0, w1, c) => band(g, [0, 0.25, 0.5, 0.75, 1].map(t => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)]), w0, w1, c);
+  const rr2 = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
+  const sgWheel = (g, x, y, r, rot, al, P) => { if (r < 2) return; g.globalAlpha = al; g.globalCompositeOperation = 'lighter'; glow(g, x, y, r * 2, '255,220,120', 0.5); g.globalCompositeOperation = 'source-over';
+    g.strokeStyle = '#ffd45a'; g.lineWidth = 3.5; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.strokeStyle = '#fff7cf'; g.lineWidth = 1.2; g.stroke(); g.lineCap = 'round';
+    for (let i = 0; i < 4; i++) { const q = rot + i * Math.PI / 2, c = Math.cos(q), s = Math.sin(q), gx = x + Math.cos(q + 0.785) * r, gy = y + Math.sin(q + 0.785) * r; g.strokeStyle = '#ffd45a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + c * r * 0.75, y + s * r * 0.75); g.lineTo(x + c * r * 1.55, y + s * r * 1.55); g.stroke();
+      g.fillStyle = P[1]; g.beginPath(); g.arc(gx, gy, 3.2, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(gx - 1.2, gy - 1.4, 1.5, 1.5); } };
+  const sgAir = (g, x, y, r, f, al) => { if (r < 1) return; g.globalAlpha = al; glow(g, x, y, r * 2.6, '200,240,255', 0.7); const og = g.createRadialGradient(x, y, 1, x, y, Math.max(1.5, r)); og.addColorStop(0, '#ffffff'); og.addColorStop(0.6, '#dff6ff'); og.addColorStop(1, 'rgba(159,220,245,0.4)'); g.fillStyle = og; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { const q = f * 50 + i * 2.09; g.beginPath(); g.arc(x, y, r * 1.5, q, q + 1.3); g.stroke(); g.beginPath(); g.arc(x, y, r * 0.75, -q, -q + 1.1); g.stroke(); } };
+  const DOTS = [['#ff4a4a', -15, -6], ['#4a7dff', 0, -10], ['#c9ccd6', 15, -6], ['#ff4a4a', -15, 6], ['#4a7dff', 0, 10], ['#c9ccd6', 15, 6]];
+  const sgDots = (g, x, y, u, al) => { if (al <= 0) return; const all = seg(u, 0.85, 1); g.globalAlpha = al; g.globalCompositeOperation = 'lighter'; glow(g, x, y, 36 * c01(u), '255,220,90', 0.5 + 0.3 * all); g.globalCompositeOperation = 'source-over';
+    /* når alle seks lyser, bindes de sammen av en gyllen sekskant */ if (all > 0) { g.globalAlpha = al * all; g.strokeStyle = '#f2c21a'; g.lineWidth = 1.6; g.lineJoin = 'round'; g.beginPath(); [0, 1, 2, 5, 4, 3].forEach((i, n) => g[n ? 'lineTo' : 'moveTo'](x + DOTS[i][1] * 1.25, y + DOTS[i][2] * 1.25)); g.closePath(); g.stroke(); }
+    DOTS.forEach((d, i) => { const k = eback(seg(u, 0.05 + i * 0.13, 0.25 + i * 0.13)); if (k <= 0) return; const dx = x + d[1] * 1.25, dy = y + d[2] * 1.25; g.globalAlpha = al; glow(g, dx, dy, 10, '255,255,255', 0.75); g.fillStyle = d[0]; g.beginPath(); g.arc(dx, dy, 4.2 * k, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(dx - 1.5, dy - 1.8, 1.8, 1.8); }); };
+  Object.assign(OWN, {
+    /* Shadow Force (Giratina): Giratina synker ned i en skygge og er borte; en port av mørke åpner seg bak målet med to røde øyne i,
+       seks svarte vinger med røde spisser hugger ut av porten og inn i målet, og porten klapper sammen. */
+    'Shadow Force': (a, b, P, o) => {
+      const T = 1700, tH = 0.6, ga = feet(a), px0 = b.x, py0 = vis(b.y - 6, 38), SH = ['#c9b6e8', '#6a3fb0', '#2a1244', '#0a0612'], RD = ['#ffd0d8', '#ff3048', '#8a0f24'];
+      const TN = [-1, 1].flatMap(sg => [0, 1, 2].map(j => ({ sg, j, t0: 0.5 + j * 0.022 + (sg > 0 ? 0.011 : 0) })));
+      veil(T, 'rgba(14,6,30,1)', 'rgba(30,8,44,1)', 0.56, 0.14, 0.82);
+      FN(T, (g, f) => { const k = eo(seg(f, 0, 0.2)) * (1 - seg(f, 0.4, 0.55)); if (k <= 0) return; g.globalAlpha = 0.9 * k; g.fillStyle = SH[3]; g.beginPath(); g.ellipse(a.x, ga, 34 * k, 9 * k, 0, 0, TAU); g.fill(); g.strokeStyle = SH[1]; g.lineWidth = 1.5; g.stroke(); });
+      for (let i = 0; i < 14; i++) at(i * 30, () => add({ x: a.x + (R() - 0.5) * 50, y: ga - R() * 6, vy: -50 - R() * 50, s: 5 + R() * 4, gs: -6, life: 0.5, c: [SH[2], SH[1]], k: 'ci', ng: 1, a: 0.8 }));
+      FN(T, (g, f) => { const op = eback(seg(f, 0.26, 0.42)) * (1 - ein(seg(f, 0.76, 0.9))); if (op <= 0.02) return; const rx = 30 * op, ry = 38 * Math.min(1, op * 1.2), al = Math.min(1, op);
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * al; glow(g, px0, py0, 58, '150,50,200', 0.6); g.globalCompositeOperation = 'source-over'; g.globalAlpha = al;
+        const pg = g.createRadialGradient(px0, py0, 2, px0, py0, Math.max(3, rx, ry)); pg.addColorStop(0, '#000000'); pg.addColorStop(0.7, SH[3]); pg.addColorStop(1, SH[2]); g.fillStyle = pg; g.beginPath(); g.ellipse(px0, py0, rx, ry, 0, 0, TAU); g.fill(); g.strokeStyle = RD[1]; g.lineWidth = 1.6; g.stroke();
+        g.globalAlpha = 0.6 * al; g.strokeStyle = SH[0]; g.lineWidth = 0.9; g.beginPath(); g.ellipse(px0, py0, rx + 3, ry + 3, 0, f * 9, f * 9 + 4.2); g.stroke();
+        const ey = seg(f, 0.36, 0.46) * (1 - seg(f, tH + 0.02, tH + 0.1)); if (ey > 0) { g.globalAlpha = ey; g.fillStyle = RD[1]; for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(px0 + sg * 5, py0 - 12); g.lineTo(px0 + sg * 17, py0 - 18); g.lineTo(px0 + sg * 13, py0 - 9); g.closePath(); g.fill(); } }
+        for (const t of TN) { const k = eo(seg(f, t.t0, t.t0 + 0.075)) * (1 - seg(f, tH + 0.1, tH + 0.24)); if (k <= 0) continue; const S = [px0 + t.sg * rx * 0.8, py0 - 14 + t.j * 14], C = [px0 + t.sg * (rx + 38), py0 - 34 + t.j * 25], E = [b.x + t.sg * 3, b.y - 4 + (t.j - 1) * 6], Q = []; for (let i = 0; i <= 10; i++) Q.push(bz2(S, C, E, k * i / 10));
+          g.globalAlpha = 1; band(g, Q, 8.5, 3.5, SH[1]); band(g, Q, 6, 2, SH[3]); const h = Q[10], p = Q[9], d = Math.atan2(h[1] - p[1], h[0] - p[0]); g.fillStyle = RD[1]; g.beginPath(); g.moveTo(h[0] + Math.cos(d) * 8, h[1] + Math.sin(d) * 8); g.lineTo(h[0] + Math.cos(d + 2.4) * 4.5, h[1] + Math.sin(d + 2.4) * 4.5); g.lineTo(h[0] + Math.cos(d - 2.4) * 4.5, h[1] + Math.sin(d - 2.4) * 4.5); g.closePath(); g.fill(); } });
+      at(T * tH, () => { FN(300, (g, f) => { const k = eo(seg(f, 0, 0.4)), al = 1 - seg(f, 0.4, 1); g.lineCap = 'round'; for (const sg of [-1, 1]) { g.globalAlpha = al; g.strokeStyle = RD[1]; g.lineWidth = 5; g.beginPath(); g.moveTo(b.x - 26 * k, b.y - 4 - sg * 26 * k); g.lineTo(b.x + 26 * k, b.y - 4 + sg * 26 * k); g.stroke(); g.strokeStyle = RD[0]; g.lineWidth = 1.6; g.stroke(); } });
+        for (let i = 0; i < 16; i++) { const q = R() * TAU, v = 70 + R() * 120; add({ x: b.x, y: b.y - 4, vx: Math.cos(q) * v, vy: Math.sin(q) * v, ay: 80, s: 4 + R() * 5, life: 0.4 + R() * 0.2, c: i % 4 ? [SH[1], SH[2], SH[3]] : [RD[0], RD[1]], k: 'di', r: R() * TAU, vr: 9 - R() * 18, ng: i % 4 ? 1 : 0 }); } shake(440, 5.5, 0); });
+      for (let i = 0; i < 12; i++) at(T * 0.7 + i * 30, () => add({ x: b.x + (R() - 0.5) * 50, y: b.y + 10, vy: -40 - R() * 40, s: 5 + R() * 4, gs: -6, life: 0.5, c: [SH[2], SH[1]], k: 'ci', ng: 1, a: 0.7 }));
+      /* Giratina selv er borte fra skyggen lukker seg om den til vingene har hugget (kroken o.lift, uten oppstigning). */
+      if (o.lift) o.lift(T * 0.1, T * (tH + 0.12), 1);
+      o.hit = Math.round(T * tH); return T;
+    },
+    /* Psystrike (Mewtwo): en boble av tankekraft sveller rundt Mewtwo; åtte kuler av lys tar form i en ring rundt målet, bundet sammen av gnister,
+       og slår innover på én gang i et hvitt smell som vrir rommet. */
+    'Psystrike': (a, b, P, o) => {
+      const T = 1600, tH = 0.6, cx = b.x, cy = vis(b.y - 4, 46), N = 8, PS = ['#ffffff', '#ffc6ff', '#e06cf0', '#8a2fc0', '#3a0f5e'], ay = vis(a.y - 4, 30);
+      veil(T, 'rgba(30,8,54,1)', 'rgba(16,6,40,1)', 0.46, 0.14, 0.82);
+      FN(T, (g, f) => { const k = eo(seg(f, 0, 0.22)) * (1 - seg(f, 0.34, 0.5)); if (k <= 0) return; const r = 30 * k, bg = g.createRadialGradient(a.x, ay, r * 0.3, a.x, ay, Math.max(1, r)); bg.addColorStop(0, 'rgba(224,108,240,0)'); bg.addColorStop(0.8, 'rgba(224,108,240,0.32)'); bg.addColorStop(1, 'rgba(255,198,255,0.9)'); g.globalAlpha = k; g.fillStyle = bg; g.beginPath(); g.arc(a.x, ay, r, 0, TAU); g.fill(); star4(g, a.x, ay - 12, 9 * bell(seg(f, 0.08, 0.34)), '#ffffff'); });
+      const orb = (f, i) => { const q = i / N * TAU + f * 2.2 - 1.2, ap = eback(seg(f, 0.2 + i * 0.03, 0.3 + i * 0.03)), inn = ein(seg(f, tH - 0.07, tH)), rr = 46 * (1 - inn); return [cx + Math.cos(q) * rr, cy + Math.sin(q) * rr * 0.86, ap * (1 - inn * 0.4)]; };
+      FN(T, (g, f) => { if (f > tH + 0.01) return; const Q = []; for (let i = 0; i < N; i++) Q.push(orb(f, i));
+        g.strokeStyle = PS[1]; g.lineWidth = 1; g.lineJoin = 'round'; for (let i = 0; i < N; i++) { const p = Q[i], q = Q[(i + 1) % N]; if (p[2] < 0.6 || q[2] < 0.6) continue; g.globalAlpha = 0.55 + 0.35 * Math.sin(f * 90 + i); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo((p[0] + q[0]) / 2 + Math.sin(f * 70 + i * 3) * 4, (p[1] + q[1]) / 2 + Math.cos(f * 60 + i * 2) * 4); g.lineTo(q[0], q[1]); g.stroke(); }
+        for (let i = 0; i < N; i++) { const p = Q[i]; if (p[2] <= 0) continue; const r = 6.5 * p[2]; g.globalAlpha = 1; glow(g, p[0], p[1], r * 2.6, '230,110,245', 0.75); const og = g.createRadialGradient(p[0] - r * 0.3, p[1] - r * 0.3, 0.5, p[0], p[1], Math.max(1, r)); og.addColorStop(0, PS[0]); og.addColorStop(0.5, PS[1]); og.addColorStop(1, PS[2]); g.fillStyle = og; g.beginPath(); g.arc(p[0], p[1], r, 0, TAU); g.fill(); } });
+      at(T * tH, () => { FN(520, (g, f) => { const k = eo(f), al = Math.pow(1 - f, 1.2), r = 10 + 44 * k, eg = g.createRadialGradient(cx, cy, 0, cx, cy, r); eg.addColorStop(0, `rgba(255,255,255,${al})`); eg.addColorStop(0.5, `rgba(255,198,255,${0.85 * al})`); eg.addColorStop(1, 'rgba(224,108,240,0)'); g.fillStyle = eg; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
+          for (let j = 0; j < 2; j++) { const rr = (26 + j * 22) * (0.4 + k); g.globalAlpha = 0.5 * al; g.strokeStyle = j ? PS[2] : PS[1]; g.lineWidth = 6 - j * 2; g.beginPath(); g.ellipse(cx, cy, rr, rr * (0.5 + 0.2 * j), f * 3 * (j ? -1 : 1) + j, 0, TAU); g.stroke(); } });
+        for (let i = 0; i < 5; i++) at(40 + i * 60, () => { const q = [cx + (R() - 0.5) * 50, cy + (R() - 0.5) * 40]; add({ x: 0, y: 0, pts: jag2(q, [q[0] + (R() - 0.5) * 34, q[1] + (R() - 0.5) * 30], 3, 0.3), life: 0.1, c: PS[2], k: 'bo', w: 2, hold: 1 }); });
+        burst(cx, cy, [PS[0], PS[1], PS[2]], 16, 130, 'sp', 5, 0.5, 20); shake(420, 5, 0); });
+      o.hit = Math.round(T * tH); return T;
+    },
+    /* Judgment (Arceus; fargen følger platen): gullhjulet til Arceus tennes og spinner, en søyle av lys skyter til himmels, en glorie åpner seg over målet,
+       og spyd av lys regner ned i platens farge; det største slår ned i målet som et kors av lys. */
+    'Judgment': (a, b, P, o) => {
+      const T = 1850, tH = 0.62, GD = ['#fff7cf', '#ffd45a', '#c98a12'], wy = vis(a.y - 4, 30), gb = feet(b), hx = b.x, hy = 12;
+      const SP = Array.from({ length: 9 }, (_, i) => ({ x: i === 4 ? b.x : b.x + (i - 4) * 15 + (R() - 0.5) * 8, y: i === 4 ? b.y - 2 : Math.min(142, gb - 6 + (R() - 0.5) * 16), t0: i === 4 ? tH - 0.085 : 0.44 + (i < 4 ? i : i - 1) * 0.036 + R() * 0.01, big: i === 4 }));
+      veil(T, P[2], 'rgba(0,0,0,0)', 0.5, 0.3, 0.85);
+      FN(T, (g, f) => { const k = eback(seg(f, 0, 0.16)) * (1 - seg(f, 0.36, 0.5)); if (k > 0.02) sgWheel(g, a.x, wy, 22 * k, f * f * 40, Math.min(1, k), P);
+        const up = seg(f, 0.24, 0.34), fd = 1 - seg(f, 0.36, 0.46); if (up > 0 && fd > 0) { const hw = 7 * fd, top = wy - (wy + 10) * eo(up), lg = g.createLinearGradient(a.x - hw, 0, a.x + hw, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, '#ffffff'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = fd; g.fillStyle = lg; g.fillRect(a.x - hw, top, hw * 2, wy - top); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * fd; g.fillStyle = P[1]; g.fillRect(a.x - hw * 1.8, top, hw * 3.6, wy - top); g.globalCompositeOperation = 'source-over'; } });
+      FN(T, (g, f) => { const hk = eo(seg(f, 0.36, 0.48)) * (1 - seg(f, 0.8, 0.95)); if (hk > 0) { g.globalAlpha = hk; g.globalCompositeOperation = 'lighter'; glow(g, hx, hy, 70, '255,240,200', 0.5); g.globalCompositeOperation = 'source-over'; g.strokeStyle = GD[1]; g.lineWidth = 3; g.beginPath(); g.ellipse(hx, hy, 46 * hk, 9 * hk, 0, 0, TAU); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 1.2; g.stroke(); }
+        for (const s of SP) { const k = seg(f, s.t0, s.t0 + 0.085); if (k <= 0 || k >= 1) continue; const x0 = hx + (s.x - hx) * 0.35, L = s.big ? 0.5 : 0.36, kt = Math.max(0, k - L), h = [lerp(x0, s.x, k), lerp(hy, s.y, k)], t = [lerp(x0, s.x, kt), lerp(hy, s.y, kt)], w = s.big ? 9 : 4.5;
+          g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; ray(g, t, h, 1, w * 2.4, P[1]); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; ray(g, t, h, 0.6, w, P[0]); ray(g, t, h, 0.5, w * 0.45, '#ffffff'); glow(g, h[0], h[1], w * 2.2, '255,255,255', 0.9); } });
+      SP.forEach(s => at(T * (s.t0 + 0.085), () => { if (!s.big) { burst(s.x, s.y, [P[0], '#ffffff'], 5, 80, 'sp', 4, 0.3, 0); add({ x: s.x, y: s.y, s: 8, gs: -30, life: 0.22, c: ['#ffffff', P[0]], k: 'di', r: 0 }); shake(90, 1.6, 0); } }));
+      at(T * tH, () => { FN(560, (g, f) => { const k = eo(f), al = Math.pow(1 - f, 1.2), cy = b.y - 2, hw = 4 + 14 * (1 - k), lg = g.createLinearGradient(b.x - hw, 0, b.x + hw, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, P[0]); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = 0.8 * al; g.fillStyle = lg; g.fillRect(b.x - hw, 0, hw * 2, gb);
+          g.globalAlpha = al; g.globalCompositeOperation = 'lighter'; glow(g, b.x, cy, 30 + 30 * k, '255,255,255', 0.6); g.globalCompositeOperation = 'source-over'; star4(g, b.x, cy, 22 + 40 * k, P[0]); star4(g, b.x, cy, (22 + 40 * k) * 0.6, '#ffffff');
+          const rx = 80 * k; g.globalAlpha = 0.55 * al; g.fillStyle = P[1]; g.beginPath(); g.ellipse(b.x, gb, rx, rx * 0.2, 0, 0, TAU); g.moveTo(b.x + rx * 0.72, gb); g.ellipse(b.x, gb, rx * 0.72, rx * 0.144, 0, 0, TAU); g.fill('evenodd'); });
+        shake(460, 5.5, 0); for (let i = 0; i < 14; i++) at(60 + i * 36, () => add({ x: b.x + (R() - 0.5) * 70, y: b.y + (R() - 0.5) * 40, vy: -26 - R() * 30, life: 0.6, s: 3 + R() * 3, c: [P[0], '#ffffff', GD[1]], k: 'sp' })); });
+      korn(a.x, wy, [GD[0], GD[1]], 14, 34, 380);
+      o.hit = Math.round(T * tH); return T;
+    },
+    /* Aeroblast (Lugia): vinden trekkes inn i en kule av sammenpresset luft foran Lugia, og kula slippes løs som en virvel som borer seg tvers over banen;
+       målet står i en kort tornado, og sølvfjær daler ned. */
+    'Aeroblast': (a, b, P, o) => {
+      const T = 1600, tH = 0.58, AR = ['#ffffff', '#dff6ff', '#9fdcf5', '#5fa8d8'], ty = vis(b.y - 2, 30), ay = vis(a.y - 4, 20), an0 = Math.atan2(ty - ay, b.x - a.x), sx = a.x + Math.cos(an0) * 16, sy = ay + Math.sin(an0) * 12, an = Math.atan2(ty - sy, b.x - sx), D = Math.hypot(b.x - sx, ty - sy), ca = Math.cos(an), sa = Math.sin(an), gb = feet(b);
+      veil(T, 'rgba(120,170,220,1)', 'rgba(60,100,170,0)', 0.26, 0.2, 0.8);
+      FN(T, (g, f) => { const k = eo(seg(f, 0, 0.26)) * (1 - seg(f, 0.3, 0.38)); if (k > 0) sgAir(g, sx, sy, 11 * k, f, k); });
+      for (let i = 0; i < 18; i++) at(i * 22, () => { const q = R() * TAU, r = 40 + R() * 20; fly({ x: sx + Math.cos(q) * r, y: sy + Math.sin(q) * r * 0.7 }, { x: sx, y: sy }, 240, { c: [AR[1], '#ffffff'], k: 'ln', len: 0.05, w: 1 }); });
+      /* virvelen: et rør av lys som vider seg ut, med tre bånd som snor seg rundt (de bakerste svakere) */
+      FN(T, (g, f) => { const hd = eo(seg(f, 0.3, 0.44)), tl = eio(seg(f, tH + 0.02, tH + 0.16)); if (hd <= 0 || tl >= 1) return; const nx = -sa, ny = ca, rad = s => 5 + 13 * s, pt = (s, off) => [sx + ca * D * s + nx * off, sy + sa * D * s + ny * off];
+        g.globalCompositeOperation = 'lighter'; const gr = g.createLinearGradient(b.x + nx * 22, ty + ny * 22, b.x - nx * 22, ty - ny * 22); gr.addColorStop(0, 'rgba(160,220,255,0)'); gr.addColorStop(0.5, 'rgba(220,245,255,0.5)'); gr.addColorStop(1, 'rgba(160,220,255,0)'); g.fillStyle = gr;
+        const p0 = pt(tl, rad(tl)), p1 = pt(hd, rad(hd)), p2 = pt(hd, -rad(hd)), p3 = pt(tl, -rad(tl)); g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over';
+        g.lineCap = 'round'; const n = 28; for (let h = 0; h < 3; h++) { const Q = []; for (let i = 0; i <= n; i++) { const s = lerp(tl, hd, i / n), q = s * 20 - f * 80 + h * 2.09, p = pt(s, Math.sin(q) * rad(s)); Q.push([p[0], p[1], Math.cos(q), s]); }
+          for (let i = 0; i < n; i++) { const fr = Q[i][2] > 0; g.globalAlpha = fr ? 1 : 0.4; g.strokeStyle = h === 1 ? AR[2] : '#ffffff'; g.lineWidth = (fr ? 2.4 : 1.2) * (0.6 + 0.6 * Q[i][3]); g.beginPath(); g.moveTo(Q[i][0], Q[i][1]); g.lineTo(Q[i + 1][0], Q[i + 1][1]); g.stroke(); } }
+        if (hd < 1) { const h = pt(hd, 0); g.globalAlpha = 1; glow(g, h[0], h[1], 16, '255,255,255', 0.9); } });
+      at(T * 0.3, () => shake(T * 0.3, 2.2, 2));
+      at(T * tH, () => { FN(600, (g, f) => { const k = eo(seg(f, 0, 0.3)), al = 1 - seg(f, 0.55, 1); if (al <= 0) return; g.lineCap = 'round';
+          for (let j = 0; j < 6; j++) { const rx = (9 + j * 5) * k, q = f * 26 + j * 0.9; g.globalAlpha = (0.9 - j * 0.08) * al; g.strokeStyle = j % 2 ? AR[2] : '#ffffff'; g.lineWidth = 2.6 - j * 0.2; g.beginPath(); g.ellipse(b.x + Math.sin(f * 14 + j) * 2.5, gb - 4 - j * 11 * k, rx, rx * 0.3, 0, q, q + 4.4); g.stroke(); } });
+        for (let i = 0; i < 3; i++) { const q = an + (i - 1) * 0.9; FN(340, (g, f) => { g.globalAlpha = 1 - f; g.strokeStyle = '#ffffff'; g.lineWidth = 4 * (1 - f) + 1; g.lineCap = 'round'; g.beginPath(); g.arc(b.x - Math.cos(q) * 10, ty - Math.sin(q) * 10, 14 + 54 * eo(f), q - 0.55, q + 0.55); g.stroke(); }); }
+        for (let i = 0; i < 20; i++) add({ x: b.x + (R() - 0.5) * 20, y: ty + (R() - 0.5) * 30, vx: ca * (160 + R() * 160) + (R() - 0.5) * 80, vy: sa * (160 + R() * 160) + (R() - 0.5) * 80, life: 0.3, c: [AR[1], '#ffffff'], k: 'ln', len: 0.07, w: 1 });
+        shake(420, 4.5, 2);
+        for (let i = 0; i < 5; i++) at(140 + i * 70, () => add({ k: 'fn', x: b.x + (R() - 0.5) * 80, y: ty - 44 - R() * 16, vy: 30 + R() * 14, s: 1, life: 0.75, hold: 1, r: R() * TAU, vr: 2 - R() * 4, ph: R() * TAU, up: (p, dt) => { p.ph += dt * 5; p.x += Math.sin(p.ph) * 0.8; },
+          draw: (g, f, p) => { g.globalAlpha = 1 - seg(f, 0.7, 1); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = '#f4f8ff'; g.beginPath(); g.moveTo(0, -7); g.quadraticCurveTo(4, 0, 0, 7); g.quadraticCurveTo(-4, 0, 0, -7); g.fill(); g.fillStyle = '#6f8fd1'; g.beginPath(); g.moveTo(0, 7); g.quadraticCurveTo(2.6, 3.5, 0, 1); g.quadraticCurveTo(-2.6, 3.5, 0, 7); g.fill(); } })); });
+      o.hit = Math.round(T * tH); return T;
+    },
+    /* Crush Grip (Regigigas): prikkene til Regigigas tennes én etter én, en kjempehånd av hvit stein med gullbånd senker seg over målet med sprikende fingre,
+       griper om det og klemmer til, og slipper i en sky av støv og steinflis. */
+    'Crush Grip': (a, b, P, o) => {
+      const T = 1650, tH = 0.62, cx = b.x, cy = vis(b.y - 6, 30), gb = feet(b), ST = ['#f6f3e8', '#d3ccb2', '#8a836a', '#2a2622'], GL = ['#fff0a0', '#f2c21a', '#a87a08'], ay = vis(a.y - 2, 20);
+      const cap = (g, x0, y0, x1, y1, w) => { g.lineCap = 'round'; g.lineWidth = w + 2; g.strokeStyle = ST[3]; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.lineWidth = w; g.strokeStyle = ST[0]; g.stroke(); g.lineWidth = w * 0.3; g.strokeStyle = ST[1]; g.beginPath(); g.moveTo(x0 + w * 0.24, y0); g.lineTo(x1 + w * 0.24, y1); g.stroke(); };
+      FN(T, (g, f) => sgDots(g, a.x, ay, f / 0.3, 1 - seg(f, 0.36, 0.5)));
+      /* skyggen under målet og hånden: tre fingre som spriker når den kommer og krummer seg inn om målet i grepet, håndflaten med gullbånd og striper */
+      FN(T, (g, f) => { const dn = eo(seg(f, 0.24, 0.52)), grip = eio(seg(f, tH - 0.08, tH)), up = eio(seg(f, 0.82, 0.98)); if (dn <= 0 || up >= 1) return; const al = 1 - up, sq = bell(seg(f, tH, tH + 0.16)), hy = lerp(-46, cy - 27, dn) - up * 30 + sq * 3, hx = cx + (f > tH && f < 0.8 ? Math.sin(f * 140) * 1.4 : 0);
+        g.globalAlpha = 0.5 * dn * al; g.fillStyle = '#000000'; g.beginPath(); g.ellipse(cx, gb, 30 * dn, 7 * dn, 0, 0, TAU); g.fill(); g.globalAlpha = al;
+        for (const j of [-1, 0, 1]) { const q1 = Math.PI / 2 - j * lerp(0.72, 0.2, grip), q2 = Math.PI / 2 - j * lerp(0.72, -1.05, grip), L1 = 17, L2 = lerp(17, 14, grip), bx = hx + j * 17, by = hy + 11, mx = bx + Math.cos(q1) * L1, my = by + Math.sin(q1) * L1; cap(g, mx, my, mx + Math.cos(q2) * L2, my + Math.sin(q2) * L2, 12); cap(g, bx, by, mx, my, 13.5); }
+        cap(g, hx, hy - 80, hx, hy - 8, 25); g.fillStyle = ST[3]; rr2(g, hx - 28, hy - 15, 56, 30, 9); g.fill(); g.fillStyle = ST[0]; rr2(g, hx - 26.5, hy - 13.5, 53, 27, 8); g.fill(); g.fillStyle = ST[1]; g.fillRect(hx + 12, hy - 10, 10, 20);
+        g.fillStyle = GL[2]; g.fillRect(hx - 16, hy - 27, 32, 11); g.fillStyle = GL[1]; g.fillRect(hx - 15, hy - 26, 30, 9); g.fillStyle = GL[0]; g.fillRect(hx - 15, hy - 26, 30, 2.5); g.fillStyle = ST[3]; g.fillRect(hx - 17, hy - 5, 34, 2.8); g.fillRect(hx - 17, hy + 2, 34, 2.8);
+        if (sq > 0) { g.globalAlpha = sq; g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.lineCap = 'round'; for (let i = 0; i < 8; i++) { const q = i / 8 * TAU + 0.3; g.beginPath(); g.moveTo(cx + Math.cos(q) * 34, cy + 8 + Math.sin(q) * 26); g.lineTo(cx + Math.cos(q) * (44 + 10 * sq), cy + 8 + Math.sin(q) * (34 + 8 * sq)); g.stroke(); } } });
+      at(T * 0.05, () => shake(T * 0.3, 1.6, 1));
+      at(T * tH, () => { shake(520, 6, 1); burst(cx, cy + 6, [ST[1], ST[2]], 10, 120, 'rk', 4, 0.5, 300); for (let i = 0; i < 10; i++) add({ x: cx + (R() - 0.5) * 50, y: gb - 2, vx: (R() - 0.5) * 70, vy: -16 - R() * 20, s: 6, gs: 16, life: 0.55, c: ['#e9e2cc', '#b9b199'], k: 'ci', a: 0.6, ng: 1 }); });
+      at(T * 0.82, () => burst(cx, cy, [ST[0], ST[1], ST[2]], 8, 90, 'rk', 3, 0.5, 300));
+      o.hit = Math.round(T * tH); return T;
+    },
+  });
+  Object.assign(OWNG, {
+    'Shadow Force': a => { const T = 850, gy = feet(a), ey = vis(a.y - 12, 20);
+      FN(T, (g, f) => { const k = Math.min(eo(seg(f, 0, 0.3)), 1 - seg(f, 0.7, 1)); if (k <= 0) return; g.globalAlpha = 0.9 * k; g.fillStyle = '#0a0612'; g.beginPath(); g.ellipse(a.x, gy, 38 * k, 10 * k, 0, 0, TAU); g.fill(); g.strokeStyle = '#6a3fb0'; g.lineWidth = 1.5; g.stroke();
+        const e = bell(seg(f, 0.25, 0.92)); g.globalAlpha = e; g.fillStyle = '#ff3048'; for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(a.x + sg * 5, ey + 6); g.lineTo(a.x + sg * 17, ey); g.lineTo(a.x + sg * 13, ey + 9); g.closePath(); g.fill(); } });
+      for (let i = 0; i < 16; i++) at(i * 36, () => add({ x: a.x + (R() - 0.5) * 60, y: gy - R() * 6, vy: -50 - R() * 50, s: 5 + R() * 4, gs: -6, life: 0.5, c: ['#2a1244', '#6a3fb0'], k: 'ci', ng: 1, a: 0.8 }));
+      return T; },
+    'Psystrike': a => { const T = 850, y = vis(a.y - 4, 30);
+      FN(T, (g, f) => { const k = Math.min(eo(seg(f, 0, 0.3)), 1 - seg(f, 0.7, 1)); if (k <= 0) return; const r = 30 * k, bg = g.createRadialGradient(a.x, y, r * 0.3, a.x, y, Math.max(1, r)); bg.addColorStop(0, 'rgba(224,108,240,0)'); bg.addColorStop(0.8, 'rgba(224,108,240,0.3)'); bg.addColorStop(1, 'rgba(255,198,255,0.9)'); g.globalAlpha = k; g.fillStyle = bg; g.beginPath(); g.arc(a.x, y, r, 0, TAU); g.fill();
+        for (let i = 0; i < 3; i++) { const q = f * 9 + i * 2.09, x = a.x + Math.cos(q) * 36, yy = y + Math.sin(q) * 14; g.globalAlpha = k; glow(g, x, yy, 9, '240,150,250', 0.8); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, yy, 2.6, 0, TAU); g.fill(); } });
+      return T; },
+    'Judgment': (a, P) => { const T = 900, wy = vis(a.y - 4, 30);
+      FN(T, (g, f) => { const k = Math.min(eback(seg(f, 0, 0.3)), 1 - seg(f, 0.7, 1)); if (k > 0.02) sgWheel(g, a.x, wy, 22 * k, f * 6, Math.min(1, k), P); });
+      korn(a.x, wy, ['#fff7cf', '#ffd45a'], 12, 34, 420); return T; },
+    'Aeroblast': a => { const T = 850, y = vis(a.y - 6, 24);
+      FN(T, (g, f) => { const k = Math.min(eo(seg(f, 0, 0.3)), 1 - seg(f, 0.7, 1)); if (k > 0) sgAir(g, a.x, y, 11 * k, f, k); });
+      for (let i = 0; i < 16; i++) at(i * 30, () => { const q = R() * TAU, r = 40 + R() * 20; fly({ x: a.x + Math.cos(q) * r, y: y + Math.sin(q) * r * 0.7 }, { x: a.x, y }, 240, { c: ['#dff6ff', '#ffffff'], k: 'ln', len: 0.05, w: 1 }); });
+      return T; },
+    'Crush Grip': a => { const T = 900, y = vis(a.y - 2, 20);
+      FN(T, (g, f) => sgDots(g, a.x, y, f / 0.6, 1 - seg(f, 0.74, 1)));
+      shake(520, 1.6, 1); return T; },
+  });
   /* SIG: arten → angrepet den bruker i appen → signaturen som spilles (nøkkelen i OWN). STY: hvordan angriperen beveger seg under signaturen (stilene i bui.js:
      'cast' lader og skyter, 'stomp' hopper og slår i bakken), i stedet for det angrepets klasse ville gitt. */
   const SIG = { 382: { 'Water Spout': 'Origin Pulse' }, 383: { 'Eruption': 'Precipice Blades' }, 384: { 'Outrage': 'Dragon Ascent' } };
-  const STY = { 'Origin Pulse': 'cast', 'Precipice Blades': 'stomp', 'Dragon Ascent': 'own', 'Roar of Time': 'cast', 'Spacial Rend': 'cast', 'Sacred Fire': 'cast' };
+  const STY = { 'Origin Pulse': 'cast', 'Precipice Blades': 'stomp', 'Dragon Ascent': 'own', 'Roar of Time': 'cast', 'Spacial Rend': 'cast', 'Sacred Fire': 'cast',
+    'Shadow Force': 'own', 'Psystrike': 'cast', 'Judgment': 'cast', 'Aeroblast': 'cast', 'Crush Grip': 'cast' };
   const ownKey = (m, uid) => { if (!m) return ''; const k = (uid && SIG[uid] && SIG[uid][m[0]]) || m[0]; return OWN[k] && FXOWN[k] ? k : ''; };
   /* NØKKELEN (v2-kamp, kamp7): 1 = den egne animasjonen, 0 = som før. localStorage 'fokusdex.fxown' = 'alle=0' eller 'Leaf Blade=0,Surf=0'. */
   const FXOWN = (() => { const o = {}; Object.keys(OWN).forEach(k => { o[k] = 1; });
