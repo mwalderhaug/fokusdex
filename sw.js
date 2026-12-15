@@ -1,6 +1,6 @@
 /* Fokusdex – lagrer appen på enheten så den åpner uten nett. Bildene fra PokeAPI og Showdown mellomlagres første gang de vises.
    Øk versjonsnummeret når fillista endres. */
-const CACHE = 'fokusdex-v161', IMG = 'fokusdex-img-v1';
+const CACHE = 'fokusdex-v162', IMG = 'fokusdex-img-v1';
 /* QUIET = stille oppdatering (v110, 1.12; Jazz: den skal ikke komme som «new update»). Når den er sann, kaller install skipWaiting bare ved den første
    installasjonen (ingen aktiv versjon fra før). En app som står åpen, beholder da versjonen den har: siden får ingen controllerchange, så appen verken lastes på
    nytt eller viser stripa med «Reload» (updReady i ui.js). Den nye versjonen venter og tar over neste gang appen åpnes etter at alle vinduene er lukket.
@@ -16,7 +16,7 @@ const FILES = ['./', './index.html', './style.css', './look.js', './steng.js', '
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => { if (!QUIET || !self.registration.active) return self.skipWaiting(); })); });
 /* De gamle versjonene av appen slettes. Bildene (IMG) og ressurspakken (fokusdex-pack i pack.js: lagret under pakkens egen utgave og ryddet der) står. */
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== IMG && k !== 'fokusdex-pack').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && /^fokusdex-v\d+$/.test(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;

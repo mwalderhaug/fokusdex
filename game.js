@@ -1087,6 +1087,11 @@ const LNO = {
   'New events and trials on the Expedition.': 'Nye hendelser og prøver på ekspedisjonen.',
   'New and improved raid intros.': 'Nye og forbedrede raidintroer.',
   'New raid intros, and many of the old ones are better.': 'Nye raidintroer, og mange av de gamle er blitt bedre.',
+  'Try Fokusdex v2: tap Demo v2 on the Focus page. It plays on a copy of your save.': 'Prøv Fokusdex v2: trykk på Demo v2 på Fokus-siden. Den spiller på en kopi av lagringen din.',
+  'Try the new version until Saturday': 'Prøv den nye versjonen til lørdag',
+  'Try Fokusdex v2 for a few days. It plays on a copy of your save, so your real progress is safe.': 'Prøv Fokusdex v2 i noen dager. Den spiller på en kopi av lagringen din, så den ekte framgangen din er trygg.',
+  'The demo closes Saturday night.': 'Demoen stenger natt til søndag.',
+  'Open demo': 'Åpne demoen',
   'The League has a new look.': 'Ligaen har fått nytt utseende.',
   '1 h 30 min of study is logged for today, with its rewards.': '1 t 30 min studier er logget for i dag, med belønningene.',
   'Today counts as 6 hours of study: +{x} XP, +{c} coins and {e} new encounters in the grass.': 'I dag teller som 6 timer studert: +{x} XP, +{c} mynter og {e} nye møter i gresset.',
@@ -1362,7 +1367,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 118, WN = ['New raid intros, and many of the old ones are better.', 'Some adjustments to raids and bosses.'];
+const WNV = 119, WN = ['Try Fokusdex v2: tap Demo v2 on the Focus page. It plays on a copy of your save.', 'New raid intros, and many of the old ones are better.', 'Some adjustments to raids and bosses.'];
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
