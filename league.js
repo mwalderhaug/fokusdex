@@ -2795,7 +2795,7 @@ function raidRoll(p) {
      trekningen fra og med den dagen gir et raid. Det er en vanlig trekning (S.humb = 1: ikke det første møtet med Mewtwo eller Arceus), og
      artene i S.rnot er utelatt (raidPick). */
   if (S.rforce) { if (dayKey() < S.rforce) return false; delete S.rforce; S.humb = 1; return raidSpawn(); }
-  if (typeof pgOn === 'function' && pgOn() && S.pgrn && S.pgrn < dayKey()) { delete S.pgrn; S.humb = 1; return raidSpawn(); }   /* pg8 (10b): raidet etter en hel natt */
+  if (typeof pgOn === 'function' && pgOn() && S.pgrn && S.pgrn < dayKey()) { delete S.pgrn; S.humb = 1; const ok = raidSpawn(); if (ok && S.raid) S.raid.nr = 1; return ok; }   /* pg8 (10b): raidet etter en hel natt; pg11: nr = det kan bli en rematch */
   /* Det første raidet kommer tidlig, uten trekning. */
   if (!S.humb && (S.rwait || 0) >= HUMBDAY) return raidSpawn();
   const w = (S.rwait || 0) - divCool() - pgRc(); if (w < 0 || (S.rwait || 0) < 1) return false;   /* pg8 (10c) */
@@ -2852,6 +2852,17 @@ function raidSpawn(res) {
   S.raid = { id, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), day: '', tries: 0, at: dayKey(), nw: 0, hid: 1, sh }; S.rwait = 0; delete S.rnot;
   if (res) res.raid = id;
   return true;
+}
+/* pg11 (forslag 10d): REMATCH. rmList() = de legendariske du har (én per art), rmChance(id) = shiny-sjansen for neste rematch mot arten, rmGo(id) bytter raidet. */
+const PGRM = 0.02, PGRMX = 0.1;
+const rmCan = () => { const R = S.raid; return !!(typeof pgOn === 'function' && pgOn() && R && R.nr && !R.rm && !(R.tries > 0) && !R.ev); };
+const rmList = () => [...new Set(S.mons.filter(m => isLeg(m.id) && LEG[m.id]).map(m => m.id))].sort((a, b) => a - b);
+const rmChance = id => Math.min(PGRMX, PGRM * (((S.rmc || {})[id] || 0) + 1));
+function rmGo(id) {
+  if (!rmCan() || !LEG[id] || !rmList().includes(id)) return false;
+  const R = S.raid, t = LEG[id].t, p = rmChance(id); S.rmc = S.rmc || {}; S.rmc[id] = (S.rmc[id] || 0) + 1;
+  S.raid = { id, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), day: R.day || '', tries: 0, at: R.at || dayKey(), nw: 1, hid: 0, sh: Math.random() < p ? 1 : 0, nr: 1, rm: 1, seen: 1, rmp: p };
+  save(true); return true;
 }
 function raidUnhide() { const R = S.raid; if (!R || !R.hid) return false; R.hid = 0; R.nw = 1; return true; }
 /* GAVE 13. NOV 2026 (bestilt av Jazz): alle utenom eieren får Deoxys som raid denne ene dagen, med ETT forsøk og så mye HP at den ikke kan slås

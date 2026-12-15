@@ -277,7 +277,8 @@ function raidCard() {
   try { if (typeof G3C !== 'undefined' && !calm() && G3D.can() && G3C.arn && G3C.arn(R.id)) G3C.load(R.id).then(() => G3D.has('c3:' + R.id + 'a') ? G3D.warm('c3:' + R.id + 'a') : 0).catch(() => {}); } catch (_) {}   /* arn1: bare arenaen */
   try { if (typeof G3C !== 'undefined' && !calm() && G3D.can() && G3C.has(R.id)) { if (!raidOpen()) G3C.warm(R.id).catch(() => {}); else G3C.load(R.id).then(() => G3D.ready('c3:' + R.id)).then(() => { const a = () => G3D.has('c3:' + R.id + 'a') && G3D.ready('c3:' + R.id + 'a'); return G3D.has('c3:' + R.id + 'b') ? G3D.ready('c3:' + R.id + 'b').catch(a) : a(); }).catch(() => {}); } } catch (_) {}
   const V = raidShow(R), L = V.L, open = raidOpen(), n = (R.tries || 0) + 1, last = n >= raidTries(R) && !R.ev;
-  const btn = `<button type="button" class="btn gold wide" data-a="raid" style="margin-top:10px"${open ? '' : ' disabled'}>${open ? (last ? 'Challenge it · last attempt' : 'Challenge it') : 'Again tomorrow'}</button>`;
+  const rmb = typeof rmCan === 'function' && rmCan() && rmList().length ? `<button type="button" class="btn wide" data-a="rmpick" style="margin-top:8px">Rematch a legendary you have</button>` : '';   /* pg11 */
+  const btn = `<button type="button" class="btn gold wide" data-a="raid" style="margin-top:10px"${open ? '' : ' disabled'}>${open ? (last ? 'Challenge it · last attempt' : 'Challenge it') : 'Again tomorrow'}</button>${rmb}${R.rm ? `<p class="sm tn" style="margin-top:6px">A rematch you chose · shiny chance ${Math.round((R.rmp || 0) * 100)} %</p>` : ''}`;
   if (!R.seen) return `<div class="card k-ultra raidc myst"><div class="pre-foe"><span class="raid-sp qm" aria-hidden="true"><i>?</i></span><div class="sp"><div class="sm">Legendary raid · attempt 1 of ${raidTries(R)}</div><b class="bossn">A legendary Pokémon</b><div class="sm tn">Who it is stays secret until you face it</div></div></div>${btn}</div>`;
   return `<div class="card k-ultra raidc" style="--cc:${L.cc}"><div class="pre-foe"><span class="raid-sp">${spr(R.id, { ani: 1, sh: V.sh, mega: defForm(R.id) })}</span><div class="sp"><div class="sm">Legendary raid · attempt ${n} of ${raidTries(R)}</div><b class="bossn">${esc(V.n)}</b><div class="sm tn">${TYN[D(R.id)[1]]}${D(R.id)[2] >= 0 ? ' / ' + TYN[D(R.id)[2]] : ''} · your own team of six</div></div></div>${btn}</div>`;
 }
@@ -3425,6 +3426,11 @@ function labScreen() { return sbxScreen(); }
 const BA = {
   lab: () => { if (!isAdmin()) { closeOv(); return render(); } BT.B = null; BT.busy = false; stopMusic(); labScreen(); },
   raid: () => { BT.B = null; BT.busy = false; stopMusic(); sfx.open(); raidScreen(); },
+  /* pg11: rematch. Arket viser de legendariske du har, med shiny-sjansen for hver; et trykk bytter raidet. */
+  rmpick: () => { if (!rmCan()) return render(); openSheet(`<div class="lab">Rematch</div><p class="sm">You finished a whole night, so this raid can be one you choose. Pick a legendary you have: the shiny chance is ${Math.round(PGRM * 100)} % and grows by ${Math.round(PGRM * 100)} % with every rematch against the same one, up to ${Math.round(PGRMX * 100)} %.</p>
+    <div class="gdlist" style="margin-top:8px">${rmList().map(id => `<button type="button" class="gdrow" data-a="rmgo" data-k="${id}">${spr(id, { s: '40px', mega: defForm(id) })}<span class="sp"><b>${esc(D(id)[0])}</b><span class="sm tn">${(S.rmc || {})[id] ? (S.rmc[id] === 1 ? 'one rematch so far' : S.rmc[id] + ' rematches so far') : 'no rematch yet'}</span></span><span class="pill tn">shiny ${Math.round(rmChance(id) * 100)} %</span></button>`).join('')}</div>
+    <button type="button" class="btn wide" data-a="close" style="margin-top:10px">Keep the raid as it is</button>`); },
+  rmgo: el => { const ok = rmGo(+el.dataset.k); closeSheet(); render(); if (ok) toast('Rematch: ' + D(+el.dataset.k)[0] + ' is waiting.'); },
   rlead: el => { BT.lead = +el.dataset.u; raidScreen(); },
   /* Pakke-raidet (pa2): skjermen, hvem som leder, og kampen (raidBattle med raidet; forsøket brukes når den starter, praidUse). */
   praid: el => praidScreen(+el.dataset.k),
