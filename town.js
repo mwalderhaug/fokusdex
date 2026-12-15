@@ -525,7 +525,7 @@ function townStats() {
     w: cv ? cv.width : 0, h: cv ? cv.height : 0, mp: cv ? Math.round(cv.width * cv.height / 1e4) / 100 : 0, mb: cv ? Math.round((cv.width * cv.height + lts + fx) * 4 / 1048576 * 10) / 10 : 0,
     paint: TWN.paintMs, S: TWN.S, k: TWN.k, lay: TWN.lay, filt: townFilt(), live: !!(TWN.st && TWN.st.th.live), th: TWN.key };
 }
-function townDbg() { const d = TWN.el && TWN.el.querySelector('.tw-dbg'); if (!d) return; const s = townStats(); d.textContent = `${s.fps} fps · ${s.ms} ms (p95 ${s.p95}) · ${s.w}×${s.h} (${s.mp} MP, ${s.mb} MB) · paint ${s.paint} ms · ${s.filt ? 'filter' : 'soft'}`; }
+function townDbg() { const d = TWN.el && TWN.el.querySelector('.tw-dbg'); if (!d) return; const s = townStats(); d.textContent = `${s.fps} fps · ${s.ms} ms (p95 ${s.p95}) · paint ${s.paint} ms\n${s.w}×${s.h} (${s.mp} MP, ${s.mb} MB) · ${s.filt ? 'filter' : 'soft'}${s.live ? ' · live' : ''}`; }
 /* Et sted er valgt: panelet tar plassen til linja nederst, og stedet får en myk markering. Samme sted en gang til, eller tomt sted, lukker. */
 function townSel(k, keep) {
   const pn = TWN.el && TWN.el.querySelector('.tw-panel'); if (!pn) return;
