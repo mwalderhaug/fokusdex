@@ -3638,9 +3638,9 @@ function gdProPick(R) {
    P5  hovedpersonen: regionen trekkes først, så hovedpersonen; esset er starteren som slår typen din (ellers en tilfeldig starter fra regionen); resten
        fra regionen (vinduet vider seg ut der før noe annet); en Mega fra regionen når den skal ha en; artene minst like sterke som i kamp 5.
    P6  utfordrerne stiller med høyst ett mer enn deg; premien faller aldri fra én kamp til den neste (gd3Prize). */
-let GD3 = typeof GD3V !== 'undefined' ? GD3V : 0; try { if (!GD3) GD3 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.gd3') === '1' ? 1 : 0; } catch (_) {}
+let GD3 = typeof GD3V !== 'undefined' ? GD3V : 1; try { if (typeof GD3V === 'undefined' && typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.gd3') === '0') GD3 = 0; } catch (_) {}   /* gd3on (Jazz 15.12 «1. ja»): standard; fokusdex.gd3 = '0' gir utfordrerne fra gd2 */
 const gd3 = () => !!GD3 && !!gd2();
-function gd3Set(v, keep) { GD3 = v ? 1 : 0; if (keep) { try { if (GD3) localStorage.setItem('fokusdex.gd3', '1'); else localStorage.removeItem('fokusdex.gd3'); } catch (_) {} } return GD3; }
+function gd3Set(v, keep) { GD3 = v ? 1 : 0; if (keep) { try { if (GD3) localStorage.removeItem('fokusdex.gd3'); else localStorage.setItem('fokusdex.gd3', '0'); } catch (_) {} } return GD3; }
 const GD3CAP = [1, 2, 2, 2, 2, 3], GD3CAPX = 3, GD3MEM = 80, GD3MW = 0.03, GD3PH = 18, GD3IVP = 0.6, GD3UP = 4.5, GD3LV9 = 9, GD3NAME = 5, GD3ACE = 3, GD3CMIN = 55, GD3CREL = 8, GD3CMK = 3, GD3K45 = -3, GD3K6 = -3, GD3IVF6 = 6, GD3SK6 = 0.85;
 /* GD3CMIN: i kamp 1–GD3CMK trekkes artene aldri under denne vurderingen (og aldri over lagets snitt − GD3CREL); IV-ene senkes i stedet like mye (svakere IV i stedet for svake arter, Emerald Factory). */
 const gd3Mem = T => { const G = gdSt(); G.fsn = G.fsn || {}; return G.fsn[T] || (G.fsn[T] = []); };
