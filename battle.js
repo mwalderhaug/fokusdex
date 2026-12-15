@@ -940,6 +940,7 @@ function useMove0(B, s, k, ev, ord) {
     if ((sash || sturdy) && u.big && B.sashN === 1 && sashHint()) say(sashHint());   /* den første som holder mot raidbossen: regelen før den neste ikke holder */
     if (tore) say(tore === 'sash' ? `${N}'s power tore through the Focus Sash!` : `${N}'s power broke through Sturdy!`);
     ev.push(...cev);   /* mek9 L12: det som skjedde ved slagene */
+    if (B.heatOn && s === 'me' && m[1] === 10 && total + subD > 0) B.cool = 1;   /* stor6: vann kjøler Heatran */
     if (t.hp <= 0 && total > 0 && tab === 'innardsout' && u.hp > 0) { abSay(ev, o, t); u.hp = Math.max(0, u.hp - Math.min(hp0, Math.floor(mx(u)))); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }, { t: 'msg', s: `${N} was hurt!` }); }
     if (t.status === 'frz' && (m[1] === 9 || m[0] === 'Scald') && t.hp > 0) { t.status = ''; ev.push({ t: 'status', side: o, st: '' }); say(`${nmOf(o, t)} thawed out!`); }
     /* Smack Down slår målet i bakken: Ground-angrep treffer det, og det mister svevingen. Den som var i lufta, kommer ned. */
@@ -1428,7 +1429,8 @@ function aiNext(B) {
    alt er bundet, hviler eller lader, og ikke mot en signaturen ikke biter på (da prøver den igjen etter neste runde). Kalles fra runQueue etter bossens første
    handling, ikke etter den andre i raseriet (bigAgain). */
 function sigCheck(B, ev) {
-  const u = B.foe[B.b], t = B.me[B.a]; if (!u || !u.big || !B.tr.sigm || B.over || u.hp <= 0) return;
+  const u = B.foe[B.b], t = B.me[B.a]; if (B.heatOn) { if (u && u.big) u.v.acts = (u.v.acts || 0) + 1; return; }   /* stor6: Heatrans måler styrer signaturen */
+  if (!u || !u.big || !B.tr.sigm || B.over || u.hp <= 0) return;
   const V = u.v; V.acts = (V.acts || 0) + 1;
   if (V.sigq != null || V.rech || V.lock || V.acts - (V.sigl || 0) < SIGEV - 1) return;
   const k = u.mv.findIndex(x => x.i === B.tr.sigm); if (k < 0) return;

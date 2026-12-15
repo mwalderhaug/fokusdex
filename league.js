@@ -2969,7 +2969,7 @@ function rageClear(B, ev) {
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
 /* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
-const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, 480: 0, boost: 1 };   /* stor5: 480 Uxies minne */   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, 480: 0, 485: 0, boost: 1 };   /* stor6: 485 Heatrans varme */   /* stor5: 480 Uxies minne */   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
   try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
@@ -3026,6 +3026,13 @@ const RAIDM = {
      slo mest med (S.raid.uxm: 'p' fysisk, 's' spesielt; B.uxc teller i useMove0). */
   480: { start: (B, f, ev) => { B.uxs = {}; B.uxc = { p: 0, s: 0 }; const R = S.raid, k = R && R.id === 480 ? R.uxm : '';
     if (k) { ev.push({ t: 'msg', s: `${f.name} remembers you! It braces for your ${k === 'p' ? 'physical' : 'special'} attacks.` }); changeStats(B, 'foe', [[k === 'p' ? 3 : 5, 1]], ev); } } },
+  /* stor6 (STORE_EGENSKAPER nr. 8): Heatrans varme. B.heat stiger én per runde, et Water-treff kjøler to (B.cool, useMove0); full måler (5) varsler Magma Storm,
+     som kommer runden etter som den varslede signaturen. B.heatOn slår av den vanlige tellingen (sigCheck i battle.js). */
+  485: { start: (B, f, ev) => { B.heatOn = 1; B.heat = 0; mkChip(ev, 'Heat 0/5', 'eff'); },
+    runde: (B, f, ev) => { if (f.v.sigq != null) return; B.heat = Math.max(0, Math.min(5, (B.heat || 0) + 1 - (B.cool ? 2 : 0))); if (B.cool) ev.push({ t: 'msg', s: `The water cooled ${f.name} down!` }); B.cool = 0;
+      const k = f.mv.findIndex(x => MOVES[x.i][0] === 'Magma Storm');
+      if (B.heat >= 5 && k >= 0) { B.heat = 0; f.v.sigq = k; ev.push({ t: 'anim', side: 'foe', mi: f.mv[k].i, self: 1, charge: 1 }, { t: 'msg', s: 'The heat is about to erupt! Magma Storm comes next turn.', sigq: 1 }); mkChip(ev, 'Magma Storm next turn', 'eff'); }
+      else mkChip(ev, `Heat ${B.heat}/5`, 'eff'); } },
   /* stor3 (STORE_EGENSKAPER nr. 5): Victory Star. Laget ditt treffer ×1,1 lettere i raidet mot Victini (B.vstar, treffsjansen i useMove0). */
   494: { start: (B, f, ev) => { B.vstar = 1; ev.push({ t: 'msg', s: `${f.name}'s Victory Star shines on your team: your moves land more easily!` }, { t: 'chip', side: 'me', k: 'eff', s: 'Victory Star' }); } },
   /* Regigigas: Slow Start (b.v.slow, battle.js) fantes, men nedtellingen synes nå. v.slow er rundene som er igjen etter denne. */
