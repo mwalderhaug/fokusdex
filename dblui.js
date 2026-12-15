@@ -181,7 +181,7 @@ function dblHook() {
   /* C3: kameraet følger angrepet (camStart), står på målet i det det treffer (camHit), og går tilbake ved neste hendelse (camEnd i playOne over). */
   DBLO.playAnim = playAnim;
   playAnim = async function (B, e) {
-    if (!(B && B.cam) || calm()) return DBLO.playAnim.apply(this, arguments);
+    if (!(B && B.cam) || calm() || KAMV.kam >= 2) return DBLO.playAnim.apply(this, arguments);   /* v2: det nye kameraet (kamStart i bui.js) */
     camStart(B, e); const r = await DBLO.playAnim.apply(this, arguments); if (!e.self && !e.charge) camHit(); return r;
   };
   /* C2 og én mot én «Gen 5»: størrelsen settes i det figuren tegnes (før den dukker opp). */
@@ -323,6 +323,7 @@ async function dblFaint(B, list) {
 /* Spiller hendelsene fra dbl.js: som playEv i bui.js, men med plassene. Et treff på et nytt mål midt i et spredningsangrep (samme angriper) beholder
    scenen, så angrepet ser ut som ett. */
 async function dblRunEv(B, ev) {
+  if (typeof flowOn === 'function' && flowOn(B)) ev = flowEv(B, ev);   /* v2-kamp: mindre stopp (bui.js) */
   for (let i = 0; i < ev.length; i++) {
     const e = ev[i];
     if (BT.B !== B || !$('#arena')) return false;
@@ -340,6 +341,7 @@ async function dblRunEv(B, ev) {
     await playOne(B, e); dblSync(); if (e.t === 'send') dblLift();
   }
   await stageOff();
+  if (KAMV.kam >= 2) await kamDone();   /* v2-kamp: kameraet står hjemme før menyen kommer */
   return BT.B === B && !!$('#arena');
 }
 async function dblPlay(ev) {

@@ -11,6 +11,9 @@ const BT = { B: null, busy: false, v: null, menu: 'main', res: null, ty: 0, tap:
    RAID I VANLIG FART (rf1, Jazz 26.11): alle kamper mot legendariske (B.raid fra raidBattle: dagens raid, pakke-raidene, Dark/Shadow Mewtwo i begge fasene og
    raidene etter Cynthia og Ghetsis, også i Sandbox og når kampen hentes fram igjen) går i vanlig fart (PACEN), uansett FAST. Lydene følger (bFast, sfxTrim i pack.js). */
 const PACEN = 1.25, raidPace = () => !!(BT.B && BT.B.raid && !BT.B.pace);
+/* NØKKELEN TIL KAMPMOTOREN I v2 (v2-kamp, 15.12): kam = kameraet under angrepene (2 = ett rolig kamera, 1 = som i steg 7), flyt = meldingene om boost og
+   status (2 = raskt i bildet, 1 = som før). Det gamle kan vises med localStorage 'fokusdex.kamv' = 'kam=1,flyt=1' (eller KAMV.kam = 1 i konsollen). */
+const KAMV = (() => { const o = { kam: 2, flyt: 2 }; try { const q = localStorage.getItem('fokusdex.kamv'); if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a in o && b !== '' && !isNaN(+b)) o[a] = +b; }); } catch (_) {} return o; })();
 const bPace = () => (BT.B && (BT.B.pace || (BT.B.raid ? PACEN : 0))) || 0, bFast = () => (bPace() ? !!BT.B.quick : !!S.bfast);
 const spdF = () => (bPace() || (S.bfast ? 2.6 : PACEN)) * (window.FXSLOW || 1);
 const sfxFast = () => (bFast() && BT.B && document.getElementById('arena') ? { rate: 1.22, max: 0.9 } : null);
@@ -1739,7 +1742,8 @@ function shake(ms, amp, kind, zoom, at) {
   const ar = $('#arena'); if (!ar || calm() || !(amp > 0)) return;
   const Q = BT.sh || (BT.sh = { id: 0, list: [] });
   Q.list.push({ t0: performance.now(), ms, amp, kind: kind || 0, zoom: zoom || 0 });
-  if (at) ar.style.transformOrigin = `${(at.x / 2.56).toFixed(1)}% ${(at.y / 1.92).toFixed(1)}%`;
+  const k2 = KAMV.kam >= 2 && kamOk(BT.B);
+  if (at) { if (k2) { Q.at = at; ar.style.transformOrigin = '0 0'; } else ar.style.transformOrigin = `${(at.x / 2.56).toFixed(1)}% ${(at.y / 1.92).toFixed(1)}%`; }
   if (Q.id) return;
   const scr = ar.closest('.bscreen');
   Q.id = requestAnimationFrame(function f(t) {
@@ -1752,7 +1756,8 @@ function shake(ms, amp, kind, zoom, at) {
       else { x += A * (Math.random() * 2 - 1); y += A * 0.7 * (Math.random() * 2 - 1); }
       z = Math.max(z, q.zoom * Math.pow(1 - k, 2)); big = Math.max(big, A);
     }
-    ar.style.transform = `translate(${(x * u).toFixed(1)}px,${(y * u).toFixed(1)}px) scale(${(1 + z + Math.min(0.04, big * 0.004)).toFixed(3)})`;
+    const zz = 1 + z + Math.min(0.04, big * 0.004), P = k2 && Q.at ? Q.at : null, cx = P ? P.x * u * (1 - zz) : 0, cy = P ? P.y * u * (1 - zz) : 0;
+    ar.style.transform = `translate(${(x * u + cx).toFixed(1)}px,${(y * u + cy).toFixed(1)}px) scale(${zz.toFixed(3)})`;
     if (scr) scr.style.transform = big >= 4 ? `translate(${(x * u * 0.4).toFixed(1)}px,${(y * u * 0.4).toFixed(1)}px)` : '';
     Q.id = requestAnimationFrame(f);
   });
@@ -1772,13 +1777,15 @@ async function ebxPlay(key, side, o, until) {
   if (!key || !sp) return null;
   /* Var ikke animasjonene lastet da kampskjermen ble tegnet, kobles lerretene inn nå. */
   if (!EBXP.on() && !EBXP.attach($('#arena'))) return null;
-  const rec = EBXP.record(key, side, o);
+  /* v2-kamp: i trenerkampene og doble står EBDX-kameraet alltid i ro (også i statusanimasjonene), så bare kameraet her flytter bildet. */
+  const rec = EBXP.record(key, side, KAMV.kam >= 2 && kamOk(B) ? Object.assign({}, o, { still: 1 }) : o);
   /* Noen få animasjoner i EBDX er tomme (de overlater alt til spillmotoren). Da brukes den gamle. */
   if (!rec || rec.main < 3 || !(await EBXP.load(rec, EBXP.warmed(key) ? 1500 : 250))) return null;
   if (BT.B !== B || !sp.isConnected) return null;
   if (o.away) sp.classList.remove('away');
   /* De aller lengste animasjonene spilles litt fortere, så ingen angrep tar mye lengre tid enn de andre. */
-  const pl = EBXP.play(rec, spdF() * EBXR * Math.min(1.5, Math.max(1, Math.sqrt(rec.busy / 140)))); if (!pl) return null;
+  const rate = spdF() * EBXR * Math.min(1.5, Math.max(1, Math.sqrt(rec.busy / 140))), pl = EBXP.play(rec, rate); if (!pl) return null;
+  if (KC.on && until === 'hit') kamLead(1000 * rec.hit / (40 * rate));
   if (o.sound) textAway();
   { const tint = o.sound ? EBXTINT[o.sound[0]] : '', cvs = tint ? [...document.querySelectorAll('#arena canvas.ebx')] : [];
     if (cvs.length) { cvs.forEach(c => { c.style.filter = tint; }); const off = () => cvs.forEach(c => { if (c.style.filter === tint) c.style.filter = ''; }); if (pl.done && pl.done.then) pl.done.then(off); else setTimeout(off, 4000); } }
@@ -1818,7 +1825,100 @@ function bcamEnd(delay) {
   BC.tm = setTimeout(() => { const ar = $('#arena'); if (!ar) return; bcamSet(128, 96, 1, 420 / f); ar.classList.remove('camoff');
     setTimeout(() => { if (!BC.on && ar.isConnected) { ar.style.scale = ''; ar.style.translate = ''; ar.style.transition = ''; ar.classList.remove('camon'); } }, 450 / f + 40); }, (delay || 0) / f);
 }
+/* ---------- KAMERAET UNDER ANGREPENE, v2 (v2-kamp, Jazz 14.12: «Rar posisjonering ved attacks når kamera flyttes. Kameraflytting må gjøres bedre ved angrep.») ----------
+   Ett kamera: bare banen (#arena) flyttes og forstørres, rundt øvre venstre hjørne, så figurene, effektlerretene og banebildet følger det samme. EBDX-opptakene
+   lages med sitt eget kamera i ro (ebxPlay: still). Utsnittet regnes ut fra kassene til figurene det gjelder (kamBox), og kamFit finner den største zoomen
+   (høyst KZ) der kassen står helt inne i rammen og banebildet dekker hele rammen. Bevegelsen er en kritisk dempet fjær per tall (zoom og forskyvning),
+   så kameraet kan få et nytt mål midt i en bevegelse uten rykk. Rekkefølgen: inn mot den som angriper (kamStart), over til målet i god tid før treffet
+   (kamLead, eller etter KAMT.go), står på målet gjennom treffet (KAMT.hold), og glir hjem mens HP-en tappes (kamEnd). Trenerkampene (g5) og doble (B.cam). */
+const KZ = { atk: 1.12, tgt: 1.16, self: 1.16, dbl: 1.1 };
+const KAMT = { w: 6.5, home: 5.2, go: 700, hold: 480 };
+const KC = { on: 0, raf: 0, last: 0, x: [1, 0, 0], v: [0, 0, 0], to: [1, 0, 0], w: KAMT.w, tm: 0, tgt: null, ar: null, cls: '' };
+const kamOk = B => { if (KAMV.kam < 2 || calm() || !B) return false; const a = $('#arena'); return !!a && (B.cam ? true : a.classList.contains('g5')); };
+/* Kassen rundt figurene (elementene .bs) i spillpiksler (256 × 192), slik de står nå. Borte og besvimte teller ikke. */
+function kamBox(els) {
+  const ar = $('#arena'); if (!ar) return null;
+  const A = ar.getBoundingClientRect(), k = 256 / (A.width || 1); let b = null;
+  for (const el of els) {
+    const im = el && el.querySelector('img.spr'); if (!im || el.classList.contains('gone') || el.classList.contains('faint')) continue;
+    const r = im.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const q = [(r.left - A.left) * k, (r.top - A.top) * k, (r.right - A.left) * k, (r.bottom - A.top) * k];
+    b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q;
+  }
+  return b;
+}
+/* Utsnittet for kassen b: [zoom, tx, ty] med skjerm = t + zoom · bane (spillpiksler). Kassen står minst m fra kanten (eller så langt fra den som den gjør
+   i ro), og banebildet dekker alltid hele rammen. Den største zoomen opp til sW der begge deler går; kassen så nær midten som mulig innenfor det. */
+function kamFit(b, sW) {
+  if (!b) return [1, 0, 0];
+  const m = 6, x0 = Math.max(0, b[0]), y0 = Math.max(0, b[1]), x1 = Math.min(256, b[2]), y1 = Math.min(192, b[3]);
+  if (x1 - x0 < 2 || y1 - y0 < 2) return [1, 0, 0];
+  const mL = Math.min(m, x0), mR = Math.min(m, 256 - x1), mT = Math.min(m, y0), mB = Math.min(m, 192 - y1);
+  const iv = (s, L, a0, a1, m0, m1) => [Math.max(L * (1 - s), m0 - s * a0), Math.min(0, L - m1 - s * a1)];
+  const ok = s => { const X = iv(s, 256, x0, x1, mL, mR), Y = iv(s, 192, y0, y1, mT, mB); return X[0] <= X[1] + 1e-6 && Y[0] <= Y[1] + 1e-6; };
+  let lo = 1, hi = Math.max(1, sW);
+  if (ok(hi)) lo = hi; else for (let i = 0; i < 20; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+  const s = lo, X = iv(s, 256, x0, x1, mL, mR), Y = iv(s, 192, y0, y1, mT, mB), cl = (v, a) => Math.min(a[1], Math.max(a[0], v));
+  return [s, cl(128 - s * (x0 + x1) / 2, X), cl(96 - s * (y0 + y1) / 2, Y)];
+}
+/* Fjæren: ett steg per bilde (i delsteg på høyst 8 ms), til kameraet står stille der det skal. */
+function kamStep(ts) {
+  const ar = KC.ar;
+  if (!ar || !ar.isConnected) { KC.raf = 0; KC.on = 0; return; }
+  let dt = KC.last ? Math.min(0.1, (ts - KC.last) / 1000) : 1 / 60; KC.last = ts;
+  const w = KC.w * spdF();
+  while (dt > 1e-6) { const h = Math.min(0.008, dt); dt -= h; for (let i = 0; i < 3; i++) { KC.v[i] += (w * w * (KC.to[i] - KC.x[i]) - 2 * w * KC.v[i]) * h; KC.x[i] += KC.v[i] * h; } }
+  /* Framme: de siste 0,4 % av zoomen og 0,6 spillpiksler er usynlige, så fjæra slippes der (halen ville ellers vart nesten et sekund til). */
+  let still = true; for (let i = 0; i < 3; i++) if (Math.abs(KC.to[i] - KC.x[i]) > (i ? 0.6 : 0.004) || Math.abs(KC.v[i]) > (i ? 4 : 0.03)) still = false;
+  if (still) { KC.x = KC.to.slice(); KC.v = [0, 0, 0]; }
+  const u = ar.clientWidth / 256, home = still && KC.x[0] === 1 && !KC.x[1] && !KC.x[2];
+  if (home && !KC.on) { ar.style.scale = ''; ar.style.translate = ''; ar.style.transition = ''; if (KC.cls === 'camon') ar.classList.remove('camon'); KC.raf = 0; return; }   /* c3 blir stående, som før */
+  ar.style.transition = 'none'; ar.style.scale = KC.x[0].toFixed(4); ar.style.translate = `${(KC.x[1] * u).toFixed(2)}px ${(KC.x[2] * u).toFixed(2)}px`;
+  if (still) { KC.raf = 0; return; }
+  KC.raf = requestAnimationFrame(kamStep);
+}
+function kamTo(f, w) {
+  KC.to = f.slice(); KC.w = w || KAMT.w;
+  if (!KC.raf) { KC.last = 0; KC.raf = requestAnimationFrame(kamStep); }
+}
+function kamStart(B, e) {
+  const ar = $('#arena'); if (!ar) return;
+  clearTimeout(KC.tm); KC.on = 1; KC.ar = ar;
+  /* Klassene fra før: c3 (doble) og camon (trenerkampene) setter dreiepunktet øverst til venstre, camoff skyver HP-boksene ut. */
+  const cl = B.dbl || B.cam ? 'c3' : 'camon'; if (KC.cls && KC.cls !== cl) ar.classList.remove(KC.cls); KC.cls = cl; ar.classList.add(cl, 'camoff');
+  const os = opp(e.side), me = $('#s-' + e.side), sp = B.dbl && e.mi >= 0 && MOVES[e.mi] && typeof dblSpread === 'function' && dblSpread(MOVES[e.mi]);
+  const tg = e.self ? [] : sp ? [...ar.querySelectorAll('.bs.' + os)] : [$('#s-' + os)];
+  const za = e.self ? KZ.self : B.dbl ? Math.min(KZ.atk, KZ.dbl) : KZ.atk, zt = B.dbl ? KZ.dbl : KZ.tgt;
+  KC.tgt = tg.length ? kamFit(kamBox(tg), zt) : null;
+  kamTo(kamFit(kamBox([me]), za));
+  if (KC.tgt) KC.tm = setTimeout(() => { if (KC.on && KC.tgt) kamTo(KC.tgt); }, KAMT.go / spdF());
+}
+/* Treffet kommer om ms millisekunder: kameraet går over til målet så det er framme i tide. */
+function kamLead(ms) {
+  if (!KC.on || !KC.tgt) return;
+  clearTimeout(KC.tm); const go = Math.max(140 / spdF(), ms - 3.9 / (KAMT.w * spdF()) * 1000);
+  KC.tm = setTimeout(() => { if (KC.on && KC.tgt) kamTo(KC.tgt); }, go);
+}
+function kamHit() { if (!KC.on || !KC.tgt) return; clearTimeout(KC.tm); kamTo(KC.tgt, KAMT.w * 1.4); }
+function kamEnd(delay) {
+  if (!KC.on) return; KC.on = 0; clearTimeout(KC.tm);
+  KC.tm = setTimeout(() => { KC.tm = 0; const ar = KC.ar; if (!ar || !ar.isConnected) return; ar.classList.remove('camoff'); if (!KC.on) kamTo([1, 0, 0], KAMT.home); }, (delay || 0) / spdF());
+}
+/* Runden er ferdig: kameraet skal stå hjemme før menyen kommer. Resten av veien går litt raskere, høyst 0,6 s (i spillets fart); så settes det på plass. */
+async function kamDone() {
+  if (!KC.raf && !KC.on && !KC.tm) return;
+  KC.on = 0; clearTimeout(KC.tm); KC.tm = 0;
+  const ar = KC.ar; if (!ar || !ar.isConnected) return;
+  ar.classList.remove('camoff'); kamTo([1, 0, 0], KAMT.home * 1.8);
+  const t0 = performance.now();
+  while (KC.raf && performance.now() - t0 < 600 / spdF()) await new Promise(r => setTimeout(r, 30));
+  if (KC.raf) { cancelAnimationFrame(KC.raf); KC.raf = 0; KC.x = [1, 0, 0]; KC.v = [0, 0, 0]; ar.style.scale = ''; ar.style.translate = ''; ar.style.transition = ''; if (KC.cls === 'camon') ar.classList.remove('camon'); }
+}
 async function playAnim(B, e) {
+  if (KAMV.kam >= 2) {
+    if (!kamOk(B)) return playAnim0(B, e);
+    kamStart(B, e); const r = await playAnim0(B, e); if (!e.self && !e.charge) kamHit(); return r;
+  }
   if (!bcamOk()) return playAnim0(B, e);
   bcamStart(B, e); const r = await playAnim0(B, e); if (!e.self && !e.charge) bcamHit(); return r;
 }
@@ -1848,6 +1948,7 @@ async function playAnim0(B, e) {
     const T = PACK.frames(an) * 50, hit = m[4] ? PACK.hitAt(an) * 50 : T;
     if (K.style === 'dash' && PACK.movesUser(an)) K.style = 'own';
     K.done = PACK.play(an, $('#axc'), { x: a.x * 2, y: a.y * 2 }, { x: b.x * 2, y: b.y * 2 }, side === 'foe', spdF(), animHooks(side, self));
+    if (KC.on && m[4]) kamLead(hit / spdF());
     PACK.sfxTrim(T / spdF() / 1000 + 0.15); mvDone(bwait(T));
     launch(K, sp, d, hit);
     if (kind === 'quake' || kind === 'boom') shake(T / spdF(), kind === 'boom' ? 8 : 4 + tier * 1.5, 1);
@@ -1855,12 +1956,91 @@ async function playAnim0(B, e) {
     await bwait(hit); if (m[4]) PACK.mvEnd(mh, MVTAIL);
   } else {
     const r = FX.move(m, a, b, { roll: e.roll, self: BOOM.has(m[0]), tier, pal: MVPAL[m[0]], wobble: ms => wob(opp(side), ms) });
+    if (KC.on && m[4]) kamLead(r.hit / spdF());
     PACK.sfxTrim(r.ms / spdF() / 1000 + 0.15);
     launch(K, sp, d, r.hit);
     K.done = bwait(r.ms); mvDone(K.done);
     await bwait(m[4] ? r.hit : r.ms); if (m[4]) PACK.mvEnd(mh, MVTAIL);
   }
 }
+/* ---------- MINDRE STOPP (v2-kamp, Jazz 14.12: «det blir så sykt mye stopp og informering av booster osv.»; V2_PLAN 9.2) ----------
+   Kampen skal flyte: boost og status vises raskt i bildet (et merke med pil og tall over figuren, og et kort blink) i stedet for tekstbokser man må vente
+   på. flowEv går gjennom hendelsene fra motoren før de spilles: en endring i stats og meldingen etter blir ett merke (flere på rad på samme figur slås
+   sammen: «Atk +1  Spe +1»), statusen får merket sitt sammen med animasjonen, og de vanlige småmeldingene (effektiviteten, kritisk treff, Protect, søvn,
+   lammelse, brannskade, Leftovers, bom …) blir merker ved den det gjelder. Det viktige står fortsatt som en linje: hvem som bruker hva, besvimer, bytter
+   og kommer inn, evnene, været, og det som varsler en mekanikk før den skjer (BIGMSG). KAMV.flyt = 1 gir tekstboksene som før. */
+const FLOWST = { Attack: 'Atk', Defense: 'Def', 'Sp. Atk': 'SpA', 'Sp. Def': 'SpD', Speed: 'Spe', accuracy: 'Acc', evasiveness: 'Eva' };
+const FLOWSTL = { 'was burned': 'Burned', 'was poisoned': 'Poisoned', 'was badly poisoned': 'Badly poisoned', 'is paralyzed! It may be unable to move': 'Paralyzed', 'fell asleep': 'Asleep', 'was frozen solid': 'Frozen', 'became confused': 'Confused', 'was seeded': 'Seeded', 'fell in love': 'In love' };
+const FLOWSTK = { brn: 'brn', psn: 'psn', par: 'par', slp: 'slp', frz: 'frz', conf: 'conf', seed: 'ok', love: 'conf' };
+/* Småmeldingene som blir merker: [mønster, slag (farge), tekst, hvem: 1 = navnet i meldingen, 'o1' = motstanderen til navnet, 'hit' = den som sist ble truffet,
+   'user' = den som sist brukte et angrep]. */
+const FLOWQ = [
+  [/^It's super effective!$/, 'eff', 'Super effective', 'hit'], [/^It's not very effective…$/, 'weak', 'Not very effective', 'hit'],
+  [/^It's super effective on (.+)!$/, 'eff', 'Super effective', 1], [/^It's not very effective on (.+)…$/, 'weak', 'Not very effective', 1],
+  [/^A critical hit!$/, 'crit', 'Critical hit', 'hit'], [/^It doesn't affect (.+)…$/, 'weak', 'No effect', 1],
+  [/^(.+)'s attack missed!$/, 'weak', 'Missed', 'o1'], [/^(.+) avoided the attack!$/, 'weak', 'Avoided', 1], [/^But it failed!$/, 'weak', 'Failed', 'user'],
+  [/^(.+) protected itself!$/, 'prot', 'Protected', 1], [/^(.+) flinched!$/, 'weak', 'Flinched', 1],
+  [/^(.+) is fast asleep\.$/, 'slp', 'Asleep', 1], [/^(.+) woke up!$/, 'ok', 'Woke up', 1],
+  [/^(.+) is paralyzed! It can't move!$/, 'par', "Can't move", 1], [/^(.+) is frozen solid!$/, 'frz', 'Frozen', 1], [/^(.+) thawed out!$/, 'ok', 'Thawed out', 1],
+  [/^(.+) is confused!$/, 'conf', 'Confused', 1], [/^(.+) became confused!$/, 'conf', 'Confused', 1], [/^(.+) snapped out of its confusion!$/, 'ok', 'Snapped out', 1],
+  [/^(.+) is hurt by its burn!$/, 'brn', 'Burn', 1], [/^(.+) is hurt by poison!$/, 'psn', 'Poison', 1],
+  [/^(.+) is buffeted by the sandstorm!$/, 'wx', 'Sandstorm', 1], [/^(.+) is pelted by hail!$/, 'wx', 'Hail', 1],
+  [/^(.+) restored a little HP using its Leftovers!$/, 'ok', 'Leftovers', 1], [/^(.+) is hit with recoil!$/, 'weak', 'Recoil', 1],
+  [/^(.+) had its energy drained!$/, 'weak', 'Drained', 1], [/^Hit (\d+) times?!$/, 'eff', 'n', 'hit'],
+];
+const flowOn = B => KAMV.flyt >= 2 && !!B && !B.clip && !B.pace;
+const flowSide = n => /^(the foe's|the wild) /i.test(n) ? 'foe' : 'me';
+function flowEv(B, ev) {
+  const out = [], plain = e => Object.keys(e).every(k => k === 't' || k === 's' || k === 'pm' || k === 'pf'), copyP = (e, o) => { if (e.pm != null) o.pm = e.pm; if (e.pf != null) o.pf = e.pf; return o; };
+  const stM = /^(.+)'s (Attack|Defense|Sp\. Atk|Sp\. Def|Speed|accuracy|evasiveness) (rose|fell)( sharply| drastically)?!$/, mxM = /^(.+)'s (Attack|Defense|Sp\. Atk|Sp\. Def|Speed|accuracy|evasiveness) won't go any (higher|lower)!$/;
+  const usedM = /^(.+) used (.+)!$/, stTx = /^(.+) (was burned|was poisoned|was badly poisoned|is paralyzed! It may be unable to move|fell asleep|was frozen solid|became confused|was seeded|fell in love)!$/;
+  let hitS = '', user = '';
+  for (let i = 0; i < ev.length; i++) {
+    const e = ev[i], n = ev[i + 1];
+    if (e.t === 'hit' && !e.quiet) hitS = e.side;
+    if (e.t === 'anim') user = e.side;
+    /* Stats: hendelsen og meldingen blir én, og flere på rad på samme figur blir ett merke. */
+    if (e.t === 'stat' && n && n.t === 'msg' && stM.test(n.s || '')) {
+      const m = stM.exec(n.s), d = (m[3] === 'rose' ? 1 : -1) * (m[4] === ' drastically' ? 3 : m[4] === ' sharply' ? 2 : 1), lab = FLOWST[m[2]] || m[2], pv = out[out.length - 1];
+      if (pv && pv.t === 'stat' && pv.q && pv.side === e.side && pv.pm === e.pm && pv.pf === e.pf) { pv.q.push([lab, d]); pv.up = pv.up || d > 0; }
+      else out.push(Object.assign({}, e, { q: [[lab, d]], up: d > 0 }));
+      i++; continue;
+    }
+    /* Status som settes: merket kommer med animasjonen, meldingen faller bort. */
+    if (e.t === 'status' && e.fx && n && n.t === 'msg' && plain(n) && stTx.test(n.s || '')) { const m = stTx.exec(n.s); out.push(Object.assign({}, e, { chip: FLOWSTL[m[2]] || 'Status' })); i++; continue; }
+    if (e.t === 'msg' && plain(e) && typeof e.s === 'string') {
+      const u = usedM.exec(e.s); if (u) user = flowSide(u[1]);
+      const mx = mxM.exec(e.s);
+      if (mx) { out.push(copyP(e, { t: 'chip', side: flowSide(mx[1]), k: mx[3] === 'higher' ? 'up' : 'dn', s: (FLOWST[mx[2]] || mx[2]) + (mx[3] === 'higher' ? ' max' : ' min') })); continue; }
+      const q = FLOWQ.find(r => r[0].test(e.s));
+      if (q) {
+        const m = q[0].exec(e.s), who = q[3], side = who === 'hit' ? (hitS || (user ? opp(user) : 'foe')) : who === 'user' ? (user || 'me') : who === 'o1' ? opp(flowSide(m[1])) : flowSide(m[1]);
+        out.push(copyP(e, { t: 'chip', side, k: q[1], s: q[2] === 'n' ? '×' + m[1] : q[2] }));
+        continue;
+      }
+    }
+    out.push(e);
+  }
+  return out;
+}
+/* Merket i bildet: over hodet til figuren, inne i banen (følger kameraet). Flere på samme figur stables. h = innholdet (HTML), k = slaget (fargen). */
+const FCS = {};
+function flowChip(side, k, h) {
+  const fx = $('#fx'), sp = $('#s-' + side), ar = $('#arena'); if (!fx || !sp || !ar || !ar.clientWidth) return;
+  const im = sp.querySelector('img.spr'), A = ar.getBoundingClientRect(), g = 256 / (A.width || 1);
+  let x = side === 'foe' ? 189 : 70, y = side === 'foe' ? 34 : 104;
+  if (im) { const r = im.getBoundingClientRect(); if (r.width) { x = (r.left + r.width / 2 - A.left) * g; y = (r.top + r.height * 0.12 - A.top) * g; } }
+  const key = side + (sp.dataset.p || '0'), now = performance.now(), S0 = FCS[key] && now - FCS[key].t < 900 / spdF() ? FCS[key] : { n: 0 };
+  FCS[key] = { n: S0.n + 1, t: now };
+  x = Math.min(222, Math.max(34, x)); y = Math.min(128, Math.max(18, y + (side === 'foe' ? 1 : -1) * 13 * S0.n));
+  const el = document.createElement('div'); el.className = 'fchip ' + k; el.innerHTML = h;
+  el.style.left = (x / 2.56).toFixed(2) + '%'; el.style.top = (y / 1.92).toFixed(2) + '%';
+  const life = Math.max(950, 1650 / spdF()); el.style.setProperty('--fl', life + 'ms');
+  fx.append(el); setTimeout(() => el.remove(), life + 60);
+  /* Et kort blink på figuren i merkets farge. */
+  if (!calm() && k !== 'st') { sp.classList.remove('fbl'); void sp.offsetWidth; sp.dataset.fk = k; sp.classList.add('fbl'); setTimeout(() => sp.classList.remove('fbl'), 360); }
+}
+const flowStat = q => q.map(([l, d]) => `<b class="${d > 0 ? 'up' : 'dn'}"><i></i>${esc(l)} ${d > 0 ? '+' : '−'}${Math.abs(d)}</b>`).join('');
 /* En egenskap slår inn: et bånd med navnet glir inn fra den siden Pokémonen står på, som i Black 2 og White 2. Teksten kommer i tekstboksen. */
 function abBanner(side, name) {
   const fx = $('#fx'), b = teamOf(side)[BT.v[side].i]; if (!fx || !name || !b) return;
@@ -1871,6 +2051,7 @@ function abBanner(side, name) {
 /* Spiller av én hendelse fra motoren. */
 async function playOne(B, e) {
   if (BC.on && e.t !== 'anim') bcamEnd(e.t === 'hit' && !e.quiet ? 170 : 0);   /* kameraet går tilbake (se bcamStart) */
+  if (KC.on && e.t !== 'anim') kamEnd((e.t === 'hit' && !e.quiet) || e.t === 'stat' || e.t === 'status' || e.t === 'chip' ? KAMT.hold : 0);   /* det nye kameraet (kamStart): står på målet gjennom treffet */
   const side = e.side, sp = side ? $('#s-' + side) : null, v = side ? BT.v[side] : null;
   if (e.t === 'msg') { if (e.sigq != null) { const fo = $('#s-foe'); if (fo) fo.classList.toggle('sigq', !!e.sigq); } if (B.dkf === 1 && / fainted!$/.test(e.s || '')) { B.dkf = 2; return; } return say(e.s, e.hold, e.big); }
   if (e.t === 'fury') {   /* div11b: bossen handler to ganger (bigAgain): blink, glød, «×2» og en kort pause før det andre angrepet */
@@ -1884,6 +2065,7 @@ async function playOne(B, e) {
   if (e.t === 'held') { abBanner(e.side, e.n); if (!PACK.sfx('In-Battle Held Item Activate', 0.9)) BSFX.up(); buzz(15); return bwait(380); }
   if (e.t === 'env') return envFx(B, e);
   if (e.t === 'abil') { abBanner(e.side, e.n); buzz(20); return say(e.s); }
+  if (e.t === 'chip') { flowChip(side, e.k, esc(e.s)); return bwait(170); }   /* v2-kamp: et merke i bildet (flowEv) */
   if (e.t === 'anim') return playAnim(B, e);
   if (e.t === 'hit') {
     const b = teamOf(side)[v.i], K = BT.atk && !e.quiet && BT.atk.side !== side ? BT.atk : null, tier = K ? K.tier : 0, sev = Math.min(1, Math.max(0, v.hp - e.hp) / b.max * 1.3);
@@ -1911,7 +2093,16 @@ async function playOne(B, e) {
   else if (e.t === 'status') {
     v.st = e.st; paintBox(side);
     if (e.off) { if (!calm()) wob(side, 600); await bwait(260); }   /* RAIDST: bossen rister noe av seg */
+    if (e.fx && e.chip) flowChip(side, FLOWSTK[e.fx] || 'weak', esc(e.chip));   /* v2-kamp: merket i stedet for meldingen */
     if (e.fx) { if (!PACK.sfx({ brn: 'Status Burned', psn: 'Status Poisoned', par: 'Status Paralyzed', frz: 'Status Frozen' }[e.fx])) BSFX.ail(); if (!(await common({ slp: 'Sleep', psn: 'Poison', brn: 'Burn', par: 'Paralysis', frz: 'Frozen', conf: 'Confusion', seed: 'LeechSeed' }[e.fx], side))) { FX.status(e.fx, fxPos(side)); await bwait(520); } }
+  }
+  else if (e.t === 'stat' && e.q) {   /* v2-kamp: alle endringene på rad som ett merke med pil og tall, og en kort animasjon */
+    if (!PACK.sfx(e.up ? 'Stat Rise Up' : 'Stat Fall')) (e.up ? BSFX.up : BSFX.down)();
+    sp.classList.add(e.up ? 'sup' : 'sdn'); if (side === 'foe') fig3Mark('stat', e.up ? 1 : -1);
+    flowChip(side, 'st', flowStat(e.q));
+    const c = common(e.up ? 'StatUp' : 'StatDown', side);
+    await Promise.race([Promise.resolve(c).then(ok => { if (!ok) { FX.stat(fxPos(side), e.up); return bwait(420); } }), bwait(640)]);
+    sp.classList.remove('sup', 'sdn');
   }
   else if (e.t === 'stat') { if (!PACK.sfx(e.up ? 'Stat Rise Up' : 'Stat Fall')) (e.up ? BSFX.up : BSFX.down)(); sp.classList.add(e.up ? 'sup' : 'sdn'); if (side === 'foe') fig3Mark('stat', e.up ? 1 : -1); if (!(await common(e.up ? 'StatUp' : 'StatDown', side))) { FX.stat(fxPos(side), e.up); await bwait(520); } sp.classList.remove('sup', 'sdn'); }
   else if (e.t === 'faint' && side === 'foe' && dkFallTo(B)) { if (!PACK.sfx('In-Battle Faint No Health')) BSFX.faint(); cry(teamOf(side)[v.i].id, 0, 0.3);   /* sm6e/f: spriten står; filmen tar over med fallet */
@@ -1960,6 +2151,7 @@ async function playOne(B, e) {
 async function playEv(ev) {
   BT.busy = true; drawMenu();
   const B = BT.B;
+  if (flowOn(B)) ev = flowEv(B, ev);   /* v2-kamp: mindre stopp */
   /* Runden er avgjort i det den vises: stillingen lagres nå, så det å lukke appen ikke gir en ny sjanse. */
   dkTick(B); liveSave(B);
   for (let i = 0; i < ev.length; i++) {
@@ -1980,6 +2172,7 @@ async function playEv(ev) {
     await playOne(B, e);
   }
   await stageOff();
+  if (KAMV.kam >= 2) await kamDone();   /* v2-kamp: kameraet står hjemme før menyen kommer */
   if (BT.B !== B || !$('#arena')) return;
   /* Et klipp (traileren): skjermen blir stående slik hendelsene slapp den, uten meny og uten oppgjør. */
   if (B.clip) return;

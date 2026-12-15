@@ -1267,6 +1267,18 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
 .abb{position:absolute;z-index:4;top:36%;left:0;display:flex;flex-direction:column;gap:calc(var(--u)*1);padding:calc(var(--u)*4) calc(var(--u)*18) calc(var(--u)*4) calc(var(--u)*8);color:#fff;font-family:var(--dsf);font-weight:var(--fw);font-size:calc(var(--u)*11*var(--fz));line-height:1.05;
   background:linear-gradient(90deg,rgba(12,16,30,.94),rgba(12,16,30,.88) 70%,rgba(12,16,30,0));box-shadow:inset 0 calc(var(--u)*1.5) 0 #6ad0ff,inset 0 calc(var(--u)*-1.5) 0 #6ad0ff;text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #000;animation:abbIn .22s cubic-bezier(.2,.9,.3,1) both;transition:transform .3s ease-in,opacity .3s}
 .abb b{font-size:calc(var(--u)*14*var(--fz));font-weight:var(--fw);color:#ffe86a}
+/* v2-kamp: merkene i bildet (flowChip i bui.js): boost med pil og tall, status og småmeldingene, over figuren det gjelder. Mørk pille, farget tekst. */
+.fchip{position:absolute;z-index:5;display:flex;align-items:center;gap:calc(var(--u)*5);padding:calc(var(--u)*2) calc(var(--u)*5);border-radius:calc(var(--u)*4);background:rgba(10,14,28,.86);box-shadow:0 0 0 calc(var(--u)*.8) rgba(255,255,255,.28),0 calc(var(--u)*1.5) calc(var(--u)*4) rgba(0,0,0,.35);color:#fff;font-family:var(--dsf);font-weight:var(--fw);font-size:calc(var(--u)*10*var(--fz));line-height:1;white-space:nowrap;pointer-events:none;text-shadow:calc(var(--u)*.8) calc(var(--u)*.8) 0 #000;transform:translate(-50%,-100%);animation:fchipA var(--fl,1.3s) linear forwards}
+.fchip b{display:flex;align-items:center;gap:calc(var(--u)*2);font-weight:inherit}
+.fchip b i{width:0;height:0;border-left:calc(var(--u)*3) solid transparent;border-right:calc(var(--u)*3) solid transparent}
+.fchip b.up{color:#ffb36a}.fchip b.up i{border-bottom:calc(var(--u)*4.5) solid currentColor}
+.fchip b.dn{color:#8cc4ff}.fchip b.dn i{border-top:calc(var(--u)*4.5) solid currentColor}
+.fchip.eff{color:#ffe26a}.fchip.crit{color:#ff8a5a}.fchip.weak{color:#c8cede}.fchip.prot{color:#8ff0ff}.fchip.ok{color:#9cffb8}.fchip.wx{color:#f0e0a8}
+.fchip.up{color:#ffb36a}.fchip.dn{color:#8cc4ff}.fchip.brn{color:#ff9a5a}.fchip.psn{color:#e0a0ff}.fchip.par{color:#ffe050}.fchip.slp{color:#d4d4e4}.fchip.frz{color:#a8f0ff}.fchip.conf{color:#ff9ad8}
+@keyframes fchipA{0%{opacity:0;transform:translate(-50%,-80%) scale(.7)}9%{opacity:1;transform:translate(-50%,-100%) scale(1.06)}15%{transform:translate(-50%,-100%) scale(1)}78%{opacity:1;transform:translate(-50%,-118%)}100%{opacity:0;transform:translate(-50%,-126%)}}
+.bs.fbl .spr{animation:fblA .34s ease-out}
+.bs.fbl[data-fk="brn"] .spr{--fc:#ff7a3a}.bs.fbl[data-fk="psn"] .spr{--fc:#c870ff}.bs.fbl[data-fk="par"] .spr{--fc:#ffe040}.bs.fbl[data-fk="frz"] .spr{--fc:#90f0ff}.bs.fbl[data-fk="slp"] .spr{--fc:#c8c8e0}.bs.fbl[data-fk="conf"] .spr{--fc:#ff8ad0}.bs.fbl[data-fk="prot"] .spr{--fc:#8ff0ff}.bs.fbl[data-fk="eff"] .spr,.bs.fbl[data-fk="crit"] .spr{--fc:#fff2a0}
+@keyframes fblA{0%,100%{filter:none}35%{filter:drop-shadow(0 0 calc(var(--u)*3) var(--fc,#fff)) brightness(1.35)}}
 .abb.me{top:auto;bottom:46%}
 .abb.foe{left:auto;right:0;top:13%;align-items:flex-end;padding:calc(var(--u)*4) calc(var(--u)*8) calc(var(--u)*4) calc(var(--u)*18);background:linear-gradient(270deg,rgba(30,12,14,.94),rgba(30,12,14,.88) 70%,rgba(30,12,14,0));box-shadow:inset 0 calc(var(--u)*1.5) 0 #ff8a6a,inset 0 calc(var(--u)*-1.5) 0 #ff8a6a;animation-name:abbInR}
 .abb.out{opacity:0;transform:translateX(-30%)}
