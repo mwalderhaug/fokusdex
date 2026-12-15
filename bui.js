@@ -1089,7 +1089,7 @@ function hudDraw(side) {
 const MVPW = { 'Return': 102, 'Frustration': 60, 'Natural Gift': 70, 'Fling': 50, 'Bide': 60 };
 const MVX = {
   'Pay Day': '+Scatters coins that you pick up after the battle.', 'Gust': '+Also hits a foe that is up in the air, twice as hard.', 'Twister': '+Also hits a foe that is up in the air, twice as hard.',
-  'Jump Kick': '+If it misses, the user crashes and loses half its HP.', 'High Jump Kick': '+If it misses, the user crashes and loses half its HP.',
+  'Jump Kick': '+If it misses or fails, the user crashes and loses half its HP.', 'High Jump Kick': '+If it misses or fails, the user crashes and loses half its HP.',
   'Thrash': 'Attacks for two or three turns in a row, then the user is confused.', 'Outrage': 'Attacks for two or three turns in a row, then the user is confused.', 'Petal Dance': 'Attacks for two or three turns in a row, then the user is confused.',
   'Sonic Boom': 'Always does 20 damage.', 'Dragon Rage': 'Always does 40 damage.', 'Seismic Toss': 'Does damage equal to the user\'s level.', 'Night Shade': 'Does damage equal to the user\'s level.',
   'Psywave': 'Does damage between half and one and a half times the user\'s level.', 'Super Fang': 'Halves the HP the foe has left.',

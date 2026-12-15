@@ -630,6 +630,7 @@ function useMove(B, s, k, ev, ord) { try { return useMove0(B, s, k, ev, ord); } 
 function useMove0(B, s, k, ev, ord) {
   const u = act(B, s), o = opp(s), t = act(B, o), N = nmOf(s, u), V = u.v, say = x => ev.push({ t: 'msg', s: x });
   if (u.hp <= 0) return;
+  V.mva = (V.mva || 0) + 1;   /* mek3 M5: handlinger siden den kom inn (Fake Out virker på den første) */
   if (stOn(u)) stTick(u);   /* RAIDST: én av bossens runder er brukt for det som ligger på den, uansett hva som stopper den (rister det av seg i endTurn) */
   const wasProt = V.lastProt; V.lastProt = 0; V.dbond = 0; V.grudge = 0; V.mefirst = 0;
   const stop = () => { if (V.away) { V.away = 0; ev.push({ t: 'vanish', side: s, on: 0 }); } V.lock = null; V.roll = 0; V.chain = 0; V.cm = ''; };
@@ -701,6 +702,10 @@ function useMove0(B, s, k, ev, ord) {
   else if (m[0] === 'Copycat' || m[0] === 'Mirror Move') { const lm = B.lastM[o]; if (lm == null || lm < 0 || MOVES[lm][4] === 0 || CHARGE[MOVES[lm][0]]) return say('But it failed!'); mi = lm; m = MOVES[mi]; say(`${N} used ${m[0]}!`); }
   B.lastM[s] = mi;
   m = mvEff(B, u, m);
+  /* mek3 M2: Explosion og Self-Destruct: brukeren besvimer også når angrepet ikke treffer (ikke i doble før alle er truffet, B.boomHold).
+     M2b: High Jump Kick og Jump Kick krasjer ved bom, Protect og immunitet. */
+  const boomOut = () => { if (BOOM.has(m[0]) && u.hp > 0 && !B.boomHold) { u.hp = 0; ev.push({ t: 'hit', side: s, hp: 0, e: 1, quiet: 1 }); } };
+  const crash = () => { if ((m[0] === 'High Jump Kick' || m[0] === 'Jump Kick') && u.hp > 0) { u.hp = Math.max(0, u.hp - Math.floor(mx(u) / 2)); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1 }); say(`${N} kept going and crashed!`); } };
   if (m[0] === 'Techno Blast' && u.src.drive != null && !u.drv) { u.drv = 1; say(`${N}'s Drive charged it with ${TYN[m[1]]} power!`); }
   const atFoe = m[4] > 0 || m[0] === 'Heal Pulse' || (m[17] !== 1 && ![3, 10, 11].includes(m[6]) && (m[6] !== 13 || FOEU.has(m[0])) && !UM_SELF.has(m[0]));
   const ua = ab(u), tab = mold(u) ? '' : ab(t);
@@ -708,7 +713,7 @@ function useMove0(B, s, k, ev, ord) {
   let pierce = 1;
   if (m[0] === 'Dream Eater' && t.status !== 'slp') { say('But it failed!'); return stop(); }
   if (m[0] === 'Snore' && u.status !== 'slp') { say('But it failed!'); return stop(); }
-  if (m[0] === 'Fake Out' && V.t) { say('But it failed!'); return stop(); }
+  if (m[0] === 'Fake Out' && V.mva > 1) { say('But it failed!'); return stop(); }
   if (m[0] === 'Sucker Punch') { const ti = B.intent ? B.intent[o] : -1; if ((B.moved && B.moved[o]) || ti == null || (ti >= 0 && MOVES[ti][4] === 0) || ti === -2) { say('But it failed!'); return stop(); } }
   if (m[0] === 'Last Resort' && !(u.mv.length > 1 && u.mv.every((x, j) => j === k || (V.used && V.used[j])))) { say('But it failed!'); return stop(); }
   if (m[0] === 'Spit Up' && !V.stock) { say('But it failed!'); return stop(); }
@@ -716,25 +721,28 @@ function useMove0(B, s, k, ev, ord) {
   if (m[0] === 'Focus Punch' && V.hit) { say(`${N} lost its focus and couldn't move!`); return stop(); }
   if (atFoe) {
     if (t.hp <= 0) { say('But there was no target…'); return stop(); }
-    if (t.v.prot && m[0] !== 'Feint' && m[0] !== 'Shadow Force') { const pa = m[4] > 0 && contact(m) ? ua : ''; if (pa === 'piercingdrill') pierce = 0.25; else if (pa !== 'unseenfist') { say(`${nmOf(o, t)} protected itself!`); return stop(); } }
+    if (t.v.prot && m[0] !== 'Feint' && m[0] !== 'Shadow Force') { const pa = m[4] > 0 && contact(m) ? ua : ''; if (pa === 'piercingdrill') pierce = 0.25; else if (pa !== 'unseenfist') { say(`${nmOf(o, t)} protected itself!`); crash(); boomOut(); return stop(); } }
     let hit = true;
-    if (V.lockon || SIGU === u || (t.v.tele && m[6] !== 9) || (STOMP.has(m[0]) && t.v.mini && !t.v.away) || (m[6] !== 9 && (ua === 'noguard' || ab(t) === 'noguard'))) hit = true;
+    /* mek3 M3: OHKO-angrepene sjekker nivået, Sturdy og raidbossen før alt annet, også etter Lock-On og Mind Reader; No Guard treffer når nivåregelen holder. */
+    const ohkoNo = m[6] === 9 && (t.big || (ab(t) === 'sturdy' && !mold(u)) || lvE(u) < lvE(t));
+    if (ohkoNo) hit = false;
+    else if (V.lockon || SIGU === u || (t.v.tele && m[6] !== 9) || (STOMP.has(m[0]) && t.v.mini && !t.v.away) || ua === 'noguard' || ab(t) === 'noguard') hit = true;
     else if (t.v.away && !reaches(m, t)) hit = false;
-    else if (m[6] === 9) hit = !t.big && !(ab(t) === 'sturdy' && !mold(u)) && lvE(u) >= lvE(t) && Math.random() < (30 + lvE(u) - lvE(t)) / 100;
+    else if (m[6] === 9) hit = Math.random() < (30 + lvE(u) - lvE(t)) / 100;
     /* Thunder og Hurricane treffer alltid i regn, og bare annenhver gang i sol. Blizzard treffer alltid i hagl. */
     else if (m[3] && !((m[0] === 'Thunder' || m[0] === 'Hurricane') && B.wx.k === 'rain') && !(m[0] === 'Blizzard' && B.wx.k === 'hail')) hit = Math.random() < ((m[0] === 'Thunder' || m[0] === 'Hurricane') && B.wx.k === 'sun' ? 50 : m[3]) / 100 * accM(clampS(u.sg[6] - (t.v.fore ? Math.min(0, t.sg[7]) : t.sg[7]))) * (B.grav ? 5 / 3 : 1);
     V.lockon = 0;
     if (!hit) {
       say(m[6] === 9 && t.big ? `${nmOf(o, t)} is far too strong for that!` : m[6] === 9 && ab(t) === 'sturdy' && !mold(u) && !t.v.away ? `${nmOf(o, t)} held on with Sturdy!` : t.v.away ? `${nmOf(o, t)} avoided the attack!` : `${N}'s attack missed!`);
-      if (m[0] === 'High Jump Kick' || m[0] === 'Jump Kick') { u.hp = Math.max(0, u.hp - Math.floor(mx(u) / 2)); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1 }); say(`${N} kept going and crashed!`); }
+      crash(); boomOut();
       return stop();
     }
   }
   if (m[4] > 0) {
     const fixed = FIXED[m[0]], te = m === STRUGGLE ? 1 : effX(B, u, t, m[1]), e = fixed ? 1 : te;
     if (t.big && BIGNO.has(m[0])) { say(`${nmOf(o, t)} is far too strong for that!`); return stop(); }
-    if (te === 0) { say(`It doesn't affect ${lc(nmOf(o, t))}…`); return stop(); }
-    if (m !== STRUGGLE) { const imm = abImm(u, t, m); if (imm) { abBlock(B, o, t, imm, ev); return stop(); } }
+    if (te === 0) { say(`It doesn't affect ${lc(nmOf(o, t))}…`); crash(); boomOut(); return stop(); }
+    if (m !== STRUGGLE) { const imm = abImm(u, t, m); if (imm) { abBlock(B, o, t, imm, ev); crash(); boomOut(); return stop(); } }
     if (fixed && !(fixed(u, t, B) > 0)) { say('But it failed!'); return stop(); }
     if (ROLL.has(m[0])) V.roll = cont ? (V.roll || 0) + 1 : 0;
     if (CHAIN.has(m[0])) V.chain = V.cm === m[0] ? Math.min(m[0] === 'Echoed Voice' ? 4 : 2, (V.chain || 0) + 1) : 0;
@@ -935,7 +943,6 @@ function endTurn(B, ev) {
     if (V.slow && --V.slow <= 0) say(`${N} finally got its act together!`);
     if (stOn(b)) stOff(B, s, b, ev);   /* RAIDST: bossen rister av seg det som har vart sine runder */
     berryCheck(B, s, ev);
-    V.t = (V.t || 0) + 1;
   }
   for (const s of ['me', 'foe']) { const sd = B.sd[s]; for (const [k, x] of [['ref', 'Reflect'], ['ls', 'Light Screen'], ['safe', 'Safeguard'], ['mist', 'Mist'], ['tail', 'Tailwind'], ['lucky', 'Lucky Chant']]) if (sd[k] && --sd[k] <= 0 && !B.over) say(`${s === 'me' ? 'Your' : "The foe's"} ${x} wore off!`); }
   if (B.troom && --B.troom <= 0 && !B.over) say('The twisted dimensions returned to normal!');
@@ -965,7 +972,7 @@ function estDmg(B, u, t, m) {
   let d = dmgOf(B, u, t, m, powOf(B, u, t, m, 1), false, false) * hitsFor(B, u, m, true) * accOf(B, m, u, t) * (ab(u) === 'parentalbond' && !m[13] && m[6] !== 9 ? 1.25 : 1);
   if ((CHARGE[m[0]] && !(m[0] === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol'))) || rechOf(u, m[0])) d *= 0.6;
   if (m[0] === 'Focus Punch') d *= 0.4;
-  if ((m[0] === 'Dream Eater' && t.status !== 'slp') || (m[0] === 'Snore' && u.status !== 'slp') || (m[0] === 'Fake Out' && u.v.t)) d = 0;
+  if ((m[0] === 'Dream Eater' && t.status !== 'slp') || (m[0] === 'Snore' && u.status !== 'slp') || (m[0] === 'Fake Out' && u.v.mva)) d = 0;
   return d;
 }
 const bestDmg = (B, u, t) => u.mv.reduce((best, x) => x.pp > 0 ? Math.max(best, estDmg(B, u, t, MOVES[x.i])) : best, 0);
