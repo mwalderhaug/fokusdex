@@ -442,7 +442,7 @@ function renderNav() {
   $('#nav').innerHTML = NAV.filter(([k]) => k !== 'butikk' || !jOn() || has('shop')).map(([k, n, p]) => `<button type="button" data-a="tab" data-k="${k}"${U.tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${k === 'fokus' && tw ? NAVTOWN : p}</svg><span>${k === 'fokus' && tw ? tl('Town') : n}</span>${(k === 'fokus' && S.pend.length) || (k === 'profil' && U.as && U.as.open) ? '<i class="dot"></i>' : ''}</button>`).join('');
 }
 function render() {
-  buildFags();
+  buildFags(); U.dk = dayKey();   /* dagen som er tegnet (dayTurn) */
   if (!S.started) { $('#nav').hidden = true; $('#main').innerHTML = ''; return intro(); }
   /* Juletemaet: forhåndsvisningen utenfor sesongen er bare for Admin view, og dagen kan ha skiftet (30.11 → 1.12) mens appen står åpen. */
   LOOK.pv = admOn(); if (LOOK.xmas() !== ('xmas' in document.documentElement.dataset)) LOOK.apply();
@@ -478,6 +478,18 @@ const VIEW = {};
 /* En gammel kampdag som ikke er spilt ferdig, står åpen til neste økt (startTimer). Den vises på forsiden også før «Done for today». */
 const oldOpen = () => typeof dayOld === 'function' && has('battles') && S.party.length > 0 && dayOld() && (!!simPending() || !dayDone());
 const dayOpenQ = () => !S.started || !!SBX || admOn() || S.dn === dayKey() || (S.lad && S.lad.day === dayKey());
+/* DAGSKIFTET (smooth 15.12; gjennomspillingen: appen sto åpen på byen over natta, og neste morgen gjorde «Go» og «Open» ingenting): render() husker dagen
+   den tegnet (U.dk). Har dagen skiftet når siden vises igjen, eller mens den står åpen (hvert halve minutt), tegnes appen på nytt, så den nye dagen står der
+   (studieskjermen før «Done for today»). Aldri midt i en økt, en kamp, et ark eller et rom i byen: da tegnes den når det lukkes, og trykkene i byen og i
+   fanelinja tegner den nye dagen i stedet for å gjøre noe fra i går (dayStale, i klikket). localStorage fokusdex.dayt = '0' gir det gamle. */
+const daytOn = () => { try { return localStorage.getItem('fokusdex.dayt') !== '0'; } catch (_) { return true; } };
+const dayStale = () => !!S.started && !!U.dk && U.dk !== dayKey() && daytOn();
+function dayTurn() {
+  if (!dayStale() || S.timer || !$('#ov').hidden || !$('#sheet').hidden || (typeof BT !== 'undefined' && BT.B) || (typeof TWN !== 'undefined' && TWN.room)) return false;
+  render(); return true;
+}
+setInterval(dayTurn, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') dayTurn(); });
 /* ADMIN VIEW: eieren (isAdmin) ser det samme som alle andre, til bryteren «Admin view» slås på. Da er alt framme uansett om dagen er ferdig, og
    Sandbox står der. Valget huskes på denne enheten. */
 const admOn = () => { if (U.adm == null) { try { U.adm = localStorage.getItem(KEY + '.adm') === '1'; } catch (_) { U.adm = false; } } return !!U.adm && isAdmin(); };
@@ -2077,7 +2089,7 @@ function evoShow(m, from) {
 
 /* ---------- Handlinger ---------- */
 const A = {
-  tab: el => { if (!dayOpenQ()) return; if (typeof townRoomTab === 'function' && townRoomTab(el.dataset.k)) return; U.tab = el.dataset.k; U.cmp = null; render(); $('#main').scrollTop = 0; enter(); },
+  tab: el => { if (!dayOpenQ()) { if (dayStale()) render(); return; } if (typeof townRoomTab === 'function' && townRoomTab(el.dataset.k)) return; U.tab = el.dataset.k; U.cmp = null; render(); $('#main').scrollTop = 0; enter(); },
   smore: () => { U.more = !U.more; render(); },
   today: () => todaySheet(),
   pset: el => setSheet(el.dataset.k),
@@ -2322,6 +2334,7 @@ const A = {
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]');
   const fn = el && !el.disabled && (A[el.dataset.a] || BA[el.dataset.a] || HA[el.dataset.a] || (typeof XA !== 'undefined' && XA[el.dataset.a]) || WA[el.dataset.a] || actFind(el.dataset.a));   /* actFind: områdenes egne tabeller (steg 7, k0) */
+  if (fn && dayStale() && !S.timer && el.closest('#main, #nav') && $('#ov').hidden && $('#sheet').hidden) { render(); return; }   /* dagskiftet: et trykk på gårsdagens side tegner den nye dagen (dayTurn) */
   if (fn) { press(el, fn); return; }
   if (ev.target.id === 'sheet') { sfx.close(); closeSheet(); }
 });
