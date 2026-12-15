@@ -1338,13 +1338,18 @@ function sprFot(im) {
 }
 /* Setter et kampbilde i hele enhetspiksler: tgt = spillpiksler per bildepiksel i BW (1 eller 2), (fx, fy) = rammens midte og bakkelinja i spillpiksler.
    N = hele enhetspiksler per bildepiksel, det nærmeste hele tallet til BW-størrelsen (på en iPhone på 390 px: 4 for motstanderen og 9 for din, mot 4,29 og
-   8,58 i BW-mål), og aldri mer enn en femdel mindre. Bildet får bredde og høyde i stedet for en CSS-skalering, og står på hele enhetspiksler, så hver
+   8,58 i BW-mål), men bare når det ligger nær BW-størrelsen (szr1 under). Bildet får bredde og høyde i stedet for en CSS-skalering, og står på hele enhetspiksler, så hver
    bildepiksel blir like stor (ingen ujevne kolonner). o.me: din egen løftes så minst 24 spillpiksler synes over tekstboksen (i BW skinner den gjennom
-   boksen; her er boksen tett). Gir størrelsen i spillpiksler per bildepiksel. */
+   boksen; her er boksen tett). Gir størrelsen i spillpiksler per bildepiksel.
+   szr1 (v2-kamp 15.12, Jazz: «Pass på at størrelsene er korrekte nå etter baneskifte da pidgeot er veldig stor»): hele enhetspiksler bare når det nærmeste
+   hele tallet ligger innenfor SNAPT av BW-størrelsen; ellers står bildet i BW-størrelsen med desimaler. Med én enhetspiksel per CSS-piksel (opptakene og en
+   vanlig PC-skjerm) og banen på 366 px er BW-størrelsen 1,43 enhetspiksler per bildepiksel for motstanderen: før ble det rundet opp til 2, så motstanderen
+   sto 1,4 ganger for stor (Pidgeot og Machamp i mekanikk-videoen). På telefonen (3 enhetspiksler: 4 og 9) og Macen (2: 3 og 6) er alt som før. */
+const SNAPT = 0.15;
 function sprSnap(el, im, tgt, fx, fy, o = {}) {
   const ar = $('#arena'); if (!ar || !ar.clientWidth || !im.naturalWidth) return 0;
-  const u = ar.clientWidth / 256, dpr = window.devicePixelRatio || 1, P = u * dpr;
-  let N = Math.max(1, Math.round(tgt * P)); if (N < tgt * P * 0.8) N++;
+  const u = ar.clientWidth / 256, dpr = window.devicePixelRatio || 1, P = u * dpr, want = tgt * P;
+  let N = Math.max(1, Math.round(want)); if (Math.abs(N / want - 1) > SNAPT) N = want;   /* szr1 */
   const s = N / dpr, S = s / u, [dx2, dg, tp] = sprFot(im), nw = im.naturalWidth, nh = im.naturalHeight;
   if (o.me) { const top = fy - tp * S, need = Math.min(24, 0.6 * tp * S); if (144 - top < need) fy -= need - (144 - top); }
   const st = im.style;
