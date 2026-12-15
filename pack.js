@@ -72,9 +72,9 @@ const PACK = (() => {
   function warmUp() {
     const m = P.man, list = [m.hud && m.hud.f, m.vs && m.vs.f, 'ui/ball_pokeball.png', 'ui/ball_pokeball_open.png'].filter(Boolean);
     list.forEach(f => P.url(f)); loadHud(); loadMenu(); loadFont(); loadAnims(); loadEbx();
-    /* r1-funn (pakke 4): i den nye miksen dekodes systemlydene med en gang (decAB: uten den ekte lydkonteksten før et trykk), så det første trykket i økta har lyd.
+    /* r1-funn (pakke 4; lyd11: i begge miksene): systemlydene dekodes med en gang (decAB: uten den ekte lydkonteksten før et trykk), så det første trykket i økta har lyd.
        Før kom de først med trykket, og til da var trykket stille og de andre spilte reservetonen («Got it» i What's new). Treffet effektskyveren prøves med, varmes også. */
-    loadSys(!MIXOLD); if (!MIXOLD) P.warm('Hit Normal Damage');
+    loadSys(true); P.warm('Hit Normal Damage');
     (m.music || []).filter(x => x.c === 'trainer').forEach(x => P.url(x.f));
     /* Bildet og låta til den som venter i ligaen hentes også, og forsiden tegnes på nytt når bildet er klart (bare hvis den står framme). */
     try { if (S.party.length) { const t = nextTrainer(), tr = trainerInfo(t), f = P.trackFor({ tr, lap: t.lap, rd: Math.floor(t.n / 2), mode: 'league' }), pt = m.trainers && m.trainers[tr.img.split('|')[0]]; if (f) P.url(f); if (pt && !mem.get(pt)) P.url(pt).then(u => { if (u && !S.timer && ($('#ov') || {}).hidden && U.tab === 'fokus' && ($('#sheet') || {}).hidden !== false && !(typeof TWN !== 'undefined' && TWN.room)) render(); }); } } catch (_) {}   /* ikke under et rom i byen (v2-layout): bildet kommer med neste tegning (townBack) */
@@ -179,7 +179,7 @@ const PACK = (() => {
   /* r1-funn (pakke 4): en låt (eller seng) som er tonet ut, slippes fra minnet når uttoningen er over (en dekodet låt er 60–70 MB; før ble de to siste liggende,
      også etter at musikken var stoppet). Den som spiller, og den som gjøres klar (cue), blir liggende. Trengs den igjen, dekodes den på nytt fra lageret. */
   const decDrop = (l, sec) => setTimeout(() => { for (const p of l) if (p && p !== cur && !decJob.has(p)) dec.delete(p); }, (Math.max(0, sec || 0) + 0.3) * 1000);
-  const mvol = () => Math.min(1, Math.pow((S.mvol == null ? 70 : S.mvol) / 100, 1.3));
+  const mvol = () => Math.min(1, Math.pow(sld('mvol') / 100, 1.3));   /* lyd11: sld (game.js) */
   const mcap = x => MIXOLD ? Math.min(1, x) : x;   /* lyd2 (R1): låtas g brukes helt ut (før tok min(1, …) opptil 1,2 dB av 38 låter på 100); g2 holder sann topp under −1,5 dBTP */
   /* Hver låt kan ha en liten justering i manifestet (g, i dB): alle låtene er jevnet til samme lydstyrke, og g retter opp for at bassrike låter
      ellers høres svakere ut på små høyttalere. k = tonearten ([tonika 0–11 fra C, 0 moll / 1 dur / 2 uviss]), til den innebygde introen. */
@@ -190,7 +190,7 @@ const PACK = (() => {
   P.keyOf = path => { const e = path && ent(path); return e && e.k ? e.k : null; };
   /* Lydelementet låses opp av et trykk ved å spille et tomt klipp én gang. Klippet må ikke gå i sløyfe: en sløyfe uten lyd i seg spinner
      i enkelte nettlesere og eter minne. Sløyfa slås først på når en ekte låt spilles gjennom elementet. */
-  P.unlock = () => { try { ac(); if (!MIXOLD && !sysAll && P.ok) loadSys(true);   /* lyd1: alle trykkene dekodes med en gang */ if (!au) { au = new Audio(); au.preload = 'auto'; } if (mode !== 'el') { au.loop = false; au.src = SILENT; au.play().catch(() => {}); } } catch (_) {} };
+  P.unlock = () => { try { ac(); if (!sysAll && P.ok) loadSys(true);   /* lyd1 (lyd11: i begge miksene): alle trykkene dekodes med en gang */ if (!au) { au = new Audio(); au.preload = 'auto'; } if (mode !== 'el') { au.loop = false; au.src = SILENT; au.play().catch(() => {}); } } catch (_) {} };
   function decode(path) {
     if (dec.has(path)) return Promise.resolve(dec.get(path));
     if (decJob.has(path)) return decJob.get(path);
@@ -237,7 +237,7 @@ const PACK = (() => {
   function startBuf(d, o) {
     try {
       const a = ac(); if (!a) return false;
-      const s = a.createBufferSource(), g2 = a.createGain(), lk = !MIXOLD && o.lvl ? Math.pow(10, o.lvl / 20) : 1, v = mcap(mvol() * (o.tg || 1)) * lk, t = a.currentTime;   /* lvl (lyd2, R4): dB under kampen (ekspedisjonen: −3) */
+      const s = a.createBufferSource(), g2 = a.createGain(), lk = (!MIXOLD || o.bf) && o.lvl ? Math.pow(10, o.lvl / 20) : 1, v = mcap(mvol() * (o.tg || 1)) * lk, t = a.currentTime;   /* lvl (lyd2, R4): dB under kampen (ekspedisjonen: −3); bf (lyd11): sengen i en film, som følger BEDFILM også i den gamle miksen */
       if (o.loop !== false) { let lp = null; try { lp = loopPrep(o.path || '', d); } catch (_) {} s.buffer = d; s.loop = true; if (lp && lp.le > lp.ls) { s.loopStart = lp.ls; s.loopEnd = lp.le; } }
       else s.buffer = d;
       const lead = o.at < 0 ? -o.at : 0, at = Math.max(0, Math.min(d.duration - 0.2, o.at || 0)), sk = lead && o.skip > 0 ? Math.min(d.duration - 0.2, o.skip) : 0;
@@ -295,8 +295,8 @@ const PACK = (() => {
   P.bedDb = (pt, t) => { let d = pt[0][1]; for (let i = 1; i < pt.length; i++) if (t >= pt[i][0]) d += (pt[i][1] - d) * Math.min(1, t - pt[i][0]); return d; };
   P.bedAuto = (g, v, pt, t0, a0) => { const L0 = P.bedDb(pt, a0), k = d => v * Math.pow(10, (d - L0) / 20); for (let i = 1; i < pt.length; i++) { const w = pt[i][0]; if (w + 1 <= a0) continue; const s = Math.max(a0, w); g.setValueAtTime(k(P.bedDb(pt, s)), t0 + s - a0); g.linearRampToValueAtTime(k(pt[i][1]), t0 + w + 1 - a0); } };
   P.sting = async (path, loop, at, lv) => {   /* lv (lyd6): dB i tillegg til BEDDB for denne filmen (BEDFILM i ui.js) */ const my = job, pm0 = /^sfx\/natur\/[^/]+\.mp3$/.test(path || '') ? path.replace(/\.mp3$/, '_m.mp3') : '', pm = NOM.has(pm0) ? '' : pm0;   /* lyden på mobil (ui.js, fast fra v108): sengen med lavpass etter avstanden, når den finnes */
-    const d = (pm && (await decode(pm) || (NOM.add(pm), null))) || await decode(path); if (!d || my !== job) return false; P.stingOut(0.05); const L = P.bedPt(lv), a0 = Math.max(0, (typeof at === 'function' ? at() : at) || 0); sting = startBuf(d, { loop: !!loop, tg: tgain(path), path, lvl: P.BEDDB + P.bedDb(L, a0), at: a0 }); if (sting) sting.ps = [pm, path];
-    if (sting && L.length > 1 && !MIXOLD) { try { P.bedAuto(sting.g.gain, sting.v, L, sting.t0, a0); } catch (_) {} }
+    const d = (pm && (await decode(pm) || (NOM.add(pm), null))) || await decode(path); if (!d || my !== job) return false; P.stingOut(0.05); const L = P.bedPt(lv), a0 = Math.max(0, (typeof at === 'function' ? at() : at) || 0); sting = startBuf(d, { loop: !!loop, tg: tgain(path), path, lvl: P.BEDDB + P.bedDb(L, a0), bf: 1, at: a0 }); if (sting) sting.ps = [pm, path];
+    if (sting && L.length > 1) { try { P.bedAuto(sting.g.gain, sting.v, L, sting.t0, a0); } catch (_) {} }
     return !!sting; };
   P.stinging = () => !!sting;
   /* FLERE LÅTER I ÉN FILM (Arceus, 3.1): låter fra «special» lagt på filmens klokke foran kamplåta. list = [{ f: sti, at: sekunder ut i filmen, out: [fra, til] uttoning }],
@@ -427,10 +427,10 @@ const PACK = (() => {
   const loadSys = decode => { const m = P.ok && P.man.sys; if (!m) return; for (const k in m) { if (decode) warmF(m[k]); else P.url(m[k]); } if (decode && S.sound) sysAll = true; };
   /* NAVNENE PAKKEN IKKE HAR (r1-funn, pakke 4, 15.12): tolv av appens lyder fantes ikke i pakken og spilte de innebygde pipene, 10–25 dB under pakkelydene rundt dem
      (kampstarten og møtet, kjøp og salg, Nightfall-ballene, shiny, vinglene, gresset som åpner seg). I den nye miksen låner de en pakkelyd som likner: [navnet i pakken, dB].
-     Pakken er urørt, og den gamle miksen (MIXOLD) låter som før. Nivåene er målt gjennom appens lydgraf: de korte rundt −35 (som pakkens trykk), fanfarene som pakkens. */
+     Pakken er urørt. lyd11: lånet gjelder også den gamle miksen (der går de gjennom out() som pakkens andre korte lyder). Nivåene er målt gjennom appens lydgraf: de korte rundt −35 (som pakkens trykk), fanfarene som pakkens. */
   const SYSALIAS = { appear: ['open_lp', -1], rustle: ['open_lp', -1], found: ['open_lp', 0], coin: ['fav_lp', 0], sell: ['fav_lp', 0], wob: ['tick', 4.5],
     got: ['caught', 0], hatch: ['egg', 0], evo: ['evolved', 0], shiny: ['pk_spark', 3], fpop: ['pk_spark', 3], frise: ['pk_omen', -6] };
-  const alias = name => { const m = P.ok && P.man.sys, a = !MIXOLD && m && !m[name] && SYSALIAS[name]; return a && m[a[0]] ? a : null; };
+  const alias = name => { const m = P.ok && P.man.sys, a = m && !m[name] && SYSALIAS[name]; return a && m[a[0]] ? a : null; };
   P.sysPath = name => { const m = P.ok && P.man.sys; if (!m) return ''; const a = alias(name); return m[a ? a[0] : name] || ''; };
   /* De lånte fanfarene (over SYSLONG) legger seg aldri oppå seg selv: en ny start toner den forrige av samme fil ut på 60 ms (Open all i Nightfall: ballene etter hverandre). */
   const solo = new Map();

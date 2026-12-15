@@ -11,17 +11,16 @@ const engBl = '<i></i><i></i><i></i><i></i>';
 const engNote = k => 392 * Math.pow(2, (Math.min(3, Math.floor(k / 5)) * 12 + [0, 2, 4, 7, 9][k % 5]) / 12);
 /* LYDEN TIL FANGSTEN (r1-funn, pakke 4, 15.12): de stigende tonene lå 18–20 dB under kastet (pakkens nageru), så selve fangsten var det svakeste i kastet.
    I den nye miksen bærer pakkens ok_lp den, og tonene ligger en oktav ned (mindre skarpe) og sterkere oppå, så komboen fortsatt stiger hørbart; uten pakken
-   bærer tonene den alene. Målt gjennom appens lydgraf: fangsten ikke under kastet (rundt −35). Den gamle miksen låter som før. */
+   bærer tonene den alene. Målt gjennom appens lydgraf: fangsten ikke under kastet (rundt −35). lyd11: rettingen gjelder begge miksene. */
 function engCatchSnd(k, zone) {
   const f = engNote(k);
-  if (MIXOLD) { tone(f, 0, 0.09, 0.05, 'triangle'); tone(f * 1.5, 0.05, 0.12, 0.035, 'triangle'); if (zone === 2) tone(f * 2, 0.1, 0.14, 0.03, 'triangle'); return; }
   const pk = typeof PACK !== 'undefined' && PACK.sys && PACK.sys('ok_lp'), u = pk ? ENGCU[0] : ENGCU[1], h = f / 2;
   tone(h, 0, 0.1, 0.05 * u, 'triangle'); tone(h * 1.5, 0.05, 0.13, 0.035 * u, 'triangle'); if (zone === 2) tone(h * 2, 0.1, 0.16, 0.03 * u, 'triangle');
 }
 const ENGCU = [2.6, 5], ENGMU = 2;   /* løftet på tonene: [med pakkens ok_lp under, uten]; dunket i bommen */
 /* Bommen: pakkens fail (ballen som spretter av, som «It broke free» i den hele scenen) med dunket under; dunket alene lå 20 dB under kastet, og på en telefonhøyttaler
    (som ikke gir noe under 300 Hz) var bommen stille. Uten pakken dunket, løftet. */
-function engMissSnd() { const u = MIXOLD ? 1 : ENGMU, pk = !MIXOLD && typeof PACK !== 'undefined' && PACK.sys && PACK.sys('fail'); tone(150, 0, 0.16, 0.06 * u * (pk ? 1 : 1.5), 'triangle', 80); noise(0, 0.1, 0.04 * u * (pk ? 1 : 1.5), 900, 300); }
+function engMissSnd() { const u = ENGMU, pk = typeof PACK !== 'undefined' && PACK.sys && PACK.sys('fail'); tone(150, 0, 0.16, 0.06 * u * (pk ? 1 : 1.5), 'triangle', 80); noise(0, 0.1, 0.04 * u * (pk ? 1 : 1.5), 900, 300); }
 function engOpen() {
   encQuiet(); cancelAnimationFrame(E.raf); E.e = null; E.done = null; E.busy = false; U.rad = null;
   if (!S.pend.length) { if (U.eng && engDay().n > 0) return engEnd(); U.eng = null; closeOv(); return render(); }

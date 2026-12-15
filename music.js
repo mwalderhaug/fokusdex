@@ -456,7 +456,7 @@ const MUSIC = (() => {
   /* ---------- Avspilling ---------- */
   /* Nivået følger musikkskyveren på samme måte som låtene i pakken, så de to kildene høres omtrent like sterke ut. */
   const GAIN = 0.6;
-  const level = () => Math.min(1, Math.pow((S.mvol == null ? 70 : S.mvol) / 100, 1.3)) * GAIN;
+  const level = () => Math.min(1, Math.pow(sld('mvol') / 100, 1.3)) * GAIN;   /* lyd11: sld (game.js) */
   let cur = null;
   function stop(sec) {
     const st = cur; if (!st) return; cur = null; clearInterval(st.id);

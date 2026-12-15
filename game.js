@@ -816,9 +816,12 @@ function chainCaught(e, mon) {
 
 /* ---------- Tilstand ---------- */
 const KEY = 'fokusdex.v1';
-/* LYDMIKSEN (lyd1–lyd4, 15.12, LYDMIKS.md): localStorage fokusdex.mix = 'gammel' gir miksen fra før (til å sammenligne gammel og ny på samme bygg),
-   ellers den nye. Leses én gang når appen starter. */
-const MIXOLD = (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.mix') === 'gammel'; } catch (_) { return false; } })();
+/* LYDMIKSEN (lyd1–lyd4, 15.12, LYDMIKS.md): MIXOLD = miksen fra før (main v162). lyd11 (15.12, Jazz: «Juster all lyd til slik de var før»): den er standard igjen,
+   og localStorage fokusdex.mix = 'ny' gir den nye (til å sammenligne på samme bygg). Leses én gang når appen starter. */
+const MIXOLD = (() => { try { return !(typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.mix') === 'ny'); } catch (_) { return true; } })();
+/* lyd11: skyverne slik den gamle miksen leser dem. En lagring på mig 22 (demoen: migrate22 ga musikken 70 → 100 og skrikene ×1,434) regnes tilbake (÷1,434, som cryK),
+   så den låter som før og ingen skyver flytter seg. Effektskyveren (vol) rørte migrate22 aldri, så den leses som den står. En ny migrering (mig 23) må holde dette riktig. */
+const sld = k => { const v = S[k] == null ? 70 : S[k]; return MIXOLD && S.mig >= 22 && k !== 'vol' ? Math.min(100, v / 1.434) : v; };
 function fresh() {
   return {
     v: 1, mig: MIXOLD ? 21 : 22, rev: 0, at: '', xp: 0, coins: 0, uid: 1, started: 0,
