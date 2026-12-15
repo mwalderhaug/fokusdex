@@ -690,7 +690,7 @@ const openNeed = () => dayKey() === FRI.d ? 0 : Math.max(0, OPENMIN - todayMin()
 /* Veska: så mange gjenstander kan brukes per kamp. Ellers kunne nok Revive vinne enhver kamp. */
 const BAGN = 3, bagN = () => diff().bag;
 const LIVES = 1, ladFails = () => { const t = S.lad.tries, d = S.lad.day || dayKey(); return t && t.d === d ? t.n : 0; };
-const NFEKSTRA = false;   /* v164: «1 forsøk til for alle i kveld» (ekte_bygg.py 4d) */
+const NFEKSTRA = true;   /* v164: «1 forsøk til for alle i kveld» (ekte_bygg.py 4d) */
 const FACLIVES = 2, facFails = () => { const t = S.fac.tries, d = S.lad.day || dayKey(); return t && t.d === d ? t.n : 0; };
 /* Kampdagen kan også stenges uten kamper: «Not today» (S.lad.skip) eller en godtatt simulering (S.lad.simd). Mens en simulering venter på svar
    (simPending), står kampene stille. dayDone = alt som kan spilles denne kampdagen, er spilt, simulert eller hoppet over. */
