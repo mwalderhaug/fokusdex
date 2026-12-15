@@ -1324,6 +1324,9 @@ const LNO = {
   'Attack, and {a} out of bad matchups.': 'Angrep, og {a} ut når motstanderen passer dårlig.',
   'Attack from the first turn.': 'Angrep fra første tur.',
   'Your game is saved on this device as you go. Sync keeps a copy in a private GitHub repository, so it follows you between devices.': 'Spillet lagres på denne enheten underveis. Synk holder en kopi i et privat GitHub-repo, så det følger deg mellom enheter.',
+  'Battle {a} today · two against two': 'Kamp {a} i dag · to mot to',
+  'Battles {a} and {b} today · two against two': 'Kamp {a} og {b} i dag · to mot to',
+  'Two of yours against two of theirs. The two you tap lead, side by side.': 'To av dine mot to av deres. De to du trykker på, går ut først, side om side.',
 };
 const tl = (s, v) => { const x = typeof S !== 'undefined' && S && S.lang === 'no' && LNO[s] != null ? LNO[s] : s; return v ? x.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m) : x; };
 /* REISEN: nye spillere får ting åpnet etter STUDIEDAGER (ikke trenernivå), én ny ting per dag, og ser det når dagen er ferdig («Done for today»).

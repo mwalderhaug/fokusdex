@@ -1197,7 +1197,8 @@ const CHLST = Object.assign({}, TCL.e4, { n: 'Challenger', mons: 5 });
 const lineBase = id => { let b = id, g = 0; while (stageOf(b) && D(b)[4] && g++ < 4) b = D(b)[4]; return b; };
 const chlForce = () => typeof SBX !== 'undefined' && SBX && SBX.chl ? 1 : 0;
 function chlRoll() {
-  const L = S.lad; if (chlForce()) return L.n < LAPN - 1;
+  const L = S.lad; if (lgdAt(L.n)) return false;   /* lgd1: en dobbel står; utfordreren venter til en vanlig kamp */
+  if (chlForce()) return L.n < LAPN - 1;
   if (L.n < 2 || L.n > LAPN - 2 || L.chl === L.lap + 1 || (L.won || 0) < CHLMIN) return false;
   L.chn = (L.chn || 0) + 1;
   return L.chn >= CHLDRY || Math.random() < CHLP;
@@ -1238,6 +1239,37 @@ function forkPick(i) { const F = forkNow(); if (!F || !F.o[i]) return false; F.s
 /* Det klassen gir, i få ord (det samme som classLoot deler ut). */
 const FORKLOOT = { gym: ['Rare Candy', '1 encounter'], evilteam: ['Stolen coins', '1 encounter'], eviladmin: ['Ultra Balls', '2 encounters'], e4: ['Rare Candy', '2 encounters'], rival: ['An Egg', '2 encounters'], evilboss: ['Rare encounters', 'Coin boost'] };
 function forkInfo(t) { const p = leaguePlan(t), d = POOL[t.k][t.i]; return { k: t.k, cn: TCL[t.k].n, ci: clsI(t.k), ty: d[3], n: p.n, coins: leagueCoins(p.st, t.lap), loot: FORKLOOT[t.k] || [] }; }
+
+/* ---------- DOBLE I LIGAEN (v2-kamp, lgd1; Jazz 15.12: «double batte kan egentlig komme litt vilkåerlig (man må få info tydelig)») ----------
+   Tilfeldige doble i ligarundene: LGDK[x] = sjansen for x doble i en runde (0, 1 eller 2; i snitt 1,05), på kamp 1–7 (n = 0–6). Aldri finalen (n = LAPN − 1),
+   aldri i De fire (L.g4) og aldri mot utfordreren (chlRoll venter til en vanlig kamp). Trekningen har et fast frø per dag og runde (lgdLap), så den står fast
+   hele dagen og kan ikke tas om. Rundeoversikten og oppstillingen sier hvilke som er doble (lapPips, preBattle i bui.js), og kampen spilles i dblui.js (dblRun).
+   Med færre enn to på laget blir det én mot én. LGDLV: nivåtillegget for motstanderen i en dobbel, og LGDSK: andelen av gapet opp til ferdighet 1 som tettes
+   der nivået alt er 100 (målt med sim/lgd_bal.js: med to inne vinner den med flest Pokémon mer, så uten tillegget var en dobbel lettere enn kampen den
+   erstatter der laget må kjempe).
+   NØKKELEN: av som standard (som nf2). localStorage 'fokusdex.lgd' = '1' slår den på; lgdSet(1) i simene og sandkassa. LGDFORCE = [n, …] tvinger plassene
+   (testene og opptakene). */
+let LGD = 0; try { LGD = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.lgd') === '1' ? 1 : 0; } catch (_) {}
+const lgd = () => LGD;
+function lgdSet(v, keep) { LGD = v ? 1 : 0; if (keep) { try { if (LGD) localStorage.setItem('fokusdex.lgd', '1'); else localStorage.removeItem('fokusdex.lgd'); } catch (_) {} } return LGD; }
+const LGDK = [0.2, 0.55, 0.25];
+let LGDFORCE = null, LGDLV = 2, LGDSK = 1;
+/* Et fast tall fra teksten (FNV-1a) og en liten generator (mulberry32) som ikke rører Math.random. */
+const lgdHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+function lgdRng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* Plassene (0-basert) som er doble i runde lap på dagen day. */
+function lgdLap(day, lap) {
+  if (LGDFORCE) return LGDFORCE.filter(n => n >= 0 && n < LAPN - 1);
+  const r = lgdRng(lgdHash('lgd|' + day + '|' + (lap | 0))), x = r(), k = x < LGDK[0] ? 0 : x < LGDK[0] + LGDK[1] ? 1 : 2, c = Array.from({ length: LAPN - 1 }, (_, i) => i);
+  for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = c[i]; c[i] = c[j]; c[j] = t; }
+  return c.slice(0, k).sort((a, b) => a - b);
+}
+/* Dagens doble i runden som går (tom uten nøkkelen, i De fire og med færre enn to på laget). */
+const lgdList = () => { const L = S.lad; return lgd() && L && !L.g4 && S.party.map(monBy).filter(Boolean).length >= 2 ? lgdLap(L.day || dayKey(), L.lap) : []; };
+/* Er kamp n i runden en dobbel? Utfordreren står alltid én mot én (t.ch). */
+const lgdAt = (n, t) => !(t && t.ch) && lgdList().includes(n);
+/* Den som venter nå (uten å trekke): en dobbel? */
+const lgdNext = () => { const L = S.lad, t = L.next && L.next.n === L.n && L.next.lap === L.lap ? L.next : null; return lgdAt(L.n, t); };
 
 /* ---------- Ligaen ---------- */
 /* Hvem som venter. Lagres, så den samme treneren står der når du kommer tilbake (toppbossene drar videre hvis du taper).
@@ -1282,12 +1314,16 @@ function leaguePlan(t) {
 function leagueCoins(st, lap) {
   return Math.round(LGCOIN * st.coin * dvCoin() * lgDc() * DVW * smFor('league'));
 }
-/* lead = den som skal gå ut først (velges på oppstillingen før kampen). Resten følger rekkefølgen på laget. */
-function newBattle(lead) {
-  const t = nextTrainer(), p = leaguePlan(t), d = POOL[t.k][t.i], tr = trainerInfo(t);
+/* lead = den som skal gå ut først (velges på oppstillingen før kampen). Resten følger rekkefølgen på laget.
+   lgd1: er kampen en dobbel (lgdAt), går lead og lead2 ut sammen, og kampen bygges med dblNew (dbl.js, hentet før kampen starter: lgdStart i bui.js). */
+function newBattle(lead, lead2) {
+  const t = nextTrainer(), p = leaguePlan(t), d = POOL[t.k][t.i], tr = trainerInfo(t), dbl = lgdAt(t.n, t) && typeof dblNew === 'function';
   tr.skill = p.st.sk;
-  const party = S.party.map(monBy).filter(Boolean); party.sort((a, b) => (b.u === lead) - (a.u === lead));
-  return evApply(mkBattle(party.map(evSrc), t.ch ? chlTeam(t, p) : foeTeam(t.k, d, p.n, p.lv, p.st, false, t.v), tr, { mode: 'league', st: p.st, ch: t.ch || null, k: t.k, lk: t.lk, rd: p.ri.rd, n: t.n, lap: t.lap, dv: divN(), megaN: (p.st.mg | 0) >= 2 ? 2 : 1, ti: t.i, bag: bagN(), xm: xpMult() * diff().xp, sm: smFor('league'), dc: diff().coin, boost: dayBoost() }));
+  const party = S.party.map(monBy).filter(Boolean); party.sort((a, b) => (b.u === lead) - (a.u === lead) || (dbl ? (b.u === lead2) - (a.u === lead2) : 0));
+  const x = { mode: 'league', st: p.st, ch: t.ch || null, k: t.k, lk: t.lk, rd: p.ri.rd, n: t.n, lap: t.lap, dv: divN(), megaN: (p.st.mg | 0) >= 2 ? 2 : 1, ti: t.i, bag: bagN(), xm: xpMult() * diff().xp, sm: smFor('league'), dc: diff().coin, boost: dayBoost() };
+  if (dbl) Object.assign(x, { dblv: 'c5', cam: 1, lgd: 1 });
+  const lv = dbl ? Math.min(100, p.lv + LGDLV) : p.lv; if (dbl && p.lv + LGDLV > 100) tr.skill += (1 - tr.skill) * LGDSK;
+  return evApply((dbl ? dblNew : mkBattle)(party.map(evSrc), t.ch ? chlTeam(t, p) : foeTeam(t.k, d, p.n, lv, p.st, false, t.v), tr, x));
 }
 /* XP til hele laget etter kampen. Alle får like mye, uansett hvem som kjempet. Sterkere motstandere og høyere klasse gir mer, og de som ligger
    under motstanderens nivå får mer enn de som ligger over (som i Black og White). Ligaen tar aldri slutt, så andelen er satt slik at en bossseier
@@ -2396,8 +2432,8 @@ function autoBattle(B) {
 }
 function simDay() {
   if (!simCan()) return null;
-  const k = simMode(), real = S, day = S.lad.day; let out = null;
-  S = JSON.parse(JSON.stringify(real)); SIMRUN = 1;
+  const k = simMode(), real = S, day = S.lad.day, lgd0 = LGD; let out = null;
+  S = JSON.parse(JSON.stringify(real)); SIMRUN = 1; LGD = 0;   /* lgd1b: simuleringen tar dobbelkampene som én mot én */
   try {
     const c0 = S.coins, x0 = {}; S.mons.forEach(m => { x0[m.u] = m.xp; });
     let played = 0, won = 0;
@@ -2414,7 +2450,7 @@ function simDay() {
     out = { day, k, played, won, coins: Math.max(0, Math.round((S.coins - c0) * SIMPAY)), xp };
     /* Steg 7: stjernene slik simuleringen endte (kontroll.md: en simulert ligadag gir det stjerneutfallet simuleringen fikk). */
     if (k === 'league') { const L = S.lad; out.div = {}; for (const q of DIVK) if (L[q] !== undefined) out.div[q] = L[q] && typeof L[q] === 'object' ? JSON.parse(JSON.stringify(L[q])) : L[q]; out.dn = L.n; }
-  } catch (_) { out = null; } finally { S = real; SIMRUN = 0; }
+  } catch (_) { out = null; } finally { S = real; SIMRUN = 0; LGD = lgd0; }
   if (out) { S.sim = out; stamp(); save(); }
   return out;
 }
