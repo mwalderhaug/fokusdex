@@ -309,20 +309,22 @@ function raidScreen() {
   const team = `<div><div class="lab">Your team · tap the one that leads</div><div class="lineup">${party.map(m => `<button type="button" data-a="rlead" data-u="${m.u}" class="${m.u === lead ? 'lead' : ''}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega })}<span class="sp"><b>${esc(mName(m))}</b><br><span class="sm tn">Lv ${m.lv}</span> ${evTag(m, 1)}</span>${m.u === lead ? '<span class="pill">Leads</span>' : ''}</button>`).join('')}</div></div>
     <div class="acts"><button type="button" class="btn gold" data-a="raidgo"${raidOpen() && party.length ? '' : ' disabled'}>${raidOpen() ? 'Start the raid' : 'Again tomorrow'}</button></div>`;
   const lose = left > 1 ? 'it stays, and you get one more attempt tomorrow, knowing who it is.' : 'this was your last attempt, and it moves on.';
+  /* twfix: omkampen står også her, så den nås fra byens Raid-panel (som går rett hit): valget på én linje og knappen, og etter valget sjansen. */
+  const rmb = typeof rmCan === 'function' && rmCan() && rmList().length ? `<div class="rmc"><p class="sm tn">${tl('After a whole night: a new legendary, or a rematch to hunt a shiny. Not both.')}</p><button type="button" class="btn wide" data-a="rmpick" style="margin-top:6px">${tl('Rematch (shiny hunt)')}</button></div>` : R.rm ? `<p class="sm tn rmc">A rematch you chose · shiny chance ${Math.round((R.rmp || 0) * 100)} %</p>` : '';
   /* Første forsøk: ingenting om hvem det er. Navn, type, sted og premie ville røpet den. */
   if (!R.seen) return ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Legendary raid</span></div>
     <div class="card k-ultra raidc myst"><div class="pre-foe"><span class="raid-sp qm" aria-hidden="true"><i>?</i></span><div class="sp"><div class="sm">Unknown · you find out when you face it</div><b class="bossn" style="font-size:21px">A legendary Pokémon</b><div class="sm tn" style="margin-top:4px">${RAIDHP[0]} to ${RAIDHP[3]}× the HP of a normal Pokémon</div></div></div>
       <p class="sm" style="margin-top:10px">One Pokémon against your whole team, with the Bag. Its level was set by your team when it appeared, so training before you try again helps.</p>
       <p class="sm" style="margin-top:6px">Its place fights with it: every third turn something happens on the field, and below half HP it becomes enraged and grows stronger.</p>
       <p class="sm" style="margin-top:6px">Win: it is yours, with ${nb(Math.round(RAIDCOIN[0] * diff().coin))} coins or more, Rare Candy and a lot of XP for the whole team. Lose: ${lose}</p></div>
-    ${team}`, 'tint', 'var(--gold)');
+    ${rmb}${team}`, 'tint', 'var(--gold)');
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="pill tn">Legendary raid</span></div>
     <div class="card k-ultra raidc" style="--cc:${L.cc}"><div class="pre-foe"><span class="raid-sp">${spr(R.id, { ani: 1, sh: V.sh, mega: defForm(R.id) })}</span><div class="sp"><div class="sm">${V.sh === 2 ? 'Shadow Pokémon · the rarest of all' : raidTitle(R.id, 0)}</div><b class="bossn" style="font-size:21px">${esc(V.n)}</b><div class="sm tn" style="margin-top:4px">${RAIDHP[t - 1]}× the HP of a normal Pokémon</div></div></div>
       <p class="sm" style="margin-top:10px">One Pokémon against your whole team, with the Bag. Its level was set by your team when it appeared, so training before you try again helps.</p>
       ${dom ? `<p class="sm" style="margin-top:6px"><b>${dom.n}.</b> The place fights with it: every third turn ${dom.d}. Below ${rageTxt(V.sh === 2 ? 0 : R.id)} it becomes enraged, grows stronger, shakes off every condition and wipes out your Pokémon's stat boosts, and the place strikes every second turn${RAGE2 && (S.diff == null ? 2 : S.diff) === 2 ? '. On Hard it moves twice every turn from then on' : ''}.</p>` : ''}
       ${raidSetTxt(R.id, V.sh === 2) ? `<p class="sm" style="margin-top:6px">${raidSetTxt(R.id, V.sh === 2)}</p>` : ''}
       <p class="sm" style="margin-top:6px">Win: it is yours, with ${nb(Math.round(RAIDCOIN[t - 1] * diff().coin))} coins, ${RAIDCANDY[t - 1]} Rare Candy and a lot of XP for the whole team. Lose: ${lose}</p></div>
-    ${team}`, 'tint', L.cc);
+    ${rmb}${team}`, 'tint', L.cc);
   if (V.sh === 1 && BT.rsh !== R.at + ':' + R.id) { BT.rsh = R.at + ':' + R.id; setTimeout(() => { const h = $('#ov .raid-sp'); if (h) { h.style.position = 'relative'; shinyFx(h); } }, 450); }
 }
 /* ---------- Rundt de legendariske i kampen (bildene ligger i raidx.js, reglene for stedet i league.js) ---------- */
@@ -3486,7 +3488,7 @@ const BA = {
   rmpick: () => { if (!rmCan()) return render(); openSheet(`<div class="lab">Rematch</div><p class="sm">You finished a whole night, so tonight's raid can be a rematch instead of a new legendary. Pick a legendary you have: the shiny chance is ${Math.round(PGRM * 100)} % and grows by ${Math.round(PGRM * 100)} % with every rematch against the same one, up to ${Math.round(PGRMX * 100)} %${S.raid && S.raid.pz ? `, and your Prism Lure gives at least ${Math.round((typeof prismP === 'function' ? prismP() : PRISMP) * 100)} %` : ''}. The new legendary is then gone for tonight.</p>
     <div class="gdlist" style="margin-top:8px">${rmList().map(id => `<button type="button" class="gdrow" data-a="rmgo" data-k="${id}">${spr(id, { s: '40px', mega: defForm(id) })}<span class="sp"><b>${esc(D(id)[0])}</b><span class="sm tn">${(S.rmc || {})[id] ? (S.rmc[id] === 1 ? 'one rematch so far' : S.rmc[id] + ' rematches so far') : 'no rematch yet'}</span></span><span class="pill tn">shiny ${Math.round(rmChance(id) * 100)} %</span></button>`).join('')}</div>
     <button type="button" class="btn wide" data-a="close" style="margin-top:10px">Keep the raid as it is</button>`); },
-  rmgo: el => { const ok = rmGo(+el.dataset.k); closeSheet(); render(); if (ok) toast('Rematch: ' + D(+el.dataset.k)[0] + ' is waiting.'); },
+  rmgo: el => { const rs = !!$('#ov [data-a="raidgo"]'), ok = rmGo(+el.dataset.k); closeSheet(); render(); if (ok && rs) raidScreen(); if (ok) toast('Rematch: ' + D(+el.dataset.k)[0] + ' is waiting.'); },
   rlead: el => { BT.lead = +el.dataset.u; raidScreen(); },
   /* Pakke-raidet (pa2): skjermen, hvem som leder, og kampen (raidBattle med raidet; forsøket brukes når den starter, praidUse). */
   praid: el => praidScreen(+el.dataset.k),
@@ -3771,7 +3773,7 @@ function gdNextTx(res) {
   return `${tl('Next')}: ${nx.k <= GDN ? `battle ${nx.k} of ${GDN}` : `battle ${nx.k}`}${nx.pro ? ' · ' + tl('a super challenger') : ''}${nx.prize ? ' · ' + gdPrizeTx(nx.prize) : ''}`;
 }
 actReg({
-  gymgo: () => BA.gdenter(),   /* gdwk: «Go» på Gym-dagen i uka */
+  gymgo: el => actFind('gdenter')(el),   /* gdwk: «Go» på Gym-dagen i uka (twfix: gdenter står i denne tabellen, ikke i BA) */
   gdenter: () => { if (!gd2()) { closeOv(); return render(); } BT.B = null; BT.busy = false; BT.res = null; if (!gdSt().run) { BT.gdty = null; BT.gdsel = []; } sfx.open(); gdScreen(); },
   gdty: el => { const t = +el.dataset.k, G = gdSt(); BT.gdty = t; BT.gdsel = ((G.teams || {})[t] || []).filter(u => gdOfTy(monBy(u), t)); if (!BT.gdsel.length) BT.gdsel = gdBest(t, 6); sfx.tap(); gdScreen(); const o = $('#ov'); if (o) o.scrollTop = 0; },
   gdtyb: () => { BT.gdty = null; sfx.tap(); gdScreen(); },
