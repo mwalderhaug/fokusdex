@@ -38,7 +38,7 @@ FILES.push('./c3/br.js');
 /* Den felles verktøykassa for effekter i 3D (c3/fx.js, G3C.fx; runde 0): hentes av G3C.DEPS foran artens fil når arten står der med 'fx'. */
 FILES.push('./c3/fx.js');
 /* arn2: arenafilene til Fable-bolk A og B (c3/<nr>.js med bare kamparenaen, G3C.ARN_A og ARN_B i raid3c.js). Én linje per bolk: legg nummeret når fila finnes. */
-FILES.push(...[].map(n => './c3/' + n + '.js'));   /* bolk A */
+FILES.push(...[378, 480, 482, 377, 379, 481].map(n => './c3/' + n + '.js'));   /* bolk A */
 FILES.push(...[].map(n => './c3/' + n + '.js'));   /* bolk B */
 FILES.push(...[].map(n => './c3/' + n + '.js'));   /* bolk D (arn3) */
 /* tarn1: arenafilene til trenerkampene (bolk C): legg familien (nf, gym, e4, evil, rival, brain, field) her når c3/t_<familie>.js finnes (og i G3C.TARN_C i raid3c.js). */
