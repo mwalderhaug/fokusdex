@@ -42,6 +42,6 @@ FILES.push(...[].map(n => './c3/' + n + '.js'));   /* bolk A */
 FILES.push(...[].map(n => './c3/' + n + '.js'));   /* bolk B */
 FILES.push(...[].map(n => './c3/' + n + '.js'));   /* bolk D (arn3) */
 /* tarn1: arenafilene til trenerkampene (bolk C): legg familien (nf, gym, e4, evil, rival, brain, field) her når c3/t_<familie>.js finnes (og i G3C.TARN_C i raid3c.js). */
-FILES.push(...['nf', 'gym', 'e4', 'evil', 'rival'].map(n => './c3/t_' + n + '.js'));   /* bolk C */
+FILES.push(...['nf', 'gym', 'e4', 'evil', 'rival', 'field'].map(n => './c3/t_' + n + '.js'));   /* bolk C */
 /* liga.js (lig1): ligaen på skjermen. På en egen linje, så FILES-linja over ikke kolliderer mellom grenene. */
 FILES.push('./liga.js');
