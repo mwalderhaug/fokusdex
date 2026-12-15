@@ -1324,7 +1324,8 @@ const lgColI = i => i === 2 || i === 4 ? 1 : i >= 5 && i <= 7 ? 2 : i >= 8 ? 3 :
 const lgTarget = (dv, c) => LGPT[Math.max(2, Math.min(DIVN, dv | 0))][c | 0];
 const lgMvOk = (x, dv) => !(dv >= 2 && LGNEVER.has(MOVES[x][0]));
 function lgPool(id, lv, dv, boss) {
-  let l = movesAt(id, lv); if (dv >= 2) l = l.concat(preMoves(id, lv)); if (dv >= 6 || (boss && dv >= 4)) l = l.concat(tutFoe(id, lv));
+  const e = (S.diff == null ? 2 : S.diff) < 1 ? dv - 2 : dv;   /* Easy: ett trinn ned */
+  let l = movesAt(id, lv); if (e >= 2) l = l.concat(preMoves(id, lv)); if (e >= 6 || (boss && e >= 4)) l = l.concat(tutFoe(id, lv));
   return l.filter((x, i, a) => a.indexOf(x) === i && !DEADMV.has(x) && lgMvOk(x, dv));
 }
 /* Artene en vanlig trener eller grunt kan ha i divisjonen: ferdig utviklet, ikke legendarisk, ikke fra LGONE, og minst to skadeangrep. */
@@ -1333,16 +1334,16 @@ function lgFull(dv) {
   if (_lgFull[dv]) return _lgFull[dv];
   const lv = DIVS[dv].lo, l = [];
   for (let id = 1; id <= 649; id++) {
-    const d = D(id); if (!d || isLeg(id) || (EVO[id] && EVO[id].length) || (d[6] & 4) || LGONE.has(id)) continue;
+    const d = D(id); if (!d || isLeg(id) || (EVO[id] && EVO[id].length) || (d[6] & 4) || LGONE.has(id) || id === 289) continue;   /* Slaking: som LGOUT */
     if (lgPool(id, lv, dv, 0).filter(x => MOVES[x][4] > 0 && (MOVES[x][2] > 0 || FIXED[MOVES[x][0]])).length < 2) continue;
     l.push(id);
   }
   return (_lgFull[dv] = l);
 }
 /* Én art fra l: vektet rundt et senter der snittet av vinduet er målet tgt. Ingen under gulvet fl. null når ingen passer. */
-function lgDraw(l, tgt, fl) {
+function lgDraw(l, tgt, fl, wm) {
   l = l.filter(id => facPow(id) >= fl); if (!l.length) return null;
-  const p = l.map(facPow), w = c => p.map(v => Math.abs(v - c) <= LGW ? 0.5 + 0.5 * (1 - Math.abs(v - c) / LGW) : 0);
+  const p = l.map(facPow), q = wm ? l.map(wm) : null, w = c => p.map((v, i) => Math.abs(v - c) <= LGW ? (0.5 + 0.5 * (1 - Math.abs(v - c) / LGW)) * (q ? q[i] : 1) : 0);
   const mean = c => { const ws = w(c); let s = 0, n = 0; ws.forEach((x, i) => { s += x * p[i]; n += x; }); return n ? s / n : c; };
   let lo = tgt - LGW, hi = tgt + LGW; for (let k = 0; k < 18; k++) { const c = (lo + hi) / 2; if (mean(c) < tgt) lo = c; else hi = c; }
   let ws = w((lo + hi) / 2); if (!ws.some(x => x > 0)) ws = p.map(v => 1 / (1 + Math.abs(v - tgt)));
@@ -1487,7 +1488,120 @@ function lgAi(t, p) {
   const dv = Math.max(1, Math.min(DIVN, (p.st.dv || divN()) | 0)), col = t.ch ? 2 : (t.dch || t.g4 || t.n >= LAPN - 1) ? 3 : lgCol(t.k), dd = S.diff == null ? 2 : S.diff;
   return Math.max(0, LGAI[dv][col] - (2 - dd));
 }
+/* ---------- LIGAMOTSTANDERNE V2 (lg2, fase 3): BOSSENE ----------
+   Fra Bronze (st.dv) og bare med nøkkelen. Briefen: dev/steg7/v2/LIGA_MOTSTANDERE.md, punkt 3.4–3.6. Lagene trekkes på nytt hver kamp (Jazz 15.12: «De skal
+   rotere på og så kan man være heldig noen ganger»), og ingen velger lag mot laget ditt.
+   - UTVALGET (lgBossPool): laget, DVPL og utvalget fra lag1 (lfx), og LGPL (adminene og N, under). Ferdig utviklet, uten legendariske, én per rekke.
+   - VINDUET: artene trekkes rundt målet for klassen (LGPT: gym og admin kolonne 1, E4, rival og leder 2, mester, Supreme og finalene 3), med gulvet målet − 10
+     på alle plasser. Har utvalget ingen over gulvet, tas en av figurens type fra hele lista (LGRPL), og finnes ingen der heller, står plassen under (LGTHIN).
+   - KJERNEN PER TRINN: signaturen står når den når gulvet. Esset står når det er høyst LGACE under målet; ellers trekkes et nytt ess fra den øvre delen av
+     utvalget (målet + LGACEUP). Er esset legendarisk (N), kommer det bare der legendariske er lov, og signaturen er esset før det.
+   - LEGENDARISKE (lgLegN, 3.5): bare egne (DVLG og laget). Gym og admin aldri; E4, rival og leder én fra Apex; mester og Supreme én fra Mythic og to fra Legend.
+     De sendes ut rett før esset, som før. Ghetsis sin Kyurem står i plassen «late».
+   - MEGA (lgMegaN, 3.5): bare arter fra figurens eget utvalg (og egne legendariske), esset først. Gym og admin høyst én fra Titan; E4, rival og leder én fra
+     Champion og to fra Mythic; mester og Supreme én fra Champion og to fra Titan. Ikke på Easy (som megaCls). Shiny fra Mythic (st.shm). Formen etter settet
+     (lgMegaForm). Når laget skal ha Mega og ingen kan, trekkes de neste fra artene i utvalget som kan. */
+const LGACE = 4, LGACEUP = 3, LGADMN = 14, LGMIN2 = 12, LGCAP = 14, LGMB = 12;
+/* Slaking (289) er ute også her til Truant virker i kampmotoren (som facFit i Frontier). */
+const LGOUT = new Set([289]);
+const LGPL = {}, LGW2 = {};   /* utvalgene med lg2 i tillegg til DVPL (navnet er nøkkelen), og vekten ½ for de utregnede (navn:art) */
+const LGSTART = new Set([1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 495, 498, 501]);
+/* Adminene: lagets typer (plassen i POOL.evilteam etter tittelen). */
+const LGTEAM = { 'Rocket Executive': 0, 'Aqua Admin': 1, 'Magma Admin': 2, 'Galactic Commander': 3, 'Team Plasma': 4, 'Plasma Sage': 5 };
+/* N i Black og White (Bulbapedia, N (game): kampene i Accumula, Nacrene, Nimbasa, Chargestone og slottet): Liepard, Unfezant, Seismitoad, Conkeldurr,
+   Krookodile, Darmanitan, Scrafty, Sigilyph, Gigalith, Galvantula, Ferrothorn og Klinklang, ved siden av Zoroark, Carracosta, Archeops og Vanilluxe. */
+LGPL.N = [510, 521, 537, 534, 553, 555, 560, 561, 526, 596, 598, 601];
+/* Utregnet ved første bruk (lineBase, facPow og PSEUDO står lenger ned i fila). */
+let _lgadm = 0;
+/* Artene i utvalget (ferdig utviklet, ikke legendariske, ikke LGONE eller LGOUT; grenene i en rekke teller hver for seg, laget tar bare én per rekke). */
+function lgPoolIds(d) {
+  const o = d[6] || {}, out = [];
+  for (const x of [].concat(d[4], DVPL[d[0]] || [], o.lfx ? o.lfx[1] : o.fx ? o.fx[1] : [], LGPL[d[0]] || [])) { const id = divFull(x); if (id && !isLeg(id) && !LGOUT.has(id) && !LGONE.has(id) && !out.includes(id)) out.push(id); }
+  return out;
+}
+function lgAdm() {
+  if (_lgadm) return; _lgadm = 1;
+  const ok = (id, have, ps) => { const t = D(id); return t && !isLeg(id) && divFull(id) === id && !(t[6] & 4) && !LGONE.has(id) && !LGOUT.has(id) && !have.includes(id) && (ps || !PSEUDO.includes(lineBase(id))) && !LGSTART.has(lineBase(id)) && facPow(id) >= 40; };
+  /* ps: pseudo-legendariske av egen type er lov for typespesialistene (Garchomp hos Drayden), ikke for adminene. */
+  const fill = (d, tys, want, ps) => {
+    const have = lgPoolIds(d), add = []; if (have.length >= want) return;
+    for (let id = 1; id <= 649; id++) { if (!ok(id, have, ps)) continue; const t = D(id); if (!(tys.includes(t[1]) || tys.includes(t[2]))) continue; add.push([t[1] === d[3] || t[2] === d[3] ? 0 : 1, -facPow(id), id]); }
+    add.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const got = add.slice(0, want - have.length).map(x => x[2]); LGPL[d[0]] = (LGPL[d[0]] || []).concat(got);
+    for (const id of got) LGW2[d[0] + ':' + id] = 0.5;
+  };
+  for (const d of POOL.eviladmin) { const T = POOL.evilteam[LGTEAM[d[2]]]; fill(d, (T ? T[4] : [d[3]]).filter((x, i, a) => x >= 0 && a.indexOf(x) === i), LGADMN, 0); }   /* lagets typer (Archer: Rocket, ikke Fire) */
+  for (const k of ['gym', 'e4']) for (const d of POOL[k]) if (d[3] != null && d[3] >= 0) fill(d, [d[3]], LGMIN2, 1);   /* typespesialistene under LGMIN2: egen type */
+}
+const _lgbp = new Map();
+function lgBossPool(d) { if (_lgbp.has(d)) return _lgbp.get(d); lgAdm(); const out = lgPoolIds(d); _lgbp.set(d, out); return out; }
+const lgOwnLegs = d => [].concat(DVLG[d[0]] || [], d[4]).filter((x, i, a) => x && isLeg(x) && a.indexOf(x) === i);
+const lgEasy = () => (S.diff == null ? 2 : S.diff) < 1;
+const lgMegaN = (c, dv) => lgEasy() ? 0 : c === 1 ? (dv >= 11 ? 1 : 0) : c === 2 ? (dv >= 12 ? 2 : dv >= 10 ? 1 : 0) : c === 3 ? (dv >= 11 ? 2 : dv >= 10 ? 1 : 0) : 0;
+const lgLegN = (c, dv) => c === 2 ? (dv >= 13 ? 1 : 0) : c === 3 ? (dv >= 14 ? 2 : dv >= 12 ? 1 : 0) : 0;
+/* Formen etter settet: flest fysiske skadeangrep gir formen med mest Attack over Sp. Atk (Charizard X, Mewtwo X), ellers den med mest Sp. Atk (Y);
+   likt: den raskeste. Én form: den. */
+function lgMegaForm(m) {
+  const o = megaOpts(m.id); if (o.length < 2) return o[0] || 0;
+  const dm = m.mv.map(x => MOVES[x]).filter(x => x[4] > 0 && !FIXED[x[0]] && x[6] !== 9 && x[0] !== 'Foul Play'), ph = dm.filter(x => x[4] === 1).length, sp = dm.length - ph;
+  const sc = k => { const s = MEGA[k - 1][4]; return (ph >= sp ? s[1] - s[3] : s[3] - s[1]) + s[5] * 0.01; };
+  return o.slice().sort((a, b) => sc(b) - sc(a))[0];
+}
+function lgBoss(k, d, n, base, st) {
+  const dv = st.dv | 0, c = Math.max(1, lgColI(st.i)), tgt = lgTarget(dv, c), fl = tgt - LGFL[c], nm = d[0], o = d[6] || {};
+  const P = lgBossPool(d), wm = id => LAGW[nm + ':' + id] || LGW2[nm + ':' + id] || 1, ownL = lgOwnLegs(d);
+  const lim = Math.max(3, weakN(d[4].map(divFull).filter(x => !isLeg(x)))), nM = lgMegaN(c, dv), nL = Math.min(lgLegN(c, dv), Math.max(0, n - 2));
+  const core = ((o.lfx ? o.lfx[0] : DVCORE.get(d)) || [d[4][0]]).map(divFull);
+  const mates = () => lgFull(Math.max(2, dv)).filter(id => { const x = D(id); return x[1] === d[3] || x[2] === d[3]; });
+  /* Legendariske: esset og signaturen først når de er legendariske og lov, så egne i tilfeldig rekkefølge. */
+  const legs = []; { const L0 = ownL.slice(); for (let i = L0.length - 1; i > 0; i--) { const j = rnd(i + 1), x = L0[i]; L0[i] = L0[j]; L0[j] = x; }
+    for (const x of core.filter(isLeg).concat(L0)) if (legs.length < nL && ownL.includes(x) && !legs.some(y => lineBase(y) === lineBase(x))) legs.push(x); }
+  const legAce = isLeg(core[0]) && legs.includes(core[0]), legSig = core[1] != null && isLeg(core[1]) && legs.includes(core[1]);
+  const team = [], has = id => team.concat(legs).some(x => lineBase(x) === lineBase(id)), okW = id => weakN(team.concat(id)) <= lim;
+  /* Taket: ikke over målet + LGCAP når det finnes noen under (et lite utvalg som er sterkt øverst, skal ikke gi Hydreigon til Cyrus i Bronze). */
+  const cap = (l, t) => { const c0 = l.filter(id => facPow(id) <= t + LGCAP); return c0.length ? c0 : l; };
+  const draw = (l, t, f) => { const l2 = cap(l.filter(okW), t); return lgDraw(l2.length ? l2 : cap(l, t), t, f, wm); };
+  /* Esset (ikke legendarisk): kjernens ess, ellers signaturen når esset er en legendarisk som ikke er lov, ellers trukket fra den øvre delen. */
+  let ace = legAce ? null : !isLeg(core[0]) ? core[0] : core[1] != null && !isLeg(core[1]) ? core[1] : null;
+  /* Kjernen med Mega: når laget skal ha Mega og arten kan, regnes den LGMB sterkere (Mega Absol hos Sidney, Mega Kangaskhan hos Lenora). */
+  const pw = id => facPow(id) + (nM > 0 && megaOpts(id).length ? LGMB : 0);
+  if (ace != null && (pw(ace) < fl || pw(ace) < tgt - LGACE)) ace = null;
+  if (!legAce && ace == null) {
+    const top = P.filter(id => !has(id) && facPow(id) >= Math.max(fl, tgt - LGACE));
+    ace = lgDraw(cap(top.length ? top : P.filter(id => !has(id) && facPow(id) >= fl), tgt + LGACEUP), tgt + LGACEUP, fl, wm);
+    if (ace == null) { ace = lgDraw(mates().filter(id => !has(id)), tgt + LGACEUP, fl); if (ace != null) LGRPL[nm] = (LGRPL[nm] || 0) + 1; }
+    if (ace == null) ace = core.find(x => !isLeg(x)) || P[0];
+  }
+  if (ace != null && !legAce) team.push(ace);
+  /* Signaturen (ikke legendarisk) når den når gulvet. */
+  const sig = core.find(x => x !== ace && !isLeg(x));
+  const aceM = (legAce ? legs[0] : ace) != null && megaOpts(legAce ? legs[0] : ace).length > 0, pwS = id => facPow(id) + (nM - (aceM ? 1 : 0) > 0 && megaOpts(id).length ? LGMB : 0);
+  if (sig != null && !has(sig) && pwS(sig) >= fl && team.length + legs.length < n) team.push(sig);
+  /* Resten fra utvalget i vinduet; Mega-arter først når laget skal ha Mega og mangler dem. */
+  const megaOk = id => megaOpts(id).length > 0 && P.includes(id), megaIn = () => team.filter(megaOk).length + legs.filter(x => megaOpts(x).length).length;
+  while (team.length + legs.length < n) {
+    let l = P.filter(id => !has(id) && facPow(id) >= fl), id = null;
+    if (megaIn() < nM) { const lm = l.filter(megaOk); if (lm.length) l = lm; }
+    id = draw(l, tgt, fl);
+    if (id == null) { id = draw(mates().filter(x => !has(x)), tgt, fl); if (id != null) LGRPL[nm] = (LGRPL[nm] || 0) + 1; }
+    if (id == null) { LGTHIN[nm + ':' + dv] = (LGTHIN[nm + ':' + dv] || 0) + 1; id = lgDraw(P.filter(x => !has(x)), tgt, -99, wm); if (id == null) id = lgDraw(mates().filter(x => !has(x)), tgt, -99); }
+    if (id == null) break;
+    team.push(id);
+  }
+  /* Rekkefølgen som i bossTeam: src = [esset, de sene, resten …, de legendariske]; de sendes ut som resten, de legendariske, de sene, esset. */
+  const src = legAce ? [legs[0]] : [team[0]], rest = legAce ? team : team.slice(1), lgs = legs.filter(x => !src.includes(x));
+  const lateL = legSig && (o.late | 0) > 0 ? [core[1]] : [], others = lgs.filter(x => !lateL.includes(x));
+  const order = others.length || lateL.length ? rest.concat(others, lateL, src) : rest.concat(src);
+  const mons = order.map((id, j) => { const ace = j === order.length - 1, lv = Math.max(3, Math.min(100, base + (ace ? 1 : -1 - rnd(2)))); return lgMon(id, lv, st, dv, 1); });
+  /* Mega: esset først, så den sterkeste; bare egne arter. */
+  if (nM > 0) { const cand = mons.map((m, j) => j).filter(j => megaOpts(mons[j].id).length && (P.includes(mons[j].id) || ownL.includes(mons[j].id)));
+    const pri = j => j === mons.length - 1 ? 2 : mons[j].id === sig ? 1 : 0;   /* esset, så signaturen, så de sterkeste */
+    cand.sort((a, b) => pri(b) - pri(a) || facPow(mons[b].id) - facPow(mons[a].id));
+    for (const j of cand.slice(0, nM)) { mons[j].ms = lgMegaForm(mons[j]); if (st.shm) mons[j].sh = 1; } }
+  return mons;
+}
 const foeTeam = (k, d, n, base, st, flat, pre) => lg2() && lgSt(st) && st.dv && (k === 'trainer' || k === 'evilteam') ? lgHeld(lgTeam(k === 'trainer' ? d[2] : d[4], n, base, st, k === 'evilteam', 0), st)
+  : lg2() && lgSt(st) && (st.dv | 0) >= 2 && !st.xl && !flat ? lgHeld(lgBoss(k, d, n, base, st), st)
   : divHeld(k === 'trainer' ? regTeam(d[2], n, base, st) : k === 'evilteam' ? regTeam(d[4], n, base, st) : bossTeam(d, n, base, st, flat, pre), st);
 
 /* ---------- Ligaen: utfordreren og veiskillet (steg 1c.5, Jazz valgte blant L1–L4 og W1–W4) ----------
