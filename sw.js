@@ -37,5 +37,7 @@ self.addEventListener('fetch', e => {
 FILES.push('./c3/br.js');
 /* Den felles verktøykassa for effekter i 3D (c3/fx.js, G3C.fx; runde 0): hentes av G3C.DEPS foran artens fil når arten står der med 'fx'. */
 FILES.push('./c3/fx.js');
+/* Regigigas i 3D (c3/486.js, v2): hentes av G3C.load(486) når raidet viser seg. */
+FILES.push('./c3/486.js');
 /* liga.js (lig1): ligaen på skjermen. På en egen linje, så FILES-linja over ikke kolliderer mellom grenene. */
 FILES.push('./liga.js');
