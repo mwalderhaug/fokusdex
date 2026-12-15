@@ -39,6 +39,6 @@ FILES.push('./c3/br.js');
 FILES.push('./c3/fx.js');
 /* arn2: arenafilene til Fable-bolk A og B (c3/<nr>.js med bare kamparenaen, G3C.ARN_A og ARN_B i raid3c.js). Én linje per bolk: legg nummeret når fila finnes. */
 FILES.push(...[].map(n => './c3/' + n + '.js'));   /* bolk A */
-FILES.push(...[145, 645, 641].map(n => './c3/' + n + '.js'));   /* bolk B */
+FILES.push(...[145, 645, 641, 642].map(n => './c3/' + n + '.js'));   /* bolk B */
 /* liga.js (lig1): ligaen på skjermen. På en egen linje, så FILES-linja over ikke kolliderer mellom grenene. */
 FILES.push('./liga.js');
