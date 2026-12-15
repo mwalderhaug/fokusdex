@@ -2,7 +2,8 @@
 /* Fokusdex – KVELDSBYEN (v2, steg 1: grunnmuren; Opus 15.12). Etter «Done for today» er byen menyen: seks steder rundt ett midtpunkt, navnet står på
    huset, kveldens sted lyser, og «Tonight» er den eneste lappen. Lyktene tennes per studietime, raidtårnet er mørkt til et raid venter, og et trykk på et sted
    gir panelet med ett navn, én linje og én knapp. Linja nederst går rett til kveldens modus (todayMode i league.js, som linja i uka.js).
-   NØKKELEN townOn(): av som standard, så appen er som før. På: localStorage 'fokusdex.town' = '1' (townSet(1, 1), bryteren i Profile › Admin) eller ?town=1.
+   NØKKELEN townOn(): på som standard fra «Demo v2» (huben 15.12, etter at livslagene ikke går under #ov). Av: localStorage 'fokusdex.town' = '0' (townSet(0, 1), bryteren i Profile › Admin);
+   ?town=1 slår den på uansett.
    VALGENE (Appearance › Evening town, per enhet som LOOK): temaet (B Borgberget, D Havna, E Fjellet, F Lyktetreet; Havna er standard), årstiden (Auto etter
    datoen, eller låst til vinter eller vår) og Town eller List (den gamle stabelen er reserven).
    TEGNINGEN: hvert tema er en maler (TOWNT) som tegner byen én gang i full oppløsning med byggeklossene fra Fable sin Havna (townKit: hus, vindu, skilt, lykt,
@@ -15,9 +16,9 @@
 
 /* ---------- Nøkkelen ---------- */
 const TOWNV = 0;
-let TOWNK = TOWNV; try { if (!TOWNK) TOWNK = (typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.town') === '1') || (typeof location !== 'undefined' && /[?&]town=1(&|$)/.test(location.search || '')) ? 1 : 0; } catch (_) {}
+let TOWNK = TOWNV; try { if (!TOWNK) TOWNK = (typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.town') !== '0') || (typeof location !== 'undefined' && /[?&]town=1(&|$)/.test(location.search || '')) ? 1 : 0; } catch (_) {}
 const townOn = () => !!TOWNK;
-function townSet(v, keep) { TOWNK = v ? 1 : 0; if (keep) try { if (TOWNK) localStorage.setItem('fokusdex.town', '1'); else localStorage.removeItem('fokusdex.town'); } catch (_) {} return TOWNK; }
+function townSet(v, keep) { TOWNK = v ? 1 : 0; if (keep) try { localStorage.setItem('fokusdex.town', TOWNK ? '1' : '0'); } catch (_) {} return TOWNK; }
 
 /* ---------- Valgene (Appearance › Evening town), lagret på enheten som utseendet ---------- */
 const TOWNPK = 'fokusdex.townp', TOWNTH = ['borg', 'havna', 'fjell', 'lykt'];

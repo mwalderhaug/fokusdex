@@ -10,6 +10,8 @@
 .tw-tn,.tw-halo,.tw-pool,.tw-raidg,.tw-selg{mix-blend-mode:screen}
 /* livet i byen (townLifeBuild): små lag som beveger seg med Web Animations (transform og opacity), klippet til bildet */
 .tw-liv{position:absolute;left:0;top:0;width:390px;height:844px;pointer-events:none;overflow:hidden}
+/* Livslagene går ikke under et åpent overlegg (#ov): skjult så lenge det står (samlingen 15.12, før townOn ble standard). */
+body:has(#ov:not([hidden])) .tw-liv{display:none}
 .tw-lv{position:absolute;pointer-events:none;will-change:transform,opacity}
 .tw-selg{width:140px;height:112px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,210,122,1),rgba(255,210,122,.5) 25%,rgba(255,210,122,.13) 60%,rgba(255,210,122,0))}
 /* stedene: usynlige knapper over husene (navnet står på huset) */
