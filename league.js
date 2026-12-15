@@ -2370,7 +2370,7 @@ function finishFactory(B) {
 }
 /* En klar runde i Battle Frontier lar deg beholde én av dem du leide (S.fac.keep venter til du har valgt, eller sagt nei). Den kommer på nivået
    laget ditt tåler og i den formen nivået tillater, slik et bytte i ligaen gjør, med de samme IV-ene og naturen den hadde. Den selges som en fra en pakke. */
-function facKeepList() { const cap = Math.max(5, Math.min(FACLV, refLv())); return (S.fac.keep || []).map(x => ({ id: fitForm(x.id, cap, 0), lv: cap, sh: x.sh, iv: x.iv, nat: x.nat, from: x.id })); }
+function facKeepList() { const cap = Math.max(5, Math.min(FACLV, refLv())), all = S.fac.keep || [], op = typeof pgdx === 'function' && pgdx(1) ? all.filter(x => S.regions.includes(regOf(x.id))) : all; return (op.length ? op : all).map(x => ({ id: fitForm(x.id, cap, 0), lv: cap, sh: x.sh, iv: x.iv, nat: x.nat, from: x.id })); }
 function facKeep(i) {
   const l = facKeepList(), x = l[i]; S.fac.keep = null;
   if (!x) { save(); return null; }
