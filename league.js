@@ -549,11 +549,11 @@ Object.defineProperty(POOL, 'warden', { value: WARDEN, enumerable: false });
 let NF2 = 0; try { NF2 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.nf2') === '1' ? 1 : 0; } catch (_) {}
 const nf2 = () => NF2;
 function nf2Set(v, keep) { NF2 = v ? 1 : 0; if (keep) { try { if (NF2) localStorage.setItem('fokusdex.nf2', '1'); else localStorage.removeItem('fokusdex.nf2'); } catch (_) {} } return NF2; }
-/* NFO (v2-nfo, 15.12): motstanderlagene i Nightfall på nytt (nfoFoe og resten står ved facMon). Av som standard; på: localStorage 'fokusdex.nfo' = '1' på
-   enheten, eller nfoSet(1) (simene, sandkassa). Virker både med og uten NF2. */
-let NFO = 0; try { NFO = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.nfo') === '1' ? 1 : 0; } catch (_) {}
+/* NFO (v2-nfo, 15.12): motstanderlagene i Nightfall på nytt (nfoFoe og resten står ved facMon). PÅ som standard fra nfo10 (Jazz 15.12 18.30: «Ja de nye
+   nightfall-motsatnderne skal slås på.»); det gamle: localStorage 'fokusdex.nfo' = '0' på enheten, eller nfoSet(0). Virker både med og uten NF2. */
+let NFO = 1; try { NFO = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.nfo') === '0' ? 0 : 1; } catch (_) {}
 const nfo = () => NFO;
-function nfoSet(v, keep) { NFO = v ? 1 : 0; if (keep) { try { if (NFO) localStorage.setItem('fokusdex.nfo', '1'); else localStorage.removeItem('fokusdex.nfo'); } catch (_) {} } return NFO; }
+function nfoSet(v, keep) { NFO = v ? 1 : 0; if (keep) { try { if (NFO) localStorage.removeItem('fokusdex.nfo'); else localStorage.setItem('fokusdex.nfo', '0'); } catch (_) {} } return NFO; }
 /* [navn, bilde, tittel, type, artene (de tre første kan være esset), låt, { cn, cc, ep, ace, mg, vwk }]. Plassen i WARDEN (4–11) er bildet 'nf:<plass>'. */
 WARDEN.push(
   ['Hati', 'nf:4', '', 16, [473, 131, 452, 461, 471, 478, 615, 614, 584, 124, 359, 262, 319, 365], '', { cn: 'Warden of Dusk', cc: '#8fe3ff', ep: 'the Moon-Hunter', ace: 3 }],
