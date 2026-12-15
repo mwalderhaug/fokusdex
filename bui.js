@@ -11,6 +11,9 @@ const BT = { B: null, busy: false, v: null, menu: 'main', res: null, ty: 0, tap:
    RAID I VANLIG FART (rf1, Jazz 26.11): alle kamper mot legendariske (B.raid fra raidBattle: dagens raid, pakke-raidene, Dark/Shadow Mewtwo i begge fasene og
    raidene etter Cynthia og Ghetsis, også i Sandbox og når kampen hentes fram igjen) går i vanlig fart (PACEN), uansett FAST. Lydene følger (bFast, sfxTrim i pack.js). */
 const PACEN = 1.25, raidPace = () => !!(BT.B && BT.B.raid && !BT.B.pace);
+/* NØKKELEN TIL KAMPMOTOREN I v2 (v2-kamp, 15.12): kam = kameraet under angrepene (2 = ett rolig kamera, 1 = som i steg 7), flyt = meldingene om boost og
+   status (2 = raskt i bildet, 1 = som før). Det gamle kan vises med localStorage 'fokusdex.kamv' = 'kam=1,flyt=1' (eller KAMV.kam = 1 i konsollen). */
+const KAMV = (() => { const o = { kam: 2, flyt: 2 }; try { const q = localStorage.getItem('fokusdex.kamv'); if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a in o && b !== '' && !isNaN(+b)) o[a] = +b; }); } catch (_) {} return o; })();
 const bPace = () => (BT.B && (BT.B.pace || (BT.B.raid ? PACEN : 0))) || 0, bFast = () => (bPace() ? !!BT.B.quick : !!S.bfast);
 const spdF = () => (bPace() || (S.bfast ? 2.6 : PACEN)) * (window.FXSLOW || 1);
 const sfxFast = () => (bFast() && BT.B && document.getElementById('arena') ? { rate: 1.22, max: 0.9 } : null);
@@ -1266,6 +1269,47 @@ const hK = h => Math.max(0.84, Math.min(1.42, 1 + (h < 1 ? 0.1 : 0.13) * Math.lo
 const RAIDK0 = 1.1;
 const raidK = (id, k) => { try { if (typeof G3D !== 'undefined' && G3D.alt && /(^|[^a-z0-9])gk1([^a-z0-9]|$)/.test(String(G3D.alt[id] || ''))) return k; } catch (_) {} return Math.max(RAIDK0, k); };
 const sprK = (side, b) => { const k = hK(htOf(b.id, b.mega)); return side === 'me' ? Math.min(2.3, 1.9 * Math.pow(k, 0.6)) : BT.B && BT.B.tr && BT.B.tr.wild ? raidK(b.id, k) : k; };
+/* SPRFOT:START (laget av work/tools/sprfot.py: ikke rett for hånd) */
+/* Hvor føttene og midten ligger i hvert kampbilde, slik Black/White plasserer figurene: per art seks tall (front dx2, dg og tp, så det samme for bak), hvert som to
+   tegn i grunntall 36 med 648 lagt til. dx2 = rammens midte i forhold til bildets midte (halve bildepiksler), dg = rader av bildet under bakkelinja
+   (negativt = svever), tp = rader fra toppen av hvilestillingen ned til bakkelinja. SPRFOT.d er artene 1–649 etter hverandre, SPRFOT.m formene og Mega-formene etter bildenummeret hos PokeAPI. */
+const SPRFOT = { d: 'i3i0ixi2i1iui0i0jfi1i1j9i0i2jxi3i1jri1i0j6i4i1j5hhi0jkiji0jmhri0k9iii1k9hzi0j3i5i3j3hwi0jli6i2jpi2i0jqi2i3jphui1j0i6i1iyi1i1j1hti1j7hzhyjni0hyjnhti2j1ici0j2i3i1j3i0i0j3iehzjshghyjsi0i1j5hxi1j4i6ihkahvi2k5i0i0jwiai0juhxi0j7ibi0j6i1i0jfi4i0jghzi0j3i0i0j4i8idkmhyihknhli0j9i5i3jbiki1jvhpi1juhui0jaifi1jbiki1jphki1jthxi0j3i9i0j2i5i0jdhti2jci5i0iyhzi0j0i2i1jai3i3j7i3i0jxi3i3jwi5i1j0hzi1j4i4i0jfhti1jghui1jvi6i3jri3i0j3hwi0j4i6i0jghpi1jfhyi0jai2i1jchyi3jyi3i1jshzi0iyi4i2j0i0i2jli1i4jihzhrjjhzi1jmi0i8jvi5ibjvi3i0izhxi0j0i4i0j9i1i1j9i8i0jdhzi1jcibi0j1hzi0iwi2i3jlhui0jghwi0jhhwi0jgivi1k1hihzk2hwi0iri8i1iohwi0j5i2i0j6hui0jehui4jbhki0jqi0i1jki1i0j9i1i0j8i8i0jnhzi1jlhti0jdhzi1jciei0jki2i1jjhyi1j6i6i1jahvi0jxi8i1jwhni0iyiai1iyhyi0jahyi0jbi3i0jli0i1jkhsi4j8idi5j7i2i0jki3i3jli4i0jvhzi1jui2i0jei1i1jfi1i0jxhxi1jwi5i0jwhvi1jxhxi0j8i4i0jaiei1jdhui2jehzi0jzibi1jxi3hxjohsi2jpiji3joi0i4jphvi1iohti1isi1i0j8hti0j7i4i0jli2i1jjhoi0jliei0jnhsi0k1ici0k1hxi0j8i7i0j8hoi0joi4i0jlhzhhj9i0hfj9i4hxjkhzhyjii3i0jci0i0jehui0jhi1i0jii4i0k4hui2k2hki1j9i7i0j7hxi2jwhsi5jwi4i0j1i3i0j4hyi0jmi5i0jqhyi0ivi0i1irhvi0jpi9i0jkhxi3k0iai3k1hxi0jvhvi1jxi6i0jkhwi1jii0i0k2hyi1jzi2i0jghti0jgi3i0jqi1i0johzi0j3hxi1j6i2i0jnhvi1jrhui1iui2i1iwi0i1jahyi2jai0i1j0i1i2ixi0i0jyi1i1jyibi0j3hvi2j3i3i4jbi1i2jdibi0jxhsi1jvhwi0jni4i1jki6i0jghmi0jhhthvjohwhrjnhvhwjwi3hxjvi4i0jihvi0jihzi0jri2i1jqhzi1j8hyi2j8i1i0j6i1i2j5iai0jphwi1jti6hjjohthgjohthtjiiehtjjibhujrhohtjsi2i2jriii3jxi1i3j9i5i5jai3i3jkhzi0jihyi0jhhyi1jfhyi0jphpi2jqi3i2jihmi3jii6i0jphxi1jni3i0jphti0jnihi0jphyi1jphhi0jni4i1jihzi0jlhmi1jehki4k7i9i3k5hui2jvi0i6jzhxi0ithzi1ithwi0jbi5i3jchyi3jhi1i0jihti0jdi7i1jchmi0jdimi1jbhvhpjfi2hmjghzi1iyhwi4iyi0i1jchui1jehxi3iui9i3iwhui0jpi1i0jji4i5k1hxibk6i0i1jvhwi1jri1hukfi0hwkci4i0jzi3i0k1idibkdidi4k0hui4j8igiajai4i0jwi8i4jvhhi0k8iii0k9h8i0jtiri0jthjhpjihuhujghri0j8i5i0j9hwi1jpi1i1jphzi0kai2i0k8hsi0j1i6i0j0hvi0j9idi0jhhzi0jzi6i1jyi5i0j0i8i1j3i1i1jmi6i1jmhqi0k0iai1k1iei2jsi0i1jri1i0jjiei0jli5i3j7i1i0j8i2i0jui0i0jvi4i0jdhyi1jai1i0jhhzi0jfi1i2iqi1i2iui2i0jdi8i0j7i5i4jri1i0jni4hmjkhyhijji0hxjlhvhxjmici0j1hxi6j1i0i3iri1i3irhxi0ivhyi4iviei1ishsi2iti0htjki8hwjli3i1j1i4i3iwhvi0jhihi1jfhui0j3i6i1j4hyi0jfidi1jfhti1juhzi1johyi0j4i0i1j0hxi1izi2i2ixi1i0jnhui3jmifi0jjhfi1jhi7i1jmi4i1jlhyhzj8i3hyj9i2hkjlhyhljki0hxjii2hyjkhvi0jki8i0jgi0i0iwi2i0iwi6i0jci0i0jhhzhujrhyhnjqi1i0ivhxi1iuhxi1jhidi5jjhhi0jhiqi0jehzi0jfi7i0jfi1i0j8i2i0jbi2i0jwi7i1jvhwhujri6hvjhhzhljehzhkjfi3i0jfhxi0jlhti0jxigi1jyi2i6jahzi6j9hzi6jfhwi6jfi1i0j9ici1ithxhyjlhuhzjpiai3k7hzick8i4i0j4i1i0j0i1i0jii0i0jihxhwjkibhwjli3i0k1hsi1k2hwi0j9i0i2j8i1i0jrhri0jti8i0jchyi0jci0i0j0i1i1izhxi0jwhvi0jwhvi0j4hxi0j6i4i0jkhzi0jmi1i0imi0i1inhzi1jjhsi0jkhxi1j6hxi1j5hvhljjighujkhzi0j9i4i2jgi5i0jeici2jgi0i3jui6i7jvi1i0jwi3i0jri7i0j8hti0j8hri0jvihi0jui0i4k6i0i5k8i8i1ivhzi1iwi5i4jchoi0jci3hmjohyhsjoi3i0jyhzi1jyiii0jdhvi1jei2i0j9i0i1j9iai2jgi5i3jghzi3j0i2i3j1i7i0j4i1i2j4hyi1j3i0i2j4i4i2jci0i1jci1i2jihyi2jfi0i0jti2i1jshyi0jwidi1jyi3i0jxhui4juhzi0j8i5i2j8i2i0j7i1i1j9hui0k4ili3k7hnhzkjhshykmhvi0krhyi1kmi6htjdhyhwjfi1i6j9hyi5jai2i0jlhxi1jpi1i0jzi5i6k5hxi0j7i3i0j6i1i0jri1i0jthzi0k3hxi0k0hxi0j6hyi1j7hwi1jkhwi0jmi2i1jmhui0johsi0j4i3i0j5i8i0jsi0i0jthsi0j2hzi0j3hzi0iyi2i7j1hzi0j4iai0j9hyi1j7hyi1j3i0hwjihzhwjni1i0j3hyi0j3i0hqjhi0hvjii0i1ixi0i1iwhyi1j9i2i1jahui1k1hwi4jwhxi0j2hxi0j1i1i0jki4i0jii1i5juiii5jrhxi0j0i0i0iyhwi0jki0i0jjhzhojji1hmjji1icjshmi7jvhzi0j3i0i0j6hyi0jihzi0jhhzi3k1hoi1k3i0i1j6i1i0j6hxhyjohzi0jmi8i0ixi6i0ixhpi0jqi5i1jpi0i0ithxi0izi9i0jji6i2jmi1i1jlhzi1jjhzi1irhwi0ithzhtjmhvhpjmhzhrjlhzhsjmi8i0j2hzi0j2hzi0jphui0jpi0i0jwi2i1jyi1i0jhhui0jfhsi0k4hvi0k2hui0j7hyi0j7hwi0jahyi0jbhui0j4i4i0j2hzi0jji0i0jjhzi1j7i3i1j6iji0jbhgi1jbi2i0ivhyi0iwi5i0jdhsi0jei1i0k0i1i3k4hyi5j6i0i5j3hui0jui3i0jui2i0izi1i0iwi6i0jvi0i0jwhyi0j7i2i2j7i1i0j7i0i1j8i0hwjii3hwjihxhujmhzhsjhi0i0jahyi0jahzi0j3i0i0j2i0i1jni6i1jji0hvjki3hvjlhyhvk3i1hvk3i2i7jci3i7jchzi4k4i2i3jvi4i0jbhwi0jghxi0joi3i1johyi0jui3i0jri4i0jfi0i0jfi1i0jui3i1jri7i0jehvi1jii2i0j6hzi0j9i0hqjkhxhojki5hwk1hphwk0i6i0j1hxi0j1hyi0jyi1i0jyhzhpjoi2hsjphyhujyi2hvk3hui1jpi6i1jniai0jnhmi1jni0hxjlhzhvjohvhvjyi1hvjyi4hfjghwhfjhhvi0jci5i0j8i7i0j8hxi0j8i4i1johvi2jnhvi2j1i2i2j1i0hzjvhyhyjwi0i1jihsi0jii4i0k6hui1k6hzi1jei2i5j2hpi0jvi6i0juhyhtjmi4htjji0i2k4i9i2k4i7hjjghzhkjhihi0jih9i0jjhzhojfi3hojkhvi0jfi7i0jghzhojihnhpjjhwi0jwi4i1jwi4i0k8i5i0kei3hzjnhvi0jnhxi0jmi4i0jki0i1j4hvi2j5i0i0j3hzi0j2hvhyjshphyjqhzi0iyhzi0ixhxi0jbi6i1j9i3i0jui0i1jwhzi1j5i0i2j4i3i3jvhpi0jyhjhujkiphujri7hvjkhvhwjji4hijjhshijjidi1jdhti0jdhyhzjci5i0jdhxi0jzhvi4k5hthljhi1hljhi1hyjoiahxjli3i0jghzi0jgi2i0jxi1i0jwhzi0juhzi0jti5i0jpi0i0jvhthyjkhwhyjlhwhzk3hzhxk5hxigjrhvi0johqi0k2i1i4k2iihykhhnhzkti1hojgi0hnjghyi0k5hxi1k4i1i0j6i0i0j7hzi0jmi1i0jnhui0k5i6i0k6hxi1j9hzi0jahqi0jgi0i1jihqi0jwi7i0jwi6i1izi3i1izi9i1jlhui2jji2i0k5hvi0k2hyi0j3i6i0j3hti0jgiai0jfi5i0jshwi2jphzi1j3i2i1j1hyi0jkhyi0jli4i0j9i3i0jbi4i0jmi2i0jmi1i0j0i2i0j2hyi0jchzi0jghxi0jqhzi0juhzi0j4hzi0j4hzi0jmi1i0jmibi1jkhui1jmi1i0k6i1i0k8i5i0j3hvi2j3i1i2jlhzi1jphohrjki4hrjjhxi6jki5i7jki0hrjlhzhwjni0hjjei1hjjehzi3jqi3i6johxi0jdi1i2jdhni0jdhyi0jdhvi0jxidi0jxhti2iwhzi2iwhzi1jchzi1jdi1i1j2hzi1j4hxi2jihxi1jki5i0jyhvi0jxhihyjniohzjnhxi4jji1i1jni2i1jlhqi1jliai0jqhqi1jqhxi2k0hzi5k3ili0jkhii5jmhoi0jmiai0jii4i0jmhxi0jlhwi0j1i7i0j0hvi0j6i3i0j6i0i0jii0i0jrhzhsjii0hvjhi2i4jsi2i4jshyi1jehwi1jehxi1jmhyi2jnhzi0j6i1i1j6hxi1j5hyi7j6i2i0jghui0jgi1i0jfhzi0jci1i0jphxi1johvi0k4i1i5k2i4i0jbhxi2jbi1i1j9hvi1j8i1i0jri5i0jui0i0j4hzi0j7hvi1jpi0i2jvhvi0jai4i1j8i4i0jqhri0jthxi1j6hxi1j8i2i0jmhti1joi1hwjvi1hyjthlhpjfi4hljai7i3jvhwi0k5i0hvjgi1hwjhi0i3jfhyi2jfhwi0jxhvi4jyhui0jti1i0jpi2hxjoi4hwjki6i0juhii0juhxi1jwi2i1jui1i2jthzi2jti5i2jzhri2jwhli0k2ici0jyi0hsjghyhsjhi3icjuhyidjqhsi0jei0i0jfhwi0jhhxi0jihyi5jvhxi4k0i0i0jxi1i0jxhxhvjlhvhvjlhwi1jxi1i0jxhzi1jqi0igjpi4hzjuhwhzjxhxi2jpi0i2jmi1hyjhhyhyjghkhojii1htjmhyi7jihsi4jqi2hwjkhyi3jli4i1kfhyi0kdi4i0jvi1i0jzi1i0jjhwi1jdi1i1jwhxi1jzi2i0k9hyi0k7i0hxk1hzhwk4hthnjfijhmjlhyhkjji2hijpi6i8k0i1i7jzi6i1ivi2i2ithxi2k2iai1k4i1i0jihyi0jihwi0j1i8i0j2i4i0jmibi0joi6i1jwhvi1k0i1i2j3iai1j5hvi0jli7i2jnhri0k1ibi1jzi3i0j0hzi3j0i4i0jki2i0jkidi0k8hsi0k8hri0j4iei0j4hhi0jxiai0jui0i1j7i1i1j6i1i0jgi4i0jhi4i1jwi2i3jwi1i0jdhyi1jdhsi0jqiai0jqi6i1j6hzi0j8hzi0jyi7i0jxi2i1j7hyi1j8hzi0jni5i2jniai0j8hvi0j7i2i0jmibi4jmhzhkjii0hnjihzhyjsi0hyjqhui0j1i6i0j2hpi0jkiei1jkhni0k3ioi0k2i4i0jphxi0jphmi0k0iai0k0i0i0j0i0i0izi4i1jehxi0jehyi2k4i5i0k4i3htjhi1hqjihzifjti2igjxi0i0jei1i0j7hti7jribi9jwiai0jghyi0jfi0i0j5i7i0j6hti0jzi4i0jrifi0jthxi0jmhri3iviai5iyi0i0jbhxi0j8ifi1jthbi0jsi8i0jfhxi0jfhxi0jmi4i2jli1i0j0hri0j1hzi1j5i6i1jbhxi0k3hui0k5hui0izi9i0izi4i1j7hui2j8i1i0kahzi0k7i1hgjai0hhjchzi1jgi3i0jehzi0j9i1i0j9hzi0jvi0i0jvi4hmjki5hmjli2i4iqi8i0ixhri0joiki0jriji0k0i7i0k3hzi1j0i4i2j0ibi2juhzi2jpi0i0jthqi0jzi0i2j0hyi2ivi2i2jsi2i3johzi0j4hyi2j4i1i1joiai2jphui2kki0i2khi6hqjii5hpjjhqi1kaidhyk7i0i7j1hzi4j3hzi2joi1i2jqhyi4j3hzi1j1hxhwkihxhwkqi1i2j1i0i4j1i6i0jxhti6k4hyi2jbi1i0jbhvi0jsibi0jui4i3jdi5i4jdi2i0jli0i2jki0i0j3hwi0j4i1i0jihvi0jfi1i0k1hxi0k1hwhejghyhejgi3hxjji3i0jgi0hyjki1hxjoi9i0j4hni2j4i1i0jsh9i0jrithljjh8hqjlhwhxjui4hxjri3hzjvi0hzjui6i0jdhqi0jehzi0k3i1i0k4hii9jmh6i8jmi4i0j6i3i0j8iei1jzhqi6jwhzi1iwhyi0ivi5i0jii1i0jkhxhwjwi0hwjyi2i2k2i0i1k3i0hykahyhzk8i9i0iwi4i1iui8i2jghzi1j6hzi0j0hzi0j0hzicjuhuicjthzhkjkhzhmjki0hvjli6hvjoi0hvjri1hvjui1hdj6i1hdj7i0hvjxi1huk1hqi1jthzi1jwi2htjhhzhsjii2i1jphxi0jpi0i0j1hzi0j1i3i8jki0i5jli0i5jzi0i4jzi1i0j9i3i0j9hxi0jmi2i1jli1i0kcigi1kehzi1j0hyi1iyi2i0k2i2i0k2hui3k5hui3jyi0i0izi0i0iyh1i0jjiwi0jmi2i1j6i1i1ishyi1j8hxi0j7hxi0jxi2i2jpi5i0jzibi4k2i0i0jki0i0jni0i0k3i2i0k8iki0j4hpi0j7hsi0jxi8i0k0hqi0jlhxi0jfi0i0jchxi0jdiaiekhhni7kpi5i1jnhui0jmi2i0jxi0i1jxiki0jlhqi3jki2i0iwi1i3ivibi0jehxi0jei1i0joi8i0jqhqi5kaiai9k8i2i0j9hwi1j6i0i2k1hzhwk2hyi1k3i2i1k5i7i0jnhsi0jki5i0jyhui0jvhwhzk7i6hzk9hti1kbidi2kfi2i0kahxi1kgi2i0kjhpi0kfi1hwkbi2hxk7i3i0k2hyi1jwhyi0jnhzi0jnhxi2jfhyi4jfi6i0jxhzi0jv',
+  m: {10001:'hzi1kchyi1kb',10002:'hvi0k5hvi2k3',10003:'hyi0k6i1i0k5',10006:'i1i0jghui0jh',10007:'hzhyk9hrhykb',10018:'i2i2jsi6i2jp',10019:'i9hvkmhahvki',10020:'hdiak3iui6ki',10021:'i4i0kfi2i1kf',10022:'i5i6knhri2ko',10023:'hyi0kjhyi3kl',10024:'ici0jthwi0jv',10033:'i0ibk2i0iejw',10034:'i0i7kai0i8k9',10035:'i0i0kji0i1kj',10036:'i0i5kfi0i8k5',10037:'i0hykni0hykn',10038:'i0ihjqi0ijjm',10039:'i0ihjqi0igjt',10040:'i0i9k1i0i6k8',10041:'i0i4khi0i4ki',10042:'i0icjvi0i8k2',10043:'i0iejwi0iak5',10044:'i0idjvi0ifjv',10045:'i0ibk2i0ibk2',10046:'i0i8k9i0i5ke',10047:'i0ibk3i0ibk3',10048:'i0i7kbi0i8kb',10049:'i0i6kci0i2kk',10050:'i0i0koi0i2ki',10051:'i0ibk3i0i9k6',10052:'i0iejwi0idjz',10053:'i0i8k8i0i4kh',10054:'i0iejwi0ibjz',10055:'i0ibk2i0i7kb',10056:'i0igjti0ihjr',10057:'i0idjyi0ihjn',10058:'i0i9k7i0ibk1',10059:'i0ifjui0iejw',10060:'i0ibk2i0ibk2',10062:'i0i7k4i0iajy',10063:'i0i7k4i0iajy',10064:'i0ifjvi0iejs',10065:'i0i3khi0i9k6',10066:'i0igjti0iejx',10067:'i0hwkqi0i0ki',10068:'i0ibk2i0iejy',10069:'i0ihjri0igjs',10070:'i0i6k7i0i4ka',10071:'i0ibk1i0i8k4',10072:'i0i3kii0i6kf',10073:'i0i2kfi0hvks',10074:'i0i9k0i0iajy',10076:'i0i4kbi0iejp',10077:'i0ick1i0i6jt',10078:'i0i7k6i0iak2',10079:'i0hukui0huku',10087:'i0iejwi0iejx',10088:'i0iejwi0idju',10089:'i0i6k6i0i2kf',10090:'i0i5k8i0i7k3',10278:'i0icjti0icjt',10279:'i0i0koi0i1km',10280:'i0i6kbi0i6kb',10281:'i0hykmi0i0ki',10282:'i0i2kji0i1kl',10283:'i0i9k6i0i9k5',10284:'i0i1kfi0hzkk',10285:'i0hvksi0hwkq',10286:'i0i0koi0i2kj',10287:'i0ibk2i0ihjp',10288:'i0i0koi0i0ko',10289:'i0ifjti0igjr',10290:'i0iajxi0i4ka',10291:'i0hukui0huku',10304:'i0iejji0ifjj',10305:'i0idjsi0idjs',10306:'i0i2kei0i2ke',10307:'i0iejvi0ifjt',10308:'i0hvksi0hukt',10309:'i0i5kdi0i6kc',10310:'i0idjxi0idjx',10311:'i0ihjqi0ihjp',10312:'i0i1kgi0i5k8',10313:'i0i0koi0i0ko'} };
+/* SPRFOT:END */
+/* PLASSERINGEN FRA BLACK/WHITE (steg-7-kamp, Jazz 11.12), målt på ekte skjermbilder i 256 × 192 (work/steg7/kamp/README.md):
+   BW tegner motstanderen med 1 skjermpiksel per bildepiksel og din med 2, og setter hver figur slik at det laveste punktet i hvilestillingen står på en
+   fast bakkelinje og rammens midte på en fast x. BWP = [x, bakkelinja, størrelsen] i én mot én; doble står i dblui.js (DBLBW). */
+const BWP = { foe: [189, 98, 1], me: [59, 212, 2] };
+/* Tabellens tall for bildet som faktisk er lastet: [dx2, dg, tp] (se SPRFOT). Et reservebilde (statisk, fra et annet sted) får 0, 0 og hele høyden. */
+function sprFot(im) {
+  const src = im.currentSrc || im.src || '', m = /\/(\d+)\.(gif|png)(?:$|[?#])/.exec(src), n = m ? +m[1] : 0, def = [0, 0, im.naturalHeight || 60];
+  if (!n || !/PokeAPI\/sprites/.test(src)) return def;
+  const ani = /\/animated\//.test(src), aniForm = n > 649 && MEGA.some(e => e[5] === n && e[6]);
+  if (n <= 649 ? !ani : aniForm !== ani) return def;
+  const c = n <= 649 ? SPRFOT.d.substr((n - 1) * 12, 12) : SPRFOT.m[n]; if (!c || c.length < 12) return def;
+  const o = /\/back\//.test(src) ? 6 : 0, v = i => parseInt(c.substr(o + i, 2), 36) - 648;
+  return [v(0), v(2), v(4)];
+}
+/* Setter et kampbilde i hele enhetspiksler: tgt = spillpiksler per bildepiksel i BW (1 eller 2), (fx, fy) = rammens midte og bakkelinja i spillpiksler.
+   N = hele enhetspiksler per bildepiksel, det nærmeste hele tallet til BW-størrelsen (på en iPhone på 390 px: 4 for motstanderen og 9 for din, mot 4,29 og
+   8,58 i BW-mål), og aldri mer enn en femdel mindre. Bildet får bredde og høyde i stedet for en CSS-skalering, og står på hele enhetspiksler, så hver
+   bildepiksel blir like stor (ingen ujevne kolonner). o.me: din egen løftes så minst 24 spillpiksler synes over tekstboksen (i BW skinner den gjennom
+   boksen; her er boksen tett). Gir størrelsen i spillpiksler per bildepiksel. */
+function sprSnap(el, im, tgt, fx, fy, o = {}) {
+  const ar = $('#arena'); if (!ar || !ar.clientWidth || !im.naturalWidth) return 0;
+  const u = ar.clientWidth / 256, dpr = window.devicePixelRatio || 1, P = u * dpr;
+  let N = Math.max(1, Math.round(tgt * P)); if (N < tgt * P * 0.8) N++;
+  const s = N / dpr, S = s / u, [dx2, dg, tp] = sprFot(im), nw = im.naturalWidth, nh = im.naturalHeight;
+  if (o.me) { const top = fy - tp * S, need = Math.min(24, 0.6 * tp * S); if (144 - top < need) fy -= need - (144 - top); }
+  const st = im.style;
+  st.width = (nw * N / dpr).toFixed(4) + 'px'; st.height = (nh * N / dpr).toFixed(4) + 'px';
+  st.left = (-Math.round((nw + dx2) / 2 * N) / dpr).toFixed(4) + 'px'; st.bottom = (-dg * N / dpr).toFixed(4) + 'px'; st.transform = 'none';
+  el.style.left = (Math.round(fx * P) / dpr).toFixed(4) + 'px'; el.style.top = (Math.round(fy * P) / dpr).toFixed(4) + 'px';
+  /* EBDX (geom i ebxp.js) og arenaen regner størrelsen som --z × --k × --cz. */
+  const z = parseFloat(getComputedStyle(ar).getPropertyValue('--z')) || u * 0.8, cz = parseFloat(ar.style.getPropertyValue('--cz')) || 1.1;
+  el.style.setProperty('--k', (s / (z * cz)).toFixed(4)); el.dataset.n = N; el.dataset.fy = fy.toFixed(1);
+  return S;
+}
 /* Din Pokémon står midt på plattformen sin, som ligger nederst i bildet bak tekstboksen. Er den så liten at den ville forsvunnet bak boksen,
    flyttes den så langt bakover på plattformen at godt over halve kroppen vises (--ly = hvor mye). Regnes ut når bildet er lastet,
    sammen med taket på størrelsen (--k) for begge sider. */
@@ -1274,8 +1318,8 @@ function seat(side) {
   const set = () => {
     if (!img.naturalHeight || !img.isConnected) return;
     const me = side === 'me', cz = parseFloat(ar.style.getPropertyValue('--cz')) || 1.1, k0 = parseFloat(el.dataset.k) || (me ? 1.9 : 1);
-    /* g5: to spillpiksler per bildepiksel, som baksidene i Black/White, og høyst 176 høy. Ingen løft: kanten og tekstboksen kutter den. */
-    if (me && ar.classList.contains('g5')) { el.style.setProperty('--k', Math.min(2.5 / cz, 176 / (img.naturalHeight * 0.8 * cz)).toFixed(3)); el.style.setProperty('--ly', '0%'); return; }
+    /* px (steg-7-kamp): trenerkampene står som i Black/White, i hele enhetspiksler (sprSnap). Doble setter sine egne (dblSeat i dblui.js). */
+    if (ar.classList.contains('px')) { if (ar.classList.contains('g5')) { const p = BWP[side]; sprSnap(el, img, p[2], p[0], p[1], { me }); el.style.setProperty('--ly', '0%'); } return; }
     /* De aller største holdes innenfor skjermen: bredden og høyden har et tak. Motstanderen står nær høyre kant og øverst i bildet,
        så taket hennes regnes fra der føttene faktisk står: hun skal aldri kuttes av kanten eller toppen. */
     const u = ar.clientWidth / 256, fx = u ? el.offsetLeft / u : 190, fy = u ? el.offsetTop / u : 95;
@@ -1297,7 +1341,8 @@ const anc = (side, dy) => { const sp = $('#s-' + side), ar = $('#arena'); if (!s
 function camFit() {
   const ar = $('#arena'); if (!BT.B || !ar) return;
   const h = Math.max(...['me', 'foe'].map(s => { const v = BT.v[s], b = v && teamOf(s)[v.i]; return b && v.hp > 0 ? htOf(b.id, b.mega) : 0; }));
-  ar.style.setProperty('--cz', (h <= 1.6 ? 1.1 : h >= 4 ? 1 : 1.1 - 0.1 * (h - 1.6) / 2.4).toFixed(3));
+  /* Trenerkampene (g5): banebildet står 1:1, som i Black/White, så plattformene ligger der spillet har dem. */
+  ar.style.setProperty('--cz', ar.classList.contains('g5') ? '1' : (h <= 1.6 ? 1.1 : h >= 4 ? 1 : 1.1 - 0.1 * (h - 1.6) / 2.4).toFixed(3));
   seat('me'); seat('foe');
 }
 function paintSprite(side, cls) {
@@ -1394,7 +1439,9 @@ function fxPos(side) {
   return r.width ? { x: (r.left + r.width / 2 - A.left) * k, y: Math.min(184, (r.top + r.height * 0.55 - A.top) * k) } : def;
 }
 /* Spritene forstørres etter bredden på arenaen (spillskjermen er 256 piksler bred). */
-function fitArena() { if (typeof $ !== 'function') return; const a = $('#arena'), m = $('#bmenu');   /* fit1: en resize før ui.js er lastet */ if (a) { const u = (a.clientWidth / 256).toFixed(3) + 'px'; a.style.setProperty('--z', (a.clientWidth / 256 * 0.8).toFixed(2)); a.style.setProperty('--u', u); a.parentNode.style.setProperty('--u', u); if (m) m.style.setProperty('--u', u); } }
+function fitArena() { if (typeof $ !== 'function') return; const a = $('#arena'), m = $('#bmenu');   /* fit1: en resize før ui.js er lastet */ if (a) { const u = (a.clientWidth / 256).toFixed(3) + 'px'; a.style.setProperty('--z', (a.clientWidth / 256 * 0.8).toFixed(2)); a.style.setProperty('--u', u); a.parentNode.style.setProperty('--u', u); if (m) m.style.setProperty('--u', u);
+    /* px: figurene står i hele enhetspiksler og regnes på nytt når banen får en annen bredde. */
+    if (a.classList.contains('px') && typeof BT !== 'undefined' && BT.B && a.dataset.w !== String(a.clientWidth)) { a.dataset.w = a.clientWidth; if (a.classList.contains('g5')) { seat('me'); seat('foe'); } else if (typeof dblSeatAll === 'function') dblSeatAll(); } } }
 window.addEventListener('resize', fitArena);
 function battleTag(B) { return B.tag ? B.tag : B.raid && raidDom(B.tr) ? `${B.mode === 'raid' ? (B.pkr && !B.pkb ? 'Pack raid' : 'Raid') : 'Sandbox'} · ${raidDom(B.tr).n}` : B.mode === 'raid' ? (B.pkr && !B.pkb ? 'Pack raid' : 'Legendary raid') : B.mode === 'pwt' ? `${B.cup} · ${ROUNDN[B.r]}` : B.mode === 'fac' ? `${FACNAME} · ${FACACT[B.round] || ''} · ${B.w + 1}/${FACN}` : B.mode === 'lab' ? `${B.exh ? 'Showcase' : 'Sandbox'} · ${B.tr.cn}` : `${B.dv ? divOf(B.dv).n + ' · ' : B.lap ? 'Lap ' + (B.lap + 1) + ' · ' : ''}${B.n + 1}/${LAPN} · ${B.tr.cn}`; }
 const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
@@ -1416,7 +1463,7 @@ function drawBattle() {
   FX.attach($('#fxc')); FX.speed = spdF();
   /* Steg 7 (område 7, Jazz 8.12): trenerkampene vises som i Black/White (klassen g5): din Pokémon stor nede til venstre, kameraet under angrepene og en tett
      tekstboks. Raidene har egne arenaer og står som før, og doble (B.dbl) har sitt eget oppsett. */
-  $('#arena').classList.toggle('g5', !tr.wild && !B.dbl);
+  $('#arena').classList.toggle('g5', !tr.wild && !B.dbl); $('#arena').classList.toggle('px', !tr.wild && !B.dbl);
   EBXP.attach($('#arena'));
   BT.sh = null; BT.atk = null;
   FX.hooks.shake = (ms, amp, kind) => shake(ms, amp == null ? 3 : amp, kind);
@@ -1453,7 +1500,7 @@ async function typeOut(s) {
   el.textContent = s; BT.tap = null;
 }
 /* div11b: viktige meldinger står etter lengden, 1,3–2,6 s (0,8 av det i rask kamp); de andre som før. */
-const BIGMSG = /is enraged!|fury wiped out|moves again in its fury|is gathering its power|unleashes the power it gathered|restored its strength|primal power|Mega Evolved|reverted to its primal/;
+const BIGMSG = /is enraged!|fury wiped out|moves again in its fury|is gathering its power|unleashes the power it gathered|restored its strength|primal power|Mega Evolved|reverted to its primal|is starting to stir|finally got its act together/;   /* v2-kamp: varslene om raidmekanikkene (RAIDM) */
 const bigReadMs = s => Math.min(2600, Math.max(1300, 42 * String(s || '').length)) * (bFast() ? 0.8 : 1);
 async function say(s, hold, big) {
   await typeOut(s);
@@ -1712,7 +1759,8 @@ function shake(ms, amp, kind, zoom, at) {
   const ar = $('#arena'); if (!ar || calm() || !(amp > 0)) return;
   const Q = BT.sh || (BT.sh = { id: 0, list: [] });
   Q.list.push({ t0: performance.now(), ms, amp, kind: kind || 0, zoom: zoom || 0 });
-  if (at) ar.style.transformOrigin = `${(at.x / 2.56).toFixed(1)}% ${(at.y / 1.92).toFixed(1)}%`;
+  const k2 = KAMV.kam >= 2 && kamOk(BT.B);
+  if (at) { if (k2) { Q.at = at; ar.style.transformOrigin = '0 0'; } else ar.style.transformOrigin = `${(at.x / 2.56).toFixed(1)}% ${(at.y / 1.92).toFixed(1)}%`; }
   if (Q.id) return;
   const scr = ar.closest('.bscreen');
   Q.id = requestAnimationFrame(function f(t) {
@@ -1725,7 +1773,8 @@ function shake(ms, amp, kind, zoom, at) {
       else { x += A * (Math.random() * 2 - 1); y += A * 0.7 * (Math.random() * 2 - 1); }
       z = Math.max(z, q.zoom * Math.pow(1 - k, 2)); big = Math.max(big, A);
     }
-    ar.style.transform = `translate(${(x * u).toFixed(1)}px,${(y * u).toFixed(1)}px) scale(${(1 + z + Math.min(0.04, big * 0.004)).toFixed(3)})`;
+    const zz = 1 + z + Math.min(0.04, big * 0.004), P = k2 && Q.at ? Q.at : null, cx = P ? P.x * u * (1 - zz) : 0, cy = P ? P.y * u * (1 - zz) : 0;
+    ar.style.transform = `translate(${(x * u + cx).toFixed(1)}px,${(y * u + cy).toFixed(1)}px) scale(${zz.toFixed(3)})`;
     if (scr) scr.style.transform = big >= 4 ? `translate(${(x * u * 0.4).toFixed(1)}px,${(y * u * 0.4).toFixed(1)}px)` : '';
     Q.id = requestAnimationFrame(f);
   });
@@ -1745,13 +1794,15 @@ async function ebxPlay(key, side, o, until) {
   if (!key || !sp) return null;
   /* Var ikke animasjonene lastet da kampskjermen ble tegnet, kobles lerretene inn nå. */
   if (!EBXP.on() && !EBXP.attach($('#arena'))) return null;
-  const rec = EBXP.record(key, side, o);
+  /* v2-kamp: i trenerkampene og doble står EBDX-kameraet alltid i ro (også i statusanimasjonene), så bare kameraet her flytter bildet. */
+  const rec = EBXP.record(key, side, KAMV.kam >= 2 && kamOk(B) ? Object.assign({}, o, { still: 1 }) : o);
   /* Noen få animasjoner i EBDX er tomme (de overlater alt til spillmotoren). Da brukes den gamle. */
   if (!rec || rec.main < 3 || !(await EBXP.load(rec, EBXP.warmed(key) ? 1500 : 250))) return null;
   if (BT.B !== B || !sp.isConnected) return null;
   if (o.away) sp.classList.remove('away');
   /* De aller lengste animasjonene spilles litt fortere, så ingen angrep tar mye lengre tid enn de andre. */
-  const pl = EBXP.play(rec, spdF() * EBXR * Math.min(1.5, Math.max(1, Math.sqrt(rec.busy / 140)))); if (!pl) return null;
+  const rate = spdF() * EBXR * Math.min(1.5, Math.max(1, Math.sqrt(rec.busy / 140))), pl = EBXP.play(rec, rate); if (!pl) return null;
+  if (KC.on && until === 'hit') kamLead(1000 * rec.hit / (40 * rate));
   if (o.sound) textAway();
   { const tint = o.sound ? EBXTINT[o.sound[0]] : '', cvs = tint ? [...document.querySelectorAll('#arena canvas.ebx')] : [];
     if (cvs.length) { cvs.forEach(c => { c.style.filter = tint; }); const off = () => cvs.forEach(c => { if (c.style.filter === tint) c.style.filter = ''; }); if (pl.done && pl.done.then) pl.done.then(off); else setTimeout(off, 4000); } }
@@ -1791,7 +1842,100 @@ function bcamEnd(delay) {
   BC.tm = setTimeout(() => { const ar = $('#arena'); if (!ar) return; bcamSet(128, 96, 1, 420 / f); ar.classList.remove('camoff');
     setTimeout(() => { if (!BC.on && ar.isConnected) { ar.style.scale = ''; ar.style.translate = ''; ar.style.transition = ''; ar.classList.remove('camon'); } }, 450 / f + 40); }, (delay || 0) / f);
 }
+/* ---------- KAMERAET UNDER ANGREPENE, v2 (v2-kamp, Jazz 14.12: «Rar posisjonering ved attacks når kamera flyttes. Kameraflytting må gjøres bedre ved angrep.») ----------
+   Ett kamera: bare banen (#arena) flyttes og forstørres, rundt øvre venstre hjørne, så figurene, effektlerretene og banebildet følger det samme. EBDX-opptakene
+   lages med sitt eget kamera i ro (ebxPlay: still). Utsnittet regnes ut fra kassene til figurene det gjelder (kamBox), og kamFit finner den største zoomen
+   (høyst KZ) der kassen står helt inne i rammen og banebildet dekker hele rammen. Bevegelsen er en kritisk dempet fjær per tall (zoom og forskyvning),
+   så kameraet kan få et nytt mål midt i en bevegelse uten rykk. Rekkefølgen: inn mot den som angriper (kamStart), over til målet i god tid før treffet
+   (kamLead, eller etter KAMT.go), står på målet gjennom treffet (KAMT.hold), og glir hjem mens HP-en tappes (kamEnd). Trenerkampene (g5) og doble (B.cam). */
+const KZ = { atk: 1.12, tgt: 1.16, self: 1.16, dbl: 1.1 };
+const KAMT = { w: 6.5, home: 5.2, go: 700, hold: 480 };
+const KC = { on: 0, raf: 0, last: 0, x: [1, 0, 0], v: [0, 0, 0], to: [1, 0, 0], w: KAMT.w, tm: 0, tgt: null, ar: null, cls: '' };
+const kamOk = B => { if (KAMV.kam < 2 || calm() || !B) return false; const a = $('#arena'); return !!a && (B.cam ? true : a.classList.contains('g5')); };
+/* Kassen rundt figurene (elementene .bs) i spillpiksler (256 × 192), slik de står nå. Borte og besvimte teller ikke. */
+function kamBox(els) {
+  const ar = $('#arena'); if (!ar) return null;
+  const A = ar.getBoundingClientRect(), k = 256 / (A.width || 1); let b = null;
+  for (const el of els) {
+    const im = el && el.querySelector('img.spr'); if (!im || el.classList.contains('gone') || el.classList.contains('faint')) continue;
+    const r = im.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const q = [(r.left - A.left) * k, (r.top - A.top) * k, (r.right - A.left) * k, (r.bottom - A.top) * k];
+    b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q;
+  }
+  return b;
+}
+/* Utsnittet for kassen b: [zoom, tx, ty] med skjerm = t + zoom · bane (spillpiksler). Kassen står minst m fra kanten (eller så langt fra den som den gjør
+   i ro), og banebildet dekker alltid hele rammen. Den største zoomen opp til sW der begge deler går; kassen så nær midten som mulig innenfor det. */
+function kamFit(b, sW) {
+  if (!b) return [1, 0, 0];
+  const m = 6, x0 = Math.max(0, b[0]), y0 = Math.max(0, b[1]), x1 = Math.min(256, b[2]), y1 = Math.min(192, b[3]);
+  if (x1 - x0 < 2 || y1 - y0 < 2) return [1, 0, 0];
+  const mL = Math.min(m, x0), mR = Math.min(m, 256 - x1), mT = Math.min(m, y0), mB = Math.min(m, 192 - y1);
+  const iv = (s, L, a0, a1, m0, m1) => [Math.max(L * (1 - s), m0 - s * a0), Math.min(0, L - m1 - s * a1)];
+  const ok = s => { const X = iv(s, 256, x0, x1, mL, mR), Y = iv(s, 192, y0, y1, mT, mB); return X[0] <= X[1] + 1e-6 && Y[0] <= Y[1] + 1e-6; };
+  let lo = 1, hi = Math.max(1, sW);
+  if (ok(hi)) lo = hi; else for (let i = 0; i < 20; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+  const s = lo, X = iv(s, 256, x0, x1, mL, mR), Y = iv(s, 192, y0, y1, mT, mB), cl = (v, a) => Math.min(a[1], Math.max(a[0], v));
+  return [s, cl(128 - s * (x0 + x1) / 2, X), cl(96 - s * (y0 + y1) / 2, Y)];
+}
+/* Fjæren: ett steg per bilde (i delsteg på høyst 8 ms), til kameraet står stille der det skal. */
+function kamStep(ts) {
+  const ar = KC.ar;
+  if (!ar || !ar.isConnected) { KC.raf = 0; KC.on = 0; return; }
+  let dt = KC.last ? Math.min(0.1, (ts - KC.last) / 1000) : 1 / 60; KC.last = ts;
+  const w = KC.w * spdF();
+  while (dt > 1e-6) { const h = Math.min(0.008, dt); dt -= h; for (let i = 0; i < 3; i++) { KC.v[i] += (w * w * (KC.to[i] - KC.x[i]) - 2 * w * KC.v[i]) * h; KC.x[i] += KC.v[i] * h; } }
+  /* Framme: de siste 0,4 % av zoomen og 0,6 spillpiksler er usynlige, så fjæra slippes der (halen ville ellers vart nesten et sekund til). */
+  let still = true; for (let i = 0; i < 3; i++) if (Math.abs(KC.to[i] - KC.x[i]) > (i ? 0.6 : 0.004) || Math.abs(KC.v[i]) > (i ? 4 : 0.03)) still = false;
+  if (still) { KC.x = KC.to.slice(); KC.v = [0, 0, 0]; }
+  const u = ar.clientWidth / 256, home = still && KC.x[0] === 1 && !KC.x[1] && !KC.x[2];
+  if (home && !KC.on) { ar.style.scale = ''; ar.style.translate = ''; ar.style.transition = ''; if (KC.cls === 'camon') ar.classList.remove('camon'); KC.raf = 0; return; }   /* c3 blir stående, som før */
+  ar.style.transition = 'none'; ar.style.scale = KC.x[0].toFixed(4); ar.style.translate = `${(KC.x[1] * u).toFixed(2)}px ${(KC.x[2] * u).toFixed(2)}px`;
+  if (still) { KC.raf = 0; return; }
+  KC.raf = requestAnimationFrame(kamStep);
+}
+function kamTo(f, w) {
+  KC.to = f.slice(); KC.w = w || KAMT.w;
+  if (!KC.raf) { KC.last = 0; KC.raf = requestAnimationFrame(kamStep); }
+}
+function kamStart(B, e) {
+  const ar = $('#arena'); if (!ar) return;
+  clearTimeout(KC.tm); KC.on = 1; KC.ar = ar;
+  /* Klassene fra før: c3 (doble) og camon (trenerkampene) setter dreiepunktet øverst til venstre, camoff skyver HP-boksene ut. */
+  const cl = B.dbl || B.cam ? 'c3' : 'camon'; if (KC.cls && KC.cls !== cl) ar.classList.remove(KC.cls); KC.cls = cl; ar.classList.add(cl, 'camoff');
+  const os = opp(e.side), me = $('#s-' + e.side), sp = B.dbl && e.mi >= 0 && MOVES[e.mi] && typeof dblSpread === 'function' && dblSpread(MOVES[e.mi]);
+  const tg = e.self ? [] : sp ? [...ar.querySelectorAll('.bs.' + os)] : [$('#s-' + os)];
+  const za = e.self ? KZ.self : B.dbl ? Math.min(KZ.atk, KZ.dbl) : KZ.atk, zt = B.dbl ? KZ.dbl : KZ.tgt;
+  KC.tgt = tg.length ? kamFit(kamBox(tg), zt) : null;
+  kamTo(kamFit(kamBox([me]), za));
+  if (KC.tgt) KC.tm = setTimeout(() => { if (KC.on && KC.tgt) kamTo(KC.tgt); }, KAMT.go / spdF());
+}
+/* Treffet kommer om ms millisekunder: kameraet går over til målet så det er framme i tide. */
+function kamLead(ms) {
+  if (!KC.on || !KC.tgt) return;
+  clearTimeout(KC.tm); const go = Math.max(140 / spdF(), ms - 3.9 / (KAMT.w * spdF()) * 1000);
+  KC.tm = setTimeout(() => { if (KC.on && KC.tgt) kamTo(KC.tgt); }, go);
+}
+function kamHit() { if (!KC.on || !KC.tgt) return; clearTimeout(KC.tm); kamTo(KC.tgt, KAMT.w * 1.4); }
+function kamEnd(delay) {
+  if (!KC.on) return; KC.on = 0; clearTimeout(KC.tm);
+  KC.tm = setTimeout(() => { KC.tm = 0; const ar = KC.ar; if (!ar || !ar.isConnected) return; ar.classList.remove('camoff'); if (!KC.on) kamTo([1, 0, 0], KAMT.home); }, (delay || 0) / spdF());
+}
+/* Runden er ferdig: kameraet skal stå hjemme før menyen kommer. Resten av veien går litt raskere, høyst 0,6 s (i spillets fart); så settes det på plass. */
+async function kamDone() {
+  if (!KC.raf && !KC.on && !KC.tm) return;
+  KC.on = 0; clearTimeout(KC.tm); KC.tm = 0;
+  const ar = KC.ar; if (!ar || !ar.isConnected) return;
+  ar.classList.remove('camoff'); kamTo([1, 0, 0], KAMT.home * 1.8);
+  const t0 = performance.now();
+  while (KC.raf && performance.now() - t0 < 600 / spdF()) await new Promise(r => setTimeout(r, 30));
+  if (KC.raf) { cancelAnimationFrame(KC.raf); KC.raf = 0; KC.x = [1, 0, 0]; KC.v = [0, 0, 0]; ar.style.scale = ''; ar.style.translate = ''; ar.style.transition = ''; if (KC.cls === 'camon') ar.classList.remove('camon'); }
+}
 async function playAnim(B, e) {
+  if (KAMV.kam >= 2) {
+    if (!kamOk(B)) return playAnim0(B, e);
+    kamStart(B, e); const r = await playAnim0(B, e); if (!e.self && !e.charge) kamHit(); return r;
+  }
   if (!bcamOk()) return playAnim0(B, e);
   bcamStart(B, e); const r = await playAnim0(B, e); if (!e.self && !e.charge) bcamHit(); return r;
 }
@@ -1821,6 +1965,7 @@ async function playAnim0(B, e) {
     const T = PACK.frames(an) * 50, hit = m[4] ? PACK.hitAt(an) * 50 : T;
     if (K.style === 'dash' && PACK.movesUser(an)) K.style = 'own';
     K.done = PACK.play(an, $('#axc'), { x: a.x * 2, y: a.y * 2 }, { x: b.x * 2, y: b.y * 2 }, side === 'foe', spdF(), animHooks(side, self));
+    if (KC.on && m[4]) kamLead(hit / spdF());
     PACK.sfxTrim(T / spdF() / 1000 + 0.15); mvDone(bwait(T));
     launch(K, sp, d, hit);
     if (kind === 'quake' || kind === 'boom') shake(T / spdF(), kind === 'boom' ? 8 : 4 + tier * 1.5, 1);
@@ -1828,12 +1973,91 @@ async function playAnim0(B, e) {
     await bwait(hit); if (m[4]) PACK.mvEnd(mh, MVTAIL);
   } else {
     const r = FX.move(m, a, b, { roll: e.roll, self: BOOM.has(m[0]), tier, pal: MVPAL[m[0]], wobble: ms => wob(opp(side), ms) });
+    if (KC.on && m[4]) kamLead(r.hit / spdF());
     PACK.sfxTrim(r.ms / spdF() / 1000 + 0.15);
     launch(K, sp, d, r.hit);
     K.done = bwait(r.ms); mvDone(K.done);
     await bwait(m[4] ? r.hit : r.ms); if (m[4]) PACK.mvEnd(mh, MVTAIL);
   }
 }
+/* ---------- MINDRE STOPP (v2-kamp, Jazz 14.12: «det blir så sykt mye stopp og informering av booster osv.»; V2_PLAN 9.2) ----------
+   Kampen skal flyte: boost og status vises raskt i bildet (et merke med pil og tall over figuren, og et kort blink) i stedet for tekstbokser man må vente
+   på. flowEv går gjennom hendelsene fra motoren før de spilles: en endring i stats og meldingen etter blir ett merke (flere på rad på samme figur slås
+   sammen: «Atk +1  Spe +1»), statusen får merket sitt sammen med animasjonen, og de vanlige småmeldingene (effektiviteten, kritisk treff, Protect, søvn,
+   lammelse, brannskade, Leftovers, bom …) blir merker ved den det gjelder. Det viktige står fortsatt som en linje: hvem som bruker hva, besvimer, bytter
+   og kommer inn, evnene, været, og det som varsler en mekanikk før den skjer (BIGMSG). KAMV.flyt = 1 gir tekstboksene som før. */
+const FLOWST = { Attack: 'Atk', Defense: 'Def', 'Sp. Atk': 'SpA', 'Sp. Def': 'SpD', Speed: 'Spe', accuracy: 'Acc', evasiveness: 'Eva' };
+const FLOWSTL = { 'was burned': 'Burned', 'was poisoned': 'Poisoned', 'was badly poisoned': 'Badly poisoned', 'is paralyzed! It may be unable to move': 'Paralyzed', 'fell asleep': 'Asleep', 'was frozen solid': 'Frozen', 'became confused': 'Confused', 'was seeded': 'Seeded', 'fell in love': 'In love' };
+const FLOWSTK = { brn: 'brn', psn: 'psn', par: 'par', slp: 'slp', frz: 'frz', conf: 'conf', seed: 'ok', love: 'conf' };
+/* Småmeldingene som blir merker: [mønster, slag (farge), tekst, hvem: 1 = navnet i meldingen, 'o1' = motstanderen til navnet, 'hit' = den som sist ble truffet,
+   'user' = den som sist brukte et angrep]. */
+const FLOWQ = [
+  [/^It's super effective!$/, 'eff', 'Super effective', 'hit'], [/^It's not very effective…$/, 'weak', 'Not very effective', 'hit'],
+  [/^It's super effective on (.+)!$/, 'eff', 'Super effective', 1], [/^It's not very effective on (.+)…$/, 'weak', 'Not very effective', 1],
+  [/^A critical hit!$/, 'crit', 'Critical hit', 'hit'], [/^It doesn't affect (.+)…$/, 'weak', 'No effect', 1],
+  [/^(.+)'s attack missed!$/, 'weak', 'Missed', 'o1'], [/^(.+) avoided the attack!$/, 'weak', 'Avoided', 1], [/^But it failed!$/, 'weak', 'Failed', 'user'],
+  [/^(.+) protected itself!$/, 'prot', 'Protected', 1], [/^(.+) flinched!$/, 'weak', 'Flinched', 1],
+  [/^(.+) is fast asleep\.$/, 'slp', 'Asleep', 1], [/^(.+) woke up!$/, 'ok', 'Woke up', 1],
+  [/^(.+) is paralyzed! It can't move!$/, 'par', "Can't move", 1], [/^(.+) is frozen solid!$/, 'frz', 'Frozen', 1], [/^(.+) thawed out!$/, 'ok', 'Thawed out', 1],
+  [/^(.+) is confused!$/, 'conf', 'Confused', 1], [/^(.+) became confused!$/, 'conf', 'Confused', 1], [/^(.+) snapped out of its confusion!$/, 'ok', 'Snapped out', 1],
+  [/^(.+) is hurt by its burn!$/, 'brn', 'Burn', 1], [/^(.+) is hurt by poison!$/, 'psn', 'Poison', 1],
+  [/^(.+) is buffeted by the sandstorm!$/, 'wx', 'Sandstorm', 1], [/^(.+) is pelted by hail!$/, 'wx', 'Hail', 1],
+  [/^(.+) restored a little HP using its Leftovers!$/, 'ok', 'Leftovers', 1], [/^(.+) is hit with recoil!$/, 'weak', 'Recoil', 1],
+  [/^(.+) had its energy drained!$/, 'weak', 'Drained', 1], [/^Hit (\d+) times?!$/, 'eff', 'n', 'hit'],
+];
+const flowOn = B => KAMV.flyt >= 2 && !!B && !B.clip && !B.pace;
+const flowSide = n => /^(the foe's|the wild) /i.test(n) ? 'foe' : 'me';
+function flowEv(B, ev) {
+  const out = [], plain = e => Object.keys(e).every(k => k === 't' || k === 's' || k === 'pm' || k === 'pf'), copyP = (e, o) => { if (e.pm != null) o.pm = e.pm; if (e.pf != null) o.pf = e.pf; return o; };
+  const stM = /^(.+)'s (Attack|Defense|Sp\. Atk|Sp\. Def|Speed|accuracy|evasiveness) (rose|fell)( sharply| drastically)?!$/, mxM = /^(.+)'s (Attack|Defense|Sp\. Atk|Sp\. Def|Speed|accuracy|evasiveness) won't go any (higher|lower)!$/;
+  const usedM = /^(.+) used (.+)!$/, stTx = /^(.+) (was burned|was poisoned|was badly poisoned|is paralyzed! It may be unable to move|fell asleep|was frozen solid|became confused|was seeded|fell in love)!$/;
+  let hitS = '', user = '';
+  for (let i = 0; i < ev.length; i++) {
+    const e = ev[i], n = ev[i + 1];
+    if (e.t === 'hit' && !e.quiet) hitS = e.side;
+    if (e.t === 'anim') user = e.side;
+    /* Stats: hendelsen og meldingen blir én, og flere på rad på samme figur blir ett merke. */
+    if (e.t === 'stat' && n && n.t === 'msg' && stM.test(n.s || '')) {
+      const m = stM.exec(n.s), d = (m[3] === 'rose' ? 1 : -1) * (m[4] === ' drastically' ? 3 : m[4] === ' sharply' ? 2 : 1), lab = FLOWST[m[2]] || m[2], pv = out[out.length - 1];
+      if (pv && pv.t === 'stat' && pv.q && pv.side === e.side && pv.pm === e.pm && pv.pf === e.pf) { pv.q.push([lab, d]); pv.up = pv.up || d > 0; }
+      else out.push(Object.assign({}, e, { q: [[lab, d]], up: d > 0 }));
+      i++; continue;
+    }
+    /* Status som settes: merket kommer med animasjonen, meldingen faller bort. */
+    if (e.t === 'status' && e.fx && n && n.t === 'msg' && plain(n) && stTx.test(n.s || '')) { const m = stTx.exec(n.s); out.push(Object.assign({}, e, { chip: FLOWSTL[m[2]] || 'Status' })); i++; continue; }
+    if (e.t === 'msg' && plain(e) && typeof e.s === 'string') {
+      const u = usedM.exec(e.s); if (u) user = flowSide(u[1]);
+      const mx = mxM.exec(e.s);
+      if (mx) { out.push(copyP(e, { t: 'chip', side: flowSide(mx[1]), k: mx[3] === 'higher' ? 'up' : 'dn', s: (FLOWST[mx[2]] || mx[2]) + (mx[3] === 'higher' ? ' max' : ' min') })); continue; }
+      const q = FLOWQ.find(r => r[0].test(e.s));
+      if (q) {
+        const m = q[0].exec(e.s), who = q[3], side = who === 'hit' ? (hitS || (user ? opp(user) : 'foe')) : who === 'user' ? (user || 'me') : who === 'o1' ? opp(flowSide(m[1])) : flowSide(m[1]);
+        out.push(copyP(e, { t: 'chip', side, k: q[1], s: q[2] === 'n' ? '×' + m[1] : q[2] }));
+        continue;
+      }
+    }
+    out.push(e);
+  }
+  return out;
+}
+/* Merket i bildet: over hodet til figuren, inne i banen (følger kameraet). Flere på samme figur stables. h = innholdet (HTML), k = slaget (fargen). */
+const FCS = {};
+function flowChip(side, k, h) {
+  const fx = $('#fx'), sp = $('#s-' + side), ar = $('#arena'); if (!fx || !sp || !ar || !ar.clientWidth) return;
+  const im = sp.querySelector('img.spr'), A = ar.getBoundingClientRect(), g = 256 / (A.width || 1);
+  let x = side === 'foe' ? 189 : 70, y = side === 'foe' ? 34 : 104;
+  if (im) { const r = im.getBoundingClientRect(); if (r.width) { x = (r.left + r.width / 2 - A.left) * g; y = (r.top + r.height * 0.12 - A.top) * g; } }
+  const key = side + (sp.dataset.p || '0'), now = performance.now(), S0 = FCS[key] && now - FCS[key].t < 900 / spdF() ? FCS[key] : { n: 0 };
+  FCS[key] = { n: S0.n + 1, t: now };
+  x = Math.min(222, Math.max(34, x)); y = Math.min(128, Math.max(18, y + (side === 'foe' ? 1 : -1) * 13 * S0.n));
+  const el = document.createElement('div'); el.className = 'fchip ' + k; el.innerHTML = h;
+  el.style.left = (x / 2.56).toFixed(2) + '%'; el.style.top = (y / 1.92).toFixed(2) + '%';
+  const life = Math.max(950, 1650 / spdF()); el.style.setProperty('--fl', life + 'ms');
+  fx.append(el); setTimeout(() => el.remove(), life + 60);
+  /* Et kort blink på figuren i merkets farge. */
+  if (!calm() && k !== 'st') { sp.classList.remove('fbl'); void sp.offsetWidth; sp.dataset.fk = k; sp.classList.add('fbl'); setTimeout(() => sp.classList.remove('fbl'), 360); }
+}
+const flowStat = q => q.map(([l, d]) => `<b class="${d > 0 ? 'up' : 'dn'}"><i></i>${esc(l)} ${d > 0 ? '+' : '−'}${Math.abs(d)}</b>`).join('');
 /* En egenskap slår inn: et bånd med navnet glir inn fra den siden Pokémonen står på, som i Black 2 og White 2. Teksten kommer i tekstboksen. */
 function abBanner(side, name) {
   const fx = $('#fx'), b = teamOf(side)[BT.v[side].i]; if (!fx || !name || !b) return;
@@ -1844,6 +2068,7 @@ function abBanner(side, name) {
 /* Spiller av én hendelse fra motoren. */
 async function playOne(B, e) {
   if (BC.on && e.t !== 'anim') bcamEnd(e.t === 'hit' && !e.quiet ? 170 : 0);   /* kameraet går tilbake (se bcamStart) */
+  if (KC.on && e.t !== 'anim') kamEnd((e.t === 'hit' && !e.quiet) || e.t === 'stat' || e.t === 'status' || e.t === 'chip' ? KAMT.hold : 0);   /* det nye kameraet (kamStart): står på målet gjennom treffet */
   const side = e.side, sp = side ? $('#s-' + side) : null, v = side ? BT.v[side] : null;
   if (e.t === 'msg') { if (e.sigq != null) { const fo = $('#s-foe'); if (fo) fo.classList.toggle('sigq', !!e.sigq); } if (B.dkf === 1 && / fainted!$/.test(e.s || '')) { B.dkf = 2; return; } return say(e.s, e.hold, e.big); }
   if (e.t === 'fury') {   /* div11b: bossen handler to ganger (bigAgain): blink, glød, «×2» og en kort pause før det andre angrepet */
@@ -1857,6 +2082,7 @@ async function playOne(B, e) {
   if (e.t === 'held') { abBanner(e.side, e.n); if (!PACK.sfx('In-Battle Held Item Activate', 0.9)) BSFX.up(); buzz(15); return bwait(380); }
   if (e.t === 'env') return envFx(B, e);
   if (e.t === 'abil') { abBanner(e.side, e.n); buzz(20); return say(e.s); }
+  if (e.t === 'chip') { flowChip(side, e.k, esc(e.s)); return bwait(170); }   /* v2-kamp: et merke i bildet (flowEv) */
   if (e.t === 'anim') return playAnim(B, e);
   if (e.t === 'hit') {
     const b = teamOf(side)[v.i], K = BT.atk && !e.quiet && BT.atk.side !== side ? BT.atk : null, tier = K ? K.tier : 0, sev = Math.min(1, Math.max(0, v.hp - e.hp) / b.max * 1.3);
@@ -1884,7 +2110,16 @@ async function playOne(B, e) {
   else if (e.t === 'status') {
     v.st = e.st; paintBox(side);
     if (e.off) { if (!calm()) wob(side, 600); await bwait(260); }   /* RAIDST: bossen rister noe av seg */
+    if (e.fx && e.chip) flowChip(side, FLOWSTK[e.fx] || 'weak', esc(e.chip));   /* v2-kamp: merket i stedet for meldingen */
     if (e.fx) { if (!PACK.sfx({ brn: 'Status Burned', psn: 'Status Poisoned', par: 'Status Paralyzed', frz: 'Status Frozen' }[e.fx])) BSFX.ail(); if (!(await common({ slp: 'Sleep', psn: 'Poison', brn: 'Burn', par: 'Paralysis', frz: 'Frozen', conf: 'Confusion', seed: 'LeechSeed' }[e.fx], side))) { FX.status(e.fx, fxPos(side)); await bwait(520); } }
+  }
+  else if (e.t === 'stat' && e.q) {   /* v2-kamp: alle endringene på rad som ett merke med pil og tall, og en kort animasjon */
+    if (!PACK.sfx(e.up ? 'Stat Rise Up' : 'Stat Fall')) (e.up ? BSFX.up : BSFX.down)();
+    sp.classList.add(e.up ? 'sup' : 'sdn'); if (side === 'foe') fig3Mark('stat', e.up ? 1 : -1);
+    flowChip(side, 'st', flowStat(e.q));
+    const c = common(e.up ? 'StatUp' : 'StatDown', side);
+    await Promise.race([Promise.resolve(c).then(ok => { if (!ok) { FX.stat(fxPos(side), e.up); return bwait(420); } }), bwait(640)]);
+    sp.classList.remove('sup', 'sdn');
   }
   else if (e.t === 'stat') { if (!PACK.sfx(e.up ? 'Stat Rise Up' : 'Stat Fall')) (e.up ? BSFX.up : BSFX.down)(); sp.classList.add(e.up ? 'sup' : 'sdn'); if (side === 'foe') fig3Mark('stat', e.up ? 1 : -1); if (!(await common(e.up ? 'StatUp' : 'StatDown', side))) { FX.stat(fxPos(side), e.up); await bwait(520); } sp.classList.remove('sup', 'sdn'); }
   else if (e.t === 'faint' && side === 'foe' && dkFallTo(B)) { if (!PACK.sfx('In-Battle Faint No Health')) BSFX.faint(); cry(teamOf(side)[v.i].id, 0, 0.3);   /* sm6e/f: spriten står; filmen tar over med fallet */
@@ -1933,6 +2168,7 @@ async function playOne(B, e) {
 async function playEv(ev) {
   BT.busy = true; drawMenu();
   const B = BT.B;
+  if (flowOn(B)) ev = flowEv(B, ev);   /* v2-kamp: mindre stopp */
   /* Runden er avgjort i det den vises: stillingen lagres nå, så det å lukke appen ikke gir en ny sjanse. */
   dkTick(B); liveSave(B);
   for (let i = 0; i < ev.length; i++) {
@@ -1953,6 +2189,7 @@ async function playEv(ev) {
     await playOne(B, e);
   }
   await stageOff();
+  if (KAMV.kam >= 2) await kamDone();   /* v2-kamp: kameraet står hjemme før menyen kommer */
   if (BT.B !== B || !$('#arena')) return;
   /* Et klipp (traileren): skjermen blir stående slik hendelsene slapp den, uten meny og uten oppgjør. */
   if (B.clip) return;

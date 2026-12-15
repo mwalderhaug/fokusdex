@@ -2628,6 +2628,14 @@ function rageClear(B, ev) {
   if (b && b.hp > 0 && b.sg.some(x => x > 0)) { b.sg = b.sg.map(x => Math.min(0, x)); ev.push({ t: 'stat', side: 'me', up: false }, { t: 'msg', s: `${F}'s fury wiped out ${b.name}'s stat boosts!` }); }
   if (B.rage2) ev.push({ t: 'msg', s: `${F} will move twice every turn now!` });
 }
+/* RAIDMEKANIKKENE I v2 (v2-kamp, dev/steg7/kamp/mekanikk_plan.md): felles regler for de nye mekanikkene per art. RAIDM[art] har krokene
+   (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
+   over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
+const RAIDM = {
+  /* Regigigas: Slow Start (b.v.slow, battle.js) fantes, men nedtellingen synes nå. v.slow er rundene som er igjen etter denne. */
+  486: { runde: (B, f, ev) => { const n = f.v.slow || 0; if (n > 1) ev.push({ t: 'chip', side: 'foe', k: 'slp', s: `Slow Start ${n}` }); else if (n === 1) ev.push({ t: 'msg', s: `${f.name} is starting to stir…` }); } },
+};
+function raidMek(B, f, ev) { const M = !(B.tr && B.tr.dk) && RAIDM[f.id]; if (M && M.runde && f.hp > 0 && !B.over) M.runde(B, f, ev); }
 /* Kalles på slutten av hver runde i en raid (fra endTurn i battle.js). */
 function raidField(B, ev) {
   const D0 = raidDom(B.tr), f = B.foe[B.b], b = B.me[B.a]; if (!D0 || B.over || f.hp <= 0) return;
@@ -2635,6 +2643,7 @@ function raidField(B, ev) {
   /* Deoxys åpner i Attack Forme, går i Defense Forme når to runder er gått, og tilbake i Attack Forme når den blir rasende. */
   if (f.id === DEOXYS && f.mega === DEOXA && !B.rage && B.turn >= DEOXT && f.hp > f.max / 2) raidForm(B, ev, DEOXD);
   if (!B.rage && f.hp <= f.max * rageAt(B.tr.dk ? 0 : f.id)) { B.rage = 1; ev.push({ t: 'env', k: 'rage', s: `${F} is enraged!` }); if (!(f.id === DEOXYS && raidForm(B, ev, DEOXA)) && !(f.id === 648 && formTo(B, 'foe', f, PIROU, ev)) && !rageMega(B, ev)) changeStats(B, 'foe', D0.up, ev); arcFirst(B, ev); rageClear(B, ev); }
+  raidMek(B, f, ev);   /* v2-kamp: mekanikkene per art (RAIDM) */
   if (b.hp <= 0 || b.v.away) return;
   /* Arceus bytter plate i fase 2 (3.1, låst av Jazz 21.11: byttene starter på løftet i låta): den første idet han blir rasende (arcFirst), så hver ARCEV2-te runde. */
   if (f.id === ARCEUS && !B.tr.dk && B.rage) { B.arc = (B.arc || 0) + 1; if (B.arc > ARCEV2) { B.arc = 1; arcPlate(B, ev); } }

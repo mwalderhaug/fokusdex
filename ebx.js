@@ -255,7 +255,9 @@ const EBX = (() => {
     const x2 = tx + d[0] * S, y2 = ty + d[1] * S;
     return [x2 - Math.cos(a) * sc, y2 + Math.sin(a) * sc, 32, sc, Math.pow(S, 1 / 0.75), 1];
   }
-  function setCams(me, foe) {
+  function setCams(me, foe, still) {
+    /* v2-kamp: kameraet i ro (o.still). Alle stillingene er MAIN, og vektoren kan ikke settes (KVector under). */
+    if (still) { VEC.ENEMY = VEC.MAIN.slice(); VEC.PLAYER = VEC.MAIN.slice(); VEC.DUAL = VEC.MAIN.slice(); return; }
     if (foe) VEC.ENEMY = camVec(1.35, 330 - 1.35 * foe.x, 268 - 1.35 * foe.y);
     if (me) VEC.PLAYER = camVec(1.25, 175 - 1.25 * me.x, 384 - 1.25 * me.y);
     VEC.DUAL = camVec(1.06, 256 * (1 - 1.06), 192 * (1 - 1.06));
@@ -268,15 +270,15 @@ const EBX = (() => {
   function mkVector() { const m = VEC.MAIN, v = { k: KVector, x: m[0], y: m[1], angle: m[2], scale: m[3], zoom1: m[4], zoom2: m[5], inc: 0.2, set: m.slice(), x2: 0, y2: 0 }; vcalc(v); return v; }
   for (const n of ['x2', 'y2', 'angle', 'scale', 'zoom1', 'zoom2', 'inc']) KVector.m[n] = o => F(o[n]);
   KVector.m.x = o => F(o.x); KVector.m.y = o => F(o.y);
-  KVector.m['x='] = (o, a) => { o.x = N(a[0]); o.set[0] = o.x; vcalc(o); return a[0]; };
-  KVector.m['y='] = (o, a) => { o.y = N(a[0]); o.set[1] = o.y; vcalc(o); return a[0]; };
-  KVector.m['angle='] = (o, a) => { o.angle = N(a[0]); vcalc(o); return a[0]; };
-  KVector.m['scale='] = (o, a) => { o.scale = N(a[0]); vcalc(o); return a[0]; };
-  KVector.m['zoom1='] = (o, a) => { o.zoom1 = N(a[0]); return a[0]; }; KVector.m['zoom2='] = (o, a) => { o.zoom2 = N(a[0]); return a[0]; };
+  KVector.m['x='] = (o, a) => { if (R && R.still) return a[0]; o.x = N(a[0]); o.set[0] = o.x; vcalc(o); return a[0]; };
+  KVector.m['y='] = (o, a) => { if (R && R.still) return a[0]; o.y = N(a[0]); o.set[1] = o.y; vcalc(o); return a[0]; };
+  KVector.m['angle='] = (o, a) => { if (R && R.still) return a[0]; o.angle = N(a[0]); vcalc(o); return a[0]; };
+  KVector.m['scale='] = (o, a) => { if (R && R.still) return a[0]; o.scale = N(a[0]); vcalc(o); return a[0]; };
+  KVector.m['zoom1='] = (o, a) => { if (R && R.still) return a[0]; o.zoom1 = N(a[0]); return a[0]; }; KVector.m['zoom2='] = (o, a) => { if (R && R.still) return a[0]; o.zoom2 = N(a[0]); return a[0]; };
   KVector.m['inc='] = (o, a) => { o.inc = N(a[0]); return a[0]; };
-  KVector.m.set = (o, a) => { const q = Array.isArray(a[0]) ? a[0] : a; if (q.length < 5) bad('vector needs five values'); o.set = [N(q[0]), N(q[1]), N(q[2]), N(q[3]), N(q[4]), q.length > 5 && q[5] !== null ? N(q[5]) : 1]; return null; };
+  KVector.m.set = (o, a) => { const q = Array.isArray(a[0]) ? a[0] : a; if (q.length < 5) bad('vector needs five values'); if (R && R.still) return null; o.set = [N(q[0]), N(q[1]), N(q[2]), N(q[3]), N(q[4]), q.length > 5 && q[5] !== null ? N(q[5]) : 1]; return null; };
   KVector.m.reset = o => { o.inc = 0.2; o.set = VEC.MAIN.slice(); return null; };
-  KVector.m.setXY = (o, a) => { o.set[0] = N(a[0]); o.set[1] = N(a[1]); return null; };
+  KVector.m.setXY = (o, a) => { if (R && R.still) return null; o.set[0] = N(a[0]); o.set[1] = N(a[1]); return null; };
   KVector.m.get = o => [F(o.x), F(o.y), F(o.angle), F(o.scale), F(o.zoom1), F(o.zoom2)];
   KVector.m.spoof = (o, a) => { const q = (Array.isArray(a[0]) ? a[0] : a).map(N), r = spoof(q); return [F(r[0]), F(r[1])]; };
   KVector.m['finished?'] = o => Math.abs((o.set[0] - o.x) * o.inc) <= 0.00004;
@@ -686,9 +688,9 @@ const EBX = (() => {
     let k = key; for (let i = 0; i < 4 && E.data.alias[k]; i++) k = E.data.alias[k];
     if (!E.data.anims[k]) return null;
     const prev = R;
-    R = { sprites: [], bmps: [], frames: [], cues: [], uses: new Set(), missing: [], noanim: [], vers: {}, seq: 0, depth: 0, scene: null, key };
+    R = { sprites: [], bmps: [], frames: [], cues: [], uses: new Set(), missing: [], noanim: [], vers: {}, seq: 0, depth: 0, scene: null, key, still: !!o.still };
     for (const n of Object.keys(consts)) delete consts[n];
-    setCams(o.me, o.foe);
+    setCams(o.me, o.foe, !!o.still);
     try {
       const vp = mkViewport(0, 0, 512, 384), vec = mkVector(), d = spoof(VEC.MAIN);
       const room = { k: KRoom, x: 0, y: 0, zx: ROOM_SCALE, zy: ROOM_SCALE, ox: d[0] / 1.5 - 16, oy: d[1] / 1.5 + 16, focused: true };
