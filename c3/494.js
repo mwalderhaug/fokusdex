@@ -334,7 +334,7 @@ void main(){ float x = abs(vQ.x), y = vQ.y - (vF * .55 * x - .5 * x * x * vF * .
 ${CO}
 void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float f = 1. - abs(dot(N, V)), n = texture2D(uTex, vec2(atan(N.x, N.z) * .3 + uTime * .11, N.y * .5 - uTime * .35)).g;
   vec3 c = mix(vec3(1., .7, .24), vec3(1., .34, .07), f) * (pow(f, 1.8) * .9 + .07 + .3 * n * f); gl_FragColor = vec4(c * uA, 0.); }`, { uA: K.uv(0), uTex: F.U.uTex }, Object.assign(K.blend.add(), { side: T.DoubleSide }))); S.kule.renderOrder = 6;
-    S.ring = []; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, x = cos(a) * 1.25, z = sin(a) * 1.25; S.ring.push(F.ild({ farger: ['#ffe39a', '#ffb02c', '#ee5a10', '#701204'], p: [x, gy(x, z), z], r: 0.16, n: 3, bredde: 0.2, hoyde: 0.62, mpu: 2.2, seed: 5 + i, royk: 0, glor: i % 3 ? 0 : { n: 22 } })); }
+    S.ring = []; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, x = cos(a) * 1.25, z = sin(a) * 1.25; S.ring.push(F.ild({ farger: ['#ffcf5c', '#ff9a1c', '#f0500e', '#701204'], p: [x, gy(x, z), z], r: 0.16, n: 3, bredde: 0.2, hoyde: 0.62, mpu: 2.2, seed: 5 + i, royk: 0, glor: i % 3 ? 0 : { n: 22 } })); }
     /* flammevingene i V bak Victini (ladingen, slippet og flukten) og kjempe-V-en som reiser seg over klippen i treffet */
     S.vA = mkVee(T, S, { len: 2.2, wid: 0.5, f0: 0.85, seed: 0.3, soft: 0.3, orden: 21 }); S.vB = mkVee(T, S, { len: 26, wid: 5, f0: 0.42, seed: 4.1, soft: 2.5, orden: 20 });
     /* treffet: smellet (en ildkule med mørkere kjerne og lys rand som vokser og dør), bålet i kløfta, steinene som kastes ut, glørne, plaskene der steinene lander, og røyken etterpå */
