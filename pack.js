@@ -181,7 +181,7 @@ const PACK = (() => {
   P.keyOf = path => { const e = path && ent(path); return e && e.k ? e.k : null; };
   /* Lydelementet låses opp av et trykk ved å spille et tomt klipp én gang. Klippet må ikke gå i sløyfe: en sløyfe uten lyd i seg spinner
      i enkelte nettlesere og eter minne. Sløyfa slås først på når en ekte låt spilles gjennom elementet. */
-  P.unlock = () => { try { ac(); if (!au) { au = new Audio(); au.preload = 'auto'; } if (mode !== 'el') { au.loop = false; au.src = SILENT; au.play().catch(() => {}); } } catch (_) {} };
+  P.unlock = () => { try { ac(); if (!MIXOLD && !sysAll && P.ok) loadSys(true);   /* lyd1: alle trykkene dekodes med en gang */ if (!au) { au = new Audio(); au.preload = 'auto'; } if (mode !== 'el') { au.loop = false; au.src = SILENT; au.play().catch(() => {}); } } catch (_) {} };
   function decode(path) {
     if (dec.has(path)) return Promise.resolve(dec.get(path));
     if (decJob.has(path)) return decJob.get(path);
@@ -386,6 +386,9 @@ const PACK = (() => {
      de dekodes første gang en lyd trengs (det krever at lyden er låst opp av et trykk), og da alle på en gang. Styrken har et tak, godt under
      kamplydene: SYSCAP for de korte, SYSCAPJ for fanfarene (over SYSLONG sekunder). */
   const SYSCAP = -27, SYSCAPJ = -23, SYSLONG = 1.2;
+  /* lyd1 (R13, R15, R20): i den nye miksen har de korte lydene taket på de sterkeste 100 ms (SYSCAP100; rundt −30 LUFS i appen), går gjennom trykkskyveren (tout),
+     varierer litt (0 til −2 dB, ±15 cent), og et trykk som ikke er dekodet ennå, er stille i stedet for reservetonen. Fanfarene er som før. */
+  const SYSCAP100 = -28.2, SYSTAP = new Set(['tap', 'tab', 'chip', 'open', 'close', 'btick', 'tick', 'open_lp']);
   let sysAll = false;
   const warmF = f => { if (!f || bufs.has(f) || !S.sound) return; bufs.set(f, null); P.url(f).then(u => u && fetch(u)).then(r => r && r.arrayBuffer()).then(b => b && ac() && AC.decodeAudioData(b)).then(d => { if (d) bufs.set(f, d); else bufs.delete(f); }).catch(() => bufs.delete(f)); };
   const loadSys = decode => { const m = P.ok && P.man.sys; if (!m) return; for (const k in m) { if (decode) warmF(m[k]); else P.url(m[k]); } if (decode) sysAll = true; };
@@ -394,10 +397,10 @@ const PACK = (() => {
   P.sys = (name, vol) => {
     const f = P.sysPath(name); if (!f || !S.sound) return false;
     if (!sysAll) loadSys(true);
-    const d = bufs.get(f); if (!d) { warmF(f); return false; }
+    const d = bufs.get(f); if (!d) { warmF(f); return !MIXOLD && SYSTAP.has(name); }
     try {
-      const o = out(); if (!o) return false; const s = AC.createBufferSource(), g = AC.createGain(), L = loudOf(d), cap = d.duration > SYSLONG ? SYSCAPJ : SYSCAP;
-      s.buffer = d; g.gain.value = (vol == null ? 1 : vol) * (L > cap ? Math.pow(10, (cap - L) / 20) : 1); s.connect(g); g.connect(o); s.start();
+      const lng = d.duration > SYSLONG, nu = !MIXOLD && !lng, o = nu ? tout() : out(); if (!o) return false; const s = AC.createBufferSource(), g = AC.createGain(), L = nu ? loudOf(d, 2) : loudOf(d), cap = lng ? SYSCAPJ : nu ? SYSCAP100 : SYSCAP;
+      s.buffer = d; g.gain.value = (vol == null ? 1 : vol) * (L > cap ? Math.pow(10, (cap - L) / 20) : 1) * (nu ? Math.pow(10, -Math.random() * 2 / 20) : 1); if (nu) s.playbackRate.value = Math.pow(2, (Math.random() * 2 - 1) * 15 / 1200); s.connect(g); g.connect(o); s.start();
       return true;
     } catch (_) { return false; }
   };

@@ -68,7 +68,7 @@ function ac() {
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); return AC; } catch (_) { return null; }
 }
 /* Effektene går gjennom én hovedvolumknapp (S.vol). Skrikene har sin egen (S.cvol). */
-let MG = null, NB = null, BUS = null;
+let MG = null, NB = null, BUS = null, TG = null;
 /* LYDGRAFEN (steg 1.12, ønske 14). Musikken og effektene går hver sin vei til høyttaleren:
      musikk (master()) ──────────────► mus: takhøyde (MUSTRIM) ─────────────────────────┐
      effekter (out()) og skrik ──► fx: begrenser bare for dem (FXDB) ──► FXTRIM ────────┴─► sum: myk klipper ──► høyttaleren
@@ -98,12 +98,15 @@ function bus() { const a = ac(); if (!a) return null; if (!BUS) { try { BUS = bu
 function master() { const b = bus(); return b ? b.mus : null; }
 function fxBus() { const b = bus(); return b ? b.fx : null; }
 function out() { SNDP = 1; const a = ac(); if (!a) return null; if (!MG) { MG = a.createGain(); MG.connect(fxBus() || a.destination); } MG.gain.value = Math.pow((S.vol == null ? 70 : S.vol) / 100, 1.6) * 2.13; return MG; }
+/* TRYKKENE (lyd1, R13 og R18): egen skyver (S.tvol, «Taps»; 100 = nivåene i reglene) rett til effektbussen, utenom effektskyveren. Den gamle miksen bruker out(). */
+function tout() { if (MIXOLD) return out(); SNDP = 1; const a = ac(); if (!a) return null; if (!TG || TG.context !== a) { TG = a.createGain(); TG.connect(fxBus() || a.destination); } TG.gain.value = Math.pow((S.tvol == null ? 100 : S.tvol) / 100, 1.6); return TG; }
 /* Lydstyrken (K-vektet som i LUFS-målinger) i det sterkeste 400 ms-vinduet av en dekodet lyd. Brukes til å holde angrepslyder og skrik på
    nivå med musikken, uansett hvor sterkt filene er tatt opp. Regnes én gang per lyd. */
-function loudOf(buf) {
-  if (buf._lk != null) return buf._lk;
+/* k0 = antall blokker på 50 ms (lyd1, R20: trykkene måles på de sterkeste 100 ms, k0 = 2); uten k0 400 ms som før. */
+function loudOf(buf, k0) {
+  const ck = k0 ? '_lk' + k0 : '_lk'; if (buf[ck] != null) return buf[ck];
   try {
-    const fs = buf.sampleRate, n = buf.length, H = Math.max(1, Math.round(fs * 0.05)), k = 8, nb = Math.ceil(n / H), e = new Float64Array(nb + 1);
+    const fs = buf.sampleRate, n = buf.length, H = Math.max(1, Math.round(fs * 0.05)), k = k0 || 8, nb = Math.ceil(n / H), e = new Float64Array(nb + 1);
     let K = Math.tan(Math.PI * 1681.974450955533 / fs), Q = 0.7071752369554196, a0 = 1 + K / Q + K * K; const Vh = Math.pow(10, 3.999843853973347 / 20), Vb = Math.pow(Vh, 0.4996667741545416);
     const b0 = (Vh + Vb * K / Q + K * K) / a0, b1 = 2 * (K * K - Vh) / a0, b2 = (Vh - Vb * K / Q + K * K) / a0, a1 = 2 * (K * K - 1) / a0, a2 = (1 - K / Q + K * K) / a0;
     K = Math.tan(Math.PI * 38.13547087602444 / fs); Q = 0.5003270373238773; a0 = 1 + K / Q + K * K; const c1 = 2 * (K * K - 1) / a0, c2 = (1 - K / Q + K * K) / a0;
@@ -120,16 +123,16 @@ function loudOf(buf) {
     for (let i = 0; i < nb; i++) { run += e[i]; if (i >= k) run -= e[i - k]; if (run > best) best = run; }
     /* En monolyd spilles i begge høyttalerne, så den teller dobbelt. */
     const ms = best * (chs === 1 ? 2 : 1) / (H * k);
-    return (buf._lk = ms > 1e-12 ? -0.691 + 10 * Math.log10(ms) : -99);
-  } catch (_) { return (buf._lk = -99); }
+    return (buf[ck] = ms > 1e-12 ? -0.691 + 10 * Math.log10(ms) : -99);
+  } catch (_) { return (buf[ck] = -99); }
 }
 /* SFXT krymper tidene i de innebygde lydene (1 = som skrevet). Kampen setter den lavere i FAST, så lydene blir like raske som animasjonene. */
-let SFXT = 1;
+let SFXT = 1, TONEO = null;   /* TONEO: utgangen tone() bruker når den ikke er out() (de innebygde trykkene: tout) */
 /* f2: tonen glir mot f2 i løpet av d sekunder. */
 function tone(f, at, d, v = 0.05, type = 'square', f2 = 0) {
   if (!S.sound) return;
   try {
-    const m = out(); if (!m) return;
+    const m = (TONEO || out)(); if (!m) return;
     at *= SFXT; d *= SFXT;
     const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at;
     o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
@@ -197,14 +200,17 @@ function pkRiseOn(d, t) {
 }
 function pkRiseOff(f) { const r = PKR; PKR = null; if (!r) return; try { const t0 = AC.currentTime; r.g.gain.cancelScheduledValues(t0); r.g.gain.setValueAtTime(Math.max(0.0001, r.g.gain.value), t0); r.g.gain.exponentialRampToValueAtTime(0.0001, t0 + (f || 0.1)); setTimeout(() => { try { r.g.disconnect(); } catch (_) {} }, 500); } catch (_) {} }
 /* Egne lyder i Gen 5-stil: korte pulsbølger, raske arpeggioer og litt støy. Hver type trykk har sin egen lyd. */
+/* De innebygde trykkene (lyd1, R14): i den nye miksen sinus, 8 dB svakere og gjennom trykkskyveren (tout); i den gamle firkantbølger gjennom effektskyveren som før. */
+const ttone = (f, at, d, v, type) => { if (MIXOLD) return tone(f, at, d, v, type || 'square'); const o = TONEO; TONEO = tout; try { tone(f, at, d, v * 0.4, 'sine'); } finally { TONEO = o; } };
 const sfx = {
-  tap: () => tone(520, 0, 0.05, 0.03),
-  tab: () => { tone(1047, 0, 0.035, 0.03); tone(1568, 0.035, 0.05, 0.025); },
-  chip: () => { tone(880, 0, 0.03, 0.03); tone(1320, 0.02, 0.02, 0.015, 'triangle'); },
-  open: () => { tone(660, 0, 0.04, 0.03); tone(990, 0.04, 0.06, 0.03); },
-  close: () => { tone(784, 0, 0.04, 0.03); tone(523, 0.04, 0.06, 0.03); },
+  tap: () => ttone(520, 0, 0.05, 0.03),
+  tab: () => { ttone(1047, 0, 0.035, 0.03); ttone(1568, 0.035, 0.05, 0.025); },
+  chip: () => { ttone(880, 0, 0.03, 0.03); ttone(1320, 0.02, 0.02, 0.015, 'triangle'); },
+  open: () => { ttone(660, 0, 0.04, 0.03); ttone(990, 0.04, 0.06, 0.03); },
+  close: () => { ttone(784, 0, 0.04, 0.03); ttone(523, 0.04, 0.06, 0.03); },
+  btick: () => ttone(880, 0, 0.06, 0.03),
   ok: () => seq([1047, 1319, 1568], 0.05, 0.06, 0.035),
-  warn: () => { tone(330, 0, 0.08, 0.04); tone(330, 0.11, 0.08, 0.04); },
+  warn: () => { ttone(330, 0, 0.08, 0.04); ttone(330, 0.11, 0.08, 0.04); },
   fav: () => seq([1568, 2093, 2637], 0.04, 0.05, 0.02, 'triangle'),
   ball: () => { tone(1400, 0, 0.015, 0.025); tone(700, 0.02, 0.04, 0.025, 'triangle'); },
   start: () => [392, 523, 659].forEach((f, i) => tone(f, i * 0.09, 0.12)),
@@ -235,7 +241,14 @@ const sfx = {
 };
 /* sfx0 = de innebygde lydene. Har pakken en lyd med samme navn (PACK.sys), spilles den i stedet. */
 const sfx0 = Object.assign({}, sfx);
-for (const k of Object.keys(sfx)) sfx[k] = (...a) => { if (!(S.sound && typeof PACK !== 'undefined' && PACK.sys && PACK.sys(k))) sfx0[k](...a); };
+/* lyd1 (R13–R16): i den nye miksen er trykkene korte og mørke (tick1, open1_lp; ok og fav lavpasset), høyst ett per 250 ms og aldri mer enn to like etter hverandre
+   (R15). btick er kampens tick: 0,6, rundt 18 dB under musikken. */
+const TAPK = new Set(['tap', 'tab', 'chip', 'open', 'close', 'btick', 'warn']), SYSNEW = { tap: 'tick', btick: 'tick', open: 'open_lp', ok: 'ok_lp', fav: 'fav_lp' };
+let TAPT = -1e9, TAPL = '', TAPN = 0;
+const sysName = k => !MIXOLD && SYSNEW[k] && typeof PACK !== 'undefined' && PACK.sysPath && PACK.sysPath(SYSNEW[k]) ? SYSNEW[k] : k;
+for (const k of Object.keys(sfx)) sfx[k] = (...a) => {
+  if (!MIXOLD && TAPK.has(k) && S.sound) { const t = performance.now(); if (t - TAPT < 250) return; TAPN = k === TAPL && t - TAPT < 1500 ? TAPN + 1 : 1; TAPL = k; TAPT = t; if (TAPN > 2) return; }
+  if (!(S.sound && typeof PACK !== 'undefined' && PACK.sys && PACK.sys(sysName(k), !MIXOLD && k === 'btick' ? 0.6 : undefined))) sfx0[k](...a); };
 /* Pokémon-skrik: lydfilene fra Black/White-tiden i PokeAPI sitt åpne lydarkiv (nyere skrik som reserve). Hentes første gang og mellomlagres. */
 const CRY = new Map();
 function cryBuf(id) {
@@ -349,6 +362,10 @@ const SND = {
   /* Ellers */
   ball: 'ball', fav: 'fav', boinfo: 'warn'
 };
+/* KAMPMENYEN (lyd1, R13): i den nye miksen er valgene i kampen stille, i enkle og doble kamper (FIGHT, angrep, mål, tilbake, gjenstand): angrepet som kommer, er
+   lyden. Et ark som åpnes (laget, sekken, pausen), gir én myk tick (btick). Før ga hvert trykk i en dobbel kamp decide1 (0,55 s, rundt 3 dB under musikken). */
+const BTAP = new Map(Object.entries({ dblfight: '', dblmove: '', dbltgt: '', dbltgti: '', dblitem: '', dblback: '', dblundo: '', dblsw: '', dblsend: '', dbltagk: '', dbltagx: '', dblpk: 'btick', dblbag: 'btick', dbltagm: 'btick',
+  bfightm: '', bback: '', btyback: '', bitem: '', bswitch: 'btick', bbag: 'btick', bpause: 'btick' }));
 let CLK = '', SNDP = 0;
 const snd = k => { CLK = k || ''; };
 /* Handlingene låsen under et løp stopper (steg 1b.7). De som åpner et ark der noe bare kan endres (bytte, angrepsvalget), stoppes ved
@@ -361,7 +378,7 @@ const lockEl = () => { const t = typeof lockMsg === 'function' ? lockMsg(1) : ''
 function press(el, fn) {
   const a = el.dataset.a, arm = el.dataset.ok;
   if (lockStops(a, el)) { toast(lockMsg()); if (sfx.warn) sfx.warn(); return; }
-  CLK = OWN.has(a) || ACTOWN.has(a) ? '' : SND[a] || 'tap'; SNDP = 0;
+  CLK = !MIXOLD && BTAP.has(a) ? BTAP.get(a) : OWN.has(a) || ACTOWN.has(a) ? '' : SND[a] || 'tap'; SNDP = 0;
   try { fn(el); } finally {
     /* «Tap again»-knappene: det første trykket er en advarsel, ikke en bekreftelse. */
     if (!arm && el.dataset.ok && el.isConnected) CLK = 'warn';
@@ -1362,7 +1379,7 @@ function setSheet(k, re) {
       <p class="sm">${tl('Move hints put 4×, 2×, ½, ¼ or 0× on each move. Type tags show the types by the HP boxes: tap a box to see what hits it hard. The i in the move menu tells what each move does.')}</p>
       <p class="sm">${tl('Battle speed, music and forfeit are in the Pause menu during a battle.')} ${tl('Raids always run at normal speed.')} ${tl('Tap the battle screen to skip ahead in the text.')}</p>`; }
   else if (k === 'sound') h = `<div class="tgls">${tog('sound', S.sound, 'Sound')}${tog('music', S.music !== 0, 'Battle music', !S.sound)}${tog('cries', S.cries, 'Cries', !S.sound)}${tog('fsnd', S.fsnd !== 0, 'Encounter sound in a session')}</div>
-      ${S.sound ? `<div>${S.music === 0 ? '' : `<div class="volrow"><span>Music</span><input type="range" min="0" max="100" step="5" value="${S.mvol}" data-v="mvol" aria-label="Music volume"><b class="tn" id="vv-mvol">${S.mvol}%</b></div>`}<div class="volrow"><span>Effects</span><input type="range" min="0" max="100" step="5" value="${S.vol}" data-v="vol" aria-label="Effects volume"><b class="tn" id="vv-vol">${S.vol}%</b></div>${S.cries ? `<div class="volrow"><span>Cries</span><input type="range" min="0" max="100" step="5" value="${S.cvol}" data-v="cvol" aria-label="Cries volume"><b class="tn" id="vv-cvol">${S.cvol}%</b></div>` : ''}</div>` : ''}`;
+      ${S.sound ? `<div>${S.music === 0 ? '' : `<div class="volrow"><span>Music</span><input type="range" min="0" max="100" step="5" value="${S.mvol}" data-v="mvol" aria-label="Music volume"><b class="tn" id="vv-mvol">${S.mvol}%</b></div>`}<div class="volrow"><span>Effects</span><input type="range" min="0" max="100" step="5" value="${S.vol}" data-v="vol" aria-label="Effects volume"><b class="tn" id="vv-vol">${S.vol}%</b></div>${S.cries ? `<div class="volrow"><span>Cries</span><input type="range" min="0" max="100" step="5" value="${S.cvol}" data-v="cvol" aria-label="Cries volume"><b class="tn" id="vv-cvol">${S.cvol}%</b></div>` : ''}${MIXOLD ? '' : `<div class="volrow"><span>Taps</span><input type="range" min="0" max="100" step="5" value="${S.tvol == null ? 100 : S.tvol}" data-v="tvol" aria-label="Taps volume"><b class="tn" id="vv-tvol">${S.tvol == null ? 100 : S.tvol}%</b></div>`}</div>` : ''}`;
   else if (k === 'lang') h = `<div><div class="lab">Language</div>${langSeg(false)}<p class="sm" style="margin-top:6px">${tl('Guides and introductions to new things. Names, types and moves stay in English.')}</p></div>
       <div><div class="lab">${tl('How well you know Pokémon')}</div><div class="seg">${['New', 'A bit', 'Well'].map((n, i) => `<button type="button" data-a="know" data-k="${i}" aria-pressed="${know() === i}">${n}</button>`).join('')}</div><p class="sm" style="margin-top:6px">${tl(['Everything is explained, one small thing at a time.', 'The basics are skipped. New things here are still explained.', 'Only what differs from the main games is explained.'][know()])}</p></div>`;
   else if (k === 'data') h = `<div class="stack"><button type="button" class="btn wide rowb" data-a="sync"><span>Sync between devices</span><span class="sm tn">${GH && GH.ok ? (ghState === 'ok' ? 'on' : ghState || 'connecting') : 'off'}</span></button><button type="button" class="btn wide rowb" data-a="backup"><span>Backup</span>${icn('chev')}</button></div>
@@ -2207,7 +2224,7 @@ document.addEventListener('input', ev => {
   if (!v) return;
   S[v] = +ev.target.value; $('#vv-' + v).textContent = S[v] + '%';
   const now = performance.now(); if (now - volT < 180) return; volT = now;
-  if (v === 'mvol') { if (typeof PACK !== 'undefined' && PACK.vol) PACK.vol(); if (typeof MUSIC !== 'undefined') MUSIC.vol(); } else if (v === 'vol') sfx.chip(); else { const p = partner(); if (p && now - (window.cryT || 0) > 700) { window.cryT = now; cry(p.id, 0, 0.45); } }
+  if (v === 'mvol') { if (typeof PACK !== 'undefined' && PACK.vol) PACK.vol(); if (typeof MUSIC !== 'undefined') MUSIC.vol(); } else if (v === 'vol') { if (MIXOLD || !(typeof PACK !== 'undefined' && PACK.sfx('Hit Normal Damage', 0.9))) sfx.chip(); } else if (v === 'tvol') sfx.btick(); else {   /* lyd1: effektskyveren prøves med et treff (trykkene har sin egen) */ const p = partner(); if (p && now - (window.cryT || 0) > 700) { window.cryT = now; cry(p.id, 0, 0.45); } }
 });
 document.addEventListener('change', ev => { if (ev.target.dataset && ev.target.dataset.v) save(); });
 document.addEventListener('input', ev => { const t = ev.target; if (t.dataset && t.dataset.f && U.sd && U.sd[+t.dataset.i]) { U.sd[+t.dataset.i][t.dataset.f] = t.value; const e = $('#se-err'); if (e) e.textContent = ''; } });

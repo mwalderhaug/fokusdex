@@ -16,6 +16,7 @@ const PACEN = 1.25, raidPace = () => !!(BT.B && BT.B.raid && !BT.B.pace);
 const KAMV = (() => { const o = { kam: 2, flyt: 2 }; try { const q = localStorage.getItem('fokusdex.kamv'); if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a in o && b !== '' && !isNaN(+b)) o[a] = +b; }); } catch (_) {} return o; })();
 const bPace = () => (BT.B && (BT.B.pace || (BT.B.raid ? PACEN : 0))) || 0, bFast = () => (bPace() ? !!BT.B.quick : !!S.bfast);
 const spdF = () => (bPace() || (S.bfast ? 2.6 : PACEN)) * (window.FXSLOW || 1);
+const ftap = () => (MIXOLD ? sfx.tap : sfx.btick)();   /* lyd1: Skip og Continue i filmene får den myke ticken */
 const sfxFast = () => (bFast() && BT.B && document.getElementById('arena') ? { rate: 1.22, max: 0.9 } : null);
 const bwait = ms => new Promise(r => setTimeout(r, ms / spdF()));
 /* Hvor mye pynt en klasse får i kort og lister: vanlig trener, boss, toppboss, og de tre sjeldne som har hver sin stil:
@@ -486,7 +487,7 @@ async function dkCut(B, started) {
   const base = fxCue(B), cue = (n, v) => { if (gone()) return; if (n === 'cry') { cry(150, 0, 0.8, 1); buzz([80, 40, 260]); } else if (c3snd(n)) buzz(c3snd(n)(v) || 30); else base(n, v); };
   const pinf = CINE.info(id), bedF = started && pinf && pinf.mus && pinf.mus.bed ? pinf.mus.bed : ''; if (bedF) PACK.sting(bedF, false, () => Math.max(0, PACK.clock()));
   const pl = CINE.play(cv, id, { name: B.tr.n, cc: B.tr.cc, cue, clock: started ? () => PACK.clock() : null }); requestAnimationFrame(() => root.classList.add('on'));
-  let skipped = false; const skip = () => { if (skipped) return; skipped = true; sfx.tap(); sk.hidden = true; if (bedF) PACK.stingOut(0.1); pl.skip(); };
+  let skipped = false; const skip = () => { if (skipped) return; skipped = true; ftap(); sk.hidden = true; if (bedF) PACK.stingOut(0.1); pl.skip(); };
   const tm = setTimeout(() => { if (!gone() && !skipped) sk.hidden = false; }, 900); sk.addEventListener('click', skip);
   const key = k => { if (k.key === 'Enter' || k.key === ' ' || k.key === 'Escape') skip(); }; document.addEventListener('keydown', key);
   const watch = setInterval(() => { if (gone()) pl.stop(); }, 300);
@@ -614,7 +615,7 @@ async function bossFilm(B) {
     else if (n === 'chime') { if (!started) BSFX.up(); buzz(18); }
     else if (n === 'thud') buzz(45); else buzz(18); };
   const pl = CINE.play(cv, id, Object.assign({ clock: () => !started ? -1 : own ? (performance.now() - t0) / 1000 : PACK.clock(), cue }, o)), sk = $('#lgiskip');
-  let skipped = false; const skip = () => { if (skipped) return; skipped = true; sfx.tap(); stop(); pl.skip(); };
+  let skipped = false; const skip = () => { if (skipped) return; skipped = true; ftap(); stop(); pl.skip(); };
   setTimeout(() => { if (!gone() && sk) sk.hidden = false; }, 1200); if (sk) sk.addEventListener('click', skip);
   const key = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') skip(); }; document.addEventListener('keydown', key);
   const watch = setInterval(() => { if (gone()) pl.stop(); }, 300);
@@ -660,7 +661,7 @@ function hpCard(B) {
     let done = false; const fin = () => { if (done) return; done = true; clearInterval(w); res(); };
     const w = setInterval(() => { if (BT.B !== B || !go.isConnected) fin(); }, 300);
     /* Trykket er det iPhone krever for å starte lyd: den låses opp her, i selve trykket, før introen starter (spilleren kan ha vært ute av appen og koblet til). */
-    go.addEventListener('click', () => { if (done) return; PACK.unlock(); sfx.tap(); go.disabled = true; fin(); });
+    go.addEventListener('click', () => { if (done) return; PACK.unlock(); ftap(); go.disabled = true; fin(); });
   });
 }
 /* INTROENE SPILLEREN HAR SETT (S.isn, per art; Jazz 25.11): en film med noskip (Arceus: fløyta) kan hoppes over hele veien fra andre gang. */
@@ -737,9 +738,9 @@ async function legendIntro(B) {
   const coldGo = tb => { if (leaving || skipped) return; leaving = true; if (sk) sk.hidden = true; if (go) go.hidden = true;
     later(() => { skipped = true; stop(); pl.skip(); if (seqOn) PACK.seqStop(0.3); }, (tb - now()) * 1000 - 850); };
   const skip = () => { if (skipped || leaving) return; const held = go && !go.hidden; if (held && goLock()) return; if (noskip && !held && now() < noskip) return;   /* hele fløyta spilles før en kan gå videre; Continue låst den første CONTL s */
-    if (cold && held && c3 && mus && mus.bar) { sfx.tap(); const t = now() + 0.9, b = mus.bar; return coldGo(b[0] + Math.ceil((t - b[0]) / b[1]) * b[1]); }   /* sm9: på neste taktstrek */
-    if (ownOn && held) { sfx.tap(); const t = now() + 0.1, b = mus.bar; return leave(b ? b[0] + Math.ceil((t - b[0]) / b[1]) * b[1] : t); }   /* Continue: på neste taktstrek */
-    skipped = true; sfx.tap(); stop(); if (c3) { if (sk) sk.hidden = true; if (go) go.hidden = true; if (!held) { cry(f.id, 0, 0.7, 1); buzz([80, 40, 260]); } } pl.skip();   /* Continue: brølet er over, ikke et nytt inn i kampen. Skip midt i filmen: brølet han ellers ville gitt */
+    if (cold && held && c3 && mus && mus.bar) { ftap(); const t = now() + 0.9, b = mus.bar; return coldGo(b[0] + Math.ceil((t - b[0]) / b[1]) * b[1]); }   /* sm9: på neste taktstrek */
+    if (ownOn && held) { ftap(); const t = now() + 0.1, b = mus.bar; return leave(b ? b[0] + Math.ceil((t - b[0]) / b[1]) * b[1] : t); }   /* Continue: på neste taktstrek */
+    skipped = true; ftap(); stop(); if (c3) { if (sk) sk.hidden = true; if (go) go.hidden = true; if (!held) { cry(f.id, 0, 0.7, 1); buzz([80, 40, 260]); } } pl.skip();   /* Continue: brølet er over, ikke et nytt inn i kampen. Skip midt i filmen: brølet han ellers ville gitt */
     if (ownOn) { PACK.music('', { out: 0.3 }); PACK.stingOut(0.3); later(() => battleMusic(B, { at: nx.at || 0 }), 350); } else if (bedOn) PACK.stingOut(0.5);
     if (seqOn) { const early = now() < (cold ? cold[0] : -info.at) - 0.05; PACK.seqStop(0.3); if (early) { PACK.music('', { out: 0.3 }); if (!cold) later(() => battleMusic(B, { at: 0 }), 350); } } };   /* Shadow Mewtwo: kampen starter låta selv (dkStart) */   /* hoppet over før kamplåta kom: den starter fra 0 */
   /* Skip etter 1,2 s. Med noskip: når filmens klokke er forbi (watch under), samme klokke som skip() sjekker, så det første trykket alltid virker. */
@@ -1253,7 +1254,7 @@ document.addEventListener('pointerdown', ev => {
   const el = ev.target.closest ? ev.target.closest('.bw-moves .bw-m[data-k]') : null; clearTimeout(LPT);
   if (!el || BT.info || +el.dataset.k < 0 || BT.busy) return;
   const k = +el.dataset.k;
-  LPT = setTimeout(() => { if (BT.busy || BT.menu !== 'moves' || !BT.B || BT.B.over) return; BT.info = 1; BT.ik = k; BT.lp = performance.now(); if (typeof sfx !== 'undefined') sfx.open(); if (typeof buzz === 'function') buzz(15); drawMenu(); }, 430);
+  LPT = setTimeout(() => { if (BT.busy || BT.menu !== 'moves' || !BT.B || BT.B.over) return; BT.info = 1; BT.ik = k; BT.lp = performance.now(); if (typeof sfx !== 'undefined' && MIXOLD) sfx.open(); if (typeof buzz === 'function') buzz(15); drawMenu(); }, 430);   /* lyd1: stille i den nye miksen (panelet er svaret) */
 });
 ['pointerup', 'pointercancel', 'pointermove'].forEach(t => document.addEventListener(t, ev => { if (t === 'pointermove' && Math.abs(ev.movementX || 0) + Math.abs(ev.movementY || 0) < 6) return; clearTimeout(LPT); }));
 /* Typene til den som står ute, som små merker ved HP-boksen (kan slås av i innstillingene). */
@@ -1381,7 +1382,7 @@ async function primalCut(B, e) {
   const pl = CINE.play(cv, id, { name: B.tr.n, cc: B.tr.cc, cue, clock: tl ? () => { const q = PACK.pos(); return q < 0 ? -1 : PACK.rel(tl.pre, q); } : null }); requestAnimationFrame(() => root.classList.add('on'));
   /* Filmens lydseng (def.mus.bed, Kyogre): følger låtas klokke fra filmens start, og kuttes ved Skip og når filmen er over. */
   const pinf = CINE.info(id), bedF = tl && pinf && pinf.mus && pinf.mus.bed ? pinf.mus.bed : ''; if (bedF) PACK.sting(bedF, false, () => Math.max(0, PACK.rel(tl.pre, PACK.pos())));
-  let skipped = false; const skip = () => { if (skipped) return; skipped = true; sfx.tap(); sk.hidden = true; if (bedF) PACK.stingOut(0.1); if (tl && PACK.rel(tl.pre, PACK.pos(1)) < PACK.rel(tl.pre, tl.stab) - 0.75) PACK.seek(tl.stab - 0.72, { x: 0.06 }); pl.skip(); };
+  let skipped = false; const skip = () => { if (skipped) return; skipped = true; ftap(); sk.hidden = true; if (bedF) PACK.stingOut(0.1); if (tl && PACK.rel(tl.pre, PACK.pos(1)) < PACK.rel(tl.pre, tl.stab) - 0.75) PACK.seek(tl.stab - 0.72, { x: 0.06 }); pl.skip(); };
   const tm = setTimeout(() => { if (!gone() && !skipped) sk.hidden = false; }, 900); sk.addEventListener('click', skip);
   const key = k => { if (k.key === 'Enter' || k.key === ' ' || k.key === 'Escape') skip(); }; document.addEventListener('keydown', key);
   const watch = setInterval(() => { if (gone()) pl.stop(); }, 300);
@@ -3457,13 +3458,13 @@ const BA = {
   /* Angrepsanimasjonene: de store fra Elite Battle DX, eller de enklere arkene og kodetegnede effektene (for den som vil ha det raskere, eller hvis noe ser rart ut). */
   bdx: () => { S.dx = S.dx === 0 ? 1 : 0; save(true); drawMenu(); },
   bmusic: () => { S.music = S.music === 0 ? 1 : 0; save(true); if (S.music === 0) stopMusic(); else battleMusic(BT.B); drawMenu(); },
-  bmove: (el, use) => { if (BT.busy || BT.B.over) return; if (BT.info && use !== true) { BT.ik = +el.dataset.k; sfx.tap(); return drawMenu(); } if (performance.now() - (BT.lp || 0) < 500) return; BT.info = 0; const mega = BT.mega ? 1 : 0; BT.mega = 0; BT.menu = 'main'; BT.mvNext = 1; playEv(runTurn(BT.B, { t: 'move', k: +el.dataset.k, mega })); },
+  bmove: (el, use) => { if (BT.busy || BT.B.over) return; if (BT.info && use !== true) { BT.ik = +el.dataset.k; if (MIXOLD) sfx.tap(); return drawMenu(); } if (performance.now() - (BT.lp || 0) < 500) return; BT.info = 0; const mega = BT.mega ? 1 : 0; BT.mega = 0; BT.menu = 'main'; BT.mvNext = 1; playEv(runTurn(BT.B, { t: 'move', k: +el.dataset.k, mega })); },
   /* Typehjelpen (steg 1.8): «i» slår forklaringen av og på, USE bruker angrepet derfra, og en HP-boks viser hva som treffer hardt. */
-  binfo: () => { if (BT.busy || !BT.B || BT.B.over) return; BT.info = BT.info ? 0 : 1; BT.ik = -1; snd(BT.info ? 'open' : 'close'); drawMenu(); },
+  binfo: () => { if (BT.busy || !BT.B || BT.B.over) return; BT.info = BT.info ? 0 : 1; BT.ik = -1; snd(MIXOLD ? (BT.info ? 'open' : 'close') : 'btick'); drawMenu(); },
   buse: el => { if (BT.busy || !BT.B || BT.B.over || !moveOk(BT.B, +el.dataset.k)) return; BA.bmove(el, true); },
-  btypes: el => { const B = BT.B; if (!B || B.over) return; if (BT.busy) { skipText(); return; } if (BT.menu === 'types' && BT.tside === el.dataset.s) return BA.btyback(); if (BT.menu !== 'types') BT.tprev = BT.menu; BT.tside = el.dataset.s === 'me' ? 'me' : 'foe'; BT.menu = 'types'; { const t = S.tip || (S.tip = {}); if ((t.bty || 0) < 2) { t.bty = (t.bty || 0) + 1; save(); } } sfx.open(); drawMenu(); },
+  btypes: el => { const B = BT.B; if (!B || B.over) return; if (BT.busy) { skipText(); return; } if (BT.menu === 'types' && BT.tside === el.dataset.s) return BA.btyback(); if (BT.menu !== 'types') BT.tprev = BT.menu; BT.tside = el.dataset.s === 'me' ? 'me' : 'foe'; BT.menu = 'types'; { const t = S.tip || (S.tip = {}); if ((t.bty || 0) < 2) { t.bty = (t.bty || 0) + 1; save(); } } (MIXOLD ? sfx.open : sfx.btick)(); drawMenu(); },
   btyback: () => { BT.menu = BT.tprev && BT.tprev !== 'types' ? BT.tprev : 'main'; BT.tprev = ''; drawMenu(); },
-  bmega: () => { if (BT.busy || !BT.B || !canMega(BT.B, 'me')) return; BT.mega = BT.mega ? 0 : 1; if (BT.mega) BSFX.megaArm(); else sfx.chip(); drawMenu(); },
+  bmega: () => { if (BT.busy || !BT.B || !canMega(BT.B, 'me')) return; BT.mega = BT.mega ? 0 : 1; if (!MIXOLD) sfx.btick(); else if (BT.mega) BSFX.megaArm(); else sfx.chip(); drawMenu(); },   /* lyd1 (R16): ticken begge veier, ikke firkantbølgene på 1,2–1,8 kHz */
   bsw: el => { if (BT.busy) return; const B = BT.B, i = +el.dataset.k; BT.menu = 'main'; BT.mvNext = 0; playEv(B.need ? sendIn(B, i) : runTurn(B, { t: 'switch', i })); },
   bforfeit: el => { if (BT.busy) return; if (el.dataset.ok !== '1') { el.dataset.ok = '1'; el.innerHTML = MFR + '<span>TAP AGAIN</span><b>to give up</b>'; return; } BT.B.over = 'loss'; endBattle(); },
   packre: async () => { toast('Looking for your pack…'); const ok = await PACK.init(true); toast(ok ? `Pack found: ${Object.keys(PACK.man.scenes || {}).length} arenas, ${(PACK.man.music || []).length} tracks.` : 'No pack found in your sync repo.'); if (BT.B == null && $('.lablist')) labScreen(); },

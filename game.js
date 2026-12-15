@@ -782,6 +782,9 @@ function chainCaught(e, mon) {
 
 /* ---------- Tilstand ---------- */
 const KEY = 'fokusdex.v1';
+/* LYDMIKSEN (lyd1–lyd4, 15.12, LYDMIKS.md): localStorage fokusdex.mix = 'gammel' gir miksen fra før (til å sammenligne gammel og ny på samme bygg),
+   ellers den nye. Leses én gang når appen starter. */
+const MIXOLD = (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.mix') === 'gammel'; } catch (_) { return false; } })();
 function fresh() {
   return {
     v: 1, mig: 21, rev: 0, at: '', xp: 0, coins: 0, uid: 1, started: 0,
@@ -2494,7 +2497,7 @@ function setSubjects(list) {
      Etterpå rettes det etter protokollen i HANDOFF.md, med fila i fokusdex/archive. */
 const NGP = 0.1, NGMAX = 1.5, NGUNDO = 1, NGAL = 'fokusdex.ark', NGAK = 'fokusdex.ark.';
 /* Det som følger med til den nye lagringen: bare innstillingene (som i reserven i v2i.js). Laget, boksen, myntene, tingene, fagene og nivået starter på nytt. */
-const NGKEEP = ['sound', 'cries', 'vol', 'cvol', 'mvol', 'music', 'lang', 'av', 'diff', 'hfx', 'hty', 'sndc', 'bfast', 'tour', 'wn'];
+const NGKEEP = ['sound', 'cries', 'vol', 'cvol', 'mvol', 'tvol', 'music', 'lang', 'av', 'diff', 'hfx', 'hty', 'sndc', 'bfast', 'tour', 'wn'];
 const ngM = n => Math.round((1 + Math.min(NGMAX - 1, NGP * Math.max(0, Math.min(5, n | 0)))) * 100) / 100;
 const ngMult = () => { const g = typeof S !== 'undefined' && S ? S.ng : null, m = g ? +g.m : 1; return m > 1 ? Math.min(NGMAX, m) : 1; };
 /* Faste Rare Candy med gangeren: hele tall, og resten som en sjanse (som candyRoll). Uten ny start trekkes det ingenting (simene er like). */
