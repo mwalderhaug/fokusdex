@@ -3659,7 +3659,7 @@ function gd3Mon(c, ivb, ban, only, not, reg, mem, R) {
       if (only && !t.some(x => only.includes(x))) continue; if (not && t.some(x => not.includes(x))) continue;
       const d = Math.abs(facPow(id) - c); if (d > h) continue; const old = mem && mem.includes(id), w = (0.5 + 0.5 * (1 - d / h)) * (old ? GD3MW : 1); pool.push([id, w]); tot += w; if (!old) fresh++;
     }
-    if (pool.length < 4 || (fresh < 4 && h < 90 - 8)) continue;   /* vinduet vider seg ut til minst fire du ikke har møtt nylig */
+    if (pool.length < 4 || (fresh < 4 && h < (R && R.k <= GD3CMK ? 18 : 82))) continue;   /* vinduet vider seg ut til minst fire du ikke har møtt nylig (kamp 1–3: høyst ±18, så gulvet står) */
     let x = Math.random() * tot, id = pool[pool.length - 1][0]; for (const [i, w] of pool) { x -= w; if (x <= 0) { id = i; break; } }
     return facSet({ id, lv: GDLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0);
   }
