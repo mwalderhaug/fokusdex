@@ -97,7 +97,7 @@ function dblFoeActs(B) {
           let sc = mine.reduce((a, t) => a + (t ? val(estDmg(B, u, t, m) * DBLSPR, t) : 0), 0);
           if (sp === 'a3' && pa) { const e = effX(B, u, pa, m[1]), air = m[1] === 4 && !grounded(pa); if (e > 0 && !air) sc -= Math.min(1, estDmg(B, u, pa, m) * DBLSPR / Math.max(1, pa.hp)) * 120; }
           opts.push({ k, tg: 0, sc, sp: 1 });
-        } else for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; const d = estDmg(B, u, t, m) * (helped.has(u) ? 1.5 : 1); opts.push({ k, tg: j, sc: val(d, t) - (RECHARGE.has(n) ? RECHP : 0), d, t }); }   /* mek1 */
+        } else for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; const d = estDmg(B, u, t, m) * (helped.has(u) ? 1.5 : 1); opts.push({ k, tg: j, sc: val(d, t) - (rechOf(u, n) ? RECHP : 0), d, t }); }   /* mek1 */
       } else {
         for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; dblPt(B, 'foe', i, j); opts.push({ k, tg: j, sc: DEADMV.has(x.i) ? 0 : aiStatus(B, u, t, m, iq) }); }
       }

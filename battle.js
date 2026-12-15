@@ -27,7 +27,9 @@ const Z8 = () => [0, 0, 0, 0, 0, 0, 0, 0];
 const STN = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed', 'accuracy', 'evasiveness'];
 const AIL = { 1: 'par', 2: 'slp', 3: 'frz', 4: 'brn', 5: 'psn' };
 const AILTXT = { par: 'is paralyzed! It may be unable to move!', slp: 'fell asleep!', frz: 'was frozen solid!', brn: 'was burned!', psn: 'was poisoned!' };
-const RECHARGE = new Set(['Hyper Beam', 'Giga Impact', 'Blast Burn', 'Frenzy Plant', 'Hydro Cannon', 'Rock Wrecker', 'Roar of Time']), BOOM = new Set(['Explosion', 'Self-Destruct']);
+/* RECHARGE: angrepene som gir hviletur (mek1b, Jazz 15.12: signaturen Roar of Time hviler ikke, og raidbossene hviler aldri). rechOf: må u hvile etter angrepet n? */
+const RECHARGE = new Set(['Hyper Beam', 'Giga Impact', 'Blast Burn', 'Frenzy Plant', 'Hydro Cannon', 'Rock Wrecker']), BOOM = new Set(['Explosion', 'Self-Destruct']);
+const rechOf = (u, n) => RECHARGE.has(n) && !(u && u.big);
 /* mek1: KI-en trekker RECHP poeng fra et angrep med hviletur, så et annet som også slår ut, velges (hvileturen koster nå også når målet besvimer). 25 er nok til
    at støyen i valget (±10 %) aldri snur det når begge slår ut. */
 const RECHP = 25;
@@ -803,7 +805,7 @@ function useMove0(B, s, k, ev, ord) {
     }
     /* mek1: hvileturen etter et treff, også når målet besvimer (fra generasjon 2 og i Black/White; generasjon 1 hadde den bare når målet sto). Bom, Protect,
        immunitet og «But it failed!» har gått ut over (stop), så de gir ingen hviletur; et treff på en Substitute gir hviletur. */
-    if (RECHARGE.has(m[0]) && u.hp > 0) V.rech = 1;
+    if (rechOf(u, m[0]) && u.hp > 0) V.rech = 1;   /* mek1b: ikke raidbossene */
     if (BOOM.has(m[0]) || m[0] === 'Final Gambit') { u.hp = 0; ev.push({ t: 'hit', side: s, hp: 0, e: 1, quiet: 1 }); }
     if (u.hp > 0 && m[6] === 7 && m[12].length && Math.random() * 100 < (m[11] || 100) * (m[12].some(x => x[1] > 0) ? sec : 1)) changeStats(B, s, m[12], ev);
     if (t.hp > 0 && !sub) {
@@ -961,7 +963,7 @@ function estDmg(B, u, t, m) {
   if (B.wx.pr && ((B.wx.k === 'rain' && m[1] === 9) || (B.wx.k === 'sun' && m[1] === 10))) return 0;
   if (m[6] === 9) return lvE(u) >= lvE(t) && !t.big ? t.hp * 0.3 : 0;
   let d = dmgOf(B, u, t, m, powOf(B, u, t, m, 1), false, false) * hitsFor(B, u, m, true) * accOf(B, m, u, t) * (ab(u) === 'parentalbond' && !m[13] && m[6] !== 9 ? 1.25 : 1);
-  if ((CHARGE[m[0]] && !(m[0] === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol'))) || RECHARGE.has(m[0])) d *= 0.6;
+  if ((CHARGE[m[0]] && !(m[0] === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol'))) || rechOf(u, m[0])) d *= 0.6;
   if (m[0] === 'Focus Punch') d *= 0.4;
   if ((m[0] === 'Dream Eater' && t.status !== 'slp') || (m[0] === 'Snore' && u.status !== 'slp') || (m[0] === 'Fake Out' && u.v.t)) d = 0;
   return d;
@@ -1181,7 +1183,7 @@ function aiBig(B, u, t, iq, opts) {
     const m = mvOf(o), n = m[0];
     if (m[4] > 0) {
       if (ef[j] < 1 && bites) { o[1] *= 0.5; return; }
-      if (((CHARGE[n] && !(n === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol'))) || RECHARGE.has(n)) && dm[j] < t.hp) { o[1] = 0; return; }
+      if (((CHARGE[n] && !(n === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol'))) || rechOf(u, n)) && dm[j] < t.hp) { o[1] = 0; return; }
       if (p > 0 && ef[j] >= 1) { const d2 = estDmg(B, u, c, m); o[1] = (1 - p) * o[1] + p * (Math.min(100, d2 / Math.max(1, c.hp) * 100) + (d2 >= c.hp ? 30 : 0)); }
       if ((n === 'Dragon Tail' || n === 'Circle Throw') && up && bench.length) o[1] += 25 * Math.max(0.5, iq);
       /* Slår flere ut, velger den det som slår hardest (ikke et «not very effective» som bare så vidt holder). */
@@ -1223,7 +1225,7 @@ function aiAct(B) {
       if (t.v.away) sc = 1;
       if (BOOM.has(m[0]) || m[0] === 'Final Gambit') sc = u.hp < u.max * 0.25 ? sc * 0.8 : sc * 0.12;
       if (m[9] < 0 && u.hp < u.max * 0.2) sc *= 0.8;
-      if (RECHARGE.has(m[0])) sc -= RECHP;   /* mek1: hvileturen koster, også når den slår ut */
+      if (rechOf(u, m[0])) sc -= RECHP;   /* mek1: hvileturen koster, også når den slår ut */
     } else sc = V.taunt || DEADMV.has(x.i) || aiBounced(u, t, m) ? 0 : aiStatus(B, u, t, m, iq);
     opts.push([k, sc * (0.9 + Math.random() * 0.2)]);
   });
