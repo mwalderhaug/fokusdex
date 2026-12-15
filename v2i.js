@@ -631,7 +631,7 @@ const V2I = (() => {
     const TR = [];
     CUE.pic.forEach((t, k) => TR.push({ a: k, b: k + 1, t1: t + 0.05, dur: 1.0, lag: 0.3, arc: 0.24 }));
     TR.push({ a: 6, b: 7, t1: CUE.gather + 1.3, dur: 1.1, lag: 0.5, arc: 0.3 }, { a: 7, b: 8, t1: CUE.logo + 0.3, dur: 0.3, lag: 0.08, arc: 0.04 }, { a: 8, b: 9, t1: CUE.logo + 3.3, dur: 1.0, lag: 0.5, arc: 0.22 });
-    if (!ST.neu) TR.push({ a: 9, b: 10, t1: CUE.calm + 1.6, dur: 1.2, lag: 0.5, arc: 0.25 }, { a: 10, b: 11, t1: CUE.graph + 1.6, dur: 1.2, lag: 0.5, arc: 0.25 });
+    if (!ST.neu) TR.push({ a: 9, b: 10, t1: CUE.calm + 1.6, dur: 1.2, lag: 0.5, arc: 0.25 }, { a: 10, b: 11, t1: CUE.graph + 1.3, dur: 0.95, lag: 0.35, arc: 0.14 });
     TR.forEach(q => { q.t0 = q.t1 - q.lag - q.dur * 1.3; });
     const M = LOGO.mark(7.5), mc = MARKC(), big = p => P.tf(p, mc[0] - 50 * MARKS, mc[1] - 50 * MARKS, MARKS);
     built = { home, ord, forms, TR, SEED, far, J: ST.neu ? null : journey(), G: ST.neu ? null : graphGeo(), markArc: lut(big(M.arc), 200), markStar: lut(big(M.star.concat([M.star[0]])), 120), mc };
@@ -849,7 +849,7 @@ const V2I = (() => {
       if (lit > 0) { const s = back(c01(lit)); GLOW(g, x, y, 30 + 22 * h, '255,205,120', 0.3 * lit + 0.55 * h); FILL(g, P.star4(x, y, 17 * s, 12 * s, 0.12), GOLD, 1); FILL(g, P.star4(x, y - 1, 9 * s, 6 * s, 0.12), '#fff3cf', 0.85); if (h > 0) SPARK(g, x, y, 20 + 26 * (1 - h), '#ffffff', h); }
       GA = 1;
     }
-    if (gon > 0 && NG.stars) row(g, [['+' + Math.round(NG.pct * starsAt(t, 1) / NG.stars) + ' %', 21, 700, GOLD]], 0, mix(G.rowY + 42 * KY, G.btnY - 56 * KY, io(ch)), gon);
+    if (gon > 0 && NG.stars) row(g, [['+' + Math.round(NG.pct * starsAt(t, 1) / NG.stars) + ' %', 21, 700, GOLD]], 0, mix(G.rowY + 42, G.btnY - 58, io(ch)), gon);
     if (sent > 0) { const s = T_('Back here in {n} days', { n: '\u0001' }).split('\u0001'); GA = 1; row(g, [[s[0].trim(), 18, 400], [String(NG.dayN), 27, 700, GOLD], [(s[1] || '').trim(), 18, 400]].filter(p => p[0]), 0, G.backY, sent * c01(seg(t, CUE.back, CUE.back + 0.3) * 1.2), 8); }
   }
 
@@ -869,7 +869,8 @@ const V2I = (() => {
     m[0] = cy; m[1] = sp * sy; m[2] = -cp * sy; m[3] = 0; m[4] = cp; m[5] = sp; m[6] = sy; m[7] = -sp * cy; m[8] = cp * cy;
     F.stars = (1 - 0.3 * wk - 0.4 * gr) * (1 - 0.5 * pre) * (1 + 0.5 * (w >= 0 ? Math.exp(-w * 2) : 0)); F.starPx = 1 + 0.5 * (CK - 1);
     F.dust = lit * 0.85 * (1 - 0.4 * gr); F.dustZ = 0.011 * t + 0.07 * io(seg(t, CUE.gather, CUE.logo)) + (w >= 0 ? 0.5 * (1 - Math.exp(-w * 1.7)) : 0); F.warp = w >= 0 ? 0.5 * Math.exp(-w * 1.6) + 0.004 : 0.004 + 0.1 * ei(seg(t, CUE.logo - 1.4, CUE.logo));
-    F.bloom = 0.8 * (1 - 0.4 * pre) + (w >= 0 ? 0.4 * Math.exp(-w * 1.5) : 0);
+    let beat = 0; for (const p of CUE.pic) beat = max(beat, hit(t, p, 0.55)); for (const p of CUE.star) beat = max(beat, 0.6 * hit(t, p, 0.45)); for (const p of CUE.node) beat = max(beat, 0.6 * hit(t, p, 0.45));
+    F.bloom = 0.8 * (1 - 0.4 * pre) + 0.38 * beat * beat + (w >= 0 ? 0.4 * Math.exp(-w * 1.5) : 0);
     /* det varme lyset: lyktene, og gullet bak merket og knappen */
     const mc = built.mc, L = logoPos(t), ch = ST.neu ? 0 : seg(t, CUE.choice, CUE.choice + 0.8);
     if (warm > 0.01) { F.glow = 0.085 * warm; F.glowR = 0.09; F.glowP[0] = 0; F.glowP[1] = PY() + 40; F.glowC[0] = 1; F.glowC[1] = 0.62; F.glowC[2] = 0.3; }
@@ -999,10 +1000,12 @@ const V2I = (() => {
     const tr = () => { try { PICS[4].imgs(); } catch (_) {} };
     try { if (typeof PACK !== 'undefined' && PACK.init) Promise.resolve(PACK.init()).then(ok => ok ? PACK.portraits(['lance', 'blue', 'cynthia', 'n', 'diantha', 'ghetsis']) : 0).catch(() => 0).then(() => { tr(); setTimeout(tr, 400); }); else tr(); } catch (_) { tr(); }
   }
+  /* Til utvikling og opptak: valgene i adressen (bare når ?v2i står der): &t=sekunder, &neu=1 som ny spiller, &replay=1, &calm=1, &fps=1, &rec=1, &dpr=. */
+  function devOpts() { try { const Q = new URLSearchParams(location.search); if (!Q.has('v2i')) return {}; const rec = Q.has('rec'), o = { neu: Q.has('neu') ? 1 : 0, replay: Q.has('replay') ? 1 : 0, fps: Q.has('fps') ? 1 : 0, rec: rec ? 1 : 0 }; if (Q.has('t') || rec) o.t = +Q.get('t') || 0; if (Q.has('calm')) o.calm = true; else if (rec) o.calm = false; if (Q.has('dpr')) o.dpr = +Q.get('dpr'); return o; } catch (_) { return {}; } }
   /* Åpner introen. o: replay (sett igjen fra Profile: uten valget) · t (starttid) · rec (bilde for bilde, V2I.still) · calm (stillbilder) · fps. */
   C.open = o => {
     if (root) return false;
-    opts = Object.assign({}, o || {}); ST = stats(); if (opts.neu) ST = Object.assign(ST, { neu: 1 }); NG = ngInfo(ST); closing = false; recT = opts.rec ? (opts.t || 0) : -1; calmT = -1; built = null;
+    opts = Object.assign(devOpts(), o || {}); ST = stats(); if (opts.neu) ST = Object.assign(ST, { neu: 1 }); NG = ngInfo(ST); closing = false; recT = opts.rec ? (opts.t || 0) : -1; calmT = -1; built = null;
     if (opts.calm == null) try { opts.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { opts.calm = false; }
     mkDom(); size(); try { R = glInit(); } catch (e) { R = null; try { console.warn(e.message); } catch (_) {} } build(); preload();
     /* Sett første gang: fra nå starter appen på valget hvis den lukkes midt i. Nye spillere får den bare én gang. */
@@ -1032,7 +1035,7 @@ const V2I = (() => {
     const Q = new URLSearchParams(location.search);
     if (Q.has('v2i')) window.addEventListener('load', () => { setTimeout(() => {
       const rec = Q.has('rec');
-      C.open({ t: Q.has('t') ? +Q.get('t') : (rec ? 0 : undefined), neu: Q.has('neu') ? 1 : 0, replay: Q.has('replay') ? 1 : 0, calm: Q.has('calm') ? true : (rec ? false : undefined), fps: Q.has('fps') ? 1 : 0, rec: rec ? 1 : 0, dpr: Q.has('dpr') ? +Q.get('dpr') : undefined });
+      C.open();
       if (rec) { const dur = (ST.neu ? CUE.calm + 2.2 : CUE.choice + (+Q.get('hale') || 6)) * 1000, marks = [['åpningen', 0], ['første akkord', CUE.chord]].concat(CUE.pic.map((p, i) => ['bilde ' + (i + 1), p]), [['samles', CUE.gather], ['logoen', CUE.logo]], ST.neu ? [] : [['your semester', CUE.calm], ['grafen', CUE.graph]].concat(CUE.star.map((p, i) => ['stjerne ' + (i + 1), p]), [['tilbake om N dager', CUE.back], ['valget', CUE.choice]])).map(m => ({ name: m[0], t: m[1] * 1000 }));
         window.__kit = Object.assign(window.__kit || {}, { ready: C.ready.then(() => ({ duration: dur })), marks, logs: { haptic: [], flash: [], errors: [], audio: [] }, done: false, t0: 0, state: () => ({ started: true, loads: 0, awaits: 0, timers: 0, gsap: 0 }),
           step: async ms => { await C.still(max(0, recT) + (+ms || 0) / 1000); return recT; } }); }
