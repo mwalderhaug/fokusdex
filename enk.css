@@ -1,0 +1,15 @@
+/* ENKLERE (enk.js, Opus 15.12): byttknappen på rutene i rommet, merket på RAID-huset, «Raid 1 of 4 ›» og «Edit team» på raidskjermene. */
+/* Byttknappen: 40 × 40 å trykke på, en stille glassring på 28 px oppe til høyre i ruta (Partner-lappen står oppe til venstre). */
+.lg-tile .enk-sw{position:absolute;z-index:2;top:2px;right:2px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:rgba(251,241,220,.82);-webkit-tap-highlight-color:transparent}
+.lg-tile .enk-sw::before{content:'';position:absolute;inset:6px;border-radius:50%;background:rgba(200,218,255,.1);box-shadow:inset 0 0 0 1px rgba(200,218,255,.2)}
+.lg-tile .enk-sw svg{position:relative}
+.lg-tile .enk-sw:active::before{background:rgba(200,218,255,.26)}
+/* Merket på RAID-huset: gull med mørk kant, i byens punkter (følger kameraet), ikke trykkbart (huset tar trykket). */
+.tw-pls .enk-rn{position:absolute;z-index:3;min-width:24px;height:24px;padding:0 7px;box-sizing:border-box;border-radius:12px;font:750 15px/24px system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;color:#2b1a00;background:#ffd56e;box-shadow:0 0 0 2px rgba(14,18,44,.9),0 0 14px rgba(255,205,100,.55);pointer-events:none}
+/* Raidskjermene */
+.enk-rg{display:inline-flex;gap:6px;align-items:center}
+.enk-rx{border:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* «Edit team» står i linja over laget uten å gjøre den høyere (absolutt, 30 px), så «Start» står like høyt som før på 390 × 844. */
+.lab.enk-lb{position:relative;padding-right:104px}
+.enk-et{position:absolute;right:0;top:50%;transform:translateY(-50%);height:30px;padding:0 13px;border-radius:15px;border:1px solid color-mix(in srgb,currentColor 35%,transparent);background:transparent;color:inherit;font:inherit;font-weight:650;letter-spacing:0;text-transform:none;cursor:pointer}
+.enk-et:active{background:color-mix(in srgb,currentColor 14%,transparent)}

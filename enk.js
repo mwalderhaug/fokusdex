@@ -1,0 +1,136 @@
+'use strict';
+/* Fokusdex – ENKLERE (Opus 15.12, forenklingen). Jazz 15.12 kl. 20.15: «Det må bli mye enklere å bytte laget sitt. Må også være mye enklere å se antall
+   raids man har.»
+   NØKKELEN enkOn(): localStorage 'fokusdex.enk' !== '0' (på som standard; ?enk=0 slår av for siden, enkSet(0, 1) for enheten). Av: alt som før.
+   LAGET (rommet i lag.js): hver rute på laget har en byttknapp (⇄) oppe til høyre. Ett trykk åpner Box som velger («Swap X»: bare de som ikke er på laget,
+   sterkest først), ett trykk på en figur bytter, og du står på laget igjen. Fra byen er det tre trykk for én (TEAM, ⇄, figuren), og to til for hver neste.
+   «Swap» i ⋯ på kortet og den ledige plassen (+) går samme vei. Målt før: seks trykk for én, og du endte på kortet til den som gikk ut.
+   FØR KAMPEN OG RAIDET: «Edit team» (ligaen) og den nye «Edit team» ved laget på raidskjermene åpner rommet, og når du går ut, står du på skjermen før kampen
+   igjen. Før: «Edit team» gikk til den gamle Team-fanen uten vei tilbake, og raidskjermene hadde ingen.
+   RAIDENE: tallet på raid du kan ta nå står på RAID-huset i byen (et merke ved skiltet, også i navnet til knappen) og øverst på raidskjermen («Raid 1 of 4 ›»,
+   et trykk viser neste). Før: byen viste bare det første, og det legendariske raidet var borte så lenge et pakke-raid ventet.
+   Alt er kroker rundt funksjonene i lag.js, town.js, bui.js og ui.js (ingen linjer endret der), så flettingen mellom grenene rører ikke denne fila.
+   Kommentarene er norske, appens tekst engelsk; norsk står i LNO-blokka nederst. Testen: dev/pw/t_enk.js. */
+
+/* ---------- Nøkkelen ---------- */
+let ENKK = 1;
+try { ENKK = localStorage.getItem('fokusdex.enk') === '0' ? 0 : 1; const q = typeof location !== 'undefined' ? location.search || '' : ''; if (/[?&]enk=0(&|$)/.test(q)) ENKK = 0; else if (/[?&]enk=1(&|$)/.test(q)) ENKK = 1; } catch (_) {}
+const enkOn = () => !!ENKK;
+function enkSet(v, keep) {
+  ENKK = v ? 1 : 0; if (keep) try { if (ENKK) localStorage.removeItem('fokusdex.enk'); else localStorage.setItem('fokusdex.enk', '0'); } catch (_) {}
+  try { enkBadge(); } catch (_) {}
+  return ENKK;
+}
+/* ret = skjermen før kampen som venter på at du går ut av rommet (satt av «Edit team»), cur = den som gjelder for rommet som står nå. */
+const ENK = { ret: null, cur: null };
+/* Rommet for laget finnes (lag2 på og byen i appen). Uten det gjør «Edit team» det samme som før. */
+const enkRoomQ = () => enkOn() && typeof lagOn === 'function' && lagOn() && typeof TOWNROOMS !== 'undefined' && !!TOWNROOMS.team;
+
+/* ---------- Raidene ---------- */
+/* Raidene du kan ta nå, i den rekkefølgen byen tar dem (townRaid): pakke-raidene og raidene fra Cynthia og Ghetsis først, så det legendariske raidet. */
+function enkRaids() {
+  const L = [];
+  if (typeof S === 'undefined' || !S || typeof LEG === 'undefined') return L;
+  if (S.party.length) for (const R of Array.isArray(S.praid) ? S.praid : []) if (LEG[R.id]) L.push({ k: 'praid', R });
+  if (typeof raidOpen === 'function' && raidOpen()) L.push({ k: 'raid', R: S.raid });
+  return L;
+}
+/* Merket på RAID-huset: tallet ved skiltet (tegnet over byen, i byens punkter, så det følger kameraet), og tallet i navnet til knappen. */
+function enkBadge() {
+  const pl = typeof TWN !== 'undefined' && TWN.el && TWN.el.querySelector('.tw-pls'); if (!pl) return;
+  pl.querySelectorAll('.enk-rn').forEach(x => x.remove());
+  const b = pl.querySelector('.tw-pl[data-k="raid"]:not([aria-hidden])'), n = enkOn() ? enkRaids().length : 0;
+  if (b) b.setAttribute('aria-label', n ? `${tl('Raid')}: ${n === 1 ? tl('1 raid') : tl('{n} raids', { n })}` : tl('Raid'));
+  const p = n && TWN.st && TWN.st.th && TWN.st.th.places.raid; if (!p) return;
+  const q = p.r[0], sg = p.sign || [(q[0] + q[2]) / 2, q[3] - 14];
+  pl.insertAdjacentHTML('beforeend', `<b class="enk-rn tn" aria-hidden="true" style="left:${Math.min(q[2] - 12, sg[0] + 24)}px;top:${sg[1] - 32}px">${n}</b>`);
+}
+/* Raidskjermene: «Raid 1 of 4 ›» ved merkelappen øverst (et trykk viser neste), og «Edit team» ved laget. cur = { k: 'raid' } eller { k: 'praid', key }. */
+function enkRaidOv(cur) {
+  const o = document.getElementById('ov'); if (!o || o.hidden || !enkOn()) return;
+  const L = enkRaids(), i = L.findIndex(x => cur.k === 'raid' ? x.k === 'raid' : x.k === 'praid' && x.R.k === cur.key);
+  const pill = o.querySelector('.ovin > .row .pill');
+  if (pill && L.length > 1 && i >= 0) pill.outerHTML = `<span class="enk-rg"><button type="button" class="pill tn enk-rx" data-a="enkrn" data-k="${i}" aria-label="${tl('Raid {a} of {b}', { a: i + 1, b: L.length })}. ${tl('Next')}">${tl('Raid {a} of {b}', { a: i + 1, b: L.length })} ›</button>${pill.outerHTML}</span>`;
+  const lab = [...o.querySelectorAll('.lab')].find(x => x.nextElementSibling && x.nextElementSibling.classList.contains('lineup'));
+  if (lab && enkRoomQ() && !lab.querySelector('.enk-et')) { lab.classList.add('enk-lb'); lab.insertAdjacentHTML('beforeend', `<button type="button" class="enk-et" data-a="enkteam" data-k="${cur.k}"${cur.key != null ? ` data-u="${cur.key}"` : ''}>${tl('Edit team')}</button>`); }
+}
+function enkRaidGo(x) { if (!x) return; if (x.k === 'raid') raidScreen(); else praidScreen(x.R.k); }
+
+/* ---------- Laget i rommet ---------- */
+/* Box som velger: u = den som skal ut (0 = en ledig plass). Søket og typen nullstilles, og lista er sterkest først. */
+function enkBox(u) {
+  if (typeof lgOpenQ !== 'function' || !lgOpenQ()) return false;
+  Object.assign(LG.bx, { m: 'best', ty: -1, q: '', so: 0, tyo: 0, n: 40 });
+  lgGo({ s: 'box', pick: u || 0 }, 'fade'); return true;
+}
+/* Byttet: m inn for den som sto der (eller på en ledig plass), og tilbake til laget. */
+function enkPick(t, m) {
+  if (!m) return;
+  if (typeof locked === 'function' && locked()) { snd('warn'); return toast(tl('Your team is locked during a run.')); }
+  const out = t.pick ? monBy(t.pick) : null;
+  if (!swapParty(out ? out.u : 0, m.u)) return snd('warn');
+  snd('ok'); toast(out ? tl('{a} is in for {b}.', { a: mName(m), b: mName(out) }) : tl('{a} joined the team.', { a: mName(m) }));
+  const i = LG.st.findIndex(x => x.s === 'team'); if (i >= 0) LG.st.length = i + 1; else LG.st = [{ s: 'team' }];
+  lgShow('fade');
+}
+/* «Edit team» før kampen eller raidet: rommet åpnes fra byen (eller alene), og ret tegner skjermen før kampen igjen når du går ut. */
+function enkTeam(ret) {
+  try { closeSheet(); } catch (_) {}
+  closeOv(); ENK.ret = ret;
+  if (typeof townEnter === 'function' && typeof TWN !== 'undefined' && TWN.el && TWN.el.isConnected && !TWN.room) return townEnter('team');
+  lagOpen();
+}
+
+/* ---------- Krokene ---------- */
+if (typeof LGV !== 'undefined' && LGV.team) {
+  const f = LGV.team;
+  /* Byttknappen ligger inne i ruta (et trykk på den går til enksw, ikke til kortet: handlingen er nærmeste data-a). */
+  LGV.team = t => { const V = f(t); if (!enkOn() || !V || !V.h) return V;
+    V.h = V.h.replace(/(<button type="button" class="lg-tile lg-a[^"]*" data-a="lgmon" data-u="(\d+)" aria-label="([^",]*)[^"]*">)/g, (m0, open, u, nm) => `${open}<span class="enk-sw" data-a="enksw" data-u="${u}" role="button" aria-label="${tl('Swap {n}', { n: nm })}">${lgI('swap', 19, 2.3)}</span>`);
+    return V; };
+}
+if (typeof LGV !== 'undefined' && LGV.box) {
+  const f = LGV.box;
+  LGV.box = t => { const V = f(t); if (!enkOn() || t.pick == null || !V) return V;
+    const out = t.pick ? monBy(t.pick) : null;
+    V.h = V.h.replace(`<h2 class="lg-tit lg-a">${tl('Box')}</h2>`, `<h2 class="lg-tit lg-a">${out ? tl('Swap {n}', { n: lgEsc(mName(out)) }) : tl('Add to the team')}</h2>`);
+    V.bar = { i: lgI('swap', 24, 2.2), t: out ? tl('Tap one to swap in') : tl('Tap one to add') };
+    return V; };
+}
+if (typeof lgBoxList === 'function') {
+  const f = lgBoxList;
+  /* Box som velger viser bare de som ikke er på laget. */
+  lgBoxList = function (sp) { const L = f(sp), t = typeof lgTop === 'function' && lgTop(); return enkOn() && t && t.s === 'box' && t.pick != null ? L.filter(m => !S.party.includes(m.u)) : L; };
+}
+if (typeof LGA !== 'undefined') {
+  const fm = LGA.lgmon, fa = LGA.lgadd0;
+  LGA.lgmon = el => { const t = lgTop(); if (enkOn() && t && t.s === 'box' && t.pick != null) return enkPick(t, lgM(el)); return fm(el); };
+  LGA.lgadd0 = el => enkOn() && enkBox(0) ? undefined : fa(el);
+}
+if (typeof lagOpen === 'function') { const f = lagOpen; lagOpen = function () { ENK.cur = ENK.ret; ENK.ret = null; return f.apply(this, arguments); }; }
+if (typeof lgClose === 'function') {
+  const f = lgClose;
+  lgClose = function () { const r = ENK.cur, open = typeof lgOpenQ === 'function' && lgOpenQ(); ENK.cur = null; const x = f.apply(this, arguments);
+    if (r && open) setTimeout(() => { try { r(); } catch (_) {} }, 320);   /* etter townBack (byen tegnes på nytt etter 0,21 s) */
+    return x; };
+}
+if (typeof townMount === 'function') { const f = townMount; townMount = function () { const x = f.apply(this, arguments); try { enkBadge(); } catch (_) {} return x; }; }
+if (typeof raidScreen === 'function') { const f = raidScreen; raidScreen = function () { const x = f.apply(this, arguments); try { if (S.raid) enkRaidOv({ k: 'raid' }); } catch (_) {} return x; }; }
+if (typeof praidScreen === 'function') { const f = praidScreen; praidScreen = function (k) { const x = f.apply(this, arguments); try { if (typeof praidBy === 'function' && praidBy(k)) enkRaidOv({ k: 'praid', key: k }); } catch (_) {} return x; }; }
+if (typeof BA !== 'undefined' && BA.bteam) { const f = BA.bteam; BA.bteam = el => enkRoomQ() ? enkTeam(() => { if (typeof ladderOpen !== 'function' || ladderOpen()) preBattle(); }) : f(el); }
+if (typeof A !== 'undefined' && A.tsw) { const f = A.tsw; A.tsw = el => { if (enkOn() && typeof lgOpenQ === 'function' && lgOpenQ() && el.closest('#sheet')) { closeSheet(); if (enkBox(+el.dataset.u)) return; } return f(el); }; }
+
+const ENKA = {
+  enksw: el => { const u = +el.dataset.u; if (!enkBox(u)) { U.sw = { mode: 'swap', u }; U.swq = ''; swapSheet(); } },
+  enkteam: el => { const k = el.dataset.k, u = +el.dataset.u; enkTeam(k === 'praid' ? () => { if (praidBy(u)) praidScreen(u); } : () => { if (S.raid) raidScreen(); }); },
+  enkrn: el => { const L = enkRaids(); if (L.length) enkRaidGo(L[((+el.dataset.k || 0) + 1) % L.length]); }
+};
+if (typeof actReg === 'function') actReg(ENKA, { lock: ['enksw'] });
+try { enkBadge(); } catch (_) {}   /* byen kan alt stå (ui.js tegnet den før denne fila ble lest) */
+
+/* Norsk (S.lang = 'no'): bare ord som ikke alt har en oversettelse. */
+if (typeof LNO !== 'undefined') for (const [k, v] of Object.entries({
+  'Swap {n}': 'Bytt {n}', 'Tap one to swap in': 'Trykk på en for å bytte inn', 'Tap one to add': 'Trykk på en for å sette på laget', '{a} is in for {b}.': '{a} er inne for {b}.',
+  '{a} joined the team.': '{a} ble med på laget.', 'Raid {a} of {b}': 'Raid {a} av {b}', 'Next': 'Neste', 'Edit team': 'Endre laget', '1 raid': '1 raid', '{n} raids': '{n} raid',
+  'Your team is locked during a run.': 'Laget er låst mens et løp pågår.', 'Add to the team': 'Sett på laget'
+})) if (LNO[k] == null) LNO[k] = v;
