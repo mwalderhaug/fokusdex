@@ -3588,7 +3588,7 @@ function gdStart(ty, us) {
   const G = gdSt(); if (gdWhy(ty, us) || G.run) return false;
   const team = us.map(monBy).map(gdCopy), tp = team.reduce((a, m) => a + gdPw(m.id), 0) / team.length;
   G.run = { ty, team, tp: Math.round(tp * 10) / 10, k: 1, sc: [], foe: null, d: gdDay(), lk: gdDay() };   /* gd2: lk = låsen */
-  if (typeof gd3 === 'function' && gd3() && G.cp && G.cp[ty]) { G.run.k = GDN; G.run.cp = 1; delete G.cp[ty]; }   /* gd3: forsøket starter ved sjekkpunktet */
+  if (typeof gd3 === 'function' && gd3() && G.cp && G.cp[ty]) { if (G.cp[ty] === gdDay()) { G.run.k = GDN; G.run.cp = 1; } delete G.cp[ty]; }   /* gd3: forsøket samme dag starter ved sjekkpunktet; neste Gym-dag starter fra kamp 1 */
   (G.teams || (G.teams = {}))[ty] = us.slice(); save(); return true;
 }
 /* Kamp k: { k, pro (hovedperson), n (antall), off, ivb, ivf (IV minst), sk, iq, cn (motangrep før GDTADJ), evn (trente verdier), mg (Mega), lv (nivå) }.
@@ -3639,8 +3639,8 @@ function gdProPick(R) {
 let GD3 = typeof GD3V !== 'undefined' ? GD3V : 0; try { if (!GD3) GD3 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.gd3') === '1' ? 1 : 0; } catch (_) {}
 const gd3 = () => !!GD3 && !!gd2();
 function gd3Set(v, keep) { GD3 = v ? 1 : 0; if (keep) { try { if (GD3) localStorage.setItem('fokusdex.gd3', '1'); else localStorage.removeItem('fokusdex.gd3'); } catch (_) {} } return GD3; }
-const GD3CAP = [1, 2, 2, 2, 2, 3], GD3CAPX = 3, GD3MEM = 80, GD3MW = 0.03, GD3PH = 18, GD3IVP = 0.6, GD3UP = 3.5, GD3LV9 = 9, GD3NAME = 5, GD3ACE = 3, GD3CMIN = 55, GD3CMK = 3, GD3K45 = -3;
-/* GD3CMIN: i kamp 1–GD3CMK trekkes artene aldri under denne vurderingen; IV-ene senkes i stedet like mye (svakere IV i stedet for svake arter, Emerald Factory). */
+const GD3CAP = [1, 2, 2, 2, 2, 3], GD3CAPX = 3, GD3MEM = 80, GD3MW = 0.03, GD3PH = 18, GD3IVP = 0.6, GD3UP = 3.5, GD3LV9 = 9, GD3NAME = 5, GD3ACE = 3, GD3CMIN = 55, GD3CREL = 8, GD3CMK = 3, GD3K45 = -3;
+/* GD3CMIN: i kamp 1–GD3CMK trekkes artene aldri under denne vurderingen (og aldri over lagets snitt − GD3CREL); IV-ene senkes i stedet like mye (svakere IV i stedet for svake arter, Emerald Factory). */
 const gd3Mem = T => { const G = gdSt(); G.fsn = G.fsn || {}; return G.fsn[T] || (G.fsn[T] = []); };
 function gd3Spec(k, ty, tp) {
   const o = gdSpec(k, ty, tp), pl = o.pl || 0;
@@ -3649,7 +3649,7 @@ function gd3Spec(k, ty, tp) {
   o.lv = GDLV + Math.max(0, k - GD3LV9) + (o.pro && pl >= 3 ? GDLVP * (pl - 2) : 0);
   return o;
 }
-/* En art: vurderingen nær c, ikke en som er utestengt (ban), bare typene i only og ingen av typene i not når de er gitt, og regionen reg. Vinduet starter på GD3PH
+/* En art: vurderingen nær c (vinduet vider seg bare ut nedover: aldri over c + GD3PH, så et svakt lag ikke får arter over sitt nivå), ikke en som er utestengt (ban), bare typene i only og ingen av typene i not når de er gitt, og regionen reg. Vinduet starter på GD3PH
    og vider seg ut til minst fire passer; så slippes temaet, så regionen (logges i R.fb). Artene du har møtt nylig i typen (mem), veier GD3MW. */
 function gd3Mon(c, ivb, ban, only, not, reg, mem, R) {
   const lo = reg ? REG[reg].a : 1, hi = reg ? REG[reg].b : 649;
@@ -3658,7 +3658,7 @@ function gd3Mon(c, ivb, ban, only, not, reg, mem, R) {
     for (let id = lo; id <= hi; id++) {
       if (!facFit(id) || ban(id)) continue; const t = gdTys(id);
       if (only && !t.some(x => only.includes(x))) continue; if (not && t.some(x => not.includes(x))) continue;
-      const d = Math.abs(facPow(id) - c); if (d > h) continue; const old = mem && mem.includes(id), w = (0.5 + 0.5 * (1 - d / h)) * (old ? GD3MW : 1); pool.push([id, w]); tot += w; if (!old) fresh++;
+      const d = Math.abs(facPow(id) - c); if (d > h || facPow(id) > c + GD3PH) continue; const old = mem && mem.includes(id), w = (0.5 + 0.5 * (1 - d / h)) * (old ? GD3MW : 1); pool.push([id, w]); tot += w; if (!old) fresh++;
     }
     if (pool.length < 4 || (fresh < 4 && h < (R && R.k <= GD3CMK ? 18 : 82))) continue;   /* vinduet vider seg ut til minst fire du ikke har møtt nylig (kamp 1–3: høyst ±18, så gulvet står) */
     let x = Math.random() * tot, id = pool[pool.length - 1][0]; for (const [i, w] of pool) { x -= w; if (x <= 0) { id = i; break; } }
@@ -3721,7 +3721,7 @@ function gd3Foe() {
     const cap = R.k <= GDN ? GD3CAP[R.k - 1] : GD3CAPX, cn = Math.max(0, Math.min(cap, n, Math.round(Q.cn * (GDTADJ[tn] != null ? GDTADJ[tn] : 1))));
     const c5 = R.tp + GDK[4][0] + (GDPADJ[tn] || 0) - GD3IVP * (Math.max(0, Math.min(31, GDK[4][1] + 12.5)) - 15);
     let c = R.tp + Q.off + (GDPADJ[tn] || 0) - GD3IVP * (Math.max(0, Math.min(31, Q.ivb + 12.5)) - 15); if (Q.pro) c = Math.max(c, c5);   /* P5: gulvet */
-    if (R.k <= GD3CMK && c < GD3CMIN) { Q.ivb -= Math.round((GD3CMIN - c) / GD3IVP); c = GD3CMIN; }   /* svake typer: bedre arter med svakere IV */
+    const cmin = Math.min(GD3CMIN, R.tp - GD3CREL); if (R.k <= GD3CMK && c < cmin) { Q.ivb -= Math.round((cmin - c) / GD3IVP); c = cmin; }   /* svake typer: bedre arter med svakere IV; gulvet følger laget (et svakt lag møter ikke arter over sitt nivå) */
     const isC = m => gdTys(m.id).some(t => bt.includes(t)), take = m => { used.add(m.id); return m; };
     const mk = id => take(gd3Stab(facSet({ id, lv: GDLV, sh: 0, iv: facIvs(Q.ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0)));
     let team = [], f, nc = 0;
@@ -3830,7 +3830,7 @@ function gdXp(R, res) {
   for (const c of R.team) { const m = monBy(c.u); if (!m) continue; const x = Math.round(4 * 60 * m.lv / 7 * 0.18 * cx * xm); if (!(x > 0)) continue; const l0 = m.lv, x0 = m.xp; xpAdd(m, x); res.ups.push(Object.assign({ u: m.u, xp: x, l0, l1: m.lv, x0 }, m.lv > l0 ? learnUp(m, l0) : {})); }
 }
 /* Et tapt forsøk (kampen tapt, forlatt eller gitt opp): rekorden står, og et forsøk er brukt. */
-function gdLose(d) { const G = gdSt(), R = G.run; if (R) G.best[R.ty] = Math.max(G.best[R.ty] || 0, R.k - 1); if (R && typeof gd3 === 'function' && gd3() && R.k === GDN) (G.cp || (G.cp = {}))[R.ty] = 1;   /* gd3: sjekkpunktet (forslag 3b) */ d = d || gdDay(); G.tries = { d, n: (G.tries && G.tries.d === d ? G.tries.n : 0) + 1 }; G.run = null; }
+function gdLose(d) { const G = gdSt(), R = G.run; if (R) G.best[R.ty] = Math.max(G.best[R.ty] || 0, R.k - 1); if (R && typeof gd3 === 'function' && gd3() && R.k === GDN) (G.cp || (G.cp = {}))[R.ty] = d || gdDay();   /* gd3: sjekkpunktet (forslag 3b) gjelder resten av dagen */ d = d || gdDay(); G.tries = { d, n: (G.tries && G.tries.d === d ? G.tries.n : 0) + 1 }; G.run = null; }
 function finishGd(B) {
   const G = gdSt(), R = G.run; if (!R) return { mode: 'gd', win: false, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k: B.k || 0, ty: B.ty || 0, best: 0, left: gdLeft() };   /* forsøket er alt over (gitt opp på en annen enhet) */
   const win = B.over === 'win', k = R.k, T = R.ty, f = R.foe || {};
