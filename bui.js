@@ -1939,25 +1939,38 @@ async function playAnim(B, e) {
   if (!bcamOk()) return playAnim0(B, e);
   bcamStart(B, e); const r = await playAnim0(B, e); if (!e.self && !e.charge) bcamHit(); return r;
 }
+/* En signatur kan løfte angriperen ut av bildet og sette den hjem igjen (Dragon Ascent: Rayquaza stiger til værs med lyset og er tilbake i det kometen slår ned).
+   Opp fra t0, hjemme ved t1 (millisekunder i spillets tid). Med 3D-figuren sier arenaen fra selv (away), som ved Fly. fade = bare borte (Shadow Force). */
+function sigLift(B, side, sp, d, t0, t1, fade) {
+  if (calm() || !sp) return;
+  const ok = () => BT.B === B && sp.isConnected, f3 = side === 'foe';
+  setTimeout(() => { if (!ok()) return; sp.dataset.lift = '1'; if (f3) fig3Mark('away', 1);
+    if (fade) { sp.classList.add('away'); return; }   /* bare borte (Shadow Force), uten oppstigning */
+    mot(sp, [{ transform: T2(0, 0, 1) }, { transform: T2(0, 5 * d.u, 1.08, 0.88), offset: 0.3 }, { transform: T2(0, -170 * d.u, 0.9, 1.25) }], 330, 'cubic-bezier(.5,0,.8,.4)').then(() => { if (sp.isConnected && sp.dataset.lift === '1') sp.classList.add('away'); }); }, t0 / spdF());
+  setTimeout(() => { if (!sp.isConnected || sp.dataset.lift !== '1') return; sp.dataset.lift = ''; sp.classList.remove('away'); clearMot(sp); if (f3 && BT.B === B) fig3Mark('away', 0); }, t1 / spdF());
+}
 async function playAnim0(B, e) {
   const side = e.side, sp = $('#s-' + side), m0 = e.mi >= 0 ? MOVES[e.mi] : STRUGGLE, m = e.ty != null && e.ty !== m0[1] ? Object.assign(m0.slice(), { 1: e.ty }) : m0, self = !!e.self, a = fxPos(side), b = self ? a : fxPos(opp(side)), kind = FX.kindOf(m), tier = mvTier(m, e), d = vec(a, b);
   BT.ty = m[1];
-  const K = BT.atk = { side, m, kind, tier, self, n: 0, style: styleOf(m, kind, self), back: null, done: null };
+  /* Signaturene (v2): arten som angriper avgjør om angrepet har en egen animasjon (SIG i bfx.js), og hvordan angriperen beveger seg under den. */
+  let uid = 0; try { const v = BT.v && BT.v[side], t = v ? teamOf(side)[v.i] : null; uid = t && !t.tf ? t.id : 0; } catch (_) {}
+  const K = BT.atk = { side, m, kind, tier, self, n: 0, style: (!self && FX.ownStyle(m, uid)) || styleOf(m, kind, self), back: null, done: null };
   if (side === 'foe') { if (e.away) fig3Mark('away', 0); fig3Mark('atk', self || e.charge ? 0.5 : 1); }
   /* Animasjonen fra Elite Battle DX hvis pakken har den: den styrer selv kamera, lys og bevegelser, så resten av scenen her hoppes over. */
-  const xk = calm() || FX.own(m) ? '' : PACK.ebxFor(m);   /* v2-kamp: de egne animasjonene (kamp7) går foran de lånte */
+  const xk = calm() || FX.own(m, uid) ? '' : PACK.ebxFor(m);   /* v2-kamp: de egne animasjonene (kamp7) går foran de lånte */
   if (xk) {
     const pl = await ebxPlay(xk, side, { self: self && !e.charge, hitNum: e.charge ? 1 : 0, hide: e.away ? [side] : [], keep: e.keep || [], away: e.away, sound: m }, e.charge || m[4] === 0 || self ? 'main' : 'hit');
     if (pl) { K.style = 'own'; K.ebx = 1; K.done = pl.done; return; }
   }
   if (e.away) { sp.classList.remove('away'); await bwait(200); }
   textAway(); stageOn(K, a, b); sp.classList.add('cast');
-  if (e.charge) { BSFX.charge(2, m[4]); const ms = FX.gather(m[0], a, m[1]); await Promise.all([gatherMot(sp, m[0], d), bwait(ms)]); return; }
-  const wms = m[4] === 0 ? 300 : 250 + tier * 110;
-  FX.charge(a, m[1], tier, wms, m[4]); if (tier >= 1 || m[4] !== 1) BSFX.charge(tier, m[4]);
+  if (e.charge) { BSFX.charge(2, m[4]); const ms = FX.gather(m[0], a, m[1], uid); await Promise.all([gatherMot(sp, m[0], d), bwait(ms)]); return; }
+  /* En signatur har oppladningen i selve animasjonen: den felles (ring og gnister) hoppes over, og angriperen spenner seg bare kort. */
+  const sgn = !self && !!FX.ownStyle(m, uid), wms = sgn ? 140 : m[4] === 0 ? 300 : 250 + tier * 110;
+  if (!sgn) FX.charge(a, m[1], tier, wms, m[4]); if (tier >= 1 || m[4] !== 1) BSFX.charge(tier, m[4]);
   await windUp(K, sp, d, wms);
   if (BT.B !== B || !sp.isConnected) return;
-  const an = FX.own(m) ? null : PACK.animFor(m);
+  const an = FX.own(m, uid) ? null : PACK.animFor(m);
   const mh = PACK.mvSfx(m[0]); if (!mh) BSFX.mv(kind, tier, m[1]);
   const mvDone = p => { if (mh) Promise.resolve(p).then(() => PACK.mvEnd(mh)); };
   if (an && PACK.ready(an)) {
@@ -1972,7 +1985,7 @@ async function playAnim0(B, e) {
     else if (kind === 'beam' && tier >= 2) shake(hit / spdF(), 1 + tier * 0.8, 1);
     await bwait(hit); if (m[4]) PACK.mvEnd(mh, MVTAIL);
   } else {
-    const r = FX.move(m, a, b, { roll: e.roll, self: BOOM.has(m[0]), tier, pal: MVPAL[m[0]], wobble: ms => wob(opp(side), ms) });
+    const r = FX.move(m, a, b, { roll: e.roll, self: BOOM.has(m[0]), tier, pal: MVPAL[m[0]], uid, lift: (t0, t1, fade) => sigLift(B, side, sp, d, t0, t1, fade), wobble: ms => wob(opp(side), ms) });
     if (KC.on && m[4]) kamLead(r.hit / spdF());
     PACK.sfxTrim(r.ms / spdF() / 1000 + 0.15);
     launch(K, sp, d, r.hit);
