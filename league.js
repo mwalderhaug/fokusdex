@@ -540,7 +540,7 @@ Object.defineProperty(POOL, 'warden', { value: WARDEN, enumerable: false });
      ikke lengre, og alle tre i en akt gir aktens segl (FACBOSS[akt].sym) og har aktens styrke (FACBOSS), med vwk = flere eller færre IV-poeng.
      De åtte nye er fra den samme norrøne natta som de fire Jazz godkjente: Hati (ulven som jager månen) og Huginn (tankens ravn) i Dusk,
      Nótt (natta selv) og Hrímfaxi (nattens hest, rim fra manen) i Midnight, Draug (den rastløse døde) og Muninn (minnets ravn) i The Small Hours,
-     og Sól (hun som kjører sola) og Skinfaxi (dagens hest, manen lyser) på Daybreak. De to siste bærer en Mega-stein, som Dag.
+     og Sól (han som kjører sola; figuren er Orion) og Skinfaxi (dagens hest, manen lyser) på Daybreak. De to siste bærer en Mega-stein, som Dag.
      Lagene er satt etter vurderingen (facPow) til den de står ved siden av: snittet av essene og av resten er det samme (nf12, BALANSE_V2.md).
    - NATTRENERNE (NFTR, nfTrPick): en del av de vanlige kampene (NFTRP) er en nattrener med fast kjerne: to av de fire trekkes fra kjernen
      (nfCoreMon, innenfor styrken treneren ellers ville hatt), og de to andre er leie-Pokémon som før. Hver har aktene sine, og samme trener
