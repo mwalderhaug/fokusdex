@@ -849,7 +849,7 @@ void main(){ float n = fbm(vUv * 1.6 + vec2(vSd * 31., vSd * 17. - uTime * 2.2))
       S.fall.material.uniforms.uLA.value = 0.85 * seg(t, Q.low, Q.brake + 1); if (S.ring) S.ring.visible = S.ring2.visible = BRN();
       /* regnbuen: fra der han kom inn på kjeglen til der han er; etter ham renner den ned til høyre fot */
       const sgb = SGT(t), tOut = NB() ? TOUT : TR1, ph = t < Q.draw ? 400 : sgb < TR1 ? phAt(sgb) / RAD : mix(PH1 / RAD, -8, sm5(seg(t, tOut, tOut + 2.6)));
-      S.bowU.uPh.value.set(PH0 / RAD + 3 + 30 * seg(t, Q.draw + 1.5, Q.draw + 4), ph, t < Q.draw ? 0 : 1 - 0.75 * seg(t, tOut + 1, tOut + 5), 0); S.bowU.uBA.value = t < Q.draw ? 0 : 0.85; },
+      S.bowU.uPh.value.set(PH0 / RAD + 3 + 30 * seg(t, Q.draw + 1.5, Q.draw + 4), ph, t < Q.draw ? 0 : 1 - 0.75 * seg(t, tOut + 1, tOut + 5), 0); S.bowU.uBA.value = t < Q.draw ? 0 : GM('gbue15') ? 0.85 : t >= Q.low && t < Q.plaza ? 0.46 : mix(0.4, 0.85, sm5(seg(t, Q.draw + 2.2, Q.draw + 3.1))); },   /* 15.12: svakere i den lange linsa, så fargene ikke klipper til en hvit stripe midt i buen (hellig_lys.md 29–30; den gamle bak 'gbue15') */
     shots: wrapShots([
       /* 1 Ecruteak før soloppgang, rett etter regnet: tårnet i blått og grått, tåke i dalen, drypp fra takene. En kran som senker seg langsomt innover. */
       [Q.open, (S, u, a, t) => { const c = X.liv([mix(-1.5, -3.5, u), mix(8.5, 6.4, io(u)), mix(40, 27, u), TW[0], mix(31, 27, u), TW[2]], t, { fov: 38, rig: 'kran', seed: 3 }); K.cam(c[0], c[1], c[2], c[3], c[4], c[5], 38); S.bow.position.set(c[0], c[1], c[2]); S.post.fade = 1 - seg(t, 0, 1.1); S.post.vig = 0.55; }],
