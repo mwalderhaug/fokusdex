@@ -262,7 +262,7 @@ const ABN = { intimidate: 'Intimidate', pressure: 'Pressure', drizzle: 'Drizzle'
 /* Kort forklaring til lagskjermen og Pokédexen. */
 const ABTXT = { intimidate: "Lowers the foe's Attack when it enters.", pressure: 'Moves used on it cost 2 PP.', drizzle: 'Makes it rain when it enters.', drought: 'Turns the sunlight harsh when it enters.', sandstream: 'Whips up a sandstorm when it enters.', snowwarning: 'Makes it hail when it enters.',
   airlock: 'Clears the weather, and no weather can start.', cloudnine: 'Clears the weather, and no weather can start.', moldbreaker: "Its moves ignore the foe's Ability.", teravolt: "Its moves ignore the foe's Ability.", turboblaze: "Its moves ignore the foe's Ability.",
-  download: "Raises Attack or Sp. Atk, whichever hits the foe's weaker side.", slowstart: 'Attack and Speed are halved for five turns.', levitate: 'Ground moves cannot hit it.', voltabsorb: 'Electric moves heal it instead.', waterabsorb: 'Water moves heal it instead.', dryskin: 'Water moves heal it instead.',
+  download: "Raises Attack or Sp. Atk, whichever hits the foe's weaker side.", slowstart: 'Attack and Speed are halved for five turns.', levitate: 'Ground moves cannot hit it.', voltabsorb: 'Electric moves heal it instead.', waterabsorb: 'Water moves heal it instead.', dryskin: 'Water moves heal it instead, and Fire moves hit it harder.',
   flashfire: 'Fire moves cannot hurt it, and power up its own.', lightningrod: 'Electric moves raise its Sp. Atk instead.', motordrive: 'Electric moves raise its Speed instead.', stormdrain: 'Water moves raise its Sp. Atk instead.', sapsipper: 'Grass moves raise its Attack instead.',
   wonderguard: 'Only super effective moves hit it.', static: 'Touching it may paralyze.', flamebody: 'Touching it may burn.', poisonpoint: 'Touching it may poison.', effectspore: 'Touching it may poison, paralyze or put to sleep.', roughskin: 'Hurts whoever touches it.', ironbarbs: 'Hurts whoever touches it.',
   justified: 'Dark moves raise its Attack.', sturdy: 'Survives any single hit from full HP.', clearbody: 'The foe cannot lower its stats.', whitesmoke: 'The foe cannot lower its stats.', hypercutter: 'The foe cannot lower its Attack.', speedboost: 'Speed rises every turn.', shedskin: 'May shed a status condition each turn.',
@@ -431,6 +431,7 @@ function dmgOf(B, u, t, m, pow, crit, roll) {
   let mod = (u.shd ? SHDX : 1) * (crit ? 1.5 : 1) * (roll ? 0.85 + Math.random() * 0.15 : 0.925) * (u.ty.includes(m[1]) ? (ua === 'adaptability' ? 2 : 1.5) : 1) * eff * (phys && u.status === 'brn' && n !== 'Facade' ? 0.5 : 1) * abPow(B, u, m, ua);
   if (ta === 'filter' && eff > 1) mod *= 0.75;
   if (ta === 'multiscale' && t.hp >= t.max) mod *= 0.5;
+  if (ta === 'dryskin' && m[1] === 9) mod *= 1.25;   /* mek6 L17 */
   if (B.terr && m[1] === 12 && grounded(u)) mod *= 1.3;
   if (u.v.ff && m[1] === 9) mod *= 1.5;
   if (uh) mod *= (uh.ty === m[1] ? PLATEX : 1) * (uh.lo ? 1.3 : 1) * (uh.belt && eff > 1 ? 1.2 : 1) * (uh.band && phys ? 1.1 : 1) * (uh.glass && !phys ? 1.1 : 1);
@@ -448,6 +449,7 @@ function applyAil(B, s, id, ev, loud, bad) {
   const b = act(B, s), N = nmOf(s, b), no = x => { if (loud) ev.push({ t: 'msg', s: x || 'But it failed!' }); return false; };
   if (b.hp <= 0) return false;
   if (b.v.sub && !B.subBy) return no();
+  if (id === 3 && B.wx.k === 'sun' && !airOn(B)) return no();   /* mek6 L18: ingen fryses i sterkt sollys */
   if (B.sd[s].safe && ab(act(B, opp(s))) !== 'infiltrator') return no(`${N} is protected by Safeguard!`);
   if (id === 2 && B.terr && grounded(b)) return no(`${N} is protected by the Electric Terrain!`);
   if (id === 6) { if (b.v.conf) return no(); b.v.conf = 2 + rnd(4); ev.push({ t: 'status', side: s, st: b.status, fx: 'conf' }, { t: 'msg', s: `${N} became confused!` }); stSet(B, b, 'conf', ev); lumCheck(B, s, ev); return true; }
@@ -526,7 +528,8 @@ function forceOut(B, s, ev, quiet) {
 
 /* Statusangrep med egne regler. c = { B, s, o, u, t, V, N, ev, say, m, wasProt }. */
 const fail = c => c.say('But it failed!');
-const guard = (c, key, txt) => { if (c.wasProt && Math.random() < 0.5) return fail(c); c.V[key] = 1; c.V.lastProt = 1; c.say(`${c.N} ${txt}`); };
+/* mek6 L23: kjeden (V.lastProt = hvor mange på rad): sjansen er ⅓, 1/9, 1/27 … (generasjon 6+, høyst 729). */
+const guard = (c, key, txt) => { const n = c.wasProt || 0; if (n && Math.random() >= 1 / Math.min(729, Math.pow(3, n))) return fail(c); c.V[key] = 1; c.V.lastProt = n + 1; c.say(`${c.N} ${txt}`); };
 const weather = (c, k) => { if (c.B.wx.k === k || airOn(c.B) || c.B.wx.pr) return fail(c); c.B.wx = { k, n: 5 }; c.ev.push({ t: 'wx', k }); c.say(WXTXT[k][0]); };
 const sideUp = (c, key, n, txt) => { const sd = c.B.sd[c.s]; if (sd[key]) return fail(c); sd[key] = n; c.say(`${c.s === 'me' ? 'Your team' : "The foe's team"} ${txt}`); };
 const hazard = (c, key, max, txt) => { const sd = c.B.sd[c.o]; if (sd[key] >= max) return fail(c); sd[key]++; c.say(`${txt} ${c.s === 'me' ? "the foe's team" : 'your team'}!`); };
@@ -628,6 +631,7 @@ const METRO = MOVES.map((m, i) => m[4] > 0 && m[2] > 0 && !CHARGE[m[0]] && !BOOM
 /* useMove0 gjør jobben. Innpakningen sørger for at SIGU (den varslede signaturen, steg 7.0) bare gjelder det ene angrepet, uansett hvor det slutter. */
 /* mek5 M4: angrepene som går gjennom Substitute (bypasssub i Showdown, generasjon 9), og om angrepet som brukes nå, gjør det (B.subBy, satt i useMove0). */
 const SUBOK = new Set(['After You', 'Attract', 'Bestow', 'Bug Buzz', 'Chatter', 'Conversion 2', 'Curse', 'Defog', 'Destiny Bond', 'Disable', 'Echoed Voice', 'Encore', 'Foresight', 'Grass Whistle', 'Growl', 'Grudge', 'Guard Swap', 'Haze', 'Heal Bell', 'Heart Swap', 'Helping Hand', 'Hyper Voice', 'Imprison', 'Me First', 'Metal Sound', 'Mimic', 'Miracle Eye', 'Odor Sleuth', 'Perish Song', 'Power Swap', 'Psych Up', 'Reflect Type', 'Relic Song', 'Roar', 'Role Play', 'Round', 'Screech', 'Sing', 'Sketch', 'Skill Swap', 'Snarl', 'Snatch', 'Snore', 'Spite', 'Supersonic', 'Taunt', 'Torment', 'Uproar', 'Whirlwind']);
+const POWDER = new Set(['Spore', 'Sleep Powder', 'Stun Spore', 'Poison Powder', 'Cotton Spore', 'Rage Powder']);   /* mek6 L26 */
 const atFoeOf = m => m[4] > 0 || m[0] === 'Heal Pulse' || (m[17] !== 1 && ![3, 10, 11].includes(m[6]) && (m[6] !== 13 || FOEU.has(m[0])) && !UM_SELF.has(m[0]));
 function useMove(B, s, k, ev, ord) { try { return useMove0(B, s, k, ev, ord); } finally { SIGU = null; B.subBy = 0; } }
 function useMove0(B, s, k, ev, ord) {
@@ -858,7 +862,8 @@ function useMove0(B, s, k, ev, ord) {
 }
 function statusMove(c) {
   const { B, s, o, u, t, N, ev, say, m } = c;
-  if (c.af && t !== u && t.hp > 0 && t.v.sub && !B.subBy) return say('But it failed!');   /* mek5 M4: Substitute stopper statusangrepet (før Memento tar brukeren) */
+  if (c.af && t !== u && t.hp > 0 && t.v.sub && !B.subBy) return say('But it failed!');
+  if ((m[0] === 'Captivate' && !canLove(u, t)) || (POWDER.has(m[0]) && t.ty.includes(11))) return say(`It doesn't affect ${lc(nmOf(o, t))}…`);   /* mek6 L19, L26 */   /* mek5 M4: Substitute stopper statusangrepet (før Memento tar brukeren) */
   if (m[0] === 'Thunder Wave' && typeEff(m[1], t) === 0) return say(`It doesn't affect ${lc(nmOf(o, t))}…`);
   if (UM[m[0]]) UM[m[0]](c);
   else if (m[6] === 1) { if (AILX[m[7]]) AILX[m[7]](c); else applyAil(B, o, m[7], ev, true, m[0] === 'Toxic'); }
@@ -1026,6 +1031,7 @@ function aiTact(B, u, t, m, iq) {
 /* Poeng for et statusangrep: hvor nyttig er det akkurat nå? */
 function aiStatus(B, u, t, m, iq) {
   if (t.v.sub && atFoeOf(m) && !SUBOK.has(m[0]) && ab(u) !== 'infiltrator') return 0;   /* mek5 M4 */
+  if ((m[0] === 'Captivate' && !canLove(u, t)) || (POWDER.has(m[0]) && t.ty.includes(11))) return 0;   /* mek6 L19, L26 */
   const V = u.v, tv = t.v, sdU = B.sd.foe, sdT = B.sd.me, n = m[0], low = u.hp < u.max * 0.45, safe = bestDmg(B, t, u) < u.hp * 0.5;
   const bench = B.me.filter(x => x.hp > 0).length - 1;
   if (iq > 0) { const x = aiTact(B, u, t, m, iq); if (x != null) return x; }
