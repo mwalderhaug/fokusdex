@@ -241,11 +241,11 @@ const PACK = (() => {
     } catch (_) { return null; }
   }
   /* En lang uttoning (etter en kamp) dukker først raskt, så seierslyden slipper til, og klinger så ut. */
-  function fadeOut(h, sec) {
+  function fadeOut(h, sec, soft) {   /* soft: uten det raske dukket (en jevn rampe, v2-introen) */
     if (!h) return;
     try {
       const t = AC.currentTime, f = Math.max(0.03, sec), v = Math.max(0.0001, h.g.gain.value); h.g.gain.cancelScheduledValues(t); h.g.gain.setValueAtTime(v, t);
-      if (f > 1) h.g.gain.linearRampToValueAtTime(v * 0.42, t + 0.4);
+      if (f > 1 && !soft) h.g.gain.linearRampToValueAtTime(v * 0.42, t + 0.4);
       h.g.gain.linearRampToValueAtTime(0.0001, t + f); h.s.stop(t + f + 0.05);
     } catch (_) { try { h.s.stop(); } catch (_) {} }
   }
@@ -254,7 +254,7 @@ const PACK = (() => {
   P.music = async (path, o = {}) => {
     if (path === cur) return !!path;
     job++; cur = path || '';
-    if (node) { fadeOut(node, o.out == null ? 0.25 : o.out); node = null; }
+    if (node) { fadeOut(node, o.out == null ? 0.25 : o.out, o.soft); node = null; }
     if (au && mode === 'el') { try { au.pause(); } catch (_) {} }
     mode = '';
     if (!path || !S.sound || S.music === 0) return false;
