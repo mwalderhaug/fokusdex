@@ -598,12 +598,15 @@ const NFTR = [
   ['Medium', 'medium', 7, 'night', { ep: 'Séance', a: [3], core: [623, 344, 563, 477, 302, 442] }],
   ['Black Belt', 'blackbelt', 1, 'night', { ep: 'Dawn Drill', a: [4], core: [106, 107, 237, 538, 539, 62, 297, 534] }],
   ['Gentleman', 'gentleman', 9, 'night', { ep: 'Sunrise', a: [4], core: [38, 338, 334, 78, 182, 470, 136] }]];
+/* nfo3: fire nattrenere til, bare med NFO (nfo: 1, nfTrPick hopper over dem), så hver akt har minst fire. Listene deres står i NFONT (ved nfoFoe). */
+NFTR.push(['Jogger', 'jogger', 12, 'night', { ep: 'Morning Run', a: [4], core: [], nfo: 1 }], ['Sailor', 'sailor', 10, 'night', { ep: 'Morning Tide', a: [4], core: [], nfo: 1 }],
+  ['Worker', 'worker', 8, 'night', { ep: 'Early Shift', a: [4], core: [], nfo: 1 }], ['Pokémon Breeder', 'pokemonbreeder', 17, 'night', { ep: 'Sunrise Nursery', a: [3, 4], core: [], nfo: 1 }]);
 /* NFTRP = sjansen for at en vanlig kamp er en nattrener · NFTRW = hvor mye bredere vinduet rundt styrken er for kjernen enn for en trukket art (FACPH) ·
    NFTRIV = høyst så mange IV-poeng opp eller ned, så arten fra kjernen havner på styrken treneren ellers ville hatt. */
 const NFTRP = 0.5, NFTRW = 6, NFTRIV = 8;
 function nfTrPick(a, R) {
   if (Math.random() >= NFTRP) return -1;
-  const last = R && R.nts ? R.nts[R.nts.length - 1] : -1, l = NFTR.map((_, k) => k).filter(k => NFTR[k][4].a.includes(a) && k !== last); if (!l.length) return -1;
+  const last = R && R.nts ? R.nts[R.nts.length - 1] : -1, l = NFTR.map((_, k) => k).filter(k => NFTR[k][4].a.includes(a) && k !== last && !NFTR[k][4].nfo); if (!l.length) return -1;
   const k = l[rnd(l.length)]; if (R) R.nts = (R.nts || []).concat(k).slice(-6); return k;
 }
 /* Én fra kjernen til en trener (w = hvilken trener i akten, dp = som i facMon): innenfor vinduet rundt styrken en trukket art ville hatt, og med
@@ -1721,27 +1724,36 @@ function nfoSeen(R, ids) { if (!S.fac) return; S.fac.fsn = (S.fac.fsn || []).con
 /* facStart: løpet som var, inn i S.fac.fsx (nyeste først), før S.fac.fsn tømmes. */
 function nfoRunEnd() { const F = S.fac, l = (F.fsn || []).filter((x, i, a) => a.indexOf(x) === i); if (l.length) F.fsx = [l].concat(Array.isArray(F.fsx) ? F.fsx : []).slice(0, NFOFSXN); }
 /* Én art fra vinduet (midten c, halve bredden h): nær midten trekkes oftest, og minnet (M) trekker ned. ok(id) snevrer inn (en kjerne eller en liste):
-   da holder én kandidat, og vinduet utvides bare én gang. up = leie-vekten (FACPUP) som for esset. 0 = ingen. */
-function nfoPick(c, h, used, M, ok, up) {
+   da holder én kandidat, og vinduet utvides bare én gang. up = leie-vekten (FACPUP) som for esset, xw(id) = en vekt til (esset: trenerens typer). 0 = ingen. */
+function nfoPick(c, h, used, M, ok, up, xw) {
   for (let g = 0, G = ok ? 2 : 4; g < G; g++, h += 8) {
     const pool = []; let tot = 0;
     for (let id = 1; id <= 649; id++) {
       if (used.has(id) || NFOBAN.has(id) || !facFit(id) || (ok && !ok(id))) continue;
       const p = facPow(id), dist = Math.abs(p - c); if (dist > h) continue;
-      const wg = (0.5 + 0.5 * (1 - dist / h)) * (M.get(id) || 1) * (up ? Math.pow(FACPUP, (p - c) / 10) : 1); pool.push([id, wg]); tot += wg;
+      const wg = (0.5 + 0.5 * (1 - dist / h)) * (M.get(id) || 1) * (up ? Math.pow(FACPUP, (p - c) / 10) : 1) * (xw ? xw(id) : 1); pool.push([id, wg]); tot += wg;
     }
     if (pool.length >= (ok ? 1 : 6) || (g === G - 1 && pool.length)) { let x = Math.random() * tot, id = pool[pool.length - 1][0]; for (const [i, wg] of pool) { x -= wg; if (x <= 0) { id = i; break; } } return id; }
   }
   return 0;
 }
-/* IV-ene flyttes mot styrken treneren ellers ville hatt, for en art langt fra midten (kjernene, som nfCoreMon). */
+/* IV-ene flyttes mot styrken treneren ellers ville hatt, for en art fra en liste langt fra midten (som nfCoreMon). */
 const nfoShift = (c, id) => Math.max(-NFTRIV, Math.min(NFTRIV, Math.round((c - facPow(id)) / FACIVP)));
-const nfoMon = (id, ivb) => facSet({ id, lv: FACLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0);
-/* Esset: trukket som en leie-Pokémon fra akten r (FACPB, IV 8 + 3r, naturen som passer med FACNATP), men med motstandernes minne. */
-function nfoAce(r, used, M) {
+/* En Pokémon uten sett: arten, IV-ene og naturen (nfoBase), rollen med trenerens stil (nfoRole, som facSetW) og settet først når laget står (nfoBuild). */
+const nfoBase = (id, ivb, ri) => ({ m: { id, lv: FACLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) } });
+function nfoRole(p, st) {
+  p.K = LEGSET[p.m.id] ? null : rentKit(p.m); if (!p.K) return (p.r = null);
+  const W0 = rentRoleFit(p.m).W, W = {}; for (const k in W0) W[k] = W0[k] * (st && st[k] != null ? st[k] : 1);
+  return (p.r = Object.keys(W).length ? pickW(W) : null);
+}
+function nfoBuild(p) { const mv = p.r && p.K ? roleBuild(p.K, p.r) : null; p.m.mv = mv && mv.length === 4 ? mv : rentMoves(p.m); rHistAdd(p.m.mv); return p.m; }
+/* Esset: trukket som en leie-Pokémon fra akten r (FACPB, IV 8 + 3r, naturen som passer med FACNATP), men med motstandernes minne, og helst blant
+   trenerens typer (tys, NFOACEW). */
+function nfoAce(r, used, M, tys) {
   const ri = Math.max(0, Math.min(FACEND, r) - 1), ivb = 8 + 3 * r + (NFOAIV[ri] || 0), c = FACPB[ri] - FACIVP * (Math.max(0, Math.min(31, ivb + 12.5)) - 15);
-  const id = nfoPick(c, FACPH[0], used, M, null, 1) || nfoPick(c, 999, used, M); used.add(id);
-  const m = facSet({ id, lv: FACLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: Math.random() < FACNATP[ri] ? facNat(id) : rnd(25) }, 0); m.fa = 1; return m;
+  const xw = tys && tys.length ? id => (tys.includes(D(id)[1]) || tys.includes(D(id)[2]) ? NFOACEW : 1) : null;
+  const id = nfoPick(c, FACPH[0], used, M, null, 1, xw) || nfoPick(c, 999, used, M); used.add(id);
+  const p = { m: { id, lv: FACLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: Math.random() < FACNATP[ri] ? facNat(id) : rnd(25) } }; p.m.fa = 1; return p;
 }
 /* Rekkefølgen: planen først (hazard, vær eller Trick Room), esset sist med sjansen NFOLAST, resten tilfeldig. */
 const nfoPlan = m => { const r = roleOfSet(m.mv || []); return r === 'tr' || r === 'wx' || (r === 'support' && (m.mv || []).some(x => R_HAZ.has(MOVES[x][0]))); };
@@ -1750,20 +1762,113 @@ function nfoOrder(t) {
   for (let j = rest.length - 1; j > 0; j--) { const q = rnd(j + 1), x = rest[j]; rest[j] = rest[q]; rest[q] = x; }
   return (lead ? [lead] : []).concat(rest, last ? [ace] : []);
 }
-/* Det vanlige laget med nøkkelen: de tre fra vinduet (to fra kjernen hos en nattrener), så esset, rekkefølgen og minnet. */
+/* P3 TEMA OG ROLLER. Treneren trekkes før laget: rollelista for natta (R.nfc, nfoCast) gir hver av de tolv vanlige kampene sin trener, uten noe navn to
+     ganger og med hver nattrener høyst én gang (med NF2 er hver kamp en nattrener med sjansen NFTRP). Hver trener har sine akter og sin liste per akt
+     (NFOCLS for klassene i POOL.trainer, NFONT for nattrenerne i NFTR; laget av work/tools/nfocls.js, og ingen art står hos to trenere i samme akt).
+     Laget er NFOTH fra lista (vanlig, uvanlig eller sjelden: NFOTIER), én fri fra vinduet og esset, som trekkes helst blant trenerens typer (NFOACEW).
+     Da hinter klassen om laget uten å røpe det: kortet før kampen har ingen typetekst (Jazz 8.12: «Det skal ikke røpes før kampen»).
+     STILEN (rollevekter, som vokterne i NFSTYLE) legges på rollen hver av de fire får.
+     LAGSJEKKEN: høyst 2 med samme hovedtype (3 hos en trener med typer), høyst 2 som bygger seg opp, og fra Midnight minst én som gjør noe annet enn å
+     angripe. Består ikke laget, trekkes det på nytt (høyst NFOTRY ganger, og det med færrest brudd beholdes). Settene bygges først når laget står, så
+     ingenting ubrukt havner i historikken (S.fac.rh).
+     De nye nattrenerne (Jogger, Sailor, Worker og Pokémon Breeder: nfo: 1 i NFTR) finnes bare med NFO, så hver akt har minst fire. */
+/* NFOCLS[ci] (POOL.trainer) og NFONT[nt] (NFTR): aktene, typene (esset trekkes helst blant dem), stilen (rollevekter, som NFSTYLE) og listene per akt [vanlige, uvanlige, sjeldne]. Laget av work/tools/nfocls.js. */
+const NFOCLS = [
+  { a: [1, 2], t: [0, 2, 6], st: { atk: 1.5, setup: 1.2, wall: 0.7 }, l: { 1: [[20, 162, 206, 242, 264, 267, 351, 400, 402], [313, 314, 413], [469, 28]], 2: [[20, 24, 28, 162, 242, 264, 267, 400, 402, 505], [313, 314], [217, 295]] } },
+  { a: [1, 2], t: [0, 17, 11], st: { status: 1.4, support: 1.3, atk: 0.9 }, l: { 1: [[40, 189, 203, 234, 295, 301, 327, 335, 352, 531, 547, 586], [], [182, 573]], 2: [[40, 182, 189, 203, 206, 234, 335, 351, 547], [192, 275, 332], [428, 154]] } },
+  { a: [1, 2], t: [6, 11, 3], st: { status: 1.3, setup: 1.2, atk: 1 }, l: { 1: [[12, 15, 47, 49, 166, 168, 213, 269, 284, 291, 416, 542], [], [292, 205]], 2: [[12, 15, 47, 49, 166, 168, 213, 269, 284, 291, 416, 542], [], [292, 205]] } },
+  { a: [1, 2], t: [5, 4, 1], st: { wall: 1.3, support: 1.5, atk: 1 }, l: { 1: [[51, 76, 105, 139, 185, 232, 346, 409, 411, 476], [57, 107], [141, 338]], 2: [[51, 76, 105, 139, 141, 185, 232, 337, 338, 346, 409], [565], [526, 558]] } },
+  { a: [1, 2], t: [10, 14], st: { atk: 1.3, wx: 1.4, support: 0.9 }, l: { 1: [[87, 91, 222, 272, 319, 321, 368, 457, 565], [124, 225, 362], [62, 171]], 2: [[55, 87, 91, 171, 195, 199, 222, 279, 321, 370, 419, 457], [], [73, 516]] } },
+  { a: [1, 2], t: [2, 0], st: { atk: 1.4, support: 1.2, setup: 1 }, l: { 1: [[83, 164, 178, 277, 414, 441, 528], [357, 587], [334, 22]], 2: [[22, 83, 164, 277, 334, 414, 441, 528], [469], [581, 521]] } },
+  { a: [2, 3], t: [1, 5], st: { atk: 1.6, setup: 1.3, status: 0.6 }, l: { 2: [[57, 62, 68, 106, 107, 237, 448, 538], [257, 500], [297, 620]], 3: [[57, 62, 106, 107, 538], [139, 141, 337, 338, 346, 409, 476], [534, 297]] } },
+  { a: [2, 3], t: [13, 7], st: { status: 1.4, tr: 1.6, support: 1.2 }, l: { 2: [[97, 122, 178, 326, 358, 561, 576, 606], [], [475, 80]], 3: [[80, 97, 122, 178, 199, 326, 358, 437, 475, 528, 561, 576], [], [518, 579]] } },
+  { a: [1, 2], t: [10, 4], st: { wall: 1.4, status: 1.1, atk: 1 }, l: { 1: [[119, 211, 224, 279, 342, 367, 369, 370, 550, 594, 618], [623], [344, 464]], 2: [[119, 211, 224, 319, 340, 342, 367, 368, 369, 395, 550, 618], [], [99, 226]] } },
+  { a: [2, 3], t: [12, 8, 3], st: { status: 1.5, support: 1.3, atk: 0.9 }, l: { 2: [[26, 89, 110, 311, 312, 417, 462, 569, 587, 601], [303], [181, 101]], 3: [[26, 89, 101, 110, 310, 311, 312, 417, 462, 569, 587, 601], [], [466, 523]] } },
+  { a: [3, 4], t: [], st: { atk: 1.2, setup: 1.3, support: 1.1 }, l: { 3: [[38, 392, 395, 407, 428, 461, 471, 497, 545, 549, 571], [596], [212, 508]], 4: [[134, 212, 214, 282, 392, 395, 407, 428, 461, 471, 497, 545], [], [65, 169]] } },
+  { a: [3, 4], t: [], st: { atk: 1.1, support: 1.3, setup: 1.1 }, l: { 3: [[38, 392, 395, 407, 428, 461, 471, 497, 545, 549, 571], [596], [212, 508]], 4: [[134, 212, 214, 282, 392, 395, 407, 428, 461, 471, 497, 545], [], [65, 169]] } },
+  { a: [3, 4], t: [], st: { wall: 1.3, status: 1.2, support: 1.2 }, l: { 3: [[31, 34, 45, 71, 76, 87, 91, 103, 124, 154, 157, 186], [], [160, 131]], 4: [[31, 34, 40, 45, 71, 87, 91, 103, 124, 131, 154, 157], [], [3, 9]] } },
+  { a: [3, 4], t: [], st: { wall: 1.4, support: 1.2, status: 1.1 }, l: { 3: [[31, 34, 45, 71, 76, 87, 91, 103, 124, 154, 157, 186], [], [160, 131]], 4: [[31, 34, 40, 45, 71, 87, 91, 103, 124, 131, 154, 157], [], [3, 9]] } },
+  { a: [2, 3], t: [11, 10, 2], st: { support: 1.3, wall: 1.2, atk: 1 }, l: { 2: [[71, 254, 272, 286, 357, 389, 455, 460, 465, 470, 512, 586], [], [45, 103]], 3: [[189, 192, 254, 272, 275, 357, 389, 455, 460, 465, 512, 586], [], [423, 286]] } },
+  { a: [3, 4], t: [15, 9], st: { setup: 1.5, atk: 1.4, wx: 1.2 }, l: { 3: [[181, 334], [78, 136, 219, 257, 323, 324, 467, 514, 631], [6, 621]], 4: [[6, 181, 334, 621], [631], []] } },
+  { a: [3, 4], t: [1, 5, 8], st: { setup: 1.6, atk: 1.3, status: 0.7 }, l: { 3: [[68, 237, 448, 454, 500], [185, 208, 227, 303, 306, 411, 526], [348, 620]], 4: [[68, 237, 286, 448, 454, 475, 500, 620], [139, 141, 185, 337], [308, 437]] } }];
+const NFONT = [
+  { a: [1, 2], t: [2], st: { status: 1.3, atk: 1.2 }, l: { 1: [[83, 164, 178, 277, 414, 441, 528], [357, 587], [334, 22]], 2: [[22, 83, 164, 277, 334, 414, 441, 528], [469], [581, 521]] } },
+  { a: [1], t: [16, 0], st: { atk: 1.4, support: 1.2 }, l: { 1: [[53, 229, 262, 359, 432, 505], [275], [461, 442]] } },
+  { a: [1], t: [3, 0, 16], st: { status: 1.6, atk: 1 }, l: { 1: [[24, 89, 317, 454], [71, 626], [31, 591]] } },
+  { a: [1, 2], t: [16, 3], st: { status: 1.4, setup: 1.1 }, l: { 1: [[302, 336, 510, 569, 625], [332], [560, 571]], 2: [[229, 302, 336, 359, 510, 560, 571, 625], [317], [545, 31]] } },
+  { a: [2], t: [16, 3, 8], st: { support: 1.3, status: 1.3 }, l: { 2: [[262, 411, 430, 432, 454, 461, 476], [34, 208, 227, 306], [197, 435]] } },
+  { a: [2], t: [10], st: { wall: 1.3, atk: 1.1 }, l: { 2: [[119, 211, 224, 319, 340, 342, 367, 368, 369, 395, 550, 618], [], [99, 226]] } },
+  { a: [2], t: [14], st: { wx: 1.8, atk: 1.1 }, l: { 2: [[124, 225, 362, 471, 584, 614, 615], [], [365, 478]] } },
+  { a: [2, 3], t: [17, 0, 13], st: { support: 1.3, wall: 1.2 }, l: { 2: [[53, 301, 573], [352, 424, 463, 531, 626], [474, 210]], 3: [[36, 40, 53, 182, 210, 301, 573], [20, 22, 83, 162, 217], [85, 18]] } },
+  { a: [3], t: [13], st: { tr: 1.6, status: 1.2 }, l: { 3: [[80, 97, 122, 178, 199, 326, 358, 437, 475, 528, 561, 576], [], [518, 579]] } },
+  { a: [3, 4], t: [7], st: { status: 1.6, atk: 1 }, l: { 3: [[302, 354, 442, 478, 563], [292], []], 4: [[302, 354, 442, 477, 478, 563, 593], [292, 623], [609, 426]] } },
+  { a: [2, 3], t: [7, 13], st: { status: 1.3, wall: 1.3 }, l: { 2: [[344, 354, 442, 477, 563, 623], [], []], 3: [[344, 426, 477, 593, 623], [203, 606], []] } },
+  { a: [3, 4], t: [1], st: { atk: 1.5, setup: 1.3 }, l: { 3: [[57, 62, 106, 107, 538], [139, 141, 337, 338, 346, 409, 476], [534, 297]], 4: [[57, 106, 107, 297, 538], [560], [539, 534]] } },
+  { a: [4], t: [9], st: { wx: 1.5, atk: 1.2 }, l: { 4: [[38, 53, 78, 136, 219, 229, 257, 323, 324, 338, 467, 514], [], [59, 555]] } },
+  { a: [4], t: [12], st: { atk: 1.5, support: 1.1 }, l: { 4: [[26, 101, 291, 310, 311, 312, 417, 424, 466, 523, 587], [171], [135, 405]] } },
+  { a: [4], t: [10, 1], st: { atk: 1.3, setup: 1.2 }, l: { 4: [[55, 62, 73, 80, 99, 119, 186, 199, 319, 321, 423, 503], [], [121, 160]] } },
+  { a: [4], t: [8, 5, 4], st: { wall: 1.3, support: 1.4 }, l: { 4: [[76, 208, 227, 303, 306, 411, 462, 464, 476, 598, 601], [232], [530, 632]] } },
+  { a: [3, 4], t: [17, 11], st: { wall: 1.4, support: 1.3 }, l: { 3: [[242, 463, 470, 531], [332, 421, 547, 556, 591, 598], [184, 241]], 4: [[36, 210, 241, 242, 272, 463, 470, 531], [184, 254, 389, 549], [115, 143]] } }];
+const NFOTH = 2, NFOTIER = [0.7, 0.25, 0.05], NFOACEW = 2.5, NFOTRY = 8;
+/* Rollelista: [akt][kamp] = [k, i], k = 'c' (POOL.trainer[i]) eller 'n' (NFTR[i]). Akt 4 trekkes først (der er det færrest), og en trener som også kan
+   stå i akten før, trekkes halvparten så ofte (den trengs der). Finnes ingen igjen i akten: en annen klasse som ikke er brukt. */
+function nfoCast(R) {
+  if (Array.isArray(R.nfc) && R.nfc.length === FACEND) return R.nfc;
+  const used = new Set(), cast = [], nm = x => x[0] === 'n' ? NFTR[x[1]][0] : POOL.trainer[x[1]][0];
+  const elig = (k, a) => (k === 'n' ? NFONT : NFOCLS).map((T, i) => [k, i, T]).filter(x => x[2] && x[2].a.includes(a) && (k === 'n' ? NFTR[x[1]] : POOL.trainer[x[1]]));
+  for (let a = FACEND; a >= 1; a--) {
+    const row = [];
+    for (let w = 0; w < FACN - 1; w++) {
+      const want = nf2() && Math.random() < NFTRP ? 'n' : 'c';
+      let l = elig(want, a).filter(x => !used.has(nm(x)));
+      if (!l.length && (want === 'n' || nf2())) l = elig(want === 'n' ? 'c' : 'n', a).filter(x => !used.has(nm(x)));
+      if (!l.length) l = POOL.trainer.map((_, i) => ['c', i, NFOCLS[i]]).filter(x => x[2] && !used.has(nm(x)));
+      const wt = l.map(x => x[2].a.includes(a - 1) ? 0.5 : 1); let r = Math.random() * wt.reduce((s, v) => s + v, 0), pick = l[l.length - 1];
+      for (let j = 0; j < l.length; j++) { r -= wt[j]; if (r <= 0) { pick = l[j]; break; } }
+      row.push([pick[0], pick[1]]); used.add(nm(pick));
+    }
+    cast[a - 1] = row;
+  }
+  return (R.nfc = cast);
+}
+/* Lista til treneren i akten (eller den nærmeste akten treneren har): [vanlige, uvanlige, sjeldne]. */
+const nfoList = (T, a) => T.l[a] || T.l[T.a.reduce((b, x) => Math.abs(x - a) < Math.abs(b - a) ? x : b, T.a[0])] || [[], [], []];
+/* Én fra lista: nivået først (NFOTIER; et nivå uten noen i vinduet faller bort), så arten i nivået. 0 = ingen i vinduet. */
+function nfoPickL(L, c, used, M) {
+  const W = {}; NFOTIER.forEach((p, t) => { if ((L[t] || []).some(id => !used.has(id) && !NFOBAN.has(id) && facFit(id) && Math.abs(facPow(id) - c) <= NFOPH + 8)) W[t] = p; });
+  if (!Object.keys(W).length) return 0; const l = L[+pickW(W)];
+  return nfoPick(c, NFOPH, used, M, id => l.includes(id));
+}
+/* Lagsjekken: antall brudd (0 = laget består). th = treneren har typer (da 3 av samme hovedtype). */
+function nfoCheck(plan, th, a) {
+  let v = 0; const ty = {}; for (const p of plan) { const t = D(p.m.id)[1]; ty[t] = (ty[t] || 0) + 1; }
+  if (Math.max(...Object.values(ty)) > (th ? 3 : 2)) v++;
+  if (plan.filter(p => p.r === 'setup').length > 2) v++;
+  if (a >= 2 && plan.every(p => !p.r || p.r === 'atk')) v++;
+  return v;
+}
+/* Det vanlige laget med nøkkelen: treneren fra rollelista, NFOTH fra lista, én fri fra vinduet og esset, lagsjekken, settene, rekkefølgen og minnet. */
 function nfoFoe(R, used0, hunt) {
   const rr = Math.max(1, Math.min(FACEND, R.round)), ri = rr - 1, dd = FACFADD[S.diff == null ? 2 : S.diff] || 0, hw = hunt ? Math.min(FACN - 1, R.w + 1) : R.w, wi = Math.max(0, Math.min(3, hw));
   const M = nfoMem(), used = new Set(used0); for (const id of R.nfl || []) used.add(id);
-  const c = NFOPF[ri][wi] - (hunt ? 0 : dd), ivb = NFOIVF[ri][wi], team = [];
-  const nt = nf2() && !hunt ? nfTrPick(rr, R) : -1;
-  if (nt >= 0) for (let k = 0; k < 2; k++) { const id = nfoPick(c, NFOPH + NFTRW, used, M, x => NFTR[nt][4].core.includes(x)); if (!id) continue; used.add(id); team.push(nfoMon(id, ivb + nfoShift(c, id))); }
-  while (team.length < 3) { const id = nfoPick(c, NFOPH, used, M) || nfoPick(c, 999, used, M); used.add(id); team.push(nfoMon(id, ivb)); }
-  team.push(nfoAce(Math.min(FACEND, rr + (hunt || (rr > 1 && S.diff !== 0) ? FACFAR : 0)), used, M));
-  const t = nfoOrder(team), cnt = {}; t.forEach(m => { const y = D(m.id)[1]; cnt[y] = (cnt[y] || 0) + 1; });
-  nfoSeen(R, t.map(m => m.id));
-  const f = { ci: rnd(POOL.trainer.length), team: t, hint: +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], nfo: 1 };
+  const c = NFOPF[ri][wi] - (hunt ? 0 : dd), ivb = NFOIVF[ri][wi], [k, i] = nfoCast(R)[ri][Math.max(0, Math.min(FACN - 2, R.w))], T = (k === 'n' ? NFONT : NFOCLS)[i], L = nfoList(T, rr);
+  const ar = Math.min(FACEND, rr + (hunt || (rr > 1 && S.diff !== 0) ? FACFAR : 0));
+  let best = null;
+  for (let g = 0; g < NFOTRY; g++) {
+    const u = new Set(used), plan = [];
+    for (let j = 0; j < NFOTH; j++) { const id = nfoPickL(L, c, u, M); if (!id) break; u.add(id); plan.push(nfoBase(id, ivb + nfoShift(c, id), ri)); }
+    while (plan.length < 3) { const id = nfoPick(c, NFOPH, u, M) || nfoPick(c, 999, u, M); u.add(id); plan.push(nfoBase(id, ivb, ri)); }
+    plan.push(nfoAce(ar, u, M, T.t));
+    for (const p of plan) nfoRole(p, T.st);
+    const v = nfoCheck(plan, T.t.length > 0, rr);
+    if (!best || v < best.v) best = { plan, v };
+    if (!v) break;
+  }
+  const t = nfoOrder(best.plan.map(nfoBuild)), cnt = {}; t.forEach(m => { const y = D(m.id)[1]; cnt[y] = (cnt[y] || 0) + 1; });
+  const own = new Set(Object.values(T.l).flat(2)); nfoSeen(R, t.map(m => m.id));
+  const f = { ci: k === 'c' ? i : rnd(POOL.trainer.length), team: t, hint: +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], nfo: 1, th: t.filter(m => own.has(m.id)).length };
   if (hunt) f.hunt = 1;
-  if (nt >= 0) f.nt = nt;
+  if (k === 'n') f.nt = i;
   return f;
 }
 /* Vokterens lag med nøkkelen: som facWardenTeam (ett av essene først, resten blant de andre, uten artene dine), men minnet trekker ned det du har møtt,
