@@ -101,10 +101,21 @@ const DVG4 = ['Red', 'Cynthia', 'Ghetsis', 'Blue'];
 mergeReg(o => { const a = o && o.lad; if (!a || !((a.dr | 0) > (S.lad.dr | 0))) return false; for (const k of DIVK) if (a[k] !== undefined) S.lad[k] = a[k] && typeof a[k] === 'object' ? JSON.parse(JSON.stringify(a[k])) : a[k]; return true; });
 /* Vanskelighetsgraden i divisjonene (fra Bronze): bare taktikken (sk) og angrepene (q, lærerne), og veska (bagN). Nivået, laget og treningen er like. */
 const divSt = st => { const d = diff(); return d.rel === 0 ? st : Object.assign({}, st, { sk: st.sk * d.sk, q: Math.min(st.q, d.q), tut: Math.max(0, (st.tut || 0) + (d.tut || 0)) }); };
+/* LIGAMOTSTANDERNE V2 (lg2, 15.12; Jazz 15.12: «De må være bra og gi mening, ikke bare at "sandslash" blir sterker i øverste ligaen, men heller at de
+   har bedre pokemons med smartere spill»). Alt nytt står bak NØKKELEN LG2: av som standard, så ligaen er som før til Jazz har sett før og etter.
+   På: localStorage 'fokusdex.lg2' = '1' på enheten, eller lg2Set(1) (simene, sandkassa). Slå den på ved rundestart: motstanderen som venter (S.lad.next),
+   er alt trukket. Briefen: dev/steg7/v2/LIGA_MOTSTANDERE.md; tallene og valgene: dev/steg7/v2/LIGA_V2.md (det private repoet). Med nøkkelen:
+   - ingen nivåer over 100 (xl) i divisjonene (Jazz 15.12: «Nivå over hundre fjernes i ligaen ja.»), og stigen viser dem ikke (divXl). De fire står som før.
+   - vanlige trenere og grunts bygges av lgTeam, bossene får gulvet og reglene for legendariske og Mega (lgSrc, lgMega), og KI-en går i trinn (B.tr.ai). */
+let LG2 = 0; try { LG2 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.lg2') === '1' ? 1 : 0; } catch (_) {}
+const lg2 = () => LG2;
+function lg2Set(v, keep) { LG2 = v ? 1 : 0; if (keep) { try { if (LG2) localStorage.setItem('fokusdex.lg2', '1'); else localStorage.removeItem('fokusdex.lg2'); } catch (_) {} } return LG2; }
+/* Nivåene over 100 i divisjonen D0 slik stigen og divisjonene bruker dem ([fra, til] eller null): ingen med nøkkelen. */
+const divXl = D0 => lg2() ? null : D0.xl;
 /* Divisjonens trening på motstanderne (st videre til foeMon og bossTeam): IV, EV (jevnt, eller full i de to viktigste: evf), natur (nat), gjenstander
    (held, berry), Mega for bossene (mg), ferdig utviklede lag (f2, F2) og ekte styrke i Legend (xl: fra DIVS.xl[0] i første kamp til xl[1] i finalen). */
 function divTrain(st, D0, n) {
-  const f = Math.max(0, Math.min(1, n / (LAPN - 1))), xl = D0.xl ? Math.round(D0.xl[0] + (D0.xl[1] - D0.xl[0]) * f) : 0;
+  const f = Math.max(0, Math.min(1, n / (LAPN - 1))), xl = divXl(D0) ? Math.round(D0.xl[0] + (D0.xl[1] - D0.xl[0]) * f) : 0;
   return Object.assign({}, st, { iv: D0.iv, ev: D0.ev || 0, evf: D0.evf || 0, nat: D0.nat || 0, held: D0.held || 0, berry: D0.berry || 0, mg: D0.mega || st.mg || 0, shm: D0.shm || 0, bst: D0.bst || 0, tut: D0.q3 ? 6 : st.tut, sk: D0.sk ? Math.max(st.sk, D0.sk * (diff().sk || 1)) : st.sk, f2: 1, slack: 99, xl, dv: D0.i });
 }
 /* Full trening slik en spiller gjør det: 252 i den sterkeste angrepsverdien og i Speed (eller HP for de trege), og resten i HP. Naturen løfter det samme. */

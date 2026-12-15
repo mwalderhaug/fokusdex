@@ -159,7 +159,7 @@ const ligShield = o => `<span class="dvsh lgsh${o && o.lg ? ' lg' : ''}" role="i
    du rykker opp, mandagskista, ligapakken i divisjonen, og hva Battle Frontier betaler (facDv: fra Platinum). x = kveldspremien målt mot din egen divisjon. */
 function ligTier(i) {
   const D0 = DIVS[i], sm = smFor('league'), pk = divPackDef(i), cur = divN(), p0 = Math.max(1, Math.round(DVPURSE * divRef(cur) * sm)), purse = Math.round(DVPURSE * divRef(i) * sm);
-  return { i, D0, n: D0.n, c: ligGlow(i), lv: (i <= 1 ? `up to Lv ${D0.hi}` : D0.lo === D0.hi ? `Lv ${D0.lo}` : `Lv ${D0.lo}–${D0.hi}`) + (D0.xl ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''),
+  return { i, D0, n: D0.n, c: ligGlow(i), lv: (i <= 1 ? `up to Lv ${D0.hi}` : D0.lo === D0.hi ? `Lv ${D0.lo}` : `Lv ${D0.lo}–${D0.hi}`) + (divXl(D0) ? ` +${D0.xl[0]}–${D0.xl[1]}` : ''),
     purse, x: purse / p0, promo: Math.round(DVPROMO * DVPURSE * divRef(i)), pcandy: 2 * i, chest: Math.round(DVCHEST * DVPURSE * divRef(i)), ccandy: i + 1,
     cards: pk.slots.length, leg: pk.slots[pk.slots.length - 1].leg || 0, shm: pk.shm, ace: !!pk.ace, fac: Math.max(1, dvCoin(i) / dvCoin(FACDV0)),
     nw: (typeof DVNEW !== 'undefined' && DVNEW[i]) || '', opens: typeof divLegNew === 'function' && divLegNew(i), fl: !!D0.fl, cap: D0.cap, upn: dvUpN(i) };
