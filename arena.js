@@ -62,6 +62,7 @@ const ARENA = (() => {
     I.set(x, T, P, { id: 'dom:' + side, f: cur.f, sp, sps: {}, cc: cur.cc });
     try { K.mon(sp.w / 2, sp.h, 1, { box: 1, ft: T - D.t0, hq: 1, fx: fx ? (X, w, h, ax, ay, m) => fx(X, m, sp) : null }); A.glow(sp.w / 2, sp.h, 1, side === 'foe' ? L.glow : null, { box: 1, ft: T - D.t0, hq: 1 }); } catch (e) { C.err = String(e && e.stack || e); return off(); }
     const fl = im.style.filter || ''; if (cv.style.filter !== fl) cv.style.filter = fl;
+    for (const k of ['width', 'height', 'left', 'bottom', 'transform']) if (cv.style[k] !== im.style[k]) cv.style[k] = im.style[k];   /* etter1: målene fra sprSnap (trenerkampene, .arena.px) */
     im.classList.add('lit0'); D.ft = T - D.t0; return sp;
   };
   /* ---------- Kampen ---------- back = lerretet bak figurene, front = lerretet foran, o.mid = lerretet mellom figurene. o = { cc, k, mid } (BT.airO i bui.js).
