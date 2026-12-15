@@ -1807,12 +1807,34 @@ function fagGate(f) {
 const totalMin = () => Object.values(S.log).reduce((s, d) => s + d.m, 0);
 /* Dager på rad med minst 25 fokusminutter. I dag teller først når den er nådd. */
 function streak() {
+  if (typeof pgOn === 'function' && pgOn()) return pgStreak();   /* pg2: to fridager i uka */
   let n = 0;
   for (let i = 0, d = new Date(); i < 400; i++, d = addDays(d, -1)) {
     const m = (S.log[dayKey(d)] || { m: 0 }).m;
     if (m >= 25) n++; else if (i > 0) break;
   }
   return n;
+}
+/* pg2 (10.6, forslag 12): PGFREE fridager per uke (mandag–søndag) bryter ikke rekka. pgStreak = dager på rad med de fridagene hoppet over.
+   pgShLv = trinnet til shiny-bonusen: fra PGWIN dager tilbake, +1 for en studert dag (høyst 10), 0 for en fridag, −1 for en tapt dag. I dag teller når den er nådd. */
+const PGFREE = 2, PGWIN = 60;
+const pgWk = d => { const x = addDays(d, -((d.getDay() + 6) % 7)); return dayKey(x); };
+function pgStreak() {
+  let n = 0; const used = {};
+  for (let i = 0, d = new Date(); i < 400; i++, d = addDays(d, -1)) {
+    const m = (S.log[dayKey(d)] || { m: 0 }).m; if (m >= 25) { n++; continue; } if (i === 0) continue;
+    const w = pgWk(d); if ((used[w] || 0) < PGFREE) { used[w] = (used[w] || 0) + 1; continue; } break;
+  }
+  return n;
+}
+function pgShLv() {
+  let lv = 0; const used = {}, t = new Date();
+  for (let i = PGWIN; i >= 0; i--) {
+    const d = addDays(t, -i), m = (S.log[dayKey(d)] || { m: 0 }).m;
+    if (m >= 25) { lv = Math.min(10, lv + 1); continue; } if (i === 0) continue;
+    const w = pgWk(d); if ((used[w] || 0) < PGFREE) { used[w] = (used[w] || 0) + 1; continue; } lv = Math.max(0, lv - 1);
+  }
+  return lv;
 }
 /* Shiny Charm: vinnes fra de sjeldneste bossene og virker av seg selv i de neste fokusøktene (S.charm = antall økter igjen). Flere legges sammen. */
 const CHARM = { n: 5, m: 6 };
@@ -1827,7 +1849,7 @@ const SHINYCAP = 1 / 15, SHINYST = 1.05, PRISMP = 0.2;
 /* En shiny Arceus er den eneste som får mer: SHINYARC i stedet for SHINYST, så den står over alt annet i spillet, også Mega-formene. */
 const SHINYARC = 1.1;
 const shinyBoost = () => S.shb && S.shb.until > Date.now() ? S.shb.m : 1;
-const shinyOdds = () => (1 / SHINYN) * (1 + Math.min(streak(), 10) * 0.05) * (S.charm > 0 ? CHARM.m : 1) * shinyBoost();
+const shinyOdds = () => (1 / SHINYN) * (1 + Math.min(typeof pgOn === 'function' && pgOn() ? pgShLv() : streak(), 10) * 0.05) * (S.charm > 0 ? CHARM.m : 1) * shinyBoost();   /* pg2: trinnet */
 
 function addMon(id, lv, sh, egg, g) {
   const m = { u: S.uid++, id, lv, xp: xpAt(lv), sh: sh === 2 ? 2 : sh ? 1 : 0, fav: 0, at: Date.now(), iv: sh ? [31, 31, 31, 31, 31, 31] : rollIv(egg), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25), mv: (typeof legSet === 'function' && legSet(id, sh === 2)) || defaultMoves(id, lv), g: g == null ? rollG(id) : g };
@@ -2118,6 +2140,8 @@ function grant(fag, real, full, plan, re) {
   R.xp = Math.round((okReal * 10 + (real - okReal) * 5) * mult * xw * exf() * ngMult());   /* uka2: semesterstjernene */
   R.coins = Math.round(((okReal * 3 + (real - okReal) * 1.5) * mult + (full ? 30 : 0)) * ngMult());
   /* Fordel fra toppbosser: flere mynter i de neste øktene. */
+  /* pg2 (10.6, forslag 13): velkommen tilbake. Første økt etter to eller flere dager uten studier gir en Master Pack, én gang per gang. */
+  if (typeof pgOn === 'function' && pgOn() && rested && !(re && re.again) && S.pgwb !== k && Object.keys(S.log).some(x => x < k && S.log[x].m > 0)) { const gone = [1, 2].every(i => !((S.log[dayKey(addDays(new Date(k + 'T12:00'), -i))] || {}).m > 0)); if (gone) { S.pgwb = k; S.fpk = S.fpk || {}; S.fpk.master = (S.fpk.master || 0) + 1; R.gifts.push('Welcome back! A Master Pack is waiting for you.'); R.wb = 1; } }
   if (S.boost && S.boost.n > 0) { R.coins = Math.round(R.coins * S.boost.m); S.boost.n--; R.gifts.push(`Boss perk: ${S.boost.m}× coins${S.boost.n ? ` · ${S.boost.n} more session${S.boost.n > 1 ? 's' : ''}` : ''}`); if (!S.boost.n) S.boost = null; }
   S.xp += R.xp; S.coins += R.coins;
   /* Kampbonusen før og etter økta, til oppsummeringen. */
