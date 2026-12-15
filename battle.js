@@ -800,7 +800,7 @@ function useMove0(B, s, k, ev, ord) {
     }
     if (RECHARGE.has(m[0]) && t.hp > 0) V.rech = 1;
     if (BOOM.has(m[0]) || m[0] === 'Final Gambit') { u.hp = 0; ev.push({ t: 'hit', side: s, hp: 0, e: 1, quiet: 1 }); }
-    if (u.hp > 0 && m[6] === 7 && m[12].length && Math.random() * 100 < (m[11] || 100) * (m[12].some(x => x[1] > 0) ? sec : 1)) changeStats(B, s, m[12], ev);
+    if (u.hp > 0 && m[6] === 7 && m[12].length && Math.random() * 100 < (m[11] || 100) * (m[12].some(x => x[1] > 0) ? sec : 1) && !(B.raid && u.big && m[12].some(x => x[1] > 0) && (typeof RAIDMK === 'undefined' || RAIDMK.boost))) changeStats(B, s, m[12], ev);   /* sak2: raidbossen øker aldri egne verdier (18.11) */
     if (t.hp > 0 && !sub) {
       if (m[7] > 0 && m[7] <= 6 && Math.random() * 100 < (m[8] || 100) * sec) applyAil(B, o, m[7], ev, false, m[0] === 'Poison Fang');
       if (m[0] === 'Tri Attack' && Math.random() < 0.2) applyAil(B, o, [1, 4, 3][rnd(3)], ev, false);
@@ -1020,7 +1020,7 @@ function aiStatus(B, u, t, m, iq) {
     case 'Safeguard': return sdU.safe ? 0 : 12; case 'Mist': return sdU.mist ? 0 : 6; case 'Lucky Chant': return sdU.lucky ? 0 : 6;
     case 'Tailwind': return sdU.tail ? 0 : spdB(B, u) < spdB(B, t) ? 30 : 8;
     case 'Stealth Rock': return sdT.rock || bench < 2 ? 0 : 36; case 'Spikes': return sdT.spikes >= 2 || bench < 2 ? 0 : 26; case 'Toxic Spikes': return sdT.tsp >= 2 || bench < 2 ? 0 : 22;
-    case 'Roar': case 'Whirlwind': return bench && boosts(t) >= 2 ? 50 : 3;
+    case 'Roar': case 'Whirlwind': return B.hold > 0 ? 0 : bench && boosts(t) >= 2 ? 50 : 3;   /* sak2: ikke mens virvelen holder deg */
     case 'Haze': return boosts(t) >= 2 ? 48 : 0;
     case 'Focus Energy': return V.focus ? 0 : safe ? 14 : 4;
     case 'Curse': return u.ty.includes(7) ? (tv.curse || low ? 0 : 30) : u.sg[1] >= 2 ? 0 : safe ? 34 : 6;
@@ -1184,7 +1184,7 @@ function aiBig(B, u, t, iq, opts) {
       return;
     }
     if ((u.v.tac || !tacOk) && anyDmg) { o[1] = 0; return; }   /* høyst ett statusangrep på rad, og høyst ett per fire runder (V.tacN) */
-    if (n === 'Roar' || n === 'Whirlwind') o[1] = !bench.length ? 0 : up ? 55 : (B.swr || 0) >= 1.2 ? 20 + 20 * iq : 2;
+    if (n === 'Roar' || n === 'Whirlwind') o[1] = !bench.length || B.hold > 0 ? 0 : up ? 55 : (B.swr || 0) >= 1.2 ? 20 + 20 * iq : 2;
     else if (n === 'Haze') o[1] = up ? 50 : 0;
   });
 }
@@ -1280,7 +1280,7 @@ function bigAgain(B, ev) {
 /* ---------- Runden ---------- */
 /* Det spilleren kan gjøre akkurat nå. Skjermen bruker disse til å tegne menyen. */
 const autoAct = B => { const V = B.me[B.a].v; return V.rech || V.lock ? { t: 'move', k: V.lock ? V.lock.k : 0 } : null; };
-const canSwitch = B => { const b = B.me[B.a], V = b.v; return b.hp <= 0 || !(B.nosw || stuck(B, 'me') || V.lock || V.rech); };
+const canSwitch = B => { const b = B.me[B.a], V = b.v; return b.hp <= 0 || !(B.nosw || B.hold > 0 || stuck(B, 'me') || V.lock || V.rech); };   /* sak2: B.hold = Lugias virvel */
 const moveOk = (B, k) => { const b = B.me[B.a], V = b.v, x = b.mv[k]; const f = B.foe[B.b], m = x ? MOVES[x.i] : null; return !!x && x.pp > 0 && !(V.dis && V.dis.k === k) && !(V.taunt && m[4] === 0) && (!V.enc || V.enc.k === k) && !(V.torm && V.last === k && b.mv.length > 1) && !(V.hblock && (m[6] === 3 || m[6] === 8 || HEALS.has(m[0]))) && !(f.hp > 0 && f.v.imprison && f.mv.some(y => y.i === x.i)); };
 /* Én runde. a = { t: 'move', k } (k = -1 er Struggle) eller { t: 'switch', i }. */
 /* Veska: gjenstander fra butikken brukt i kamp. Å bruke en koster turen din, akkurat som et bytte.

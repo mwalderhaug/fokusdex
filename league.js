@@ -2723,7 +2723,7 @@ function rageClear(B, ev) {
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
 /* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
-const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1 };
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, boost: 1 };   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
   try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
@@ -2772,13 +2772,27 @@ const RAIDM = {
   /* Ho-Oh: reiser seg én gang fra asken (raidKo). Varslet ved 70 % (ikke først i raseriet: ett stort treff kunne ellers felle den før varselet). */
   250: { varsel: f => `${f.name}'s sacred flames are still burning…`, chip: 'Rises once' },
   641: TH, 642: TH, 645: TH,
+  /* sak2: Deoxys varsler runden før formbyttet (Defense Forme etter DEOXT runder), og Meloetta før Pirouette i raseriet. */
+  386: { runde: (B, f, ev) => { if (f.mega === DEOXA && !B.rage && B.turn === DEOXT - 1 && f.hp > f.max / 2) { ev.push({ t: 'msg', s: `${f.name} is shifting its shape…` }); mkChip(ev, 'Defense Forme next turn', 'eff'); } } },
+  648: { varsel: f => `${f.name}'s song is changing…`, chip: 'Pirouette at ½ HP' },
+  /* sak2: Lugias virvel holder deg fast (MONDAY §3, «virvelen holder deg fast»): varsel runden før, så tre runder uten bytte (B.hold, canSwitch i battle.js), med
+     banner og nedtelling; Lugia bruker ikke Whirlwind eller Roar mens du holdes (aiStatus og aiBig). Hver sjette runde: varsel i 2, 8 …, virvelen i 3, 9 …, fri i 7, 13 … */
+  249: { runde: (B, f, ev) => {
+    if (B.hold > 0) { B.hold--; if (B.hold > 0) mkChip(ev, `Whirlpool ${B.hold}`, 'conf'); else ev.push({ t: 'msg', s: 'The whirlpool let go!' }); return; }
+    if (B.turn % 6 === 2) { ev.push({ t: 'msg', s: 'The sea is starting to swirl…' }); mkChip(ev, 'Whirlpool next turn', 'conf'); }
+    else if (B.turn % 6 === 3) { B.hold = 3; mkBan(ev, 'Whirlpool'); ev.push({ t: 'msg', s: 'The whirlpool holds your team in place!' }); mkChip(ev, `Whirlpool ${B.hold}`, 'conf'); } } },
   382: { varsel: () => 'The sea is starting to rise…', chip: 'Primal at ½ HP' },
   383: { varsel: () => 'The ground is starting to burn…', chip: 'Primal at ½ HP' },
 };
 const mkOf = (B, f) => !!f && !!f.big && !!B.raid && !(B.tr && B.tr.dk) && !!RAIDMK[f.id] && RAIDM[f.id];
-function raidMek(B, f, ev) {
+/* sak2: varselet ved 70 % for seg, så raidField kan gi det før raseriet: ett slag fra over 70 % til under halv HP fikk før raseriet uten varsel. */
+function raidMekWarn(B, f, ev) {
   const M = mkOf(B, f); if (!M || f.hp <= 0 || B.over) return;
   if (M.varsel && !B.rage && !B.mw && f.hp <= f.max * Math.min(0.85, rageAt(f.id) + 0.2)) { B.mw = 1; ev.push({ t: 'msg', s: M.varsel(f) }); if (M.chip) mkChip(ev, M.chip, 'eff'); }
+}
+function raidMek(B, f, ev) {
+  const M = mkOf(B, f); if (!M || f.hp <= 0 || B.over) return;
+  raidMekWarn(B, f, ev);
   if (M.runde) M.runde(B, f, ev);
 }
 /* I raseriet: true hvis mekanikken tar plassen til +1 i verdiene (Therian). */
@@ -2803,11 +2817,12 @@ function raidField(B, ev) {
   const N = nmOf('me', b), F = f.name;
   /* Deoxys åpner i Attack Forme, går i Defense Forme når to runder er gått, og tilbake i Attack Forme når den blir rasende. */
   if (f.id === DEOXYS && f.mega === DEOXA && !B.rage && B.turn >= DEOXT && f.hp > f.max / 2) raidForm(B, ev, DEOXD);
+  raidMekWarn(B, f, ev);   /* sak2: varselet før raseriet, også når ett slag tar bossen under halv HP */
   if (!B.rage && f.hp <= f.max * rageAt(B.tr.dk ? 0 : f.id)) { B.rage = 1; ev.push({ t: 'env', k: 'rage', s: `${F} is enraged!` }); if (!raidMekRage(B, f, ev) && !(f.id === DEOXYS && raidForm(B, ev, DEOXA)) && !(f.id === 648 && formTo(B, 'foe', f, PIROU, ev)) && !rageMega(B, ev)) changeStats(B, 'foe', D0.up, ev); arcFirst(B, ev); rageClear(B, ev); }
   raidMek(B, f, ev);   /* v2-kamp: mekanikkene per art (RAIDM) */
   if (b.hp <= 0 || b.v.away) return;
   /* Arceus bytter plate i fase 2 (3.1, låst av Jazz 21.11: byttene starter på løftet i låta): den første idet han blir rasende (arcFirst), så hver ARCEV2-te runde. */
-  if (f.id === ARCEUS && !B.tr.dk && B.rage) { B.arc = (B.arc || 0) + 1; if (B.arc > ARCEV2) { B.arc = 1; arcPlate(B, ev); } }
+  if (f.id === ARCEUS && !B.tr.dk && B.rage) { B.arc = (B.arc || 0) + 1; if (B.arc > ARCEV2) { B.arc = 1; arcPlate(B, ev); } else if (B.arc === ARCEV2 && RAIDMK[493]) mkChip(ev, 'Plate change next turn', 'eff'); }   /* sak2: merket runden før platebyttet */
   B.fld = (B.fld || 0) + 1;
   if (B.fld < (B.rage ? RAIDEV2 : RAIDEV)) return;
   B.fld = 0;
