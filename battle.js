@@ -1526,7 +1526,7 @@ function runTurn(B, a) {
   const purF = a.t === 'switch' && fa.t === 'move' && isPur(B.foe[B.b], fa.k), purM = fa.t === 'switch' && a.t === 'move' && isPur(B.me[B.a], a.k);
   if (purF) pur('foe', fa.k);
   if (purM) pur('me', a.k);
-  if (a.t === 'switch' && !B.over && B.me[B.a].hp > 0) swapTo(B, 'me', a.i, ev);
+  if (a.t === 'switch' && !B.over && B.me[B.a].hp > 0 && !(B.me[a.i] && B.me[a.i].gone)) swapTo(B, 'me', a.i, ev);   /* stor13c: ikke til en som er hos Manaphy */
   if (fa.t === 'switch' && !B.over && B.foe[B.b].hp > 0) { swapTo(B, 'foe', fa.i, ev); B.aiSw = B.turn; }
   /* Mega Evolution kommer før angrepene, så farten i denne runden er den nye. Motstanderen gjør det så snart den som kan, skal angripe
      (ikke de ville i raid: de forvandles i raseri, se raidField). */
