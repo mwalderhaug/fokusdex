@@ -533,6 +533,86 @@ const WARDEN = [
   ['Mara', 'nf:2', '', 7, [94, 635, 609, 429, 248, 553, 452, 407, 426, 593, 169, 563, 477, 430], '', { cn: 'Warden of the Small Hours', cc: '#b28cff', ep: 'the Sleepless', ace: 3 }],
   ['Dag', 'nf:3', '', 9, [6, 3, 181, 149, 637, 468, 628, 196, 330, 555, 212, 392, 257, 612, 59, 103], '', { cn: 'Warden of Daybreak', cc: '#ffd45e', ep: 'First Light', ace: 3, mg: 1 }]];
 Object.defineProperty(POOL, 'warden', { value: WARDEN, enumerable: false });
+/* NIGHTFALL V2, DEL 1 (nf12, 15.12; Jazz 14.12: «Importere flere enemies til nightfall (bosser) mer variasjon i fights» og «Kom med flere»).
+   Alt nytt står bak NØKKELEN NF2: av som standard, så Nightfall er som før til Jazz har sett det. På: localStorage 'fokusdex.nf2' = '1' på enheten,
+   eller nf2Set(1) (simene, sandkassa). Med nøkkelen:
+   - TRE VOKTERE PER AKT (NFWD): hver natt trekker én av tre per akt, aldri den samme som sist i akten (S.fac.wl = den sist møtte per akt). Løpet blir
+     ikke lengre, og alle tre i en akt gir aktens segl (FACBOSS[akt].sym) og har aktens styrke (FACBOSS), med vwk = flere eller færre IV-poeng.
+     De åtte nye er fra den samme norrøne natta som de fire Jazz godkjente: Hati (ulven som jager månen) og Huginn (tankens ravn) i Dusk,
+     Nótt (natta selv) og Hrímfaxi (nattens hest, rim fra manen) i Midnight, Draug (den rastløse døde) og Muninn (minnets ravn) i The Small Hours,
+     og Sól (hun som kjører sola) og Skinfaxi (dagens hest, manen lyser) på Daybreak. De to siste bærer en Mega-stein, som Dag.
+     Lagene er satt etter vurderingen (facPow) til den de står ved siden av: snittet av essene og av resten er det samme (nf12, BALANSE_V2.md).
+   - NATTRENERNE (NFTR, nfTrPick): en del av de vanlige kampene (NFTRP) er en nattrener med fast kjerne: to av de fire trekkes fra kjernen
+     (nfCoreMon, innenfor styrken treneren ellers ville hatt), og de to andre er leie-Pokémon som før. Hver har aktene sine, og samme trener
+     kommer ikke to ganger på rad i et løp (R.nts). De gamle klassene står i blandingen, så en natt har både nye og kjente fjes.
+   Tallene: dev/steg7/v2/NIGHTFALL_V2.md og BALANSE_V2.md i det private repoet. */
+let NF2 = 0; try { NF2 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.nf2') === '1' ? 1 : 0; } catch (_) {}
+const nf2 = () => NF2;
+function nf2Set(v, keep) { NF2 = v ? 1 : 0; if (keep) { try { if (NF2) localStorage.setItem('fokusdex.nf2', '1'); else localStorage.removeItem('fokusdex.nf2'); } catch (_) {} } return NF2; }
+/* [navn, bilde, tittel, type, artene (de tre første kan være esset), låt, { cn, cc, ep, ace, mg, vwk }]. Plassen i WARDEN (4–11) er bildet 'nf:<plass>'. */
+WARDEN.push(
+  ['Hati', 'nf:4', '', 16, [473, 131, 452, 461, 471, 478, 615, 614, 584, 124, 359, 262, 319, 365], '', { cn: 'Warden of Dusk', cc: '#8fe3ff', ep: 'the Moon-Hunter', ace: 3 }],
+  ['Huginn', 'nf:5', '', 2, [430, 630, 628, 178, 528, 164, 169, 561, 18, 22, 277, 97, 203], '', { cn: 'Warden of Dusk', cc: '#ff7f8e', ep: 'the Thought-Raven', ace: 3 }],
+  ['Nótt', 'nf:6', '', 16, [197, 468, 479, 210, 184, 430, 452, 435, 609, 122, 593, 426, 282, 36, 429], '', { cn: 'Warden of Midnight', cc: '#9b8cff', ep: 'Night Herself', ace: 3 }],
+  ['Hrímfaxi', 'nf:7', '', 14, [130, 376, 260, 131, 365, 473, 395, 530, 212, 227, 437, 471, 503, 589, 615], '', { cn: 'Warden of Midnight', cc: '#cdeeff', ep: 'the Frost-Mane', ace: 3 }],
+  ['Draug', 'nf:8', '', 4, [567, 142, 330, 623, 450, 526, 141, 464, 530, 472, 344, 473, 479, 348, 537], '', { cn: 'Warden of the Small Hours', cc: '#97e3a4', ep: 'the Restless', ace: 3 }],
+  ['Muninn', 'nf:9', '', 13, [398, 196, 65, 178, 561, 579, 576, 475, 437, 628, 630, 169, 429, 518, 199], '', { cn: 'Warden of the Small Hours', cc: '#68d8c8', ep: 'the Memory-Raven', ace: 3 }],
+  ['Sól', 'nf:10', '', 9, [6, 257, 254, 637, 555, 59, 392, 196, 398, 373, 157, 407, 78, 3], '', { cn: 'Warden of Daybreak', cc: '#ffb34d', ep: "the Sun's Driver", ace: 3, mg: 1 }],
+  ['Skinfaxi', 'nf:11', '', 12, [523, 604, 310, 135, 405, 466, 596, 479, 468, 282, 184, 36, 181, 334], '', { cn: 'Warden of Daybreak', cc: '#fff0a0', ep: 'the Shining-Mane', ace: 3, mg: 1 }]);
+/* NFWD = vokterne per akt (plassen i WARDEN), den første er den Jazz godkjente 11.12. nfWdAct(i) = akten (0–3) vokter i hører til.
+   NFFORCE = { <akt 1–4>: <vokter> } tvinger en vokter (bare simene og sandkassa). */
+const NFWD = [[0, 4, 5], [1, 6, 7], [2, 8, 9], [3, 10, 11]];
+let NFFORCE = null;
+const nfWdAct = i => Math.max(0, NFWD.findIndex(l => l.includes(i)));
+function nfWdPick(a) {
+  const l = NFWD[a - 1] || NFWD[0], f = NFFORCE && NFFORCE[a], last = S.fac && S.fac.wl ? S.fac.wl[a - 1] : -1;
+  if (f != null && l.includes(+f)) return +f;
+  const ok = l.filter(i => i !== last); return ok[rnd(ok.length)];
+}
+/* Vokteren i akt r i løpet R. Med nøkkelen: den natta trakk (R.wd, trekkes første gang den trengs), ellers aktens faste (FACBOSS[akt].wd). */
+function nfWdAt(R, r) {
+  const a = Math.max(1, Math.min(FACEND, r | 0)), d = facBossOf(a).wd; if (!nf2() || !R) return d;
+  if (!Array.isArray(R.wd) || R.wd.length < FACEND) { const o = Array.isArray(R.wd) ? R.wd : []; R.wd = Array.from({ length: FACEND }, (_, k) => o[k] != null && POOL.warden[o[k]] ? o[k] : nfWdPick(k + 1)); }
+  const f = NFFORCE && NFFORCE[a]; if (f != null && NFWD[a - 1].includes(+f)) R.wd[a - 1] = +f;
+  return POOL.warden[R.wd[a - 1]] ? R.wd[a - 1] : d;
+}
+/* NATTRENERNE: [navn, bilde, typen de helst bruker, arena (som TCLASS), { ep: tilnavnet, a: aktene, core: kjernen }].
+   Bildene: birdkeeper, rocketgrunt, plasmagrunt, galacticgrunt, fisherman, psychic og blackbelt ligger i pakken; policeman, skier, lady, hexmaniac-gen6,
+   medium og gentleman hentes som de andre trenerbildene når pakken ikke har dem (tsprite). Kjernene er satt innenfor styrken til trenerne i akten. */
+const NFTR = [
+  ['Bird Keeper', 'birdkeeper', 2, 'night', { ep: 'Night Owl', a: [1, 2], core: [164, 441, 528, 414, 83, 277, 22] }],
+  ['Policeman', 'policeman', 16, 'night', { ep: 'Night Patrol', a: [1], core: [262, 510, 432, 53, 505, 20, 162] }],
+  ['Rocket Grunt', 'rocketgrunt', 3, 'night', { ep: 'Night Shift', a: [1], core: [20, 24, 89, 110, 53, 336, 169] }],
+  ['Plasma Grunt', 'plasmagrunt-gen5bw2|plasmagrunt', 16, 'night', { ep: 'Shadow Agent', a: [1, 2], core: [510, 505, 569, 560, 336, 302] }],
+  ['Galactic Grunt', 'galacticgrunt', 16, 'night', { ep: 'Moon Watch', a: [2], core: [432, 435, 454, 476, 437, 169] }],
+  ['Fisherman', 'fisherman', 10, 'night', { ep: 'Night Fishing', a: [2], core: [171, 457, 224, 211, 119, 367, 226] }],
+  ['Skier', 'skier', 14, 'night', { ep: 'Moonlit Slope', a: [2], core: [362, 87, 460, 91, 124, 614, 478] }],
+  ['Lady', 'lady', 17, 'night', { ep: 'Moonlight Ball', a: [2, 3], core: [40, 301, 337, 182, 303, 358, 36] }],
+  ['Psychic', 'psychic', 13, 'night', { ep: 'Sleepwalker', a: [3], core: [97, 518, 326, 203, 606, 576, 143] }],
+  ['Hex Maniac', 'hexmaniac-gen6', 7, 'night', { ep: 'Witching Hour', a: [3], core: [354, 426, 593, 478, 429, 442] }],
+  ['Medium', 'medium', 7, 'night', { ep: 'Séance', a: [3], core: [623, 344, 563, 477, 302, 442] }],
+  ['Black Belt', 'blackbelt', 1, 'night', { ep: 'Dawn Drill', a: [4], core: [106, 107, 237, 538, 539, 62, 297, 534] }],
+  ['Gentleman', 'gentleman', 9, 'night', { ep: 'Sunrise', a: [4], core: [38, 338, 334, 78, 182, 470, 136] }]];
+/* NFTRP = sjansen for at en vanlig kamp er en nattrener · NFTRW = hvor mye bredere vinduet rundt styrken er for kjernen enn for en trukket art (FACPH) ·
+   NFTRIV = høyst så mange IV-poeng opp eller ned, så arten fra kjernen havner på styrken treneren ellers ville hatt. */
+const NFTRP = 0.5, NFTRW = 6, NFTRIV = 8;
+function nfTrPick(a, R) {
+  if (Math.random() >= NFTRP) return -1;
+  const last = R && R.nts ? R.nts[R.nts.length - 1] : -1, l = NFTR.map((_, k) => k).filter(k => NFTR[k][4].a.includes(a) && k !== last); if (!l.length) return -1;
+  const k = l[rnd(l.length)]; if (R) R.nts = (R.nts || []).concat(k).slice(-6); return k;
+}
+/* Én fra kjernen til en trener (w = hvilken trener i akten, dp = som i facMon): innenfor vinduet rundt styrken en trukket art ville hatt, og med
+   IV-ene flyttet mot den. null når ingen i kjernen passer (da står den trukne). */
+function nfCoreMon(r, used, w, core, dp) {
+  const ri = Math.max(0, Math.min(FACEND, r) - 1), wi = Math.max(0, Math.min(3, w | 0)), ivb = FACIVF[ri][wi];
+  const c = FACPF[ri][wi] - (dp || 0) - FACIVP * (Math.max(0, Math.min(31, ivb + 12.5)) - 15), h = FACPH[1] + NFTRW;
+  const l = core.filter(id => D(id) && !used.has(id) && Math.abs(facPow(id) - c) <= h); if (!l.length) return null;
+  const wt = l.map(id => 0.5 + 0.5 * (1 - Math.abs(facPow(id) - c) / h)); let x = Math.random() * wt.reduce((s, v) => s + v, 0), id = l[l.length - 1];
+  for (let k = 0; k < l.length; k++) { x -= wt[k]; if (x <= 0) { id = l[k]; break; } }
+  used.add(id); if (S.fac) S.fac.fsn = (S.fac.fsn || []).concat(id).slice(-FACFSNN);
+  const sh = Math.max(-NFTRIV, Math.min(NFTRIV, Math.round((c - facPow(id)) / FACIVP)));
+  return facSet({ id, lv: FACLV, sh: 0, iv: facIvs(ivb + sh), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0);
+}
 TCL.warden = { i: 5, n: 'Warden', mons: 4, rel: 1, sk: 1, iv: 22, ev: 24, q: 2, coin: 0, xp: 0, slack: 99 };
 
 /* Ligaen: uendelig, i runder på LAPN kamper. Kamp 1 er alltid en vanlig trener. Derfra stiger klassen for hver kamp, som oftest ett trinn (CLIMBUP),
@@ -1964,6 +2044,11 @@ function facScout(mine, j) {
 /* VOKTERNES SPILLESTIL (nf8). Rollen til hver på laget (Attacker, Sweeper, Wall, Disruptor, Support, Trick Room, Weather) trekkes blant dem arten kan ha,
    med vokterens egne vekter ganget inn: Skoll angriper raskt, Mani styrer kampen, Mara forstyrrer, og Dag bygger seg opp og feier. Samme sett som ellers (roleBuild). */
 const NFSTYLE = [{ atk: 2.2, setup: 1.2, status: 0.5, wall: 0.3, support: 0.5 }, { support: 2, tr: 2, wall: 1.5, status: 1.2, atk: 0.8 }, { status: 1.7, wall: 1.1, tr: 1.2 }, { setup: 2.5, atk: 1.4, wx: 2, wall: 0.3, status: 0.4, support: 0.5 }];
+/* nf12: de åtte nye (plass 4–11). Hati jager som en ulv, Huginn forstyrrer, Nótt styrer kampen, Hrímfaxi står i haglet, Draug snur farten (Trick Room),
+   Muninn hjelper og forstyrrer, Sól spiller i sola, og Skinfaxi bygger seg opp og feier. */
+NFSTYLE.push({ atk: 2, setup: 1.4, status: 0.5, wall: 0.4, support: 0.4 }, { status: 1.5, support: 1.3, atk: 1.2, wall: 0.6, setup: 0.8 }, { status: 1.6, wall: 1.3, support: 1.2, tr: 1.3, atk: 0.8 },
+  { wall: 1.7, wx: 2, atk: 1.1, support: 1, setup: 0.8 }, { tr: 2.2, wall: 1.4, setup: 1.2, status: 1, atk: 1 }, { support: 1.6, status: 1.4, tr: 1.3, atk: 0.9 },
+  { wx: 2.5, atk: 1.6, setup: 1.5, wall: 0.3, status: 0.4 }, { atk: 1.8, setup: 1.7, support: 0.7, wall: 0.4, status: 0.6 });
 function facSetW(m, wd) {
   const S0 = NFSTYLE[wd], K = S0 && !LEGSET[m.id] ? rentKit(m) : null; if (!K) return facSet(m);
   const W0 = rentRoleFit(m).W, W = {}; for (const k in W0) W[k] = W0[k] * (S0[k] == null ? 1 : S0[k]);
@@ -1982,7 +2067,7 @@ function facWardenTeam(i, n, used) {
 /* Er et heldig løp gitt for kampdagen (facGx), brukes én gave, og løpet får R.gx = 1. Uten gaven er løpet som før (og uten feltet gx). */
 function facStart() {
   const gx = facGx() > 0 ? Math.max(1, S.fac.gx.k | 0) : 0; if (gx) S.fac.gx.n = facGx() - 1;   /* k = nivået (gx9) */
-  S.fac.pkn = 0; S.fac.pkk = {}; S.fac.fsn = []; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, map: facMapGen(), path: [], node: null }; if (gx) S.fac.run.gx = gx; save();
+  S.fac.pkn = 0; S.fac.pkk = {}; S.fac.fsn = []; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, map: facMapGen(), path: [], node: null }; if (gx) S.fac.run.gx = gx; if (nf2()) nfWdAt(S.fac.run, 1); save();
 }
 /* fd5: det andre utkastet. Sju nye der minst én er et ess, og så dine fire (old) bak dem. segl1: dine fire står i used før trekningen, så ingen av
    de sju nye er samme art som en av dem (før kunne Dragonite stå både blant de nye og i laget). */
@@ -2006,9 +2091,10 @@ function facFoe() {
     /* R.top: toppboss hver gang (bare fra sandkassa). Et løp fra før steg 1b.6 har ingen Brain ennå: den trekkes her. */
     /* nf1: aktens vokter. R.top (bare fra sandkassa) gir en toppboss fra ligaen i stedet. */
     const r = Math.max(1, Math.min(FACEND, R.round)), T = facBossOf(r), ultra = !!R.top;
-    const k = ultra ? pickUltra(r - 1) : 'warden', live = ultra && typeof poolLive === 'function' ? poolLive(k) : null, i = !ultra ? T.wd : live && live.length ? live[rnd(live.length)] : rnd(POOL[k].length), u = ultra ? TCL[k].i - 6 : 0;
+    const k = ultra ? pickUltra(r - 1) : 'warden', live = ultra && typeof poolLive === 'function' ? poolLive(k) : null, i = !ultra ? nfWdAt(R, r) : live && live.length ? live[rnd(live.length)] : rnd(POOL[k].length), u = ultra ? TCL[k].i - 6 : 0;
     /* De sjeldne (u = 1 til 3 for klasse 7 til 9) ligger alltid et hakk eller mer over rundens boss, så de sjeldneste er vanskeligst også her. */
     const st = { iv: Math.min(31, T.iv + (u ? 4 + 4 * u : 0)), ev: T.ev + 8 * u, q: u ? 2 : T.q, slack: u >= 3 ? 99 : Math.max(T.slack, u ? [6, 14, 99][u - 1] : 0), mg: TCL[k].i >= 8 || (!ultra && !!(POOL.warden[i][6] || {}).mg) };   /* nf8: Dag bærer en Mega-stein */
+    if (!ultra && nf2()) { S.fac.wl = (Array.isArray(S.fac.wl) ? S.fac.wl : [-1, -1, -1, -1]).slice(0, FACEND); S.fac.wl[r - 1] = i; st.iv = Math.max(0, Math.min(31, st.iv + ((POOL.warden[i][6] || {}).vwk | 0))); }   /* nf12 */
     const dd = diff(), ez = S.diff === 0 && r === 2; st.iv = Math.round(st.iv * dd.iv * (ez ? FACEZ2.iv : 1)); st.ev = Math.round(st.ev * dd.ev);
     f = { boss: 1, k, i, sk: Math.min(1, T.sk + 0.06 * u) * (ez ? FACEZ2.sk : 1), iq: Math.min(1, T.iq + 0.15 * u), sym: T.sym || 0, team: bossTeam(POOL[k][i], u ? 4 : ez ? FACEZ2.mons : T.mons || 4, FACLV, st, true, ultra ? null : facWardenTeam(i, ez ? FACEZ2.mons : T.mons || 4, used)).map(m => ultra ? facSet(m) : facSetW(m, i)), hint: POOL[k][i][3] };
   } else {
@@ -2016,9 +2102,12 @@ function facFoe() {
     /* nf1, Hunter: de tre trekkes som for treneren ett steg senere og uten lettelsen (FACFAD), og esset er alltid fra akten etter. */
     const rr = Math.max(1, Math.min(FACEND, R.round)), dd = FACFADD[S.diff == null ? 2 : S.diff] || 0, hw = hunt ? Math.min(FACN - 1, R.w + 1) : R.w, team = Array.from({ length: FACFA ? 3 : 4 }, () => facMon(rr, used, hw, null, 0, 0, (FACFA && !hunt ? FACFAD : 0) + dd));
     if (FACFA) { const a = facMon(Math.min(FACEND, rr + (hunt || (rr > 1 && S.diff !== 0) ? FACFAR : 0)), used, null, null, 0, 0, dd); a.fa = 1; team.push(a); }
+    const nt = nf2() && !hunt ? nfTrPick(rr, R) : -1;   /* nf12 */
+    if (nt >= 0) for (let k = 0; k < 2; k++) { const m = nfCoreMon(rr, used, hw, NFTR[nt][4].core, (FACFA ? FACFAD : 0) + dd); if (m) team[k] = m; }
     team.forEach(m => { const t = D(m.id)[1]; cnt[t] = (cnt[t] || 0) + 1; });
     f = { ci: rnd(POOL.trainer.length), team, hint: +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] };
     if (hunt) f.hunt = 1;
+    if (nt >= 0) f.nt = nt;
   }
   R.foe = f; save();
   return f;
@@ -2029,6 +2118,7 @@ function facInfo(f) {
   /* nf1: arenaen følger akten (a-nf1 … a-nf4 i style.css). En Hunter spiller som treneren ett steg senere. */
   const act = Math.max(1, Math.min(FACEND, R.round)), hw = R.w + (f.hunt ? 1 : 0);
   if (f.boss) return trainerOf(f.k, f.i, { skill: (f.sk || 1) * diff().sk, iq: (f.iq || 0) * facIqD(), fr: 1, arena: 'nf' + act, v: 0, nf: act, int: f.k === 'warden' ? 3 : TCL[f.k].i - 1 });
+  if (f.nt != null && NFTR[f.nt]) { const t = NFTR[f.nt]; return trainerOf('trainer', f.ci, { n: t[0], img: t[1], ep: t[4].ep, ntr: 1, ty: f.hint, skill: facSk(R.round, hw) * diff().sk, iq: facIq(R.round, hw) * facIqD(), fr: 1, arena: 'nf' + act, v: 0, nf: act, int: hw >= 2 ? 1 : 0 }); }   /* nf12 */
   return trainerOf('trainer', f.ci, Object.assign({ ty: f.hint, skill: facSk(R.round, hw) * diff().sk, iq: facIq(R.round, hw) * facIqD(), fr: 1, arena: 'nf' + act, v: 0, nf: act, int: hw >= 2 ? 1 : 0 }, f.hunt ? { cn: 'Hunter', hunt: 1 } : {}));
 }
 function facBattle() {
@@ -2040,6 +2130,7 @@ function facBattle() {
    Er runde FACEND klar, er løpet vunnet (res.done) og Frontier ferdig for dagen. */
 function finishFactory(B) {
   const R = S.fac.run, win = B.over === 'win', res = { mode: 'fac', win, ups: [], items: [], encs: [], coins: 0, round: R.round, w: R.w, swap: null, roundDone: false, streak: R.streak, perks: [], note: '' };
+  if (R.foe && R.foe.boss && R.foe.k === 'warden') res.wd = R.foe.i; if (nf2() && Array.isArray(R.wd)) res.wds = R.wd.slice();   /* nf12 */
   if (!win) { const d = S.lad.day || dayKey(), n = facFails() + 1; S.fac.best = Math.max(S.fac.best || 0, R.streak); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; res.sc = facSecond(d, R.round); res.left = Math.max(0, facLives() - n); if (R.streak >= FACPKT) fbPacks(res, 'fr', 0, 0, 1); facSealGift(res); facPkEnd(res); S.fac.run = null; raidUnhide(); save(); return res; }
   const sm = B.sm, bm = B.boost.mode === 'factory' ? B.boost.m : 1, r = R.round, roll = p => Math.random() < p * bm;
   const give = (it, n) => { if (it === 'candy') n = candyRoll(n); if (n > 0) { S.items[it] = (S.items[it] || 0) + n; res.items.push(`${n} × ${SHOP[it].n}`); } };

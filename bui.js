@@ -2459,7 +2459,7 @@ function rulesSheet() {
       <p class="sm"><b>Cynthia</b> and <b>Ghetsis, Champions Edition</b> are the rarest finals. Each has a film of their own and a team to match, and pays half again as many coins, with one more legendary, Rare Candy and a Mega Stone on top. A legendary from them is a raid of its own, with one attempt.</p></div>
     <div class="card stack"><b>Nightfall</b><p class="sm">A run through the night, from dusk to daybreak, with rental Pokémon at Lv ${FACLV}: you open seven balls and pick four, at the start and again after ${FACACT[2]}. Each one is rated with one to five marks: how well it does against the Pokémon you meet here, worked out from its stats, moves, Ability and types. ${FACEND} acts, each with ${FACN - 1} trainers and then a Warden. After a win you may swap one of theirs for one of yours. You win coins, items and encounters, and your own team gets XP for every win. A loss ends the run, and you can start ${FACLIVES} runs a day.</p>
       <p class="sm">Every trainer is stronger than the one before, act after act, and the rentals get better with every act too. Clear ${FACACT[FACEND]} and you reach first light: the night is won for the day.</p>
-      ${row('The Wardens', FACBOSS.map((b, i) => `${FACACT[i + 1]}: ${POOL.warden[b.wd][0]}, the ${FACSYM[b.sym]} Sigil`).join('<br>'))}${row('Rewards', 'every win: a pack · every 3rd win in a row: one more · the first Warden: a Sigil Pack · the other Wardens: a Warden Pack · a loss after two wins or more: a Night Pack. The packs get better the further you go.')}${row('Sigils', 'kept under Profile, Achievements, with a prize the first time')}
+      ${row('The Wardens', FACBOSS.map((b, i) => `${FACACT[i + 1]}: ${nf2() ? NFWD[i].map(k => POOL.warden[k][0]).join(', ').replace(/, ([^,]+)$/, ' or $1') : POOL.warden[b.wd][0]}, the ${FACSYM[b.sym]} Sigil`).join('<br>'))}${row('Rewards', 'every win: a pack · every 3rd win in a row: one more · the first Warden: a Sigil Pack · the other Wardens: a Warden Pack · a loss after two wins or more: a Night Pack. The packs get better the further you go.')}${row('Sigils', 'kept under Profile, Achievements, with a prize the first time')}
       ${row('Coins per win', `${Math.round(FACCOIN * 30)} to ${Math.round(FACCOIN * (30 + 12 * (FACN - 1)))} × bonus in act 1<br>${Math.round(FACCOIN * 15)} more for every act up to act 4`)}${row('Act cleared', `${FACROUND(1)} and up × bonus<br>and you keep one of your four rentals`)}${row('League division', facDv() > 1 ? `${divOf().n}: all coins ×${facDv().toFixed(1)}` : `coins grow as you climb, from ${divOf(FACDV0).n}`)}
       ${row('Rare balls', 'a shiny rental: keep it, shiny, if you clear the act<br>an ace: one of the very best, with the right nature<br>a legend on loan: it goes back after the act')}${row('How often', 'about one set of seven in four holds one<br>it is always the last ball')}${row('Night luck', `${FACLUCKN} balls without a rare one,<br>and the next seven hold one for sure`)}</div>
     ${MODES.includes('pwt') ? `<div class="card stack"><b>World Tournament</b><p class="sm">One cup a day, a new one each day of the week. Quarter-final, semi-final and final, three on three. Your three all play at your team's level, whatever level they really are, and the opponents stand at the same level on Hard and a little below it on Normal and Easy. Both sides see each other's whole team, and both pick three without seeing the other's choice. Their ace always comes, but never first. No Bag, and one loss ends the cup. Every round you win gives your own team XP.</p>
@@ -2528,11 +2528,11 @@ function rulesSheet() {
 function fbPkBox(res) {
   const kk = res.pkk || {}, now = {}; (res.pk || []).forEach(([k, n]) => { now[k] = (now[k] || 0) + n; });
   /* nf4: VOKTERENS KISTE. Når en vokter er slått, legges pakkene kampen ga, fram én og én (høyst ti), med en tone som stiger for hver. Én gang per kort (res._nfc). */
-  const bo = res.roundDone && res.win && typeof facBossOf === 'function' ? facBossOf(res.round) : null, wd = bo && POOL.warden[bo.wd] ? POOL.warden[bo.wd] : null;
+  const bo = res.roundDone && res.win && typeof facBossOf === 'function' ? facBossOf(res.round) : null, wi = bo ? (res.wd != null ? res.wd : bo.wd) : -1, wd = bo && POOL.warden[wi] ? POOL.warden[wi] : null;   /* nf13: res.wd */
   const won = wd ? (res.pk || []).reduce((l, [k, n]) => l.concat(Array.from({ length: n }, () => k)), []).filter(k => PACKS[k]).slice(0, 10) : [];
   /* nf11: med pakken står vokteren ved kista (figuren fra pakken). */
-  const wp = won.length ? nfWardenPic(bo.wd) : '';
-  const cache = !won.length ? '' : `<div class="nfcache${wp ? ' pic' : ''}" style="--wc:${wd[6].cc}">${wp ? `<span class="nfcache-w" aria-hidden="true">${nfWardenFig(bo.wd, wp)}</span>` : ''}<span class="nfcache-h">${tl("{n}'s cache", { n: wd[0] })}</span><div class="nfcache-r">${won.map((k, i) => `<span class="nfcache-p" style="--i:${i};--pc:${PACKS[k].c}" title="${esc(PACKS[k].n)}"><span class="pk-ic pt${PACKS[k].tr || 0}"><i></i></span></span>`).join('')}</div><span class="nfcache-n tn">${(res.pk || []).filter(([k]) => PACKS[k]).map(([k, n]) => `${n} × ${esc(PACKS[k].n)}`).join(' · ')}</span></div>`;
+  const wp = won.length ? nfWardenPic(wi) : '';
+  const cache = !won.length ? '' : `<div class="nfcache${wp ? ' pic' : ''}" style="--wc:${wd[6].cc}">${wp ? `<span class="nfcache-w" aria-hidden="true">${nfWardenFig(wi, wp)}</span>` : ''}<span class="nfcache-h">${tl("{n}'s cache", { n: wd[0] })}</span><div class="nfcache-r">${won.map((k, i) => `<span class="nfcache-p" style="--i:${i};--pc:${PACKS[k].c}" title="${esc(PACKS[k].n)}"><span class="pk-ic pt${PACKS[k].tr || 0}"><i></i></span></span>`).join('')}</div><span class="nfcache-n tn">${(res.pk || []).filter(([k]) => PACKS[k]).map(([k, n]) => `${n} × ${esc(PACKS[k].n)}`).join(' · ')}</span></div>`;
   if (cache && !res._nfc) { res._nfc = 1; if (!calm()) won.forEach((k, i) => setTimeout(() => { if (!$('#ov .nfcache')) return; try { tone(392 * Math.pow(2, i * 2 / 12), 0, 0.16, 0.05, 'triangle'); noise(0, 0.05, 0.025, 3000, 900); } catch (_) {} buzz(10); }, 900 + i * 170)); }
   const ks = Object.keys(kk).filter(k => PACKS[k] && kk[k] > 0).sort((a, b) => PACKS[a].p - PACKS[b].p);
   const rows = ks.map(k => { const P = PACKS[k]; return `<span class="fbpk-k" style="--pc:${P.c}"><span class="pk-ic pt${P.tr || 0}"><i></i></span><b class="tn">${kk[k]} × ${P.n}</b>${now[k] ? `<em class="tn">+${now[k]}</em>` : ''}</span>`; }).join('');
@@ -2561,19 +2561,113 @@ let NFWP = null;
 function nfWardenPic(i) {
   if (!nfWardenSrc(i)) return '';
   const u = PACK.portrait('nf:' + i); if (u || NFWP) return u;
-  NFWP = Promise.all([0, 1, 2, 3].map(k => nfWardenSrc(k) ? PACK.url(nfWardenSrc(k)) : '')).then(() => {
+  NFWP = Promise.all(POOL.warden.map((_, k) => nfWardenSrc(k) ? PACK.url(nfWardenSrc(k)) : '')).then(() => {
     NFWP = null; document.querySelectorAll('svg.nfwd[data-nfp]').forEach(s => { const k = +s.dataset.nfp, p = PACK.portrait('nf:' + k); if (p && s.parentNode) s.outerHTML = nfWardenFig(k, p); });
   });
   return '';
 }
 const nfWardenFig = (i, u) => { const d = POOL.warden[i] || POOL.warden[0]; return `<span class="nfwi w${i}" style="--wc:${(d[6] || {}).cc || '#ffffff'}" role="img" aria-label="${esc(d[0])}"><i class="nfwi-l" aria-hidden="true"></i><img class="nfwi-i" alt="" src="${u}" draggable="false"></span>`; };
+/* nf13 (15.12, Nightfall v2 del 1, bak nøkkelen nf2): DE ÅTTE NYE VOKTERNE TEGNET I KODE, månen og det heldige løpet.
+   Tegningen er reserven: med pakken står trenerfiguren fra pakken (manifest.trainers['nf:<plass>']), uten den (vennene) er det disse.
+   NFDRAW[i](c, ink, body, rim) = { back, fig, lit, dark } i samme rute (96 × 96) og samme lag som de fire første (nfWarden): lyset bak, skikkelsen i motlys,
+   det som lyser (tegnes uskarpt og skarpt) og mørke streker oppå. Hati er en ulv som jager månen, Huginn og Muninn er ravnene (Muninn speilvendt, med vinger),
+   Nótt en tilslørt skikkelse med stjerner i kappa, Hrímfaxi og Skinfaxi er hestene (rim i manen, lys i manen), Draug en død konge med brukket krone,
+   og Sól har solkrone foran sola med hjulets eiker. nfStar(x, y, r) = en firtakket stjerne. */
+const nfStar = (x, y, r) => { const q = r * 0.28, f = v => v.toFixed(1); return `M${f(x)} ${f(y - r)}L${f(x + q)} ${f(y - q)}L${f(x + r)} ${f(y)}L${f(x + q)} ${f(y + q)}L${f(x)} ${f(y + r)}L${f(x - q)} ${f(y + q)}L${f(x - r)} ${f(y)}L${f(x - q)} ${f(y - q)}Z`; };
+const NFMIR = s => `<g transform="matrix(-1 0 0 1 96 0)">${s}</g>`;
+const nfRaven = (c, ink, body, rim) => ({
+  fig: `<path d="M96 98 92 80 82 66 76 56 78 44 74 32 66 22 54 18 42 22 34 28 20 34 8 42 20 44 34 44 40 52 36 58 44 60 40 66 50 66 46 74 40 84 34 98Z" fill="${body}" stroke="${rim}" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M70 70 86 86 78 90ZM62 24 66 14 70 26ZM56 19 58 9 62 20Z" fill="#0a0910"/>`,
+  lit: `<circle cx="46" cy="31" r="3.4" fill="${c}"/>`,
+  dark: `<path d="M34 37.5 13 41.5" stroke="${ink}" stroke-width="1.3" stroke-linecap="round"/><circle cx="46.8" cy="30.2" r="1" fill="#fff"/>`
+});
+const nfHorse = (c, ink, body, rim) => ({
+  fig: `<path d="M84 98 80 80 76 62 70 46 62 30 60 22 58 10 54 22 48 26 40 34 30 46 20 56 14 62 10 68 12 74 20 76 28 74 36 70 44 68 52 72 56 84 58 98Z" fill="${body}" stroke="${rim}" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M57 14 56.5 21 54.5 22Z" fill="#0a0910"/>`,
+  eye: `<path d="M40 39.5 49 36.5 46 41.5Z" fill="${c}"/>`,
+  dark: `<path d="M44 68C47 61 46 55 41 51" fill="none" stroke="#0a0910" stroke-width="1.3" stroke-linecap="round"/><ellipse cx="15.5" cy="66.5" rx="1.6" ry="1.1" fill="${ink}"/>`
+});
+const NFDRAW = {
+  4: (c, ink, body, rim) => ({
+    back: `<circle cx="70" cy="24" r="22" fill="${c}" opacity=".32"/><circle cx="70" cy="24" r="15" fill="#eefaff" opacity=".72"/><circle cx="65" cy="20" r="3" fill="${c}" opacity=".35"/><circle cx="75" cy="29" r="2.2" fill="${c}" opacity=".3"/>`
+      + [[12, 18], [30, 8], [88, 60], [8, 44], [92, 84], [26, 50], [84, 8]].map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${k % 2 ? 0.9 : 1.3}" fill="#eefaff" opacity=".7"/>`).join(''),
+    fig: `<path d="M10 98 16 76 20 60 22 46 26 36 28 16 36 30 42 18 46 32 54 36 70 40 84 42 88 46 86 50 72 52 64 54 70 58 60 62 50 62 46 70 44 84 42 98Z" fill="${body}" stroke="${rim}" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M29.5 23 33.5 30.5 30.5 32ZM42.5 25 44.5 32 41.5 31.5Z" fill="#0a0910"/><path d="M16 80 11 84 17 85ZM19 66 13 70 19 72Z" fill="#15131b"/>`,
+    lit: `<path d="M50 43.5 60 40 57 45.5Z" fill="${c}"/><path d="M67.5 54 69.5 58.5 71.5 54Z" fill="${c}" opacity=".9"/><circle cx="92.5" cy="52" r="1.6" fill="${c}" opacity=".7"/><circle cx="96" cy="48.5" r="1.1" fill="${c}" opacity=".55"/>`,
+    dark: `<circle cx="86.5" cy="46" r="1.7" fill="${ink}"/><path d="M64 54 75 53" stroke="${ink}" stroke-width="1" stroke-linecap="round"/>`
+  }),
+  5: (c, ink, body, rim) => { const R = nfRaven(c, ink, body, rim); return {
+    back: `<circle cx="58" cy="40" r="38" fill="none" stroke="${c}" stroke-width=".8" stroke-dasharray="3 5" opacity=".35"/><circle cx="58" cy="40" r="28" fill="none" stroke="${c}" stroke-width=".8" opacity=".25"/><circle cx="58" cy="40" r="32" fill="${c}" opacity=".12"/>`
+      + [[22, 14], [86, 18], [14, 70], [90, 52]].map(([x, y]) => `<path d="${nfStar(x, y, 2.6)}" fill="${c}" opacity=".5"/>`).join(''),
+    fig: R.fig, lit: R.lit, dark: R.dark }; },
+  6: (c, ink, body, rim) => ({
+    back: `<circle cx="48" cy="40" r="38" fill="${c}" opacity=".16"/>` + [[10, 12, 1.1], [24, 30, 0.8], [84, 16, 1.2], [76, 40, 0.8], [90, 34, 0.7], [14, 48, 0.9], [62, 6, 0.8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".75"/>`).join(''),
+    fig: `<path d="M0 98C4 78 18 64 32 58 28 48 27 36 31 25 35 15 41 10 48 10 55 10 61 15 65 25 69 36 68 48 64 58 78 64 92 78 96 98Z" fill="${body}" stroke="${rim}" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M48 21C41 21 37 29 37 38 37 47 42 53 48 53 54 53 59 47 59 38 59 29 55 21 48 21Z" fill="${ink}"/>`,
+    lit: `<path d="M40.5 38.5q3 2.6 6 0M49.5 38.5q3 2.6 6 0" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/><path d="${nfStar(48, 27, 3.6)}" fill="${c}"/>`
+      + [[18, 84, 2.6, 1], [30, 72, 1.8, 0.8], [70, 76, 2.4, 0.95], [82, 88, 1.7, 0.7], [58, 90, 2, 0.85], [40, 88, 1.5, 0.7], [10, 94, 1.4, 0.6], [88, 70, 1.3, 0.6]].map(([x, y, r, o]) => `<path d="${nfStar(x, y, r)}" fill="${c}" opacity="${o}"/>`).join(''),
+    dark: ''
+  }),
+  7: (c, ink, body, rim) => { const H = nfHorse(c, ink, body, rim); return {
+    back: `<circle cx="58" cy="50" r="36" fill="${c}" opacity=".2"/>` + [[16, 20], [84, 14], [30, 8], [8, 40]].map(([x, y]) => `<path d="M${x - 3} ${y}h6M${x} ${y - 3}v6M${x - 2.1} ${y - 2.1}l4.2 4.2M${x + 2.1} ${y - 2.1}l-4.2 4.2" stroke="#e6f6ff" stroke-width=".7" opacity=".7"/>`).join(''),
+    fig: H.fig,
+    lit: H.eye + `<path d="M62 26C72 30 80 40 84 52M64 32C76 38 86 50 90 64M68 40C80 48 88 62 92 78M72 50C82 58 88 72 90 88" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/><path d="M84 52 83 57M90 64 89 69M92 78 91 83" stroke="${c}" stroke-width="1.2" stroke-linecap="round"/><circle cx="6" cy="74" r="1.5" fill="${c}" opacity=".7"/><circle cx="2.5" cy="70" r="1.1" fill="${c}" opacity=".55"/>`,
+    dark: H.dark }; },
+  8: (c, ink, body, rim) => ({
+    back: `<ellipse cx="48" cy="90" rx="48" ry="14" fill="${c}" opacity=".2"/><circle cx="48" cy="44" r="34" fill="${c}" opacity=".12"/>
+      <path d="M18 70C14 58 22 50 16 38M80 70C84 58 76 50 82 38M30 18C28 10 34 6 32 0M66 18C68 10 62 6 64 0" fill="none" stroke="${c}" stroke-width="1.4" stroke-linecap="round" opacity=".35"/>`,
+    fig: `<path d="M-2 98 4 80 12 74 22 70 30 72 36 66H60L66 72 74 70 84 74 92 80 98 98 88 92 80 98 70 92 60 98 48 92 36 98 26 92 16 98 8 92Z" fill="${body}" stroke="${rim}" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M48 14 32 20 27 42 31 66H65L69 42 64 20Z" fill="#15131b" stroke="${rim}" stroke-width="1.3" stroke-linejoin="round"/><path d="M32 20 33 9 38 15 42 6 46 14 50 4 54 13 59 8 62 16 64 20Z" fill="#15131b" stroke="${rim}" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M48 24 37 30 34 44 39 60H57L62 44 59 30Z" fill="${ink}"/>`,
+    lit: `<circle cx="42" cy="41" r="3.1" fill="${c}"/><circle cx="54" cy="41" r="3.1" fill="${c}"/><path d="M40.5 53.5h15" stroke="${c}" stroke-width="2.2" stroke-dasharray="2.2 1.6"/><circle cx="50" cy="9" r="1.3" fill="${c}" opacity=".8"/>`,
+    dark: `<path d="M48 45 46.4 49.5h3.2Z" fill="${ink}"/><path d="M42 6 44 12M59 8 57.5 13" stroke="#0a0910" stroke-width="1"/>`
+  }),
+  9: (c, ink, body, rim) => { const R = nfRaven(c, ink, body, rim); return {
+    back: `<circle cx="40" cy="40" r="34" fill="${c}" opacity=".13"/><path d="M40 6A34 34 0 0 1 74 40M40 74A34 34 0 0 1 6 40" fill="none" stroke="${c}" stroke-width="1.2" opacity=".4"/><path d="M40 14A26 26 0 0 0 14 40M40 66A26 26 0 0 0 66 40" fill="none" stroke="${c}" stroke-width=".8" opacity=".3"/>`,
+    fig: NFMIR(`<path d="M74 66C82 52 92 46 104 44L98 60C92 62 86 66 82 74ZM82 76C92 68 100 66 108 66L102 80C96 80 90 82 86 86Z" fill="#100f16" stroke="${rim}" stroke-width=".9" stroke-linejoin="round"/>` + R.fig),
+    lit: NFMIR(R.lit), dark: NFMIR(R.dark) }; },
+  10: (c, ink, body, rim) => ({
+    back: `<circle cx="48" cy="40" r="40" fill="${c}" opacity=".3"/><circle cx="48" cy="40" r="30" fill="#ffe1a6" opacity=".72"/><circle cx="48" cy="40" r="30" fill="none" stroke="${c}" stroke-width="2" opacity=".7"/>`
+      + Array.from({ length: 8 }, (_, k) => { const a = k * Math.PI / 4, p = r => `${(48 + r * Math.cos(a)).toFixed(1)} ${(40 + r * Math.sin(a)).toFixed(1)}`; return `<path d="M${p(9)}L${p(29)}" stroke="${c}" stroke-width="1.6" opacity=".55"/>`; }).join(''),
+    fig: `<path d="M2 98C6 80 20 70 34 66H62C76 70 90 80 94 98Z" fill="${body}" stroke="${rim}" stroke-width="1.2"/>
+      <path d="M48 22C38 22 32 30 32 42 32 54 38 62 48 62 58 62 64 54 64 42 64 30 58 22 48 22Z" fill="#14121c" stroke="${rim}" stroke-width="1.2"/><path d="M48 30C42 30 38 36 38 43 38 51 42 57 48 57 54 57 58 51 58 43 58 36 54 30 48 30Z" fill="${ink}"/>`,
+    lit: Array.from({ length: 7 }, (_, k) => { const a = (-150 + k * 20) * Math.PI / 180, w = 0.11, p = (r, t) => `${(48 + r * Math.cos(t)).toFixed(1)} ${(42 + r * Math.sin(t)).toFixed(1)}`; return `<path d="M${p(21, a - w)}L${p(k % 2 ? 27 : 31, a)}L${p(21, a + w)}Z" fill="${c}"/>`; }).join('')
+      + `<path d="M41 43.5h5.5M50 43.5h5.5" stroke="${c}" stroke-width="2.1" stroke-linecap="round"/><circle cx="48" cy="35.5" r="1.9" fill="${c}"/>`,
+    dark: ''
+  }),
+  11: (c, ink, body, rim) => { const H = nfHorse(c, ink, body, rim); return {
+    back: `<circle cx="60" cy="42" r="38" fill="${c}" opacity=".24"/><circle cx="60" cy="42" r="24" fill="#fff6d4" opacity=".5"/>`
+      + Array.from({ length: 12 }, (_, k) => { const a = k * Math.PI / 6, p = r => `${(60 + r * Math.cos(a)).toFixed(1)} ${(42 + r * Math.sin(a)).toFixed(1)}`; return `<path d="M${p(28)}L${p(k % 2 ? 38 : 46)}" stroke="${c}" stroke-width="1.6" stroke-linecap="round" opacity="${k % 2 ? '.4' : '.65'}"/>`; }).join(''),
+    fig: NFMIR(H.fig),
+    lit: NFMIR(H.eye + `<path d="M62 26C72 30 80 40 84 52M64 32C76 38 86 50 90 64M68 40C80 48 88 62 92 78M72 50C82 58 88 72 90 88" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`
+      + [[84, 52], [90, 64], [92, 78], [90, 88], [70, 30]].map(([x, y]) => `<path d="${nfStar(x + 3, y + 2, 3)}" fill="${c}"/>`).join('')),
+    dark: NFMIR(H.dark) }; }
+};
+/* Lyden i entréen til de nye: klangen til aktens første vokter, transponert ned (q < 1), så den aldri blir lysere. */
+function nfWdSnd(s, q) {
+  if (s === 0) { tone(392 * q, 1.15, 0.5, 0.045, 'sine', 587 * q); tone(587 * q, 1.6, 0.9, 0.04, 'sine', 440 * q); }
+  else if (s === 1) { tone(880 * q, 1.15, 1.4, 0.035, 'triangle'); tone(1319 * q, 1.45, 1.4, 0.028, 'triangle'); tone(1760 * q, 1.8, 1.5, 0.02, 'sine'); }
+  else if (s === 2) { tone(311 * q, 1.15, 1.6, 0.035, 'sine'); tone(330 * q, 1.15, 1.6, 0.035, 'sine'); tone(622 * q, 1.7, 1.2, 0.02, 'sine', 587 * q); }
+  else [392, 523, 659, 784, 1047].forEach((f, k) => tone(f * q, 1.15 + k * 0.11, 0.5, 0.04, 'triangle'));
+}
+/* MÅNEN ER FLAKSMÅLEREN. Ny måne når måleren er tom, så fire faser (7, 14, 21 og 28 av FACLUCKN), og fullmåne når den er full: da har neste utkast
+   en sjelden ball. nfMoonD(p, r) = den lyse delen (p fra 0 til 1) av en voksende måne med radius r (lyset fra høyre). nfMoonEl tar plassen til
+   luckBar med nøkkelen, og nfMoonRow (arket «Night luck») viser fasene med den du står i. */
+const nfMoonD = (p, r) => { p = Math.max(0, Math.min(1, p)); if (p < 0.01) return ''; if (p > 0.99) return `M0 ${-r}A${r} ${r} 0 1 1 0 ${r}A${r} ${r} 0 1 1 0 ${-r}Z`; return `M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${(r * Math.abs(1 - 2 * p)).toFixed(2)} ${r} 0 0 ${p < 0.5 ? 0 : 1} 0 ${-r}Z`; };
+const nfMoonSvg = (v, sz) => `<svg class="nfmo-s" viewBox="-12 -12 24 24" width="${sz}" height="${sz}" aria-hidden="true"><circle class="nfmo-d" r="10"/><path class="nfmo-l" d="${nfMoonD(v / FACLUCKN, 10)}"/><circle class="nfmo-r" r="10"/></svg>`;
+const nfMoonEl = (v, cls) => `<span class="nfmoon${cls ? ' ' + cls : ''}${v >= FACLUCKN ? ' full' : ''}" role="img" aria-label="Night luck ${v} of ${FACLUCKN}">${nfMoonSvg(v, cls === 'wide' ? 40 : 30)}</span>`;
+const NFMOONS = [0, 7, 14, 21, 28, 35];
+const nfMoonRow = v => { const on = NFMOONS.filter(x => x * FACLUCKN / 35 <= v).length - 1; return `<div class="nfmo-row" aria-hidden="true">${NFMOONS.map((x, k) => `<span class="${k === on ? 'on' : ''}${k === NFMOONS.length - 1 ? ' full' : ''}">${nfMoonSvg(x * FACLUCKN / 35, 26)}<small>${k === 0 ? tl('new') : k === NFMOONS.length - 1 ? tl('full') : ''}</small></span>`).join('')}</div>`; };
+/* Vokteren til akt a (0–3) på kartet: natta sin (o.wds på kartet etter løpet, ellers løpets), ellers aktens faste. */
+const nfMapWd = (R, o, a) => POOL.warden[o && o.wds && o.wds[a] != null ? o.wds[a] : R ? nfWdAt(R, a + 1) : FACBOSS[a].wd] || POOL.warden[a];
 let NFU = 0;
 function nfWarden(i) {
   const pic = nfWardenPic(i); if (pic) return nfWardenFig(i, pic);
   const d = POOL.warden[i] || POOL.warden[0], c = (d[6] || {}).cc || '#ffffff', u = 'nfw' + (++NFU), ink = '#07060c', body = `url(#${u}c)`, rim = `url(#${u}r)`;
   /* back = lyset bak skikkelsen, fig = skikkelsen (mørk, med kantlys), lit = det som lyser (tegnes to ganger: uskarpt og skarpt), dark = mørke streker oppå det lyse. */
   let back = '', fig = '', lit = '', dark = '';
-  if (i === 0) {
+  if (NFDRAW[i]) ({ back, fig, lit, dark } = NFDRAW[i](c, ink, body, rim));   /* nf13: de åtte nye */
+  else if (i === 0) {
     back = `<circle cx="48" cy="76" r="36" fill="${c}" opacity=".5"/><circle cx="48" cy="76" r="25" fill="#ffd9a8" opacity=".55"/>`;
     fig = `<path d="M-2 98 3 78 12 86 18 70 28 80 34 66 48 78 62 66 68 80 78 70 84 86 93 78 98 98Z" fill="${body}" stroke="${rim}" stroke-width="1.2" stroke-linejoin="round"/>
       <path d="M21 2 37 18C44 15 52 15 59 18L75 2C73 17 75 28 74 38L81 47 73 50 76 58 67 58 63 66 56 63 48 76 40 63 33 66 29 58 20 58 23 50 15 47 22 38C21 28 23 17 21 2Z" fill="#15131b" stroke="${rim}" stroke-width="1.3" stroke-linejoin="round"/>
@@ -2607,6 +2701,9 @@ function nfWarden(i) {
 }
 /* Det vokteren sier i entréen, og i én linje på kortet før kampen. Typen og stilen til laget røpes ikke (Jazz 9.12). */
 const NFQ = ['The sun is going down. So are you.', 'The tide comes in at midnight.', 'Sleep, if you can. I never do.', 'You made it to morning. Now earn it.'];
+/* nf13: de åtte nye (plass 4–11). */
+NFQ.push('I chase the moon every night. Tonight I caught you.', 'I fly out at dusk and see everything. I saw you coming.', 'I am the night. You are only passing through.', 'Frost falls from my mane. Feel it settle.',
+  'I left my grave for this. Make it worth it.', 'I remember every trainer who fell here.', 'I drive the sun across the sky. Out of my way.', 'My mane lights the whole sky. Try to look.');
 /* KARTET OVER NATTA. De 16 stegene ligger i fire bånd, nederst til øverst: Dusk, Midnight, The Small Hours og Daybreak. Veien snor seg oppover fra
    byen i skumringen (NFROAD[0]), og hver akt ender hos vokteren (hvert fjerde punkt). Himmelen er framdriften: skumring nederst, natt i midten og første lys øverst.
    Hvert bånd har sitt eget kjennetegn, så du ser hvor i natta du er: byen og den lave sola, månen og et stjerneskudd, nordlyset i de små timene, og gryet.
@@ -2620,7 +2717,7 @@ const nfHeat = n => n > 0 ? Math.min(6, 1 + 2 * Math.log(n) / Math.log(5)) : 0;
 /* o.pos = steget du står foran (ellers løpets), o.streak = rekka, o.walk = markøren går fra forrige punkt, o.done = natta er klar (første lys), o.lost = flammen er ute. */
 function nfMapEl(R, o = {}) {
   const N = FACN * FACEND, pos = Math.max(0, Math.min(N, o.pos != null ? o.pos : (R.round - 1) * FACN + R.w)), act = Math.min(FACEND, Math.floor(pos / FACN) + 1), st = o.streak != null ? o.streak : R.streak | 0, heat = o.lost ? 0 : nfHeat(st);
-  const u = 'nfm' + (++NFU), W = POOL.warden, sym = S.fac.sym | 0, cc = a => (W[a][6] || {}).cc, dawn = !!o.done;
+  const u = 'nfm' + (++NFU), W = POOL.warden, sym = S.fac.sym | 0, cc = a => (nfMapWd(R, o, a)[6] || {}).cc, dawn = !!o.done, lucky = nf2() && !!R && !!(R.seal || R.gx) && !dawn && !o.lost;
   const stars = NFSTARS.map(([x, y, r, k]) => `<circle class="nf-st k${k}" cx="${x}" cy="${y}" r="${r}" opacity="${(Math.max(0.1, 1 - Math.abs(y - 140) / 150) * (dawn && y < 110 ? 0.2 : 0.9)).toFixed(2)}"/>`).join('');
   const nodes = NFPT.map(([x, y], i) => { const boss = i % FACN === FACN - 1, a = Math.floor(i / FACN), s = i < pos ? 'done' : i === pos && !o.lost ? 'next' : 'far';
     if (boss) return `<g class="nf-w ${s}${sym > a ? ' held' : ''}${dawn && i === N - 1 ? ' sun' : ''}" style="--wc:${cc(a)}" transform="translate(${x} ${y})">${dawn && i === N - 1 ? `<g class="nf-rays">${Array.from({ length: 12 }, (_, k) => `<path d="M0 -24V-${k % 2 ? 31 : 38}" transform="rotate(${k * 30})"/>`).join('')}</g>` : ''}<circle class="nf-wh" r="23"/><circle class="nf-wb" r="16.5"/><g class="nf-wi" transform="translate(-11 -11) scale(.917)"><path fill-rule="evenodd" d="${NFSIG[a + 1]}"/></g></g>`;
@@ -2633,7 +2730,7 @@ function nfMapEl(R, o = {}) {
   const flame = o.lost ? `<g class="nf-out"><path d="M0 -4C-3 -9 3 -12 0 -18C-2 -22 2 -25 0 -29" fill="none" stroke="#b9b6c4" stroke-width="1.4" stroke-linecap="round" opacity=".7"/><circle r="2.6" cy="-1" fill="#5a5766"/></g>`
     : `<circle class="nf-fg" r="${(13 + 3 * heat).toFixed(1)}" cy="-6" fill="url(#${u}f)"/><g class="nf-fl" transform="scale(${(0.72 + 0.14 * heat).toFixed(2)})"><path class="nf-f1" fill="${fc[1]}" d="M0 -22C6 -14 10 -9 10 -2A10 10 0 0 1 -10 -2C-10 -8 -5 -11 0 -22Z"/><path class="nf-f2" fill="${fc[0]}" d="M0 -14C3.5 -9 5.5 -6 5.5 -1.5A5.5 5.5 0 0 1 -5.5 -1.5C-5.5 -5 -3 -7 0 -14Z"/><circle r="2.2" cy="-1.5" fill="${fc[2]}"/></g>${sparks}`;
   const me = dawn ? '' : `<g transform="translate(${m[0]} ${m[1] + lift})"><g class="nf-me${o.walk && pos > 0 ? ' walk' : ''}" style="--fx:${p[0] - m[0]}px;--fy:${p[1] - m[1] - lift}px">${flame}</g></g>`;
-  return `<div class="nfmap${dawn ? ' dawn' : ''}${o.lost ? ' lost' : ''}" role="img" aria-label="${esc(dawn ? tl('The night is cleared: first light.') : tl('The night: {a}, step {n} of {m}. {s} wins in a row.', { a: FACACT[act], n: Math.min(FACN, pos % FACN + 1), m: FACN, s: st }))}">
+  return `<div class="nfmap${dawn ? ' dawn' : ''}${o.lost ? ' lost' : ''}${lucky ? ' lucky' : ''}" role="img" aria-label="${esc(dawn ? tl('The night is cleared: first light.') : tl('The night: {a}, step {n} of {m}. {s} wins in a row.', { a: FACACT[act], n: Math.min(FACN, pos % FACN + 1), m: FACN, s: st }))}">
     <svg class="nfmap-s" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice"><defs>
       <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b3a5e"/><stop offset=".11" stop-color="#2b264a"/><stop offset=".3" stop-color="#121a3c"/><stop offset=".52" stop-color="#080a1b"/><stop offset=".72" stop-color="#17123b"/><stop offset=".86" stop-color="#4a215c"/><stop offset=".95" stop-color="#a8424c"/><stop offset="1" stop-color="#e2803f"/></linearGradient>
       <radialGradient id="${u}d" cx="4%" cy="100%" r="46%"><stop offset="0" stop-color="#ffd48a" stop-opacity=".95"/><stop offset=".3" stop-color="#ff8f4f" stop-opacity=".5"/><stop offset="1" stop-color="#ff8f4f" stop-opacity="0"/></radialGradient>
@@ -2644,27 +2741,28 @@ function nfMapEl(R, o = {}) {
       <linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04040a" stop-opacity=".6"/><stop offset="1" stop-color="#04040a" stop-opacity="0"/></linearGradient>
       <linearGradient id="${u}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04040a" stop-opacity=".34"/><stop offset=".8" stop-color="#04040a" stop-opacity=".3"/><stop offset="1" stop-color="#04040a" stop-opacity="0"/></linearGradient></defs>
     <rect width="360" height="300" fill="url(#${u}s)"/><rect width="360" height="300" fill="url(#${u}d)"/>${dawn ? `<g class="nf-dawn"><rect width="360" height="300" fill="url(#${u}a)"/><rect width="360" height="300" fill="url(#${u}b)"/></g>` : ''}
-    ${stars}<g class="nf-moon" transform="translate(322 172)"><circle r="27" fill="url(#${u}m)"/><path d="M2.5 -9a9.4 9.4 0 1 0 6.7 12.3A7.5 7.5 0 0 1 2.5 -9z" fill="#e8efff"/></g>
+    ${stars}${nf2() ? `<g class="nf-moon nfmo-map${facLuck() >= FACLUCKN ? ' full' : ''}" transform="translate(322 172)"><circle r="27" fill="url(#${u}m)"/><circle class="nfmo-d" r="9.4"/><path class="nfmo-l" d="${nfMoonD(facLuck() / FACLUCKN, 9.4)}"/><circle class="nfmo-r" r="9.4"/></g>` : `<g class="nf-moon" transform="translate(322 172)"><circle r="27" fill="url(#${u}m)"/><path d="M2.5 -9a9.4 9.4 0 1 0 6.7 12.3A7.5 7.5 0 0 1 2.5 -9z" fill="#e8efff"/></g>`}
     <path class="nf-shoot" d="M108 164l22 7" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/>
     <path class="nf-au a" d="M-10 121C52 98 118 133 198 106S318 98 372 114" fill="none" stroke="#6fffd2" stroke-width="11" stroke-linecap="round"/><path class="nf-au b" d="M-10 104C70 122 140 86 214 110S322 118 372 96" fill="none" stroke="#b28cff" stroke-width="8" stroke-linecap="round"/>
     <path d="M0 238C40 224 76 242 124 230S214 216 262 232 330 224 360 234V266H0Z" fill="url(#${u}h)"/><path d="M0 162C50 148 96 166 150 154S250 142 300 156 340 152 360 158V190H0Z" fill="url(#${u}h)"/><path d="M0 88C44 76 100 92 160 80S256 70 306 84 344 78 360 86V116H0Z" fill="url(#${u}h)"/>
     <g class="nf-city"><path d="M0 300V283h5v-6h6v6h3v-11h7v11h4v-5h6v5h3v-8h6v8h5v-4h6v4h7v-2h8v17Z" fill="#1b0f26"/><path d="M7 285h2v2H7zM16 277h2v2h-2zM16 284h2v2h-2zM27 282h2v2h-2zM36 280h2v2h-2zM47 284h2v2h-2z" fill="#ffd58a"/></g>
     ${dawn || o.lost || act >= FACEND ? '' : `<rect width="360" height="${(FACEND - act) * 75 + 6}" fill="url(#${u}k)"/>`}
     ${pos < N ? `<path class="nf-rd far" d="${nfRoadD(pos, N)}"/>` : ''}${pos > 0 ? `<path class="nf-rd done" d="${nfRoadD(0, pos)}"/>` : ''}${pos < N && !o.lost ? `<path class="nf-rd nxt" d="${nfRoadD(pos, pos + 1)}"/>` : ''}
-    ${lab}${nodes}${me}</svg></div>`;
+    ${lab}${nodes}${me}${lucky ? `<path class="nf-lk" d="M0 1H360"/><text class="nf-lkt" x="352" y="14" text-anchor="end">${esc(tl('LUCKY RUN'))}</text>` : ''}</svg></div>`;
 }
 /* VOKTERENS ENTRÉ, første gang kortet før kampen viser vokteren i løpet: mørket senker seg, seglet tennes, navnet slår inn på ett tungt slag, og skikkelsen
    trer fram fra silhuett. Rundt tre sekunder, og et trykk hopper over. Uten bevegelse (calm) vises bare kortet. Lyden er syntetisert, én klang per vokter. */
 function nfEntrance(i) {
   const o = $('#ov'), d = POOL.warden[i]; if (!o || !d || calm()) return;
   const e = d[6] || {}, el = document.createElement('button'); el.type = 'button'; el.className = 'nfent w' + i; el.dataset.a = 'nfentskip'; el.style.setProperty('--wc', e.cc); el.setAttribute('aria-label', `${d[0]}, ${e.ep}. Tap to skip.`);
-  el.innerHTML = `<span class="nfent-sg">${nfSigil(i + 1)}</span><span class="nfent-rg" aria-hidden="true"></span><span class="nfent-p${nfWardenSrc(i) ? ' pic' : ''}">${nfWarden(i)}</span><span class="nfent-k">${esc(e.cn.toUpperCase())}</span><b class="nfent-n">${esc(d[0].toUpperCase())}</b><span class="nfent-e">${esc(e.ep)}</span><span class="nfent-q">“${esc(tl(NFQ[i]))}”</span><small class="nfent-s">${tl('tap to skip')}</small>`;
+  el.innerHTML = `<span class="nfent-sg">${nfSigil(nfWdAct(i) + 1)}</span><span class="nfent-rg" aria-hidden="true"></span><span class="nfent-p${nfWardenSrc(i) ? ' pic' : ''}">${nfWarden(i)}</span><span class="nfent-k">${esc(e.cn.toUpperCase())}</span><b class="nfent-n">${esc(d[0].toUpperCase())}</b><span class="nfent-e">${esc(e.ep)}</span><span class="nfent-q">“${esc(tl(NFQ[i]))}”</span><small class="nfent-s">${tl('tap to skip')}</small>`;
   o.appendChild(el); BT.nfent = setTimeout(nfEntEnd, 3900);
   try {
     /* Slaget kommer 0,9 s inn, sammen med navnet. Før det: en lav tone som stiger. Etter: vokterens egen klang. */
     tone(49, 0, 1.0, 0.06, 'sawtooth', 62); noise(0.1, 0.8, 0.022, 300, 1600);
     tone(55, 0.9, 1.3, 0.11, 'sawtooth', 36); tone(110, 0.9, 0.7, 0.06, 'triangle', 55); noise(0.9, 0.35, 0.07, 1800, 180); setTimeout(() => buzz([70, 40, 180]), 900);
-    if (i === 0) { tone(392, 1.15, 0.5, 0.045, 'sine', 587); tone(587, 1.6, 0.9, 0.04, 'sine', 440); }
+    if (i >= 4) nfWdSnd(nfWdAct(i), NFWD[nfWdAct(i)].indexOf(i) === 1 ? 0.891 : 0.794);   /* nf13 */
+    else if (i === 0) { tone(392, 1.15, 0.5, 0.045, 'sine', 587); tone(587, 1.6, 0.9, 0.04, 'sine', 440); }
     else if (i === 1) { tone(880, 1.15, 1.4, 0.035, 'triangle'); tone(1319, 1.45, 1.4, 0.028, 'triangle'); tone(1760, 1.8, 1.5, 0.02, 'sine'); }
     else if (i === 2) { tone(311, 1.15, 1.6, 0.035, 'sine'); tone(330, 1.15, 1.6, 0.035, 'sine'); tone(622, 1.7, 1.2, 0.02, 'sine', 587); }
     else [392, 523, 659, 784, 1047].forEach((f, k) => tone(f, 1.15 + k * 0.11, 0.5, 0.04, 'triangle'));
@@ -2715,7 +2813,7 @@ function facScreen() {
   const f = facFoe(), tr = facInfo(f), tier = TIER(tr.kind), act = Math.max(1, Math.min(FACEND, R.round)), wd = f.boss && f.k === 'warden' ? POOL.warden[f.i] : null, W = wd ? wd[6] || {} : null;
   const foe = wd
     ? `<div class="card nfwc" style="--wc:${W.cc}"><span class="nfwc-p">${tsprite(tr.img)}</span><div class="nfwc-t"><span class="nfwc-k">${esc(W.cn)}</span><b class="nfwc-n">${esc(wd[0])}</b><span class="nfwc-e">${esc(W.ep)}</span><span class="nfwc-q">“${esc(tl(NFQ[f.i]))}”</span></div><div class="nfwc-s">${nfSigil(f.sym)}<span><b>${tl('{s} Sigil at stake', { s: FACSYM[f.sym] })}</b><small class="tn">${(S.fac.sym | 0) >= f.sym ? tl('You hold it already') + ' · ' : ''}${f.team.length} Pokémon · Lv ${FACLV}</small></span></div></div>`
-    : `<div class="card k-${tier}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? `${esc(RARE[tr.kind] ? RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1) : 'Boss')} · ${esc(tr.cn)} · extra rewards` : f.hunt ? tl('Hunter · a stronger team, with an ace') : `${FACNAME} · ${FACACT[act]}`}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV}</div></div></div></div>`;
+    : `<div class="card k-${tier}"${kst(tr)}><div class="pre-foe">${tsprite(tr.img)}<div class="sp"><div class="sm">${f.boss ? `${esc(RARE[tr.kind] ? RARE[tr.kind][0].toUpperCase() + RARE[tr.kind].slice(1) : 'Boss')} · ${esc(tr.cn)} · extra rewards` : f.hunt ? tl('Hunter · a stronger team, with an ace') : `${FACNAME} · ${FACACT[act]}${tr.ep ? ' · ' + esc(tl(tr.ep)) : ''}`}</div><b class="${f.boss ? 'bossn' : ''}" style="font-size:19px">${esc(who(tr))}</b><div class="sm tn" style="margin-top:4px">${f.team.length} Pokémon at Lv ${FACLV}</div></div></div></div>`;
   ov(`${nfHead(R, `${FACACT[act]} · ${R.w + 1} / ${FACN}`)}${R.team ? fbLadder(R, { walk: BT.nfwalk }) : ''}
     ${foe}
     <div><div class="lab">Your rentals · tap the one that leads</div><div class="lineup${BT.fmarch ? ' march' : ''}">${R.team.map((m, i) => `<button type="button" data-a="flead" data-k="${i}" style="--i:${i}" class="${i ? '' : 'lead'}">${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh })}<span class="sp"><b>${esc(mName(m))}</b> ${rateEl(m, { sm: 1, num: 1 })}<br><span class="sm tn">${m.mv.map(x => esc(MOVES[x][0])).join(', ')}</span></span>${i ? '' : '<span class="pill">Leads</span>'}</button>`).join('')}</div></div>
@@ -2788,7 +2886,7 @@ function fbHero(m, fresh) { const r = facRate(m), kind = m.rr === 'jp' ? 'jp' : 
    S.fac.rb = det beste før dette løpet. Flammen ved tallet vokser med rekka (--fh = nfHeat). BT.nfwalk: markøren på kartet går ett steg neste gang det vises. */
 function fbStreak(res) {
   const n = res.streak | 0, best = S.fac.rb | 0, w = res.roundDone ? FACN : res.w | 0, rec = best > 0 && n > best;
-  const bo = res.roundDone && typeof facBossOf === 'function' ? facBossOf(res.round) : null, sy = bo ? bo.sym | 0 : 0, wd = bo && POOL.warden[bo.wd] ? POOL.warden[bo.wd] : null;
+  const bo = res.roundDone && typeof facBossOf === 'function' ? facBossOf(res.round) : null, sy = bo ? bo.sym | 0 : 0, wd = bo ? POOL.warden[res.wd != null ? res.wd : bo.wd] || null : null;   /* nf13: res.wd */
   const medal = !sy || !wd ? '' : `<div class="fbmedal nfmedal${res.sym ? ' new' : ''}" style="--mc:${wd[6].cc};--mc2:${wd[6].cc}"><i class="nfm-d" aria-hidden="true">${nfSigil(sy)}</i><span class="sp"><b>${tl('{s} Sigil', { s: FACSYM[sy] })}</b><span class="sm">${tl('{n} is beaten. {a} is cleared.', { n: wd[0], a: FACACT[res.round] })}${res.sym ? ' ' + tl('Yours for the first time.') : ''}</span></span></div>`;
   if (sy && wd && !res._fbm) { res._fbm = 1; setTimeout(() => { const el = $('#ov .nfmedal .nfm-d'); if (!el) return; fbSparks(el, 18, 'var(--mc)'); try { seq(sy >= 3 ? [523, 659, 784, 1047, 1319, 1568] : [523, 659, 784, 1047], 0.09, 0.2, 0.05, 'triangle'); tone(sy >= 3 ? 2093 : 1568, 0.55, 0.6, 0.035, 'triangle'); buzz([40, 40, 40, 40, 200]); } catch (_) {} }, 650); }
   BT.nfwalk = 1;
@@ -2799,7 +2897,7 @@ function nfEndEl(res) {
   if (res.win && !res.done) return '';
   const pos = res.done ? FACN * FACEND : Math.max(0, ((res.round | 0) - 1) * FACN + (res.w | 0));
   if (res.done && !res._nfd && !calm()) { res._nfd = 1; try { [262, 330, 392, 523, 659, 784].forEach((f, k) => tone(f, 0.5 + k * 0.16, 1.6 - k * 0.12, 0.04, 'triangle')); tone(131, 0.5, 2.2, 0.05, 'sine'); } catch (_) {} }
-  return `<div class="nfend">${nfMapEl(null, { pos, streak: res.streak | 0, done: !!res.done, lost: !res.done })}</div>`;
+  return `<div class="nfend">${nfMapEl(null, { pos, streak: res.streak | 0, done: !!res.done, lost: !res.done, wds: res.wds })}</div>`;
 }
 /* ---------- Byttet etter en seier i Battle Frontier ----------
    Begge lag vises hver for seg og med navn. Ett trykk velger og viser sammendraget (verdier og angrep) nederst. Når én fra hvert lag er valgt,
@@ -2945,7 +3043,7 @@ function sumCard(m, fresh, o = {}) {
 const facBallImg = m => m.rr === 'leg' || m.rr === 'jp' ? 'master' : m.rr === 'ace' ? 'dusk' : facBall(m), facBallK = m => m.rr === 'jp' ? 'jp' : m.mega ? 'mega' : facRare(m) || facBall(m);
 /* Det måleren viser mens ballene åpnes: den fylles ball for ball i et tilbud uten en sjelden ball, og tømmes når en sjelden ball er åpnet. */
 function facLuckShow(R, n) { const F = S.fac, l0 = Math.max(0, Math.min(FACLUCKN, F.lk0 || 0)); return R.offer.some(facRare) ? (n < 7 ? l0 : facLuck()) : Math.min(FACLUCKN, l0 + n); }
-const luckBar = (v, cls) => `<span class="flk${cls ? ' ' + cls : ''}${v >= FACLUCKN ? ' full' : ''}" role="img" aria-label="Night luck ${v} of ${FACLUCKN}"><i style="width:${Math.round(v / FACLUCKN * 100)}%"></i></span>`;
+const luckBar = (v, cls) => nf2() ? nfMoonEl(v, cls) : `<span class="flk${cls ? ' ' + cls : ''}${v >= FACLUCKN ? ' full' : ''}" role="img" aria-label="Night luck ${v} of ${FACLUCKN}"><i style="width:${Math.round(v / FACLUCKN * 100)}%"></i></span>`;
 const facStage = m => { const kind = m.ex ? 'ex' : m.rr === 'jp' ? 'jp' : m.mega ? 'mega' : facRare(m); return `<button type="button" class="fstage k-${kind || facBall(m)}" id="fstage" data-a="fskip" style="--tc:var(--t${mTypes(m)[0]})" aria-label="Opening the ball. Tap to skip."><span class="fst-g" aria-hidden="true"></span><span class="fst-r" aria-hidden="true"></span><span class="fst-b">${ballEl(facBallImg(m), '84px')}</span><span class="fst-s">${spr(m.id, { ani: 1, mega: m.mega, sh: m.sh, s: '132px' })}</span><b class="fst-c">${kind ? FACCALL[kind] : ''}</b><small class="fst-n">${esc(mName(m))}</small><span class="fst-k">tap to skip</span></button>`; };
 /* c: aktene. FBAE = ballene som er åpne når akten velger, FBAN = valgte etter akten, FBAT = navnet. fbAct = akten (0–2) etter hvor mange som er valgt. */
 const FBAE = [3, 6, 7], FBAN = [1, 3, 4], FBAT = ['The starter', 'The team', 'The joker'];
@@ -2977,7 +3075,7 @@ function facDraw(R) {
   /* Et heldig løp (R.gx, gitt i lagringen: facGx i league.js) får en liten, rolig linje under overskriften. */
   const gx = R.gx ? `<p class="sm" style="margin-top:4px">${esc(tl('Lucky run: stronger rentals and more rare balls this run.'))}</p>` : '';
   ov(`<div class="row" style="justify-content:space-between"><button type="button" class="btn sm2" data-a="home">Back</button><span class="row" style="gap:8px"><span class="pill tn">${FACNAME} · ${FACACT[R.round] || ''}</span><button type="button" class="btn sm2 engq" data-a="fbq" aria-label="What the numbers mean">?</button></span></div>
-    <div><h1 class="big">${head[0]}</h1>${!all && n > 0 ? '' : `<p class="mut" style="margin-top:6px">${head[1]}</p>`}${gx}${R.seal ? `<p class="sm fbseal-on">${tl('Fortune Seal: every ball in this run holds a better Pokémon.')}</p>` : ''}</div>${n === 0 && !rev && !R.seal && (S.items.fseal || 0) > 0 ? `<button type="button" class="btn wide fbseal" data-a="fseal"><b>${tl('Use a Fortune Seal')} · ${S.items.fseal}</b><small>${tl('Every ball in this run holds a better Pokémon.')}</small></button>` : ''}
+    <div><h1 class="big">${head[0]}</h1>${!all && n > 0 ? '' : `<p class="mut" style="margin-top:6px">${head[1]}</p>`}${gx}${R.seal ? (nf2() ? `<p class="sm fbseal-on nf2">${tl('Lucky run: every ball for the rest of the run holds a better Pokémon.')}</p>` : `<p class="sm fbseal-on">${tl('Fortune Seal: every ball in this run holds a better Pokémon.')}</p>`) : ''}</div>${n === 0 && !rev && !R.seal && (S.items.fseal || 0) > 0 ? `<button type="button" class="btn wide fbseal" data-a="fseal"><b>${tl(nf2() ? 'Break a Fortune Seal' : 'Use a Fortune Seal')} · ${S.items.fseal}</b><small>${tl(nf2() ? 'A lucky run: every ball for the rest of the run holds a better Pokémon.' : 'Every ball in this run holds a better Pokémon.')}</small></button>` : ''}
     ${team}${stage}<div class="fts${all ? ' pickn' : ' shelf'}">${R.offer.map(tile).join('')}<button type="button" class="ft luck${lk >= FACLUCKN ? ' full' : ''}" data-a="fluck"><b>Luck</b>${luckBar(lk)}<small class="tn">${lk >= FACLUCKN ? 'full' : `${lk} / ${FACLUCKN}`}</small></button></div>
     ${all && sel.length >= 2 ? `<p class="sm" style="text-align:center">${teamWeak(sel.map(i => R.offer[i]))}</p>` : ''}
     <div class="acts fact">${!all ? `<div class="fbopen2"><button type="button" class="btn gold" data-a="fopen">${rev ? 'Skip' : nx && (facRare(nx) || nx.mega) ? `Open the ${nx.mega ? 'Mega' : 'rare'} ball` : n === 0 ? 'Open the first ball' : n === 6 ? 'Open the last ball' : 'Open the next ball'} · ${n}/7</button>${!rev && !BT.fcas && n < 6 ? '<button type="button" class="btn" data-a="fopenall">Open all</button>' : ''}</div>` : `<button type="button" class="btn gold" data-a="fpick"${sel.length === 4 ? '' : ' disabled'}>${sel.length === 4 ? 'Take these four' : act >= 0 ? (act === 2 ? 'Pick your joker' : `Pick ${FBAN[act] - sel.length} more`) : `Pick ${4 - sel.length} more`}</button>`}</div>
@@ -3138,9 +3236,9 @@ const BA = {
     if (a >= 0 && k < 0 && !fbCanPick(a, i, s)) { sfx.warn(); return toast(a === 1 ? 'This act picks from balls 4 to 6.' : 'Pick one of the first three.'); } if (k >= 0) { s.splice(k, 1); sfx.close(); } else if (s.length < 4) { s.push(i); sfx.ok(); buzz(15); } else { sfx.warn(); return toast('Four are picked. Take one out first.'); } BT.fview = i; facScreen(); },
   fpick: () => { if (BT.fsel.length !== 4) return; facPick(BT.fsel.slice()); BT.fsel = []; BT.fpick = false; BT.fview = null; sfx.ok(); BT.fmarch = 1; facScreen(); },
   fluck: () => { sfx.open(); openSheet(`<h2 class="h" style="margin-top:0">Night luck</h2>
-    <div class="flkrow" style="grid-template-columns:1fr auto">${luckBar(facLuck(), 'wide')}<b class="tn">${facLuck()} / ${FACLUCKN}</b></div>
+    <div class="flkrow" style="grid-template-columns:1fr auto">${luckBar(facLuck(), 'wide')}<b class="tn">${facLuck()} / ${FACLUCKN}</b></div>${nf2() ? nfMoonRow(facLuck()) : ''}
     <p class="sm" style="margin-top:10px">Now and then one of the seven balls is rare: a <b>shiny</b> rental, an <b>ace</b> (one of the very best, with the nature that suits it) or a <b>legend on loan</b>. A rare ball is always the last one you open.</p>
-    <p class="sm">Every ball in a set without a rare one fills the meter, and it stays with you between runs and days. When it is full, your next seven hold a rare ball for sure.</p>
+    <p class="sm">Every ball in a set without a rare one fills the meter, and it stays with you between runs and days. When it is full, your next seven hold a rare ball for sure.</p>${nf2() ? `<p class="sm">${tl('The moon is the meter: a new moon when it is empty, one phase for every set of seven without a rare ball, and at full moon your next seven hold one.')}</p><p class="sm">${tl('A Fortune Seal makes a lucky run: break it before a draft, and every ball for the rest of the run holds a better Pokémon. A gold line on the map shows it.')}</p>` : ''}
     <p class="sm">Clear the act, and a shiny or an ace you rented can be the one you keep. A legend is on loan and goes back.</p>
     <button type="button" class="btn wide" data-a="close" style="margin-top:12px">Close</button>`); },
   flead: el => { const R = S.fac.run, i = +el.dataset.k; if (i > 0) { R.team.unshift(R.team.splice(i, 1)[0]); save(); } facScreen(); },

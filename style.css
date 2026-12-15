@@ -2910,6 +2910,25 @@ button.pkm{cursor:pointer}
 .flk.full i{animation:frGlow 1.4s ease-in-out infinite}
 .flk.wide{width:100%}
 .flkrow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+/* nf13 (Nightfall v2 del 1, bak nøkkelen nf2): MÅNEN er flaksmåleren (ny måne når den er tom, fullmåne når neste utkast har en sjelden ball),
+   og det HELDIGE LØPET (Fortune Seal) er en gull-linje over kartet og veien i gull. Månen er en nattscene i begge temaene. */
+.nfmoon{display:inline-flex;align-items:center;justify-content:center;justify-self:start;line-height:0}
+.nfmoon .nfmo-s{display:block;overflow:visible}
+.nfmo-d{fill:#252c52}.nfmo-l{fill:#e9f0ff}.nfmo-r{fill:none;stroke:rgba(205,217,255,.55);stroke-width:.8}
+.nfmoon.full .nfmo-s{filter:drop-shadow(0 0 4px rgba(233,240,255,.75)) drop-shadow(0 0 10px rgba(255,215,94,.45))}
+.nfmoon.full .nfmo-l,.nfmo-row .full .nfmo-l,.nfmo-map.full .nfmo-l{fill:#fff6da}
+.ft.luck .nfmoon{margin:2px 0}.fts.shelf .ft.luck .nfmoon{flex:0 0 auto}
+.nfmo-row{display:flex;justify-content:space-between;align-items:flex-start;margin-top:12px;padding:9px 12px 7px;border-radius:14px;background:#0d1233}
+.nfmo-row span{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:30px;opacity:.45}.nfmo-row span.on{opacity:1}
+.nfmo-row span.on .nfmo-s{filter:drop-shadow(0 0 5px rgba(233,240,255,.7))}
+.nfmo-row small{font-size:10px;line-height:1.2;color:#cfd8ff;min-height:12px}
+.nfmo-map .nfmo-d{fill:#1b2142}.nfmo-map .nfmo-r{stroke:rgba(205,217,255,.4)}
+.nfmo-map.full{filter:drop-shadow(0 0 5px rgba(255,236,170,.8))}
+.nfmap.lucky{box-shadow:inset 0 2px 0 var(--gold),0 0 0 1px color-mix(in srgb,var(--gold) 50%,transparent),0 0 18px color-mix(in srgb,var(--gold) 22%,transparent)}
+.nfmap.lucky .nf-rd.done{stroke:var(--gold)}
+.nf-lk{stroke:var(--gold);stroke-width:1.4;fill:none;opacity:.85}
+.nf-lkt{fill:var(--gold);font-size:8px;font-weight:800;letter-spacing:.24em}
+.fbseal-on.nf2{display:flex;align-items:center;gap:6px}.fbseal-on.nf2::before{content:"";flex:0 0 18px;height:2px;border-radius:1px;background:var(--gold);box-shadow:0 0 6px var(--gold)}
 .flkb{width:100%;border:0;background:none;padding:2px 0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .fact{position:sticky;bottom:10px;z-index:3}
 /* scenen der en ball åpnes: mørk i begge utseender, som et lite rampelys */
