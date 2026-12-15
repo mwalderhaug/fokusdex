@@ -2818,6 +2818,12 @@ const regiOn = B => !!RAIDMK.regi && !!B && !!B.raid && !!B.foe[0] && !!REGIHINT
 const eonAsk = () => !!RAIDMK.eonq && !S.eonq && !(legOwn(380) && legOwn(381));
 function eonAnswer(a) { if (!eonAsk()) return false; S.eonq = { d: dayKey(), a: a ? 1 : 0 }; save(); return true; }
 const eonFor = id => { const q = S.eonq; if (!RAIDMK.eonq || !q || !(id === 380 || id === 381) || q.d >= dayKey()) return id; const w = q.a ? 381 : 380, o = q.a ? 380 : 381; delete S.eonq; return legOwn(w) && !legOwn(o) ? o : w; };
+/* BURNED TOWER (stor12, STORE_EGENSKAPER nr. 14): beistene. BEASTS = Raikou, Entei, Suicune. btFor(id): et trukket beist blir et av de to andre du ikke eier ennå
+   når du alt har valgt (S.bt.rest); første gang (ingen eid, ikke valgt) venter raidet på valget (S.raid.bt, btPick). Ho-Oh på laget gjør dem roligere (raidStartEv). */
+const BEASTS = [243, 244, 245];
+const btFor = id => { if (!RAIDMK.bt || !BEASTS.includes(id)) return id; const b = S.bt; if (b && b.rest) { const r = b.rest.filter(x => !legOwn(x)); return r.length ? r[rnd(r.length)] : id; } return id; };
+const btFirst = () => !!RAIDMK.bt && !S.bt && !BEASTS.some(legOwn);
+function btPick(id) { const R = S.raid; if (!RAIDMK.bt || !R || !R.bt || !BEASTS.includes(id)) return false; R.id = id; delete R.bt; S.bt = { pick: id, rest: BEASTS.filter(x => x !== id) }; save(); return true; }
 /* NATURKREFTENE (stor8, STORE_EGENSKAPER nr. 10): været over forsiden mens Tornadus ('wind'), Thundurus ('storm') eller Landorus ('calm') venter i raid, til
    det er slått eller borte (S.raid). Et hint, ikke et navn. Fable tegner det (forsiden leser natWx()). */
 const NATWX = { 641: 'wind', 642: 'storm', 645: 'calm' };
@@ -2837,8 +2843,8 @@ function raidPick() {
   /* Har du den mørke, er historien om Mewtwo ferdig: den kommer ikke igjen, heller ikke når alt er samlet. */
   /* div9b: en du alt har (eller som venter), teller med halv vekt i stedet for å presses mot null. */
   const all2 = inT(t).filter(id => !(id === 150 && hasDark()) && !(S.rnot || []).includes(id)), pool = all2.length ? all2 : inT(t), wt = id => legOwn(id) ? 0.5 : 1;
-  let y = Math.random() * pool.reduce((a, id) => a + wt(id), 0); for (const id of pool) { y -= wt(id); if (y <= 0) return eonFor(id); }   /* stor11 */
-  return eonFor(pool[pool.length - 1]);
+  let y = Math.random() * pool.reduce((a, id) => a + wt(id), 0); for (const id of pool) { y -= wt(id); if (y <= 0) return btFor(eonFor(id)); }   /* stor11, stor12 */
+  return btFor(eonFor(pool[pool.length - 1]));
 }
 /* En trekning om en legendarisk viser seg. Uten p: dagens trekning (RAIDP0 + RAIDPITY for hver studiedag utover RAIDCOOL siden forrige raid; S.rwait
    teller studiedagene og økes i grant). Med p: en ekstra trekning med den sjansen (en vunnet runde), men heller ikke den før RAIDCOOL dager er gått. */
@@ -2909,6 +2915,7 @@ function raidSpawn(res) {
      sh = shiny: 1 av SHINYN, eller PRISMP når en Prism Lure er kjøpt (den brukes opp her). */
   const sh = Math.random() < (S.prism ? PRISMP : (legOwn(id) ? 3 : 1) / SHINYN) ? 1 : 0; S.prism = 0;   /* div9b: tre ganger sjansen når du alt har arten */
   S.raid = { id, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), day: '', tries: 0, at: dayKey(), nw: 0, hid: 1, sh }; S.rwait = 0; delete S.rnot;
+  if (BEASTS.includes(id) && btFirst()) S.raid.bt = 1;   /* stor12: alle tre våkner, raidet venter på valget (btPick) */
   if (res) res.raid = id;
   return true;
 }
@@ -2986,7 +2993,7 @@ function rageClear(B, ev) {
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
 /* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
-const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, 480: 0, 485: 0, swd: 0, nat: 0, 482: 0, regi: 0, eonq: 0, boost: 1 };   /* stor11: eonq spørsmålet om Latias og Latios */   /* stor10: regi punktskriften */   /* stor9: 482 Azelfs vilje */   /* stor8: nat været over forsiden */   /* stor6: 485 Heatrans varme; stor7: swd sverdenes prøve */   /* stor5: 480 Uxies minne */   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, 480: 0, 485: 0, swd: 0, nat: 0, 482: 0, regi: 0, eonq: 0, bt: 0, boost: 1 };   /* stor12: bt Burned Tower */   /* stor11: eonq spørsmålet om Latias og Latios */   /* stor10: regi punktskriften */   /* stor9: 482 Azelfs vilje */   /* stor8: nat været over forsiden */   /* stor6: 485 Heatrans varme; stor7: swd sverdenes prøve */   /* stor5: 480 Uxies minne */   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
   try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
@@ -3135,6 +3142,8 @@ function raidStartEv(B, ev) {
   const f = B.foe[0]; if (!B.raid || !f) return;
   /* stor3: den felles startkroken (RAIDM[art].start), én gang per kamp. */
   { const M = mkOf(B, f); if (M && M.start && !B.mkSt) { B.mkSt = 1; M.start(B, f, ev); } }
+  /* stor12: Ho-Oh på laget gjør beistene roligere. */
+  if (RAIDMK.bt && BEASTS.includes(f.id) && !B.btSaid && B.me.some(b => b.id === 250)) { B.btSaid = 1; B.tr.skill = (B.tr.skill || 1) * 0.75; ev.push({ t: 'msg', s: `Ho-Oh's presence calms ${f.name}.` }); }
   if (!f.src || !f.src.kyu || B.kyuSaid) return; B.kyuSaid = 1;
   const bl = MEGA[f.src.kyu - 1][1] === 'Black';
   ev.push({ t: 'msg', s: `Kyurem drew in the power of ${bl ? 'Zekrom' : 'Reshiram'} to face your team: it is ${bl ? 'Black' : 'White'} Kyurem!` });
