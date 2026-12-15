@@ -3708,7 +3708,7 @@ function gdResEl(res) {
 }
 function gdNextTx(res) {
   const T = res.ty, nx = res.next;
-  if (!res.win) return `${tl('The defense ends here, at battle {k}.', { k: res.k })} ${res.left ? tl('You have one more attempt today.') : tl('No attempts left today.')}`;
+  if (!res.win) return `${tl('The defense ends here, at battle {k}.', { k: res.k })} ${res.left ? tl('You have one more attempt today.') : tl('No attempts left today.')}${res.cp ? ' ' + tl('Your next try in this gym starts at the super challenger.') : ''}`;   /* gd3: sjekkpunktet */
   if (res.badge) return `${tl('The {t} Badge is yours.', { t: TYN[T] })} ${tl('Keep defending: every win pays more.')}`;
   if (!nx) return '';
   return `${tl('Next')}: ${nx.k <= GDN ? `battle ${nx.k} of ${GDN}` : `battle ${nx.k}`}${nx.pro ? ' · ' + tl('a super challenger') : ''}${nx.prize ? ' · ' + gdPrizeTx(nx.prize) : ''}`;
@@ -3742,7 +3742,7 @@ Object.assign(LNO, {
   'Trainers come for your badge: five of them, and then a super challenger. Win all six and the badge is yours.': 'Trenere kommer for å ta merket ditt: fem av dem, og så en superutfordrer. Vinn alle seks, så er merket ditt.',
   'fewer than 3': 'færre enn 3', 'kinds': 'arter', 'Types': 'Typene', 'Weak to': 'Svak mot', 'Legendary': 'Legendarisk', 'Suggest': 'Foreslå', 'Gym badge': 'Gym-merke',
   'Shiny odds ×2 for {t} while you hold it': 'Shiny ×2 for {t} så lenge du har det', 'a {t} Egg': 'et {t}-egg',
-  'The defense ended at battle {k}.': 'Forsvaret endte i kamp {k}.', 'The defense ends here, at battle {k}.': 'Forsvaret ender her, i kamp {k}.',
+  'The defense ended at battle {k}.': 'Forsvaret endte i kamp {k}.', 'Your next try in this gym starts at the super challenger.': 'Neste forsøk i dette gymmet starter ved superutfordreren.', 'The defense ends here, at battle {k}.': 'Forsvaret ender her, i kamp {k}.',
   'You have one more attempt today.': 'Du har ett forsøk til i dag.', 'No attempts left today.': 'Ingen forsøk igjen i dag.',
   'The {t} Badge is yours.': '{t}-merket er ditt.', 'Keep defending: every win pays more.': 'Forsvar videre: hver seier betaler mer.', 'Next': 'Neste', 'a super challenger': 'en superutfordrer',
   'Six are picked. Take one out first.': 'Seks er valgt. Ta en ut først.', 'Be the Gym Leader today': 'Vær Gym Leader i dag', 'Next challenger': 'Neste utfordrer', 'A new defense': 'Et nytt forsvar',

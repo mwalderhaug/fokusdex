@@ -3825,7 +3825,7 @@ function finishGd(B) {
   const G = gdSt(), R = G.run; if (!R) return { mode: 'gd', win: false, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k: B.k || 0, ty: B.ty || 0, best: 0, left: gdLeft() };   /* forsøket er alt over (gitt opp på en annen enhet) */
   const win = B.over === 'win', k = R.k, T = R.ty, f = R.foe || {};
   const res = { mode: 'gd', win, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k, ty: T, pro: f.pro ? 1 : 0, pi: f.pro ? f.pi : -1 };
-  if (!win) { gdLose(); if (typeof gd3 === 'function' && gd3() && k === GDN) res.perks.push('Checkpoint: your next try in this gym starts at the super challenger.'); res.best = G.best[T] || 0; res.left = gdLeft(); save(); return res; }
+  if (!win) { gdLose(); if (typeof gd3 === 'function' && gd3() && k === GDN) res.cp = 1; res.best = G.best[T] || 0; res.left = gdLeft(); save(); return res; }   /* gd3: res.cp = sjekkpunktet (gdNextTx sier det) */
   R.foe = null; gdXp(R, res);
   const q = gdPrize(k), nb = k === GDN && !G.b[T];
   res.coins = gdCoins(k, nb);
