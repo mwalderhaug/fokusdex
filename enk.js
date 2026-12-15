@@ -12,6 +12,9 @@
    LUFT OG STYRKE (Jazz 15.12 kl. 20.48: «litt mer luft i mellom hver og litt mindre kaos» og «power rating både i box og på laget og der man skal bytte
    ut/inn pokemons»): Box og byttevelgeren har tre i bredden i egne stille ruter med luft mellom, og styrken (pwOf, som 1,858) står likt oppe til venstre i hver
    rute i Box, i velgeren og på laget (enkDecor, også for rutene Box legger til når du blar eller søker). Velgeren viser styrken til den som skal ut i linja.
+   GROW BARE NÅR DET GIR NOE (Jazz 15.12 kl. 20.55: «fiks "grow" i laget, man blir spurt selv om det ikke har effekt»): lgPlan regner hver del (nivå,
+   trening mot det anbefalte, stjernene) på en kopi og tar bare med det som gir mer power (pwOf), som teamSteps gjør for hele laget (tt1). «N can grow» og pila på
+   rutene teller bare dem, kortet sier «Fully grown» når ingenting gir noe, og Grow tar aldri mynter for en endring som ikke gir power.
    Alt er kroker rundt funksjonene i lag.js, town.js, bui.js og ui.js (ingen linjer endret der), så flettingen mellom grenene rører ikke denne fila.
    Kommentarene er norske, appens tekst engelsk; norsk står i LNO-blokka nederst. Testen: dev/pw/t_enk.js. */
 
@@ -87,13 +90,53 @@ function enkTeam(ret) {
   lagOpen();
 }
 
+/* ---------- Grow bare når det gir noe ---------- */
+/* Kan m vokse så det gir mer power? (lgPlan med kroken under: bare delene som gir noe) */
+const enkCanM = m => !!m && lgPlan(m, 'all').n > 0;
+if (typeof lgPlan === 'function') {
+  const f = lgPlan;
+  lgPlan = function (m, sel) {
+    const P = f(m, sel); if (!enkOn() || !m || typeof pwOf !== 'function') return P;
+    const on = k => sel === 'all' || sel === k, b = Object.assign({}, m, { ev: m.ev.slice(), ht: m.ht ? m.ht.slice() : null }), p0 = pwOf(b);
+    const lv = !!P.lv && pwOf(Object.assign({}, b, { lv: P.L.to, xp: Math.max(m.xp, XPT[P.L.to] || m.xp) })) > p0;
+    const at = Object.assign({}, b, lv ? { lv: P.L.to, xp: Math.max(m.xp, XPT[P.L.to] || m.xp) } : {}), p1 = pwOf(at);
+    const tr = !!P.tr && pwOf(Object.assign({}, at, { ev: P.R.T.slice() })) > p1;
+    const st = !!P.st && pwOf(Object.assign({}, at, { ht: [1, 1, 1, 1, 1, 1] })) > p1;
+    return Object.assign({}, P, { lv, tr, st, coins: (on('lv') && lv ? P.L.coins : 0) + (on('tr') && tr ? P.R.cost : 0) + (on('st') && st ? P.H.cost : 0), cd: on('lv') && lv ? P.L.cd : 0, n: [lv, tr, st].filter(Boolean).length });
+  };
+}
+if (typeof lgCardBar === 'function') {
+  const f = lgCardBar;
+  lgCardBar = function (m) {
+    if (!enkOn() || evoOpts(m).some(o => o.ok)) return f(m);
+    const P = lgPlan(m, 'all');
+    if (P.n) return { i: lgI('up', 25, 2.8), t: P.lv ? tl('Level {n}', { n: P.L.to }) : P.tr ? tl('Training') : tl('Stars'), s: lgPrice(P), b: { t: tl('Grow'), a: 'lggrow', u: m.u } };
+    const inP = S.party.includes(m.u);
+    return { i: lgI('spark', 25, 1.9, 1), t: tl('Fully grown'), b: S.party[0] === m.u ? null : inP ? { t: tl('Make partner'), a: 'lglead', u: m.u } : { t: tl('Add to team'), a: 'lgparty', u: m.u } };
+  };
+}
+if (typeof lgTeamRows === 'function') {
+  const f = lgTeamRows;
+  lgTeamRows = function () { const L = f(); if (!enkOn()) return L;
+    return L.filter(r => enkCanM(r.m)).map(r => { const P = lgPlan(r.m, 'all'); return Object.assign({}, r, { to: P.lv ? P.L.to : r.m.lv, p: P.coins, tr: P.tr }); }); };
+}
+
 /* ---------- Krokene ---------- */
 if (typeof LGV !== 'undefined' && LGV.team) {
   const f = LGV.team;
   /* Byttknappen ligger inne i ruta (et trykk på den går til enksw, ikke til kortet: handlingen er nærmeste data-a). */
   LGV.team = t => { const V = f(t); if (!enkOn() || !V || !V.h) return V;
+    /* Linja: bare de som faktisk kan vokse (enkCanM); ingen = «Fully grown» uten knapp. */
+    const G = S.party.map(monBy).filter(Boolean).filter(enkCanM);
+    V.bar = G.length === 1 ? { i: lgI('up', 25, 2.8), t: tl('{n} can grow', { n: lgEsc(mName(G[0])) }), b: { t: tl('Grow'), a: 'lggrow', u: G[0].u } }
+      : G.length ? { i: lgI('up', 25, 2.8), t: tl('{n} can grow', { n: G.length }), b: { t: tl('Grow'), a: 'lggrowt' } } : { i: lgI('spark', 25, 1.9, 1), t: tl('Fully grown') };
     V.h = V.h.replace(/(<button type="button" class="lg-tile lg-a[^"]*" data-a="lgmon" data-u="(\d+)" aria-label="([^",]*)[^"]*">)/g, (m0, open, u, nm) => `${open}<span class="enk-sw" data-a="enksw" data-u="${u}" role="button" aria-label="${tl('Swap {n}', { n: nm })}">${lgI('swap', 19, 2.3)}</span>`);
     return V; };
+}
+if (typeof LGV !== 'undefined' && LGV.growt) {
+  const f = LGV.growt;
+  /* Hele laget: står det noen som bare kan vokse alene (treningen mot det anbefalte), men laget ikke har noe å kjøpe (teamPlan), tar knappen ingen mynter: trykk på en. */
+  LGV.growt = t => { const V = f(t); if (!enkOn() || !V || !V.bar || !V.bar.b) return V; const T = teamPlan(); if (!T.n) V.bar = { i: V.bar.i, t: V.bar.t, s: tl('Tap one to grow it') }; return V; };
 }
 if (typeof LGV !== 'undefined' && LGV.box) {
   const f = LGV.box;
@@ -116,6 +159,8 @@ if (typeof LGA !== 'undefined') {
 /* Styrken i hver rute (laget, Box og velgeren): settes inn når rutene kommer i rommet, også de Box legger til når du blar eller søker (en MutationObserver). */
 function enkDecor(root) {
   if (!enkOn() || !root || typeof pwOf !== 'function') return;
+  /* Pila på ruta (kan vokse) bare når Grow gir noe. */
+  root.querySelectorAll('.lg-tile.opp[data-u]').forEach(e => { if (!enkCanM(monBy(+e.dataset.u))) { e.classList.remove('opp'); const s = e.querySelector(':scope>u .lg-i'); if (s) s.remove(); } });
   root.querySelectorAll('.lg-bc[data-u]:not(.enk-p),.lg-tile[data-u]:not(.enk-p)').forEach(e => { const m = monBy(+e.dataset.u); e.classList.add('enk-p'); if (m) e.insertAdjacentHTML('afterbegin', `<span class="enk-pw tn" aria-label="${tl('Power')} ${nb(pwOf(m))}">${nb(pwOf(m))}</span>`); });
 }
 if (typeof lagOpen === 'function') { const f = lagOpen; lagOpen = function () { ENK.cur = ENK.ret; ENK.ret = null; const x = f.apply(this, arguments);
@@ -145,5 +190,5 @@ try { enkBadge(); } catch (_) {}   /* byen kan alt stå (ui.js tegnet den før d
 if (typeof LNO !== 'undefined') for (const [k, v] of Object.entries({
   'Swap {n}': 'Bytt {n}', 'Tap one to swap in': 'Trykk på en for å bytte inn', 'Tap one to add': 'Trykk på en for å sette på laget', '{a} is in for {b}.': '{a} er inne for {b}.',
   '{a} joined the team.': '{a} ble med på laget.', 'Raid {a} of {b}': 'Raid {a} av {b}', 'Next': 'Neste', 'Edit team': 'Endre laget', '1 raid': '1 raid', '{n} raids': '{n} raid',
-  'Your team is locked during a run.': 'Laget er låst mens et løp pågår.', 'Add to the team': 'Sett på laget', 'power': 'styrke', 'Power': 'Styrke'
+  'Your team is locked during a run.': 'Laget er låst mens et løp pågår.', 'Add to the team': 'Sett på laget', 'power': 'styrke', 'Power': 'Styrke', 'Tap one to grow it': 'Trykk på en for å la den vokse'
 })) if (LNO[k] == null) LNO[k] = v;
