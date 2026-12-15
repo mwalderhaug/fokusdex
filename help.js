@@ -128,7 +128,7 @@ const HELP = [
     ${hP('It is yours. Winning the raid is the catch: no throws. You also get a pile of coins, Rare Candy and XP for the whole team.')}
     ${hH('Help from the Shop')}
     ${hRow(hSym('✚', 'var(--gold)'), 'Sacred Ash', `Once in a raid: every fainted Pokémon is back with half its HP. From trainer level ${SHOP.ash.lv}.`)}
-    ${hRow(hSym('✦', 'var(--violet)'), 'Prism Lure', `The next raid has a 1 in ${Math.round(1 / PRISMP)} chance of being shiny. From trainer level ${SHOP.prism.lv}.`)}` },
+    ${hRow(hSym('✦', 'var(--violet)'), 'Prism Lure', `The next raid has a 1 in ${Math.round(1 / (typeof sh2On === 'function' && sh2On() ? SH2PRISM : PRISMP))} chance of being shiny. From trainer level ${SHOP.prism.lv}.`)}` },
 
   { k: 'train', n: 'Training: IVs and EVs', s: 'What they are, why they matter, and their caps', ic: () => hSym('▲', 'var(--red)'), body: () => `
     ${helpTrain()}
@@ -237,7 +237,7 @@ const HLEAD = {
   timer: { pic: () => '<span class="go tr-go">Start 45 min</span>', t: 'Pick a subject and a length, and press Start. You can lock the phone: the timer follows the clock. Your own subjects count in full, and other things at half value for the battle bonus.' },
   catch: { pic: () => `<div class="hl-col">${ballEl('poke', '40px')}${hMeter()}</div>`, t: 'Wild Pokémon wait in the grass until you have time. Stop the marker in the green zone to catch one, or in the gold for a perfect throw. You get three throws before it runs.' },
   team: { pic: () => spr(hMyPartner(), { ani: 1, s: '96px' }), t: 'Six Pokémon fight for you. The first is your partner: it gets all the XP from your study minutes, the others 30 %. Tap one in Team to see its power and moves, or to swap it.' },
-  train: { pic: () => '<div class="hl-col"><span class="hl-stars">★★★<i>★★</i></span><span class="tb hbx" style="width:140px"><i style="width:62%"></i></span></div>', t: 'Stars show how strong a Pokémon was born. Training with coins adds on top of that, and your partner trains a little for every two minutes you study.' },
+  train: { pic: () => '<div class="hl-col"><span class="hl-stars">★★★<i>★★</i></span><span class="tb hbx" style="width:140px"><i style="width:62%"></i></span></div>', get t() { return typeof st2On === 'function' && st2On() ? 'Gold stars show how strong a Pokémon was born, and every gold star past the first makes it 2 % stronger. Silver stars come from training. Diamond stars mean shiny.' : 'Stars show how strong a Pokémon was born. Training with coins adds on top of that, and your partner trains a little for every two minutes you study.'; } },
   held: { pic: () => heldEl('sitrus', '56px'), t: 'A Pokémon can hold one item in battle: a berry that heals it, a plate that makes one type hit harder, or gear. Give it on the card under Team.' },
   mega: { pic: () => '<span class="gem mg" style="width:56px;height:56px"></span>', t: 'The first Champion you beat gives you the Mega Ring. One Pokémon holding its Mega Stone can then Mega Evolve each battle, from the move menu.' },
   modes: { pic: () => '<div class="tr-modes"><span class="ficon hfi">L</span><span class="ficon hfi">F</span><span class="ficon hfi">W</span></div>', t: 'After {min} minutes of study, press Done for today and pick one mode: the Trainer League with your own team, Nightfall with rentals, or the World Tournament.', v: () => ({ min: OPENMIN }) },
