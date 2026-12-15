@@ -346,6 +346,17 @@ const fxCue = (B, more) => (n, v) => {
 };
 /* Med den legendariske som 3D-figur (ARENA.run med fig3) finnes ikke bildet kampskjermen ellers flytter på: hendelsen sies til arenaen, og figuren spiller den selv. */
 const fig3Mark = (n, v) => { const a = BT.arena; if (a && a.on && a.fig3 && a.mark) a.mark(n, v); };
+/* sak1 (stor_arena 15.12): kampen sier fra til arenaen (alle arenaer, ikke bare 3D-figuren) om raidmekanikkene, været, Forvrengningsverdenen og søvnen,
+   så en arena kan svare (dev/raids3d/STORE_EFFEKTER.md). arnSync kalles for hver hendelse; tilstandene (dw, slp, været) sendes bare når de endres. */
+function arnSync(B, e) {
+  const a = BT.arena; if (!a || !a.on || !a.mark || !B) return;
+  if (e && e.t === 'mek') a.mark('mek', e.n);
+  if (e && e.t === 'form' && e.side === 'foe') a.mark('form', e.mega || 0);   /* formbyttet uten cutscene (Deoxys' former, Therian) */
+  const wx = B.wx && B.wx.k || '', pr = B.wx && B.wx.pr ? 1 : 0, dw = B.dw ? 1 : 0, m = B.me && B.me[B.a], slp = m && m.hp > 0 && m.status === 'slp' ? 1 : 0, S0 = a.sak || (a.sak = { wx: '', pr: 0, dw: 0, slp: 0 });
+  if (wx !== S0.wx || pr !== S0.pr) { S0.wx = wx; S0.pr = pr; a.mark('wx', wx); a.mark('pr', pr); }
+  if (dw !== S0.dw) { S0.dw = dw; a.mark('dw', dw); }
+  if (slp !== S0.slp) { S0.slp = slp; a.mark('slp', slp); }
+}
 /* Hvor de to står, i effektenes 512 × 384, og hvor stor figuren til den legendariske er. */
 const fxAt = B => { const a = anc('foe', 0), m = anc('me', 0), ar = $('#arena'), sp = $('#s-foe'), cz = parseFloat(ar.style.getPropertyValue('--cz')) || 1.1, k = parseFloat(sp && sp.style.getPropertyValue('--k')) || 1; return { x: a.x * 2, y: a.y * 2, mx: m.x * 2, my: m.y * 2, cc: B.tr.cc || '#ffffff', s: 1.6 * k * cz }; };
 /* Entréen: figuren er malt skjult, effekten spilles over banen, og i det den viser seg får figuren sin egen bevegelse inn. Gir false når det ikke finnes noen egen entré. */
@@ -2091,6 +2102,7 @@ function abBanner(side, name) {
 }
 /* Spiller av én hendelse fra motoren. */
 async function playOne(B, e) {
+  arnSync(B, e);   /* sak1 */
   if (BC.on && e.t !== 'anim') bcamEnd(e.t === 'hit' && !e.quiet ? 170 : 0);   /* kameraet går tilbake (se bcamStart) */
   if (KC.on && e.t !== 'anim') kamEnd((e.t === 'hit' && !e.quiet) || e.t === 'stat' || e.t === 'status' || e.t === 'chip' ? KAMT.hold : 0);   /* det nye kameraet (kamStart): står på målet gjennom treffet */
   const side = e.side, sp = side ? $('#s-' + side) : null, v = side ? BT.v[side] : null;
