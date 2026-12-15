@@ -18,7 +18,7 @@ const G3C = (() => {
      (dev/raids3d/arena_fable_A.md og _B.md): legg nummeret på din egen linje når fila finnes (og fila i FILES i sw.js). X.arn(id): arten har en slik fil. */
   X.ARN_A = [];
   X.ARN_B = [];
-  X.ARN_D = [243, 244, 245, 380, 381];   /* arn3: bolk D */
+  X.ARN_D = [243, 244, 245, 380, 381, 488];   /* arn3: bolk D */
   X.arn = id => ok && !X.has(id) && (X.ARN_A.indexOf(+id) >= 0 || X.ARN_B.indexOf(+id) >= 0 || X.ARN_D.indexOf(+id) >= 0);
   /* tarn1 (arenaløftet 15.12, bolk C): ARENAER I TRENERKAMPENE, én fil per familie (c3/t_<familie>.js; dev/raids3d/arena_fable_C.md). TARN_C = familiene som har en fil.
      tFam(tr): familien til en trener. tKey(tr): den første nøkkelen ARENA har ('t:<bilde>' (rocketgrunt, brock, nf:1 …), 't:<navn>', 't:<klasse>:<type>', 't:<klasse>', 't:<tr.arena>'), ellers ''. */
