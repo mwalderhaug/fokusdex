@@ -3628,7 +3628,8 @@ function gdProPick(R) {
        kampene, og ingen art mer enn to ganger i kamp 1–6; egne konstanter (GD3PH, GD3IVP), og et videre vindu i stedet for facMon (Gym skriver aldri S.fac.fsn).
    P2  klassen trekkes først, og minst halve laget har klassens typer (TCLASS/TACE); taket på motangrep går foran. Kamp 1–2 alle klassene, fra kamp 3
        de fra Hiker og opp; samme navn kommer ikke igjen innenfor GD3NAME kamper. Klasser med en type som slår gymtypen kommer oftere.
-   P3  settene bygges med Gym sin egen historikk (S.gd.rh byttes inn for S.fac.rh mens settene bygges), naturen følger settet (facNat) og EV-ene går til
+   P3  settene bygges med Gym sin egen historikk (S.gd.rh byttes inn for S.fac.rh mens settene bygges), og på nytt uten historikk når beste STAB er under
+       80 % av artens beste (gd3Stab); naturen følger settet (facNat) og EV-ene går til
        angrepsverdien settet bruker, pluss Speed for de raske eller HP for de trege.
    P4  etter merket: nivå 50 til og med kamp GD3LV9, så høyst +1 per kamp (bare hovedpersonene har trinnene +3/+6); vurderingen stiger GD3UP per kamp,
        og fra kamp 7 har de gjenstander etter rollen (høyst én Focus Sash).
@@ -3661,13 +3662,22 @@ function gd3Mon(c, ivb, ban, only, not, reg, mem, R) {
     }
     if (pool.length < 4 || (fresh < 4 && h < (R && R.k <= GD3CMK ? 18 : 82))) continue;   /* vinduet vider seg ut til minst fire du ikke har møtt nylig (kamp 1–3: høyst ±18, så gulvet står) */
     let x = Math.random() * tot, id = pool[pool.length - 1][0]; for (const [i, w] of pool) { x -= w; if (x <= 0) { id = i; break; } }
-    return facSet({ id, lv: GDLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0);
+    return gd3Stab(facSet({ id, lv: GDLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0));
   }
   if (R) R.fb = (R.fb || 0) + 1;
   if (only) return gd3Mon(c, ivb, ban, null, not, reg, mem, R);
   if (reg) return gd3Mon(c, ivb, ban, null, not, 0, mem, R);
   if (not) return gd3Mon(c, ivb, ban, null, null, 0, mem, R);
   return gd3Mon(c, ivb, id => R && R.team.some(m => m.id === id), null, null, 0, null, null);
+}
+/* P3: vakta for STAB. Er det beste STAB-angrepet i settet under 80 % av det beste arten kan ha (rentKit), bygges settet på nytt uten historikk. */
+function gd3Stab(m) {
+  const K = rentKit(m); if (!K) return m;
+  const own = K.own, best = Math.max(0, ...K.dmg.filter(x => own.includes(K.tyOf(x))).map(K.val)); if (!best) return m;
+  const got = Math.max(0, ...m.mv.filter(x => MOVES[x][4] > 0 && own.includes(K.tyOf(x))).map(K.val)); if (got >= 0.8 * best) return m;
+  const F = S.fac || (S.fac = {}), h = F.rh, l = R_LAST.splice(0, R_LAST.length); F.rh = [];
+  try { facSet(m, 0); } finally { F.rh = h; R_LAST.splice(0, R_LAST.length); for (const x of l) R_LAST.push(x); }
+  return m;
 }
 /* Klassen (P2): kamp 1–2 alle, fra kamp 3 de fra Hiker og opp; ikke et navn fra de siste GD3NAME kampene; en klasse med en type som slår gymtypen veier 2,
    en klasse der gymtypen slår alle typene veier 0,5. */
@@ -3713,7 +3723,7 @@ function gd3Foe() {
     let c = R.tp + Q.off + (GDPADJ[tn] || 0) - GD3IVP * (Math.max(0, Math.min(31, Q.ivb + 12.5)) - 15); if (Q.pro) c = Math.max(c, c5);   /* P5: gulvet */
     if (R.k <= GD3CMK && c < GD3CMIN) { Q.ivb -= Math.round((GD3CMIN - c) / GD3IVP); c = GD3CMIN; }   /* svake typer: bedre arter med svakere IV */
     const isC = m => gdTys(m.id).some(t => bt.includes(t)), take = m => { used.add(m.id); return m; };
-    const mk = id => take(facSet({ id, lv: GDLV, sh: 0, iv: facIvs(Q.ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0));
+    const mk = id => take(gd3Stab(facSet({ id, lv: GDLV, sh: 0, iv: facIvs(Q.ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0)));
     let team = [], f, nc = 0;
     if (Q.pro) {
       /* P5: regionen først, så hovedpersonen (ikke den samme som sist i typen, ikke en som alt er møtt i forsøket). */
