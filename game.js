@@ -1,7 +1,7 @@
 'use strict';
 /* v164 VAKTEN (ekte_bygg.py 4b): ekte.js skal ha kjørt først. Mangler det, er dette en side fra en eldre versjon som fikk de nye filene midt i lastingen:
    ingenting skrives til lagringen eller GitHub, og siden lastes på nytt én gang. */
-if (typeof window !== 'undefined' && !window.EKTE && !window.EKTEVAKT) (() => { window.EKTEVAKT = 1; const SP = Storage.prototype, s0 = SP.setItem, r0 = SP.removeItem, ls = window.localStorage;
+if (typeof window !== 'undefined' && typeof Storage !== 'undefined' && typeof location !== 'undefined' && !window.EKTE && !window.EKTEVAKT) (() => { window.EKTEVAKT = 1; const SP = Storage.prototype, s0 = SP.setItem, r0 = SP.removeItem, ls = window.localStorage;
   SP.setItem = function (k, v) { if (this === ls && /^fokusdex\./.test(String(k))) return; return s0.call(this, k, v); };
   SP.removeItem = function (k) { if (this === ls && /^fokusdex\./.test(String(k))) return; return r0.call(this, k); };
   const f0 = window.fetch && window.fetch.bind(window); if (f0) window.fetch = (i, o) => /^https:\/\/api\.github\.com\//.test(typeof i === 'string' ? i : (i && i.url) || '') && String((o && o.method) || 'GET').toUpperCase() !== 'GET' ? Promise.reject(new Error('Fokusdex: reload')) : f0(i, o);
