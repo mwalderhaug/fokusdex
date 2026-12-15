@@ -455,7 +455,65 @@ function powOf(B, u, t, m, ord) {
 }
 /* En Shadow-Pokémon (b.shd, ekspedisjonens Shadow Snag-uke) slår SHDX hardere. Ellers er den som artsfrendene sine. */
 const SHDX = 1.2;
+/* ---------- SKADEN SOM I SPILLENE (mek12, pakke E i rettingsplanen: L36) ----------
+   Rekkefølgen og avrundingen fra Showdown (battle-actions getDamage og modifyDamage). Stat-trinnene rundes ned (getStat: v · 1,5 … 4, eller v / 1,5 … 4).
+   Styrken, Attack og Defense får hver sin kjede av faktorer i 4096-deler (chainModify), rundet én gang (modify, halv ned). Så: været, kritisk treff (×1,5,
+   rundet ned), rullen (et heltall 85–100 %, også 100), STAB, typen (halveringene rundet ned), brannskaden, og til slutt resten (skjermer, Multiscale,
+   Filter, Expert Belt, Life Orb), hvert steg rundet. Før (DMGR = 0): alt ganget sammen og rundet én gang, med en rull som aldri ble 100 %; i snitt gjorde
+   motoren 1,0022 ganger skaden i spillene, og 23,5 % av rullene bommet med 1 HP eller mer. Spredningen i doble (×0,75) og Helping Hand legges på
+   til slutt av dbl.js, som før.
+   NØKKELEN: DMGR = 1 (på); localStorage 'fokusdex.dmgr' = '0' gir den gamle (dmgOf er urørt under). */
+let DMGR = 1; try { if (typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.dmgr') === '0') DMGR = 0; } catch (_) {}
+const MDF = (v, k) => Math.trunc((Math.trunc(v * k) + 2047) / 4096);   /* modify: k i 4096-deler, halv ned */
+const chain4 = l => l.reduce((a, k) => (a * k + 2048) >> 12, 4096);   /* chainModify: faktorene ganget sammen i 4096-deler */
+const stageS = (v, s) => s >= 0 ? Math.floor(v * (2 + s) / 2) : Math.floor(v * 2 / (2 - s));   /* getStat */
+function dmgOfR(B, u, t, m, pow, crit, roll) {
+  const phys = m[4] === 1, n = m[0], ai = phys ? 1 : 3, d0 = phys || n === 'Psyshock' || n === 'Psystrike' || n === 'Secret Sword' ? 2 : 4, di = B.wroom ? 6 - d0 : d0, raw = n === 'Chip Away' || n === 'Sacred Sword';
+  const tl = m === STRUGGLE, au = n === 'Foul Play' ? t : u, ua = ab(u), ta = mold(u) ? '' : ab(t), eff = tl ? 1 : effX(B, u, t, m[1]), uh = hi(B, u), th = hi(B, t);
+  /* Styrken (BasePower): Technician, evnen (abPow: Tough Claws, Mega Launcher, Strong Jaw, Sharpness, Sheer Force, Sand Force), -ate, platen, Muscle Band og
+     Wise Glasses, Electric Terrain, Mud og Water Sport, Dry Skin mot Fire og Shadow-Pokémon. */
+  const bp = [], ap = abPow(B, u, m, ua) / (m[19] || 1);
+  if (ua === 'technician' && pow <= 60) bp.push(6144);
+  if (ap !== 1) bp.push(Math.round(ap * 4096));
+  if (m[19] && m[19] !== 1) bp.push(Math.round(m[19] * 4096));
+  if (uh && uh.ty === m[1]) bp.push(Math.round(PLATEX * 4096));
+  if (uh && ((uh.band && phys) || (uh.glass && !phys))) bp.push(4505);
+  if (B.terr && m[1] === 12 && grounded(u)) bp.push(5325);
+  if ((m[1] === 12 && B.mud) || (m[1] === 9 && B.wsp)) bp.push(1352);
+  if (ta === 'dryskin' && m[1] === 9) bp.push(5120);
+  if (u.shd) bp.push(Math.round(SHDX * 4096));
+  const p = Math.max(1, MDF(Math.floor(pow), chain4(bp)));
+  /* Attack og Defense: trinnene (kritisk treff ser bort fra egne senkninger og målets økninger), så faktorene. */
+  const am = [], dm = [];
+  if (phys && n !== 'Foul Play') { if (u.v.slow) am.push(2048); if (ua === 'hugepower' || ua === 'purepower') am.push(8192); }
+  if (!phys && ua === 'solarpower' && B.wx.k === 'sun') am.push(6144);
+  if (ta === 'thickfat' && (m[1] === 9 || m[1] === 14)) am.push(2048);
+  if (u.v.ff && m[1] === 9) am.push(6144);
+  if (B.wx.k === 'sand' && di === 4 && t.ty.includes(5)) dm.push(6144);
+  if (th && th.evio && (EVO[t.id] || []).length) dm.push(6144);
+  const a = Math.max(1, MDF(crit && au.sg[ai] < 0 ? au.st[ai] : stageS(au.st[ai], au.sg[ai]), chain4(am)));
+  const d = Math.max(1, MDF((crit && t.sg[di] > 0) || raw ? t.st[di] : stageS(t.st[di], t.sg[di]), chain4(dm)));
+  let x = Math.floor(Math.floor(Math.floor(2 * lvE(u) / 5 + 2) * p * a / d) / 50) + 2;
+  /* Været (Mega Sol: dens egne angrep som i sterkt sollys), kritisk treff, rullen, STAB, typen, brannskaden. */
+  const wx = B.wx.k === 'rain' && ua !== 'megasol' ? (m[1] === 10 ? 6144 : m[1] === 9 ? 2048 : 4096) : B.wx.k === 'sun' || ua === 'megasol' ? (m[1] === 9 ? 6144 : m[1] === 10 ? 2048 : 4096) : 4096;
+  if (wx !== 4096) x = MDF(x, wx);
+  if (crit) x = Math.floor(x * 1.5);
+  x = roll ? Math.floor(x * (100 - rnd(16)) / 100) : Math.floor(x * 0.925);
+  if (!tl && u.ty.includes(m[1])) x = MDF(x, ua === 'adaptability' ? 8192 : 6144);
+  x = eff >= 1 ? x * eff : Math.floor(x * eff);
+  if (phys && u.status === 'brn' && n !== 'Facade') x = MDF(x, 2048);
+  /* Resten (ModifyDamage): skjermene (×0,5, i doble 2732/4096), Multiscale, Filter, Expert Belt og Life Orb. */
+  const fm = [], sd = B.sd[sideOf(B, t)];
+  if (!crit && n !== 'Brick Break' && ua !== 'infiltrator' && ((phys && sd.ref) || (!phys && sd.ls))) fm.push(B.dbl ? 2732 : 2048);
+  if (ta === 'multiscale' && t.hp >= t.max) fm.push(2048);
+  if (ta === 'filter' && eff > 1) fm.push(3072);
+  if (uh && uh.belt && eff > 1) fm.push(4915);
+  if (uh && uh.lo) fm.push(5324);
+  if (fm.length) x = MDF(x, chain4(fm));
+  return Math.max(1, x);
+}
 function dmgOf(B, u, t, m, pow, crit, roll) {
+  if (DMGR) return dmgOfR(B, u, t, m, pow, crit, roll);   /* mek12 L36 */
   const phys = m[4] === 1, n = m[0], ai = phys ? 1 : 3, d0 = phys || n === 'Psyshock' || n === 'Psystrike' || n === 'Secret Sword' ? 2 : 4, di = B.wroom ? 6 - d0 : d0, raw = n === 'Chip Away' || n === 'Sacred Sword';
   const tl = m === STRUGGLE, au = n === 'Foul Play' ? t : u, ua = ab(u), ta = mold(u) ? '' : ab(t), eff = tl ? 1 : effX(B, u, t, m[1]);   /* mek7 L9: Struggle er typeløs */
   if (ua === 'technician' && pow <= 60) pow *= 1.5;
