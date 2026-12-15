@@ -100,7 +100,7 @@ void main(){ vec2 w = vW.xz; vec3 V = normalize(cameraPosition - vW); vec2 g = v
     return S; };
 
   /* ---------- Stedet for hvert bilde ---------- I fase 2 byttes fargene i lyset til følelsenes, og bølgen går fortere rundt hula. */
-  const state = (S, t, o, st) => { const F = S.fx, U = K.U(), VU = S.VU, LU = S.LU, EU = S.EU; F.bilde(t);
+  const state = (S, t, o, st) => { const F = S.fx, U = K.U(), VU = S.VU, LU = S.LU, EU = S.EU; F.bilde(t); if (S.kald) { for (const m of S.kald) m.visible = false; S.kald = null; }   /* oppvarmingen fra første bilde skjules igjen */
     const ra = st.rT < 98 ? st.rT : -1, ga = st.fT < 98 ? st.fT : -1, fh = o.fh == null ? 99 : o.fh, fk = fh < 5 ? Math.exp(-fh * 2.4) : 0;
     const p2 = ra < 0 ? 0 : sm5((ra - 0.5) / 2.2), tre = ra >= 0 && ra < 0.5 ? ra / 0.5 : 0, cry = ra >= 0.5 ? Math.exp(-(ra - 0.5) / 0.8) : 0, wv = ga >= 0.6 ? Math.exp(-(ga - 0.6) / 1.2) : ga >= 0 ? 0.3 * ga / 0.6 : 0;
     /* fargene nå, og bølgen: i ro driver den sakte; i fase 2 går den rundt hula på rundt ni sekunder (regnet fra raseriet, så den ikke hopper) */
@@ -124,6 +124,7 @@ void main(){ vec2 w = vW.xz; vec3 V = normalize(cameraPosition - vW); vec2 g = v
     LYS.forEach((q, i) => { const k = (0.55 + 0.35 * sin(t * (0.5 + 0.13 * i) + i * 2.1)) * (1 + 0.4 * slag * p2) + 0.6 * fk, c = emo(P, hvor(q[0], q[1]) * rundt + bo); VU.uFl.value[i].z = k; S.blus[i].k(0.5 * k); S.blus[i].u.uC.value.set(c[0], c[1], c[2]); });
     S.teppe.u.uA.value = 0.08 + 0.1 * wv; S.boelge.t0(ga >= 0 ? t - ga : -1e5); S.plask.t0(ga >= 0.6 ? t - (ga - 0.6) : -1e5);
     F.lys(0, MS, [em[0] * 0.8, em[1] * 0.8, em[2] * 0.8], 3.6, 0.9 * lys); F.lys(1, [-4.6, 1.2, 1.4], [em[0] * 0.8, em[1] * 0.8, em[2] * 0.8], 3.2, 0.4 * lys);
+    if (!S.varm) { S.varm = 1; S.kald = []; S.scene.traverse(m => { if (m.isMesh && !m.visible) { m.visible = true; S.kald.push(m); } }); }   /* første bilde (før kampen vises): alt det skjulte tegnes én gang, så skyggeleggerne er bygget før raseriet trenger dem */
     S.p2 = p2; S.lys = lys; S.fk = fk; S.cry = cry; S.tre = tre; S.wv = wv; S.ga = ga; S.em = em; S.slag = slag; };
 
   /* ---------- Reserven i 2D ---------- */

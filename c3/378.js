@@ -193,7 +193,7 @@ void main(){ vec3 V = normalize(cameraPosition - vW), Nf = normalize(cross(dFdx(
     return S; };
 
   /* ---------- Stedet for hvert bilde ---------- o = det rå fra kampskjermen, st = hendelsene (G3C.state). Fase 2 regnes fra rT (sekunder siden raseriet): brølet på 0,5. */
-  const state = (S, t, o, st) => { const F = S.fx, U = K.U(), GU = S.GU, FU = S.FU; F.bilde(t);
+  const state = (S, t, o, st) => { const F = S.fx, U = K.U(), GU = S.GU, FU = S.FU; F.bilde(t); if (S.kald) { for (const m of S.kald) m.visible = false; S.kald = null; }   /* oppvarmingen fra første bilde skjules igjen */
     const ra = st.rT < 98 ? st.rT : -1, ga = st.fT < 98 ? st.fT : -1, ea = st.eT < 98 ? st.eT : 99, fh = o.fh == null ? 99 : o.fh, fk = fh < 5 ? Math.exp(-fh * 2.6) : 0;
     const p2 = ra < 0 ? 0 : sm5((ra - 0.4) / 3), ign = ra < 0 ? 0 : 1.25 * sm5((ra - 0.5) / 2.2), fro = ra < 0.5 ? 0 : 1 - Math.exp(-(ra - 0.5) / 2.4), grow = ra < 0 ? 0 : 1.4 * sm5((ra - 0.8) / 5.2);
     const tre = ra >= 0 && ra < 0.5 ? ra / 0.5 : 0, gust = ga >= 0.45 ? Math.exp(-(ga - 0.45) / 1.4) : ga >= 0 ? 0.3 * ga / 0.45 : 0, cry = ra >= 0.5 ? Math.exp(-(ra - 0.5) / 0.7) : 0;
@@ -217,6 +217,7 @@ void main(){ vec3 V = normalize(cameraPosition - vW), Nf = normalize(cross(dFdx(
     const fo = max(0.26 * p2, 0.5 * gust); S.fokk.u.uA.value = fo; S.fokk.o3.visible = fo > 0.01;
     S.chips.t0(fh < 5 ? t - fh : -1e5); S.vkast.t0(ga >= 0.45 ? t - (ga - 0.45) : -1e5); S.rFelt.t0(ga >= 0.45 ? t - (ga - 0.45) : -1e5); S.rRage.t0(ra >= 0.5 ? t - (ra - 0.5) : -1e5);
     F.lys(0, [SJ[0] + 0.3, 3.1, SJ[2] + 0.4], '#a8d4ff', 5.5, 1.15 * sj); F.lys(1, [PIL[0][0] + 0.9, 2.4, PIL[0][1] + 1.2], '#6fe6ff', 3.2, 0.7 * c01(ign)); F.lys(2, [HOME[0], 0.4, HOME[2] + 0.6], '#6fe6ff', 4.5, 0.35 * p2);
+    if (!S.varm) { S.varm = 1; S.kald = []; S.scene.traverse(m => { if (m.isMesh && !m.visible) { m.visible = true; S.kald.push(m); } }); }   /* første bilde (før kampen vises): alt det skjulte tegnes én gang, så skyggeleggerne er bygget før raseriet trenger dem */
     S.p2 = p2; S.ign = c01(ign); S.fro = fro; S.gust = gust; S.sj = sj; S.fk = fk; S.cry = cry; S.tre = tre; S.ga = ga; S.ra = ra; };
 
   /* ---------- Reserven i 2D (når 3D-scenen ikke er klar) og det som ligger foran figurene ---------- */

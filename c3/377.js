@@ -130,7 +130,7 @@ void main(){ float x = vUv.x * 2. - 1., t = uTime, wob = (fbm(vec2(vW.y * .35 - 
     return S; };
 
   /* ---------- Stedet for hvert bilde ---------- Fase 2 regnes fra rT: stampet og brølet på 0,5, raset slipper på 0,7 og lander rundt 1,9. */
-  const state = (S, t, o, st) => { const F = S.fx, U = K.U(), GU = S.GU, FU = S.FU; F.bilde(t);
+  const state = (S, t, o, st) => { const F = S.fx, U = K.U(), GU = S.GU, FU = S.FU; F.bilde(t); if (S.kald) { for (const m of S.kald) m.visible = false; S.kald = null; }   /* oppvarmingen fra første bilde skjules igjen */
     const ra = st.rT < 98 ? st.rT : -1, ga = st.fT < 98 ? st.fT : -1, ea = st.eT < 98 ? st.eT : 99, fh = o.fh == null ? 99 : o.fh, fk = fh < 5 ? Math.exp(-fh * 2.6) : 0;
     const p2 = ra < 0 ? 0 : sm5((ra - 0.4) / 3), ign = ra < 0 ? 0 : 2.3 * sm5((ra - 0.5) / 3.4), tre = ra >= 0 && ra < 0.5 ? ra / 0.5 : 0, cry = ra >= 0.5 ? Math.exp(-(ra - 0.5) / 0.7) : 0;
     const land = ra >= 1.9 ? Math.exp(-(ra - 1.9) / 0.8) : 0, hull = ra < 0 ? 0 : sm5((ra - 1.0) / 1.6), smell = ga >= 1.0 ? Math.exp(-(ga - 1.0) / 1.1) : 0, rum = ga >= 0 && ga < 1.0 ? ga : 0;
@@ -155,6 +155,7 @@ void main(){ float x = vUv.x * 2. - 1., t = uTime, wob = (fbm(vec2(vW.y * .35 - 
     if (ga >= 0 && ga < 2.2) { S.stein.o3.visible = true; S.stein.t0(t - ga + 0.02); } else { S.stein.o3.visible = false; S.stein.t0(1e9); }
     S.smellS.t0(ga >= 1.0 ? t - (ga - 1.0) : -1e5); S.smellk.t0(ga >= 1.0 ? t - (ga - 1.0) : -1e5);
     F.lys(0, [SJ[0] + 0.8, 2.6, SJ[2] - 1.2], '#ffb060', 5.5, 1.1 * sj); F.lys(1, [SJ2[0], 3, SJ2[2]], '#ffb878', 5, 1.0 * hull); F.lys(2, [-9.5, 2.6, -8.5], '#ff8a3a', 5, 0.5 * c01(ign * 0.6));
+    if (!S.varm) { S.varm = 1; S.kald = []; S.scene.traverse(m => { if (m.isMesh && !m.visible) { m.visible = true; S.kald.push(m); } }); }   /* første bilde (før kampen vises): alt det skjulte tegnes én gang, så skyggeleggerne er bygget før raseriet trenger dem */
     S.p2 = p2; S.ign = c01(ign * 0.6); S.sj = sj; S.fk = fk; S.cry = cry; S.tre = tre; S.land = land; S.smell = smell; S.rum = rum; S.ga = ga; S.hull = hull; };
 
   /* ---------- Reserven i 2D ---------- */

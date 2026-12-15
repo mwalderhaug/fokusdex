@@ -124,7 +124,7 @@ void main(){ vec2 w = vW.xz; vec3 V = normalize(cameraPosition - vW); vec2 sz = 
     return S; };
 
   /* ---------- Stedet for hvert bilde ---------- Fase 2 regnes fra rT: brølet på 0,5, og så løper det røde innover og utover fra ham. */
-  const state = (S, t, o, st) => { const F = S.fx, U = K.U(), GU = S.GU, FU = S.FU; F.bilde(t);
+  const state = (S, t, o, st) => { const F = S.fx, U = K.U(), GU = S.GU, FU = S.FU; F.bilde(t); if (S.kald) { for (const m of S.kald) m.visible = false; S.kald = null; }   /* oppvarmingen fra første bilde skjules igjen */
     const ra = st.rT < 98 ? st.rT : -1, ga = st.fT < 98 ? st.fT : -1, ea = st.eT < 98 ? st.eT : 99, fh = o.fh == null ? 99 : o.fh, fk = fh < 5 ? Math.exp(-fh * 2.6) : 0;
     const p2 = ra < 0 ? 0 : sm5((ra - 0.4) / 2.6), ign = ra < 0.5 ? 0 : 44 * (1 - Math.exp(-(ra - 0.5) / 1.9)), tre = ra >= 0 && ra < 0.5 ? ra / 0.5 : 0, cry = ra >= 0.5 ? Math.exp(-(ra - 0.5) / 0.7) : 0;
     const smell = ga >= 1.0 ? Math.exp(-(ga - 1.0) / 0.9) : 0, rum = ga >= 0 && ga < 1.0 ? ga : 0, dirr = p2 * (0.5 + 0.5 * sin(t * 37) * sin(t * 5.3));
@@ -143,6 +143,7 @@ void main(){ vec2 w = vW.xz; vec3 V = normalize(cameraPosition - vW); vec2 sz = 
     let bk = 0; S.bue.forEach((L, i) => { const b = L.knitre(t + i * 0.13, { takt: 0.34 + 0.05 * i, styrke: p2 > 0.3 ? p2 : 0 }); bk = max(bk, b); });
     if (ga >= 0 && ga < 2.2) { S.stein.o3.visible = true; S.stein.t0(t - ga + 0.02); } else { S.stein.o3.visible = false; S.stein.t0(1e9); } S.smellk.t0(ga >= 1.0 ? t - (ga - 1.0) : -1e5);
     F.lys(0, [SJ[0] + 0.3, 3.1, SJ[2] + 0.4], '#cfe2f4', 5.5, 1.1 * sj); F.lys(1, [VX[0] + 0.6, 3.5, 2.4], '#ffb060', 3, 1.2 * S.skj); F.lys(2, [HOME[0], 2.4, HOME[2] - 2], '#ff3c2a', 7, 0.7 * p2);
+    if (!S.varm) { S.varm = 1; S.kald = []; S.scene.traverse(m => { if (m.isMesh && !m.visible) { m.visible = true; S.kald.push(m); } }); }   /* første bilde (før kampen vises): alt det skjulte tegnes én gang, så skyggeleggerne er bygget før raseriet trenger dem */
     S.p2 = p2; S.sj = sj; S.fk = fk; S.cry = cry; S.tre = tre; S.smell = smell; S.rum = rum; S.ga = ga; S.dirr = dirr; S.ign = c01(ign / 6); };
 
   /* ---------- Reserven i 2D ---------- */

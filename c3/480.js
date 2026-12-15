@@ -123,7 +123,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); if (dot
     return S; };
 
   /* ---------- Stedet for hvert bilde ---------- */
-  const state = (S, t, o, st) => { const F = S.fx, U = K.U(), VU = S.VU, LU = S.LU; F.bilde(t);
+  const state = (S, t, o, st) => { const F = S.fx, U = K.U(), VU = S.VU, LU = S.LU; F.bilde(t); if (S.kald) { for (const m of S.kald) m.visible = false; S.kald = null; }   /* oppvarmingen fra første bilde skjules igjen */
     const ra = st.rT < 98 ? st.rT : -1, ga = st.fT < 98 ? st.fT : -1, fh = o.fh == null ? 99 : o.fh, fk = fh < 5 ? Math.exp(-fh * 2.4) : 0;
     const p2 = ra < 0 ? 0 : sm5((ra - 0.5) / 2.6), tre = ra >= 0 && ra < 0.5 ? ra / 0.5 : 0, cry = ra >= 0.5 ? Math.exp(-(ra - 0.5) / 0.8) : 0, wv = ga >= 0.6 ? Math.exp(-(ga - 0.6) / 1.2) : ga >= 0 ? 0.3 * ga / 0.6 : 0;
     const pu = 0.5 + 0.5 * sin(TAU * t / 6.4), fli = ra >= 0 ? 0.5 + 0.5 * sin(t * 23) * sin(t * 7.3) : 1;                     /* grottas rolige puls, og flimmeret når minnet viskes ut */
@@ -149,6 +149,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); if (dot
     S.glod.k(0.13 + 0.03 * pu + 0.55 * p2 * (0.85 + 0.15 * sin(t * 2.1)) + 0.5 * cry + 0.25 * fk); S.glod.u.uRot.value = 0.05 * t; S.skjaer.k(0.1 + 0.03 * pu + 0.12 * p2 + 0.2 * fk);
     S.boelge.t0(ga >= 0 ? t - ga : -1e5); S.plask.t0(ga >= 0.6 ? t - (ga - 0.6) : -1e5);
     F.lys(0, [HOLM[0][0], 1.8, HOLM[0][1] + 0.6], '#8fa6ff', 4.5, 0.9 * kl); F.lys(1, UX, '#ffd872', 3.4, 0.9 * gull); F.lys(2, [HOLM[2][0], 1.4, HOLM[2][1]], '#b592ff', 4, 0.8 * kl);
+    if (!S.varm) { S.varm = 1; S.kald = []; S.scene.traverse(m => { if (m.isMesh && !m.visible) { m.visible = true; S.kald.push(m); } }); }   /* første bilde (før kampen vises): alt det skjulte tegnes én gang, så skyggeleggerne er bygget før raseriet trenger dem */
     S.p2 = p2; S.kl = kl; S.gull = gull; S.fk = fk; S.cry = cry; S.tre = tre; S.wv = wv; S.ga = ga; S.pu = pu; };
 
   /* ---------- Reserven i 2D og det som ligger foran figurene ---------- */
@@ -166,9 +167,9 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW); if (dot
     state,
     /* etter 3D-bildet: lyset på de to (lyst og fiolett fra grotta, gull fra Uxie selv), speilbildet og skyggen i vannet under den */
     scene(As, S3, sn, q) { const P = q.P, p2 = S3.p2 || 0, kl = S3.kl == null ? 1 : S3.kl, gull = S3.gull || 1, fk = S3.fk || 0, cry = S3.cry || 0, wv = S3.wv || 0, gap = 12 * As.fk / 0.84;
-      C.lightSet({ amb: C.blend('#c2c0ee', '#8d86b8', p2), sat: 1.02, lift: '#141238',
-        lights: [{ col: '#ffe9a8', a: 0.1 + 0.1 * p2 + 0.15 * fk, h: 0.7, top: 1 }, { col: '#9fb4ff', a: 0.12 * kl, h: 0.4 }], rim: [{ col: '#b9c6ff', dx: 0.8, dy: 0.4, a: 0.5 * min(kl, 1.2) }, { col: '#ffe08a', dx: -0.5, dy: -0.8, a: 0.2 + 0.4 * p2 }],
-        me: { amb: C.blend('#b0aee0', '#8580b0', p2), sat: 1, lights: [{ col: '#9fb4ff', a: 0.12 * kl, h: 0.5, top: 1 }], rim: [{ col: '#b9c6ff', dx: 0.9, dy: 0.4, a: 0.45 * min(kl, 1.2) }, { col: '#ffe08a', dx: -0.8, dy: 0.5, a: 0.15 + 0.3 * p2 }] } });
+      C.lightSet({ amb: C.blend('#c2c0ee', '#b6b0de', p2), sat: 1.02, lift: '#141238',
+        lights: [{ col: '#ffe9a8', a: 0.1 + 0.16 * p2 + 0.15 * fk, h: 0.7, top: 1 }, { col: '#9fb4ff', a: 0.12 * kl, h: 0.4 }], rim: [{ col: '#b9c6ff', dx: 0.8, dy: 0.4, a: 0.5 * min(kl, 1.2) }, { col: '#ffe08a', dx: -0.5, dy: -0.8, a: 0.2 + 0.4 * p2 }],
+        me: { amb: C.blend('#b0aee0', '#9c96c8', p2), sat: 1, lights: [{ col: '#9fb4ff', a: 0.12 * kl, h: 0.5, top: 1 }], rim: [{ col: '#b9c6ff', dx: 0.9, dy: 0.4, a: 0.45 * min(kl, 1.2) }, { col: '#ffe08a', dx: -0.8, dy: 0.5, a: 0.15 + 0.3 * p2 }] } });
       C.blob(As.foe[0], As.foe[1] + gap, 34 * As.fk, '#04061c', 0.42, 0, 0.26); C.blob(As.foe[0], As.foe[1] + gap, 15 * As.fk, '#ffd872', 0.2 * min(gull, 1.6), 1, 0.3);   /* skyggen på vannet under den, og gullet i den */
       if (C.cur.sp) C.monRefl(As.foe[0], As.foe[1] + 2 * gap, 1.6 * As.fk, { box: 1, ft: As.ft, a: 0.36 * (1 - 0.8 * p2), len: 0.85, hq: 1 });
       if (C.cur.sps.me) C.monRefl(As.me[0], As.me[1] - 2, 1.6 * As.mk, { id: 'me', ft: As.ftm, a: 0.22 * (1 - 0.6 * p2), len: 0.42, hq: 1 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.4, col: '#04061c', sy: 0.2 });

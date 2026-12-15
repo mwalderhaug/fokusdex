@@ -113,7 +113,7 @@ void main(){ vec3 c = mix(vec3(.12, .26, .18), mix(vec3(.4, .58, .3), vec3(.62, 
     return S; };
 
   /* ---------- Stedet for hvert bilde ---------- */
-  const state = (S, t, o, st) => { const F = S.fx, U = K.U(), VU = S.VU; F.bilde(t);
+  const state = (S, t, o, st) => { const F = S.fx, U = K.U(), VU = S.VU; F.bilde(t); if (S.kald) { for (const m of S.kald) m.visible = false; S.kald = null; }   /* oppvarmingen fra første bilde skjules igjen */
     const ra = st.rT < 98 ? st.rT : -1, ga = st.fT < 98 ? st.fT : -1, fh = o.fh == null ? 99 : o.fh, fk = fh < 5 ? Math.exp(-fh * 2.4) : 0;
     const p2 = ra < 0 ? 0 : sm5((ra - 0.5) / 1.6), tre = ra >= 0 && ra < 0.5 ? ra / 0.5 : 0, cry = ra >= 0.5 ? Math.exp(-(ra - 0.5) / 0.8) : 0, wv = ga >= 0.6 ? Math.exp(-(ga - 0.6) / 1.2) : ga >= 0 ? 0.3 * ga / 0.6 : 0;
     /* verdens tid: som klokka til tiden stopper (T_FRYS etter raseriet), står til den slippes, og går så sakte */
@@ -135,6 +135,7 @@ void main(){ vec3 c = mix(vec3(.12, .26, .18), mix(vec3(.4, .58, .3), vec3(.62, 
     { const tR = t - ra, f = ra >= 0 ? S.straale.fyr(t, tR + 0.5, tR + 1.25, { dod: 0.9 }) : S.straale.fyr(t, 1e9, 1e9 + 1); S.bl = f.blink || 0; S.sk = f.k || 0; }
     S.teppe.u.uA.value = 0.035 + 0.03 * p2 + 0.05 * wv; S.boelge.t0(ga >= 0 ? t - ga : -1e5);
     F.lys(0, [HOME[0], 0.3, HOME[2] + 0.3], '#5fd0ff', 3.2, 0.5 * az); F.lys(1, [0, 0.6, -8], '#5fb4ff', 14, 1.4 * (S.sk || 0));
+    if (!S.varm) { S.varm = 1; S.kald = []; S.scene.traverse(m => { if (m.isMesh && !m.visible) { m.visible = true; S.kald.push(m); } }); }   /* første bilde (før kampen vises): alt det skjulte tegnes én gang, så skyggeleggerne er bygget før raseriet trenger dem */
     S.p2 = p2; S.az = az; S.fk = fk; S.cry = cry; S.tre = tre; S.wv = wv; S.ga = ga; S.still = still; };
 
   /* ---------- Reserven i 2D ---------- */
