@@ -1226,7 +1226,7 @@ function aiBig(B, u, t, iq, opts) {
    er ferdig uansett.
    Trinn 0: det beste med sjansen KIP[0], ellers vektet blant de gode; bytter ikke, og sender inn den neste i rekkefølgen.
    Trinn 1: det beste med KIP[1]; bytter når den er tregere, blir slått ut og har et trygt bytte på benken (uten 67 %-unntaket og myntkastet i aiSwitch),
-   og sender inn den raskere som slår ut. Trinn 2–5 er ikke bygget ennå (fase 4): de spiller som trinn 1 med taktikken (iq) og byttene fra før, og KIP. */
+   og sender inn den raskere som slår ut. Trinn 2–5 (fase 4, lg2e): se KIQ og kiAct under. */
 const KIP = [0.5, 0.85, 0.92, 0.96, 0.98, 1];
 const kiOn = B => !!B && !!B.tr && B.tr.ai != null && !B.dbl;
 function kiFail(u, t, m) {
@@ -1268,17 +1268,136 @@ function kiSwitch(B, bench) {
     return first < 0.4 && (first + inc < 1 || !aiSlow(B, c, t)); });
   return ok.length ? kiPick(B, ok) : -1;
 }
+/* ---------- Fase 4 (lg2e): trinn 2–5 ----------
+   KIQ = taktikken (iq til aiStatus, aiTact, aiSwitch og esset i kiNext) per trinn: ingen i trinn 0–1, så stigende. KIB = tidsbudsjettet for framskrivingen
+   (ms per valg) og KID = rundene etter den første. KIDEP > 0 mens en framskriving går (ingen framskriving i framskrivingen), og KIFAST > 0 slår den av. */
+const KIQ = [0, 0, 0.6, 0.85, 1, 1], KIB = [0, 0, 0, 0, 15, 40], KID = [0, 0, 0, 0, 1, 2];
+let KIDEP = 0, KIFAST = 0;
+const kiNow = () => typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+/* Trinn 2: er en oppbygging verdt det nå? Ja når den overlever runden og etterpå slår ut før den selv blir slått ut (farten etter økningen er med).
+   Gir poengene: 0 når den ikke vinner kappløpet og heller ikke står trygt, 45 når den står helt trygt, 100–110 når den vinner. null: ikke en oppbygging. */
+function kiRace(B, u, t, m) {
+  if (m[4] !== 0 || m[17] !== 1 || !m[12].length) return null;
+  const up = i => m[12].reduce((a, s) => a + (s[0] === i && s[1] > 0 ? s[1] : 0), 0), aU = up(2), sU = up(4), vU = up(6);
+  if (!aU && !sU && !vU) return null;
+  let bd = 0, phys = true; for (const x of u.mv) { if (x.pp <= 0) continue; const mm = MOVES[x.i]; if (mm[4] === 0) continue; const d = estDmg(B, u, t, mm); if (d > bd) { bd = d; phys = mm[4] === 1; } }
+  const mine = bd / Math.max(1, t.hp), threat = bestDmg(B, t, u) / Math.max(1, u.hp); if (threat >= 1 || mine <= 0) return 0;
+  const st = phys ? 1 : 3, add = phys ? aU : sU, cur = u.sg[st], after = mine * (add && cur < 6 ? stgM(Math.min(6, cur + add)) / stgM(cur) : 1);
+  const vA = spdB(B, u) * (vU && u.sg[5] < 6 ? stgM(Math.min(6, u.sg[5] + vU)) / stgM(u.sg[5]) : 1), fast = (vA > spdB(B, t)) !== !!B.troom;
+  const nMe = Math.ceil(1 / Math.max(0.01, after)), nThem = threat > 0 ? Math.ceil((1 - threat) / threat) : 99, wins = fast ? nMe <= nThem : nMe < nThem;
+  const nowWins = (!aiSlow(B, u, t) ? Math.ceil(1 / mine) <= Math.ceil(1 / Math.max(0.01, threat)) : Math.ceil(1 / mine) < Math.ceil(1 / Math.max(0.01, threat)));
+  if (wins && (after >= 1 || !nowWins || nMe < Math.ceil(1 / mine))) return after >= 1 ? 110 : 100;   /* over et angrep som ikke slår ut (høyst 100), under et KO (130+) */
+  return threat < 0.25 && cur < 2 && u.hp > u.max * 0.6 ? 45 : 0;
+}
+/* Trinn 3: den på benken din som ventes inn mot det opplagte angrepet (den som tar minst av det, av alle du har, ikke bare dem du har vist fram),
+   og hvor mye den tar. null når ingen tar under halvparten av det den som står inne tar. */
+function kiExp(B, m) {
+  const t = B.me[B.a], a = estDmg(B, B.foe[B.b], t, m) / Math.max(1, t.hp); let c = -1, b = 9;
+  B.me.forEach((x, j) => { if (j === B.a || x.hp <= 0) return; const e = estDmg(B, B.foe[B.b], x, m) / Math.max(1, x.hp); if (e < b) { b = e; c = j; } });
+  return c >= 0 && b <= a * 0.5 && b < 0.5 ? { c, b, a } : null;
+}
+/* Trinn 3: dekning før du har byttet. Er det opplagte angrepet sterkt mot den som står inne og svakt mot den som ventes inn, velges noen ganger et angrep
+   som biter på begge (minst 35 % så sterkt mot den som står inne, med treffsikkerheten, og minst 30 % av den som ventes inn). Gir plassen, eller −1. */
+function kiCover(B, ok) {
+  const u = B.foe[B.b], t = B.me[B.a]; if (!ok.length || stuck(B, 'me')) return -1;
+  const m0 = MOVES[u.mv[ok[0][0]].i]; if (m0[4] === 0) return -1;
+  const d0 = estDmg(B, u, t, m0) / Math.max(1, t.hp); if (d0 < 0.5 || d0 >= 1.6) return -1;
+  const ex = kiExp(B, m0); if (!ex) return -1;
+  const c = B.me[ex.c]; let k2 = -1, best = 0;
+  for (const [k] of ok) { if (k === ok[0][0]) continue; const m = MOVES[u.mv[k].i]; if (m[4] === 0) continue; const dt = estDmg(B, u, t, m) / Math.max(1, t.hp), dc = estDmg(B, u, c, m) / Math.max(1, c.hp);
+    if (dt >= Math.min(1, d0) * 0.35 && dc >= Math.max(0.3, ex.b + 0.2)) { const v = Math.min(1, dt) + Math.min(1, dc); if (v > best) { best = v; k2 = k; } } }
+  const H = B.hab, h = H && H.n ? (H.sw + 1) / (H.n + 3) : 0.3;
+  return k2 >= 0 && Math.random() < (d0 >= 1 ? Math.min(0.6, 0.1 + h) : Math.min(0.7, 0.15 + h)) ? k2 : -1;   /* sjeldnere når det opplagte slår ut */
+}
+/* Trinn 3: dobbeltbytte. Ventes den som tåler det opplagte angrepet inn, og den som står inne gjør lite mot den, kommer en som slår den hardt og tåler
+   den som står inne hos deg. Gir plassen, eller −1. */
+function kiDouble(B, bench) {
+  const u = B.foe[B.b], t = B.me[B.a]; let km = null, kd = 0;
+  for (const x of u.mv) { if (x.pp <= 0 || MOVES[x.i][4] === 0) continue; const d = estDmg(B, u, t, MOVES[x.i]); if (d > kd) { kd = d; km = MOVES[x.i]; } }
+  if (!km || kd < t.hp * 0.55) return -1;
+  const ex = kiExp(B, km); if (!ex) return -1;
+  const c = B.me[ex.c]; if (bestDmg(B, u, c) / Math.max(1, c.hp) >= 0.3) return -1;
+  let best = -1, bs = 0;
+  for (const i of bench) { const f = B.foe[i], out = bestDmg(B, f, c) / Math.max(1, c.hp), inc = bestDmg(B, t, f) / Math.max(1, f.hp), inc2 = bestDmg(B, c, f) / Math.max(1, f.hp);
+    if (out >= 0.5 && inc < 0.4 && inc2 < 0.5 && out - inc2 > bs) { bs = out - inc2; best = i; } }
+  return best;
+}
+/* Trinn 4–5: en kopi av kampen (som den flinke boten: src kopieres grunt og uten u, så et bær som spises i kopien, ikke forsvinner fra den ekte). */
+function kiClone(B) {
+  const seen = new Map();
+  const cp = x => {
+    if (x === null || typeof x !== 'object') return typeof x === 'function' ? undefined : x;
+    const s = seen.get(x); if (s !== undefined) return s;
+    if (Array.isArray(x)) { const c = new Array(x.length); seen.set(x, c); for (let i = 0; i < x.length; i++) c[i] = cp(x[i]); return c; }
+    const c = {}; seen.set(x, c);
+    for (const k in x) { const v = x[k]; c[k] = k === 'src' && v && typeof v === 'object' ? Object.assign({}, v, { u: 0 }) : cp(v); }
+    return c;
+  };
+  const C = {}; seen.set(B, C);
+  for (const k in B) C[k] = k === 'tr' ? Object.assign({}, B.tr) : k === '_kim' ? undefined : cp(B[k]);
+  return C;
+}
+/* Stillingen sett fra motstanderen: andelen av laget som står (vektet med HP og status), mot spillerens; økningene teller litt. */
+function kiVal(C) {
+  const part = arr => { let s = 0; for (const b of arr) if (b.hp > 0) s += (0.3 + 0.7 * b.hp / b.max) * (1 - (b.status === 'slp' || b.status === 'frz' ? 0.3 : b.status === 'par' ? 0.18 : b.status ? 0.12 : 0)); return s / arr.length; };
+  const foe = part(C.foe), me = part(C.me);
+  if (C.over === 'loss') return 1 + 0.25 * foe;
+  if (C.over === 'win') return -1 - 0.25 * me;
+  const up = b => b && b.hp > b.max * 0.4 ? Math.min(4, Math.max(0, b.sg[1]) + Math.max(0, b.sg[3]) + Math.max(0, b.sg[5])) * 0.012 : 0;
+  return foe - me + up(C.foe[C.b]) - up(C.me[C.a]);
+}
+/* Spilleren i framskrivingen: det sterkeste angrepet mot den som står inne, og etter en besvimelse den som slår hardest. */
+function kiMe(C) { const t = C.me[C.a], u = C.foe[C.b]; let k = -1, d = -1; t.mv.forEach((x, j) => { if (!moveOk(C, j)) return; const e = MOVES[x.i][4] > 0 ? estDmg(C, t, u, MOVES[x.i]) : 0; if (e > d) { d = e; k = j; } }); return { t: 'move', k }; }
+function kiMeIn(C) { const u = C.foe[C.b]; let j = -1, d = -1; C.me.forEach((x, i) => { if (x.hp <= 0 || (C.need !== 2 && i === C.a)) return; const e = bestDmg(C, x, u) / Math.max(1, u.hp) - bestDmg(C, u, x) / Math.max(1, x.hp); if (e > d) { d = e; j = i; } }); return j < 0 ? C.a : j; }
+/* Én framskriving: runden med motstanderens valg fa mot spillerens pa, så D runder til der begge spiller enkelt (motstanderen på trinn 1). */
+function kiRoll(B, fa, pa, D) {
+  const C = kiClone(B); C.tr.ai = Math.min(C.tr.ai | 0, 1); C._kif = fa; KIDEP++;
+  try {
+    runTurn(C, pa);
+    for (let d = 0, g = 0; !C.over && g < 12; g++) {
+      if (C.need) { sendIn(C, kiMeIn(C)); continue; }
+      if (d++ >= D) break;
+      runTurn(C, autoAct(C) || kiMe(C));
+    }
+  } finally { KIDEP--; }
+  return kiVal(C);
+}
+/* Trinn 4–5: kandidatene (de tre beste angrepene og et bytte) spilles fram mot spillerens sterkeste angrep (trinn 5 også mot et bytte til den som ventes
+   inn, vekt 0,35). Det beste velges. Går tiden over KIB, er svaret null, og valget fra trinn 3 står. */
+function kiLook(B, opts, swI, ai) {
+  const t0 = kiNow(), cand = opts.filter(o => o[1] > 0).slice(0, 3).map(o => ({ t: 'move', k: o[0] }));
+  if (swI >= 0) cand.push({ t: 'switch', i: swI });
+  if (cand.length < 2) return null;
+  const pa = autoAct(B) || kiMe(B), sc = [[pa, 1]];
+  if (ai >= 5) { const k0 = opts[0] && MOVES[B.foe[B.b].mv[opts[0][0]].i], ex = k0 && k0[4] > 0 ? kiExp(B, k0) : null; if (ex && !stuck(B, 'me') && !autoAct(B)) { sc[0][1] = 0.65; sc.push([{ t: 'switch', i: ex.c }, 0.35]); } }
+  let best = null, bv = -9;
+  for (const a of cand) {
+    let v = 0; for (const [p, w] of sc) v += w * kiRoll(B, a, p, KID[ai]);
+    if (v > bv + 1e-9) { bv = v; best = a; }
+    if (kiNow() - t0 > KIB[ai]) { KIT.over++; return null; }
+  }
+  KIT.n++; KIT.ms.push(kiNow() - t0); if (KIT.ms.length > 400) KIT.ms.shift();
+  return best;
+}
+const KIT = { n: 0, over: 0, ms: [] };   /* tidsmålingene for framskrivingen (t_ki 10) */
 function kiAct(B) {
-  const u = B.foe[B.b], t = B.me[B.a], V = u.v, ai = Math.max(0, Math.min(5, B.tr.ai | 0)), sk = KIP[ai], iq = ai >= 2 ? aiIq(B) : 0;
+  if (B._kif) { const a = B._kif; B._kif = null; return a; }   /* framskrivingen: motstanderens valg er gitt */
+  const u = B.foe[B.b], t = B.me[B.a], V = u.v, ai = Math.max(0, Math.min(5, B.tr.ai | 0)), sk = KIP[ai], iq = KIQ[ai];
   if (V.rech || V.lock) return { t: 'move', k: V.lock ? V.lock.k : 0 };
+  const look = ai >= 4 && !KIDEP && !KIFAST, key = look ? [B.turn, B.b, B.a, u.hp, t.hp, u.sg.join(''), t.sg.join('')].join('|') : '';
+  if (look && B._kim && B._kim.k === key) return B._kim.a;   /* samme stilling (den flinke boten spør flere ganger): samme svar */
   const bench = B.foe.map((x, i) => i).filter(i => i !== B.b && B.foe[i].hp > 0 && !(B.tr.boss && i === B.foe.length - 1 && B.foe.filter(x => x.hp > 0).length > 2));
   const slow = aiSlow(B, u, t), threat = t.hp > 0 ? bestDmg(B, t, u) : 0, idle = t.status === 'slp' || t.status === 'frz' || !!t.v.rech, doomed = slow && threat >= u.hp && !idle;
+  let swI = -1;
   if (ai >= 1 && bench.length && !B.nosw && !stuck(B, 'foe') && B.turn - B.aiSw > 1 && t.hp > 0) {
-    const i = kiSwitch(B, bench); if (i >= 0 && Math.random() < (ai >= 2 ? 1 : sk)) return { t: 'switch', i };
-    if (ai >= 2 && i < 0 && !(boosts(u) > 0 && !doomed)) { const j = aiSwitch(B, bench, iq); if (j >= 0 && Math.random() < B.tr.skill - 0.25) return { t: 'switch', i: j }; }
+    const i = kiSwitch(B, bench), sac = ai >= 3 && doomed && u.hp < u.max * 0.4 && boosts(u) === 0;   /* trinn 3: ofrer den med lite HP */
+    if (i >= 0 && !sac && Math.random() < (ai >= 2 ? 1 : sk)) swI = i;
+    else if (ai >= 2 && i < 0 && !(boosts(u) > 0 && !doomed)) { const j = aiSwitch(B, bench, iq); if (j >= 0 && Math.random() < (ai >= 3 ? 0.9 : 0.7)) swI = j; }
+    if (swI < 0 && ai >= 3 && !doomed) { const j = kiDouble(B, bench); if (j >= 0 && Math.random() < 0.3) swI = j; }
   }
+  if (swI >= 0 && !look) return { t: 'switch', i: swI };
   const late = iq > 0 && doomed;
-  const fut = iq > 0 && !!B.sd.me.fut, opts = [];
+  const fut = iq > 0 && !!B.sd.me.fut, opts = [], benchMe = B.me.filter(x => x.hp > 0).length - 1;
   u.mv.forEach((x, k) => {
     if (x.pp <= 0 || (V.taunt && MOVES[x.i][4] === 0) || (V.hblock && (MOVES[x.i][6] === 3 || MOVES[x.i][6] === 8 || HEALS.has(MOVES[x.i][0]))) || (V.dis && V.dis.k === k) || (V.enc && V.enc.k !== k) || (V.torm && V.last === k && u.mv.length > 1) || (t.v.imprison && t.mv.some(y => y.i === x.i))) return;   /* mek7 L29 som aiAct */
     const m = MOVES[x.i]; let sc;
@@ -1295,17 +1414,35 @@ function kiAct(B) {
     } else {
       sc = V.taunt || DEADMV.has(x.i) || aiBounced(u, t, m) ? 0 : aiStatus(B, u, t, m, iq);
       if (sc > 0 && (m[6] === 3 || m[0] === 'Rest') && (m[0] === 'Rest' ? u.max - u.hp : u.max * 0.5) <= threat) sc = 0;
+      if (ai >= 2 && sc > 0) {
+        /* Trinn 2: oppbygging bare når den vinner kappløpet (eller står helt trygt), aldri når den er dødsdømt. */
+        const r = kiRace(B, u, t, m); if (r != null) sc = doomed ? 0 : r;
+        /* Status der det betyr noe: lammelse mot en raskere, brannskade mot en fysisk, Toxic mot en vegg, søvn. */
+        if (m[6] === 1 && m[7] <= 5 && !(t.v.sub || B.sd.me.safe) && ailOk(t, AIL[m[7]])) {
+          let im = null, id = 0; for (const y of t.mv) { if (y.pp <= 0) continue; const e = estDmg(B, t, u, MOVES[y.i]); if (e > id) { id = e; im = MOVES[y.i]; } }
+          const a = m[7], acc = m[3] ? m[3] / 100 : 1, wall = bestDmg(B, u, t) < t.hp * 0.3;
+          sc = (a === 2 ? 60 : a === 1 ? (slow || id >= u.hp * 0.5 ? 55 : 12) : a === 4 ? (im && im[4] === 1 ? 55 : 10) : m[0] === 'Toxic' ? (wall ? 55 : 22) : 18) * acc;
+        }
+        /* Farer bare når spilleren har minst tre på benken. */
+        if ((m[0] === 'Stealth Rock' || m[0] === 'Spikes' || m[0] === 'Toxic Spikes') && benchMe < 3) sc = 0;
+      }
     }
     opts.push([k, sc * (0.97 + Math.random() * 0.06)]);
   });
   if (!opts.length) return { t: 'move', k: -1 };
-  opts.sort((a, b) => b[1] - a[1]);
-  if (iq > 0 && opts.length > 1) { const k = aiCover(B, iq, opts); if (k >= 0) return { t: 'move', k }; }
-  if (Math.random() < sk || opts.length === 1) return { t: 'move', k: opts[0][0] };
-  const top = opts[0][1], ok = opts.filter(x => x[1] > 0 && x[1] >= top * 0.4), pool = ok.length ? ok : opts, tot = pool.reduce((a, x) => a + x[1] * x[1] + 1, 0);
-  let r = Math.random() * tot;
-  for (const x of pool) { r -= x[1] * x[1] + 1; if (r <= 0) return { t: 'move', k: x[0] }; }
-  return { t: 'move', k: pool[0][0] };
+  opts.sort((p, q) => q[1] - p[1]);   /* kiopts */
+  let pick = null;
+  if (swI >= 0) pick = { t: 'switch', i: swI };
+  else if (ai >= 3 && opts.length > 1) { const k = kiCover(B, opts); if (k >= 0) pick = { t: 'move', k }; }
+  if (!pick && iq > 0 && opts.length > 1) { const k = aiCover(B, iq, opts); if (k >= 0) pick = { t: 'move', k }; }
+  if (!pick) {
+    if (Math.random() < sk || opts.length === 1) pick = { t: 'move', k: opts[0][0] };
+    else { const top = opts[0][1], ok = opts.filter(x => x[1] > 0 && x[1] >= top * 0.4), pool = ok.length ? ok : opts, tot = pool.reduce((a, x) => a + x[1] * x[1] + 1, 0);
+      let r = Math.random() * tot; for (const x of pool) { r -= x[1] * x[1] + 1; if (r <= 0) { pick = { t: 'move', k: x[0] }; break; } }
+      if (!pick) pick = { t: 'move', k: pool[0][0] }; }
+  }
+  if (look) { const L = kiLook(B, opts, swI, ai); if (L && Math.random() < sk) pick = L; B._kim = { k: key, a: pick }; }
+  return pick;
 }
 /* Etter en besvimelse: trinn 0 sender inn den neste i rekkefølgen, fra trinn 1 kiPick. Esset holdes igjen som før, og kommer tidlig bare fra trinn 2 (iq). */
 function kiNext(B) {
@@ -1313,7 +1450,7 @@ function kiNext(B) {
   if (alive.length < 2 || !t || t.hp <= 0 || ai <= 0) return alive[0];
   const ace = B.tr.boss ? B.foe.length - 1 : -1, cand = alive.filter(i => i !== ace); if (!cand.length) return alive[0];
   const best = kiPick(B, cand);
-  if (ai >= 2 && alive.includes(ace)) { const iq = aiIq(B), v = f => Math.min(1, bestDmg(B, f, t) / Math.max(1, t.hp)) - Math.min(1, bestDmg(B, t, f) / Math.max(1, f.hp)), bs = v(B.foe[best]);
+  if (ai >= 2 && alive.includes(ace)) { const iq = KIQ[Math.min(5, ai)], v = f => Math.min(1, bestDmg(B, f, t) / Math.max(1, t.hp)) - Math.min(1, bestDmg(B, t, f) / Math.max(1, f.hp)), bs = v(B.foe[best]);
     if (iq >= 0.5 && bs < 0 && v(B.foe[ace]) - bs >= ACEM && Math.random() < ACEP * iq) return ace; }
   return best;
 }
