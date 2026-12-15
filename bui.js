@@ -584,13 +584,20 @@ async function kyShift(B) {
 /* Filmen til de to helt spesielle i ligaens finale (bossf.js): spilles før oppstillingen, i takt med låta. Har bossen et eget introstykke i pakken
    (Cynthia), spiller det gjennom filmen og oppstillingen, og kamplåta starter når du går inn. Ellers starter kamplåta med filmen (Ghetsis).
    Uten pakke spilles den innebygde oppbyggingen, med lyder på slagene. Gir true når filmen er vist. */
+/* CHAMPIONENE I 3D (v2, Opus 15.12): har championen en fil i c3/ (G3C.CHAMPS, filmen 'c:<navn>'), spilles den i stedet for 2D-filmen 'b:<navn>' fra bossf.js, med samme låt
+   og klokke. Den gamle 2D-filmen står bak nøkkelen G3D.alt[navn] ('gammel'), og den spilles også når WebGL mangler, ved redusert bevegelse, eller når 3D-filmen ikke
+   blir klar innen 12 s. champ3(tr) gir navnet når 3D-filmen skal prøves, ellers ''. */
+const champ3 = tr => { const m = /^b:([a-z0-9_-]+)$/.exec(String((tr && tr.film) || '')), n = m ? m[1] : '';
+  return n && !calm() && typeof G3C !== 'undefined' && G3C.hasC && G3C.hasC(n) && G3D.can() && !/(^|[^a-z])gammel([^a-z]|$)/.test(String((G3D.alt && G3D.alt[n]) || '')) ? n : ''; };
 async function bossFilm(B) {
-  const tr = B.tr, id = tr.film, info = typeof CINE !== 'undefined' && id ? CINE.info(id) : null, T = ms => new Promise(r => setTimeout(r, ms));
+  const tr = B.tr, T = ms => new Promise(r => setTimeout(r, ms)); let id = tr.film, info = typeof CINE !== 'undefined' && id ? CINE.info(id) : null;
   if (!info) return false;
   ov(`<div class="lgi" id="lgi" style="--cc:${tr.cc || '#fff'}"><div class="lgi-s"><canvas class="lgi-cv" id="lgicv" width="512" height="384"></canvas></div><i class="lgi-wait"></i><button type="button" class="lgi-skip" id="lgiskip" hidden>Skip</button></div>`, 'battle vsov');
   /* Filmen får laget som faktisk møter (det vises bare som skygger). */
   const root = $('#lgi'), cv = $('#lgicv'), gone = () => BT.B !== B || !root.isConnected, o = { name: tr.n, cap: tr.cn, cc: tr.cc || '#fff', team: B.foe.map(f => f.id) };
   try { await Promise.race([PACK.portraits([tr.img.split('|')[0]]), T(1500)]); } catch (_) {}
+  { const cn = champ3(tr); if (cn) { const id3 = 'c:' + cn, ok3 = await Promise.race([G3C.load(cn).then(() => G3D.ready(id3)).then(() => true, () => false), T(G3D.isReady(id3) ? 300 : 12000).then(() => false)]);
+    if (gone()) return true; if (ok3 && CINE.info(id3)) { id = id3; info = CINE.info(id3); root.classList.add('c3'); } } }
   await CINE.prep(id, 6000, o.team); if (gone()) return true;
   if (calm()) { root.classList.add('on'); await CINE.still(cv, id, Math.min(info.len - 0.6, info.R + 2), o); battleMusic(B, { fade: 1.2, from: 0.1 }); await T(2600); if (gone()) return true; root.classList.add('d'); await T(260); return true; }
   const it = PACK.introFor(B), tk = PACK.trackFor(B);

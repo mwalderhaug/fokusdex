@@ -35,7 +35,15 @@
    fotavtrykkene planlegges én gang langs stien, og føttene står fast fra hælen treffer til tåa slipper. Foten ruller over hælen, står flat og løfter hælen over tåballen; beina er IK.
    Hofta synker når beina står langt fra hverandre, går til siden over foten som bærer, vrir seg med beinet som svinger og synker på svingsiden, og brystet vrir mot den.
    Armene svinger mot beina, hodet ser dit han går eller dit blikket sier og står stødig mens kroppen går under, og brystet følger en tredel av blikket.
-   Skjelettet er ORAS-trenerens (Waist, Hips, Spine1–3, L/R Shoulder, ArmA, ForeArm, Hand, FingerB–D 1–3, Thigh, Leg, Foot, Toe, Neck, Head). Aksene i X.rig: X venstre, Y opp, Z fram. */
+   Skjelettet er ORAS-trenerens (Waist, Hips, Spine1–3, L/R Shoulder, ArmA, ForeArm, Hand, FingerB–D 1–3, Thigh, Leg, Foot, Toe, Neck, Head). Aksene i X.rig: X venstre, Y opp, Z fram.
+   ANDRE MENNESKER (championene, Opus 15.12): BR.figure(K, T, S, { model: 'cynthia', map, unit, armRest }) og BR.has('cynthia'). Rollene er Brendans bennavn (over);
+     BR.map(bennavn, map) finner modellens ben for hver rolle: først map (rolle → ben), så nøyaktig samme navn, så de vanlige navnene andre ripper bruker (left_arm_01,
+     UpperArm_L, LeftForeArm, Spine/Chest, Pelvis …, uten hensyn til store bokstaver og skilletegn). f.brMiss lister rollene som ikke ble funnet; make() stopper
+     med en tydelig feil hvis en nødvendig rolle mangler. unit: modellens enheter delt på Brendans (standard: hvilehøyden / 3,1; Brendan 1), så hælen, tåballen og
+     armenes mål følger modellen. armRest: 'x' = armene rett ut langs ±X i hvile (T-stilling, Brendan), 'measured' (standard for andre) = retningen måles fra
+     ArmA → ForeArm → Hand, så en modell i A-stilling virker. Står ryggen (Spine1) eller låret under hofta (Hips), får de hoftas dreining som forelder.
+     Krav som står igjen: tre ledd i ryggen, skuldrene og nakken under Spine3, hodet langs +Z og foten flat langs +Z i hvile. Hår, frakk og hestehale styres ikke her
+     (X.chain på modellens egne ben). */
 (() => {
   if (typeof G3C === 'undefined' || typeof G3D === 'undefined' || !G3D.K) return;
   const X = G3C, { sin, cos, PI, abs, max, min, floor, c01, mix } = G3D.K, RAD = PI / 180;
@@ -63,10 +71,29 @@
       return (2 * u3 - 3 * u2 + 1) * keys[i][1] + (u3 - 2 * u2 + u) * h * m[i] + (-2 * u3 + 3 * u2) * keys[i + 1][1] + (u3 - u2) * h * m[i + 1]; }; };
 
   /* ---------- Modellen ---------- */
-  let probe = false; try { if (G3D.src) Promise.resolve(G3D.src('brendan.glb')).then(u => { probe = !!u; }, () => {}); } catch (_) {}
-  BR.has = () => { try { return probe || (typeof PACK !== 'undefined' && !!PACK.man && PACK.man['3d'].f.indexOf('brendan.glb') >= 0); } catch (_) { return false; } };
-  BR.figure = (K, T, S, o) => { o = o || {}; const gb = K.model('brendan'); if (!gb) return null;
+  const probe = {}, ask = m => { if (m in probe) return; probe[m] = false; try { if (G3D.src) Promise.resolve(G3D.src(m + '.glb')).then(u => { probe[m] = !!u; }, () => {}); } catch (_) {} };
+  ask('brendan');
+  BR.has = m => { m = m || 'brendan'; ask(m); try { return probe[m] || (typeof PACK !== 'undefined' && !!PACK.man && PACK.man['3d'].f.indexOf(m + '.glb') >= 0); } catch (_) { return false; } };
+  /* rollene → modellens ben (se hodet). REQ må finnes; resten (tærne, fingrene) hoppes over når de mangler. */
+  const REQ = ['Hips', 'Spine1', 'Spine2', 'Spine3', 'Neck', 'Head'].concat(...['L', 'R'].map(s => ['Shoulder', 'ArmA', 'ForeArm', 'Hand', 'Thigh', 'Leg', 'Foot'].map(b => s + b)));
+  const ROLES = REQ.concat(...['L', 'R'].map(s => ['Toe'].concat(...['B', 'C', 'D'].map(g => [1, 2, 3].map(k => 'Finger' + g + k))).map(b => s + b)));
+  const ALI = { Hips: ['hips', 'pelvis', 'hip'], Spine1: ['spine1', 'spine01', 'spine'], Spine2: ['spine2', 'spine02', 'chest'], Spine3: ['spine3', 'spine03', 'upperchest', 'chest2'], Neck: ['neck', 'neck1', 'neck01'], Head: ['head'],
+    Shoulder: ['shoulder', 'clavicle', 'collar'], ArmA: ['arma', 'upperarm', 'arm01', 'arm1', 'arm'], ForeArm: ['forearm', 'lowerarm', 'arm02', 'arm2', 'elbow'], Hand: ['hand', 'wrist'],
+    Thigh: ['thigh', 'upleg', 'upperleg', 'leg01', 'leg1'], Leg: ['calf', 'lowerleg', 'shin', 'leg02', 'leg2', 'leg', 'knee'], Foot: ['foot', 'ankle'], Toe: ['toe', 'toebase', 'toes', 'ball'] };
+  const low = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^(mixamorig|bip001|bip01)(?=[a-z])/, '');
+  BR.map = (names, over) => { over = over || {}; const has = new Set(names), idx = {}; for (const n of names) if (!(low(n) in idx)) idx[low(n)] = n; const M = {}, miss = [];
+    for (const r of ROLES) { let b = over[r] && has.has(over[r]) ? over[r] : has.has(r) ? r : idx[low(r)] || null;
+      if (!b) { const m = /^([LR])(.+)$/.exec(r), s = m && /^(Shoulder|ArmA|ForeArm|Hand|Thigh|Leg|Foot|Toe)$/.test(m[2]) ? m[1].toLowerCase() : '', base = s ? m[2] : r, al = ALI[base] || [];
+        const sd = s ? (s === 'l' ? ['l', 'left'] : ['r', 'right']) : [''];
+        outer: for (const a of al) for (const p of sd) for (const c of s ? [p + a, a + p] : [a]) if (idx[c]) { b = idx[c]; break outer; } }
+      if (b) M[r] = b; else if (REQ.indexOf(r) >= 0) miss.push(r); }
+    /* Spine, Spine1, Spine2 (Mixamo og Unity): tre ledd med navnene forskjøvet én plass, så de flyttes til rollene Spine1–3 */
+    if (!over.Spine1 && !has.has('Spine1') && idx.spine && idx.spine1 && idx.spine2 && !idx.spine3) { M.Spine1 = idx.spine; M.Spine2 = idx.spine1; M.Spine3 = idx.spine2; for (const r of ['Spine3']) { const k = miss.indexOf(r); if (k >= 0) miss.splice(k, 1); } }
+    M.miss = miss; return M; };
+  BR.figure = (K, T, S, o) => { o = o || {}; const mdl = o.model || 'brendan', gb = K.model(mdl); if (!gb) return null;
     const f = K.figure(gb, { id: o.id || 240 }); f.clear(); f.apply(); const bx = new T.Box3().setFromObject(f.root), h = bx.max.y - bx.min.y; f.brs = (o.height || 1.12) / (h > 0.1 ? h : 3.1); f.root.scale.setScalar(f.brs); S.scene.add(f.root); S.figs.push(f);
+    f.brMdl = mdl; f.brU = o.unit || (mdl === 'brendan' ? 1 : (h > 0.1 ? h : 3.1) / 3.1); f.brArm = o.armRest || (mdl === 'brendan' ? 'x' : 'measured');
+    if (mdl !== 'brendan' || o.map) { f.brMap = BR.map(Object.keys(f.bones || {}), o.map); f.brMiss = f.brMap.miss; if (f.brMiss.length) console.warn('br.js: ' + mdl + ' mangler ' + f.brMiss.join(', ')); }
     /* en smal lyskant: på en liten figur dekket motorens kantlys (terskel 0,56) nesten hele kroppen, så fargene forsvant i måneskinnet */
     for (const k in f.mats) { const m = f.mats[k], a1 = 'float rim = step(.56, ', a2 = 'rim * uRimK * (1. - .3 * st)'; if (m.fragmentShader.indexOf(a1) < 0 || m.fragmentShader.indexOf(a2) < 0) continue;
       m.fragmentShader = m.fragmentShader.replace(a1, 'float rim = step(' + (o.rim || 0.74).toFixed(2) + ', ').replace(a2, 'rim * uRimK * .8 * (1. - .3 * st)'); m.needsUpdate = true; }
@@ -77,19 +104,22 @@
     o = o || {}; const H = o.height || 1.12, kH = H / 1.12, BRS = f.brs || H / 3.1, WP = o.path || BR.path([[0, 0, 0], [0, 0, 1]]), WSH = o.s || (() => 0), WSL = WP.L, gt = o.gait || {}, act = o.act || {};
     const V0 = gt.v0 || 0.72 * kH, D0 = gt.d0 || 0.39 * kH, WW = 0.05 * kH, TOE = 6 * RAD, LEAD = 0.45, CLR = 0.05 * kH, HS0 = 14 * RAD, LO0 = 34 * RAD, TU = o.turn || 0, LP = o.lamp || null;
     const YW = o.yaw || null, LN = o.lean || null, BT = o.breath || null;   /* valgfrie (Giratina runde 2): vendinger på stedet, vekten og pusten */
-    const RG = X.rig(f), BB = RG.B, P0 = n => [BB[n].p.x, BB[n].p.y, BB[n].p.z];
+    const RG = X.rig(f), BB = RG.B, MP = f.brMap || {}, nm = n => MP[n] || n, U = f.brU || 1, P0 = n => { const b = BB[nm(n)]; return [b.p.x, b.p.y, b.p.z]; };
+    { const miss = REQ.filter(r => !BB[nm(r)]); if (miss.length) throw new Error('br.js: ' + (f.brMdl || 'modellen') + ' mangler ben for ' + miss.join(', ') + ' (gi o.map i BR.figure)'); }
+    const par = (a, b) => BB[nm(a)].b.parent === BB[nm(b)].b, SPH = par('Spine1', 'Hips');   /* ryggen under hofta (ikke ved siden av, som hos Brendan): da får den hoftas dreining */
     const LEG = [['LThigh', 'LLeg', 'LFoot', 'LToe'], ['RThigh', 'RLeg', 'RFoot', 'RToe']], ARM = [['LShoulder', 'LArmA', 'LForeArm', 'LHand'], ['RShoulder', 'RArmA', 'RForeArm', 'RHand']], FING = [['LFingerB', 'LFingerC', 'LFingerD'], ['RFingerB', 'RFingerC', 'RFingerD']];
     const PH = P0('Hips'), PS = ['Spine1', 'Spine2', 'Spine3'].map(P0), PN = P0('Neck'), PD = P0('Head');
     const TH = LEG.map(l => P0(l[0])), KN = LEG.map(l => P0(l[1])), AN = LEG.map(l => P0(l[2])), LA = len(sub(KN[0], TH[0])), LB = len(sub(AN[0], KN[0])), AY = AN[0][1];
     const CL = ARM.map(l => P0(l[0])), SHO = ARM.map(l => P0(l[1])), UA = len(sub(P0('LForeArm'), SHO[0])), FA = len(sub(P0('LHand'), P0('LForeArm')));
-    const HEEL = -0.11 - AN[0][2], BALL = 0.21 - AN[0][2];   /* hælen og tåballen fra ankelen langs foten (målt på flaten: hælen −0,14, tåballen 0,21, tåspissen 0,38) */
+    const THH = LEG.map(l => par(l[0], 'Hips')), AXA = ARM.map((l, i) => f.brArm === 'x' ? [[i ? -1 : 1, 0, 0], [i ? -1 : 1, 0, 0]] : [nrm(sub(P0(l[2]), P0(l[1]))), nrm(sub(P0(l[3]), P0(l[2])))]);   /* armenes retning i hvile (overarm, underarm) */
+    const HEEL = -0.11 * U - AN[0][2], BALL = 0.21 * U - AN[0][2];   /* hælen og tåballen fra ankelen langs foten (målt på flaten: hælen −0,14, tåballen 0,21, tåspissen 0,38) */
     /* kvaternionene: frame() er dreiningen som tar to retninger i hvile (a0, og b0 vinkelrett på den) til to nye; put() skriver benets egen dreining når forelderens samlede er Dp */
     const Qn = () => new T.Quaternion(), va = new T.Vector3(), vb = new T.Vector3(), vc = new T.Vector3(), M0 = new T.Matrix4(), M1 = new T.Matrix4(), I0 = new T.Quaternion();
     const qAx = (ax, an) => Qn().setFromAxisAngle(va.set(ax[0], ax[1], ax[2]).normalize(), an), rv = (q, a) => { va.set(a[0], a[1], a[2]).applyQuaternion(q); return [va.x, va.y, va.z]; };
     const frame = (a0, b0, a1, b1) => { b0 = nrm(perp(b0, a0)); b1 = nrm(perp(b1, a1)); const c0 = cross(a0, b0), c1 = cross(a1, b1);
       M0.makeBasis(va.set(a0[0], a0[1], a0[2]), vb.set(b0[0], b0[1], b0[2]), vc.set(c0[0], c0[1], c0[2])); M1.makeBasis(va.set(a1[0], a1[1], a1[2]), vb.set(b1[0], b1[1], b1[2]), vc.set(c1[0], c1[1], c1[2]));
       return Qn().setFromRotationMatrix(M1.multiply(M0.transpose())); };
-    const put = (n, Dp, Db) => { if (BB[n]) BB[n].d = Dp ? Dp.clone().invert().multiply(Db) : Db.clone(); };
+    const put = (n, Dp, Db) => { const b = BB[nm(n)]; if (b) b.d = Dp ? Dp.clone().invert().multiply(Db) : Db.clone(); };
     /* to ledd (lår og legg, overarm og underarm) til et mål, med kneet eller albuen mot pole; utenfor rekkevidde strekkes leddet mot målet */
     const ik = (Hp, A, pole, a, b) => { let d = sub(A, Hp), c = len(d); const cm = (a + b) * 0.9995; if (c > cm) { d = mul(d, cm / c); c = cm; } c = max(c, abs(a - b) + 1e-3);
       const u = nrm(d), ca = (a * a + c * c - b * b) / (2 * a * c), sa = Math.sqrt(max(0, 1 - ca * ca)), w = nrm(perp(pole, u)); return { K: add(Hp, add(mul(u, a * ca), mul(w, a * sa))), W: add(Hp, mul(u, c)), w }; };
@@ -161,33 +191,33 @@
       const loc = a => { const x = (a[0] - rx) / BRS, y = (a[1] - ry) / BRS, z = (a[2] - rz) / BRS; return [x * cy - z * sy, y, x * sy + z * cy]; };
       for (let i = 0; i < 2; i++) { const n = LEG[i], ft = F[i], yr = ft.y - psi, r = ik(HJ[i], loc(ft.p), [sin(yr) + (i ? -0.12 : 0.12), 0, cos(yr)], LA, LB);
         const Dt = frame(nrm(sub(KN[i], TH[i])), [0, 0, 1], nrm(sub(r.K, HJ[i])), r.w), Dl = frame(nrm(sub(AN[i], KN[i])), [0, 0, 1], nrm(sub(r.W, r.K)), r.w);
-        const Df = qAx([0, 1, 0], yr).multiply(qAx([1, 0, 0], -ft.th)), Dtt = qAx([0, 1, 0], yr).multiply(qAx([1, 0, 0], -ft.toe)); put(n[0], Dh, Dt); put(n[1], Dt, Dl); put(n[2], Dl, Df); put(n[3], Df, Dtt); }
+        const Df = qAx([0, 1, 0], yr).multiply(qAx([1, 0, 0], -ft.th)), Dtt = qAx([0, 1, 0], yr).multiply(qAx([1, 0, 0], -ft.toe)); put(n[0], THH[i] ? Dh : null, Dt); put(n[1], Dt, Dl); put(n[2], Dl, Df); put(n[3], Df, Dtt); }
       put('Hips', null, Dh);
       /* blikket (i figurens ramme): dreiningen og høyden, mykt begrenset; hodet ned i regnet, når han kryper sammen og når han rykker til */
       const gz = loc(gaze(t)), gl = nrm(sub(gz, PD)); let gy = Math.atan2(gl[0], gl[2]), gp = Math.atan2(gl[1], Math.hypot(gl[0], gl[2])); gy = 1.7 * Math.tanh(gy / 1.7); gp = 1.05 * Math.tanh(gp / 1.05) - (12 * wd + 14 * cr + 10 * fl) * RAD * (1 - 0.6 * gd);
       const ty = -0.55 * al + 0.3 * gy, tx = (3 + 2 * min(1, gk) + 10 * wd + 22 * cr + 8 * fl + 12 * sk + 7 * tn - 1.8 * bd * sin(bp)) * RAD - 0.25 * max(0, gp - 0.35), tz = -0.45 * be;   /* brystet: mot hofta, en tredel etter blikket, fram i regnet og når han kryper sammen, bakover når han ser høyt opp */
       const Ds = qAx([0, 1, 0], ty).multiply(qAx([1, 0, 0], tx)).multiply(qAx([0, 0, 1], tz)), Ds1 = I0.clone().slerp(Ds, 0.35), Ds2 = I0.clone().slerp(Ds, 0.7), Ds3 = Ds;
-      put('Spine1', null, Ds1); put('Spine2', Ds1, Ds2); put('Spine3', Ds2, Ds3);
+      put('Spine1', SPH ? Dh : null, Ds1); put('Spine2', Ds1, Ds2); put('Spine3', Ds2, Ds3);
       const gd3 = [cos(gp) * sin(gy), sin(gp), cos(gp) * cos(gy)], Dhd = frame([0, 0, 1], [0, 1, 0], gd3, nrm(mix3([0, 1, 0], rv(Ds3, [0, 1, 0]), 0.5))), Dn = Ds3.clone().slerp(Dhd, 0.42); put('Neck', Ds3, Dn); put('Head', Dn, Dhd);
       /* armene: skuldrene trekkes opp i regnet og når han rykker til; venstre svinger eller holdes opp foran ansiktet; høyre holder lykta (fram, løftet, inntil kroppen eller nede),
          eller svinger som venstre og kommer halvt opp foran brystet når han dekker seg */
       const p2 = add(PS[0], rv(Ds1, sub(PS[1], PS[0]))), p3 = add(p2, rv(Ds2, sub(PS[2], PS[1]))), hd = add(add(p3, rv(Ds3, sub(PN, PS[2]))), rv(Dn, sub(PD, PN))), shr = 0.06 + 0.1 * wd + 0.28 * fl + 0.12 * gd + 0.16 * tn + 0.04 * bd * (0.5 + 0.5 * sin(bp));
       for (let i = 0; i < 2; i++) { const n = ARM[i], gs = i ? -1 : 1, Dc = Ds3.clone().multiply(qAx([0, 0, 1], gs * shr)), sh = add(add(p3, rv(Ds3, sub(CL[i], PS[2]))), rv(Dc, sub(SHO[i], CL[i]))); let W, pole, curl;
         if (!i || !LP) { const ax = i ? -aw : aw, ph = 20 * RAD * ax, ab = 9 * RAD, ua = [gs * sin(ab), -cos(ab) * cos(ph), cos(ab) * sin(ph)], ep = (10 + 16 * max(0, ax)) * RAD, fa = add(mul(ua, cos(ep)), mul(nrm(perp([0, 0, 1], ua)), sin(ep)));
-          const Wsw = add(sh, rv(Ds3, add(mul(ua, UA), mul(fa, FA)))), Whf = add(sh, rv(Ds3, [-0.1 * gs, -0.36, 0.36])), Wgd = add(hd, rv(Ds3, [-0.05 * gs, -0.06, 0.3])), gi = i ? 0.5 * gd : gd;
+          const Wsw = add(sh, rv(Ds3, add(mul(ua, UA), mul(fa, FA)))), Whf = add(sh, rv(Ds3, mul([-0.1 * gs, -0.36, 0.36], U))), Wgd = add(hd, rv(Ds3, mul([-0.05 * gs, -0.06, 0.3], U))), gi = i ? 0.5 * gd : gd;
           W = gi < 0.5 ? mix3(Wsw, Whf, gi * 2) : mix3(Whf, Wgd, gi * 2 - 1); pole = rv(Ds3, nrm(mix3([0.3 * gs, 0, -1], [gs, -0.5, -0.15], c01(gi * 1.5)))); curl = mix(0.22, 0.12, gi); }
         else { const L = max(0, lu(t)), Li = max(0, li(t)), Ll = max(0, ll(t)), wb = max(0, 1 - L - Li - Ll), sm = wb + L + Li + Ll, sw2 = -0.03 * aw, ws = [wb / sm, L / sm, Li / sm, Ll / sm];
           const PT = [[0.02, -0.64, 0.3 + sw2], [0.04, -0.18, 0.66], [0.08, -0.5, 0.18], [-0.06, -0.76, 0.12]], PP = [[-0.7, -0.25, -0.65], [-0.6, -0.7, -0.3], [-0.8, -0.4, -0.4], [-0.3, 0, -1]];
-          W = add(sh, rv(Ds3, PT.reduce((s, q, k) => add(s, mul(q, ws[k])), [0, 0, 0]))); pole = rv(Ds3, nrm(PP.reduce((s, q, k) => add(s, mul(q, ws[k])), [0, 0, 0]))); curl = 0.9; }
+          W = add(sh, rv(Ds3, mul(PT.reduce((s, q, k) => add(s, mul(q, ws[k])), [0, 0, 0]), U))); pole = rv(Ds3, nrm(PP.reduce((s, q, k) => add(s, mul(q, ws[k])), [0, 0, 0]))); curl = 0.9; }
         if ((tn || bl) && (!i || !LP)) { /* valgfrie (Giratina runde 2): spent (hendene inn mot kroppen, knyttet) og balansen (armene ut, åpne hender), der armen ikke dekker ansiktet */
-          const fr = 1 - sm5((i ? 0.5 : 1) * gd * 1.6), Wtn = add(sh, rv(Ds3, [0.11 * gs, -0.6, 0.17])), Wbl = add(sh, rv(Ds3, [0.6 * gs, -0.36, 0.16])), kt = tn * fr * (1 - bl), kb = bl * fr;
+          const fr = 1 - sm5((i ? 0.5 : 1) * gd * 1.6), Wtn = add(sh, rv(Ds3, mul([0.11 * gs, -0.6, 0.17], U))), Wbl = add(sh, rv(Ds3, mul([0.6 * gs, -0.36, 0.16], U))), kt = tn * fr * (1 - bl), kb = bl * fr;
           W = mix3(mix3(W, Wtn, kt), Wbl, kb); pole = nrm(mix3(pole, rv(Ds3, nrm([0.5 * gs, -0.5, -0.7])), max(kt, kb))); curl = mix(curl, kb > kt ? 0.06 : 0.45, max(kt, kb)); }
-        const r = ik(sh, W, pole, UA, FA), Du = frame([gs, 0, 0], [0, 0, -1], nrm(sub(r.K, sh)), r.w), Dfo = frame([gs, 0, 0], [0, 0, -1], nrm(sub(r.W, r.K)), r.w), Dw = Dfo.clone().multiply(qAx([0, 0, 1], -gs * 0.25));
+        const r = ik(sh, W, pole, UA, FA), Du = frame(AXA[i][0], [0, 0, -1], nrm(sub(r.K, sh)), r.w), Dfo = frame(AXA[i][1], [0, 0, -1], nrm(sub(r.W, r.K)), r.w), Dw = Dfo.clone().multiply(qAx([0, 0, 1], -gs * 0.25));
         put(n[0], Ds3, Dc); put(n[1], Dc, Du); put(n[2], Du, Dfo); put(n[3], Dfo, Dw);
         for (const fn of FING[i]) { let Dp = Dw, a = 0; for (let k = 1; k <= 3; k++) { a += curl * [0.9, 1.1, 0.7][k - 1]; const Dk = Dw.clone().multiply(qAx([0, 0, 1], -gs * a)); put(fn + k, Dp, Dk); Dp = Dk; } } }
       f.apply();
       /* lykta henger fra knokene: pendelen dreier den om hanken, og hanken står i hånda */
-      if (LP && LP.G) { const G = LP.G, at = LP.at || [0, 0, 0], sc = LP.scale || 1, hp = f.at(BB.RFingerB1 ? 'RFingerB1' : 'RHand'), e = sub(lamp(t), handAp(t)), pq = Qn().setFromUnitVectors(va.set(0, -1, 0), vb.set(e[0], -(LP.len || 0.1 * kH), e[2]).normalize()), gq = pq.multiply(qAx([0, 1, 0], psi));
+      if (LP && LP.G) { const G = LP.G, at = LP.at || [0, 0, 0], sc = LP.scale || 1, hp = f.at(BB[nm('RFingerB1')] ? nm('RFingerB1') : nm('RHand')), e = sub(lamp(t), handAp(t)), pq = Qn().setFromUnitVectors(va.set(0, -1, 0), vb.set(e[0], -(LP.len || 0.1 * kH), e[2]).normalize()), gq = pq.multiply(qAx([0, 1, 0], psi));
         G.quaternion.copy(gq); G.scale.setScalar(sc); vc.set(at[0] * sc, at[1] * sc, at[2] * sc).applyQuaternion(gq); G.position.set(hp.x - vc.x, hp.y - vc.y, hp.z - vc.z); }
       return psi; };
     return { act: step, E, HS, TURN, footAt, tStop, rig: RG }; };   /* rig (Mewtwo 4.6): til en gest oppå bevegelsen (kastet) */
