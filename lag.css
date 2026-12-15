@@ -1,0 +1,61 @@
+/* Laget og Pokémon-visningen (lag.js, v2-layout del 1). Rommet ligger over byen og flaten (town.css), alltid natt: lys tekst på mørkt blått.
+   Tallene er punkter på 390 × 844 fra skissene (mock.css: .bar, .tg, .bxg, .fa3, .fl3, .gr, .sl, .pluss, .mv, .kr, .ef, .lv og de blå glass-reglene).
+   --lgT = toppen på knappene, --lgB = bunnen på linja (samme sted som byens linje), --lgk = sonen krympet på lave skjermer. */
+.lg{position:fixed;inset:0;z-index:30;overflow:hidden;color:#fbf1dc;font-family:var(--font);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  --lgT:max(14px,calc(env(safe-area-inset-top,0px) + 6px));--lgB:max(14px,calc(env(safe-area-inset-bottom,0px) + 4px));--ink2:rgba(251,241,220,.8);--ink3:rgba(251,241,220,.56);--serif:Georgia,"Times New Roman",serif;--tyink:#17130f;
+  transition:opacity .2s ease}
+.lg[hidden]{display:none}
+.lg.lg-out{opacity:0;pointer-events:none}
+.lg.lg-solid{background:linear-gradient(#0b1330,#060a1c)}
+.lg button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lg .tn{font-variant-numeric:tabular-nums}
+/* tonen: rommets eget lag over flaten (blå; shiny-kortet kryssfader til isblått) */
+.lg-tone{position:absolute;left:0;right:0;top:0;height:640px;pointer-events:none;mix-blend-mode:screen;transition:opacity .25s ease;
+  background:radial-gradient(300px circle at 50% calc(var(--lgT) + 190px),rgba(111,159,224,.42),rgba(111,159,224,.14) 150px,rgba(111,159,224,0) 300px)}
+.lg-tone.lg-ice{opacity:0;background:radial-gradient(300px circle at 50% calc(var(--lgT) + 190px),rgba(159,220,255,.46),rgba(159,220,255,.15) 150px,rgba(159,220,255,0) 300px)}
+.lg.lg-sh .lg-tone{opacity:0}.lg.lg-sh .lg-tone.lg-ice{opacity:1}
+/* skjermene: én kolonne (440 px på brede skjermer); den som går, tar ikke trykk */
+.lg-scr{position:absolute;inset:0}
+.lg-scr.lg-gone{pointer-events:none}
+.lg-col{position:absolute;top:0;bottom:0;left:0;right:0;margin:0 auto;max-width:440px}
+/* toppen: ‹, tittelen og knappen til høyre, alle på samme høyde */
+.lg-bk,.lg-kn,.lg-rb{position:absolute;top:var(--lgT);height:44px;border-radius:22px;display:grid;place-items:center;background:rgba(30,44,90,.62);box-shadow:inset 0 0 0 1px rgba(200,218,255,.2);color:#fbf1dc}
+.lg-bk{left:14px;width:44px}
+.lg-rb{right:14px;width:44px}
+.lg-kn{right:14px;top:calc(var(--lgT) + 1px);height:42px;display:flex;align-items:center;gap:8px;padding:0 14px 0 11px;font-size:16px;font-weight:620}
+.lg-tit{position:absolute;left:66px;right:66px;top:var(--lgT);height:44px;margin:0;display:flex;align-items:center;justify-content:center;font:700 26px/1 var(--serif);letter-spacing:.01em;color:#fbf1dc;text-shadow:0 2px 10px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden}
+.lg-my{display:inline-flex;align-items:center;gap:7px;font-size:17px;font-weight:650;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.lg-coin{width:15px;height:15px;border-radius:50%;display:inline-block;flex:none;background:radial-gradient(circle at 36% 32%,#fff0bd,#f0c15a 46%,#a86f16);box-shadow:inset 0 0 0 1.5px rgba(255,243,200,.55)}
+.lg-i{display:block;flex:none}
+/* sonen på 646 punkter mellom toppen og linja (y 104–750 i skissene), sentrert og krympet på lave skjermer */
+.lg-stg{position:absolute;left:0;right:0;top:calc(var(--lgT) + 44px);bottom:calc(var(--lgB) + 66px)}
+.lg-dz{position:absolute;left:0;right:0;top:50%;height:646px;margin-top:-323px;transform:scale(var(--lgk,1));transform-origin:50% 50%}
+.lg-mid{position:absolute;left:0;right:0;text-align:center}
+/* linja nederst: som .bar i skissene og byens linje (town.css), på samme sted */
+.lg-bar{position:absolute;z-index:5;left:12px;right:12px;bottom:var(--lgB);max-width:436px;margin:0 auto;height:66px;border-radius:33px;background:linear-gradient(#422c1d,#20140d);
+  box-shadow:0 0 0 1px rgba(255,214,140,.55),0 0 0 2px rgba(0,0,0,.4),0 12px 28px rgba(0,0,0,.55),0 0 26px rgba(255,170,70,.16)}
+.lg-bar[hidden]{display:none}
+.lg-bi{position:absolute;inset:0;display:flex;align-items:center;gap:11px;padding:0 9px 0 10px}
+.lg-bi.lg-gone{pointer-events:none}
+.lg-bic{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#3a1d08;background:linear-gradient(#ffdc95,#f0a84a);box-shadow:0 0 14px rgba(255,180,80,.45)}
+.lg-btx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lg-btx small{font-size:13px;font-weight:600;color:#f2b865}
+.lg-btx b{font-size:18px;font-weight:680;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-btx em{font-style:normal;font-size:14px;color:var(--ink2);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.lg-btx em .lg-coin{width:13px;height:13px}
+.lg-bb{flex:none;min-width:88px;height:48px;padding:0 20px!important;border-radius:24px;font-size:17px!important;font-weight:720!important;color:#2b1608!important;background:linear-gradient(#ffe9b6,#f0b25a)!important;box-shadow:0 3px 0 #a5621f,inset 0 1px 0 rgba(255,255,255,.7)}
+.lg-bb:disabled{color:rgba(251,241,220,.6)!important;background:rgba(255,255,255,.08)!important;box-shadow:inset 0 0 0 1px rgba(255,214,140,.25);cursor:default}
+.lg-bb:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #a5621f,inset 0 1px 0 rgba(255,255,255,.7)}
+/* laget som flyr mellom skjermene (lgFly) */
+.lg-fly{position:absolute;inset:0;z-index:6;pointer-events:none}
+/* typeikonene i rommet (samme som tyIc, i størrelsen --ts) */
+.lg .lg-ty{width:var(--ts,26px);height:var(--ts,26px)}.lg .lg-ty svg{width:66%;height:66%}
+/* stjernene (reserven for strsEl): appens stjerner i størrelsen --s med mellomrom --g */
+.lg-st{gap:var(--g,2px)}.lg-st i{width:var(--s,14px);height:var(--s,14px);background:rgba(200,218,255,.16)}
+.lg-st i.on{background:linear-gradient(150deg,#fff3c0 0%,#ffd463 35%,#eba92c 70%,#b97410 100%);filter:drop-shadow(0 0 3px rgba(255,190,80,.35))}
+/* figurene: reserven (lgFig) står med foten på bunnen av boksen, midt på */
+.lgf{position:relative;display:block;flex:none}
+.lgf .sprb{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;align-items:flex-end;justify-content:center}
+.lgf .spr{width:auto;height:auto;max-width:none;object-fit:fill;filter:drop-shadow(0 6px 5px rgba(2,5,20,.55))}
+.lg .sprb.shiny::after,.lg .sprb.dark::after{display:none}
+@media (prefers-reduced-motion:reduce){.lg,.lg-tone{transition:none}}

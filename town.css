@@ -75,9 +75,22 @@ body:has(.tw-back) #nav{display:none}
 .tw-tp.kort{transition-duration:.3s}
 .tw-tp.in{opacity:1}
 .tw-tp.ut{opacity:0;transition:opacity .85s ease}
-/* inn i et sted (townEnter): linja og lappen viker mens kameraet går mot huset; lappen venter på lyktene ved ankomsten */
-.town.tw-in .tw-hud,.town.tw-in .tw-lapp{opacity:0;transition:opacity .25s ease}
+/* inn i et sted (townEnter): panelet og lappen viker mens kameraet går mot huset; linja står stille på samme sted til rommets linje tar over (tw-hid).
+   Lappen venter på lyktene ved ankomsten. tw-now: linja og panelet bytter uten overgang (townBack, under rommet som toner ut). */
+.town.tw-in .tw-panel,.town.tw-in .tw-lapp{opacity:0;transition:opacity .25s ease}
+.town.tw-in .tw-line,.town.tw-in .tw-panel{pointer-events:none}
+.town.tw-now .tw-line,.town.tw-now .tw-panel{transition:none!important}
+/* FLATEN (townFlate): byen uskarp og mørk som eget lag over bildet, under linja; den toner inn på 0,3 s når et rom åpnes (tw-rom) og ut på 0,2 s.
+   Mens rommet står, er byen skjult under den (tw-hid) og livslagene av, og linja og lappen tar ikke trykk. */
+.tw-fl{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .2s ease}
+.town.tw-rom .tw-fl{opacity:1;transition-duration:.3s}
+.town.tw-rom .tw-liv{display:none}
+.town.tw-hid .tw-hud,.town.tw-hid .tw-lapp{visibility:hidden}
+.town.tw-hid .tw-sc{visibility:hidden}
+/* toppstripa (treneren, myntene, ?) står over byen: den viker med byen når et rom åpnes, og kommer tilbake med den */
+.wrap:has(>.town)>.top,.wrap:has(>.town)>.helpb{transition:opacity .2s ease}
+.wrap:has(>.town.tw-rom)>.top,.wrap:has(>.town.tw-rom)>.helpb{opacity:0;pointer-events:none;transition-duration:.3s}
 .tw-lapp.tw-wait{opacity:0}
 /* Appearance: de fire temaene i to rader */
 .seg.tw-thseg{display:grid;grid-template-columns:1fr 1fr}
-@media (prefers-reduced-motion:reduce){.tw-lapp{animation:none}.tw-panel,.tw-line,.tw-cv{transition:none}}
+@media (prefers-reduced-motion:reduce){.tw-lapp{animation:none}.tw-panel,.tw-line,.tw-cv,.tw-fl{transition:none}}
