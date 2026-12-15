@@ -3714,6 +3714,7 @@ function gdNextTx(res) {
   return `${tl('Next')}: ${nx.k <= GDN ? `battle ${nx.k} of ${GDN}` : `battle ${nx.k}`}${nx.pro ? ' · ' + tl('a super challenger') : ''}${nx.prize ? ' · ' + gdPrizeTx(nx.prize) : ''}`;
 }
 actReg({
+  gymgo: () => BA.gdenter(),   /* gdwk: «Go» på Gym-dagen i uka */
   gdenter: () => { if (!gd2()) { closeOv(); return render(); } BT.B = null; BT.busy = false; BT.res = null; if (!gdSt().run) { BT.gdty = null; BT.gdsel = []; } sfx.open(); gdScreen(); },
   gdty: el => { const t = +el.dataset.k, G = gdSt(); BT.gdty = t; BT.gdsel = ((G.teams || {})[t] || []).filter(u => gdOfTy(monBy(u), t)); if (!BT.gdsel.length) BT.gdsel = gdBest(t, 6); sfx.tap(); gdScreen(); const o = $('#ov'); if (o) o.scrollTop = 0; },
   gdtyb: () => { BT.gdty = null; sfx.tap(); gdScreen(); },

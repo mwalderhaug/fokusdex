@@ -786,7 +786,7 @@ function ukaSet(v, keep) { UKA = v ? 1 : 0; if (keep) try { if (UKA) localStorag
 /* Ukedagen til datoen d ('2026-12-18'): 0 = søndag … 6 = lørdag, regnet av kalenderen alene (ingen tidssone). */
 const ukaDow = d => { const q = String(d || '').split('-').map(Number), t = Date.UTC(q[0], q[1] - 1, q[2]); return isFinite(t) ? new Date(t).getUTCDay() : new Date().getDay(); };
 const ukaAdd = (d, n) => { const q = String(d).split('-').map(Number), t = new Date(Date.UTC(q[0], q[1] - 1, q[2] + n)); return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`; };
-const ukaGym = () => typeof gymOn === 'function' && !!gymOn() && MODES.includes('gym');
+const ukaGym = () => typeof gymOn === 'function' && !!gymOn() && (MODES.includes('gym') || (typeof gd2 === 'function' && !!gd2()));   /* gdwk: Gym Leader (gd2) står ikke i MODES */
 /* Fredagens ekspedisjon på kampdagen d: 'open' (kan startes, eller et løp står), 'done' (ukas løp er spilt), '' (ikke låst opp, eller ingen billetter). */
 function ukaWk(d) {
   if (typeof wkOn !== 'function' || !d || !wkOn()) return '';
@@ -3558,6 +3558,8 @@ const gdFails = () => { const t = gdSt().tries; return t && t.d === gdDay() ? t.
 const gdLeft = () => Math.max(0, GDTRY - gdFails());
 const gdOn = () => !!gd2() && modeOn('gym');
 const gdOpen = () => gdOn() && !dayShut() && (!!gdSt().run || gdLeft() > 0);
+/* gdwk: krokene uka spør etter (ukaGym, ukaPlay): onsdag og søndag er Gym Leader når modusen finnes. På globalThis, så testene kan bytte dem ut. */
+if (typeof globalThis !== 'undefined') { if (typeof globalThis.gymOn !== 'function') globalThis.gymOn = () => !!gd2(); if (typeof globalThis.gymOpen !== 'function') globalThis.gymOpen = () => typeof gd2 === 'function' && gd2() ? gdOpen() : modeOn('gym'); }
 const gdBadges = () => Object.keys(gdSt().b).length;
 const gdBeats = T => TYPES.map((x, a) => a).filter(a => CH[a][T] === 2);
 /* Laget: 3–6 ulike Pokémon av typen, høyst én legendarisk eller mytisk, og høyst én med Mega-stein. '' når laget holder, ellers hvorfor ikke. */
