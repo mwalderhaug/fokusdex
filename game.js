@@ -652,6 +652,12 @@ const bornStars = m => starsFor(m.iv.reduce((a, b) => a + b, 0)), nowStars = m =
 /* st2 (1A): gullkraften. Hver gullstjerne (født) over den første gir ST2G på alle verdiene, bare for spillerens egne (m.u finnes). */
 const ST2G = 0.02;
 const goldM = m => st2On() && m && m.u != null && m.iv ? 1 + ST2G * Math.max(0, bornStars(m) - 1) : 1;
+/* st2b: raidbossen følger gullkraften til laget (Jazz 16.00). g = snittet av goldM for de seks (1 uten gullstjerner og uten st2). Bossen får
+   ST2RL × (g − 1) × nivået i ekstranivåer, og Arceus HP × (1 + ST2ARC × ST2RL × (g − 1)). Stilt med sim/perleg.js mot laget til Jazz. */
+const ST2RL = 2, ST2ARC = 1.5;
+const goldTeam = party => { if (!st2On() || !party || !party.length) return 1; let s = 0; for (const m of party) s += goldM(m); return s / party.length; };
+const goldRaidXl = (party, lv) => Math.round(lv * ST2RL * (goldTeam(party) - 1));
+const goldRaidM = (party, id) => id === ARCEUS ? 1 + ST2ARC * ST2RL * (goldTeam(party) - 1) : 1;
 /* st2 (1A): Dex husker den beste fødte per art (S.gsv = { art: beste IV-sum }), også når den er solgt eller byttet bort. gstBest = stjernene. */
 function gstNote(m) { if (!m || !m.iv || m.sh) return; const s = m.iv.reduce((a, b) => a + b, 0), o = S.gsv || (S.gsv = {}); if ((o[m.id] || 0) < s) o[m.id] = s; }
 function gstBest(id) { let s = (S.gsv || {})[id] || 0; for (const m of S.mons) if (m.id === id && m.iv && !m.sh) s = Math.max(s, m.iv.reduce((a, b) => a + b, 0)); return s ? starsFor(s) : 0; }
