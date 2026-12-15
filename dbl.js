@@ -97,7 +97,7 @@ function dblFoeActs(B) {
           let sc = mine.reduce((a, t) => a + (t ? val(estDmg(B, u, t, m) * DBLSPR, t) : 0), 0);
           if (sp === 'a3' && pa) { const e = effX(B, u, pa, m[1]), air = m[1] === 4 && !grounded(pa); if (e > 0 && !air) sc -= Math.min(1, estDmg(B, u, pa, m) * DBLSPR / Math.max(1, pa.hp)) * 120; }
           opts.push({ k, tg: 0, sc, sp: 1 });
-        } else for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; const d = estDmg(B, u, t, m) * (helped.has(u) ? 1.5 : 1); opts.push({ k, tg: j, sc: val(d, t), d, t }); }
+        } else for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; const d = estDmg(B, u, t, m) * (helped.has(u) ? 1.5 : 1); opts.push({ k, tg: j, sc: val(d, t) - (RECHARGE.has(n) ? RECHP : 0), d, t }); }   /* mek1 */
       } else {
         for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; dblPt(B, 'foe', i, j); opts.push({ k, tg: j, sc: DEADMV.has(x.i) ? 0 : aiStatus(B, u, t, m, iq) }); }
       }
@@ -150,6 +150,9 @@ function dblMove(B, x, ev, q) {
   const s = x.s, o = opp(s), u = x.u, slot = x.k >= 0 ? u.mv[x.k] : null, m = slot ? MOVES[u.v.enc ? u.mv[u.v.enc.k].i : slot.i] : null, sp = dblSpread(m);
   const live = [0, 1].filter(j => dblAt(B, o, j));
   if (!live.length) return;
+  /* mek1: hvileturen (V.rech) er én handling, uansett hvilket angrep det tvungne valget peker på (k = 0 kan være et spredningsangrep eller Follow Me): motoren sier
+     «must recharge!», og ingenting annet skjer. */
+  if (u.v.rech) { const j = dblAim(B, s, x.tg == null ? live[0] : x.tg), p = dblPt(B, s, x.i, j >= 0 ? j : live[0]), g = []; useMove(B, s, x.k, g, 0); dblTag(g, 0, p); ev.push(...g); x.done = 1; return; }
   /* Follow Me, Rage Powder og Helping Hand: regnet her (motoren har dem ikke). */
   if (m && DBLSUP.has(m[0])) {
     const p = dblPt(B, s, x.i, live[0]), g = [], N = nmOf(s, u); if (slot) slot.pp = Math.max(0, slot.pp - 1);

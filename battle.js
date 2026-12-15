@@ -28,6 +28,9 @@ const STN = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed', 'accuracy
 const AIL = { 1: 'par', 2: 'slp', 3: 'frz', 4: 'brn', 5: 'psn' };
 const AILTXT = { par: 'is paralyzed! It may be unable to move!', slp: 'fell asleep!', frz: 'was frozen solid!', brn: 'was burned!', psn: 'was poisoned!' };
 const RECHARGE = new Set(['Hyper Beam', 'Giga Impact', 'Blast Burn', 'Frenzy Plant', 'Hydro Cannon', 'Rock Wrecker', 'Roar of Time']), BOOM = new Set(['Explosion', 'Self-Destruct']);
+/* mek1: KI-en trekker RECHP poeng fra et angrep med hviletur, så et annet som også slår ut, velges (hvileturen koster nå også når målet besvimer). 25 er nok til
+   at støyen i valget (±10 %) aldri snur det når begge slår ut. */
+const RECHP = 25;
 /* To-runders angrep: [tekst i første runde, 1 = utenfor rekkevidde mens den lader]. */
 const CHARGE = { 'Fly': ['flew up high!', 1], 'Dig': ['burrowed its way under the ground!', 1], 'Bounce': ['sprang up!', 1], 'Dive': ['hid underwater!', 1], 'Shadow Force': ['vanished instantly!', 1],
   'Sky Drop': ['took its foe into the sky!', 1],
@@ -798,7 +801,9 @@ function useMove0(B, s, k, ev, ord) {
       if (t.hp > 0) berryCheck(B, o, ev);
       if (u.hp > 0) berryCheck(B, s, ev);
     }
-    if (RECHARGE.has(m[0]) && t.hp > 0) V.rech = 1;
+    /* mek1: hvileturen etter et treff, også når målet besvimer (fra generasjon 2 og i Black/White; generasjon 1 hadde den bare når målet sto). Bom, Protect,
+       immunitet og «But it failed!» har gått ut over (stop), så de gir ingen hviletur; et treff på en Substitute gir hviletur. */
+    if (RECHARGE.has(m[0]) && u.hp > 0) V.rech = 1;
     if (BOOM.has(m[0]) || m[0] === 'Final Gambit') { u.hp = 0; ev.push({ t: 'hit', side: s, hp: 0, e: 1, quiet: 1 }); }
     if (u.hp > 0 && m[6] === 7 && m[12].length && Math.random() * 100 < (m[11] || 100) * (m[12].some(x => x[1] > 0) ? sec : 1)) changeStats(B, s, m[12], ev);
     if (t.hp > 0 && !sub) {
@@ -1218,6 +1223,7 @@ function aiAct(B) {
       if (t.v.away) sc = 1;
       if (BOOM.has(m[0]) || m[0] === 'Final Gambit') sc = u.hp < u.max * 0.25 ? sc * 0.8 : sc * 0.12;
       if (m[9] < 0 && u.hp < u.max * 0.2) sc *= 0.8;
+      if (RECHARGE.has(m[0])) sc -= RECHP;   /* mek1: hvileturen koster, også når den slår ut */
     } else sc = V.taunt || DEADMV.has(x.i) || aiBounced(u, t, m) ? 0 : aiStatus(B, u, t, m, iq);
     opts.push([k, sc * (0.9 + Math.random() * 0.2)]);
   });
