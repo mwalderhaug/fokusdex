@@ -1140,7 +1140,14 @@ function townCamGo(k, then) {
   const z = 2.2, kk = TWN.k, [cx, cy] = p.c, tx = TWN.dx + cx * kk * (1 - z), ty = TWN.dy + cy * kk * (1 - z);
   TWN.busy = 1; el.classList.remove('tw-out'); el.classList.add('tw-in', 'tw-cam');
   sc.style.transition = 'transform .42s cubic-bezier(.45,0,.6,1), opacity .42s ease'; sc.style.transform = `translate(${tx}px,${ty}px) scale(${kk * z})`; sc.style.opacity = '0';
-  setTimeout(() => { TWN.busy = 0; TWN.from = k; try { then(); } finally { if (TWN.el && TWN.el.isConnected) townLayout(); } }, 400);
+  setTimeout(() => { TWN.busy = 0; TWN.from = k; try { then(); } finally { if (TWN.el && TWN.el.isConnected) { if (townOvWait()) setTimeout(() => { if (TWN.el && TWN.el.isConnected && !TWN.room) townLayout(); }, 320); else townLayout(); } } }, 400);
+}
+/* Kom et overlegg i full skjerm over byen (kampene, raidet, enga), venter kameraet med å gå tilbake til overlegget har tonet seg inn (.ovfade, 0,2 s). Før sto
+   hele byen i full lysstyrke i ett bilde mellom den mørke zoomen og overlegget som tonet inn over den (samlingen, smooth 15.12: målt i t_ovg, et sprang på +70
+   i lysstyrke). Et ark dekker ikke byen: da går kameraet tilbake med en gang, som før. localStorage fokusdex.ovg = '0' gir det gamle. */
+function townOvWait() {
+  try { if (localStorage.getItem('fokusdex.ovg') === '0') return false; } catch (_) {}
+  const o = document.getElementById('ov'); return !!o && !o.hidden;
 }
 /* Tilbake fra en fane eller studieskjermen: byen starter inne ved stedet du kom fra og går ut på 0,36 s (linja og lappen kommer etter). Uten et sted
    (Profile) kommer byen inn fra litt nærmere midten. */
