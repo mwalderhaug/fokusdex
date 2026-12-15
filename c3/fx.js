@@ -918,12 +918,14 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(camera
                        farger: { dyp: '#0b2a3a', lys: '#2fa39a', himmel: '#9cc4dc', horisont: '#d8e6ee', skum: '#eef6fa', sol: '#fff2d6' }, sol: [x, y, z] (retning), seed })
        hav.hoyde(x, z, t) → y        hav.punkt(x, z, t) → [x, y, z] der vannet i (x, z) er nå        hav.normal(x, z, t) → [nx, ny, nz]
        hav.fart(x, z, t) → [vx, vy, vz] vannets fart i flaten (til sprut, skum og det som flyter)   hav.tabell() → [{ lambda, c, T, A, retning }]
+     KROPPER I VANNET: hav.inni(i, { a, b, r, farge, demp, synlig }) (i 0–3): en kapsel inne i vannet som synes gjennom flaten, mørkere og blåere jo dypere den ligger, og bare der
+       refleksen ikke tar over: hvalen i bølgen (Manaphy), Kyogre under flaten. Flere kapsler gir en form. Den tegnes ikke selv: den er bare det vi ser gjennom vannet.
      RINGENE: hav.ring(i, { p: [x, z], t0, A, lambda }) (i 0–7): ringer etter et plask. Fronten går med gruppefarten, toppene med fasefarten (en ring trekker nye ringer etter
        seg innenfra), og høyden faller med avstanden og tiden. A = 0 slår ringen av.
      DØNNINGEN: hav.dyning({ t0, s0 (avstand fra land når den starter), H0, T (perioden, s), retning: [x, z] (mot land), land: [x, z] (et punkt på strandlinja), dyp: s → dypet
        s ut fra land (standard: en strand med helling 0,03), gamma: 0,78 }) gir én lang bølge som kommer inn mot land. Farten er √(g·(dyp + H)) der det er grunt (og bølgens
        egen fart der det er dypt), høyden følger Greens lov (H ∝ dyp^−¼) mens den grunnes opp, og den brekker når H > gamma · dyp (McCowan): fronten blir bratt, leppa kastes
-       fram og faller fritt på √(2H / g), og det som går videre, er en lavere front av hvitt vann. tilstand(t) → { s, H, c, dyp, brekk (0–1), leppe (0–1) }.
+       fram og faller fritt på √(2H / g), og det som går videre, er en lavere front av hvitt vann. tilstand(t) → { s, H, c, dyp, brekk (0–1), leppe (0–1) }. kam(t, n, halv) → n punkter langs toppen.
      SPRANGET (FX.sprang(t, o)): en kropp som bryter flaten (hval, Kyogre, Lugia, Manaphy). Tyngdepunktet går en rett linje under vann og en ballistisk bane over (g fra
        skalaen), kroppen følger farten med et etterslep og ruller om lengdeaksen, og tidene for plaskene kommer med. Knølhvaler (Segre m.fl. 2020) bryter med 1,1–8,9 m/s i
        14–82° og ruller opptil 178°; de største kommer nesten loddrett ut. o = { t0 (tyngdepunktet i flaten), p: [x, y, z], v, a (rad over vannrett), retning (rad om loddlinja),
@@ -950,8 +952,13 @@ ${HAV}
 void main(){ vec4 w0 = modelMatrix * vec4(position, 1.); vec2 p = w0.xz; vec3 d, nn; float J, fb; hav(p, uFxT, d, nn, J, fb); vec3 w = vec3(p.x + d.x, uY0 + d.y, p.y + d.z);
   vW = w; vP0 = p; vH = d.y; vec4 mv = viewMatrix * vec4(w, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
   const FS_HAV = `varying vec3 vW; varying vec2 vP0; varying float vZ, vH; uniform float uFxT; uniform sampler2D uTex; uniform vec3 uDeep, uScat, uSky, uHor, uFoamC, uSunC, uSun; uniform float uSkum, uGlit;
+uniform vec4 uInA[4], uInB[4], uInC[4];
 ${CO}
 ${HAV}
+/* en kapsel inne i vannet (hvalen i bølgen, Kyogre under flaten): avstanden langs siktet fra flaten til kroppen, eller -1 (iq, kapsel-skjæring) */
+float havCap(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float r){ vec3 ba = pb - pa, oa = ro - pa; float baba = dot(ba, ba), bard = dot(ba, rd), baoa = dot(ba, oa), rdoa = dot(rd, oa), oaoa = dot(oa, oa);
+  float a = baba - bard * bard, b = baba * rdoa - baoa * bard, c = baba * oaoa - baoa * baoa - r * r * baba, h = b * b - a * c;
+  if (h >= 0.) { float t = (-b - sqrt(h)) / a, y = baoa + t * bard; if (y > 0. && y < baba) return t; vec3 oc = y <= 0. ? oa : ro - pb; b = dot(rd, oc); c = dot(oc, oc) - r * r; h = b * b - c; if (h > 0.) return -b - sqrt(h); } return -1.; }
 void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); vec3 N = normalize(nn), V = normalize(cameraPosition - vW), L = normalize(uSun); float nv = dot(N, V); if (nv < .02) { N = normalize(N + V * (.02 - nv)); nv = .02; }
   float fr = .02 + .98 * pow(1. - nv, 5.); vec3 R = reflect(-V, N), sky = mix(uHor, uSky, pow(clamp(R.y, 0., 1.), .45));
   float th = clamp(vH / max(uHs, 1e-3) + .35, 0., 1.6), sss = pow(clamp(dot(V, -L) * .5 + .5, 0., 1.), 5.) * th * (1. - fr);
@@ -959,6 +966,9 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); vec3 N = nor
   float sp = smoothstep(.62, .8, texture2D(uTex, vP0 * .9 + vec2(uFxT * .07, -uFxT * .05)).b * .6 + texture2D(uTex, vP0 * 2.3 - uFxT * .11).g * .4);   /* glitter i punkter, ikke en flate */
   vec3 col = mix(water, sky * (.55 + .45 * uKeyC), fr) + uSunC * min(pow(max(dot(R, L), 0.), 220.) * 3.5 * uGlit * sp, 1.4);
   vec2 fu = vP0 * .09 + vec2(uFxT * .012, 0.); float nz = texture2D(uTex, fu).g * .6 + texture2D(uTex, fu * 3.3 + .27).r * .4, fm = clamp((1. - J) * 2.4 - .22, 0., 1.) + fb;
+  /* kroppene inne i vannet: mørkere og blåere jo dypere de ligger, og bare der refleksen ikke tar over (1 - fr) */
+  vec3 rd = normalize(refract(-V, N, .75)); for (int i = 0; i < 4; i++) { vec4 A = uInA[i], B = uInB[i], Cc = uInC[i]; if (B.w <= 0.) continue; float tt = havCap(vW, rd, A.xyz, B.xyz, A.w); if (tt < 0.) continue;
+    float k = exp(-tt * B.w) * (1. - fr * .8); col = mix(col, mix(uDeep * (uShC * 2. + uKeyC * .4), Cc.rgb * (uShC + uKeyC * (.35 + .45 * max(L.y, 0.))), exp(-tt * B.w * .6)), k * Cc.w); }
   fm = smoothstep(.32, .78, fm * (.5 + .75 * nz)) * uSkum; col = mix(col, uFoamC * (uShC + uKeyC * (.55 + .45 * max(dot(N, L), 0.))), fm);
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
   TOOLS.hav = (F, T, S) => o => { o = o || {}; const mpu = o.mpu || 1, g = 9.81 / mpu, lp = o.lambda || 40, Hs = o.Hs == null ? 2 : o.Hs, dyp = o.dyp || 0, n = min(12, o.n || 10), sk = o.skarp == null ? 0.75 : o.skarp;
@@ -969,6 +979,7 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); vec3 N = nor
     const u = { uW: uv(Array.from({ length: 12 }, (_, i) => W[i] ? new T.Vector4(W[i].d[0], W[i].d[1], W[i].k, W[i].A) : new T.Vector4())), uWp: uv(Array.from({ length: 12 }, (_, i) => W[i] ? new T.Vector4(W[i].om, W[i].ph, W[i].Q, 0) : new T.Vector4())),
       uNw: uv(n), uY0: uv(o.y || 0), uHs: uv(max(Hs, 1e-3)), uC: uv(new T.Vector2(...(o.senter || [0, 0]))), uFade: uv(new T.Vector2((o.r || 600) * 0.55, (o.r || 600) * 0.92)),
       uRg: uv(Array.from({ length: 8 }, () => new T.Vector4())), uRgK: uv(Array.from({ length: 8 }, () => new T.Vector4(1, 1, 1, 1))), uDy: uv(new T.Vector4()), uDy2: uv(new T.Vector4(1, 0, 0, 0)), uDyL: uv(new T.Vector2()),
+      uInA: uv(Array.from({ length: 4 }, () => new T.Vector4())), uInB: uv(Array.from({ length: 4 }, () => new T.Vector4())), uInC: uv(Array.from({ length: 4 }, () => new T.Vector4())),
       uSkum: uv(o.skum == null ? 0.7 : o.skum), uGlit: uv(o.glitter == null ? 1 : o.glitter), uSun: uv(new T.Vector3(...(o.sol || [0.3, 0.25, -1]))) };
     const fg = Object.assign({ dyp: '#0b2a3a', lys: '#2fa39a', himmel: '#9cc4dc', horisont: '#d8e6ee', skum: '#eef6fa', sol: '#fff2d6' }, o.farger || {});
     Object.assign(u, { uDeep: uv(col3(T, fg.dyp)), uScat: uv(col3(T, fg.lys)), uSky: uv(col3(T, fg.himmel)), uHor: uv(col3(T, fg.horisont)), uFoamC: uv(col3(T, fg.skum)), uSunC: uv(col3(T, fg.sol)) });
@@ -995,6 +1006,10 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); vec3 N = nor
     H.normal = (x, z, t) => { const e = 0.05 * (o.mpu ? 1 / o.mpu : 1), a = H.hoyde(x + e, z, t) - H.hoyde(x - e, z, t), b = H.hoyde(x, z + e, t) - H.hoyde(x, z - e, t); return v3n([-a, 2 * e, -b]); };
     H.fart = (x, z, t) => { const q = p0(x, z, t), h = 1 / 240, a = D(q[0], q[1], t - h), b = D(q[0], q[1], t + h); return [(b[0] - a[0]) / (2 * h), (b[1] - a[1]) / (2 * h), (b[2] - a[2]) / (2 * h)]; };
     H.tabell = () => W.map(w => ({ lambda: +(w.lam * mpu).toFixed(2), c: +(w.om / w.k * mpu).toFixed(2), T: +(TAU / w.om).toFixed(2), A: +(w.A * mpu).toFixed(3), retning: [+w.d[0].toFixed(2), +w.d[1].toFixed(2)] }));
+    /* En kropp inne i vannet som synes gjennom flaten (i 0–3): en kapsel fra a til b med radius r, fargen (kroppens), og hvor fort den forsvinner med dypet (demp: per enhet
+       siktlinje i vann; 0,15 for klart vann, 0,4 for grumsete). Flere kapsler gir en form (kropp, hale, finner). Uten a (eller synlig 0) er den borte. */
+    H.inni = (i, q) => { q = q || {}; const A = u.uInA.value[i], B = u.uInB.value[i], Cc = u.uInC.value[i]; if (!q.a || q.synlig === 0) { B.w = 0; return H; }
+      A.set(q.a[0], q.a[1], q.a[2], q.r || 1); B.set(q.b[0], q.b[1], q.b[2], q.demp || 0.18); const c = hex(q.farge || '#1c2430'); Cc.set(c[0], c[1], c[2], q.synlig == null ? 1 : q.synlig); return H; };
     H.ring = (i, q) => { q = q || {}; if (!q.A) { RG[i] = null; u.uRg.value[i].set(0, 0, 0, 0); return H; } const lam = q.lambda || lp / 8, k = TAU / lam, cp = Math.sqrt(g / k), cg = 0.5 * cp, tau = q.tau || 3 * Math.sqrt(lam / g) * 4;
       RG[i] = { p: q.p || [0, 0], t0: q.t0 || 0, A: q.A, k, cp, cg, tau }; u.uRg.value[i].set(RG[i].p[0], RG[i].p[1], RG[i].t0, q.A); u.uRgK.value[i].set(k, cp, cg, tau); return H; };
     /* dønningen: toppens plass og høyde regnes fram i faste steg fra t0 (en ren funksjon av tiden), og skyggeleggeren får tilstanden før hvert bilde */
@@ -1005,7 +1020,10 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); vec3 N = nor
         if (brk < 0 && Hh > gam * d) { brk = i * dt; Hb = Hh; } if (brk >= 0) { const tf = Math.sqrt(2 * Hb / g), a = i * dt - brk; b = c01(a / tf); Hh = mix(Hb, max(0.5 * d, 0.06 * Hb), sm5(c01((a - tf * 0.6) / (tf * 3)))); }
         const c = d < 0.2 * TAU / k ? Math.sqrt(g * (d + Hh)) : cLin; tab.push([s, Hh, c, d, b, TAU / k]); s -= c * dt; }
       const st = t => { const i = (t - t0) / dt; if (i <= 0) return tab[0]; const j = min(floor(i), tab.length - 2), f_ = i - j, A = tab[j], B = tab[j + 1]; return A.map((v, k_) => mix(v, B[k_], f_)); };
-      const Y = { tab, tBrekk: brk < 0 ? null : t0 + brk, tilstand(t) { const z = st(t), brekk = brk < 0 ? 0 : z[4]; return { s: z[0], H: z[1], c: z[2], dyp: z[3], lambda: z[5], brekk, leppe: brekk * (1 - sm5((t - (t0 + brk) - Math.sqrt(2 * Hb / g) * 1.4) / 0.8)) }; } };
+      const Y = { tab, tBrekk: brk < 0 ? null : t0 + brk,
+        /* n punkter langs toppen av bølgen (verden), halv bredde på hver side av linja gjennom land, til sprut (F.korn) og en kropp som svømmer i den */
+        kam(t, n, halv) { const z = Y.tilstand(t), px = -dir[2], pz = dir[0], out = []; for (let i = 0; i < (n || 9); i++) { const s_ = ((i + 0.5) / (n || 9) - 0.5) * 2 * (halv || 40), x = Ld[0] - dir[0] * z.s + px * s_, zz = Ld[1] - dir[2] * z.s + pz * s_; out.push([x, H.hoyde(x, zz, t), zz]); } return out; },
+        tilstand(t) { const z = st(t), brekk = brk < 0 ? 0 : z[4]; return { s: z[0], H: z[1], c: z[2], dyp: z[3], lambda: z[5], brekk, leppe: brekk * (1 - sm5((t - (t0 + brk) - Math.sqrt(2 * Hb / g) * 1.4) / 0.8)) }; } };
       F.pre.push(() => { const t = F.t, on = t >= t0 - 0.01, z = Y.tilstand(t); Dy.on = on ? 1 : 0; if (!on) { u.uDy.value.w = 0; return; }
         Dy.d = [dir[0], dir[2]]; Dy.L = Ld; Dy.uc = -z.s; Dy.H = z.H; Dy.Lw = max(z.lambda / 5.5, 0.4); Dy.st = c01(z.H / (gam * z.dyp)) ** 2; Dy.lip = z.leppe * 1.4; Dy.fb = z.brekk;
         u.uDy.value.set(Dy.d[0], Dy.d[1], Dy.uc, Dy.H); u.uDy2.value.set(Dy.Lw, Dy.st, Dy.lip, Dy.fb); u.uDyL.value.set(Ld[0], Ld[1]); });
