@@ -2297,8 +2297,8 @@ function finishFactory(B) {
     if (B.tr.ultra) { const c = B.tr.ci, extra = Math.round([600, 1000, 2000][c - 7] * sm * (B.dc || 1) * facDv()); res.coins += extra; S.coins += extra; rareLoot(c, res, give, [B.tr.ty], B.tr); if (res.lr) res.perks.push('A legendary raid waits for you: one attempt.'); ringAward(c, res); rarePrize(c, res); res.note = `${B.tr.cn}: extra rewards.`; }
     { const sp = FACSEALP[r - 1] || 0; if (sp && Math.random() < sp) { S.items.fseal = (S.items.fseal || 0) + 1; res.items.push('1 × Fortune Seal'); res.perks.push('A Fortune Seal: break it before a draft, and every ball for the rest of the run holds a better Pokémon.'); res.seal = 1; } }
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Sigil. Its prize waits under Profile, Achievements.`); } }
-    res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
-    if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'First light. The night is yours.'; facSealGift(res); facPkEnd(res); S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
+    res.roundDone = true; if (!(typeof pgOn === 'function' && pgOn())) raidRoll(RAIDWIN);   /* pg8: erstattet av raidet etter en hel natt */ raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
+    if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; if (typeof pgOn === 'function' && pgOn()) { S.pgrn = dayKey(); res.perks.push('A legendary is coming: a raid on your next study day.'); }   /* pg8 (10b) */ res.note = 'First light. The night is yours.'; facSealGift(res); facPkEnd(res); S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
     R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { const old = R.round > 1 ? R.team.map(x => Object.assign({}, x)) : []; R.team = null; R.offer = facOffer2(R.round, R.seal ? { gx: Math.max(1, R.gx | 0), seal: 1 } : { gx: R.gx }, old); R.old = old; R.open = 0; }   /* fd4: utkast i runde 1 og 3; segl1: seglet (R.seal) gjelder resten av løpet */
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
@@ -2723,16 +2723,20 @@ function raidPick() {
 /* HVOR OFTE (div9b): sjansen og ventetiden følger den høyeste divisjonen du har nådd (Rookie 5,6 % og 4 dager, Zenith 22 % og 1 dag), i stedet for faste RAIDP0 og RAIDCOOL.
    div9f: aldri to samme studiedag (S.rwait ≥ 1), heller ikke på Hard, der ventetiden ellers blir 0 fra Champion og opp. */
 const divP0 = () => RAIDP0 * (0.7 + 0.15 * (divBest() - 1)), divCool = () => Math.max(1, 4 - Math.floor((divBest() - 1) / 3));
+/* pg8 (forslag 10c): fra Master eller PGLR legendariske gjelder Hard sine raidtall (rf og rc) på alle vanskelighetsgradene. */
+const PGDVR = 7, PGLR = 20, pgLate = () => typeof pgOn === 'function' && pgOn() && (divBest() >= PGDVR || Object.keys(S.caught || {}).filter(id => isLeg(+id)).length >= PGLR);
+const pgRc = () => pgLate() ? Math.min(diff().rc || 0, DIFF[2].rc || 0) : diff().rc || 0, pgRf = () => pgLate() ? Math.max(diff().rf || 1, DIFF[2].rf || 1) : diff().rf || 1;
 function raidRoll(p) {
   if (S.raid || !S.party.length || (jOn() && !S.humb)) return false;
   /* Et bestilt raid (S.rforce = 'ÅÅÅÅ-MM-DD', settes bare for hånd i én lagring etter protokollen): ingen trekning før den dagen, og den første
      trekningen fra og med den dagen gir et raid. Det er en vanlig trekning (S.humb = 1: ikke det første møtet med Mewtwo eller Arceus), og
      artene i S.rnot er utelatt (raidPick). */
   if (S.rforce) { if (dayKey() < S.rforce) return false; delete S.rforce; S.humb = 1; return raidSpawn(); }
+  if (typeof pgOn === 'function' && pgOn() && S.pgrn && S.pgrn < dayKey()) { delete S.pgrn; S.humb = 1; return raidSpawn(); }   /* pg8 (10b): raidet etter en hel natt */
   /* Det første raidet kommer tidlig, uten trekning. */
   if (!S.humb && (S.rwait || 0) >= HUMBDAY) return raidSpawn();
-  const w = (S.rwait || 0) - divCool() - (diff().rc || 0); if (w < 0 || (S.rwait || 0) < 1) return false;
-  return Math.random() < (p != null ? p : divP0() + RAIDPITY * w) * (diff().rf || 1) ? raidSpawn() : false;
+  const w = (S.rwait || 0) - divCool() - pgRc(); if (w < 0 || (S.rwait || 0) < 1) return false;   /* pg8 (10c) */
+  return Math.random() < (p != null ? p : divP0() + RAIDPITY * w) * pgRf() ? raidSpawn() : false;
 }
 /* Seieren er fangsten: den legendariske blir med deg i det raidet er vunnet, uten kast. Nivået er som for et møte i gresset (etter laget ditt),
    ikke raidnivået. res.cau = { u, isNew } til oppsummeringen. */
