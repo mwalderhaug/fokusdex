@@ -39,3 +39,5 @@ FILES.push('./c3/br.js');
 FILES.push('./c3/fx.js');
 /* liga.js (lig1): ligaen på skjermen. På en egen linje, så FILES-linja over ikke kolliderer mellom grenene. */
 FILES.push('./liga.js');
+/* v2i.js: v2-introen, logoen og valget (bak nøkkelen V2I.on() til v2 slippes). På en egen linje, så FILES-linja ikke kolliderer mellom grenene. */
+FILES.push('./v2i.js');

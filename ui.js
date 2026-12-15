@@ -2251,7 +2251,12 @@ window.addEventListener('storage', ev => { if (ev.key === KEY) tabShow(); });
 render();
 clockCheck();
 netTime().then(o => { if (o != null && clockCheck() && $('#ov').hidden) render(); });
-if (S.started && S.timer) showTimer(); else if (!(typeof liveGate === 'function' && liveGate()) && S.started) { if (S.tour !== TOURV) tourShow(0); else if (!whatsNew() && !giftSheet() && !jAfter() && !incSheet() && !wkDay10() && typeof raidArrive === 'function' && raidGo()) raidArrive(); }
+/* Arkene som kan komme når appen åpnes (guiden, What's new, gaver, raidvarselet). v2-introen (v2i.js) kommer foran alt annet første gang v2 åpnes, også for
+   nye spillere, og kaller v2After når den er ferdig, så arkene kommer etter den. En økt som går og en kamp som står, eier skjermen: da kommer introen neste gang. */
+function bootSheets() { if (S.tour !== TOURV) tourShow(0); else if (!whatsNew() && !giftSheet() && !jAfter() && !incSheet() && !wkDay10() && typeof raidArrive === 'function' && raidGo()) raidArrive(); }
+function v2After(replay) { if (replay) return; if ($('#ov').hidden) render(); if (S.started && !S.timer && $('#ov').hidden && $('#sheet').hidden) bootSheets(); }
+A.v2intro = () => { if (typeof V2I !== 'undefined' && V2I.on()) { closeSheet(); V2I.open({ replay: 1 }); } };
+if (S.started && S.timer) showTimer(); else if (!(typeof liveGate === 'function' && liveGate())) { if (typeof V2I !== 'undefined' && V2I.due()) V2I.open(); else if (S.started) bootSheets(); }
 ghPull();
 setTimeout(() => PACK.init(), 2500);
 /* Adressen …/#lab åpner demoen direkte. */
