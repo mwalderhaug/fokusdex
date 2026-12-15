@@ -1367,7 +1367,7 @@ function jFriend() {
 const has = k => !!(S.ulk && S.ulk[k]);
 /* WHAT'S NEW: vises én gang, første gang appen åpnes etter en oppdatering (S.wn < WNV). Hold det til noen få korte linjer, uten å røpe noe.
    Øk WNV og bytt linjene når en utgivelse har noe spillerne merker. Nye spillere ser det ikke (S.wn settes når spillet starter). */
-const WNV = 119, WN = ['Try Fokusdex v2: tap Demo v2 on the Focus page. It plays on a copy of your save.', 'New raid intros, and many of the old ones are better.', 'Some adjustments to raids and bosses.'];
+const WNV = 118, WN = ['New raid intros, and many of the old ones are better.', 'Some adjustments to raids and bosses.'];   /* is4: linja om demoen ('Try Fokusdex v2: …', i LNO) og WNV 119 kommer når demoen slippes til alle */
 /* Første linje for dem som går reisen (whatsNew i ui.js). */
 const WNJ = 'Your journey: new things now open one study day at a time. See the card on the Focus page.';
 function featCheck() { S.ulk = S.ulk || {}; if (!jOn()) return 0; let ch = 0; for (const [k, d] of JOURNEY) if (!S.ulk[k] && (S.jd || 0) >= d) { S.ulk[k] = 1; ch = 1; } return ch; }
