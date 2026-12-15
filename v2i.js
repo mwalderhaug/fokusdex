@@ -529,50 +529,18 @@ const V2I = (() => {
       }
     };
   })());
-  /* 6. Én stor silhuett (de nye introene): noe enormt reiser seg ut av mørket og dekker stjernene, og et øye åpner seg. Ingen navn. Tegningen hentes fra det
+  /* 6. Én stor silhuett (de nye introene): noe enormt reiser seg ut av mørket og dekker stjernene, og et svakt rødt skjær
+     kommer bak det. Ingen øyne (Jazz 15.12: «Ingen øyne i det hele tatt faktisk.») og ingen navn. Tegningen hentes fra det
      åpne arkivet, som bildene ellers i appen. Kommer den ikke, brukes den kodetegnede reserven (hode og skuldre med horn). */
   PICS.push((() => {
     const col = [].concat(P.line(-250, 460), P.cub(-250, 460, -244, 250, -210, 160, -150, 132).slice(1), P.cub(-150, 132, -100, 120, -84, 100, -80, 58).slice(1), P.cub(-80, 58, -92, 10, -128, -60, -134, -150).slice(1), P.cub(-134, -150, -104, -96, -74, -66, -50, -56).slice(1),
       P.cub(-50, -56, -30, -84, -12, -96, 0, -118).slice(1), P.cub(0, -118, 12, -96, 30, -84, 50, -56).slice(1), P.cub(50, -56, 76, -70, 112, -104, 146, -166).slice(1), P.cub(146, -166, 136, -64, 96, 8, 82, 58).slice(1),
       P.cub(82, 58, 86, 100, 104, 122, 156, 134).slice(1), P.cub(156, 134, 214, 162, 246, 250, 252, 460).slice(1));
-    const eyes = [[-34, -4, 27, 1], [34, -4, 27, 0]], ART = 487, EYE = [0.437, 0.2], ETILT = -0.12, ESEP = 11.5, WD = 520, TOP = -206;
-    /* Et øye: smalt og skarpt, rødt, med en svak glød. To buer som møtes i spisse hjørner; det øvre lokket er nesten rett (blikket er strengt), og det
-       indre hjørnet står lavest. k åpner øyet fra en strek. fl speiler det (venstre øye). Ingen lys kjerne og ingen ring. */
-    function slit(g, x, y, L, rot, fl, k, pl, gl) {
-      if (k <= 0) return; const h = L * 0.3 * (0.12 + 0.88 * k), a = c01(k * 1.6) * GA, sl = 0.4;
-      if (gl) GLOW(g, x, y, L * 1.15, '255,44,30', gl * k * (0.8 + 0.2 * pl));
-      g.save(); g.translate(x, y); g.rotate(rot); if (fl) g.scale(-1, 1); g.rotate(-sl); g.globalAlpha = c01(a);
-      const gr = g.createLinearGradient(-L / 2, 0, L / 2, 0); gr.addColorStop(0, '#ff5a3a'); gr.addColorStop(0.45, '#ff2a1f'); gr.addColorStop(1, '#c80f1c');
-      g.beginPath(); g.moveTo(-L / 2, 0); g.quadraticCurveTo(-L * 0.02, -h * 0.42, L / 2, -h * 0.1); g.quadraticCurveTo(L * 0.1, h * 1.2, -L / 2, 0); g.closePath(); g.fillStyle = gr; g.fill();
-      g.restore(); g.globalAlpha = 1;
-    }
-    /* TRE VARIANTER AV ØYNENE (Jazz 15.12: «Øynene til giratina føler fortsatt ikke helt rett»), valgt med ?oye=a|b|c til han har bestemt seg. Plassene og formen er
-       målt på modellen i pakken (dev/steg7/v2/intro/ref487.js), tegnet fra samme vinkel som silhuetten: hodet er vridd, så det nære øyet (IR) er en rund iris
-       som krona dekker halve av, i en svart åpning under brynet, og det fjerne øyet står FAR bortenfor nesa og er egentlig skjult.
-       a: tro mot modellen (rød iris, mørk pupill, krona svakt opplyst) · b: to små røde lyspunkter som tennes langsomt · c: ingen øyne, rødt skjær bak. */
-    const IR = [209.7, 94.8], IRR = 4.5, BROW = -27 * PI / 180, FAR = [-21.2, -1];
-    let lit = null;
-    /* a: tegningens egne farger rundt øyet, dempet og tonet ut, så krona, nesa og den svarte åpningen under brynet kommer svakt fram av mørket. */
-    function headLight(o) {
-      if (lit) return lit; const R = 64, k = 4, c = document.createElement('canvas'); c.width = c.height = R * 2 * k; const x = c.getContext('2d'), w = o.im.naturalWidth * k, h = o.im.naturalHeight * k, ox = (R - IR[0]) * k, oy = (R - IR[1]) * k, put = () => x.drawImage(o.im, ox, oy, w, h);
-      x.imageSmoothingQuality = 'high'; put(); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#85694c'; x.fillRect(0, 0, c.width, c.height);
-      let gr = x.createRadialGradient(R * k, R * k, 0, R * k, R * k, 30 * k); gr.addColorStop(0, 'rgba(255,60,36,.3)'); gr.addColorStop(0.5, 'rgba(255,60,36,.1)'); gr.addColorStop(1, 'rgba(255,60,36,0)'); x.globalCompositeOperation = 'overlay'; x.fillStyle = gr; x.fillRect(0, 0, c.width, c.height);
-      x.globalCompositeOperation = 'destination-in'; put(); gr = x.createRadialGradient((R - 4) * k, (R - 11) * k, 2 * k, (R - 4) * k, (R - 11) * k, 52 * k); for (const [q, a] of [[0, 1], [0.2, 0.9], [0.4, 0.62], [0.6, 0.32], [0.8, 0.1], [1, 0]]) gr.addColorStop(q, `rgba(0,0,0,${a})`); x.fillStyle = gr; x.fillRect(0, 0, c.width, c.height);
-      return (lit = { c, R });
-    }
-    /* Irisen: en rød skive med mørk pupill, kuttet av brynet (krona ligger over den øvre delen). k løfter lokket. */
-    function iris(g, x, y, r, brow, k, pl) {
-      if (k <= 0) return; GLOW(g, x, y + r * 0.3, r * 4, '255,44,30', 0.22 * k * (0.82 + 0.18 * pl));
-      g.save(); g.globalAlpha = c01(k * 1.5 * GA); g.translate(x, y); g.rotate(brow); g.beginPath(); g.rect(-r * 3, -r * 0.3, r * 6, r * (0.06 + 1.5 * k)); g.clip(); g.rotate(-brow);
-      const gr = g.createRadialGradient(-r * 0.05, r * 0.5, r * 0.1, 0, 0, r); gr.addColorStop(0, '#ff8468'); gr.addColorStop(0.42, '#f0342a'); gr.addColorStop(0.8, '#c41620'); gr.addColorStop(1, '#7a0c16');
-      g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fillStyle = gr; g.fill(); g.beginPath(); g.ellipse(-r * 0.04, -r * 0.2, r * 0.36, r * 0.4, 0, 0, TAU); g.fillStyle = '#12030a'; g.fill();
-      g.restore(); g.globalAlpha = 1;
-    }
-    /* Et lyspunkt: mykt hele veien ut, ingen kant og ingen ring. */
-    function ember(g, x, y, r, a) { if (a <= 0) return; GLOW(g, x, y, r * 8, '255,40,28', 0.3 * a); GLOW(g, x, y, r * 2.6, '255,48,32', 0.9 * a); DOT(g, x, y, r, '#ff4a34', a); DOT(g, x, y, r * 0.5, '#ff9c84', a * 0.9); }
+    const ART = 487, WD = 520, TOP = -206;
     const baked = {}; let edges;
     const art = () => img(artUrl(ART), 1), rise = u => (1 - eo(seg(u, -0.9, 3.0))) * 118;
     /* Silhuetten bakes én gang: kanten av stjernelys og den mørke formen i ett bilde, tonet ut nedover (den reiser seg ut av mørket). */
+    /* red: den store har en rødlig kant (lyset bak), den lille i rekka nederst har stjernelys som de andre. */
     function bake(o, red) {
       const bk = red ? 'r' : 'b'; if (baked[bk]) return baked[bk]; const b = box(o), k = 2, w = b[2] * k, h = b[3] * k, c = document.createElement('canvas'); c.width = w + 12; c.height = h + 12; const x = c.getContext('2d'), rim = sil(o, red ? '#d08486' : '#b9c6ff'), dark = sil(o, INK);
       x.globalAlpha = 0.55; for (let i = 0; i < 10; i++) { const an = i / 10 * TAU; x.drawImage(rim, b[0], b[1], b[2], b[3], 6 + cos(an) * 2.8, 6 + sin(an) * 2.8, w, h); } x.globalAlpha = 1; x.drawImage(dark, b[0], b[1], b[2], b[3], 6, 6, w, h);
@@ -581,7 +549,7 @@ const V2I = (() => {
     }
     return {
       /* Bakes mens åpningen går (kalt fra preload), så det ikke blir et hakk idet figuren reiser seg. Gir true når det er gjort. */
-      prep() { const o = art(); if (o.ok !== 1) return false; bake(o, false); if (EYEV === 'c') bake(o, true); if (EYEV === 'a') headLight(o); return true; },
+      prep() { const o = art(); if (o.ok !== 1) return false; bake(o, false); bake(o, true); return true; },
       big: 1, rise, paths: [{ p: P.arc(0, 40, 240, PI * 1.13, PI * 1.87), w: 1, sg: 6, c: 0, b: 0.45 }], keys: [], tint: [1, 0.4, 0.3],
       /* Kanten av figuren som punkter [x, y, styrke], når tegningen er kommet: stjernestøvet legger seg langs den. */
       edge() {
@@ -595,32 +563,18 @@ const V2I = (() => {
       draw(g, u, m) {
         const o = art(), on = m ? 1 : seg(u, -0.75, 0.4);
         if (o.ok === 1) {
-          const B = bake(o, EYEV === 'c' && !m), sc = WD / (B.b[2] * B.k), w = B.c.width * sc, h = B.c.height * sc;
+          const B = bake(o, !m), sc = WD / (B.b[2] * B.k), w = B.c.width * sc, h = B.c.height * sc;
           if (m) { const s2 = 330 / w; g.globalAlpha = c01(GA); g.drawImage(B.c, -165, -150, 330, h * s2); g.globalAlpha = 1; return; }
           const x0 = -w / 2, y0 = TOP - 6 * sc + rise(u), pl0 = 0.5 + 0.5 * sin(u * 2.2);
-          if (EYEV === 'c') { const kc = io(seg(u, 0.6, 3.2)) * on, yh = TOP + 70 + rise(u); g.globalCompositeOperation = 'lighter'; GLOW(g, -10, yh + 20, 340, '170,18,40', 0.26 * kc * (0.92 + 0.08 * pl0)); GLOW(g, -6, yh - 24, 170, '214,40,36', 0.13 * kc); g.globalCompositeOperation = 'source-over'; }
+          { const kc = io(seg(u, 0.6, 3.2)) * on, yh = TOP + 70 + rise(u); g.globalCompositeOperation = 'lighter'; GLOW(g, -10, yh + 20, 340, '170,18,40', 0.26 * kc * (0.92 + 0.08 * pl0)); GLOW(g, -6, yh - 24, 170, '214,40,36', 0.13 * kc); g.globalCompositeOperation = 'source-over'; }
           g.globalAlpha = c01(on * GA); g.drawImage(B.c, x0, y0, w, h); g.globalAlpha = 1;
-          if (EYEV) {
-            const nx = x0 + (6 + (IR[0] - B.b[0]) * B.k) * sc, ny = y0 + (6 + (IR[1] - B.b[1]) * B.k) * sc, sn = sc * B.k;
-            if (EYEV === 'a') { const k = io(seg(u, 1.4, 2.7)), HL = headLight(o); g.globalAlpha = c01(io(seg(u, 1.0, 2.8)) * GA * 0.8); g.drawImage(HL.c, nx - HL.R * sn, ny - HL.R * sn, HL.R * 2 * sn, HL.R * 2 * sn); g.globalAlpha = 1; iris(g, nx, ny, IRR, BROW, k, pl0); }
-            else if (EYEV === 'b') { const k = eo(seg(u, 1.2, 3.6)), a = k * k * (0.86 + 0.14 * pl0); ember(g, nx, ny, 1.9, a); ember(g, nx + FAR[0], ny + FAR[1], 1.6, a * 0.85); }
-            return;
-          }
-          /* Øynene står midt i hodet på silhuetten, like under kronen, og følger hodets helning. */
-          const ex = x0 + (6 + (EYE[0] * o.im.naturalWidth - B.b[0]) * B.k) * sc, ey = y0 + (6 + (EYE[1] * o.im.naturalHeight - B.b[1]) * B.k) * sc, k = io(seg(u, 1.5, 2.6)), pl = 0.5 + 0.5 * sin(u * 2.2), cx = cos(ETILT) * ESEP, cy = sin(ETILT) * ESEP;
-          slit(g, ex + cx, ey + cy, 16, ETILT, 0, k, pl, 0.26); slit(g, ex - cx, ey - cy, 16, ETILT, 1, k, pl, 0.26);
           return;
         }
         const lw = m ? 1 / MINI.s * 0.2 : 1;
         g.save(); if (m) { g.beginPath(); g.rect(-170, -175, 340, 330); g.clip(); g.scale(0.62, 0.62); } else g.translate(0, rise(u));
-        const pl0 = m ? 0 : 0.5 + 0.5 * sin(u * 2.2), kc = EYEV === 'c' && !m ? io(seg(u, 0.6, 3.2)) * on : 0;
+        const pl0 = m ? 0 : 0.5 + 0.5 * sin(u * 2.2), kc = !m ? io(seg(u, 0.6, 3.2)) * on : 0;
         if (kc > 0) { g.globalCompositeOperation = 'lighter'; GLOW(g, 0, -20, 340, '170,18,40', 0.26 * kc * (0.92 + 0.08 * pl0)); GLOW(g, 0, -60, 170, '214,40,36', 0.13 * kc); g.globalCompositeOperation = 'source-over'; }
-        FILL(g, col, INK, on); LN(g, col, 0, 1, 1.4 * lw, kc > 0 ? '#d08486' : '#aab6f0', 0.5 * on, m ? 0 : 0.6);
-        if (EYEV === 'a' && !m) {   /* hodet ser rett fram her, så begge irisene synes under hvert sitt bryn, og pannen tar et svakt lys */
-          const kl = io(seg(u, 1.0, 2.8)), k = io(seg(u, 1.4, 2.7)); if (kl > 0) { g.save(); g.beginPath(); P.trace(g, col); g.clip(); GLOW(g, 0, -34, 92, '150,96,40', 0.42 * kl); g.restore(); }
-          for (const q of [-1, 1]) { LN(g, P.line(q * 14, 1, q * 48, -15), 0, 1, 1.6, '#8a5a30', 0.55 * kl); iris(g, q * 31, -4, 6.5, -q * 25 * PI / 180, k, pl0); }
-        } else if (EYEV === 'b' && !m) { const k = eo(seg(u, 1.2, 3.6)), a = k * k * (0.86 + 0.14 * pl0); ember(g, -30, -4, 2.1, a); ember(g, 30, -4, 2.1, a); }
-        else if (!EYEV) eyes.forEach(e => slit(g, e[0], e[1], e[2], 0, e[3], m ? 1 : io(seg(u, 1.5, 2.6)), m ? 0 : 0.5 + 0.5 * sin(u * 2.2), m ? 0 : 0.26));
+        FILL(g, col, INK, on); LN(g, col, 0, 1, 1.4 * lw, m ? '#aab6f0' : '#d08486', 0.5 * on, m ? 0 : 0.6);
         g.restore();
       }
     };
@@ -1098,12 +1052,11 @@ const V2I = (() => {
     try { packReady().then(ok => ok ? PACK.portraits(['lance', 'blue', 'cynthia', 'n', 'diantha', 'ghetsis']) : 0).catch(() => 0).then(() => { tr(); setTimeout(tr, 400); }); } catch (_) { tr(); }
   }
   /* Til utvikling og opptak: valgene i adressen (bare når ?v2i står der): &t=sekunder, &neu=1 som ny spiller, &replay=1, &calm=1, &fps=1, &rec=1, &dpr=. */
-  let EYEV = '';   /* øynene på den store silhuetten: '' = v1.2, a | b | c = variantene (?oye=) */
-  function devOpts() { try { const Q = new URLSearchParams(location.search); if (!Q.has('v2i')) return {}; const rec = Q.has('rec'), o = { neu: Q.has('neu') ? 1 : 0, replay: Q.has('replay') ? 1 : 0, fps: Q.has('fps') ? 1 : 0, rec: rec ? 1 : 0 }; if (Q.has('t') || rec) o.t = +Q.get('t') || 0; if (Q.has('calm')) o.calm = true; else if (rec) o.calm = false; if (Q.has('dpr')) o.dpr = +Q.get('dpr'); if (Q.has('song')) o.song = Q.get('song'); if (Q.has('oye')) o.oye = Q.get('oye'); return o; } catch (_) { return {}; } }
+  function devOpts() { try { const Q = new URLSearchParams(location.search); if (!Q.has('v2i')) return {}; const rec = Q.has('rec'), o = { neu: Q.has('neu') ? 1 : 0, replay: Q.has('replay') ? 1 : 0, fps: Q.has('fps') ? 1 : 0, rec: rec ? 1 : 0 }; if (Q.has('t') || rec) o.t = +Q.get('t') || 0; if (Q.has('calm')) o.calm = true; else if (rec) o.calm = false; if (Q.has('dpr')) o.dpr = +Q.get('dpr'); if (Q.has('song')) o.song = Q.get('song'); return o; } catch (_) { return {}; } }
   /* Åpner introen. o: replay (sett igjen fra Profile: uten valget) · t (starttid) · rec (bilde for bilde, V2I.still) · calm (stillbilder) · fps. */
   C.open = o => {
     if (root) return false;
-    opts = Object.assign(devOpts(), o || {}); EYEV = opts.oye || ''; ST = stats(); if (opts.neu) ST = Object.assign(ST, { neu: 1 }); NG = ngInfo(ST); closing = false; recT = opts.rec ? (opts.t || 0) : -1; calmT = -1; built = null;
+    opts = Object.assign(devOpts(), o || {}); ST = stats(); if (opts.neu) ST = Object.assign(ST, { neu: 1 }); NG = ngInfo(ST); closing = false; recT = opts.rec ? (opts.t || 0) : -1; calmT = -1; built = null;
     if (opts.calm == null) try { opts.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { opts.calm = false; }
     packP = null; mkDom(); size(); try { R = glInit(); } catch (e) { R = null; try { console.warn(e.message); } catch (_) {} } build(); preload();
     /* Mister nettleseren WebGL (en telefon som legger appen i bakgrunnen), tegnes himmelen i 2D til den er tilbake. */
