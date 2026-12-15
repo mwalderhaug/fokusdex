@@ -8,6 +8,8 @@
    TEGNINGEN: hvert tema er en maler (TOWNT) som tegner byen én gang i full oppløsning med byggeklossene fra Fable sin Havna (townKit: hus, vindu, skilt, lykt,
    røyk, snø, frost, glød …), på et lerret på 390 × 844 skjermpunkter (du). Motoren skalerer og flytter byen så teksten alltid står fritt mellom toppstripa og
    linja nederst, og tegner det som lever (lyktene, kveldens lys, raidtårnet, markeringen og temaets live) over bildet hvert bilde.
+   LIVET (Fable 15.12, andre runde): hvert tema har th.life[årstid](L), små lag over bildet som beveger seg med Web Animations (townLifeBuild): fyrlyset som
+   feier, nordlys, røyk, frostrøyk, reflekser, gondoler, flammer, snø og ildfluer. Ingenting tegnes per bilde. Alle fire byene er malt, vinter og vår.
    SAFARI: ctx.filter (mykheten i myk) er av i Safari på iPhone (18.0–26.3). Da maler myk() i et grovere lag og skalerer det opp mykt (townPen), så byen blir lik.
    ?debug=1 viser bilder per sekund, tiden per bilde og størrelsen på lerretet. Briefen til Fable: dev/steg7/remake/fable/by_v2/til_fable.md (privat). */
 
