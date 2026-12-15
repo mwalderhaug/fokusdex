@@ -1271,7 +1271,9 @@ function kiSwitch(B, bench) {
 /* ---------- Fase 4 (lg2e): trinn 2–5 ----------
    KIQ = taktikken (iq til aiStatus, aiTact, aiSwitch og esset i kiNext) per trinn: ingen i trinn 0–1, så stigende. KIB = tidsbudsjettet for framskrivingen
    (ms per valg) og KID = rundene etter den første. KIDEP > 0 mens en framskriving går (ingen framskriving i framskrivingen), og KIFAST > 0 slår den av. */
-const KIQ = [0, 0, 0.6, 0.85, 1, 1], KIB = [0, 0, 0, 0, 15, 40], KID = [0, 0, 0, 0, 1, 2];
+const KIQ = [0, 0, 0.6, 0.85, 1, 1], KIB = [0, 0, 0, 0, 15, 40], KID = [0, 0, 0, 0, 1, 2], KIR = [0, 0, 0, 0, 2, 3], KIM = 0.05;
+/* Terningene i framskrivingen: et eget frø per runde (felles for alle kandidatene, så forskjellen er valget og ikke flaksen). */
+function kiRng(s) { let a = s >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let KIDEP = 0, KIFAST = 0;
 const kiNow = () => typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
 /* Trinn 2: er en oppbygging verdt det nå? Ja når den overlever runden og etterpå slår ut før den selv blir slått ut (farten etter økningen er med).
@@ -1305,6 +1307,7 @@ function kiCover(B, ok) {
   const ex = kiExp(B, m0); if (!ex) return -1;
   const c = B.me[ex.c]; let k2 = -1, best = 0;
   for (const [k] of ok) { if (k === ok[0][0]) continue; const m = MOVES[u.mv[k].i]; if (m[4] === 0) continue; const dt = estDmg(B, u, t, m) / Math.max(1, t.hp), dc = estDmg(B, u, c, m) / Math.max(1, c.hp);
+    if (d0 >= 1 && dt >= 1) continue;   /* slår begge ut, er det opplagte (det sikreste) bedre */
     if (dt >= Math.min(1, d0) * 0.35 && dc >= Math.max(0.3, ex.b + 0.2)) { const v = Math.min(1, dt) + Math.min(1, dc); if (v > best) { best = v; k2 = k; } } }
   const H = B.hab, h = H && H.n ? (H.sw + 1) / (H.n + 3) : 0.3;
   return k2 >= 0 && Math.random() < (d0 >= 1 ? Math.min(0.6, 0.1 + h) : Math.min(0.7, 0.15 + h)) ? k2 : -1;   /* sjeldnere når det opplagte slår ut */
@@ -1350,8 +1353,9 @@ function kiVal(C) {
 function kiMe(C) { const t = C.me[C.a], u = C.foe[C.b]; let k = -1, d = -1; t.mv.forEach((x, j) => { if (!moveOk(C, j)) return; const e = MOVES[x.i][4] > 0 ? estDmg(C, t, u, MOVES[x.i]) : 0; if (e > d) { d = e; k = j; } }); return { t: 'move', k }; }
 function kiMeIn(C) { const u = C.foe[C.b]; let j = -1, d = -1; C.me.forEach((x, i) => { if (x.hp <= 0 || (C.need !== 2 && i === C.a)) return; const e = bestDmg(C, x, u) / Math.max(1, u.hp) - bestDmg(C, u, x) / Math.max(1, x.hp); if (e > d) { d = e; j = i; } }); return j < 0 ? C.a : j; }
 /* Én framskriving: runden med motstanderens valg fa mot spillerens pa, så D runder til der begge spiller enkelt (motstanderen på trinn 1). */
-function kiRoll(B, fa, pa, D) {
+function kiRoll(B, fa, pa, D, seed) {
   const C = kiClone(B); C.tr.ai = Math.min(C.tr.ai | 0, 1); C._kif = fa; KIDEP++;
+  const r0 = Math.random; if (seed != null) Math.random = kiRng(seed);
   try {
     runTurn(C, pa);
     for (let d = 0, g = 0; !C.over && g < 12; g++) {
@@ -1359,25 +1363,29 @@ function kiRoll(B, fa, pa, D) {
       if (d++ >= D) break;
       runTurn(C, autoAct(C) || kiMe(C));
     }
-  } finally { KIDEP--; }
+  } finally { KIDEP--; Math.random = r0; }
   return kiVal(C);
 }
 /* Trinn 4–5: kandidatene (de tre beste angrepene og et bytte) spilles fram mot spillerens sterkeste angrep (trinn 5 også mot et bytte til den som ventes
    inn, vekt 0,35). Det beste velges. Går tiden over KIB, er svaret null, og valget fra trinn 3 står. */
-function kiLook(B, opts, swI, ai) {
-  const t0 = kiNow(), cand = opts.filter(o => o[1] > 0).slice(0, 3).map(o => ({ t: 'move', k: o[0] }));
+function kiLook(B, opts, swI, ai, pick) {
+  const t0 = kiNow(), cand = opts.filter(o => o[1] > 0).slice(0, 3).map(o => ({ t: 'move', k: o[0] })), same = (a, b) => a.t === b.t && (a.t === 'switch' ? a.i === b.i : a.k === b.k);
   if (swI >= 0) cand.push({ t: 'switch', i: swI });
+  if (pick && !cand.some(a => same(a, pick))) cand.unshift(pick);
   if (cand.length < 2) return null;
   const pa = autoAct(B) || kiMe(B), sc = [[pa, 1]];
   if (ai >= 5) { const k0 = opts[0] && MOVES[B.foe[B.b].mv[opts[0][0]].i], ex = k0 && k0[4] > 0 ? kiExp(B, k0) : null; if (ex && !stuck(B, 'me') && !autoAct(B)) { sc[0][1] = 0.65; sc.push([{ t: 'switch', i: ex.c }, 0.35]); } }
-  let best = null, bv = -9;
+  const base = Math.floor(Math.random() * 2147483647), R = KIR[ai], val = new Map();
   for (const a of cand) {
-    let v = 0; for (const [p, w] of sc) v += w * kiRoll(B, a, p, KID[ai]);
-    if (v > bv + 1e-9) { bv = v; best = a; }
+    let v = 0; for (let r = 0; r < R; r++) sc.forEach(([p, w], j) => { v += w * kiRoll(B, a, p, KID[ai], base + r * 7919 + j * 104729) / R; });
+    val.set(a, v);
     if (kiNow() - t0 > KIB[ai]) { KIT.over++; return null; }
   }
+  let best = cand[0]; for (const a of cand) if (val.get(a) > val.get(best) + 1e-9) best = a;
   KIT.n++; KIT.ms.push(kiNow() - t0); if (KIT.ms.length > 400) KIT.ms.shift();
-  return best;
+  /* Valget fra trinn 3 står med mindre framskrivingen er klart bedre (KIM). */
+  const p0 = pick ? cand.find(a => same(a, pick)) : null;
+  return p0 && val.get(best) < val.get(p0) + KIM ? p0 : best;
 }
 const KIT = { n: 0, over: 0, ms: [] };   /* tidsmålingene for framskrivingen (t_ki 10) */
 function kiAct(B) {
@@ -1427,21 +1435,25 @@ function kiAct(B) {
         if ((m[0] === 'Stealth Rock' || m[0] === 'Spikes' || m[0] === 'Toxic Spikes') && benchMe < 3) sc = 0;
       }
     }
-    opts.push([k, sc * (0.97 + Math.random() * 0.06)]);
+    const isKO = m[4] > 0 && estDmg(B, u, t, m) >= t.hp;   /* K0: ingen støy på KO-ene, så det sikreste vinner */
+    opts.push([k, isKO ? sc : sc * (0.97 + Math.random() * 0.06), isKO ? (kiSafe(B, u, t, m, slow) >= -2 ? 2 : 1) : 0]);
   });
   if (!opts.length) return { t: 'move', k: -1 };
   opts.sort((p, q) => q[1] - p[1]);   /* kiopts */
+  const koTop = opts[0][2] >= 1;   /* K0: slår det beste ut, er de andre KO-ene (som er mindre sikre) aldri med i det tilfeldige valget */
   let pick = null;
   if (swI >= 0) pick = { t: 'switch', i: swI };
   else if (ai >= 3 && opts.length > 1) { const k = kiCover(B, opts); if (k >= 0) pick = { t: 'move', k }; }
   if (!pick && iq > 0 && opts.length > 1) { const k = aiCover(B, iq, opts); if (k >= 0) pick = { t: 'move', k }; }
   if (!pick) {
     if (Math.random() < sk || opts.length === 1) pick = { t: 'move', k: opts[0][0] };
-    else { const top = opts[0][1], ok = opts.filter(x => x[1] > 0 && x[1] >= top * 0.4), pool = ok.length ? ok : opts, tot = pool.reduce((a, x) => a + x[1] * x[1] + 1, 0);
+    else { const top = opts[0][1], ok = opts.filter(x => x[1] > 0 && x[1] >= top * 0.4 && !(koTop && x !== opts[0] && x[2] >= 1)), pool = ok.length ? ok : opts, tot = pool.reduce((a, x) => a + x[1] * x[1] + 1, 0);
       let r = Math.random() * tot; for (const x of pool) { r -= x[1] * x[1] + 1; if (r <= 0) { pick = { t: 'move', k: x[0] }; break; } }
       if (!pick) pick = { t: 'move', k: pool[0][0] }; }
   }
-  if (look) { const L = kiLook(B, opts, swI, ai); if (L && Math.random() < sk) pick = L; B._kim = { k: key, a: pick }; }
+  /* En ren KO (sikker, uten ulempe) tas uten framskriving. */
+  if (look && !(pick.t === 'move' && pick.k === opts[0][0] && opts[0][2] === 2)) { const L = kiLook(B, opts, swI, ai, pick); if (L && Math.random() < sk) pick = L; }
+  if (look) B._kim = { k: key, a: pick };
   return pick;
 }
 /* Etter en besvimelse: trinn 0 sender inn den neste i rekkefølgen, fra trinn 1 kiPick. Esset holdes igjen som før, og kommer tidlig bare fra trinn 2 (iq). */
