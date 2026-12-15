@@ -2534,7 +2534,7 @@ function facStart() {
   S.fac.pkn = 0; S.fac.pkk = {}; if (nfo()) nfoRunEnd(); S.fac.fsn = [];
   /* seal1: det første løpet etter sealReset (game.js) bryter seglet av seg selv (Jazz: «første med seal og andre uten»). */
   const fs1 = !!S.fac.fs1 && (S.items.fseal | 0) > 0; if (S.fac.fs1) S.fac.fs1 = 0; if (fs1) S.items.fseal--;
-  S.fac.run = { round: 1, w: 0, streak: 0, offer: fs1 ? facOffer(1, { gx: Math.max(FACSEALGX, gx), seal: 1, mg: 1 }) : facOffer(1, { gx }), open: 0, team: null, foe: null, map: facMapGen(), path: [], node: null }; if (gx) S.fac.run.gx = gx; if (fs1) S.fac.run.seal = 1; if (nf2()) nfWdAt(S.fac.run, 1); save();
+  S.fac.run = { round: 1, w: 0, streak: 0, offer: fs1 ? facOffer(1, { gx: Math.max(FACSEALGX, gx), seal: 1, mg: 1 }) : facOffer(1, { gx }), open: 0, team: null, foe: null, map: facMapGen(), path: [], node: null }; if (gx) S.fac.run.gx = gx; if (fs1) { S.fac.run.seal = 1; S.fac.run.fsb = 1; }   /* ptx4: fsBroke (bui.js) sier fra */ if (nf2()) nfWdAt(S.fac.run, 1); save();
 }
 /* fd5: det andre utkastet. Sju nye der minst én er et ess, og så dine fire (old) bak dem. segl1: dine fire står i used før trekningen, så ingen av
    de sju nye er samme art som en av dem (før kunne Dragonite stå både blant de nye og i laget). */

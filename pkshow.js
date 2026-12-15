@@ -499,9 +499,18 @@ function pkEnd() {
   $('#pka').innerHTML = X.demo ? `<button type="button" class="btn gold" data-a="pkdemo" data-k="${X.k}">Open another</button><button type="button" class="btn" data-a="pkdemo" data-k="${X.k}" data-n="10">Open ten</button><button type="button" class="btn nf" data-a="${U.pkFrom === 'odds' ? 'packlab' : 'lab'}">${U.pkFrom === 'odds' ? 'Back to the odds' : 'Back to the Sandbox'}</button>`
     : sum && !X.fin ? `${rel.length ? `<button type="button" class="btn gold" data-a="pkrel">Sell ${rel.length} for ${coinEl(val)}</button>` : ''}<button type="button" class="btn${rel.length ? ' nf' : ' gold'}" data-a="pkkeep">${rel.length ? 'Keep them all' : 'Done'}</button>`
     : one ? `<button type="button" class="btn gold" data-a="pkrel">Sell ${rel.length} for ${coinEl(val)}</button><button type="button" class="btn nf" data-a="pkdone">Done</button>`
-    : `${rd.length ? `<button type="button" class="btn gold" data-a="pkraid" data-k="${rd[0].pr}">Face it now</button>` : ''}${wild.length ? `<button type="button" class="btn${rd.length ? '' : ' gold'}" data-a="pkhunt">${wild.length === 1 ? 'Catch it now' : 'Catch them now'}</button>` : ''}<button type="button" class="btn ${wild.length || rd.length ? 'nf' : 'gold'}" data-a="pkdone">${wild.length || rd.length ? 'Later' : 'Done'}</button>${!sum && pkPickOn() && live.some(e => !e.myst) ? '<button type="button" class="btn nf pk-lg" data-a="pkpick">Sell some for coins</button>' : ''}`;
+    : `${rd.length ? `<button type="button" class="btn gold" data-a="pkraid" data-k="${rd[0].pr}">Face it now</button>` : ''}${wild.length ? `<button type="button" class="btn${rd.length ? '' : ' gold'}" data-a="pkhunt">${wild.length === 1 ? 'Catch it now' : 'Catch them now'}</button>` : ''}${pkMore(X, !wild.length && !rd.length)}<button type="button" class="btn ${wild.length || rd.length || pkMore(X) ? 'nf' : 'gold'}" data-a="pkdone">${wild.length || rd.length ? 'Later' : 'Done'}</button>${!sum && pkPickOn() && live.some(e => !e.myst) ? '<button type="button" class="btn nf pk-lg" data-a="pkpick">Sell some for coins</button>' : ''}`;
 }
 
+/* pk10 (polish 15.12): står det flere pakker i My packs, kan neste runde åpnes rett fra sammendraget («Open 10 more», høyst PKGRP om gangen), så 77 pakker
+   ikke blir åtte turer tilbake til butikken. Den billigste sorten først, som i My packs (myPacks). gold = knappen er den viktigste (ingenting å fange). */
+function pkMore(X, gold) {
+  if (!X || X.demo || typeof myPacks !== 'function') return '';
+  const L = myPacks(); if (!L.length) return ''; const [k, c] = L[0], n = Math.min(PKGRP, c), P = PACKS[k];
+  const t = k === X.k ? (n > 1 ? tl('Open {n} more', { n }) : tl('Open one more')) : `${tl('Open')} ${n} × ${esc(P.n)}`;
+  return gold == null ? 'x' : `<button type="button" class="btn${gold ? ' gold' : ''}" data-a="mpopen" data-k="${k}" data-n="${n}">${t}</button>`;
+}
+if (typeof LNO !== 'undefined') for (const [k, v] of Object.entries({ 'Open {n} more': 'Åpne {n} til', 'Open one more': 'Åpne én til' })) if (LNO[k] == null) LNO[k] = v;
 /* ---------- Handlingene (actReg, k0): de som har egen lyd, står i OWN i ui.js fra før (pack, pkopen, pkflip, pkhunt, pkrel) ---------- */
 actReg({
   pack: el => { closeSheet(); const k = el.dataset.k, out = openPacks(k, Math.max(1, +el.dataset.n || 1)); if (!out) return toast(S.pend.length > PACKMAX ? 'Catch some of your waiting encounters first.' : 'Not enough coins.'); sfx.coin(); packShow(k, out); },
