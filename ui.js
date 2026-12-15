@@ -2347,12 +2347,22 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'sheet') { sfx.close(); closeSheet(); }
 });
 let volT = 0;
+/* PRØVELYDEN PÅ MUSIKKSKYVEREN (finpuss-resten 15.12; effektskyveren prøves med et treff og trykkskyveren med et tikk, men musikkskyveren var stum når ingen
+   låt spilte): står ingen låt og spiller, starter en kamplåt fra pakken på den nye styrken, og den tones ut 1,6 s etter siste flytt. Spiller en låt alt, er den
+   prøven (PACK.vol). localStorage fokusdex.mprev = '0' gir det gamle. */
+const MPREV = { t: 0, f: '' };
+function musPrev() {
+  if (!S.sound || S.music === 0 || typeof PACK === 'undefined' || !PACK.ok || !PACK.music || !PACK.man || !PACK.man.music) return;
+  try { if (localStorage.getItem('fokusdex.mprev') === '0') return; } catch (_) {}
+  if (!MPREV.f) { if (PACK.playing()) return; const e = PACK.man.music.find(x => x.c === 'trainer') || PACK.man.music.find(x => x.c !== 'special'); if (!e) return; MPREV.f = e.f; if (PACK.unlock) PACK.unlock(); PACK.music(e.f); }
+  clearTimeout(MPREV.t); MPREV.t = setTimeout(() => { if (PACK.track() === MPREV.f) PACK.music('', { out: 0.8 }); MPREV.f = ''; }, 1600);
+}
 document.addEventListener('input', ev => {
   const v = ev.target.dataset && ev.target.dataset.v;
   if (!v) return;
   S[v] = +ev.target.value; $('#vv-' + v).textContent = S[v] + '%';
   const now = performance.now(); if (now - volT < 180) return; volT = now;
-  if (v === 'mvol') { if (typeof PACK !== 'undefined' && PACK.vol) PACK.vol(); if (typeof MUSIC !== 'undefined') MUSIC.vol(); } else if (v === 'vol') { if (MIXOLD || !(typeof PACK !== 'undefined' && PACK.sfx('Hit Normal Damage', 0.9))) sfx.chip(); } else if (v === 'tvol') sfx.btick(); else {   /* lyd1: effektskyveren prøves med et treff (trykkene har sin egen) */ const p = partner(); if (p && now - (window.cryT || 0) > 700) { window.cryT = now; cry(p.id, 0, 0.45); } }
+  if (v === 'mvol') { if (typeof PACK !== 'undefined' && PACK.vol) PACK.vol(); if (typeof MUSIC !== 'undefined') MUSIC.vol(); musPrev(); } else if (v === 'vol') { if (MIXOLD || !(typeof PACK !== 'undefined' && PACK.sfx('Hit Normal Damage', 0.9))) sfx.chip(); } else if (v === 'tvol') sfx.btick(); else {   /* lyd1: effektskyveren prøves med et treff (trykkene har sin egen) */ const p = partner(); if (p && now - (window.cryT || 0) > 700) { window.cryT = now; cry(p.id, 0, 0.45); } }
 });
 document.addEventListener('change', ev => { if (ev.target.dataset && ev.target.dataset.v) save(); });
 document.addEventListener('input', ev => { const t = ev.target; if (t.dataset && t.dataset.f && U.sd && U.sd[+t.dataset.i]) { U.sd[+t.dataset.i][t.dataset.f] = t.value; const e = $('#se-err'); if (e) e.textContent = ''; } });
