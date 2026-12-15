@@ -796,6 +796,13 @@ function celPower(B) { const f = B && B.foe && B.foe[0]; if (!f || !B.tr || B.tr
   const R0 = S.raid, p = R0 && !(R0.tries > 0) ? Math.max(0, Math.min(1, +G3C.cel.pow() || 0)) : 0; if (!(p > 0.005)) return 0;
   const k = 1 + CELHP * p, a = 1 + CELATK * p; f.max = Math.round(f.max * k); f.hp = f.max; f.big = (f.big || 1) * k; if (f.st) { f.st[1] = Math.round(f.st[1] * a); f.st[3] = Math.round(f.st[3] * a); }
   B.cel = p; if (BT.v && BT.v.foe && BT.v.foe.i === 0) BT.v.foe.hp = f.hp; return p; }
+/* AZELF (stor9, STORE_EGENSKAPER nr. 11): viljen. Holdt du fingeren på skjermen mot de falske varslene i introen (G3C.az.hold(): 0–1, Fable), er Azelf svakere:
+   opptil −AZHP HP og −AZATK styrke ved 1, lineært. Bare i et raid, bare på det første forsøket, aldri lagret (B.az lever i kampen), som celPower. RAIDMK[482]. */
+const AZHP = 0.3, AZATK = 0.2;
+function azPower(B) { const f = B && B.foe && B.foe[0]; if (!f || !B.tr || B.tr.leg !== 482 || B.tr.dk || B.mode !== 'raid' || B.show || !RAIDMK[482] || typeof G3C === 'undefined' || !G3C.az) return 0;
+  const R0 = S.raid, p = R0 && !(R0.tries > 0) ? Math.max(0, Math.min(1, +G3C.az.hold() || 0)) : 0; if (!(p > 0.005)) return 0;
+  const k = 1 - AZHP * p, a = 1 - AZATK * p; f.max = Math.max(1, Math.round(f.max * k)); f.hp = f.max; f.big = (f.big || 1) * k; if (f.st) { f.st[1] = Math.round(f.st[1] * a); f.st[3] = Math.round(f.st[3] * a); }
+  B.az = p; if (BT.v && BT.v.foe && BT.v.foe.i === 0) BT.v.foe.hp = f.hp; return p; }
 /* Dagens event: dine egne som får noe ut av det (laget først, så de sterkeste i boksen). */
 function evWho(e, n) {
   const l = S.mons.map(m => ({ m, b: evBoost(m, e), on: S.party.includes(m.u) })).filter(x => x.b.m > 1 || x.b.mega);
@@ -2351,7 +2358,7 @@ async function startBattle(B) {
   /* arn1: en art med bare kamparenaen i c3/ (G3C.arn) får fila og arenaens 3D-scene hentet mens introen går. */
   const arn0 = B.tr.wild && !B.tr.dk && !calm() && typeof G3C !== 'undefined' && G3C.arn && G3D.can() && G3C.arn(B.tr.leg) ? G3C.load(B.tr.leg).then(() => G3D.has('c3:' + B.tr.leg + 'a') ? G3D.ready('c3:' + B.tr.leg + 'a') : 0).catch(() => 0) : null;
   /* Et raid: hodetelefonkortet først (hpCard; bare når introen er i 3D, hpOn), mens kampen gjøres klar bak det, og så introen. */
-  if (B.tr.wild) { const pw = Promise.race([prep, new Promise(r => setTimeout(r, 2500))]); if (hpOn(B)) { await hpCard(B); if (BT.B !== B) return; } await pw; if (BT.B !== B) return; await legendIntro(B); if (BT.B === B) celPower(B); }
+  if (B.tr.wild) { const pw = Promise.race([prep, new Promise(r => setTimeout(r, 2500))]); if (hpOn(B)) { await hpCard(B); if (BT.B !== B) return; } await pw; if (BT.B !== B) return; await legendIntro(B); if (BT.B === B) { celPower(B); azPower(B); } }   /* stor9 */
   else {
     await PACK.introPrep(B); if (BT.B !== B) return;
     /* De to helt spesielle har sin egen film før oppstillingen. */
