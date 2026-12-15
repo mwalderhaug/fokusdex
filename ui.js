@@ -78,7 +78,7 @@ let MG = null, NB = null, BUS = null, TG = null;
    klipperen bare runder av de korteste toppene. Klipperen har ingen hukommelse, så den kan ikke pumpe.
    busFor(ctx) bygger grafen, så testene kan lage den samme i en OfflineAudioContext og måle den (pw/t_lyd.js). */
 /* lyd2 (R1): MUSTRIM 1 i den nye miksen, så musikken på 100 spiller på det mastrede nivået (før 0,8: aldri over −18,3 LUFS i kampen). */
-const MUSTRIM = MIXOLD ? 0.8 : 1, FXTRIM = 0.8, FXDB = -7, FXRATIO = 20, SUMKNEE = 0.86, SUMIN = 2;
+const MUSTRIM = MIXOLD ? 0.8 : 1, FXTRIM = 0.8, FXDB = -7, FXRATIO = 20, SUMKNEE = 0.86, SUMIN = 2, FXHS = -10;   /* FXHS: høyhylla på effektveien over 1,8 kHz (lyd5) */
 /* Myk klipper: rett linje opp til SUMKNEE, så en myk bue mot 1. Kurven dekker inngang fra −SUMIN til SUMIN. */
 function softCurve() {
   const n = 8193, c = new Float32Array(n), k = SUMKNEE;
@@ -98,7 +98,7 @@ function bus() { const a = ac(); if (!a) return null; if (!BUS) { try { BUS = bu
 /* Musikken (music.js og pack.js) kobler seg til master(). Effektene går til out(), og skrikene rett til fxBus(). */
 function master() { const b = bus(); return b ? b.mus : null; }
 function fxBus() { const b = bus(); return b ? b.fx : null; }
-function out() { SNDP = 1; const a = ac(); if (!a) return null; if (!MG) { MG = a.createGain(); MG.connect(fxBus() || a.destination); } MG.gain.value = Math.pow((S.vol == null ? 70 : S.vol) / 100, 1.6) * (MIXOLD ? 2.13 : 1); return MG; }   /* lyd2 (R18): 100 = design (før +6,6 dB) */
+function out() { SNDP = 1; const a = ac(); if (!a) return null; if (!MG) { MG = a.createGain(); const fb = fxBus() || a.destination; if (MIXOLD) MG.connect(fb); else { const sh = a.createBiquadFilter(); sh.type = 'highshelf'; sh.frequency.value = 1800; sh.gain.value = FXHS; MG.connect(sh); sh.connect(fb); } }   /* lyd5 (R16): effektene mørkere over 2 kHz */ MG.gain.value = Math.pow((S.vol == null ? 70 : S.vol) / 100, 1.6) * (MIXOLD ? 2.13 : 1); return MG; }   /* lyd2 (R18): 100 = design (før +6,6 dB) */
 /* TRYKKENE (lyd1, R13 og R18): egen skyver (S.tvol, «Taps»; 100 = nivåene i reglene) rett til effektbussen, utenom effektskyveren. Den gamle miksen bruker out(). */
 function tout() { if (MIXOLD) return out(); SNDP = 1; const a = ac(); if (!a) return null; if (!TG || TG.context !== a) { TG = a.createGain(); TG.connect(fxBus() || a.destination); } TG.gain.value = Math.pow((S.tvol == null ? 100 : S.tvol) / 100, 1.6); return TG; }
 /* Lydstyrken (K-vektet som i LUFS-målinger) i det sterkeste 400 ms-vinduet av en dekodet lyd. Brukes til å holde angrepslyder og skrik på
@@ -301,7 +301,7 @@ const FILMDB0 = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c
    nivået fra målingen (filmMus); effektene følger sin egen knapp som før. På 70 og lavere er alt som før. */
 /* lyd4 (R3): i den nye miksen er filmene målt på nytt med musikken på 100 (MUSTRIM 1) og effektene uten løft, til −16 ±1 LUFS i appen, sann topp ≤ −1 dBTP og S max ≤ I + 5.
    Filmene og kampen ligger da på samme nivå, så kampen som fortsetter på filmens låt, glir høyst rundt 1 dB. FILMDB0 er tallene fra før (den gamle miksen). */
-const FILMDB1 = { 'c3:383': -2.0, 'c3:383p': -4.9, 'c3:382': 0.5, 'c3:382p': -2.5, 'c3:144': -0.3, 'c3:493': -0.3, 'c3:493p': -3.4, 'c3:dk150': -0.1, 'c3:dk150p': -2.3, 'c3:491': -0.6, 'c3:386': 0.1, 'c3:384': -1.6, 'c3:249': 2.2, 'c3:250': -1.7, 'c3:487': -1.9, 'c3:483': -1.0, 'c3:484': -1.6, 'c3:646': 1.4 };
+const FILMDB1 = { 'c3:383': -1.7, 'c3:383p': -3.4, 'c3:382': 2.6, 'c3:382p': -0.7, 'c3:144': 0.8, 'c3:493': 0.4, 'c3:493p': -1.2, 'c3:dk150': -0.8, 'c3:dk150p': 2.4, 'c3:491': -0.7, 'c3:386': 1.9, 'c3:384': -0.2, 'c3:249': 2.5, 'c3:250': -1.4, 'c3:487': -0.2, 'c3:483': 0.3, 'c3:484': 0.0, 'c3:646': 1.9, 'c3:494': -1.4, 'c3:643': -2.8, 'c3:644': -2.0, 'c3:486': 1.1 };
 const FILMDB = MIXOLD ? FILMDB0 : FILMDB1;
 const filmMus = () => { const m = v => Math.min(1, Math.pow(v / 100, 1.3)), n = m(S.mvol == null ? 70 : S.mvol); return n > 0 ? Math.min(1, m(70) / n) : 1; };
 function filmLvl(id, on, now, dur) {

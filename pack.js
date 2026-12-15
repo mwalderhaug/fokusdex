@@ -123,7 +123,7 @@ const PACK = (() => {
      som plukker ut sin egen låt i klassens mappe. Finnes ingen der, lånes lagets låt fra en naboklasse, og til slutt en fra klassen.
      I Battle Frontier stiger musikken gjennom runden: trenerlåter først, de store kamplåtene (Elite Four og finalelåta) før bossen. Samme trener får samme låt hver gang,
      men har de flere låter (som Ghetsis), byttes det for hver runde i ligaen. */
-  const SFXCAP = MIXOLD ? -18 : -16.5;   /* lyd2 (R5): med effektskyveren uten løft (MG ×1) ligger angrepet 4 dB under musikken på 100 (før −18: på musikkens nivå) */
+  const SFXCAP = -18;   /* lyd2/lyd5 (R5): med effektskyveren uten løft (MG ×1) og høyhylla ligger angrepet minst 4 dB under musikken på 100 (den gamle miksen: på musikkens nivå, MG ×2,13) */
   const FALL = { evilteam: ['eviladmin'], eviladmin: ['evilteam', 'evilboss'], evilboss: ['evilteam', 'eviladmin'], champ: ['supreme'], supreme: ['champ', 'evilboss'], rival: ['champ'] };
   P.trackFor = B => {
     if (!P.ok || !P.man.music) return '';
