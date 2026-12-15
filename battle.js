@@ -447,7 +447,7 @@ const ailOk = (b, st) => !!st && !b.status && !(st === 'slp' && ab(b) === 'insom
 function applyAil(B, s, id, ev, loud, bad) {
   const b = act(B, s), N = nmOf(s, b), no = x => { if (loud) ev.push({ t: 'msg', s: x || 'But it failed!' }); return false; };
   if (b.hp <= 0) return false;
-  if (b.v.sub) return no();
+  if (b.v.sub && !B.subBy) return no();
   if (B.sd[s].safe && ab(act(B, opp(s))) !== 'infiltrator') return no(`${N} is protected by Safeguard!`);
   if (id === 2 && B.terr && grounded(b)) return no(`${N} is protected by the Electric Terrain!`);
   if (id === 6) { if (b.v.conf) return no(); b.v.conf = 2 + rnd(4); ev.push({ t: 'status', side: s, st: b.status, fx: 'conf' }, { t: 'msg', s: `${N} became confused!` }); stSet(B, b, 'conf', ev); lumCheck(B, s, ev); return true; }
@@ -466,7 +466,7 @@ function changeStats(B, s, list, ev, byFoe) {
   const con = ab(b) === 'contrary';
   for (const [id, d0] of list) {
     const i = id - 1, d = con ? -d0 : d0;
-    if (d < 0 && byFoe && (B.sd[s].mist || b.v.sub)) { ev.push({ t: 'msg', s: b.v.sub ? 'But it failed!' : `${N} is protected by the mist!` }); return; }
+    if (d < 0 && byFoe && (B.sd[s].mist || (b.v.sub && !B.subBy))) { ev.push({ t: 'msg', s: b.v.sub && !B.subBy ? 'But it failed!' : `${N} is protected by the mist!` }); return; }
     if (d < 0 && byFoe && !mold(act(B, opp(s)))) { const a = ab(b); if (a === 'clearbody' || a === 'whitesmoke' || (a === 'hypercutter' && i === 1)) { abSay(ev, s, b, `${N}'s ${ABN[a]} prevents ${a === 'hypercutter' ? 'Attack' : 'stat'} loss!`); if (a === 'hypercutter') continue; return; } }
     const v = clampS(b.sg[i] + d);
     if (v === b.sg[i]) { ev.push({ t: 'msg', s: `${N}'s ${STN[i]} won't go any ${d > 0 ? 'higher' : 'lower'}!` }); continue; }
@@ -626,7 +626,10 @@ const METRO = MOVES.map((m, i) => m[4] > 0 && m[2] > 0 && !CHARGE[m[0]] && !BOOM
 
 /* Ett angrep. k = plass i angrepslista (-1 = Struggle). ord = 0 hvis brukeren er først ut av to denne runden. */
 /* useMove0 gjør jobben. Innpakningen sørger for at SIGU (den varslede signaturen, steg 7.0) bare gjelder det ene angrepet, uansett hvor det slutter. */
-function useMove(B, s, k, ev, ord) { try { return useMove0(B, s, k, ev, ord); } finally { SIGU = null; } }
+/* mek5 M4: angrepene som går gjennom Substitute (bypasssub i Showdown, generasjon 9), og om angrepet som brukes nå, gjør det (B.subBy, satt i useMove0). */
+const SUBOK = new Set(['After You', 'Attract', 'Bestow', 'Bug Buzz', 'Chatter', 'Conversion 2', 'Curse', 'Defog', 'Destiny Bond', 'Disable', 'Echoed Voice', 'Encore', 'Foresight', 'Grass Whistle', 'Growl', 'Grudge', 'Guard Swap', 'Haze', 'Heal Bell', 'Heart Swap', 'Helping Hand', 'Hyper Voice', 'Imprison', 'Me First', 'Metal Sound', 'Mimic', 'Miracle Eye', 'Odor Sleuth', 'Perish Song', 'Power Swap', 'Psych Up', 'Reflect Type', 'Relic Song', 'Roar', 'Role Play', 'Round', 'Screech', 'Sing', 'Sketch', 'Skill Swap', 'Snarl', 'Snatch', 'Snore', 'Spite', 'Supersonic', 'Taunt', 'Torment', 'Uproar', 'Whirlwind']);
+const atFoeOf = m => m[4] > 0 || m[0] === 'Heal Pulse' || (m[17] !== 1 && ![3, 10, 11].includes(m[6]) && (m[6] !== 13 || FOEU.has(m[0])) && !UM_SELF.has(m[0]));
+function useMove(B, s, k, ev, ord) { try { return useMove0(B, s, k, ev, ord); } finally { SIGU = null; B.subBy = 0; } }
 function useMove0(B, s, k, ev, ord) {
   const u = act(B, s), o = opp(s), t = act(B, o), N = nmOf(s, u), V = u.v, say = x => ev.push({ t: 'msg', s: x });
   if (u.hp <= 0) return;
@@ -710,6 +713,7 @@ function useMove0(B, s, k, ev, ord) {
   if (m[0] === 'Techno Blast' && u.src.drive != null && !u.drv) { u.drv = 1; say(`${N}'s Drive charged it with ${TYN[m[1]]} power!`); }
   const atFoe = m[4] > 0 || m[0] === 'Heal Pulse' || (m[17] !== 1 && ![3, 10, 11].includes(m[6]) && (m[6] !== 13 || FOEU.has(m[0])) && !UM_SELF.has(m[0]));
   const ua = ab(u), tab = mold(u) ? '' : ab(t);
+  B.subBy = SUBOK.has(m[0]) || ua === 'infiltrator' ? 1 : 0;   /* mek5 M4 */
   if (m[4] > 0 && B.wx.pr && ((B.wx.k === 'rain' && m[1] === 9) || (B.wx.k === 'sun' && m[1] === 10))) { say(B.wx.k === 'rain' ? 'The Fire-type attack fizzled out in the heavy rain!' : 'The Water-type attack evaporated in the harsh sunlight!'); return stop(); }
   let pierce = 1;
   if (m[0] === 'Dream Eater' && t.status !== 'slp') { say('But it failed!'); return stop(); }
@@ -763,7 +767,7 @@ function useMove0(B, s, k, ev, ord) {
       if (pb && n === 1) d = Math.max(1, Math.floor(d * 0.25));
       if (pierce < 1) d = Math.max(1, Math.floor(d * pierce));
       hp0 = t.hp;
-      if (t.v.sub && ua !== 'infiltrator') {
+      if (t.v.sub && !B.subBy) {   /* mek5 M4: lydangrepene og Infiltrator går gjennom */
         t.v.sub -= d; sub = true; ev.push({ t: 'hit', side: o, hp: t.hp, e, crit, sub: 1 });
         if (t.v.sub <= 0) { t.v.sub = 0; ev.push({ t: 'sub', side: o, on: 0 }); say(`${nmOf(o, t)}'s substitute faded!`); }
         continue;
@@ -845,7 +849,7 @@ function useMove0(B, s, k, ev, ord) {
   }
   /* Statusangrep */
   ev.push({ t: 'anim', side: s, mi, self: atFoe ? 0 : 1 });
-  let c = { B, s, o, u, t, V, N, ev, say, m, wasProt };
+  let c = { B, s, o, u, t, V, N, ev, say, m, wasProt, af: atFoe };
   if (atFoe && ua === 'prankster' && t.hp > 0 && t.ty.includes(16)) { say(`It doesn't affect ${lc(nmOf(o, t))}…`); return; }
   if (t.hp > 0 && tab === 'magicbounce' && (atFoe ? !UM_SELF.has(m[0]) : HAZ.has(m[0]))) { abSay(ev, o, t, `${nmOf(o, t)} bounced the ${m[0]} back!`); c = { B, s: o, o: s, u: t, t: u, V: t.v, N: nmOf(o, t), ev, say, m, wasProt: 0 }; return statusMove(c); }
   if (atFoe && t.v.mcoat && !UM_SELF.has(m[0])) { say(`${N}'s ${m[0]} was bounced back by Magic Coat!`); c = { B, s: o, o: s, u: t, t: u, V: t.v, N: nmOf(o, t), ev, say, m, wasProt: 0 }; }
@@ -854,6 +858,7 @@ function useMove0(B, s, k, ev, ord) {
 }
 function statusMove(c) {
   const { B, s, o, u, t, N, ev, say, m } = c;
+  if (c.af && t !== u && t.hp > 0 && t.v.sub && !B.subBy) return say('But it failed!');   /* mek5 M4: Substitute stopper statusangrepet (før Memento tar brukeren) */
   if (m[0] === 'Thunder Wave' && typeEff(m[1], t) === 0) return say(`It doesn't affect ${lc(nmOf(o, t))}…`);
   if (UM[m[0]]) UM[m[0]](c);
   else if (m[6] === 1) { if (AILX[m[7]]) AILX[m[7]](c); else applyAil(B, o, m[7], ev, true, m[0] === 'Toxic'); }
@@ -1020,6 +1025,7 @@ function aiTact(B, u, t, m, iq) {
 }
 /* Poeng for et statusangrep: hvor nyttig er det akkurat nå? */
 function aiStatus(B, u, t, m, iq) {
+  if (t.v.sub && atFoeOf(m) && !SUBOK.has(m[0]) && ab(u) !== 'infiltrator') return 0;   /* mek5 M4 */
   const V = u.v, tv = t.v, sdU = B.sd.foe, sdT = B.sd.me, n = m[0], low = u.hp < u.max * 0.45, safe = bestDmg(B, t, u) < u.hp * 0.5;
   const bench = B.me.filter(x => x.hp > 0).length - 1;
   if (iq > 0) { const x = aiTact(B, u, t, m, iq); if (x != null) return x; }
