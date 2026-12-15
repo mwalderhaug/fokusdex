@@ -217,14 +217,18 @@ const V2I = (() => {
       if (x1 >= x0) b = [x0, y0, x1 - x0 + 1, y1 - y0 + 1]; } catch (_) {}
     return (o.box = b);
   }
-  /* Tegner en silhuett med føttene i (x, y) og høyden hgt: en mørk form som dekker stjernene bak, med en smal kant av stjernelys. flip = speilvendt. */
+  /* Tegner en silhuett med føttene i (x, y) og høyden hgt: en mørk form som dekker stjernene bak, med en smal kant av stjernelys. flip = speilvendt.
+     Kanten og den mørke formen bakes én gang til ett bilde per figur (tynn kant til det store bildet, tykk til det lille merket), så figuren kan tones
+     inn og ut uten at kanten skinner gjennom, og hvert bilde koster én tegning. */
   function drawSil(g, o, x, y, hgt, a, q) {
     if (!o || o.ok !== 1) return false; a *= GA; if (a <= 0.003) return true; q = q || {};
-    const b = box(o), sc = hgt / b[3], w = b[2] * sc, rim = sil(o, q.rim || '#cfd8ff'), dark = sil(o, q.fill || '#05040a'), d = (q.d || 1.3);
-    g.save(); g.translate(x, y); if (q.flip) g.scale(-1, 1); g.imageSmoothingEnabled = !q.px;
-    g.globalAlpha = c01(a * (q.rimA == null ? 0.7 : q.rimA));
-    for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; g.drawImage(rim, b[0], b[1], b[2], b[3], -w / 2 + cos(an) * d, -hgt + sin(an) * d, w, hgt); }
-    g.globalAlpha = c01(a); g.drawImage(dark, b[0], b[1], b[2], b[3], -w / 2, -hgt, w, hgt);
+    const thick = q.d > 2, rimC = q.rim || '#cfd8ff', key = 'b' + rimC + (thick ? 'T' : 't'), b = box(o), pad = thick ? 5 : 2;
+    let B = o[key];
+    if (!B) { B = o[key] = document.createElement('canvas'); B.width = b[2] + pad * 2; B.height = b[3] + pad * 2; const c = B.getContext('2d'), rim = sil(o, rimC), dark = sil(o, q.fill || '#05040a'); c.imageSmoothingEnabled = false; c.globalAlpha = q.rimA == null ? 0.8 : q.rimA;
+      for (const r of (thick ? [2, 4] : [1])) for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; c.drawImage(rim, b[0], b[1], b[2], b[3], pad + Math.round(cos(an) * r), pad + Math.round(sin(an) * r), b[2], b[3]); }
+      c.globalAlpha = 1; c.drawImage(dark, b[0], b[1], b[2], b[3], pad, pad, b[2], b[3]); }
+    const sc = hgt / b[3], w = b[2] * sc;
+    g.save(); g.translate(x, y); if (q.flip) g.scale(-1, 1); g.imageSmoothingEnabled = !q.px; g.globalAlpha = c01(a); g.drawImage(B, -w / 2 - pad * sc, -hgt - pad * sc, B.width * sc, B.height * sc);
     g.restore(); g.globalAlpha = 1; return true;
   }
 
@@ -1009,6 +1013,9 @@ const V2I = (() => {
     opts = Object.assign(devOpts(), o || {}); ST = stats(); if (opts.neu) ST = Object.assign(ST, { neu: 1 }); NG = ngInfo(ST); closing = false; recT = opts.rec ? (opts.t || 0) : -1; calmT = -1; built = null;
     if (opts.calm == null) try { opts.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { opts.calm = false; }
     mkDom(); size(); try { R = glInit(); } catch (e) { R = null; try { console.warn(e.message); } catch (_) {} } build(); preload();
+    /* Mister nettleseren WebGL (en telefon som legger appen i bakgrunnen), tegnes himmelen i 2D til den er tilbake. */
+    glc.addEventListener('webglcontextlost', ev => { ev.preventDefault(); R = null; });
+    glc.addEventListener('webglcontextrestored', () => { try { R = glInit(); } catch (_) { R = null; } calmT = -1; });
     /* Sett første gang: fra nå starter appen på valget hvis den lukkes midt i. Nye spillere får den bare én gang. */
     let resume = false;
     if (!opts.replay && !opts.rec) try { if (ST.neu) localStorage.setItem('fokusdex.v2n', '1'); else { resume = S.v2i === 1; if (!resume) { S.v2i = 1; save(true); } } } catch (_) {}
