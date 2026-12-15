@@ -42,10 +42,13 @@ FILES.push(...[378, 480, 482, 377, 379, 481].map(n => './c3/' + n + '.js'));   /
 FILES.push(...[145, 645, 641, 642, 485, 146].map(n => './c3/' + n + '.js'));   /* bolk B */
 FILES.push(...[243, 244, 245, 380, 381, 488, 638, 639, 640].map(n => './c3/' + n + '.js'));   /* bolk D (arn3) */
 /* tarn1: arenafilene til trenerkampene (bolk C): legg familien (nf, gym, e4, evil, rival, brain, field) her når c3/t_<familie>.js finnes (og i G3C.TARN_C i raid3c.js). */
-FILES.push(...['nf', 'gym', 'e4', 'evil', 'rival', 'field'].map(n => './c3/t_' + n + '.js'));   /* bolk C */
+FILES.push(...['nf', 'gym', 'e4', 'evil', 'rival', 'field', 'brain'].map(n => './c3/t_' + n + '.js'));   /* bolk C */
 /* Regigigas i 3D (c3/486.js, v2): hentes av G3C.load(486) når raidet viser seg. */
 FILES.push('./c3/486.js');
 /* liga.js (lig1): ligaen på skjermen. På en egen linje, så FILES-linja over ikke kolliderer mellom grenene. */
 FILES.push('./liga.js');
 /* v2i.js: v2-introen, logoen og valget (bak nøkkelen V2I.on() til v2 slippes). På en egen linje, så FILES-linja ikke kolliderer mellom grenene. */
 FILES.push('./v2i.js');
+FILES.push('./dbl.js', './dblui.js');   /* lgd1: doble i ligaen (hentes når en dobbel står for tur, lgdStart i bui.js) */
+/* uka.js (uka4): uka med én modus per dag og den nye starten på skjermen (bak nøkkelen ukaOn()). På en egen linje, så FILES-linja ikke kolliderer mellom grenene. */
+FILES.push('./uka.js');

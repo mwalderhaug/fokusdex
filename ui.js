@@ -68,7 +68,7 @@ function ac() {
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); return AC; } catch (_) { return null; }
 }
 /* Effektene går gjennom én hovedvolumknapp (S.vol). Skrikene har sin egen (S.cvol). */
-let MG = null, NB = null, BUS = null;
+let MG = null, NB = null, BUS = null, TG = null;
 /* LYDGRAFEN (steg 1.12, ønske 14). Musikken og effektene går hver sin vei til høyttaleren:
      musikk (master()) ──────────────► mus: takhøyde (MUSTRIM) ─────────────────────────┐
      effekter (out()) og skrik ──► fx: begrenser bare for dem (FXDB) ──► FXTRIM ────────┴─► sum: myk klipper ──► høyttaleren
@@ -77,7 +77,8 @@ let MG = null, NB = null, BUS = null;
    (under terskelen går de urørt gjennom: forsterkningen noden legger på selv, er tatt bort igjen), og summen har så god plass at den myke
    klipperen bare runder av de korteste toppene. Klipperen har ingen hukommelse, så den kan ikke pumpe.
    busFor(ctx) bygger grafen, så testene kan lage den samme i en OfflineAudioContext og måle den (pw/t_lyd.js). */
-const MUSTRIM = 0.8, FXTRIM = 0.8, FXDB = -7, FXRATIO = 20, SUMKNEE = 0.86, SUMIN = 2;
+/* lyd2 (R1): MUSTRIM 1 i den nye miksen, så musikken på 100 spiller på det mastrede nivået (før 0,8: aldri over −18,3 LUFS i kampen). */
+const MUSTRIM = MIXOLD ? 0.8 : 1, FXTRIM = 0.8, FXDB = -7, FXRATIO = 20, SUMKNEE = 0.86, SUMIN = 2, FXHS = -10;   /* FXHS: høyhylla på effektveien over 1,8 kHz (lyd5) */
 /* Myk klipper: rett linje opp til SUMKNEE, så en myk bue mot 1. Kurven dekker inngang fra −SUMIN til SUMIN. */
 function softCurve() {
   const n = 8193, c = new Float32Array(n), k = SUMKNEE;
@@ -86,24 +87,27 @@ function softCurve() {
 }
 function busFor(a) {
   const pre = a.createGain(), sum = a.createWaveShaper(), post = a.createGain(); pre.gain.value = 1 / SUMIN; sum.curve = softCurve(); sum.oversample = '2x'; pre.connect(sum); sum.connect(post); post.connect(a.destination);   /* post: taket i filmene (filmLvl); 1 ellers */
-  const mus = a.createGain(); mus.gain.value = MUSTRIM; mus.connect(pre);
+  const mus = a.createGain(), ml = a.createGain(); mus.gain.value = MUSTRIM; mus.connect(ml); ml.connect(pre);   /* ml: klimaksløftet (lyd2, climax) */
   /* Begrenseren legger selv på forsterkning etter terskelen og forholdet (full styrke inn gir T·(1 − 1/R) dB ut, og noden løfter alt med
      den inverse opphøyd i 0,6). Den tas bort igjen her, så en lyd under terskelen går gjennom akkurat som den er. */
   const fx = a.createDynamicsCompressor(), fg = a.createGain(), mk = Math.pow(1 / Math.pow(10, FXDB * (1 - 1 / FXRATIO) / 20), 0.6);
-  fx.threshold.value = FXDB; fx.knee.value = 0; fx.ratio.value = FXRATIO; fx.attack.value = 0.002; fx.release.value = 0.1; fg.gain.value = FXTRIM / mk; fx.connect(fg); fg.connect(pre);
-  return { mus, fx, sum, pre, post };
+  fx.threshold.value = FXDB; fx.knee.value = 0; fx.ratio.value = FXRATIO; fx.attack.value = 0.002; fx.release.value = 0.1; fg.gain.value = FXTRIM / mk; fx.connect(fg); const cl = a.createGain(); fg.connect(cl); cl.connect(pre);   /* cl: effektene ned i klimaks (lyd2) */
+  return { mus, fx, sum, pre, post, ml, cl };
 }
 function bus() { const a = ac(); if (!a) return null; if (!BUS) { try { BUS = busFor(a); } catch (_) { BUS = { mus: a.destination, fx: a.destination }; } } return BUS; }
 /* Musikken (music.js og pack.js) kobler seg til master(). Effektene går til out(), og skrikene rett til fxBus(). */
 function master() { const b = bus(); return b ? b.mus : null; }
 function fxBus() { const b = bus(); return b ? b.fx : null; }
-function out() { SNDP = 1; const a = ac(); if (!a) return null; if (!MG) { MG = a.createGain(); MG.connect(fxBus() || a.destination); } MG.gain.value = Math.pow((S.vol == null ? 70 : S.vol) / 100, 1.6) * 2.13; return MG; }
+function out() { SNDP = 1; const a = ac(); if (!a) return null; if (!MG) { MG = a.createGain(); const fb = fxBus() || a.destination; if (MIXOLD) MG.connect(fb); else { const sh = a.createBiquadFilter(); sh.type = 'highshelf'; sh.frequency.value = 1800; sh.gain.value = FXHS; MG.connect(sh); sh.connect(fb); } }   /* lyd5 (R16): effektene mørkere over 2 kHz */ MG.gain.value = Math.pow((S.vol == null ? 70 : S.vol) / 100, 1.6) * (MIXOLD ? 2.13 : 1); return MG; }   /* lyd2 (R18): 100 = design (før +6,6 dB) */
+/* TRYKKENE (lyd1, R13 og R18): egen skyver (S.tvol, «Taps»; 100 = nivåene i reglene) rett til effektbussen, utenom effektskyveren. Den gamle miksen bruker out(). */
+function tout() { if (MIXOLD) return out(); SNDP = 1; const a = ac(); if (!a) return null; if (!TG || TG.context !== a) { TG = a.createGain(); TG.connect(fxBus() || a.destination); } TG.gain.value = Math.pow((S.tvol == null ? 100 : S.tvol) / 100, 1.6); return TG; }
 /* Lydstyrken (K-vektet som i LUFS-målinger) i det sterkeste 400 ms-vinduet av en dekodet lyd. Brukes til å holde angrepslyder og skrik på
    nivå med musikken, uansett hvor sterkt filene er tatt opp. Regnes én gang per lyd. */
-function loudOf(buf) {
-  if (buf._lk != null) return buf._lk;
+/* k0 = antall blokker på 50 ms (lyd1, R20: trykkene måles på de sterkeste 100 ms, k0 = 2); uten k0 400 ms som før. */
+function loudOf(buf, k0) {
+  const ck = k0 ? '_lk' + k0 : '_lk'; if (buf[ck] != null) return buf[ck];
   try {
-    const fs = buf.sampleRate, n = buf.length, H = Math.max(1, Math.round(fs * 0.05)), k = 8, nb = Math.ceil(n / H), e = new Float64Array(nb + 1);
+    const fs = buf.sampleRate, n = buf.length, H = Math.max(1, Math.round(fs * 0.05)), k = k0 || 8, nb = Math.ceil(n / H), e = new Float64Array(nb + 1);
     let K = Math.tan(Math.PI * 1681.974450955533 / fs), Q = 0.7071752369554196, a0 = 1 + K / Q + K * K; const Vh = Math.pow(10, 3.999843853973347 / 20), Vb = Math.pow(Vh, 0.4996667741545416);
     const b0 = (Vh + Vb * K / Q + K * K) / a0, b1 = 2 * (K * K - Vh) / a0, b2 = (Vh - Vb * K / Q + K * K) / a0, a1 = 2 * (K * K - 1) / a0, a2 = (1 - K / Q + K * K) / a0;
     K = Math.tan(Math.PI * 38.13547087602444 / fs); Q = 0.5003270373238773; a0 = 1 + K / Q + K * K; const c1 = 2 * (K * K - 1) / a0, c2 = (1 - K / Q + K * K) / a0;
@@ -120,16 +124,16 @@ function loudOf(buf) {
     for (let i = 0; i < nb; i++) { run += e[i]; if (i >= k) run -= e[i - k]; if (run > best) best = run; }
     /* En monolyd spilles i begge høyttalerne, så den teller dobbelt. */
     const ms = best * (chs === 1 ? 2 : 1) / (H * k);
-    return (buf._lk = ms > 1e-12 ? -0.691 + 10 * Math.log10(ms) : -99);
-  } catch (_) { return (buf._lk = -99); }
+    return (buf[ck] = ms > 1e-12 ? -0.691 + 10 * Math.log10(ms) : -99);
+  } catch (_) { return (buf[ck] = -99); }
 }
 /* SFXT krymper tidene i de innebygde lydene (1 = som skrevet). Kampen setter den lavere i FAST, så lydene blir like raske som animasjonene. */
-let SFXT = 1;
+let SFXT = 1, TONEO = null;   /* TONEO: utgangen tone() bruker når den ikke er out() (de innebygde trykkene: tout) */
 /* f2: tonen glir mot f2 i løpet av d sekunder. */
 function tone(f, at, d, v = 0.05, type = 'square', f2 = 0) {
   if (!S.sound) return;
   try {
-    const m = out(); if (!m) return;
+    const m = (TONEO || out)(); if (!m) return;
     at *= SFXT; d *= SFXT;
     const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at;
     o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
@@ -197,14 +201,17 @@ function pkRiseOn(d, t) {
 }
 function pkRiseOff(f) { const r = PKR; PKR = null; if (!r) return; try { const t0 = AC.currentTime; r.g.gain.cancelScheduledValues(t0); r.g.gain.setValueAtTime(Math.max(0.0001, r.g.gain.value), t0); r.g.gain.exponentialRampToValueAtTime(0.0001, t0 + (f || 0.1)); setTimeout(() => { try { r.g.disconnect(); } catch (_) {} }, 500); } catch (_) {} }
 /* Egne lyder i Gen 5-stil: korte pulsbølger, raske arpeggioer og litt støy. Hver type trykk har sin egen lyd. */
+/* De innebygde trykkene (lyd1, R14): i den nye miksen sinus, 8 dB svakere og gjennom trykkskyveren (tout); i den gamle firkantbølger gjennom effektskyveren som før. */
+const ttone = (f, at, d, v, type) => { if (MIXOLD) return tone(f, at, d, v, type || 'square'); const o = TONEO; TONEO = tout; try { tone(f, at, d, v * 0.4, 'sine'); } finally { TONEO = o; } };
 const sfx = {
-  tap: () => tone(520, 0, 0.05, 0.03),
-  tab: () => { tone(1047, 0, 0.035, 0.03); tone(1568, 0.035, 0.05, 0.025); },
-  chip: () => { tone(880, 0, 0.03, 0.03); tone(1320, 0.02, 0.02, 0.015, 'triangle'); },
-  open: () => { tone(660, 0, 0.04, 0.03); tone(990, 0.04, 0.06, 0.03); },
-  close: () => { tone(784, 0, 0.04, 0.03); tone(523, 0.04, 0.06, 0.03); },
+  tap: () => ttone(520, 0, 0.05, 0.03),
+  tab: () => { ttone(1047, 0, 0.035, 0.03); ttone(1568, 0.035, 0.05, 0.025); },
+  chip: () => { ttone(880, 0, 0.03, 0.03); ttone(1320, 0.02, 0.02, 0.015, 'triangle'); },
+  open: () => { ttone(660, 0, 0.04, 0.03); ttone(990, 0.04, 0.06, 0.03); },
+  close: () => { ttone(784, 0, 0.04, 0.03); ttone(523, 0.04, 0.06, 0.03); },
+  btick: () => ttone(880, 0, 0.06, 0.03),
   ok: () => seq([1047, 1319, 1568], 0.05, 0.06, 0.035),
-  warn: () => { tone(330, 0, 0.08, 0.04); tone(330, 0.11, 0.08, 0.04); },
+  warn: () => { ttone(330, 0, 0.08, 0.04); ttone(330, 0.11, 0.08, 0.04); },
   fav: () => seq([1568, 2093, 2637], 0.04, 0.05, 0.02, 'triangle'),
   ball: () => { tone(1400, 0, 0.015, 0.025); tone(700, 0.02, 0.04, 0.025, 'triangle'); },
   start: () => [392, 523, 659].forEach((f, i) => tone(f, i * 0.09, 0.12)),
@@ -227,15 +234,22 @@ const sfx = {
   /* Battle Frontier (steg 1c.3): oppbyggingen før en sjelden ball, smellet når en ball åpnes (n = vurderingen 1–5: jo bedre, jo fyldigere;
      k = 'sh' | 'ace' | 'leg' | 'mega' får sin egen fanfare), og glitteret når en shiny viser seg (shinyFx). */
   frise: () => { for (let i = 0; i < 10; i++) tone(196 * Math.pow(1.122, i), i * 0.12, 0.11, 0.028 + i * 0.003, 'triangle'); },
-  fpop: (n, k) => { noise(0, 0.14, 0.06, 900, 4200); if (k === 'mega') return sfx0.evo(); if (k) { seq([659, 880, 1109, 1319, 1760], 0.07, 0.16, 0.05, 'triangle'); tone(2637, 0.4, 0.5, 0.03, 'triangle'); tone(1319, 0.4, 0.6, 0.03); return; } seq([[784, 1047], [784, 1047], [880, 1175], [880, 1175, 1397], [988, 1319, 1568, 1976]][Math.max(0, Math.min(4, (n || 1) - 1))], 0.06, 0.09, 0.04, 'triangle'); },
-  shiny: () => { [2093, 2637, 3136, 2637, 3520].forEach((f, i) => tone(f, i * 0.06, 0.09, 0.03, 'triangle')); tone(4186, 0.34, 0.35, 0.02, 'sine'); },
+  fpop: (n, k) => { const o = MIXOLD ? 1 : 0.5; noise(0, 0.14, 0.06, 900 * o, 4200 * o); if (k === 'mega') return sfx0.evo(); if (k) { seq([659, 880, 1109, 1319, 1760].map(f => f * o), 0.07, 0.16, 0.05, 'triangle'); tone(2637 * o, 0.4, 0.5, 0.03, 'triangle'); tone(1319 * o, 0.4, 0.6, 0.03, MIXOLD ? 'square' : 'triangle'); return; }   /* lyd3 (R16): en oktav ned */ seq([[784, 1047], [784, 1047], [880, 1175], [880, 1175, 1397], [988, 1319, 1568, 1976]][Math.max(0, Math.min(4, (n || 1) - 1))], 0.06, 0.09, 0.04, 'triangle'); },
+  shiny: () => { const o = MIXOLD ? 1 : 0.5; [2093, 2637, 3136, 2637, 3520].forEach((f, i) => tone(f * o, i * 0.06, 0.09, 0.03, 'triangle')); tone(4186 * o, 0.34, 0.35, 0.02, 'sine'); },   /* lyd3 (R16): en oktav ned */
   /* Pakkeåpningen har sine egne lyder i pkshow.js (pksSnd, steg 7, 4a); de gamle pkrip, pkflip, pkstep, pkhit og pkgold er tatt ut (pks11). */
   /* Øyeblikk som har sin egen fanfare i pakken. Uten pakke låter de som den nærmeste av lydene over. */
   caught: () => sfx0.got(), evolved: () => sfx0.evo(), item: () => sfx0.ok(), keyitem: () => sfx0.fav(), berry: () => sfx0.ok(), egg: () => sfx0.ok(), learn: () => sfx0.lvl(), heal: () => sfx0.ok(), saved: () => sfx0.ok()
 };
 /* sfx0 = de innebygde lydene. Har pakken en lyd med samme navn (PACK.sys), spilles den i stedet. */
 const sfx0 = Object.assign({}, sfx);
-for (const k of Object.keys(sfx)) sfx[k] = (...a) => { if (!(S.sound && typeof PACK !== 'undefined' && PACK.sys && PACK.sys(k))) sfx0[k](...a); };
+/* lyd1 (R13–R16): i den nye miksen er trykkene korte og mørke (tick1, open1_lp; ok og fav lavpasset), høyst ett per 250 ms og aldri mer enn to like etter hverandre
+   (R15). btick er kampens tick: 0,6, rundt 18 dB under musikken. */
+const TAPK = new Set(['tap', 'tab', 'chip', 'open', 'close', 'btick', 'warn']), SYSNEW = { tap: 'tick', btick: 'tick', open: 'open_lp', ok: 'ok_lp', fav: 'fav_lp' };
+let TAPT = -1e9, TAPL = '', TAPN = 0;
+const sysName = k => !MIXOLD && SYSNEW[k] && typeof PACK !== 'undefined' && PACK.sysPath && PACK.sysPath(SYSNEW[k]) ? SYSNEW[k] : k;
+for (const k of Object.keys(sfx)) sfx[k] = (...a) => {
+  if (!MIXOLD && TAPK.has(k) && S.sound) { const t = performance.now(); if (t - TAPT < 250) return; TAPN = k === TAPL && t - TAPT < 1500 ? TAPN + 1 : 1; TAPL = k; TAPT = t; if (TAPN > 2) return; }
+  if (!(S.sound && typeof PACK !== 'undefined' && PACK.sys && PACK.sys(sysName(k), !MIXOLD && k === 'btick' ? 0.6 : undefined))) sfx0[k](...a); };
 /* Pokémon-skrik: lydfilene fra Black/White-tiden i PokeAPI sitt åpne lydarkiv (nyere skrik som reserve). Hentes første gang og mellomlagres. */
 const CRY = new Map();
 function cryBuf(id) {
@@ -274,7 +288,7 @@ function cryMob(a, src, buf, g, at, norm) {
 /* Filmens nivå på mobil (lyd.md 24): introene lå på −18,6 til −21,6 LUFS mot −16 ±2. Låta bærer nivået og skal ikke endres, og sengene skal ligge under den, så hele
    filmen (låta, sengen, lydene og brølet) løftes like mye i summen, med taket i den myke klipperen på −1,2 dBFS mens filmen går (sann topp høyst −1,2 dBTP i appen; etter AAC i en video kan den bli −0,4, så videoene legger lyden 1 dB ned). dB per film,
    målt med audio/mobil.py (tallene: NOTES 26.11 natt, «Lyden på mobil»). Filmer som ikke står her, er urørt. */
-const FILMDB = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c3:144': 4.6, 'c3:493': 4.6, 'c3:493p': 1.5, 'c3:dk150': 4.8, 'c3:dk150p': 2.6, 'c3:491': 4.3, 'c3:386': 5, 'c3:384': 3.3, 'c3:249': 7.1, 'c3:250': 3.2, 'c3:487': 3.0, 'c3:483': 3.9, 'c3:484': 3.3, 'c3:646': 6.3 }, FILMTAK = 0.87, FILMFALL = 0.2;   /* Deoxys 8.12 (Opus, dx7: −22,1 LUFS uten); Rayquaza 8.12 (del 5); Kyurem 8.12 (del 5 og lydnivået: sengen under låta, −17,0 LUFS med +6,3); Dialga og Palkia 8.12 (del 5); Giratina 8.12 (runde 2, den nye: 3,0; den gamle «Speilvendt» bak nøkkelen lå på 3,9) */   /* Shadow Mewtwo: mandag 1.12 (sm10); Darkrai 1.12 (Opus, dr7: −24,0 LUFS uten) */
+const FILMDB0 = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c3:144': 4.6, 'c3:493': 4.6, 'c3:493p': 1.5, 'c3:dk150': 4.8, 'c3:dk150p': 2.6, 'c3:491': 4.3, 'c3:386': 5, 'c3:384': 3.3, 'c3:249': 7.1, 'c3:250': 3.2, 'c3:487': 3.0, 'c3:483': 3.9, 'c3:484': 3.3, 'c3:646': 6.3, 'c3:486': 4.0 }, FILMTAK = 0.87, FILMFALL = 0.2;   /* Deoxys 8.12 (Opus, dx7: −22,1 LUFS uten); Rayquaza 8.12 (del 5); Kyurem 8.12 (del 5 og lydnivået: sengen under låta, −17,0 LUFS med +6,3); Dialga og Palkia 8.12 (del 5); Giratina 8.12 (runde 2, den nye: 3,0; den gamle «Speilvendt» bak nøkkelen lå på 3,9) */   /* Shadow Mewtwo: mandag 1.12 (sm10); Darkrai 1.12 (Opus, dr7: −24,0 LUFS uten) */
 /* LYDNIVÅET 8.12 (lyd1, Jazz: «musikken er litt lav til tider»): Lugia, Ho-Oh og Giratina fikk løft (lå 3–7 dB under de andre), og Groudon, Kyogre og Darkrai er regnet på nytt
    etter at sengene ble lagt under låta (bedmaster.py) og Born Sinister fikk riktig nivå i manifestet. Alle introene ligger nå på −17,0 ±0,6 LUFS (målingene: NOTES 8.12). */
 /* Ned igjen etter filmen (kontrollen av «Lyden på mobil», lm3): kampen fortsetter ofte på filmens låt (Kyogre, Articuno, Arceus), og et fall på 3–5 dB over 2 s hørtes
@@ -285,10 +299,17 @@ const FILMDB = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c3
    opptil 4 dB sterkere inn i den myke klipperen i tillegg til løftet, og sengens drønn (mye under 80 Hz) ble klippet til forvrengning i 1–5 kHz, der telefonen spiller
    (Groudon på 100: klipperen drevet til 1,85 mot kneet 0,86, forvrengningen over 3 kHz opp i −7 dB mot diskanten). I en film med løft holdes musikkbussen derfor på
    nivået fra målingen (filmMus); effektene følger sin egen knapp som før. På 70 og lavere er alt som før. */
+/* lyd4 (R3): i den nye miksen er filmene målt på nytt med musikken på 100 (MUSTRIM 1) og effektene uten løft, til −16 ±1 LUFS i appen, sann topp ≤ −1 dBTP og S max ≤ I + 5.
+   Filmene og kampen ligger da på samme nivå, så kampen som fortsetter på filmens låt, glir høyst rundt 1 dB. FILMDB0 er tallene fra før (den gamle miksen). */
+const FILMDB1 = { 'c3:383': -1.7, 'c3:383p': -3.4, 'c3:382': 2.6, 'c3:382p': -0.7, 'c3:144': 0.8, 'c3:493': 0.4, 'c3:493p': -1.2, 'c3:dk150': -0.8, 'c3:dk150p': 2.4, 'c3:491': -0.7, 'c3:386': 1.9, 'c3:384': -0.2, 'c3:249': 2.5, 'c3:250': -1.4, 'c3:487': 0.1, 'c3:483': 0.3, 'c3:484': 0.3, 'c3:646': 3.3, 'c3:494': -1.2, 'c3:643': -0.3, 'c3:644': -0.2, 'c3:486': 1.5 };
+const FILMDB = MIXOLD ? FILMDB0 : FILMDB1;
+/* lyd6 (R12): sengen i disse filmene så mange dB lavere i tillegg til PACK.BEDDB (målt: lydmiks_filmer.md). */
+const ROARK = MIXOLD ? {} : { 646: 0.75, 643: 0.89 };   /* lyd8 (R11): brølet per art i filmene (Kyurem −2,5 dB, Reshiram −1 dB) */
+const BEDFILM = MIXOLD ? {} : { 'c3:494': -1.5, 'c3:643': -11, 'c3:644': -13.5, 'c3:646': [3, 9, -9.5] };
 const filmMus = () => { const m = v => Math.min(1, Math.pow(v / 100, 1.3)), n = m(S.mvol == null ? 70 : S.mvol); return n > 0 ? Math.min(1, m(70) / n) : 1; };
 function filmLvl(id, on, now, dur) {
   const b = bus(), a = ac(); if (!b || !b.post || !a) return;
-  const db = on ? FILMDB[id] || 0 : 0, k = Math.pow(10, db / 20), c = db ? FILMTAK : 1, m = MUSTRIM * (db ? filmMus() : 1), t = a.currentTime; b.fl = db;
+  const db = on ? FILMDB[id] || 0 : 0, k = Math.pow(10, db / 20), c = db ? FILMTAK : 1, m = MUSTRIM * (db && MIXOLD ? filmMus() : 1), t = a.currentTime; b.fl = db;   /* lyd4: musikken holdes ikke lenger på 70-nivået */
   if (now) { b.pre.gain.setValueAtTime(k / c / SUMIN, t); b.post.gain.setValueAtTime(c, t); b.mus.gain.setValueAtTime(m, t); return; }
   const p0 = b.pre.gain.value, q0 = b.post.gain.value, m0 = b.mus.gain.value;
   b.pre.gain.cancelScheduledValues(t); b.post.gain.cancelScheduledValues(t); b.mus.gain.cancelScheduledValues(t); b.pre.gain.setValueAtTime(p0, t); b.post.gain.setValueAtTime(q0, t); b.mus.gain.setValueAtTime(m0, t);
@@ -296,15 +317,26 @@ function filmLvl(id, on, now, dur) {
   const g0 = p0 * q0 * SUMIN, cur = Math.max(Math.abs(20 * Math.log10(Math.max(1e-4, g0))), Math.abs(20 * Math.log10(Math.max(1e-4, g0 * m0 / MUSTRIM)))), T = dur != null ? Math.max(0.05, dur) : Math.max(1, cur / FILMFALL);   /* dB over dagens nivå nå (effektene eller musikken, det som er lengst unna), og tiden ned */
   b.pre.gain.exponentialRampToValueAtTime(1 / SUMIN, t + T); b.post.gain.exponentialRampToValueAtTime(1, t + T); b.mus.gain.exponentialRampToValueAtTime(MUSTRIM, t + T);   /* alle lineært i dB, så summen også er det */
 }
+/* SKRIKSKYVEREN (lyd2, R8 og R18): i den nye miksen er 100 det gamle nivået på 70 (×2,4 i stedet for ×4,27), og migrate22 har skalert skyveren så skrikene står der
+   de sto (Jazz 50 → 72). Den gamle miksen regner skyveren tilbake (÷1,434), så den låter som før. */
+const cryK = () => MIXOLD ? Math.pow(Math.min(100, S.cvol == null ? 70 : S.cvol / (S.mig >= 22 ? 1.434 : 1)) / 100, 1.6) * 4.27 : Math.pow((S.cvol == null ? 100 : S.cvol) / 100, 1.6) * 2.4;
+/* KLIMAKS (lyd2, R10): motstanderens siste Pokémon: effektbussen 3 dB ned over 1 s (cl), og musikken 1,5 dB opp over 2 s (ml) der låta tåler det (sann topp + g + 1,5
+   ≤ −1,5 dBTP: PACK.liftOk). KO-treffet spilles for fullt (clxFx(0) rett før treffet). Musikken går aldri ned igjen før kampen er over: stopMusic slipper begge (clxEnd). */
+let CLX = 0;
+function clxRamp(p, v, sec) { const a = ac(); if (!a) return; const t = a.currentTime; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + sec); }
+function climax() { if (MIXOLD || CLX) return; const b = bus(); if (!b || !b.cl) return; CLX = 1; clxRamp(b.cl.gain, Math.pow(10, -3 / 20), 1); if (typeof PACK !== 'undefined' && PACK.liftOk && PACK.liftOk(1.5)) clxRamp(b.ml.gain, Math.pow(10, 1.5 / 20), 2); }
+function clxFx(on, sec) { if (MIXOLD || !CLX) return; const b = bus(); if (b && b.cl) clxRamp(b.cl.gain, on ? Math.pow(10, -3 / 20) : 1, sec || 0.05); }
+function clxEnd(sec) { const b = BUS; CLX = 0; if (!b || !b.cl || !b.ml) return; clxRamp(b.cl.gain, 1, sec || 0.4); clxRamp(b.ml.gain, 1, sec || 0.4); }
 /* deep: brølet i cutscenene (Jazz 18.11): lagt ned i tonehøyde, med mer bass og et lag en oktav under. I kampen brukes det vanlige. */
 function cry(id, delay = 0, vol = 0.45, deep = 0) {
   if (!S.sound || !S.cries || !id || !ac()) return;
+  if (deep && !MIXOLD) vol *= 0.5;   /* lyd6/lyd7 (R11): brølet i filmene 6 dB ned; kontrasten kommer av bunnen før */
   const t0 = performance.now();
   cryBuf(id).then(buf => {
     const a = ac(), src = a.createBufferSource(), g = a.createGain();
     /* Skrikene er tatt opp med svært ulik styrke (de nyeste er mye sterkere enn de eldste), så hvert skrik jevnes til samme nivå før volumet legges på. */
     const L = loudOf(buf), norm = L > -90 ? Math.max(0.12, Math.min(2, Math.pow(10, (-18 - L) / 20))) : 0.4;
-    src.buffer = buf; g.gain.value = Math.min(1.6, vol * norm * Math.pow((S.cvol == null ? 70 : S.cvol) / 100, 1.6) * 4.27); g.connect(fxBus() || a.destination);
+    src.buffer = buf; g.gain.value = Math.min(1.6, vol * norm * cryK()); g.connect(fxBus() || a.destination);
     const at = a.currentTime + Math.max(0, delay - (performance.now() - t0)) / 1000;
     if (deep) cryMob(a, src, buf, g, at, norm);   /* lyden på mobil (lm5: det gamle brølet med hylla på +8 dB under 240 Hz er slettet) */
     else src.connect(g);
@@ -349,6 +381,10 @@ const SND = {
   /* Ellers */
   ball: 'ball', fav: 'fav', boinfo: 'warn'
 };
+/* KAMPMENYEN (lyd1, R13): i den nye miksen er valgene i kampen stille, i enkle og doble kamper (FIGHT, angrep, mål, tilbake, gjenstand): angrepet som kommer, er
+   lyden. Et ark som åpnes (laget, sekken, pausen), gir én myk tick (btick). Før ga hvert trykk i en dobbel kamp decide1 (0,55 s, rundt 3 dB under musikken). */
+const BTAP = new Map(Object.entries({ dblfight: '', dblmove: '', dbltgt: '', dbltgti: '', dblitem: '', dblback: '', dblundo: '', dblsw: '', dblsend: '', dbltagk: '', dbltagx: '', dblpk: 'btick', dblbag: 'btick', dbltagm: 'btick',
+  bfightm: '', bback: '', btyback: '', bitem: '', bswitch: 'btick', bbag: 'btick', bpause: 'btick' }));
 let CLK = '', SNDP = 0;
 const snd = k => { CLK = k || ''; };
 /* Handlingene låsen under et løp stopper (steg 1b.7). De som åpner et ark der noe bare kan endres (bytte, angrepsvalget), stoppes ved
@@ -361,7 +397,7 @@ const lockEl = () => { const t = typeof lockMsg === 'function' ? lockMsg(1) : ''
 function press(el, fn) {
   const a = el.dataset.a, arm = el.dataset.ok;
   if (lockStops(a, el)) { toast(lockMsg()); if (sfx.warn) sfx.warn(); return; }
-  CLK = OWN.has(a) || ACTOWN.has(a) ? '' : SND[a] || 'tap'; SNDP = 0;
+  CLK = !MIXOLD && BTAP.has(a) ? BTAP.get(a) : OWN.has(a) || ACTOWN.has(a) ? '' : SND[a] || 'tap'; SNDP = 0;
   try { fn(el); } finally {
     /* «Tap again»-knappene: det første trykket er en advarsel, ikke en bekreftelse. */
     if (!arm && el.dataset.ok && el.isConnected) CLK = 'warn';
@@ -810,10 +846,10 @@ VIEW.fokus = () => {
   /* En vanlig dag ligger kampene nederst. På en eventdag står eventet og kampene øverst, og det som har med studeringen å gjøre, under. */
   const CL = clockLock(); if (CL) top += clockCard(CL);
   const nfp = typeof myPacksN === 'function' ? myPacksN() : 0, fpk = nfp ? `<button type="button" class="btn wide gold" data-a="claim">${icn('gift')}${tl('Claim rewards')} · ${nfp} ${nfp === 1 ? tl('pack') : tl('packs')}</button>` : '';
-  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + ses + workRow() + xmasRow() + today + studyFoot() + admRow();
+  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + ses + workRow() + xmasRow() + today + (typeof ukaLine === 'function' ? ukaLine(0) : '') + studyFoot() + admRow();   /* uka4: «Tonight» */
   /* Etter «Done for today»: økta er foldet sammen til én rad («Study more») til den åpnes. */
   const sesRow = U.sopen ? ses : `<button type="button" class="card sesrow" data-a="sopen" aria-expanded="false">${icn('clock')}<span class="sp"><b>Study more</b><span class="sm tn">${esc(F(fag).n)}<i class="sep"></i>${min} min</span></span>${icn('chev')}</button>`;
-  const battles = S.party.length ? (has('battles') ? raidCard() + ladderCard() : lockCard('battles')) : '';
+  const battles = S.party.length ? (has('battles') ? raidCard() + (typeof ukaLine === 'function' ? ukaLine(1) : '') + ladderCard() : lockCard('battles')) : '';
   return top + hero + newsEl() + journeyCard() + praidCards() + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + battles + wkStrip() + xmasRow() + today + sesRow + workRow() + admRow();
 };
 
@@ -1362,7 +1398,7 @@ function setSheet(k, re) {
       <p class="sm">${tl('Move hints put 4×, 2×, ½, ¼ or 0× on each move. Type tags show the types by the HP boxes: tap a box to see what hits it hard. The i in the move menu tells what each move does.')}</p>
       <p class="sm">${tl('Battle speed, music and forfeit are in the Pause menu during a battle.')} ${tl('Raids always run at normal speed.')} ${tl('Tap the battle screen to skip ahead in the text.')}</p>`; }
   else if (k === 'sound') h = `<div class="tgls">${tog('sound', S.sound, 'Sound')}${tog('music', S.music !== 0, 'Battle music', !S.sound)}${tog('cries', S.cries, 'Cries', !S.sound)}${tog('fsnd', S.fsnd !== 0, 'Encounter sound in a session')}</div>
-      ${S.sound ? `<div>${S.music === 0 ? '' : `<div class="volrow"><span>Music</span><input type="range" min="0" max="100" step="5" value="${S.mvol}" data-v="mvol" aria-label="Music volume"><b class="tn" id="vv-mvol">${S.mvol}%</b></div>`}<div class="volrow"><span>Effects</span><input type="range" min="0" max="100" step="5" value="${S.vol}" data-v="vol" aria-label="Effects volume"><b class="tn" id="vv-vol">${S.vol}%</b></div>${S.cries ? `<div class="volrow"><span>Cries</span><input type="range" min="0" max="100" step="5" value="${S.cvol}" data-v="cvol" aria-label="Cries volume"><b class="tn" id="vv-cvol">${S.cvol}%</b></div>` : ''}</div>` : ''}`;
+      ${S.sound ? `<div>${S.music === 0 ? '' : `<div class="volrow"><span>Music</span><input type="range" min="0" max="100" step="5" value="${S.mvol}" data-v="mvol" aria-label="Music volume"><b class="tn" id="vv-mvol">${S.mvol}%</b></div>`}<div class="volrow"><span>Effects</span><input type="range" min="0" max="100" step="5" value="${S.vol}" data-v="vol" aria-label="Effects volume"><b class="tn" id="vv-vol">${S.vol}%</b></div>${S.cries ? `<div class="volrow"><span>Cries</span><input type="range" min="0" max="100" step="5" value="${S.cvol}" data-v="cvol" aria-label="Cries volume"><b class="tn" id="vv-cvol">${S.cvol}%</b></div>` : ''}${MIXOLD ? '' : `<div class="volrow"><span>Taps</span><input type="range" min="0" max="100" step="5" value="${S.tvol == null ? 100 : S.tvol}" data-v="tvol" aria-label="Taps volume"><b class="tn" id="vv-tvol">${S.tvol == null ? 100 : S.tvol}%</b></div>`}</div>` : ''}`;
   else if (k === 'lang') h = `<div><div class="lab">Language</div>${langSeg(false)}<p class="sm" style="margin-top:6px">${tl('Guides and introductions to new things. Names, types and moves stay in English.')}</p></div>
       <div><div class="lab">${tl('How well you know Pokémon')}</div><div class="seg">${['New', 'A bit', 'Well'].map((n, i) => `<button type="button" data-a="know" data-k="${i}" aria-pressed="${know() === i}">${n}</button>`).join('')}</div><p class="sm" style="margin-top:6px">${tl(['Everything is explained, one small thing at a time.', 'The basics are skipped. New things here are still explained.', 'Only what differs from the main games is explained.'][know()])}</p></div>`;
   else if (k === 'data') h = `<div class="stack"><button type="button" class="btn wide rowb" data-a="sync"><span>Sync between devices</span><span class="sm tn">${GH && GH.ok ? (ghState === 'ok' ? 'on' : ghState || 'connecting') : 'off'}</span></button><button type="button" class="btn wide rowb" data-a="backup"><span>Backup</span>${icn('chev')}</button></div>
@@ -1395,6 +1431,7 @@ VIEW.profil = () => {
     <div class="row"><button type="button" class="btn sp${as.open ? ' gold' : ''}" data-a="ach">${as.open ? `${as.open} reward${as.open > 1 ? 's' : ''} ready` : 'Achievements'}</button><button type="button" class="btn sp" data-a="avatar">${S.av ? 'Character' : 'Pick a character'}</button></div>
     ${hasS ? `<div class="card exc"><div class="row" style="justify-content:space-between"><b>Exam period</b><button type="button" class="pill${exOn ? ' on' : ''}" data-a="exam">${exOn ? 'until ' + dShort(examEnd()) : 'off · start'}</button></div><div class="bdgs">${badges}</div></div>` : ''}
     ${wkSymCard()}
+    ${typeof ukaProf === 'function' ? ukaProf() : ''}
     <div class="card dvprof"><div class="dvrow">${divBadge(divN(), 1)}<span class="sp"><span class="sm">League</span><b>${divOf().n}</b><span class="sm tn">Best ${divOf(divBest()).n}${S.lad.td ? ` · ${S.lad.td} ${S.lad.td > 1 ? 'titles' : 'title'} defended` : ''} · level cap ${lvCap()}</span></span>${divStars(S.lad.ds | 0)}${S.lad.dsh ? divShield() : ''}</div></div>
     <div class="card"><div class="pst"><div><b class="tn">${hm(hasS ? sp.subj : tot)}</b><span class="sm">${hasS ? 'Subjects' : 'Focus'}</span></div><div><b class="tn">${ses}</b><span class="sm">Sessions</span></div><div><b class="tn">${streak()}</b><span class="sm">Streak</span></div><div><b class="tn">${all}</b><span class="sm">Species</span></div></div>
       <div class="hm" role="img" aria-label="Focus the last ten weeks${hasS && sp.other ? `. Plus ${hm(sp.other)} of other things` : ''}">${heat}</div></div>
@@ -1659,7 +1696,7 @@ let pick = 0;
 const START = { know: null, diff: null, reg: 1 }, STEPS = 5;
 /* Språkvalget: på startskjermen (kort, med «Explanations in») og under Settings i Profile. */
 const langSeg = small => `<div class="langseg${small ? ' sm' : ''}">${small ? `<span class="sm">${tl('Explanations in')}</span>` : ''}<div class="seg">${[['en', 'English'], ['no', 'Norsk']].map(([k, n]) => `<button type="button" data-a="lang" data-k="${k}" aria-pressed="${(S.lang || 'en') === k}">${n}</button>`).join('')}</div></div>`;
-const stTop = i => `<div class="st-top"><button type="button" class="btn sm2" data-a="stback">Back</button><span class="st-dots" role="img" aria-label="Step ${i + 1} of ${STEPS}">${Array.from({ length: STEPS }, (_, k) => `<i class="${k === i ? 'on' : k < i ? 'was' : ''}"></i>`).join('')}</span><span class="st-sp"></span></div>`;
+const stTop = i => `<div class="st-top"><button type="button" class="btn sm2" data-a="stback">Back</button><span class="st-dots" role="img" aria-label="Step ${i + 1} of ${STEPS}">${Array.from({ length: STEPS }, (_, k) => `<i class="${k === i ? 'on' : k < i ? 'was' : ''}"></i>`).join('')}</span><span class="st-sp">${typeof ukaUndoChip === 'function' ? ukaUndoChip() : ''}</span></div>`;
 /* Et valg på startskjermene: bilde, navn og én linje. */
 const stCard = (a, k, on, pic, t, s, x) => `<button type="button" class="stc" data-a="${a}" data-k="${k}" role="radio" aria-checked="${!!on}"><span class="stc-i">${pic}</span><span class="sp"><b>${t}</b><span class="sm">${s}</span></span>${x || ''}</button>`;
 /* Veien videre: hver prikk er en studiedag. De første lyser, resten er hemmelige, og den siste er noe stort. */
@@ -1701,7 +1738,7 @@ function intro() {
       <div class="acts"><button type="button" class="btn pri" data-a="stnext"${K == null ? ' disabled' : ''}>${K == null ? 'Choose one' : 'Next'}</button></div>`);
     return;
   }
-  ov(`<div class="st-top">${langSeg(true)}</div><div class="mid st0">${stPath()}<div><h1 class="big st-name">Fokusdex</h1><p class="mut" style="margin-top:8px;max-width:28ch">${tl('Study, and a Pokémon world grows around it.')}</p></div>
+  ov(`<div class="st-top">${langSeg(true)}${typeof ukaUndoChip === 'function' ? ukaUndoChip() : ''}</div><div class="mid st0">${stPath()}<div><h1 class="big st-name">Fokusdex</h1><p class="mut" style="margin-top:8px;max-width:28ch">${tl('Study, and a Pokémon world grows around it.')}</p></div>
       <div class="st-prom"><div>${icn('clock')}<p><b>${tl('A little at a time')}</b><span class="sm">${tl('Each study day opens a few new things, so you master one before the next.')}</span></p></div>
         <div>${icn('spark')}<p><b>${tl('Deeper than it looks')}</b><span class="sm">${tl('Bosses, legendary raids and rewards worth waiting for.')}</span></p></div></div></div>
     <div class="acts"><button type="button" class="btn pri" data-a="stnext">Begin</button></div>`);
@@ -2206,7 +2243,7 @@ document.addEventListener('input', ev => {
   if (!v) return;
   S[v] = +ev.target.value; $('#vv-' + v).textContent = S[v] + '%';
   const now = performance.now(); if (now - volT < 180) return; volT = now;
-  if (v === 'mvol') { if (typeof PACK !== 'undefined' && PACK.vol) PACK.vol(); if (typeof MUSIC !== 'undefined') MUSIC.vol(); } else if (v === 'vol') sfx.chip(); else { const p = partner(); if (p && now - (window.cryT || 0) > 700) { window.cryT = now; cry(p.id, 0, 0.45); } }
+  if (v === 'mvol') { if (typeof PACK !== 'undefined' && PACK.vol) PACK.vol(); if (typeof MUSIC !== 'undefined') MUSIC.vol(); } else if (v === 'vol') { if (MIXOLD || !(typeof PACK !== 'undefined' && PACK.sfx('Hit Normal Damage', 0.9))) sfx.chip(); } else if (v === 'tvol') sfx.btick(); else {   /* lyd1: effektskyveren prøves med et treff (trykkene har sin egen) */ const p = partner(); if (p && now - (window.cryT || 0) > 700) { window.cryT = now; cry(p.id, 0, 0.45); } }
 });
 document.addEventListener('change', ev => { if (ev.target.dataset && ev.target.dataset.v) save(); });
 document.addEventListener('input', ev => { const t = ev.target; if (t.dataset && t.dataset.f && U.sd && U.sd[+t.dataset.i]) { U.sd[+t.dataset.i][t.dataset.f] = t.value; const e = $('#se-err'); if (e) e.textContent = ''; } });
