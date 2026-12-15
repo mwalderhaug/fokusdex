@@ -530,9 +530,13 @@ void main(){ gl_FragColor = vec4(atmo(vec3(.012, .014, .018), vW), 1.); }`;
       + X.hk(S, t, Q.FLAMME, 1.8, 3.4, 'b') + X.hks(S, t, Q.STEG, 0.8, 3.0, 'f') + X.hk(S, t, Q.NEVE, 0.6, 2.4, 'e');
     if (W.HOOK) W.HOOK(S, t); }]);
   /* Lydene: plassholdere fra pakken og dype toner, på bildet der det skjer. Vinden, steinen som gnisser og jorda som renner bør byttes med ekte opptak (fable.md). */
-  const pks = (n, v, o) => typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function';
+  const BED = 'sfx/natur/regigigas_intro.mp3', iPakken = f => { try { const m = typeof PACK !== 'undefined' && PACK.man; return !!(m && m.sfx) && Object.values(m.sfx).indexOf(f) >= 0; } catch (_) { return false; } };
+  /* LYDSENGEN (def.mus.bed, work/raids3d/regigigas/lyd/bed.py og audio/bedmaster.py): opptakene fra Epidemic på filmens klokke, mastret under låta: vinden og skogen,
+     de sju dunkene, jorda som revner, hånda, slaget i bakken, steinen og grusen, det dype brølet under ropet, stegene, trærne som faller og neven. Er sengen i pakken,
+     tier plassholderne under (pks), og bare de dype tonene (sub og bass under 100 Hz i brølet og stegene), søylenes tone og ropet spilles som signaler. */
+  const pks = (n, v, o) => !iPakken(BED) && typeof c3p === 'function' && c3p(n, v, o), hasT = () => typeof tone === 'function', seng = () => iPakken(BED);
   X.snd.rgvind = () => { pks('Whirlwind', 0.14, { rate: 0.35, len: 9, fade: 5 }); return [10]; };
-  X.snd.rgdunk = k => { if (hasT()) { tone(38 + 2 * (k || 0), 0, 0.9, 0.2, 'sine', 26); tone(76 + 4 * (k || 0), 0, 0.25, 0.05, 'sine', 50); } pks('Stomp', 0.22, { rate: 0.5, len: 0.6, fade: 0.4 }); return [40]; };
+  X.snd.rgdunk = k => { if (hasT() && !seng()) { tone(38 + 2 * (k || 0), 0, 0.9, 0.2, 'sine', 26); tone(76 + 4 * (k || 0), 0, 0.25, 0.05, 'sine', 50); } pks('Stomp', 0.22, { rate: 0.5, len: 0.6, fade: 0.4 }); return [40]; };
   X.snd.rgpil = k => { if (hasT()) { tone(55 + 14 * (k || 0), 0, 0.8, 0.1, 'triangle', 50 + 14 * (k || 0)); tone(110 + 28 * (k || 0), 0, 0.3, 0.03, 'sine', 100 + 28 * (k || 0)); } return [20]; };   /* en søyle svarer: en dyp tone, ingen lyse pling */
   X.snd.rgskjelv = () => { pks('Earthquake', 0.5, { rate: 0.6, len: 4.2, fade: 2 }); pks('Magnitude', 0.32, { rate: 0.6, len: 4, fade: 2 }); return [30, 30, 30, 30]; };
   X.snd.rghand = () => { pks('Rock Slide', 0.8, { rate: 0.6, len: 2.6, fade: 1.6 }); pks('Fissure', 0.55, { rate: 0.7, len: 2, fade: 1.2 }); if (hasT()) tone(34, 0, 1.4, 0.24, 'sine', 22); return [200, 40, 120]; };
@@ -548,7 +552,7 @@ void main(){ gl_FragColor = vec4(atmo(vec3(.012, .014, .018), vW), 1.); }`;
   const CUES = [[0.05, 'rgvind']].concat(Q.D.map((t, i) => [t, 'rgdunk', i]), [[Q.PULS, 'rgdunk', 6], [Q.SVAR - 0.24, 'rgpil', 0], [Q.SVAR - 0.12, 'rgpil', 1], [Q.SVAR, 'rgpil', 2], [Q.SPIN, 'rgskjelv'], [Q.HAND - 0.04, 'rghand'], [Q.TAK, 'rgtak'], [Q.OPP, 'rgopp'], [Q.STAAR, 'rgstaar'], [Q.ROAR - 0.45, 'rgsug'], [Q.ROAR, 'cry'], [Q.ROAR, 'rgbrol']],
     Q.STEG.map((t, i) => [t, 'rgsteg', i]), [[Q.GREP + 0.2, 'rgarm'], [Q.NEVE, 'rgneve']]);
   const ENV = { rim: '#ffb060', glow: '#000000', fog: '#0a1016', glowH: 1, ink: '#05080a' };
-  G3D.def('c3:486', { get live() { return !!dbg().RGLIVE; }, len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, mus: { song: 'Regigigas Slow Start', auto: Q.NAVN + 14, bar: [B0, BT * 4], next: { fade: 0.6, gap: 0.4, at: 0, hit: 1.0 } }, fig: 2, models: ['regigigas'], edge: null, env: ENV,
+  G3D.def('c3:486', { get live() { return !!dbg().RGLIVE; }, len: Q.LEN, hold: 1, R: Q.ROAR, at: -PRE, mus: { song: 'Regigigas Slow Start', get bed() { return iPakken(BED) ? BED : ''; }, auto: Q.NAVN + 14, bar: [B0, BT * 4], next: { fade: 0.6, gap: 0.4, at: 0, hit: 1.0 } }, fig: 2, models: ['regigigas'], edge: null, env: ENV,
     make(K_, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); mkFig(K_, T, S); gemMat(S); fxMake(T, S, 0); return S; },
     act(S, t, o) { const k = kropp(S, t); S.k = k; S.setBody(k.P, k.G); figLight(S, t, 0); S.solve(); stage(S, t, 0); },
     shots: SHOTS });
