@@ -43,5 +43,7 @@ FILES.push(...[145, 645, 641, 642, 485, 146].map(n => './c3/' + n + '.js'));   /
 FILES.push(...[243, 244, 245, 380, 381, 488, 638, 639, 640].map(n => './c3/' + n + '.js'));   /* bolk D (arn3) */
 /* tarn1: arenafilene til trenerkampene (bolk C): legg familien (nf, gym, e4, evil, rival, brain, field) her når c3/t_<familie>.js finnes (og i G3C.TARN_C i raid3c.js). */
 FILES.push(...['nf', 'gym', 'e4', 'evil', 'rival', 'field'].map(n => './c3/t_' + n + '.js'));   /* bolk C */
+/* Regigigas i 3D (c3/486.js, v2): hentes av G3C.load(486) når raidet viser seg. */
+FILES.push('./c3/486.js');
 /* liga.js (lig1): ligaen på skjermen. På en egen linje, så FILES-linja over ikke kolliderer mellom grenene. */
 FILES.push('./liga.js');
