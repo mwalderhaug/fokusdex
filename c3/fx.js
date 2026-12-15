@@ -931,6 +931,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(camera
      REGNET: F.hav({ regn: 0–1 }) eller hav.regn(v): ringer fra dråpene på flaten (Kyogre-familien), med F.korn('regn') for dråpene i lufta.
      KROPPER I VANNET: hav.inni(i, { a, b, r, farge, demp, synlig }) (i 0–3): en kapsel inne i vannet som synes gjennom flaten, mørkere og blåere jo dypere den ligger, og bare der
        refleksen ikke tar over: hvalen i bølgen (Manaphy), Kyogre under flaten. Flere kapsler gir en form. Den tegnes ikke selv: den er bare det vi ser gjennom vannet.
+       hav.inniHval({ p, retning: [x, z], L, finne, hale, farge, demp }) bruker alle fire til en hval (kroppen, brystfinnene og haleflikene).
      RINGENE: hav.ring(i, { p: [x, z], t0, A, lambda }) (i 0–7): ringer etter et plask. Fronten går med gruppefarten, toppene med fasefarten (en ring trekker nye ringer etter
        seg innenfra), og høyden faller med avstanden og tiden. A = 0 slår ringen av.
      DØNNINGEN: hav.dyning({ t0, s0 (avstand fra land når den starter), H0, T (perioden, s), retning: [x, z] (mot land), land: [x, z] (et punkt på strandlinja), bredde (m langs
@@ -1060,6 +1061,13 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); if (uRegn > 
        siktlinje i vann; 0,15 for klart vann, 0,4 for grumsete). Flere kapsler gir en form (kropp, hale, finner). Uten a (eller synlig 0) er den borte. */
     H.inni = (i, q) => { q = q || {}; const A = u.uInA.value[i], B = u.uInB.value[i], Cc = u.uInC.value[i]; if (!q.a || q.synlig === 0) { B.w = 0; return H; }
       A.set(q.a[0], q.a[1], q.a[2], q.r || 1); B.set(q.b[0], q.b[1], q.b[2], q.demp || 0.18); const c = hex(q.farge || '#1c2430'); Cc.set(c[0], c[1], c[2], q.synlig == null ? 1 : q.synlig); return H; };
+    /* En hval inne i vannet av alle fire kapslene: kroppen, de to lange brystfinnene (fram på kroppen, feid bakover) og haleflikene på tvers. q = { p: [x, y, z] (midten),
+       retning: [x, z] (dit hodet peker), L (lengden), finne (0 langs kroppen, 1 rett ut), hale (rad, + opp), farge, demp, synlig }. Uten p er den borte. */
+    H.inniHval = q => { q = q || {}; if (!q.p || q.synlig === 0) { for (let i = 0; i < 4; i++) H.inni(i, {}); return H; } const L = q.L || 14, p = q.p, d0 = q.retning || [1, 0], dl = Math.hypot(d0[0], d0[1]) || 1, dx = d0[0] / dl, dz = d0[1] / dl, sx = -dz, sz = dx;
+      const at = (f, s_, y) => [p[0] + dx * f * L + sx * s_ * L, p[1] + (y || 0) * L, p[2] + dz * f * L + sz * s_ * L], fi = c01(q.finne == null ? 0.6 : q.finne), sw = mix(1.2, 0.15, fi), hv = q.hale || 0, c = { farge: q.farge || '#1a2430', demp: q.demp || 0.12, synlig: q.synlig };
+      H.inni(0, Object.assign({ a: at(0.34, 0), b: at(-0.32, 0, -0.01), r: 0.11 * L }, c));
+      for (const [i, sd] of [[1, 1], [2, -1]]) { const r0 = at(0.15, 0.1 * sd, -0.04), ln = 0.3 * L; H.inni(i, Object.assign({ a: r0, b: [r0[0] + (sx * sd * cos(sw) - dx * sin(sw)) * ln, r0[1] - 0.06 * L, r0[2] + (sz * sd * cos(sw) - dz * sin(sw)) * ln], r: 0.025 * L }, c)); }
+      const tp = at(-0.5, 0, Math.sin(hv) * 0.05); H.inni(3, Object.assign({ a: [tp[0] - sx * 0.17 * L, tp[1], tp[2] - sz * 0.17 * L], b: [tp[0] + sx * 0.17 * L, tp[1], tp[2] + sz * 0.17 * L], r: 0.03 * L }, c)); return H; };
     H.ring = (i, q) => { q = q || {}; if (!q.A) { RG[i] = null; u.uRg.value[i].set(0, 0, 0, 0); return H; } const lam = q.lambda || lp / 8, k = TAU / lam, cp = Math.sqrt(g / k), cg = 0.5 * cp, tau = q.tau || 3 * Math.sqrt(lam / g) * 4;
       RG[i] = { p: q.p || [0, 0], t0: q.t0 || 0, A: q.A, k, cp, cg, tau }; u.uRg.value[i].set(RG[i].p[0], RG[i].p[1], RG[i].t0, q.A); u.uRgK.value[i].set(k, cp, cg, tau); return H; };
     /* dønningen: toppens plass og høyde regnes fram i faste steg fra t0 (en ren funksjon av tiden), og skyggeleggeren får tilstanden før hvert bilde */
