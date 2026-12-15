@@ -53,8 +53,21 @@
   const YB = yawTo(ST, CAMB), YP = yawTo(PP, CAMB), YC = yawTo(ST, CAMC), YE = yawTo(L3, CAME);
 
   /* ---------- FIGUREN ---------- */
+  /* ØRENE (Jazz 15.12: «øverst på tuppene så er de bøyd, det skal de ikke være»). Feilen ligger i vektene i pakkens modell, ikke i klippet: de øverste punktene i hvert øre
+     (og en stripe i flammen) er vektet til roten (ben 0), og hele høyre øre er vektet til hodet alene, ikke til REar. I hvile ser ingen det, men straks hodet eller ørene dreier,
+     blir tuppene stående igjen og øret knekker øverst, og høyre øre fulgte aldri spillets ørebevegelse. Her rettes vektene idet modellen lastes: punktene som hang på roten,
+     får øret på sin side fullt ut, og høyre øre får vektene til punktet speilet om midten på venstre (LEar → REar). Hvert nett rettes én gang (merket i userData). */
+  const fixEars = f => f.root.traverse(q => { if (!q.isSkinnedMesh || !q.geometry || q.geometry.userData.vi494) return; const g = q.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight; g.userData.vi494 = 1; if (!P || !SI || !SW) return;
+    const bn = q.skeleton.bones.map(b => b.name), iL = bn.indexOf('LEar'), iR = bn.indexOf('REar'), iH = bn.indexOf('Head'), n = P.count; if (iL < 0 || iR < 0 || iH < 0) return; let ch = 0;
+    const wOf = (i, b) => { let w = 0; for (let c = 0; c < 4; c++) if (SI.getComponent(i, c) === b) w += SW.getComponent(i, c); return w; }, one = (i, b) => { SI.setXYZW(i, b, 0, 0, 0); SW.setXYZW(i, 1, 0, 0, 0); ch++; };
+    for (let i = 0; i < n; i++) if (wOf(i, 0) > 0.5) one(i, P.getX(i) >= 0 ? iL : iR);
+    const L = []; for (let i = 0; i < n; i++) if (P.getX(i) > 0.02) L.push(i);
+    for (let i = 0; i < n; i++) { const x = P.getX(i); if (x > -0.02 || wOf(i, iH) < 0.999) continue; const y = P.getY(i), z = P.getZ(i); let bj = -1, bd = 9;   /* høyst 3 enheter unna (flammen er ikke helt speilet) */
+      for (const j of L) { const dx = P.getX(j) + x, dy = P.getY(j) - y, dz = P.getZ(j) - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; bj = j; } }
+      if (bj < 0 || wOf(bj, iL) <= 0) continue; for (let c = 0; c < 4; c++) { const b = SI.getComponent(bj, c); SI.setComponent(i, c, b === iL ? iR : b); SW.setComponent(i, c, SW.getComponent(bj, c)); } ch++; }
+    if (ch) { SI.needsUpdate = true; SW.needsUpdate = true; } });
   const mkFig = (K, T, S) => { const gl = K.model('victini'); if (!gl) throw new Error('victini.glb mangler i pakken');
-    const f = K.figure(gl, { rules: [[/BodyB1/, { mask: 1 }], [/AuraEf/, { mask: 1, key: 'aura' }]] }); S.scene.add(f.root); S.figs.push(f); S.f = f;
+    const f = K.figure(gl, { rules: [[/BodyB1/, { mask: 1 }], [/AuraEf/, { mask: 1, key: 'aura' }]] }); S.scene.add(f.root); S.figs.push(f); S.f = f; if (!dbg().ore0) fixEars(f);
     f.root.traverse(q => { if (q.isMesh) { if (q.userData.mn === 'AuraEf') S.aura = q; else if (q.userData.mn === 'BodyB1') S.vglow = q; } });
     if (S.aura) S.aura.visible = false; if (S.vglow) S.vglow.visible = false;
     /* målene i hvile: figuren skaleres så øretuppen står HT over sålen */
@@ -306,7 +319,7 @@ void main(){ float k = vUv.x, y = abs(vUv.y * 2. - 1.), n = texture2D(uTex, vec2
   const VSIGN = { aL: [0.5, 0.34, 1.5], aR: [0.62, 0.24, 1.5], eL: [0.2, 0.8], eR: [0.2, 0.8], vL: 1, vR: 1 };
   const actFig = (S, t) => { const f = S.f, W = dbg(), R = S.R, A = S.AX; R.reset();
     if (W.pose || W.clip != null) { const b = W.body || { p: [0, YS, 0], yaw: 0 }; f.root.position.set(b.p[0], b.p[1], b.p[2]); f.root.rotation.set(b.pitch || 0, b.yaw || 0, b.roll || 0, 'YXZ'); applyPose(S, mixP(POSE0, W.pose || {}, 1)); face(S, W.eye || 'open', W.mouth || 'smile'); for (const m of S.sot || []) m.visible = !!W.sotOn;
-      S.ck = W.clip != null ? { tau: W.clip, w: W.cw || { all: 1 } } : null; if (S.g) { const on = W.ark != null; if (on && !S.g.root.parent) S.scene.add(S.g.root); S.g.root.visible = on; if (on) { S.g.root.position.set(b.p[0] + 0.62, b.p[1], b.p[2]); S.g.root.rotation.set(0, b.yaw || 0, 0); } } S.pos = [b.p[0], b.p[1] + 0.2, b.p[2]]; S.vel = [0, 0, 0]; return; }
+      S.ck = W.clip != null ? { tau: W.clip, w: W.cw || { all: 1 } } : null; if (S.g) { const on = W.ark != null; if (on && !S.g.root.parent) S.scene.add(S.g.root); S.g.root.visible = on; if (on) { const c = W.clip != null && S.cw ? S.cw(W.clip) : [0, 0, 0]; S.g.root.position.set(b.p[0] + 0.62 - c[0], b.p[1] - c[1], b.p[2] - c[2]); S.g.root.rotation.set(0, b.yaw || 0, 0); } }   /* arkivmodellen ved siden av, uten klippets egen flytting */ S.pos = [b.p[0], b.p[1] + 0.2, b.p[2]]; S.vel = [0, 0, 0]; return; }
     const ta = tauAt(t), b = bodyAt(t), cw = S.cw ? S.cw(ta.tau2 != null && ta.k > 0.5 ? ta.tau2 : ta.tau) : [0, 0, 0];
     let p, yaw = b.yaw, pitch = 0, roll = 0;
     if (b.fly) { const q = FLT(t), q2 = FLT(t + 0.03), v = q.v, sp = len(v); p = q.p; const hy = Math.atan2(v[0], v[2]), kk = sm5((t - Q.GO) / 0.25) * (1 - sm5((t - 16.62) / 0.33));
