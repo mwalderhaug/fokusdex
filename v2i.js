@@ -619,7 +619,7 @@ const V2I = (() => {
 
   function build() {
     const fw = W / U / 2 + 26, fh = H / U / 2 + 26, home = mkF(), far = hypot(fw, fh), ord = new Float32Array(N), SEED = [0, -66 * KY];
-    for (let i = 0; i < N; i++) { home.x[i] = (rnd(i, 21) * 2 - 1) * fw; home.y[i] = (rnd(i, 22) * 2 - 1) * fh; home.z[i] = rnd(i, 23) * 520 - 60; home.s[i] = 1.1 + 1.7 * Math.pow(rnd(i, 24), 3); home.b[i] = 0.06 + 0.4 * Math.pow(rnd(i, 25), 2.6); home.c[i] = rnd(i, 26) < 0.3 ? 0 : rnd(i, 26) < 0.88 ? 1 : 2; ord[i] = min(1, hypot(home.x[i] - SEED[0], home.y[i] - SEED[1]) / far * 1.05); }
+    for (let i = 0; i < N; i++) { home.x[i] = (rnd(i, 21) * 2 - 1) * fw; home.y[i] = (rnd(i, 22) * 2 - 1) * fh; home.z[i] = rnd(i, 23) * 520 - 60; home.s[i] = 1.1 + 1.7 * Math.pow(rnd(i, 24), 3); home.b[i] = 0.03 + 0.44 * Math.pow(rnd(i, 25), 3.3); home.c[i] = rnd(i, 26) < 0.3 ? 0 : rnd(i, 26) < 0.88 ? 1 : 2; ord[i] = min(1, hypot(home.x[i] - SEED[0], home.y[i] - SEED[1]) / far * 1.05); }
     const forms = [home], py = PY();
     PICS.forEach(pc => forms.push(shape(home, pc.paths, 0, py, 1, { halo: pc.big ? 900 : 620, m: pc.big ? 1.25 : 1 })));
     /* 7 ringen og 8 merket lages for hvert bilde (de beveger seg); 9 ordmerket står stille */
@@ -677,7 +677,7 @@ const V2I = (() => {
     if (idx === 10) {      /* stien: støvet renner oppover langs den, og en krans rundt hvert stopp */
       const J = B.J, Lu = J.lut, pd = pathK(t), c = t - CUE.calm;
       for (let i = 0; i < N; i++) {
-        if (i < 2300) { const s = ((rnd(i, 91) + c * (0.03 + 0.03 * rnd(i, 92))) % 1) * pd, j = min(Lu.n, floor(s * Lu.n)) * 4, off = gauss(i, 93) * (1.5 + 9 * Math.pow(rnd(i, 94), 2.5)); X[i] = Lu[j] + Lu[j + 2] * off; Y[i] = Lu[j + 1] + Lu[j + 3] * off; Z[i] = gauss(i, 95) * 14; Sz[i] = 1.3 + 1.5 * Math.pow(rnd(i, 96), 2); Br[i] = (0.25 + 0.6 * rnd(i, 97)) * c01(pd * 6) * c01((pd - s) * 30 + 0.2); Co[i] = rnd(i, 98) < 0.4 ? 3 : 1; }
+        if (i < 2300) { const s = ((rnd(i, 91) + c * (0.03 + 0.03 * rnd(i, 92))) % 1) * pd, j = min(Lu.n, floor(s * Lu.n)) * 4, off = gauss(i, 93) * (1.5 + 9 * Math.pow(rnd(i, 94), 2.5)); X[i] = Lu[j] + Lu[j + 2] * off; Y[i] = Lu[j + 1] + Lu[j + 3] * off; Z[i] = gauss(i, 95) * 14; Sz[i] = 1.3 + 1.5 * Math.pow(rnd(i, 96), 2); Br[i] = (0.25 + 0.6 * rnd(i, 97)) * c01(pd * 6) * c01(s / max(0.001, pd) * 14) * c01((1 - s / max(0.001, pd)) * 14); Co[i] = rnd(i, 98) < 0.4 ? 3 : 1; }
         else if (i < 3200) { const k = i % 3, n = J.nodes[k], on = seg(t, CUE.node[k] - 0.05, CUE.node[k] + 0.4), a = rnd(i, 91) * TAU + c * (0.35 + 0.3 * rnd(i, 92)) * (k % 2 ? 1 : -1), rr = (24 + gauss(i, 93) * 3.5) * (0.3 + 0.7 * eo(on)) + 26 * hit(t, CUE.node[k], 0.7) * rnd(i, 94); X[i] = n[0] + cos(a) * rr; Y[i] = n[1] + sin(a) * rr; Z[i] = gauss(i, 95) * 8; Sz[i] = 1.3 + 1.3 * rnd(i, 96); Br[i] = (0.3 + 0.6 * rnd(i, 97)) * on; Co[i] = 3; }
         else rest(i, 0.6);
       }
@@ -686,8 +686,8 @@ const V2I = (() => {
     if (idx === 11) {      /* grafen: gullstøv renner langs gullinja, litt langs den hvite, en krans rundt hver tente stjerne og et slør rundt gullknappen */
       const G = B.G, q = t - CUE.graph, se = starsAt(t), dN = dayAt(NG, se), dEnd = min(G.DM, G.vmax * dN), gon = seg(t, CUE.star[0], CUE.star[0] + 0.5), won = seg(t, CUE.white, CUE.white + 1.2), wEnd = min(G.DM, G.vmax * NG.day0), ch = seg(t, CUE.choice, CUE.choice + 0.8);
       for (let i = 0; i < N; i++) {
-        if (i < 1500) { const s = (rnd(i, 101) + q * (0.04 + 0.05 * rnd(i, 102))) % 1, d = s * dEnd * gon, off = gauss(i, 103) * (1.2 + 6 * Math.pow(rnd(i, 104), 2.5)), nx = (G.Y(1 / dN) - G.Y(0)), ny = -(G.X(1) - G.X(0)), nl = hypot(nx, ny) || 1; X[i] = G.X(d) + nx / nl * off; Y[i] = G.Y(d / dN) + ny / nl * off; Z[i] = gauss(i, 105) * 10; Sz[i] = 1.3 + 1.6 * Math.pow(rnd(i, 106), 2); Br[i] = (0.3 + 0.7 * rnd(i, 107)) * gon; Co[i] = 3; }
-        else if (i < 1900) { const s = (rnd(i, 101) + q * 0.03) % 1, d = s * wEnd * won, off = gauss(i, 103) * 2.2; X[i] = G.X(d) + off * 0.5; Y[i] = G.Y(d / NG.day0) + off; Z[i] = gauss(i, 105) * 10; Sz[i] = 1.2 + rnd(i, 106); Br[i] = (0.12 + 0.25 * rnd(i, 107)) * won; Co[i] = 0; }
+        if (i < 1500) { const s = (rnd(i, 101) + q * (0.04 + 0.05 * rnd(i, 102))) % 1, d = s * dEnd * gon, off = gauss(i, 103) * (1.2 + 6 * Math.pow(rnd(i, 104), 2.5)), nx = (G.Y(1 / dN) - G.Y(0)), ny = -(G.X(1) - G.X(0)), nl = hypot(nx, ny) || 1; X[i] = G.X(d) + nx / nl * off; Y[i] = G.Y(d / dN) + ny / nl * off; Z[i] = gauss(i, 105) * 10; Sz[i] = 1.3 + 1.6 * Math.pow(rnd(i, 106), 2); Br[i] = (0.3 + 0.7 * rnd(i, 107)) * gon * c01(s * 12) * c01((1 - s) * 12); Co[i] = 3; }
+        else if (i < 1900) { const s = (rnd(i, 101) + q * 0.03) % 1, d = s * wEnd * won, off = gauss(i, 103) * 2.2; X[i] = G.X(d) + off * 0.5; Y[i] = G.Y(d / NG.day0) + off; Z[i] = gauss(i, 105) * 10; Sz[i] = 1.2 + rnd(i, 106); Br[i] = (0.12 + 0.25 * rnd(i, 107)) * won * c01(s * 12) * c01((1 - s) * 12); Co[i] = 0; }
         else if (i < 2500) { const k = i % 5, lit = k < NG.stars ? seg(t, CUE.star[k], CUE.star[k] + 0.3) : 0, a = rnd(i, 101) * TAU + q * (0.5 + 0.4 * rnd(i, 102)), rr = (15 + gauss(i, 103) * 3) * eo(lit) + 30 * hit(t, CUE.star[k], 0.8) * rnd(i, 104), yy = mix(G.rowY, G.btnY, io(ch)); X[i] = G.rowX(k) + cos(a) * rr; Y[i] = yy + sin(a) * rr; Z[i] = gauss(i, 105) * 6; Sz[i] = 1.2 + 1.2 * rnd(i, 106); Br[i] = (0.2 + 0.5 * rnd(i, 107)) * lit * (1 - 0.8 * ch); Co[i] = 3; }
         else if (i < 3100) { const a = rnd(i, 101) * TAU + q * (0.12 + 0.1 * rnd(i, 102)), ex = 1 + gauss(i, 103) * 0.07; X[i] = cos(a) * 162 * ex; Y[i] = G.btnY + sin(a) * 44 * ex; Z[i] = gauss(i, 105) * 12; Sz[i] = 1.2 + 1.4 * rnd(i, 106); Br[i] = (0.15 + 0.4 * rnd(i, 107)) * ch; Co[i] = 3; if (ch <= 0) { X[i] = hm.x[i]; Y[i] = hm.y[i]; Z[i] = hm.z[i]; Br[i] = hm.b[i] * 0.5; Co[i] = hm.c[i]; } }
         else rest(i, 0.5);
@@ -702,9 +702,11 @@ const V2I = (() => {
   /* Kameraet: en rolig drift hele veien, et lite pust på hver akkord, inn mot ringen før høydepunktet og et rykk framover idet logoen tennes. */
   const FOC = 900;
   function camAt(t) {
-    let z = 44 * eo(seg(t, CUE.chord, CUE.pic[0]));
-    for (const p of CUE.pic) if (t >= p) z += 11 * Math.exp(-(t - p) * 1.5);
-    z += 34 * io(seg(t, CUE.gather, CUE.logo)); if (t >= CUE.logo) z += 46 * Math.exp(-(t - CUE.logo) * 1.3) - 34 * seg(t, CUE.logo, CUE.logo + 4);
+    /* bump: et mykt dytt som starter uten rykk (fart 0), topper etter tau sekunder og klinger ut */
+    const bump = (x, tau) => x <= 0 ? 0 : (x / tau) * (x / tau) * Math.exp(2 * (1 - x / tau));
+    let z = 44 * io(seg(t, CUE.chord, CUE.pic[0]));
+    for (const p of CUE.pic) z += 10 * bump(t - p, 0.3);
+    z += 34 * io(seg(t, CUE.gather, CUE.logo)) + 44 * bump(t - CUE.logo, 0.34) - 34 * io(seg(t, CUE.logo, CUE.logo + 4.5));
     return { x: 6 * sin(t * 0.19 + 1), y: 4 * sin(t * 0.14), z, yaw: 0.0021 * t + 0.03 * sin(t * 0.05), pit: 0.018 * sin(t * 0.07 + 2) };
   }
   let keyN = 0, CAM = null, CK = 1;
@@ -742,7 +744,7 @@ const V2I = (() => {
     const S0 = built.SEED, a0 = 0.45 * seg(t, 0.45, CUE.chord) + (t >= CUE.chord ? 0.55 : 0), out = 1 - seg(t, CUE.title[1] - 0.5, CUE.title[1] + 0.9), h = hit(t, CUE.chord, 1.3);
     key(S0[0], S0[1], 4 + 9 * a0 + 18 * h * h, a0 * out * (0.82 + 0.18 * sin(t * 1.7)), 1);
     SPARK(g, S0[0], S0[1], 7 + 9 * a0 + 46 * h * h, '#ffffff', (0.3 * a0 + 0.7 * h) * out);
-    const wv = seg(t, CUE.chord, CUE.chord + 2.7); if (wv > 0 && wv < 1) LN(g, P.arc(S0[0], S0[1], 8 + wv * built.far * 0.95, 0, TAU), 0, 1, 1.2 + 6 * wv, '#aebcff', 0.1 * (1 - wv) * (1 - wv));
+    const wv = seg(t, CUE.chord, CUE.chord + 2.7); if (wv > 0 && wv < 1) { const rr = 8 + wv * built.far * 0.95, a = 0.05 * (1 - wv) * (1 - wv); for (let i = 0; i < 3; i++) LN(g, P.arc(S0[0], S0[1], rr - i * 9, 0, TAU), 0, 1, 10 + 16 * wv + i * 10, '#aebcff', a * (1 - i * 0.3)); }
     const ti = seg(t, CUE.title[0], CUE.title[0] + 1.7), to = 1 - seg(t, CUE.title[1] - 0.9, CUE.title[1]);
     if (ti > 0 && to > 0) txt(g, T_('A new semester').toUpperCase(), 0, S0[1] + 92, { size: 19, w: 300, tr: mix(0.8, 0.46, eo(ti)), a: to * c01(ti * 1.4), rev: ti * 1.15, rise: 5 });
   }
@@ -880,8 +882,9 @@ const V2I = (() => {
     else { const e = Math.exp(-w * 2.4), fo = ST.neu ? 1 - seg(t, CUE.calm, CUE.calm + 1.2) : 1; F.flare = (1.0 * e + 0.1 * (1 - L.hk)) * fo; F.rays = (1.5 * Math.exp(-w * 2.0) + 0.06 * (1 - L.hk) * (0.8 + 0.2 * sin(t * 1.3))) * fo; F.flareK[0] = mix(44, 20, e); F.flareK[1] = mix(2.1, 0.55, e); F.flareK[2] = mix(3.2, 1.0, e); }
     return F;
   }
-  let fpsN = 0, fpsT = 0, fpsV = 0, fpsMin = 99, lastP = 0;
+  let fpsN = 0, fpsT = 0, fpsV = 0, fpsMin = 99, lastP = 0, jsMs = 0, jsMax = 0;
   function frame(t) {
+    const p0 = opts.fps ? performance.now() : 0;
     if (!built) build();
     if (!built.e6) { const e = PICS[5].edge(); if (e && e.length > 60) { built.forms[6] = edgeForm(built.home, e, PY()); built.e6 = 1; } }
     CAM = camAt(t); CK = FOC / (FOC - CAM.z); keyN = 0; GA = 1;
@@ -892,10 +895,12 @@ const V2I = (() => {
     for (let i = keyN; i < KEYN; i++) { const o = (N + i) * 7; pbuf[o + 2] = 0; pbuf[o + 6] = 0; }
     if (R) R.frame(uniforms(t), pbuf, NP);
     dom(t);
-    if (opts.fps) { const p = performance.now(); if (lastP) { const d = p - lastP; fpsN++; fpsT += d; if (fpsT >= 500) { fpsV = fpsN / fpsT * 1000; fpsMin = min(fpsMin, fpsV); fpsN = 0; fpsT = 0; } } lastP = p;
+    if (opts.fps) { const p = performance.now(); jsMs = jsMs * 0.9 + (p - p0) * 0.1; jsMax = max(jsMax, p - p0); if (lastP) { const d = p - lastP; fpsN++; fpsT += d; if (fpsT >= 500) { fpsV = fpsN / fpsT * 1000; fpsMin = min(fpsMin, fpsV); fpsN = 0; fpsT = 0; } } lastP = p;
       g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(6, 6, 118, 22); g.fillStyle = '#9f9'; g.font = '12px ui-monospace,Menlo,monospace'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(`${fpsV.toFixed(0)} fps · ${t.toFixed(1)} s`, 12, 17); }
   }
-  C.fpsNow = () => ({ fps: fpsV, min: fpsMin });
+  C.fpsNow = () => { const o = { fps: fpsV, min: fpsMin, js: jsMs, jsMax, t: now() }; jsMax = 0; return o; };
+  /* Til selvsjekken (fartskurver): tegner bildet på t og gir kameraet, merket, ordet, stien, krysset og hvert tiende korn (x, y, lys). */
+  C.probe = t => { recT = t; frame(t); const L = logoPos(t), o = { cam: [CAM.x, CAM.y, CAM.z], mark: [L.mx, L.my, L.ms], word: [L.wy, L.ws] }; if (!ST.neu) { o.path = pathK(t); o.se = starsAt(t); o.cross = built.G.X(dayAt(NG, starsAt(t))); } const p = []; for (let i = 0; i < N; i += 10) { const q = i * 7; p.push(+pbuf[q].toFixed(2), +pbuf[q + 1].toFixed(2), +pbuf[q + 6].toFixed(3)); } o.p = p; return o; };
 
   /* ================= KNAPPENE OG ARKET ================= */
   const STAR_SVG = on => `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 1.2Q12.9 9.6 20.2 12Q12.9 14.4 12 22.8Q11.1 14.4 3.8 12Q11.1 9.6 12 1.2Z" fill="currentColor" opacity="${on ? 1 : 0.22}"/></svg>`;
@@ -972,6 +977,7 @@ const V2I = (() => {
       if (!done) { const o = fresh(); for (const k of ['sound', 'cries', 'vol', 'cvol', 'mvol', 'music', 'lang', 'av', 'diff', 'hfx', 'hty', 'sndc', 'bfast', 'tour', 'wn']) if (S[k] !== undefined) o[k] = S[k]; o.rev = (S.rev || 0) + 1; o.ngs = NG.stars; S = o; if (typeof buildFags === 'function') try { buildFags(); } catch (_) {} }
       S.v2i = 2; S.v2c = 'fresh'; if (S.ngs == null) S.ngs = NG.stars;
     } else { S.v2i = 2; S.v2c = 'keep'; }
+    try { localStorage.setItem('fokusdex.v2n', '1'); } catch (_) {}
     try { save(); } catch (_) {}
     finish();
   }
@@ -1020,7 +1026,7 @@ const V2I = (() => {
   const V2 = false;
   C.on = () => { try { return V2 || localStorage.getItem('fokusdex.v2') === '1' || /[?&]v2=1/.test(location.search); } catch (_) { return V2; } };
   /* Skal introen vises nå? Én gang, første gang v2 åpnes: før alt annet. En økt som går, eier skjermen (da kommer introen neste gang). */
-  C.due = () => { try { if (!C.on()) return false; if (typeof S !== 'undefined' && S && S.started) return S.v2i !== 2 && !S.timer; return localStorage.getItem('fokusdex.v2n') !== '1'; } catch (_) { return false; } };
+  C.due = () => { try { if (!C.on()) return false; if (typeof S !== 'undefined' && S && S.v2i === 2) return false; if (typeof S !== 'undefined' && S && S.started) return !S.timer; return localStorage.getItem('fokusdex.v2n') !== '1'; } catch (_) { return false; } };
   /* Til utvikling og opptak: ?v2i=1 åpner introen uansett (&t=sekunder, &neu=1 som ny spiller, &replay=1, &calm=1, &fps=1), ?rec=1 gir opptakeren (kit/rec.js) det den trenger. */
   try {
     const Q = new URLSearchParams(location.search);
