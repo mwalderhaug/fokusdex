@@ -943,7 +943,7 @@ void main(){ vec3 N = normalize(cross(dFdx(vW), dFdy(vW))), V = normalize(camera
        fart i stigning og rull (satt i gang over 0,3 s), til den treffer flaten flatt (land, rad) på ryggen eller siden, og fortsetter litt etter treffet. slag 'bue'
        (delfin, fisk, Manaphy): nesen følger banen litt etter og stuper ned igjen. Knølhvaler (Segre m.fl. 2020) bryter med 1,1–8,9 m/s i 14–82° og ruller 2–178°.
        o = { t0 (tyngdepunktet i flaten), p: [x, y, z], v, a (rad over vannrett), retning (rad om loddlinja), L (lengden), r (halve tykkelsen), g, slag, rull (rad til
-       treffet), land (stigningen når den treffer), slagHz (halens slag før den bryter), etter (bue: sekunder med etterslep) }
+       treffet; standard rundt 120°/s i lufta, høyst 2,4), land (stigningen når den treffer), slagHz (halens slag før den bryter), etter (bue: sekunder med etterslep) }
        → { p, yaw, pitch, rull, fase ('under' | 'ut' | 'luft' | 'treff' | 'etter'), ute (0–1 av kroppen over vann), finne (0 langs kroppen, 1 rett ut), hale (rad, + opp),
          bue (rad, + = ryggen svaier), renn (0–1: vann som renner av), tHode, tTopp, tTreff (= tNed), topp, lufttid, plask: [{ navn: 'ut' | 'treff', t, p, R, hoyde, soyle }] }
        Plaskene er forslag til F.vann.plask i den størrelsen kroppen gir (vann.md). FX.sprang.tall(o) gir tallene til selvsjekken: når hodet bryter flaten, toppen,
@@ -1092,7 +1092,7 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); if (uRegn > 
   FX.sprang = (t, o) => { o = o || {}; const hval = (o.slag || 'hval') !== 'bue', g = o.g || 9.81, v = o.v == null ? 8 : o.v, a = o.a == null ? (hval ? 1.2 : 0.8) : o.a, L = o.L || 14, yaw = o.retning || 0, t0 = o.t0 || 0, P = o.p || [0, 0, 0];
     const r = o.r == null ? 0.11 * L : o.r, ch = cos(a), sh = sin(a), dx = Math.sin(yaw) * ch, dz = Math.cos(yaw) * ch, vy = v * sh, vh = v * ch, tH = t0 - 0.5 * L / max(v, 0.1), tT = vy / g, topp = vy * vy / (2 * g), b = t - t0;
     const aL = o.land == null ? 0.15 : o.land, yI = hval ? r + 0.25 * L * abs(sin(aL)) : 0, dI = vy * vy - 2 * g * yI, tI = hval && dI > 0 ? (vy + Math.sqrt(dI)) / g : 2 * tT;
-    const ru = o.rull == null ? (hval ? 2.4 : 0) : o.rull, pI = [P[0] + v * dx * tI, P[1] + vy * tI - 0.5 * g * tI * tI, P[2] + v * dz * tI], vyI = vy - g * tI;
+    const ru = o.rull == null ? (hval ? min(2.4, 2.1 * tI) : 0) : o.rull,   /* standard: rundt 120°/s så lenge den er i lufta, høyst 2,4 rad */ pI = [P[0] + v * dx * tI, P[1] + vy * tI - 0.5 * g * tI * tI, P[2] + v * dz * tI], vyI = vy - g * tI;
     let p, fase; if (b < 0) { p = [P[0] + v * dx * b, P[1] + vy * b, P[2] + v * dz * b]; fase = t < tH ? 'under' : 'ut'; }
     else if (b < tI) { p = [P[0] + v * dx * b, P[1] + vy * b - 0.5 * g * b * b, P[2] + v * dz * b]; fase = 'luft'; }
     else { const c = b - tI, k = (1 - Math.exp(-2.4 * c)) / 2.4; p = [pI[0] + v * dx * k, pI[1] + vyI * k - 0.12 * L * (1 - Math.exp(-c / 0.7)), pI[2] + v * dz * k]; fase = c < 0.6 ? 'treff' : 'etter'; }
