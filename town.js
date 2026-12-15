@@ -660,12 +660,9 @@ function townFjellVinter(K) {
   for (let i = 0; i < 180; i++) { const x = r() * W, y = r() * 300, b = r(); ell(x, y, b > 0.94 ? 1 : 0.35 + b * 0.4, b > 0.94 ? 1 : 0.35 + b * 0.4, A('#e8f4ff', 0.25 + b * 0.6)); if (b > 0.94) glow(x, y, 6, '#bce0ff', 0.5); }
   maane(326, 150, 15, -1);
 
-  // ---------- fjellene: tinden bak ligaen, lys mot månen og blå i skyggen, med berg som stikker fram ----------
-  for (const [x, y, w, h] of [[40, 214, 112, 226], [356, 206, 124, 236]]) fjell(x, y, w, h, '#b9cde6', '#5d7dae', '#9db6d4');
+  // ---------- fjellet: én tind bak ligaen, lys mot månen og blå i skyggen. Ingen andre tinder og ingen berg på sidene (Jazz 15.12: «for rotete») ----------
+  { const aas = x => 424 - 9 * Math.exp(-(((x - 196) / 250) ** 2)) + (n(x * 0.011 + 3, 2) - 0.5) * 7; myk(5, () => poly([[-20, 446], ...glatt(aas, -20, W + 20, 10), [W + 20, 446]], A('#8fb0cc', 0.6))); }   /* en lav, disig ås i horisonten, så dalen ikke ender i en strek */
   fjell(196, 128, 172, 316, '#f2f7ff', '#5a7bb2', '#a3bbdc');
-  for (let i = 0; i < 28; i++) { const t = 0.1 + r() * 0.72, x = 196 + (r() * 0.9 + 0.08) * 172 * t, y = 128 + 316 * t + (r() - 0.5) * 10, s = 4 + r() * 9; poly([[x, y], [x + s * 0.8, y + s * 1.5], [x - s * 0.5, y + s * 1.2]], A('#2b3f6a', 0.28 + r() * 0.25)); }
-  for (let i = 0; i < 16; i++) { const t = 0.1 + r() * 0.6, x = 196 - (r() * 0.8 + 0.1) * 172 * t, y = 128 + 316 * t, s = 3 + r() * 7; poly([[x, y], [x + s, y + s * 1.2], [x - s * 0.6, y + s * 1.4]], A('#6f8bbb', 0.4)); }
-  for (const [x, y, w, h] of [[92, 266, 92, 180], [304, 250, 104, 196]]) fjell(x, y, w, h, '#e2ecfa', '#5471a6', '#98b0d2');
   myk(8, () => { g.fillStyle = A('#bcd0e6', 0.55); g.fillRect(-20, 416, W + 40, 28); });
 
   // ---------- dalsiden: snø helt ned, fonner og blå skygger ----------
