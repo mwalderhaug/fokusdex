@@ -57,3 +57,5 @@ FILES.push('./uka.js');
 FILES.push('./town.js', './town.css');
 /* v2-layout: figurene og stjernene (fig.js, fig.css; del 3), laget i rommet (lag.js, lag.css; del 1) og Dex-rommet (dex.js, dex.css; del 2). Bak fig2, lag2 og dex2. */
 FILES.push('./fig.js', './fig.css', './lag.js', './lag.css', './dex.js', './dex.css');
+/* enk.js og enk.css (enk1): enklere å bytte laget og se raidene (bak enkOn()). På en egen linje, så FILES-linja ikke kolliderer mellom grenene. */
+FILES.push('./enk.js', './enk.css');

@@ -890,8 +890,16 @@ function townXtraHtml(st) {
   if (S.fac && S.fac.keep && S.fac.keep.length) return `<button type="button" class="tw-xb" data-a="fkeeps">${icn('gift')}<b>${tl('Keep one of your rentals')}</b></button>`;
   const M = st.mode, T = typeof todayMode === 'function' && M.uka ? todayMode() : null, ks = S.mode && S.mode.day === S.lad.day ? S.mode.ks : [];
   if (T && T.open && T.k !== 'week' && ks.includes('week') && typeof ukaPlay === 'function' && ukaPlay('week')) return `<button type="button" class="tw-xb" data-a="wkisle">${icn('globe')}<b>${tl('The Expedition is still open')}</b></button>`;
+  /* Dagens event (huben 15.12: på eventdagen tok eventkortet plassen til byen): i eventets farger, og et trykk viser hva det gjør (evinfo). twev = '0': ingen. */
+  const E = typeof evNow === 'function' && twevOn() ? evNow() : null, I = E && typeof evInfo === 'function' ? evInfo(E) : null;
+  if (I) return `<button type="button" class="tw-xb tw-ev" data-a="evinfo" style="--ec:${I.c};--ec2:${I.c2 || I.c}" aria-label="${townEsc(tl('Special event'))}: ${townEsc(I.n)}"><span class="tw-evi" aria-hidden="true">${I.ic}</span><b>${townEsc(I.n)}</b><i>${townEsc(I.s)}</i></button>`;
   return '';
 }
+/* EVENTDAGEN (samlingen, huben 15.12): `.wrap.evpage>*{position:relative}` i style.css tok `position:fixed` fra byen, så på 390 × 844 ble den for liten
+   (TWN.ok = 0) og den gamle lista kom i stedet. Med klassen twev på <html> står byen som andre dager (town.css), og eventet står i lappen over linja.
+   Leses når siden lastes. localStorage fokusdex.twev = '0' gir det gamle. */
+const twevOn = () => { try { return localStorage.getItem('fokusdex.twev') !== '0'; } catch (_) { return true; } };
+try { if (typeof document !== 'undefined' && document.documentElement && twevOn()) document.documentElement.classList.add('twev'); } catch (_) {}
 function townLineHtml(st) {
   const M = st.mode, need = townNeed(M);
   const right = M.done ? `<span class="tw-ok" role="img" aria-label="${tl('Done')}">${icn('check')}</span>` : need > 0 ? `<button type="button" class="tw-go" disabled>${tl('{n} min left', { n: need })}</button>` : M.go ? `<button type="button" class="tw-go" data-a="${M.go === 'bdone' ? 'twgo' : M.go}">${M.go === 'mopen' ? tl('Choose') : tl('Go')}</button>` : '';
@@ -1366,7 +1374,7 @@ if (typeof window !== 'undefined') {
 for (const [k, v] of Object.entries({
   'Town': 'Byen', 'Evening town': 'Kveldsbyen', 'Harbour': 'Havna', 'Castle Rock': 'Borgberget', 'Mountain': 'Fjellet', 'Lantern Tree': 'Lyktetreet', 'Winter': 'Vinter', 'Spring': 'Vår', 'List': 'Liste',
   'Auto has snow from December to February and grass the rest of the year. Now: {s}.': 'Auto har snø fra desember til februar og gress resten av året. Nå: {s}.',
-  'LAST NIGHT': 'I GÅR KVELD', 'Last night': 'I går kveld', "Back to last night's battles": 'Tilbake til kampene fra i går', 'They close when you start a session.': 'De lukkes når du starter en økt.', 'Keep one of your rentals': 'Behold en av leiene', 'The Expedition is still open': 'Ekspedisjonen står fortsatt åpen',
+  'Special event': 'Spesielt event', 'LAST NIGHT': 'I GÅR KVELD', 'Last night': 'I går kveld', "Back to last night's battles": 'Tilbake til kampene fra i går', 'They close when you start a session.': 'De lukkes når du starter en økt.', 'Keep one of your rentals': 'Behold en av leiene', 'The Expedition is still open': 'Ekspedisjonen står fortsatt åpen',
   'League': 'Ligaen', 'Arena': 'Arenaen', 'Team': 'Laget', 'Packs': 'Pakkene', 'Dex': 'Dex', 'Raid': 'Raid', 'Study': 'Studier', 'Battles': 'Kampene', 'Open': 'Åpne', 'Shop': 'Butikken', 'Soon': 'Snart', 'Quiet': 'Stille', 'Rest': 'Hvile',
   'Coins ×{x} tonight': 'Mynter ×{x} i kveld', 'No battles tonight': 'Ingen kamper i kveld', 'Done for tonight': 'Ferdig for i kveld', 'No raid right now': 'Ingen raid nå', 'From a pack · one attempt': 'Fra en pakke · ett forsøk',
   'From {n} · one attempt': 'Fra {n} · ett forsøk', 'A legendary Pokémon': 'En legendarisk Pokémon', 'attempt {n} of {m}': 'forsøk {n} av {m}', 'Challenge it': 'Utfordre', 'Again tomorrow': 'Igjen i morgen', 'Tomorrow': 'I morgen', 'Face it': 'Møt den',

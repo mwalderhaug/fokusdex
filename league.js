@@ -690,6 +690,7 @@ const openNeed = () => dayKey() === FRI.d ? 0 : Math.max(0, OPENMIN - todayMin()
 /* Veska: så mange gjenstander kan brukes per kamp. Ellers kunne nok Revive vinne enhver kamp. */
 const BAGN = 3, bagN = () => diff().bag;
 const LIVES = 1, ladFails = () => { const t = S.lad.tries, d = S.lad.day || dayKey(); return t && t.d === d ? t.n : 0; };
+const NFEKSTRA = false;   /* v164: «1 forsøk til for alle i kveld» (ekte_bygg.py 4d) */
 const FACLIVES = 2, facFails = () => { const t = S.fac.tries, d = S.lad.day || dayKey(); return t && t.d === d ? t.n : 0; };
 /* Kampdagen kan også stenges uten kamper: «Not today» (S.lad.skip) eller en godtatt simulering (S.lad.simd). Mens en simulering venter på svar
    (simPending), står kampene stille. dayDone = alt som kan spilles denne kampdagen, er spilt, simulert eller hoppet over. */
@@ -997,7 +998,7 @@ function facSecond(d, r) {
   if (d < FACSC0 || S.fac.sc === d || far > 1 || facFails() < facLives()) return false;
   S.fac.sc = d; if (S.fac.lost === d) S.fac.lost = ''; return true;
 }
-const ladLives = () => (diff().lives || LIVES) + (evIs('wind') ? 1 : 0), facLives = () => FACLIVES + (evIs('wind') ? 1 : 0) + facXb() + facGift() + facSc();
+const ladLives = () => (diff().lives || LIVES) + (evIs('wind') ? 1 : 0), facLives = () => FACLIVES + (evIs('wind') ? 1 : 0) + facXb() + facGift() + facSc() + (NFEKSTRA && S.lad.day === '2026-12-15' && facFails() >= FACLIVES ? 1 : 0);
 /* Et tap i ligaen på kampdagen d. Er forsøkene brukt opp, er runden over: ligaen stenger for dagen, og neste ligadag starter du på kamp 1 igjen
    (S.lad.fell = hvor langt du kom). Har du et forsøk igjen (Easy, eller Second Wind), står den samme treneren der til omkamp. Gir forsøk igjen i dag. */
 function ladLose(d, res) {
