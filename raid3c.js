@@ -16,7 +16,7 @@ const G3C = (() => {
   X.has = id => ok && X.ARTS.indexOf(+id) >= 0 && X.NOI.indexOf(+id) < 0; X.hasDk = () => ok && X.ARTS.indexOf(150) >= 0;
   /* arn1 (arenaløftet 15.12): arter med en fil i c3/ som bare har KAMPARENAEN (introen er sprite-filmen som før). ARN_A og ARN_B er de to Fable-bolkene
      (dev/raids3d/arena_fable_A.md og _B.md): legg nummeret på din egen linje når fila finnes (og fila i FILES i sw.js). X.arn(id): arten har en slik fil. */
-  X.ARN_A = [378, 480, 482, 377, 379];
+  X.ARN_A = [378, 480, 482, 377, 379, 481];
   X.ARN_B = [];
   X.arn = id => ok && !X.has(id) && (X.ARN_A.indexOf(+id) >= 0 || X.ARN_B.indexOf(+id) >= 0);
   /* Henter artens fil (én gang). Feiler den (ikke nett, ikke mellomlagret), kan den prøves igjen senere, og sprite-introen spilles i mellomtiden. */
