@@ -1710,7 +1710,7 @@ function facMon(r, used, w, tys, wide, ro, dp) {
      to kamper på rad (R.nfl = artene i forrige kamp). S.fac.fsx = artene fra de NFOFSXN siste løpene (nyeste først) med vektene NFOFSXW, så runde 2 samme
      dag og neste kveld ikke møter de samme igjen. facStart legger løpet som var inn i S.fac.fsx før S.fac.fsn tømmes. */
 const NFOBAN = new Set([132, 235, 202, 201]);
-const NFOPF = [[31, 33, 35, 37], [39, 40, 41, 43], [44, 45, 46, 48], [49, 50, 50, 51]], NFOPH = 24, NFOIVF = [[-8, -7, -6, -4], [-8, -7, -6, -4], [-4, -3, -2, 0], [0, 0, 0, 1]], NFOAIV = [-3, -5, 0, 0], NFOAC = [7, 6, 0, 0];
+const NFOPF = [[30, 31, 32, 34], [39, 40, 41, 43], [44, 45, 46, 48], [49, 50, 50, 51]], NFOPH = 24, NFOIVF = [[-8, -7, -6, -4], [-8, -7, -6, -4], [-4, -3, -2, 0], [-2, -2, -2, -1]], NFOAIV = [-3, -5, 0, 0], NFOAC = [7, 6, 0, 0];
 const NFOFSNN = 70, NFOFSNW = 0.04, NFOFSXN = 6, NFOFSXW = [0.2, 0.2, 0.5, 0.5, 0.5, 0.5], NFOLAST = 0.35;
 /* Minnet som vekter (1 = ikke møtt): S.fac.fsn (dette løpet, NFOFSNW) og S.fac.fsx (de siste løpene, ganget sammen). */
 function nfoMem() {
@@ -1854,7 +1854,7 @@ function nfoCheck(plan, th, a) {
      (NFOHELD; divHeld brukes ikke): de tre ved siden av esset først (tilfeldig rekkefølge, esset sist, så gapet krymper), og hver får den første i
      rollens rekkefølge (NFOHR) som ikke er tatt. Naturen passer (facNat)
      med sjansen FACNATP for akten, som for leie-Pokémonene (før rnd(25)). Den tredje treneren i akten spiller minst NFOSK3, så den kan bytte (battle.js
-     bytter fra 0,6), og fra Midnight bruker alle taktikk (NFOIQ). Bare verdiene Nightfall sender inn er endret (nfoSk og nfoIq i facInfo).
+     bytter fra 0,6), og fra Midnight bruker den taktikk (NFOIQ). Bare verdiene Nightfall sender inn er endret (nfoSk og nfoIq i facInfo).
      EV gis ikke: det ville gjort natta tyngre enn grunnlinjen tåler (se nfo.md). */
 const NFOHELD = ['sitrus', 'lifeorb', 'leftovers', 'sash', 'expertbelt', 'lum'], NFOHN = [0, 1, 2, 3], NFOSK3 = 0.62, NFOIQ = 0.15;
 const NFOHR = { atk: ['lifeorb', 'expertbelt', 'sash', 'sitrus'], setup: ['lum', 'lifeorb', 'sitrus', 'sash'], wall: ['leftovers', 'sitrus', 'lum'], status: ['leftovers', 'sitrus', 'lum', 'sash'],
@@ -1866,7 +1866,7 @@ function nfoHeld(team, a) {
   for (const m of rest.concat(ace ? [ace] : []).slice(0, n)) { const it = (NFOHR[roleOfSet(m.mv || [])] || []).concat(NFOHELD).find(x => !got.has(x) && HELD[x]); if (it) { m.item = it; got.add(it); } }
   return team;
 }
-const nfoSk = (r, w) => Math.max(facSk(r, w), w >= FACN - 2 ? NFOSK3 : 0), nfoIq = (r, w) => Math.max(facIq(r, w), r >= 2 ? NFOIQ : 0);
+const nfoSk = (r, w) => Math.max(facSk(r, w), w >= FACN - 2 ? NFOSK3 : 0), nfoIq = (r, w) => Math.max(facIq(r, w), r >= 2 && w >= FACN - 2 ? NFOIQ : 0);   /* nfo8: taktikken bare for trener 3 */
 /* Det vanlige laget med nøkkelen: treneren fra rollelista, NFOTH fra lista, én fri fra vinduet og esset, lagsjekken, settene, rekkefølgen og minnet. */
 function nfoFoe(R, used0, hunt) {
   const rr = Math.max(1, Math.min(FACEND, R.round)), ri = rr - 1, dd = FACFADD[S.diff == null ? 2 : S.diff] || 0, hw = hunt ? Math.min(FACN - 1, R.w + 1) : R.w, wi = Math.max(0, Math.min(3, hw));
@@ -1895,11 +1895,11 @@ function nfoFoe(R, used0, hunt) {
      voktere (Sól hadde Charizard som Dag), vokterne i samme akt deler høyst én art (Dag og Sól delte åtte, Mani og Nótt tre, Skoll og Hati tre), og Draug har
      Cofagrigus, så Trick Room-stilen hans kan slå til (ingen av artene hans kunne ta rollen). Trenerne i en akt bruker ikke vokternes arter i akten (listene
      fra work/tools/nfocls.js). NFOWIV = IV-poeng til vokteren (plassen i WARDEN): Dusk-vokterne var svakere enn et vanlig ess (57 mot 64 i kortverdi), og
-     Nótt, Hrímfaxi og Sól mistet noen sterke arter. Lagt på der vwk legges på (facFoe). */
+     Sól mistet de sterkeste ildartene til Dag. Lagt på der vwk legges på (facFoe). */
 const NFOWD = { 4: [473, 131, 452, 461, 471, 478, 615, 614, 584, 124, 460, 362, 319, 365], 6: [197, 468, 479, 210, 184, 430, 452, 435, 609, 122, 429, 630, 461, 547, 623],
   7: [130, 376, 260, 131, 365, 473, 395, 530, 212, 227, 437, 87, 503, 589, 91], 8: [567, 142, 330, 623, 450, 526, 141, 464, 530, 472, 344, 473, 563, 348, 537],
   9: [398, 196, 65, 178, 561, 579, 576, 475, 437, 628, 282, 308, 606, 518, 199], 10: [157, 467, 254, 398, 553, 3, 609, 407, 45, 38, 78, 500, 229] };
-const NFOWIV = { 0: 8, 4: 8, 5: 8, 6: 4, 7: 2, 10: 6 };
+const NFOWIV = { 0: 5, 4: 5, 5: 5, 10: 6 };
 const nfoWdList = i => (nfo() && NFOWD[i]) || POOL.warden[i][4];
 /* Vokterens lag med nøkkelen: som facWardenTeam (ett av essene først, resten blant de andre, uten artene dine), men minnet trekker ned det du har møtt,
    og ingen art fra forrige kamp. */
