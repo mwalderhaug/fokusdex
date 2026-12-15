@@ -2927,12 +2927,12 @@ function rageClear(B, ev) {
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
 /* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
-const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, boost: 1 };   /* stor1: 646 Kyurem i form etter laget ditt (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, boost: 1 };   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
   try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
    Ho-Oh reiser seg med 35 %, Dialga handler oftere, Palkia og Giratina hjelper laget litt, Thundurus slår hardere i Therian-form). */
-const RAIDMHP = { 250: 0.62, 483: 0.74, 484: 1.08, 487: 1.2, 642: 0.93 };   /* 483: 0.74 (mek1c): hun hviler aldri, og Roar of Time er et vanlig angrep; T3@100 står der det sto */
+const RAIDMHP = { 380: 0.92, 381: 0.97, 250: 0.62, 483: 0.74, 484: 1.08, 487: 1.2, 642: 0.93 };   /* 483: 0.74 (mek1c): hun hviler aldri, og Roar of Time er et vanlig angrep; T3@100 står der det sto */
 const mkChip = (ev, s, k) => ev.push({ t: 'chip', side: 'foe', k: k || 'eff', s });
 const mkBan = (ev, n) => ev.push({ t: 'mek', side: 'foe', n });
 const THER = id => MEGA.findIndex(m => m[0] === id && m[1] === 'Therian') + 1;
@@ -2958,7 +2958,19 @@ function mkSwap(B, f, ev) {
 const TH = { varsel: f => `${f.name}'s true form is stirring…`, chip: 'Therian at ½ HP', raseri: (B, f, ev) => formTo(B, 'foe', f, THER(f.id), ev) };
 /* RAIDM[art]: runde = slutten av hver runde, varsel/chip = linja og merket når HP-en er 20 poeng over raseriet, raseri = i raseriet (true: erstatter +1 i
    verdiene), ekstra = en ekstra handling denne runden (raidMekX), og Ho-Oh sin oppstandelse i raidKo. */
+/* LATIAS OG LATIOS (stor2, STORE_EGENSKAPER nr. 6; MONDAY §3, plan 7.5): den andre beskytter. Varsel ved 70 %, og i raseriet flyr partneren inn og legger Reflect
+   eller Light Screen over bossen i fem runder: den som stopper mest av laget ditt (det beste angrepet til hver som står, fysisk mot spesielt). Gir false, så
+   megaen i raseriet kommer som før (rageMega). */
+function eonGuard(B, f, ev) {
+  const pa = f.id === 380 ? 'Latios' : 'Latias', sd = B.sd.foe; let ph = 0, sp = 0;
+  for (const b of B.me) { if (b.hp <= 0) continue; let bd = 0, bm = null; for (const x of b.mv) { if (x.pp <= 0) continue; const m = MOVES[x.i], d = m[4] > 0 ? estDmg(B, b, f, m) : 0; if (d > bd) { bd = d; bm = m; } } if (bm) { if (bm[4] === 1) ph += bd; else sp += bd; } }
+  const ref = ph >= sp, nm = ref ? 'Reflect' : 'Light Screen'; if (ref) sd.ref = 5; else sd.ls = 5;
+  mkBan(ev, nm); ev.push({ t: 'msg', s: `${pa} flew in to protect ${f.name}! ${nm} shields it for five turns.` }); mkChip(ev, `${nm} 5`, 'prot');
+  return false;
+}
+const EON = { varsel: f => `${f.id === 380 ? 'Latios' : 'Latias'} is circling high above…`, chip: 'Its partner guards at ½ HP', raseri: eonGuard };
 const RAIDM = {
+  380: EON, 381: EON,   /* stor2 */
   /* Regigigas: Slow Start (b.v.slow, battle.js) fantes, men nedtellingen synes nå. v.slow er rundene som er igjen etter denne. */
   486: { runde: (B, f, ev) => { const n = f.v.slow || 0; if (n > 1) mkChip(ev, `Slow Start ${n}`, 'slp'); else if (n === 1) ev.push({ t: 'msg', s: `${f.name} is starting to stir…` }); } },
   /* Dialga: tiden stopper hver tredje runde (3, 6, 9 …), og Dialga handler to ganger. */
