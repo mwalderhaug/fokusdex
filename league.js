@@ -2969,7 +2969,7 @@ function rageClear(B, ev) {
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
 /* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
-const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, boost: 1 };   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, 480: 0, boost: 1 };   /* stor5: 480 Uxies minne */   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
   try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
@@ -3022,6 +3022,10 @@ const RAIDM = {
       let best = src.drive, bv = val(src.drive); for (const ty of DRIVES) { const v = val(ty); if (v > bv) { bv = v; best = ty; } }
       if (best === src.drive) return; B.gnx = best; ev.push({ t: 'msg', s: `${f.name} is loading the ${DN[best]}…` }); mkChip(ev, `${DN[best]} next turn`, 'eff'); }
     else if (B.turn % 4 === 0 && B.gnx != null) { src.drive = B.gnx; B.gnx = null; f.drv = 0; mkBan(ev, DN[src.drive]); ev.push({ t: 'msg', s: `${f.name} switched to the ${DN[src.drive]}! Techno Blast is now ${TYN[src.drive]} type.` }); } } },
+  /* stor5 (STORE_EGENSKAPER nr. 7): Uxies minne. Angrepene dine heter «???» til de er brukt (B.uxs, bui.js), og på forsøket etter et tap står Uxie med +1 mot det du
+     slo mest med (S.raid.uxm: 'p' fysisk, 's' spesielt; B.uxc teller i useMove0). */
+  480: { start: (B, f, ev) => { B.uxs = {}; B.uxc = { p: 0, s: 0 }; const R = S.raid, k = R && R.id === 480 ? R.uxm : '';
+    if (k) { ev.push({ t: 'msg', s: `${f.name} remembers you! It braces for your ${k === 'p' ? 'physical' : 'special'} attacks.` }); changeStats(B, 'foe', [[k === 'p' ? 3 : 5, 1]], ev); } } },
   /* stor3 (STORE_EGENSKAPER nr. 5): Victory Star. Laget ditt treffer ×1,1 lettere i raidet mot Victini (B.vstar, treffsjansen i useMove0). */
   494: { start: (B, f, ev) => { B.vstar = 1; ev.push({ t: 'msg', s: `${f.name}'s Victory Star shines on your team: your moves land more easily!` }, { t: 'chip', side: 'me', k: 'eff', s: 'Victory Star' }); } },
   /* Regigigas: Slow Start (b.v.slow, battle.js) fantes, men nedtellingen synes nå. v.slow er rundene som er igjen etter denne. */
@@ -3530,6 +3534,7 @@ function rchPick(i) { const C = S.rch; if (!C || !rchLeft() || !(i >= 0 && i < C
 /* Valg som står igjen fra raidet før, åpnes av seg selv (tilfeldige kister) når et nytt er vunnet, så ingenting går tapt. */
 function rchFlush() { const C = S.rch; if (!C || !Array.isArray(C.c)) { S.rch = null; return; } C.o = C.o || []; while (rchLeft()) { const free = C.c.map((_, i) => i).filter(i => !C.o.includes(i)); if (!free.length) break; const i = free[rnd(free.length)]; C.o.push(i); rchGive(C.c[i]); } S.rch = null; }
 function finishRaid(B) {
+  if (B.uxc && S.raid && S.raid.id === 480 && B.over !== 'win') S.raid.uxm = B.uxc.p >= B.uxc.s ? 'p' : 's';   /* stor5: Uxie husker det du slo mest med */
   const win = B.over === 'win', id = B.tr.leg, R = S.raid, nm = B.tr.n, t = B.tr.lt, res = { mode: 'raid', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: 'legend', leg: id };
   if (win) {
     grantXp(B, res); achInit().rw++; recCheck('raid:' + id + (B.tr.dk ? 'd' : ''), B.turn, res, 1);

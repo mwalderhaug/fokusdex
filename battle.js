@@ -827,6 +827,7 @@ function useMove0(B, s, k, ev, ord) {
   else if (m[0] === 'Copycat' || m[0] === 'Mirror Move') { const lm = B.lastM[o]; if (lm == null || lm < 0 || MOVES[lm][4] === 0 || CHARGE[MOVES[lm][0]]) { say('But it failed!'); return stop(); }; mi = lm; m = MOVES[mi]; say(`${N} used ${m[0]}!`); }
   if (B.grav && GRAVNO.has(m[0])) { say(`${N} can't use ${m[0]} because of gravity!`); return stop(); }   /* mek8 L5: også et kalt angrep */
   B.lastM[s] = mi;
+  if (B.uxs && s === 'me') { B.uxs[mi] = 1; if (m[4] > 0 && B.uxc) B.uxc[m[4] === 1 ? 'p' : 's']++; }   /* stor5: Uxies minne */
   m = mvEff(B, u, m);
   /* mek3 M2: Explosion og Self-Destruct: brukeren besvimer også når angrepet ikke treffer (ikke i doble før alle er truffet, B.boomHold).
      M2b: High Jump Kick og Jump Kick krasjer ved bom, Protect og immunitet. */
