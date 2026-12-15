@@ -1421,7 +1421,7 @@ function lgNatEv(m, st) {
 }
 function lgMon(id, lv, st, dv, boss, want) {
   const m = { id, lv, sh: 0, g: rollG(id), iv: Array.from({ length: 6 }, () => Math.min(31, st.iv + rnd(32 - st.iv))), ev: [0, 0, 0, 0, 0, 0], nat: 0, mv: [] };
-  m.mv = lgSet(m, dv, boss, want); lgNatEv(m, st); return m;
+  m.mv = lgSet(m, dv, boss, want); lgNatEv(m, st); if (Math.random() < LGSH(dv)) m.sh = 1; return m;   /* lg2i: shiny */
 }
 /* Laget til en vanlig trener eller grunt (theme = typene, grunt = Evil Team, col = kolonnen i LGPT: 0, eller 2 for utfordreren). */
 function lgTeam(theme, n, base, st, grunt, col) {
@@ -1444,7 +1444,10 @@ function lgTeam(theme, n, base, st, grunt, col) {
   const ace = ids.reduce((a, x) => facPow(x) > facPow(a) ? x : a, ids[0]), rest = ids.filter(x => x !== ace);
   for (let i = rest.length - 1; i > 0; i--) { const j = rnd(i + 1), x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
   const ord = rest.concat(ace), want = lgRoles(ord, base, dv, 0);   /* lg2g */
-  return ord.map((id, k, a) => lgMon(id, Math.max(2, base - (k < a.length - 1 ? 1 + rnd(2) : 0)), st, dv, 0, want[k]));
+  const mons = ord.map((id, k, a) => lgMon(id, Math.max(2, base - (k < a.length - 1 ? 1 + rnd(2) : 0)), st, dv, 0, want[k]));
+  { const nM = lgMegaN(0, dv); if (nM > 0) { const c = mons.map((m, j) => j).filter(j => megaOpts(mons[j].id).length).sort((a, b) => (b === mons.length - 1) - (a === mons.length - 1) || facPow(mons[b].id) - facPow(mons[a].id));   /* lg2i */
+    for (const j of c.slice(0, nM)) { mons[j].ms = lgMegaForm(mons[j]); if (st.shm) mons[j].sh = 1; } } }
+  return mons;
 }
 /* Gjenstandene etter rollen (antallet fra divisjonen som i divHeld: et bær på esset i Gold–Platinum, ellers held stykker, esset og lederen først). */
 const lgW4 = m => { const d = D(m.id); for (let t = 0; t < 18; t++) if (CH[t][d[1]] * (d[2] >= 0 && d[2] !== d[1] ? CH[t][d[2]] : 1) >= 4 && HELD['r' + t]) return t; return -1; };
@@ -1494,8 +1497,8 @@ const LGRPL = {}, LGTHIN = {};   /* lg2, til rapporten: figurene som fikk en art
 const lgMega = st => megaCls(st) && (st.dv | 0) >= 10;
 /* KI-TRINNET (briefen 3.7) på Hard: LGAI[div] = [vanlige og grunts, gym og admin, E4/rival/leder, finalen]. Normal er ett trinn ned og Easy to, aldri
    under 0. Utfordreren regnes som E4, og opprykksfinalen og De fire som finalen. Trinnene står i battle.js (kiAct). */
-const LGAI = [null, [0, 1, 1, 2], [0, 1, 2, 2], [0, 1, 2, 2], [1, 1, 2, 3], [1, 1, 2, 3], [1, 2, 3, 3], [1, 2, 3, 3], [1, 2, 3, 3], [2, 2, 3, 4], [2, 2, 3, 4],
-  [2, 2, 3, 4], [2, 3, 4, 4], [2, 3, 4, 4], [3, 3, 4, 5], [3, 4, 5, 5]];
+const LGAI = [null, [0, 1, 1, 2], [0, 1, 2, 2], [0, 1, 2, 2], [1, 1, 2, 3], [1, 1, 2, 3], [1, 2, 3, 3], [1, 2, 3, 3], [1, 2, 3, 3], [2, 2, 3, 4], [2, 3, 4, 4],
+  [2, 3, 4, 4], [2, 3, 4, 5], [2, 3, 4, 5], [3, 4, 5, 5], [3, 4, 5, 5]];   /* lg2i: ett hakk opp fra Champion */
 function lgAi(t, p) {
   const dv = Math.max(1, Math.min(DIVN, (p.st.dv || divN()) | 0)), col = t.ch ? 2 : (t.dch || t.g4 || t.n >= LAPN - 1) ? 3 : lgCol(t.k), dd = S.diff == null ? 2 : S.diff;
   return Math.max(0, LGAI[dv][col] - (2 - dd));
@@ -1547,13 +1550,19 @@ function lgAdm() {
 }
 const _lgbp = new Map();
 function lgBossPool(d) { if (_lgbp.has(d)) return _lgbp.get(d); lgAdm(); const out = lgPoolIds(d); _lgbp.set(d, out); return out; }
-const lgOwnLegs = d => [].concat(DVLG[d[0]] || [], d[4]).filter((x, i, a) => x && isLeg(x) && a.indexOf(x) === i);
+/* lg2i: egne legendariske med grunn (i tillegg til DVLG og laget). Navnet er nøkkelen (Blue, N og Steven står i flere klasser). */
+const LGLEG = { Lorelei: [378, 646], Bruno: [638, 640, 647], Will: [488, 481], Sidney: [491], Glacia: [144, 646], Drake: [380, 381], Bertha: [645, 377],
+  Flint: [485, 146], Lucian: [480, 481], Caitlin: [481, 648], Marshal: [639, 640, 647], Agatha: [491], Silver: [249, 245], Barry: [480, 483], Wally: [380],
+  Hugh: [642], Bianca: [648], Giovanni: [151], Cyrus: [483, 487], Archie: [384], Maxie: [384], Blue: [146, 144], Lance: [381, 380], Zinnia: [386, 380],
+  Steven: [379], Wallace: [382, 381], Alder: [638, 640], Red: [145, 146], Cynthia: [483, 484, 493], Iris: [643, 644], Colress: [646] };
+const LGSH = dv => Math.max(0, Math.min(0.32, 0.04 * (dv - 7)));   /* shiny-sjansen per Pokémon hos alle motstanderne */
+const lgOwnLegs = d => [].concat(DVLG[d[0]] || [], d[4], LGLEG[d[0]] || []).filter((x, i, a) => x && isLeg(x) && a.indexOf(x) === i);
 const lgEasy = () => (S.diff == null ? 2 : S.diff) < 1;
 /* lg2h: kvantilen i figurens eget utvalg som målet følger: 0,3 i Bronze, 1,0 (toppen) i Zenith. */
-const LGQ = dv => Math.max(0, Math.min(1, 0.3 + 0.7 * (dv - 2) / (DIVN - 2)));
+const LGQ = dv => Math.max(0, Math.min(1, 0.3 + 0.7 * (dv - 2) / 10));   /* lg2i: toppen fra Mythic */
 /* lg2h (fase 5): Mega og egne legendariske ett trinn tidligere enn 3.5 (se toppen av lg2h.py). */
-const lgMegaN = (c, dv) => lgEasy() ? 0 : c === 1 ? (dv >= 10 ? 1 : 0) : c === 2 ? (dv >= 11 ? 2 : dv >= 10 ? 1 : 0) : c === 3 ? (dv >= 10 ? 2 : 0) : 0;
-const lgLegN = (c, dv) => c === 2 ? (dv >= 14 ? 2 : dv >= 12 ? 1 : 0) : c === 3 ? (dv >= 15 ? 3 : dv >= 13 ? 2 : dv >= 12 ? 1 : 0) : 0;
+const lgMegaN = (c, dv) => lgEasy() ? 0 : c === 0 ? (dv >= 12 ? 1 : 0) : c === 1 ? (dv >= 15 ? 2 : dv >= 10 ? 1 : 0) : c === 2 ? (dv >= 11 ? 2 : dv >= 10 ? 1 : 0) : c === 3 ? (dv >= 10 ? 2 : 0) : 0;
+const lgLegN = (c, dv) => c === 2 ? (dv >= 15 ? 3 : dv >= 13 ? 2 : dv >= 12 ? 1 : 0) : c === 3 ? (dv >= 15 ? 4 : dv >= 13 ? 3 : dv >= 12 ? 2 : 0) : 0;   /* lg2i: mesteren alltid én mer */
 /* Formen etter settet: flest fysiske skadeangrep gir formen med mest Attack over Sp. Atk (Charizard X, Mewtwo X), ellers den med mest Sp. Atk (Y);
    likt: den raskeste. Én form: den. */
 function lgMegaForm(m) {
@@ -1608,12 +1617,16 @@ function lgBoss(k, d, n, base, st) {
   /* Rekkefølgen som i bossTeam: src = [esset, de sene, resten …, de legendariske]; de sendes ut som resten, de legendariske, de sene, esset. */
   const src = legAce ? [legs[0]] : [team[0]], rest = legAce ? team : team.slice(1), lgs = legs.filter(x => !src.includes(x));
   const lateL = legSig && (o.late | 0) > 0 ? [core[1]] : [], others = lgs.filter(x => !lateL.includes(x));
-  const order = others.length || lateL.length ? rest.concat(others, lateL, src) : rest.concat(src);
+  let order = others.length || lateL.length ? rest.concat(others, lateL, src) : rest.concat(src);
+  const sigM = sig != null && team.includes(sig) && facPow(sig) < fl;   /* lg2i: signaturen er med bare fordi den får Mega */
+  { const mb = id => { const o = nM > 0 && (!sigM || id === sig) ? megaOpts(id) : []; return o.length ? Math.max(...o.map(k => MEGA[k - 1][4].reduce((a, b) => a + b, 0))) : bstSum(id); };   /* lg2i: det sterkeste esset sist */
+    const last = order.length - 1, j = order.reduce((b, id, k) => mb(id) > mb(order[b]) ? k : b, 0), keep = core.includes(order[last]) && nM > 0 && megaOpts(order[last]).length > 0;   /* et Mega-signaturess står */
+    if (!keep && j !== last && mb(order[j]) > mb(order[last]) + 20) { const x = order[j]; order.splice(j, 1); order.push(x); } }
   const want = lgRoles(order, Math.min(100, base), dv, 1);   /* lg2g: rollene i laget */
   const mons = order.map((id, j) => { const ace = j === order.length - 1, lv = Math.max(3, Math.min(100, base + (ace ? 1 : -1 - rnd(2)))); return lgMon(id, lv, st, dv, 1, want[j]); });
   /* Mega: esset først, så den sterkeste; bare egne arter. */
   if (nM > 0) { const cand = mons.map((m, j) => j).filter(j => megaOpts(mons[j].id).length && (P.includes(mons[j].id) || ownL.includes(mons[j].id)));
-    const pri = j => j === mons.length - 1 ? 2 : mons[j].id === sig ? 1 : 0;   /* esset, så signaturen, så de sterkeste */
+    const pri = j => sigM && mons[j].id === sig ? 3 : j === mons.length - 1 ? 2 : mons[j].id === sig ? 1 : 0;   /* signaturen som trenger Megaen, esset, signaturen, så de sterkeste */
     cand.sort((a, b) => pri(b) - pri(a) || facPow(mons[b].id) - facPow(mons[a].id));
     for (const j of cand.slice(0, nM)) { mons[j].ms = lgMegaForm(mons[j]); if (st.shm) mons[j].sh = 1; } }
   return mons;
