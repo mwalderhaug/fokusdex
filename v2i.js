@@ -178,17 +178,18 @@ const V2I = (() => {
     const items = Object.values(S.items || {}).reduce((a, b) => a + (+b || 0), 0);
     return { neu: 0, team, lv: typeof tlv === 'function' ? tlv() : 1, min: typeof totalMin === 'function' ? totalMin() : 0, mons: (S.mons || []).length, coins: S.coins || 0, items, days: Object.keys(S.log || {}).length };
   }
-  /* Semesterstjernene og dagene. ngStars() (plan-økta, dev/steg7/v2/BELONNINGER.md) gir { stars, pct, day0, dayN } når den finnes. Til da: briefens tall
-     (+15 % per stjerne; en spiller som har kommet langt, har ★5 og er tilbake etter rundt 20 studiedager mot 35). MIDLERTIDIG formel under. */
+  /* Semesterstjernene og dagene kommer fra ngStars() i game.js (plan-økta, dev/steg7/v2/BELONNINGER.md §6): { stars, mult, days, dayN, … }, der days er
+     studiedagene så langt (så lang tid tar en vanlig ny start tilbake hit) og dayN dagen en ny start med stjernene er tilbake. Her blir det
+     { stars, pct (prosent ekstra), day0, dayN }. Finnes ikke ngStars (en eldre app), brukes briefens tall: +15 % per stjerne. */
   function ngInfo(st) {
-    let o = null; try { if (typeof ngStars === 'function') o = ngStars(); } catch (_) {}
-    if (typeof o === 'number') o = { stars: o };
-    o = Object.assign({}, o || {});
+    let r = null; try { if (typeof ngStars === 'function' && !st.neu) r = ngStars(); } catch (_) {}
+    const o = {};
+    if (r && typeof r === 'object') { o.stars = r.stars; if (r.mult) o.pct = Math.round((r.mult - 1) * 100); if (r.days) o.day0 = r.days; if (r.dayN) o.dayN = r.dayN; o.pts = r.pts; }
     if (o.stars == null) o.stars = st.neu ? 0 : max(1, min(5, floor(st.lv / 9)));
     o.stars = max(0, min(5, Math.round(o.stars)));
     if (o.pct == null) o.pct = 15 * o.stars;
-    if (o.day0 == null) o.day0 = max(10, Math.round(st.days * 0.42));
-    if (o.dayN == null) o.dayN = max(1, Math.round(o.day0 / (1 + o.pct / 100)));
+    if (o.day0 == null) o.day0 = max(5, st.days || 10);
+    if (o.dayN == null) o.dayN = max(1, Math.ceil(o.day0 / (1 + o.pct / 100) - 1e-9));
     return o;
   }
   /* Dagene til «tilbake der du er» med s stjerner tent (s kan være et desimaltall mens kurven bøyer seg). */
@@ -841,7 +842,7 @@ const V2I = (() => {
       let hh = 0; for (const s of CUE.star) hh = max(hh, hit(t, s, 0.6));
       GLOW(g, cx, Y1, 26 + 14 * hh, '255,210,130', 0.45 * gon + 0.4 * hh); DOT(g, cx, Y1, 5.5, '#fff3cf', gon); LN(g, P.arc(cx, Y1, 9.5 + 3 * hh, 0, TAU), 0, 1, 1.5, GOLD, 0.9 * gon);
       key(cx, Y1, 9 + 6 * hh, 0.8 * gon, 3);
-      row(g, [[String(Math.round(dayAt(NG, starsAt(t, 1)))), 17, 700, GOLD], [T_('days'), 12.5, 500, '#cfcbe0', 1, 1]], max(G.x0 + 34, cx), G.y0 + 22, gon * (1 - sent), 4);
+      row(g, [[String(Math.ceil(dayAt(NG, starsAt(t, 1)) - 1e-6)), 17, 700, GOLD], [T_('days'), 12.5, 500, '#cfcbe0', 1, 1]], max(G.x0 + 34, cx), G.y0 + 22, gon * (1 - sent), 4);
     }
     for (let k = 0; k < 5; k++) {
       const ap = seg(q, 1.0 + k * 0.1, 1.5 + k * 0.1) * (1 - ch), x = G.rowX(k), y = mix(G.rowY, G.btnY, io(ch)), lit = k < NG.stars ? seg(t, CUE.star[k], CUE.star[k] + 0.32) : 0, h = k < NG.stars ? hit(t, CUE.star[k], 0.7) : 0;

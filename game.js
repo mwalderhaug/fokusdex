@@ -1674,6 +1674,21 @@ const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 
 const rnd = n => Math.floor(Math.random() * n);
 const tlv = () => 1 + Math.floor(Math.sqrt(S.xp / 300));
 const tlvXp = l => 300 * (l - 1) * (l - 1);
+/* NG+ (v2): SEMESTERSTJERNENE (dev/steg7/v2/BELONNINGER.md §6). Den som starter på nytt, får bare stjernene: +NGPER per stjerne på XP, mynter
+   og Rare Candy hele semesteret. Poengene: timer studert (1 per NGH timer, høyst NGHM), trenernivået (1 per 2 nivåer over 1, høyst NGLM) og laget
+   (1 per Pokémon på nivå 50 eller mer, og 1 til per Pokémon på nivå 100, høyst NGTM). Stjernene kommer ved NGSTAR poeng.
+   ngStars(s) leser en lagring (standard S) og endrer ingenting. Den gir { pts, parts: [timer, trenernivå, laget], stars (0–5), mult (gangeren),
+   days (studiedager så langt: dager med minutter i loggen), dayN (studiedagen da en ny start med stjernene er der du er nå: days / mult, rundet opp),
+   h (hele timer studert), tl (trenernivået) }. Jazz 14.12: 37 poeng, ★5, ×1,75, dag 20 av 35. */
+const NGH = 10, NGHM = 16, NGLM = 12, NGTM = 12, NGSTAR = [4, 10, 18, 26, 34], NGPER = 0.15;
+function ngStars(s) {
+  s = s || S;
+  let min = 0, days = 0; for (const k in s.log || {}) { const m = (s.log[k] && s.log[k].m) || 0; min += m; if (m > 0) days++; }
+  const tl = 1 + Math.floor(Math.sqrt((s.xp || 0) / 300)), by = new Map((s.mons || []).map(m => [m.u, m])), team = (s.party || []).map(u => by.get(u)).filter(Boolean);
+  const parts = [Math.min(NGHM, Math.floor(min / 60 / NGH)), Math.min(NGLM, Math.floor((tl - 1) / 2)), Math.min(NGTM, team.reduce((a, m) => a + (m.lv >= 50 ? 1 : 0) + (m.lv >= 100 ? 1 : 0), 0))];
+  const pts = parts[0] + parts[1] + parts[2], stars = NGSTAR.filter(x => pts >= x).length, mult = Math.round((1 + NGPER * stars) * 100) / 100;
+  return { pts, parts, stars, mult, days, dayN: days ? Math.ceil(days / mult) : 0, h: Math.floor(min / 60), tl };
+}
 const monBy = u => S.mons.find(m => m.u === u) || null;
 const partner = () => monBy(S.party[0]);
 const countOf = id => S.mons.filter(m => m.id === id).length;
