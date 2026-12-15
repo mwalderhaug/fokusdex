@@ -46,16 +46,33 @@
     11: { n: 'gress', gw: '#e0ffa8', gw2: '#6ac850', wa: '#1e2a20', wb: '#2e4030', tr: '#0e1810', fa: '#5a6044', fb: '#707650', fj: '#2a3420', fm: [2.6, 0.25, 0.09, 0.25], amb: '#d8e6cc', rim: '#e4ffb0', shC: '#26342a', el: ['leaf', 'plants'] },
     12: { n: 'elektrisk', gw: '#fff09a', gw2: '#ffc02a', wa: '#20222a', wb: '#30343e', tr: '#101218', fa: '#3c4048', fb: '#4c5058', fj: '#0c0e12', ln: '#ffe680', fm: [4.4, 0.7, 0.06, 0.05], amb: '#d6d8e0', rim: '#fff0a0', shC: '#262a36', el: ['arcs'], neon: ['#ffd640', 0.6] },
     13: { n: 'psykisk', gw: '#ffb0e8', gw2: '#c858c0', wa: '#281c2c', wb: '#3c2a42', tr: '#160e1a', fa: '#4c3c54', fb: '#62506c', fj: '#1a1020', fm: [3, 0.7, 0.05, 0.06], amb: '#e0cce0', rim: '#ffc0f0', shC: '#30223a', el: ['dust', 'tiles'] },
-    14: { n: 'is', gw: '#e0f8ff', gw2: '#8ad0f0', wa: '#1e2c38', wb: '#30445a', tr: '#101c26', fa: '#6e96b0', fb: '#8cb4cc', fj: '#4a7894', ln: '#ffffff', fm: [5.5, 0.75, 0.03, 0.04], amb: '#d4e4f0', lift: '#162434', rim: '#e8f8ff', shC: '#26384a', fog: '#182838', el: ['mist', 'snow'], mist: ['#9cbcd0', '#3a5a74', 0.016] },
+    14: { n: 'is', gw: '#e0f8ff', gw2: '#8ad0f0', wa: '#1e2c38', wb: '#30445a', tr: '#101c26', fa: '#5a84a0', fb: '#7aa4be', fj: '#3e6c88', ln: '#ffffff', fm: [5.5, 0.55, 0.03, 0.04], amb: '#d4e4f0', lift: '#162434', rim: '#e8f8ff', shC: '#26384a', fog: '#182838', el: ['mist', 'snow'], mist: ['#9cbcd0', '#3a5a74', 0.016] },
     15: { n: 'drage', gw: '#b8a0ff', gw2: '#5a3ad0', wa: '#221c30', wb: '#342a48', tr: '#120e1c', fa: '#3e3654', fb: '#52486c', fj: '#141022', amb: '#ccc4e4', rim: '#c8b0ff', shC: '#28203c', el: ['ember'], neon: ['#7a5aff', 0.5] },
     16: { n: 'mørk', gw: '#c0b0d0', gw2: '#5a4a78', wa: '#1a1820', wb: '#282530', tr: '#0c0a10', fa: '#302c38', fb: '#403a4a', fj: '#0e0c12', amb: '#c0bccc', rim: '#d0c0e8', shC: '#201c2a', el: ['mist'], mist: ['#5a4a78', '#12101c', 0.028] },
     17: { n: 'fe', gw: '#ffd0f0', gw2: '#f088c8', wa: '#2c2230', wb: '#423248', fa: '#6a5670', fb: '#846c8a', fj: '#241a2a', amb: '#ecd8ec', rim: '#ffd8f4', shC: '#33283a', el: ['dust'] } };
   for (const k in TY) { const q = TY[k] = Object.assign({}, T0, TY[k]); for (const f in q) if (typeof q[f] === 'string' && q[f][0] === '#') q[f] = hex(q[f]); q.ty = +k; }
+  const FAM = 'gym';   /* familien fila gjelder: 'gym', 'e4' eller 'evil'. c3/t_e4.js og c3/t_evil.js LAGES fra denne fila (work/tools/hallfam.py): rediger bare c3/t_gym.js */
+  /* ELITE FOUR (t:e4:<type>): samme hall, større: et stort vindu med to høye vinduer ved siden, en løper inn til plassen deres, bannere og krystaller i typens farge.
+     SKURKELAGENE (t:<bilde>): basen, med lagets merke i vinduet. Fotfolket står ytterst (kasser, lite lys), admin dypere inne, og sjefen i sitt eget rom (stort merke, løper og krystaller).
+     keys = bildene til [fotfolket, admin, sjefen]. */
+  const AIR = ['ember', 'dust', 'leaf', 'mist', 'snow'];
+  const TEAM = {
+    rocket: { emb: 'R', keys: [['rocketgrunt'], ['archer', 'ariana', 'petrel', 'proton'], ['giovanni']], gw: '#ff6a5a', gw2: '#b01c24', wa: '#201e24', wb: '#302d36', tr: '#0e0c12', fa: '#3c3c44', fb: '#4c4c56', fj: '#101014', ln: '#d04848', fm: [4.6, 0.6, 0.05, 0.06], amb: '#dcd0d4', rim: '#ff9a90', shC: '#2a242c', fog: '#170f14', el: ['dust', 'mon'] },
+    aqua: { emb: 'A', keys: [['aquagrunt'], ['shelly', 'matt'], ['archie-gen3']], gw: '#8ae0ff', gw2: '#2a6ec8', wa: '#1a2634', wb: '#28384a', tr: '#0c161e', fa: '#5a7488', fb: '#7690a4', fj: '#223440', ln: '#e0f4ff', fm: [2.2, 0.5, 0.06, 0.08], amb: '#cfe0ea', lift: '#14202e', rim: '#c0ecff', shC: '#20323e', keyC: '#7a98a8', fog: '#12202c', el: ['pool', 'mon'] },
+    magma: { emb: 'M', keys: [['magmagrunt'], ['tabitha', 'courtney'], ['maxie-gen3']], gw: '#ffa050', gw2: '#d83a18', wa: '#2a1c1a', wb: '#3e2a26', tr: '#160c0a', fa: '#3a2c2a', fb: '#4a3a36', fj: '#120a08', ln: '#ff9a60', amb: '#f0d8c8', rim: '#ffb080', shC: '#33201c', fog: '#22100c', el: ['ember', 'fire'], neon: ['#ff5a18', 1] },
+    galactic: { emb: 'G', keys: [['galacticgrunt'], ['mars', 'jupiter', 'saturn'], ['cyrus']], gw: '#c0f0ff', gw2: '#5a86e0', wa: '#1e222c', wb: '#2e3442', tr: '#0e1118', fa: '#464c58', fb: '#565e6c', fj: '#0c0e14', ln: '#a8e0ff', fm: [4.4, 0.7, 0.05, 0.05], amb: '#d2d8e4', rim: '#c8ecff', shC: '#242a38', fog: '#10141e', el: ['arcs', 'mon'], neon: ['#6ac8ff', 0.5] },
+    plasma: { emb: 'P', keys: [['plasmagrunt', 'plasmagrunt-gen5bw2'], ['zinzolin', 'shadowtriad'], []], gw: '#dcecff', gw2: '#5a80d8', wa: '#262a36', wb: '#3a4052', tr: '#12141c', fa: '#585e70', fb: '#70788c', fj: '#1c2028', ln: '#e8f0ff', fm: [3.6, 0.6, 0.06, 0.08], amb: '#d6dcec', rim: '#dce8ff', shC: '#2a3042', fog: '#141826', el: ['dust', 'banner', 'mist'], mist: ['#8a9cc8', '#1e2436', 0.02] } };
+  const LIST = [], GR = { grand: 1, rx: -4.5, ry: 14.5, rr: 9.6 };
+  if (FAM === 'gym') for (const k in TY) LIST.push(['t:gym:' + k, TY[k]]);
+  if (FAM === 'e4') for (const k in TY) LIST.push(['t:e4:' + k, Object.assign({}, TY[k], GR, { sl: 0.75, rose: 0.9, el: TY[k].el.filter(e => AIR.indexOf(e) >= 0 || e === 'fire').concat(['carpet', 'banner', 'cryst']) })]);
+  if (FAM === 'evil') for (const tn in TEAM) { const B0 = Object.assign({}, T0, TEAM[tn]); for (const f in B0) if (typeof B0[f] === 'string' && B0[f][0] === '#') B0[f] = hex(B0[f]); B0.ty = 'lag:' + tn;
+    B0.keys.forEach((ks, rank) => ks.forEach(key => LIST.push(['t:' + key, Object.assign({}, B0, rank === 0 ? { rr: 6.2, rose: 0.6, el: B0.el.concat(['crates']) } : rank === 1 ? { rose: 0.8 } : Object.assign({ sl: 0.6, rose: 0.9, el: B0.el.concat(['carpet', 'cryst']) }, GR))]))); }
   /* Typens tegn i glasset (256 × 256): lyst tegn på dempet glass, med blyinnfatning (mørk strek) rundt. */
-  const emblem = ty => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), P = (pts, close) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); if (close !== 0) g.closePath(); };
+  const emblem = Q => { const ty = Q.ty, c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), P = (pts, close) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); if (close !== 0) g.closePath(); };
     g.fillStyle = '#5c5c5c'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#000'; g.lineWidth = 5; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + 190 * cos(i * PI / 3 + 0.26), 128 + 190 * sin(i * PI / 3 + 0.26)); g.stroke(); }
     g.fillStyle = '#fff'; g.lineWidth = 9; g.lineJoin = 'round'; const fin = () => { g.stroke(); g.fill(); };
-    if (ty === 10) { g.beginPath(); g.moveTo(128, 34); g.bezierCurveTo(150, 86, 196, 118, 196, 158); g.arc(128, 158, 68, 0, PI); g.bezierCurveTo(60, 118, 106, 86, 128, 34); fin(); }
+    if (Q.emb) { const ft = px => { g.font = 'bold ' + px + 'px Georgia, "Times New Roman", serif'; }; ft(196); const w = g.measureText(Q.emb).width; if (w > 164) ft(Math.floor(196 * 164 / w)); g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText(Q.emb, 128, 138); g.fillText(Q.emb, 128, 138); }
+    else if (ty === 10) { g.beginPath(); g.moveTo(128, 34); g.bezierCurveTo(150, 86, 196, 118, 196, 158); g.arc(128, 158, 68, 0, PI); g.bezierCurveTo(60, 118, 106, 86, 128, 34); fin(); }
     else if (ty === 12) { P([[150, 26], [72, 142], [122, 142], [100, 232], [188, 106], [136, 106]]); fin(); }
     else if (ty === 9) { g.beginPath(); g.moveTo(128, 26); g.bezierCurveTo(140, 80, 200, 104, 190, 170); g.bezierCurveTo(184, 214, 150, 232, 128, 232); g.bezierCurveTo(98, 232, 66, 212, 66, 168); g.bezierCurveTo(66, 138, 86, 126, 92, 100); g.bezierCurveTo(108, 116, 112, 130, 112, 140); g.bezierCurveTo(128, 110, 132, 70, 128, 26); fin(); }
     else if (ty === 11 || ty === 6) { g.beginPath(); g.moveTo(128, 28); g.bezierCurveTo(210, 80, 206, 180, 128, 230); g.bezierCurveTo(50, 180, 46, 80, 128, 28); fin(); g.strokeStyle = '#000'; g.lineWidth = 6; P([[128, 50], [128, 226]], 0); g.stroke(); for (const y of [100, 140, 180]) { P([[128, y], [164, y - 26]], 0); g.stroke(); P([[128, y], [92, y - 26]], 0); g.stroke(); } }
@@ -82,18 +99,18 @@
   const post2 = (P, Q) => { P.bloom = 0.2; P.bloomT = 0.66; P.vig = 0.3; P.vigc = hx(cmul(Q.shC, [1, 1, 1], 0.2)); P.grain = 0.016; P.grade = { sat: 1.04, con: 1.04, exp: 1 }; };
 
   /* ---------- Reserven i 2D ---------- Samme hall, tegnet enkelt: bakveggen med ribber, rosevinduet, gulvet med banelinjene og speilbildet av vinduet. */
-  const embC = {}, scene2 = (Q, S) => { const g = C.g, YF = 167, rx = 286, ry = 72, rr = 56, wl = (a, k) => hx(cadd(cmul(a, Q.shC, 2.2), cmul(a, Q.gw, 1), k == null ? 0.35 : k)); noShow();
+  const embC = {}, scene2 = (Q, S) => { const g = C.g, YF = 167, rr = (Q.rr || ROSE[2]) * 7.4, rx = 286 + ((Q.rx == null ? ROSE[0] : Q.rx) - ROSE[0]) * 7.6, ry = 167 - (Q.ry || ROSE[1]) * 7.6, wl = (a, k) => hx(cadd(cmul(a, Q.shC, 2.2), cmul(a, Q.gw, 1), k == null ? 0.35 : k)); noShow();
     const gr = g.createLinearGradient(0, 0, 0, YF); gr.addColorStop(0, wl(Q.wa, 0.15)); gr.addColorStop(1, wl(Q.wb, 0.3)); g.fillStyle = gr; g.fillRect(0, 0, 512, YF);
     g.fillStyle = wl(Q.tr, 0.1); for (let x = 12; x < 512; x += 68) g.fillRect(x, 0, 8, YF); g.fillRect(0, YF - 40, 512, 3);
     C.blob(rx, ry, rr * 2.4, hx(Q.gw), 0.3, 1); g.save(); g.beginPath(); g.arc(rx, ry, rr, 0, TAU); g.clip(); g.fillStyle = hx(cmul(Q.gw2, [1, 1, 1], 0.55)); g.fillRect(rx - rr, ry - rr, rr * 2, rr * 2);
-    if (!embC[Q.ty]) embC[Q.ty] = emblem(Q.ty); g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.8; g.drawImage(embC[Q.ty], rx - rr * 0.7, ry - rr * 0.7, rr * 1.4, rr * 1.4); g.restore();
+    if (!embC[Q.ty]) embC[Q.ty] = emblem(Q); g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.8; g.drawImage(embC[Q.ty], rx - rr * 0.7, ry - rr * 0.7, rr * 1.4, rr * 1.4); g.restore();
     g.strokeStyle = wl(Q.tr, 0.05); g.lineWidth = 4; g.beginPath(); g.arc(rx, ry, rr, 0, TAU); g.stroke(); g.beginPath(); g.arc(rx, ry, rr * 0.7, 0, TAU); g.stroke();
     const pool = Q.el.indexOf('pool') >= 0, gf = g.createLinearGradient(0, YF, 0, 384); gf.addColorStop(0, wl(pool ? cmix(Q.gw2, Q.wa, 0.6) : Q.fa, 0.3)); gf.addColorStop(1, wl(pool ? cmix(Q.gw2, Q.wa, 0.75) : Q.fb, 0.5)); g.fillStyle = gf; g.fillRect(0, YF, 512, 384 - YF);
     C.blob(rx, YF + 40, 120, hx(Q.gw), 0.28, 1, 0.5);
     if (pool) { g.fillStyle = wl(Q.fb, 0.5); g.beginPath(); g.ellipse(377, 204, 118, 26, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(150, 372, 250, 70, 0, 0, TAU); g.fill(); g.strokeStyle = hx(Q.gw); g.globalAlpha = 0.25; g.lineWidth = 1; for (let i = 0; i < 5; i++) { const k = ((S.t * 0.25 + i / 5) % 1); g.beginPath(); g.ellipse(377, 206, 118 + 60 * k, 26 + 14 * k, 0, 0, TAU); g.stroke(); } g.globalAlpha = 1; }
     else { g.strokeStyle = hx(cmul(Q.ln, [1, 1, 1], 0.7)); g.lineWidth = 2; g.beginPath(); g.moveTo(96, 190); g.lineTo(470, 190); g.lineTo(560, 384); g.moveTo(96, 190); g.lineTo(-40, 384); g.moveTo(30, 262); g.lineTo(520, 262); g.stroke(); g.beginPath(); g.ellipse(290, 262, 80, 22, 0, 0, TAU); g.stroke(); }
     dress2(S, Q, 0); post2(C.P, Q); };
-  for (const k in TY) { const Q = TY[k]; ARENA.def('t:gym:' + k, { yh: 150, use: [], pose: { cz: 1.1, k: 1, km: 1.9 }, scene: S => scene2(Q, S), ev: {} }); }
+  for (const [k, Q] of LIST) { ARENA.def(k, { yh: 150, use: [], pose: { cz: 1.1, k: 1, km: 1.9 }, scene: S => scene2(Q, S), ev: {} }); }
   if (!X || !X.arena || !X.fx || !K3 || !K3.shader) return;
 
   /* ================= Hallen i 3D ================= */
@@ -102,14 +119,14 @@
      tre smale lysspalter ytterst. uRose = (x, y, radius, styrke), uSl.x = spaltene. q = (x, y) på bakveggen. */
   const WALLFN = `uniform sampler2D uEmb; uniform vec3 uGw, uGw2; uniform vec4 uRose, uSl;
 vec3 rosePat(vec2 d){ float r = length(d), a = atan(d.y, d.x) / 6.2832; if (r >= 1.) return vec3(0.);
-  float emb = texture2D(uEmb, vec2(d.x, -d.y) / 1.36 * .5 + .5).r, inner = 1. - smoothstep(.64, .68, r), ring = smoothstep(.71, .75, r) * (1. - smoothstep(.93, .97, r)), spoke = smoothstep(0., .05, abs(fract(a * 12.) - .5) - .08);
+  float emb = texture2D(uEmb, d / 1.36 * .5 + .5).r, inner = 1. - smoothstep(.64, .68, r), ring = smoothstep(.71, .75, r) * (1. - smoothstep(.93, .97, r)), spoke = smoothstep(0., .05, abs(fract(a * 12.) - .5) - .08);
   return mix(uGw, uGw2, inner > .5 ? 1. - emb : .35 + .5 * mod(floor(a * 12.), 2.)) * (inner * emb + ring * spoke); }
 vec3 wallEm(vec2 q){ vec2 d = (q - uRose.xy) / uRose.z; vec3 e = rosePat(d) * uRose.w * (.72 + .28 * texture2D(uTex, d * .37 + .3).r);
   for (int i = 0; i < 3; i++) { float sx = i == 0 ? -21.5 : i == 1 ? -13. : 21., w = 1. - smoothstep(.5, .78, abs(q.x - sx)); e += uGw * w * smoothstep(9., 11., q.y) * (1. - smoothstep(31., 35., q.y)) * uSl.x * (.55 + .45 * texture2D(uTex, vec2(q.x * .3, q.y * .05)).g); }
   return e; }`;
   const VS_W = `varying vec3 vW, vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
   /* Det hallen har av eget lys utenom vinduet: glimtet fra buene (uFk: plass og styrke, uFkC) og kaustikken fra vannet (uCa: styrke, fart, målestokk). */
-  const ROOMU = `uniform sampler2D uTex; uniform vec4 uFk, uCa, uLp, uGr; uniform vec3 uFkC, uCaC;
+  const ROOMU = `uniform sampler2D uTex; uniform vec4 uFk, uCa, uLp, uGr, uMn; uniform vec3 uFkC, uCaC, uMnC;
 float gear(vec2 q, vec2 c, float R, float n, float rot){ vec2 d = q - c; float r = length(d), a = atan(d.y, d.x) + rot, rg = R * (1. + .11 * smoothstep(-.25, .25, sin(a * n))); return (1. - smoothstep(rg - .1, rg + .1, r)) * smoothstep(R * .2, R * .24, r) * (.62 + .38 * smoothstep(.0, .1, abs(r - R * .72) - .1)); }
 vec3 flick(vec3 w, vec3 N){ vec3 d = uFk.xyz - w; float r2 = dot(d, d); return uFkC * uFk.w * max(dot(N, normalize(d)) * .7 + .3, 0.) * 160. / (160. + r2); }
 float caus(vec2 q){ float t = uTime * uCa.y; vec2 cq = q * uCa.z; float c1 = texture2D(uTex, cq + vec2(t, t * .6)).b, c2 = texture2D(uTex, cq * 1.7 - vec2(t * .8, -t * .5) + .37).b; return pow(1. - abs(c1 - c2), 9.); }`;
@@ -124,12 +141,15 @@ void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; bool back = ab
   vec3 rp = vec3(uRose.x, uRose.y, ${ZBs}), Lr = normalize(rp + vec3(0., 0., 1.5) - vW); float dr = length(rp - vW), halo = back ? exp(-pow(length(vW.xy - uRose.xy) / (uRose.z * 2.1), 2.)) * .5 : 0.;
   vec3 col = alb * (uShC * (1.5 + .4 * N.y) + uKeyC * max(dot(N, uKey), 0.) + uGw * uRose.w * (max(dot(N, Lr), 0.) * 30. / (22. + dr) + halo)) + alb * flick(vW, N);
   if (back && uGr.x > .5) { float t = uTime * uGr.y, g = max(max(gear(q, vec2(-19.2, 14.5), 5.6, 14., t), gear(q, vec2(-12.3, 8.6), 3.1, 8., -t * 1.75 + .39)), gear(q, vec2(21.2, 13.5), 4.6, 12., -t * .8)); col = mix(col, (uTr * 2.4 + .05) * (uShC * 2. + uGw * uRose.w * .5) * (.8 + .4 * n2), g); }
+  if (back && uMn.x > .5) { vec2 mq = vec2(q.x, q.y - 6.) / vec2(2.6, 1.9), mi = floor(mq), mf = fract(mq); float reg = (step(-25., q.x) * step(q.x, -14.6) + step(17.4, q.x) * step(q.x, 23.6)) * step(6., q.y) * step(q.y, 17.3), hs = h21(mi + 7.);
+    float scr = smoothstep(.08, .14, mf.x) * (1. - smoothstep(.86, .92, mf.x)) * smoothstep(.1, .18, mf.y) * (1. - smoothstep(.82, .9, mf.y)) * reg, flk = .7 + .3 * sin(uTime * (1. + 3. * hs) + hs * 40.), bar = .75 + .25 * sin(mf.y * 40. + uTime * 3. * (hs - .5));
+    col = mix(col, uMnC * (.2 + .65 * step(.25, hs) * flk) * bar * (.5 + .5 * texture2D(uTex, mf * .3 + hs).g), scr); }   /* skjermene i basen: de fleste står på og flimrer svakt */
   if (back) col += wallEm(vW.xy);
   if (uCa.x > .001) col += uCaC * caus(q) * uCa.x * (1. - smoothstep(2., 20., q.y)) * (.45 + .55 * n1);
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
   /* Gulvet: fliser eller plater i typens materiale, banelinjene, lysrennene (uNe), lyset fra sjakta (uLp) og speilbildet av bakveggens lys (blankheten uFm.y).
      ISL = 1: toppen av en øy i vannhallen (ringer i stedet for banen). */
-  const fsFloor = isl => `varying vec3 vW, vN; uniform vec3 uFa, uFb, uFj, uLn, uNeC; uniform vec4 uFm, uCt, uNe, uIs[4];
+  const fsFloor = isl => `varying vec3 vW, vN; uniform vec3 uFa, uFb, uFj, uLn, uNeC; uniform vec4 uFm, uCt, uNe, uIs[4], uCp;
 ${CO}
 ${ROOMU}
 ${WALLFN}
@@ -141,11 +161,12 @@ void main(){ vec2 p = vW.xz; float n2 = texture2D(uTex, p * .11 + .3).g, n3 = te
   float ln = 1. - smoothstep(.15, .25, abs(db)); ln = max(ln, (1. - smoothstep(.15, .25, abs(p.y - 7.5))) * step(db, 0.)); ln = max(ln, 1. - smoothstep(.15, .25, abs(rc0 - 4.8))); ln = max(ln, 1. - smoothstep(.15, .25, abs(rc0 - 1.3)));
   float em = (1. - smoothstep(.1, .34, abs(db - 1.6))) + (1. - smoothstep(.1, .3, abs(db + 3.2))) * .6;`}
   float joint = 1. - smoothstep(uFm.z, uFm.z + .09, jd); vec3 alb = mix(uFa, uFb, id * .7 + .3 * n2) * (.86 + .28 * n3); alb = mix(alb, uFj, joint); alb = mix(alb, uLn, ln * .8 * (.75 + .25 * n2));
+  float cw = abs(p.x + 3.), cp = (1. - smoothstep(3.3, 3.5, cw)) * uCp.w * ${isl ? '0.' : '1.'}; alb = mix(alb, uCp.rgb * (.72 + .4 * n3), cp); alb = mix(alb, vec3(.78, .62, .28), (1. - smoothstep(.1, .2, abs(cw - 2.75))) * cp * .8); joint *= 1. - cp;   /* løperen (Elite Four og sjefene) */
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW), Np = normalize(N + vec3(n3 - .5, 0., n2 - .5) * uFm.w), R = reflect(-V, Np), rf = vec3(0.);
   if (R.z < -.01) { vec3 h = vW + R * ((${ZBs} - vW.z) / R.z); rf = wallEm(h.xy) * step(0., h.y) + uGw * uRose.w * exp(-pow(length(h.xy - uRose.xy) / (uRose.z * 2.4), 2.)) * .22; }
   float fr = pow(1. - max(dot(V, Np), 0.), 3.) * .85 + .15, pulse = uNe.x * (uNe.y + uNe.z); vec2 dl = vec2(p.x - uLp.x, uLp.y - p.y) / vec2(uLp.z, uLp.z * 1.7);
   vec3 lp = (rosePat(dl) * 1.5 + uGw * exp(-dot(dl, dl) * .7) * .45) * uLp.w;   /* vinduets glass som farget lys på gulvet mellom de to (aldri under motstanderen) */
-  vec3 col = alb * (uShC + uKeyC * max(dot(N, uKey), 0.) + lp) + alb * flick(vW, N) + rf * fr * uFm.y * .75 * (1. - .6 * joint) + uNeC * em * pulse;
+  vec3 col = alb * (uShC + uKeyC * max(dot(N, uKey), 0.) + lp) + alb * flick(vW, N) + rf * fr * uFm.y * .75 * (1. - .6 * joint) * (1. - .85 * cp) + uNeC * em * pulse * (1. - cp);
   if (uCa.x > .001) col += uCaC * caus(p * 1.3) * uCa.x * .6;
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
   /* Vannet i bassenget: krusninger som driver, ringer etter treff og drypp (uRi: x, z, radius, styrke), speilbildet av bakveggens lys, bunnen med kaustikk, og skum rundt øyene. */
@@ -171,6 +192,12 @@ void main(){ float sd = aP.w, ya = sd * 6.2832, c = cos(ya), s = sin(ya); vec3 p
 ${CO}
 void main(){ float h = vI.x, sd = vI.y; vec3 a0 = mix(vec3(.08, .18, .07), vec3(.26, .46, .17), h) * (.75 + .5 * fract(sd * 9.1)); float dr = length(vec3(uRose.x, uRose.y, ${ZBs}) - vW);
   vec3 col = a0 * (uShC * 2.2 + uGw * uRose.w * 17. / (20. + dr) * (.5 + .5 * h)); gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
+  const VS_BN = `varying vec2 vQ; varying vec3 vW; uniform float uTime; void main(){ vQ = uv; vec3 p = position; p.z += sin(uTime * .8 + position.y * .45 + position.x * 1.3) * .14 * (1. - uv.y); vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+  const FS_BN = `varying vec2 vQ; varying vec3 vW; uniform sampler2D uEmb; uniform vec3 uGw, uGw2; uniform vec4 uRose;
+${CO}
+void main(){ if (vQ.y + .1 < abs(vQ.x - .5) * .85) discard; float fold = .8 + .2 * sin(vQ.x * 19. + sin(vQ.y * 7. + uTime * .9) * .8); vec2 e = (vQ - vec2(.5, .64)) * vec2(1., 3.57) + .5;
+  float emb = step(0., e.x) * step(e.x, 1.) * step(0., e.y) * step(e.y, 1.) * texture2D(uEmb, e).r, edge = smoothstep(.0, .06, vQ.x) * (1. - smoothstep(.94, 1., vQ.x));
+  vec3 col = mix(uGw2 * .42, uGw * .8, smoothstep(.5, .9, emb)) * fold * (.6 + .4 * edge) * (uShC * 2.6 + uGw * uRose.w * .3); gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
   const VS_UV = `varying vec2 vQ; varying vec3 vW; void main(){ vQ = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
   const FS_FALL = `varying vec2 vQ; varying vec3 vW; uniform sampler2D uTex; uniform vec3 uGw; uniform float uA;
 ${CO}
@@ -195,9 +222,9 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW), rp = ve
     cam: () => ({ fv: CAM.fv, cp: CAM.cp.slice(), kq: CAM.kq, tg: CAM.tg.slice() }),
     place(K_, T) { const S = { scene: new T.Scene(), figs: [], T }, F = S.fx = X.fx.kit(T, S), V3 = (x, y, z) => new T.Vector3(x, y, z), V4 = (x, y, z, w) => new T.Vector4(x, y, z, w), uv = K.uv, c3 = a => V3(a[0], a[1], a[2]);
       const add = (m, ro) => { m.frustumCulled = false; if (ro != null) m.renderOrder = ro; S.scene.add(m); return m; }, has = e => Q.el.indexOf(e) >= 0, pool = has('pool'), arcs = has('arcs');
-      const et = new T.CanvasTexture(emblem(Q.ty)); et.minFilter = T.LinearFilter; et.generateMipmaps = false;
+      const RS = [Q.rx == null ? ROSE[0] : Q.rx, Q.ry || ROSE[1], Q.rr || ROSE[2]], et = new T.CanvasTexture(emblem(Q)); et.minFilter = T.LinearFilter; et.generateMipmaps = false;
       /* felles for alle flatene i hallen: støyen, vinduet, glimtet, kaustikken og lyset fra sjakta */
-      const RU = S.RU = { uTex: F.U.uTex, uEmb: uv(et), uGw: uv(c3(Q.gw)), uGw2: uv(c3(Q.gw2)), uRose: uv(V4(ROSE[0], ROSE[1], ROSE[2], Q.rose)), uSl: uv(V4(0.34, 0, 0, 0)), uFk: uv(V4(0, 8, 0, 0)), uFkC: uv(V3(0.8, 0.92, 1)),
+      const RU = S.RU = { uTex: F.U.uTex, uEmb: uv(et), uGw: uv(c3(Q.gw)), uGw2: uv(c3(Q.gw2)), uRose: uv(V4(RS[0], RS[1], RS[2], Q.rose)), uSl: uv(V4(Q.sl || 0.34, 0, 0, 0)), uMn: uv(V4(has('mon') ? 1 : 0, 0, 0, 0)), uMnC: uv(c3(cmix(Q.gw, [0.35, 0.9, 0.8], 0.55))), uFk: uv(V4(0, 8, 0, 0)), uFkC: uv(V3(0.8, 0.92, 1)),
         uCa: uv(V4(pool ? 0.2 : 0, 0.02, 0.034, 0)), uCaC: uv(c3(cmix(Q.gw, [1, 1, 1], 0.4))), uLp: uv(V4(-5.4, 10.5, 6.6, 0.42)), uGr: uv(V4(has('gears') ? 1 : 0, 0.22, 0, 0)) }, mat = (vs, fs, u, o) => K.shader(vs, fs, Object.assign(u || {}, RU), o);
       /* veggene: bakveggen, de to sideveggene og søylene langs dem */
       { const WU = { uWa: uv(c3(Q.wa)), uWb: uv(c3(Q.wb)), uTr: uv(c3(Q.tr)) }; S.wallM = mat(VS_W, FS_WALL, WU, { side: T.DoubleSide });
@@ -205,7 +232,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW), rp = ve
         for (const [x, ry] of [[XL, PI / 2], [XR, -PI / 2]]) { const m = add(new T.Mesh(new T.PlaneGeometry(90, HW), S.wallM)); m.position.set(x, HW / 2, ZB + 45); m.rotation.y = ry; }
         for (const [x, z] of [[XL + 2.2, -36], [XL + 2.2, -20], [XL + 2.2, -4], [XR - 2.2, -36], [XR - 2.2, -20]]) { const m = add(new T.Mesh(new T.BoxGeometry(3.2, HW, 3.2), S.wallM)); m.position.set(x, HW / 2, z); } }
       /* gulvet: banen i typens materiale, eller bassenget med øyene */
-      const FU = () => ({ uFa: uv(c3(Q.fa)), uFb: uv(c3(Q.fb)), uFj: uv(c3(Q.fj)), uLn: uv(c3(Q.ln)), uFm: uv(V4(Q.fm[0], Q.fm[1], Q.fm[2], Q.fm[3])), uCt: uv(V4(CT[0], CT[1], CT[2], CT[3])), uNe: S.NE, uNeC: uv(c3(Q.neon ? hex(Q.neon[0]) : [0, 0, 0])), uIs: S.IS });
+      const FU = () => ({ uFa: uv(c3(Q.fa)), uFb: uv(c3(Q.fb)), uFj: uv(c3(Q.fj)), uLn: uv(c3(Q.ln)), uFm: uv(V4(Q.fm[0], Q.fm[1], Q.fm[2], Q.fm[3])), uCt: uv(V4(CT[0], CT[1], CT[2], CT[3])), uNe: S.NE, uNeC: uv(c3(Q.neon ? hex(Q.neon[0]) : [0, 0, 0])), uIs: S.IS, uCp: uv(V4(...cmul(Q.gw2, [1, 1, 1], 0.5), has('carpet') ? 1 : 0)) });
       S.NE = uv(V4(Q.neon ? Q.neon[1] : 0, 0.7, 0, 0)); S.IS = uv([ISL[0], ISL[1], STEP[0], STEP[1]].map(q => V4(q[0], q[1], q[2], 0)));
       if (pool) { S.RI = uv([0, 1, 2].map(() => V4(0, 0, 0, 0)));
         S.water = add(new T.Mesh(new T.PlaneGeometry(XR - XL, 96).rotateX(-PI / 2), mat(VS_W, FS_WAT, { uWc: uv(c3(cmix(Q.gw2, [1, 1, 1], 0.35))), uWd: uv(c3(cmul(Q.gw2, [1, 1, 1], 0.28))), uRi: S.RI, uIs: S.IS }))); S.water.position.set((XL + XR) / 2, -0.8, ZB + 48);
@@ -218,7 +245,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW), rp = ve
         S.drops = F.korn(null, { slag: 'draape', n: 60, seed: 7, loop: 1, kilde: { p: [-12.6, 0.2, ZB + 1.6], r: [2.6, 0.2, 0.8], form: 'boks' }, fart: { dir: [0, 1, 0.5], v: [3, 8], spre: 0.9 }, liv: [0.7, 1.5], str: [0.05, 0.12], g: 16, strekk: 0.03, farger: ['#ffffff', '#c8ecff', '#8ac8e8', '#3a6a8a'], a: 0.8, lys: 1.4, vri: 6.28 }); }
       else { S.floor = add(new T.Mesh(new T.PlaneGeometry(XR - XL, 96).rotateX(-PI / 2), mat(VS_W, fsFloor(0), FU()))); S.floor.position.set((XL + XR) / 2, 0, ZB + 48); }
       /* sjakta fra rosevinduet, og støvet som driver i den */
-      S.beam = add(new T.Mesh(new T.PlaneGeometry(1, 1, 1, 1), K.shader(VS_BEAM, FS_BEAM, { uTex: F.U.uTex, uGw: RU.uGw, uA: uv(0.3), uA0: uv(V3(ROSE[0], ROSE[1], ZB + 0.6)), uB0: uv(V3(-1.5, -0.5, 6)), uWd2: uv(new T.Vector2(ROSE[2] * 0.95, 11)) }, Object.assign(K.blend.add(), { side: T.DoubleSide, depthTest: true }))), 6);
+      S.beam = add(new T.Mesh(new T.PlaneGeometry(1, 1, 1, 1), K.shader(VS_BEAM, FS_BEAM, { uTex: F.U.uTex, uGw: RU.uGw, uA: uv(0.3), uA0: uv(V3(RS[0], RS[1], ZB + 0.6)), uB0: uv(V3(-3, -0.5, 7)), uWd2: uv(new T.Vector2(RS[2] * 0.95, 11)) }, Object.assign(K.blend.add(), { side: T.DoubleSide, depthTest: true }))), 6);
       S.motes = F.korn('stov', { n: 70, seed: 7, kilde: { p: [-1.5, 6, -16], r: [8, 6, 22], form: 'boks' }, str: [0.03, 0.07], farger: ['#ffffff', hx(Q.gw), hx(cmul(Q.gw, [1, 1, 1], 0.6)), hx(cmul(Q.gw2, [1, 1, 1], 0.3))], a: 0.45, lys: 0.5, glo: 0.5, t0: -30 });
       /* typens luft */
       if (has('ember')) S.ember = F.korn('glor', { n: 46, seed: 5, kilde: { p: [-1.5, 0.1, 2], r: [13, 0.1, 17], form: 'boks' }, fart: { dir: [0, 1, 0], v: [0.6, 1.8], spre: 0.5 }, liv: [3, 6], farger: Q.ty === 15 ? ['#e8dcff', '#a88aff', '#5a3ad0', '#1a1040'] : ['#fff0b8', '#ffb23a', '#f0521a', '#5a1006'] });
@@ -240,6 +267,13 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW), rp = ve
         g.setAttribute('aP', new T.InstancedBufferAttribute(new Float32Array(A), 4)); g.setAttribute('aQ', new T.InstancedBufferAttribute(new Float32Array(Qq), 2)); g.instanceCount = n; add(new T.Mesh(g, mat(VS_PL, FS_PL, {}, { side: T.DoubleSide }))); }
       if (has('tiles')) { /* psykisk: fliser som svever og dreier langsomt */
         const mm = mat(VS_W, FS_MET, { uMc: uv(c3(cmix(Q.fb, Q.gw, 0.3))), uTopC: uv(V3(0, 0, 0)), uTop: uv(0) }); S.tiles = [[214, 40, 3.2], [240, 52, 6.4], [268, 60, 9.2], [300, 47, 4.6], [226, 58, 8.2], [472, 40, 3.8], [486, 50, 7.2], [460, 56, 9.6]].map(([xs, D, y], i) => { const p = at(xs, D), m = add(new T.Mesh(new T.BoxGeometry(2.6, 0.3, 2.6), mm)); m.position.set(p[0], y, p[1]); return { m, y, i }; }); }
+      if (has('banner')) { /* bannere på bakveggen (aldri bak motstanderen), med tegnet på og en svak bevegelse */
+        const bm = mat(VS_BN, FS_BN, {}, { side: T.DoubleSide }); for (const x of [-21.4, -16.6, 21.6]) { const m = add(new T.Mesh(new T.PlaneGeometry(3.5, 12.5, 4, 12), bm)); m.position.set(x, 17.5, ZB + 0.45); } }
+      if (has('cryst')) { /* krystaller i typens farge på sokler langs sidene: de svever og dreier langsomt */
+        const km = F.krystall({ a: hx(cmul(Q.gw2, [1, 1, 1], 0.32)), b: hx(cmul(Q.gw, [1, 1, 1], 0.55)), inni: hx(cmul(Q.gw, [1, 1, 1], 0.8)), lys: 0.22, glimt: 0.7 });
+        S.crys = [[224, 42, 5.6], [300, 57, 6.6], [480, 40, 5.2]].map(([xs, D, h], i) => { const p = at(xs, D), pl = add(new T.Mesh(new T.CylinderGeometry(1.25, 1.5, 1.3, 10), S.wallM)); pl.position.set(p[0], 0.65, p[1]); const m = add(new T.Mesh(F.krystallform(h, 1.05, 11 + i * 7), km)); m.position.set(p[0], 2.2, p[1]); return { m, i }; }); }
+      if (has('crates')) { /* kassene ytterst i basen */
+        const cm = mat(VS_W, FS_MET, { uMc: uv(V3(0.3, 0.27, 0.24)), uTopC: uv(V3(0, 0, 0)), uTop: uv(0) }); for (const [xs, D, w, ry, up] of [[212, 39, 3.2, 0.3, 0], [212, 39, 2.5, 0.8, 3.2], [238, 49, 3, -0.2, 0], [482, 37, 3.4, 0.5, 0], [484, 37, 2.4, -0.3, 3.4], [464, 46, 2.8, 0.1, 0]]) { const p = at(xs, D), m = add(new T.Mesh(new T.BoxGeometry(w, w, w), cm)); m.position.set(p[0], w / 2 + up, p[1]); m.rotation.y = ry; } }
       if (arcs) { /* mastene: en søyle med isolatorskiver og en kule på toppen; buene slår mellom de to til venstre og fra den til høyre mot veggen */
         S.MU = { uMc: uv(V3(0.2, 0.21, 0.24)), uTopC: uv(c3(Q.gw)), uTop: uv(0.5) }; const mm = mat(VS_W, FS_MET, S.MU);
         for (const p of PY) { const col = add(new T.Mesh(new T.CylinderGeometry(0.42, 0.62, 9.4, 12), mm)); col.position.set(p[0], 4.7, p[1]); const b = add(new T.Mesh(new T.CylinderGeometry(1.5, 1.8, 0.9, 12), mm)); b.position.set(p[0], 0.45, p[1]);
@@ -264,6 +298,7 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW), rp = ve
       else if (Q.neon) S.NE.value.y = 0.6 + 0.25 * sin(T2 * 0.9) * sin(T2 * 0.37 + 2);
       if (S.fire) { const k = S.fire[0].lys(T2); fl = 0; fp = S.fire[0].pp; RU.uFkC.value.set(1, 0.56, 0.24); RU.uFk.value.set(fp[0], fp[1], fp[2], 0.55 * k); F.lys(1, fp, '#ff9a4a', 22, 1.6 * k); F.lys(2, S.fire[1].pp, '#ff9a4a', 22, 1.6 * S.fire[1].lys(T2)); S.NE.value.y = 0.5 + 0.2 * (k - 1) * 3; }
       else RU.uFk.value.set(fp[0], fp[1], fp[2], 1.5 * fl);
+      if (S.crys) for (const q of S.crys) { q.m.position.y = 2.3 + 0.35 * sin(T2 * 0.5 + q.i * 2.1); q.m.rotation.y = T2 * 0.16 * (q.i % 2 ? 1 : -1) + q.i; }
       if (S.tiles) for (const q of S.tiles) { q.m.position.y = q.y + 0.45 * sin(T2 * 0.55 + q.i * 1.7); q.m.rotation.set(0.12 * sin(T2 * 0.4 + q.i), T2 * 0.12 * (q.i % 2 ? 1 : -1) + q.i, 0.1 * sin(T2 * 0.33 + q.i * 2)); }
       S.fl = fl;
       if (S.RI) { /* ringene i vannet: etter et treff, og drypp fra taket innimellom */
@@ -271,5 +306,5 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW), rp = ve
         for (let j = 1; j < 3; j++) { const P = j === 1 ? 5.3 : 7.1, i = floor(T2 / P + j * 0.37), a = T2 - (i - j * 0.37) * P, x = -16 + 34 * rnd(i, 21 + j), z = -30 + 34 * rnd(i, 31 + j); S.RI.value[j].set(x, z, 0.5 + 5 * a, a < 3.4 ? 0.5 * (1 - a / 3.4) : 0); } }
       F.lys(0, [ROSE[0], ROSE[1], ZB + 3], hx(Q.gw), 60, (S.mist ? 0.45 : 1.5) * br); },
     scene(As, S3, sn, q) { dress2(As, Q, S3.fl || 0); post2(q.P, Q); } });
-  for (const k in TY) X.arena('t:gym:' + k, hall3(TY[k]));
+  for (const [k, Q] of LIST) X.arena(k, hall3(Q));
 })();

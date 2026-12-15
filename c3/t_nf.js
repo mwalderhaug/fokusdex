@@ -62,7 +62,7 @@
       key: [-GATE, 0.06, 0.998], keyC: '#ff5a30', keyK: 0.95, shC: '#252e5c', fogC: '#3a436e', fog: [260, 0.6], term: 1.2, wr: [0.3, 0.7, 0, 0], amb: '#aaa6d2', lift: '#181a44', topC: '#ff6a3a', topA: 0.34, rimC: '#ff7a4a', rimA: 0.5, meAmb: '#9a96c4',
       wind: 0.22, leaf: 0.5, bird: 0, bloom: 0.18, vig: 0.26, vigC: '#0a0820' },
     { n: 1, zen: '#050a1e', mid: '#0a1430', hor: '#17234c', band: '#17234c', bandK: 0, star: 1, mw: 0.85, aur: 0.65, gK: 0.12, cl: 0.25, clL: '#1c2850', clD: '#080c20', clK: 0.3, rdg: '#0a1026', hz: '#17234c', alpK: 0, alpY: 0.2, val: '#070c1c', fj: 0.55,
-      key: [-0.3, 0.85, 0.4], keyC: '#4a5e96', keyK: 0.42, shC: '#141c44', fogC: '#111b3e', fog: [240, 0.7], term: -99, wr: [0.5, 0.5, 0, 0], amb: '#8490c6', lift: '#10143a', topC: '#6aa8c8', topA: 0.1, rimC: '#8ab4ff', rimA: 0.3, meAmb: '#7884ba',
+      key: [-0.3, 0.85, 0.4], keyC: '#4a5e96', keyK: 0.42, shC: '#141c44', fogC: '#111b3e', fog: [240, 0.7], term: -99, wr: [0.5, 0.5, 0, 0], amb: '#8c98cc', lift: '#10143a', topC: '#6aa8c8', topA: 0.1, rimC: '#8ab4ff', rimA: 0.5, meAmb: '#7884ba',
       wind: 0.2, leaf: 0.3, bloom: 0.1, vig: 0.3, vigC: '#02030c', con: 1.04, sat2: 1 },
     { n: 1.25, gK: 0.4, gC: '#a8b8e2', hor: '#1c2a58', aur: 0.75, star: 0.95 },
     { n: 1.5, gK: 0.7, gC: '#c8d2f0', mEl: -0.075, mB: 1, mH: 0.7, aur: 0.4, star: 0.85, hor: '#22306a', key: [0.1, 0.06, -0.995], keyC: '#7c94cc', keyK: 0.25, wr: [0.4, 0.6, 0.5, 0.25], ldK: 0.25, rimC: '#c8d8ff', rimA: 0.45, shA: 0.12, shL: 0.9, shS: -0.1 },
