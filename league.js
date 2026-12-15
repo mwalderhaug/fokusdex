@@ -2631,18 +2631,88 @@ function rageClear(B, ev) {
 /* RAIDMEKANIKKENE I v2 (v2-kamp, dev/steg7/kamp/mekanikk_plan.md): felles regler for de nye mekanikkene per art. RAIDM[art] har krokene
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
+/* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1 };
+  try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
+  return o; })();
+/* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
+   Ho-Oh reiser seg med 35 %, Dialga handler oftere, Palkia og Giratina hjelper laget litt, Thundurus slår hardere i Therian-form). */
+const RAIDMHP = { 250: 0.62, 483: 0.92, 484: 1.08, 487: 1.2, 642: 0.93 };
+const mkChip = (ev, s, k) => ev.push({ t: 'chip', side: 'foe', k: k || 'eff', s });
+const mkBan = (ev, n) => ev.push({ t: 'mek', side: 'foe', n });
+const THER = id => MEGA.findIndex(m => m[0] === id && m[1] === 'Therian') + 1;
+/* Mew: den sterkeste på laget ditt som står (summen av grunnverdiene). */
+const mkStrong = B => B.me.filter(b => b.hp > 0).sort((a, b) => BST[b.id - 1].reduce((x, y) => x + y, 0) - BST[a.id - 1].reduce((x, y) => x + y, 0))[0];
+function mkTransform(B, f, ev) {
+  const t = mkStrong(B); if (!t) return;
+  /* En kopi som er verdig Mew: angrepene til den sterkeste og den høyeste av hver verdi, men Mew beholder typen sin og sine tre første angrep
+     (med typen til kopien ble Mew mye lettere: laget har svar på sin egen sterkeste, målt med sim/perleg.js). */
+  keep(f); const src2 = Object.assign({}, f.src || f, { id: t.id, mega: t.mega || 0 }), st = evKeep(f, statsOf(src2).slice(1)), own = f.mv.slice(0, 3);
+  f.st = [f.st[0]].concat(st.map((v, i) => Math.max(v, f.st[i + 1])));
+  f.mv = t.mv.map(x => ({ i: x.i, pp: x.max || 10, max: x.max || 10 })).filter(x => !own.some(o => o.i === x.i)).slice(0, 3).concat(own);
+  f.tf = 1; f.v.sigq = null; f.v.lock = null;
+  mkBan(ev, 'Transform'); ev.push({ t: 'form', side: 'foe', id: t.id, sh: f.sh, mega: t.mega || 0 }); mkChip(ev, `→ ${t.name}`, 'eff');
+}
+/* Palkia: din Pokémon byttes med en tilfeldig som står på benken (som Roar, men uten at noe angrep brukes). */
+function mkSwap(B, f, ev) {
+  const cur = B.a, b = B.me[cur], c = B.me.map((x, i) => i).filter(i => i !== cur && B.me[i].hp > 0);
+  if (!c.length || !b || b.hp <= 0 || b.v.ingrain) return;
+  const i = c[rnd(c.length)];
+  mkBan(ev, 'Space Twist'); ev.push({ t: 'recall', side: 'me', txt: '' }); leave(B, b); sendOut(B, 'me', i, ev, `Space twisted! ${B.me[i].name} was pulled in!`);
+}
+const TH = { varsel: f => `${f.name}'s true form is stirring…`, chip: 'Therian at ½ HP', raseri: (B, f, ev) => formTo(B, 'foe', f, THER(f.id), ev) };
+/* RAIDM[art]: runde = slutten av hver runde, varsel/chip = linja og merket når HP-en er 20 poeng over raseriet, raseri = i raseriet (true: erstatter +1 i
+   verdiene), ekstra = en ekstra handling denne runden (raidMekX), og Ho-Oh sin oppstandelse i raidKo. */
 const RAIDM = {
   /* Regigigas: Slow Start (b.v.slow, battle.js) fantes, men nedtellingen synes nå. v.slow er rundene som er igjen etter denne. */
-  486: { runde: (B, f, ev) => { const n = f.v.slow || 0; if (n > 1) ev.push({ t: 'chip', side: 'foe', k: 'slp', s: `Slow Start ${n}` }); else if (n === 1) ev.push({ t: 'msg', s: `${f.name} is starting to stir…` }); } },
+  486: { runde: (B, f, ev) => { const n = f.v.slow || 0; if (n > 1) mkChip(ev, `Slow Start ${n}`, 'slp'); else if (n === 1) ev.push({ t: 'msg', s: `${f.name} is starting to stir…` }); } },
+  /* Dialga: tiden stopper hver tredje runde (3, 6, 9 …), og Dialga handler to ganger. */
+  483: { runde: (B, f, ev) => { if (B.turn % 3 === 2) { ev.push({ t: 'msg', s: 'Time is about to stop…' }); mkChip(ev, 'Time stops next turn', 'prot'); } }, ekstra: B => B.turn % 3 === 0 },
+  /* Palkia: rommet vris hver fjerde runde (4, 8 …). */
+  484: { runde: (B, f, ev) => { if (B.turn % 4 === 3) { ev.push({ t: 'msg', s: 'Space is starting to twist…' }); mkChip(ev, 'Space twists next turn', 'conf'); } else if (B.turn % 4 === 0) mkSwap(B, f, ev); } },
+  /* Giratina: Forvrengningsverdenen hver femte runde (5, 10 …) i tre runder. */
+  487: { runde: (B, f, ev) => {
+    if (B.dw && B.troom > 0) mkChip(ev, `Distortion ${B.troom}`, 'conf'); if (!B.troom) B.dw = 0;
+    if (B.troom) return;
+    if (B.turn % 5 === 4) { ev.push({ t: 'msg', s: 'The world is starting to distort…' }); mkChip(ev, 'Distortion next turn', 'conf'); }
+    else if (B.turn % 5 === 0) { B.troom = 3; B.dw = 1; mkBan(ev, 'Distortion World'); mkChip(ev, 'Slowest moves first', 'conf'); } } },
+  /* Mew: Transform i runde 3, varslet i runde 2. */
+  151: { runde: (B, f, ev) => { if (f.tf) return; if (B.turn === 2) { ev.push({ t: 'msg', s: `${f.name} is studying your team…` }); mkChip(ev, 'Transform next turn', 'eff'); } else if (B.turn >= 3) mkTransform(B, f, ev); } },
+  /* Ho-Oh: reiser seg én gang fra asken (raidKo). Varslet ved 70 % (ikke først i raseriet: ett stort treff kunne ellers felle den før varselet). */
+  250: { varsel: f => `${f.name}'s sacred flames are still burning…`, chip: 'Rises once' },
+  641: TH, 642: TH, 645: TH,
+  382: { varsel: () => 'The sea is starting to rise…', chip: 'Primal at ½ HP' },
+  383: { varsel: () => 'The ground is starting to burn…', chip: 'Primal at ½ HP' },
 };
-function raidMek(B, f, ev) { const M = !(B.tr && B.tr.dk) && RAIDM[f.id]; if (M && M.runde && f.hp > 0 && !B.over) M.runde(B, f, ev); }
+const mkOf = (B, f) => !!f && !!f.big && !!B.raid && !(B.tr && B.tr.dk) && !!RAIDMK[f.id] && RAIDM[f.id];
+function raidMek(B, f, ev) {
+  const M = mkOf(B, f); if (!M || f.hp <= 0 || B.over) return;
+  if (M.varsel && !B.rage && !B.mw && f.hp <= f.max * Math.min(0.85, rageAt(f.id) + 0.2)) { B.mw = 1; ev.push({ t: 'msg', s: M.varsel(f) }); if (M.chip) mkChip(ev, M.chip, 'eff'); }
+  if (M.runde) M.runde(B, f, ev);
+}
+/* I raseriet: true hvis mekanikken tar plassen til +1 i verdiene (Therian). */
+function raidMekRage(B, f, ev) { const M = mkOf(B, f); return !!(M && M.raseri && M.raseri(B, f, ev)); }
+/* Etter rundens handlinger (runTurn og sendIn i battle.js, før raseriets andre handling): Dialga handler en gang til når tiden stopper. */
+function raidMekX(B, ev) {
+  const f = B.foe[B.b], b = B.me[B.a], M = mkOf(B, f);
+  if (!M || !M.ekstra || B.over || f.hp <= 0 || !b || b.hp <= 0 || f.v.rech || f.v.away || (f.v.lock && f.v.lock.kind === 'charge') || !M.ekstra(B, f, ev)) return;
+  B.nosig = 1; const a = aiAct(B); B.nosig = 0; if (a.t !== 'move') return;
+  B.xtra = B.turn; mkBan(ev, 'Time Stop'); useMove(B, 'foe', a.k, ev, 1); settle(B, ev);
+}
+/* Ho-Oh reiser seg én gang fra asken: i stedet for å besvime står den opp med 35 % HP, uten status (settle i battle.js). */
+function raidKo(B, b, ev) {
+  if (b.id !== 250 || B.hoR || !mkOf(B, b)) return false;
+  B.hoR = 1; b.hp = Math.max(1, Math.round(b.max * 0.35)); b.status = ''; b.tox = 0; b.slp = 0; b.stN = 0; const V = b.v; V.conf = 0; V.seed = 0; V.curse = 0; V.love = 0;
+  mkBan(ev, 'Rebirth'); ev.push({ t: 'status', side: 'foe', st: '' }, { t: 'heal', side: 'foe', hp: b.hp }, { t: 'msg', s: `${b.name} rose from its ashes!` });
+  return true;
+}
 /* Kalles på slutten av hver runde i en raid (fra endTurn i battle.js). */
 function raidField(B, ev) {
   const D0 = raidDom(B.tr), f = B.foe[B.b], b = B.me[B.a]; if (!D0 || B.over || f.hp <= 0) return;
   const N = nmOf('me', b), F = f.name;
   /* Deoxys åpner i Attack Forme, går i Defense Forme når to runder er gått, og tilbake i Attack Forme når den blir rasende. */
   if (f.id === DEOXYS && f.mega === DEOXA && !B.rage && B.turn >= DEOXT && f.hp > f.max / 2) raidForm(B, ev, DEOXD);
-  if (!B.rage && f.hp <= f.max * rageAt(B.tr.dk ? 0 : f.id)) { B.rage = 1; ev.push({ t: 'env', k: 'rage', s: `${F} is enraged!` }); if (!(f.id === DEOXYS && raidForm(B, ev, DEOXA)) && !(f.id === 648 && formTo(B, 'foe', f, PIROU, ev)) && !rageMega(B, ev)) changeStats(B, 'foe', D0.up, ev); arcFirst(B, ev); rageClear(B, ev); }
+  if (!B.rage && f.hp <= f.max * rageAt(B.tr.dk ? 0 : f.id)) { B.rage = 1; ev.push({ t: 'env', k: 'rage', s: `${F} is enraged!` }); if (!raidMekRage(B, f, ev) && !(f.id === DEOXYS && raidForm(B, ev, DEOXA)) && !(f.id === 648 && formTo(B, 'foe', f, PIROU, ev)) && !rageMega(B, ev)) changeStats(B, 'foe', D0.up, ev); arcFirst(B, ev); rageClear(B, ev); }
   raidMek(B, f, ev);   /* v2-kamp: mekanikkene per art (RAIDM) */
   if (b.hp <= 0 || b.v.away) return;
   /* Arceus bytter plate i fase 2 (3.1, låst av Jazz 21.11: byttene starter på løftet i låta): den første idet han blir rasende (arcFirst), så hver ARCEV2-te runde. */
@@ -3027,7 +3097,7 @@ function raidBattle(lead, demo, R0) {
   { const rs = demo === 150 ? null : raidSetOf(R.id, R.dk); if (rs) B.tr.sigm = rs.fx[0]; B.rage2 = RAGE2 && (S.diff == null ? 2 : S.diff) === 2 ? 1 : 0; }
   if (R0) { B.pkr = R0.k; if (R0.by) B.pkb = R0.by; }
   /* I demoen har Mewtwo vanlig HP (ikke raid-HP), så en kommer fram til forvandlingen: det er den demoen er til for. */
-  const f = B.foe[0], big = demo === 150 ? 1 : RAIDHP[L.t - 1] * (R.ev ? 1 : R.dk ? dd.rdk : dd.rhp) * (R.dk ? 1 : (RN.hx || 1) * raidX(R.id)[0]); f.max = f.hp = Math.round(f.max * big); f.big = big; if (R.dk) f.short = 'S.Mewtwo';   /* sm24: Shadow Mewtwo i HP-boksen (åtte tegn som før) */
+  const f = B.foe[0], big = demo === 150 ? 1 : RAIDHP[L.t - 1] * (R.ev ? 1 : R.dk ? dd.rdk : dd.rhp) * (R.dk ? 1 : (RN.hx || 1) * raidX(R.id)[0] * (RAIDMK[R.id] && RAIDMHP[R.id] || 1)); f.max = f.hp = Math.round(f.max * big); f.big = big; if (R.dk) f.short = 'S.Mewtwo';   /* sm24: Shadow Mewtwo i HP-boksen (åtte tegn som før) */
   return B;
 }
 /* RAIDKARAKTER OG KISTER (bel3): raidGrade gir karakteren (g 0–3 = C, B, A, S) og kriteriene, raidChests de ni kistene (stokket), S.rch = { g, n (valg),

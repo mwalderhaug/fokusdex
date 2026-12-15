@@ -865,6 +865,7 @@ const UM_SELF = new Set(['Curse', 'Trick Room', 'Water Sport', 'Mud Sport', 'Haz
 function settle(B, ev) {
   for (const s of ['foe', 'me']) {
     const b = act(B, s);
+    if (b.hp <= 0 && !b.out && s === 'foe' && typeof raidKo === 'function' && raidKo(B, b, ev)) continue;   /* v2-kamp: Ho-Oh reiser seg (league.js) */
     if (b.hp <= 0 && !b.out) { b.out = 1; b.status = ''; ev.push({ t: 'faint', side: s }, { t: 'msg', s: `${nmOf(s, b)} fainted!` }); B.sd[s].fell = B.turn; if (s === 'foe') B.kos.push({ id: b.id, lv: lvE(b) }); }
   }
   wxCheck(B, ev);
@@ -1270,7 +1271,7 @@ function sigCheck(B, ev) {
    velger en ny først), når bossen hviler, lader eller er borte, og aldri signaturen den nettopp har varslet. */
 function bigAgain(B, ev) {
   const f = B.foe[B.b], b = B.me[B.a];
-  if (!B.rage2 || !B.rage || B.over || !f || !f.big || f.hp <= 0 || !b || b.hp <= 0 || f.v.rech || f.v.away || (f.v.lock && f.v.lock.kind === 'charge')) return;
+  if (B.xtra === B.turn || !B.rage2 || !B.rage || B.over || !f || !f.big || f.hp <= 0 || !b || b.hp <= 0 || f.v.rech || f.v.away || (f.v.lock && f.v.lock.kind === 'charge')) return;
   B.nosig = 1; const a = aiAct(B); B.nosig = 0;
   if (a.t !== 'move') return;
   ev.push({ t: 'fury', side: 'foe' }, { t: 'msg', s: `${nmOf('foe', f)} moves again in its fury!` });   /* div11b: 'fury' viser den andre handlingen */
@@ -1357,6 +1358,7 @@ function runTurn(B, a) {
   }
   q.forEach((x, n) => x.push(q.length === 2 ? n : 1));
   if (!runQueue(B, q, ev)) return ev;
+  if (typeof raidMekX === 'function') raidMekX(B, ev);   /* v2-kamp: Dialga sin ekstra handling når tiden stopper */
   bigAgain(B, ev);
   if (!B.over) endTurn(B, ev);
   afterTurn(B, ev);
@@ -1374,7 +1376,8 @@ function sendIn(B, i) {
     const q = B.rest || []; B.rest = null; B.need = 0;
     if (i !== B.a && B.me[i] && B.me[i].hp > 0) swapTo(B, 'me', i, ev); else B.pass = null;
     if (!runQueue(B, q, ev)) return ev;
-    bigAgain(B, ev);
+    if (typeof raidMekX === 'function') raidMekX(B, ev);   /* v2-kamp: Dialga sin ekstra handling når tiden stopper */
+  bigAgain(B, ev);
     if (!B.over) endTurn(B, ev);
     afterTurn(B, ev);
     return ev;

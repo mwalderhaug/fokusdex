@@ -1500,7 +1500,7 @@ async function typeOut(s) {
   el.textContent = s; BT.tap = null;
 }
 /* div11b: viktige meldinger står etter lengden, 1,3–2,6 s (0,8 av det i rask kamp); de andre som før. */
-const BIGMSG = /is enraged!|fury wiped out|moves again in its fury|is gathering its power|unleashes the power it gathered|restored its strength|primal power|Mega Evolved|reverted to its primal|is starting to stir|finally got its act together/;   /* v2-kamp: varslene om raidmekanikkene (RAIDM) */
+const BIGMSG = /is enraged!|fury wiped out|moves again in its fury|is gathering its power|unleashes the power it gathered|restored its strength|primal power|Mega Evolved|reverted to its primal|is starting to stir|finally got its act together|is about to stop|is starting to twist|is starting to distort|is studying your team|sacred flames are still burning|rose from its ashes|true form is stirring|is starting to rise|is starting to burn/;   /* v2-kamp: varslene om raidmekanikkene (RAIDM) */
 const bigReadMs = s => Math.min(2600, Math.max(1300, 42 * String(s || '').length)) * (bFast() ? 0.8 : 1);
 async function say(s, hold, big) {
   await typeOut(s);
@@ -2082,7 +2082,8 @@ async function playOne(B, e) {
   if (e.t === 'held') { abBanner(e.side, e.n); if (!PACK.sfx('In-Battle Held Item Activate', 0.9)) BSFX.up(); buzz(15); return bwait(380); }
   if (e.t === 'env') return envFx(B, e);
   if (e.t === 'abil') { abBanner(e.side, e.n); buzz(20); return say(e.s); }
-  if (e.t === 'chip') { flowChip(side, e.k, esc(e.s)); return bwait(170); }   /* v2-kamp: et merke i bildet (flowEv) */
+  if (e.t === 'chip') { flowChip(side, e.k, esc(e.s)); return bwait(170); }
+  if (e.t === 'mek') { abBanner(e.side, e.n); buzz([30, 40, 30]); return bwait(640); }   /* v2-kamp: en raidmekanikk slår inn (RAIDM i league.js) */   /* v2-kamp: et merke i bildet (flowEv) */
   if (e.t === 'anim') return playAnim(B, e);
   if (e.t === 'hit') {
     const b = teamOf(side)[v.i], K = BT.atk && !e.quiet && BT.atk.side !== side ? BT.atk : null, tier = K ? K.tier : 0, sev = Math.min(1, Math.max(0, v.hp - e.hp) / b.max * 1.3);
