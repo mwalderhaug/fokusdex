@@ -1,6 +1,7 @@
 'use strict';
 /* Fokusdex – RIVALENE: arenaen i kampene mot rivalene (arenaløftet, bolk C, bygget av Fable 15.12 etter work/raids3d/arena_fable_C.md og work/FABLE.md).
-   Hentes av G3C.tLoad (kroken tarn1) med c3/fx.js foran. Nøklene er bildene: 't:blue', 't:silver', 't:barry', 't:wally', 't:hugh', 't:cheren' og 't:bianca'.
+   Hentes av G3C.tLoad (kroken tarn1) med c3/fx.js foran. Nøklene er bildene: 't:silver', 't:barry', 't:wally', 't:hugh', 't:cheren' og 't:bianca'. Blue har 't:rival:0' (rival, normal), for bildet 'blue' er også mesteren og legenden Blue
+   sitt, og de skal ikke få rivalens sted (Cheren er også rival og normal, men bildet hans går foran).
    ET MØTE PÅ VEIEN: rivalen står i veien for deg et sted som er hans eller hennes, rolig, med rivalens farge i lyset. Fire slags steder deler byggeklossene:
      platået (Blue)       den steinlagte veien opp til ligabygningen på Indigo-platået: søyler, trapper og kuppel i enden, flagg langs veien, klar ettermiddag
      hula (Silver, Wally) Silver: en mørk hule med ett kaldt lys ned fra et hull i taket og røde krystaller · Wally: Victory Road, med dagslyset fra utgangen foran deg
@@ -35,6 +36,7 @@
     cheren: { kind: 'road', zen: '#3068c0', hor: '#d8ecf8', sun: [-0.5, 0.6, 0.6], cl: 0.5, rh: 0.5, tre: 1, city: 1, leaf: 0.4, mote: 0.2 },
     bianca: { kind: 'road', zen: '#4a80c8', hor: '#f4ecd0', sun: [-0.6, 0.35, 0.4], sunC: '#fff0c0', cl: 0.45, clL: '#fffaf0', rdg: '#6a8a70', hz: '#e0e8c8', rh: 0.4, ga: '#48742e', gb: '#6c983c', ra: '#8a7c5a', rb: '#a89a74', rw: 3.2, keyC: '#fff0c8', keyK: 0.95, shC: '#5a7068', fogC: '#dce4c4', amb: '#fff8e4', rim: '#fff4c0', fl: 1, mill: 1, leaf: 0.5, mote: 0.4, bloom: 0.18 } };
   for (const k in RV) { const q = RV[k] = Object.assign({}, P0, RV[k]); for (const f in q) if (typeof q[f] === 'string' && q[f][0] === '#') q[f] = hex(q[f]); q.id = k; if (q.exit) q.exit = [q.exit[0], q.exit[1], hex(q.exit[2])]; if (q.beam) q.beam = q.beam.map(v => typeof v === 'string' ? hex(v) : v); }
+  const keyOf = k => k === 'blue' ? 't:rival:0' : 't:' + k;
   const noShow = () => { try { const c = document.getElementById('bgc'); if (!c || c === noShow.c || typeof FX === 'undefined') return; noShow.c = c; const lv = FX.intensity; if (!lv) return; FX.show(null); FX.intensity = lv; c.getContext('2d').clearRect(0, 0, c.width, c.height); } catch (_) {} };
   const dress2 = (S, Q) => { const back = Q.sun[2] < 0 || Q.exit;
     C.lightSet({ amb: hx(Q.amb), sat: 1, lift: hx(Q.lift), lights: [], rim: [{ col: hx(Q.rim), dx: 1, dy: 1, a: Q.rimA }], me: { amb: hx(cmul(Q.amb, [1, 1, 1], 0.95)), lights: [], rim: [{ col: hx(Q.rim), dx: 1, dy: 1, a: Q.rimA * 0.7 }] } });
@@ -50,7 +52,7 @@
     const gg = g.createLinearGradient(0, YH, 0, 384); gg.addColorStop(0, lit(cmix(Q.ga, Q.fogC, 0.5), 0.4)); gg.addColorStop(1, lit(Q.gb, 0.7)); g.fillStyle = gg; g.fillRect(0, YH, 512, 384 - YH);
     g.fillStyle = lit(Q.rb, 0.7); g.beginPath(); g.moveTo(VX - 2, YH); g.lineTo(VX + 2, YH); g.lineTo(VX + Q.rw * 60, 384); g.lineTo(VX - Q.rw * 60, 384); g.closePath(); g.fill();
     dress2(S, Q); post2(C.P, Q); };
-  for (const k in RV) { const Q = RV[k]; ARENA.def('t:' + k, { yh: 150, use: [], pose: { cz: 1.1, k: 1, km: 1.9 }, scene: S => scene2(Q, S), ev: {} }); }
+  for (const k in RV) { const Q = RV[k]; ARENA.def(keyOf(k), { yh: 150, use: [], pose: { cz: 1.1, k: 1, km: 1.9 }, scene: S => scene2(Q, S), ev: {} }); }
   if (!X || !X.arena || !X.fx || !K3 || !K3.shader) return;
 
   /* ================= Stedene i 3D ================= */
@@ -153,5 +155,5 @@ void main(){ float x = vQ.x * 2. - 1., n = texture2D(uTex, vec2(vQ.x * .7 + uTim
       if (S.WD) S.WD.value.z = Q.wind * (0.7 + 0.6 * (0.5 + 0.5 * sin(t * 0.43) * sin(t * 0.17 + 1))); if (S.mill) S.mill.rotation.z = -T2 * 0.35; if (S.beam) S.beam.material.uniforms.uA.value = Q.beam[4] * (0.9 + 0.1 * sin(T2 * 0.31));
       F.lys(0, cave && Q.beam ? [Q.beam[0], Q.beam[1], Q.beam[2]] : [CAM.cp[0] + kd[0] * 300, 20 + kd[1] * 300, CAM.cp[2] + kd[2] * 300], hx(Q.keyC), cave ? 60 : 500, cave ? 1.6 : 1.2); },
     scene(As, S3, sn, q) { dress2(As, Q); post2(q.P, Q); if (Q.exit) q.P.rays = { x: 256 + FPX * Math.tan(Q.exit[0]), y: 150 - 6, a: 0.3, len: 0.8 }; } });
-  for (const k in RV) X.arena('t:' + k, place3(RV[k]));
+  for (const k in RV) X.arena(keyOf(k), place3(RV[k]));
 })();
