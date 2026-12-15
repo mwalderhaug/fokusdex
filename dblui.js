@@ -330,7 +330,7 @@ async function dblRunEv(B, ev) {
     const e = ev[i];
     if (BT.B !== B || !$('#arena')) return false;
     const K = BT.atk, same = K && e.t === 'hit' && (K.side === 'me' ? e.pm === DB.aim.me : e.pf === DB.aim.foe);
-    if (K && (e.t !== 'hit' || (e.pm != null && (e.pm !== DB.aim.me || e.pf !== DB.aim.foe) && !same))) await stageOff();
+    if (K && ((e.t !== 'hit' && !e.mid) || (e.pm != null && (e.pm !== DB.aim.me || e.pf !== DB.aim.foe) && !same))) await stageOff();
     if (e.t === 'faint' && ev[i + 1] && ev[i + 1].t === 'faint') {
       const list = [e]; while (ev[i + 1] && ev[i + 1].t === 'faint') list.push(ev[++i]);
       await dblFaint(B, list); dblSync(); continue;

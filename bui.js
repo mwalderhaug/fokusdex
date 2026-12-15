@@ -1109,7 +1109,7 @@ function hudDraw(side) {
    Én forklaring, den samme overalt: kortet, angrepsvalget, «vil lære» og kampen. Linja lages av dataene (styrke, treff, tilstand, verdier,
    drenering, antall slag …). MVX har en egen setning for angrepene med egne regler, skrevet etter det kampmotoren faktisk gjør.
    Tegnet + først i MVX betyr «i tillegg til det dataene sier»; uten + erstatter setningen det. MVPW = styrken der motoren bruker et fast tall. */
-const MVPW = { 'Return': 102, 'Frustration': 60, 'Natural Gift': 70, 'Fling': 50, 'Bide': 60 };
+const MVPW = { 'Return': 102, 'Frustration': 60, 'Natural Gift': 70, 'Fling': 50 };
 const MVX = {
   'Pay Day': '+Scatters coins that you pick up after the battle.', 'Gust': '+Also hits a foe that is up in the air, twice as hard.', 'Twister': '+Also hits a foe that is up in the air, twice as hard.',
   'Jump Kick': '+If it misses or fails, the user crashes and loses half its HP.', 'High Jump Kick': '+If it misses or fails, the user crashes and loses half its HP.',
@@ -1118,16 +1118,17 @@ const MVX = {
   'Psywave': 'Does damage between half and one and a half times the user\'s level.', 'Super Fang': 'Halves the HP the foe has left.',
   'Low Kick': 'The heavier the foe, the harder it hits (power 20 to 120).', 'Grass Knot': 'The heavier the foe, the harder it hits (power 20 to 120).',
   'Heavy Slam': 'The heavier the user is compared with the foe, the harder it hits (power 40 to 120).', 'Heat Crash': 'The heavier the user is compared with the foe, the harder it hits (power 40 to 120).',
-  'Counter': 'Returns double the damage of a physical hit taken this turn. Strikes last.', 'Mirror Coat': 'Returns double the damage of a special hit taken this turn. Strikes last.', 'Metal Burst': 'Returns one and a half times the damage of the hit taken this turn.',
+  'Counter': 'Returns double the damage of the last physical hit taken this turn. Strikes last.', 'Mirror Coat': 'Returns double the damage of the last special hit taken this turn. Strikes last.', 'Metal Burst': 'Returns one and a half times the damage of the last hit taken this turn.',
+  'Bide': 'Takes hits for two turns, then strikes back with double the damage. Strikes first.',
   'Rage': '+Its Attack rises each time it is hit while it keeps using this.', 'Self-Destruct': 'The user faints after the blast.', 'Explosion': 'The user faints after the blast.',
   'Dream Eater': '+Only works on a sleeping foe.', 'Snore': '+Only works while the user is asleep.', 'Sleep Talk': 'Uses one of its other moves at random while asleep.',
   'Flail': 'The less HP the user has left, the harder it hits (power 20 to 200).', 'Reversal': 'The less HP the user has left, the harder it hits (power 20 to 200).',
   'Rollout': 'Keeps rolling for up to five turns, twice as strong with every hit.', 'Ice Ball': 'Keeps rolling for up to five turns, twice as strong with every hit.',
   'Fury Cutter': 'Twice as strong each time it is used in a row (up to 160).', 'Echoed Voice': 'Stronger each time it is used in a row (up to 200).',
-  'False Swipe': '+Always leaves the foe with at least 1 HP.', 'Present': 'Power 40, 80 or 120, at random.', 'Magnitude': 'Power between 10 and 150, at random.',
+  'False Swipe': '+Always leaves the foe with at least 1 HP.', 'Present': 'Power 40, 80 or 120 at random, but one time in five it heals the foe instead.', 'Magnitude': 'Power between 10 and 150, at random.',
   'Pursuit': '+Twice as strong against a foe that is switching out.', 'Rapid Spin': '+Clears spikes, rocks, Leech Seed and traps from its own side.',
   'Hidden Power': 'Its type follows the IVs of the Pokémon that uses it.', 'Future Sight': 'Strikes two turns later.', 'Doom Desire': 'Strikes two turns later.',
-  'Beat Up': 'One hit from every healthy Pokémon on the team.', 'Fake Out': 'Strikes first and makes the foe flinch. Only works on the first turn out.', 'Uproar': 'Attacks for three turns in a row.',
+  'Beat Up': 'One hit from every healthy Pokémon on the team.', 'Fake Out': 'Strikes first and makes the foe flinch. Only works on the first turn out.', 'Uproar': 'Attacks for three turns in a row. No one can fall asleep meanwhile, and sleepers wake up.',
   'Spit Up': 'Power 100 for each Stockpile. Fails without one.', 'Facade': '+Twice as strong when the user is burned, poisoned or paralyzed.', 'Focus Punch': 'Fails if the user is hit first. Strikes last.',
   'Smelling Salts': '+Twice as strong against a paralyzed foe, and cures it.', 'Wake-Up Slap': '+Twice as strong against a sleeping foe, and wakes it.',
   'Revenge': '+Twice as strong if the user was hit first this turn.', 'Avalanche': '+Twice as strong if the user was hit first this turn.', 'Brick Break': '+Breaks Reflect and Light Screen.',
@@ -1145,7 +1146,7 @@ const MVX = {
   'Clear Smog': "+Removes the foe's stat changes.", 'Stored Power': 'Stronger for each stat boost the user has (power 20 and up).', 'Circle Throw': '+Forces the foe to switch out. Strikes last.', 'Dragon Tail': '+Forces the foe to switch out. Strikes last.',
   'Incinerate': "+Burns up the foe's berry.", 'Acrobatics': '+Twice as strong when the user holds no item.', 'Retaliate': '+Twice as strong if a teammate fainted on the turn before.',
   'Final Gambit': 'The user faints, and the foe loses as much HP as the user had left.', 'Thunder': '+Never misses in rain, and is half as accurate in harsh sunlight.', 'Hurricane': '+Never misses in rain, and is half as accurate in harsh sunlight.',
-  'Blizzard': '+Never misses in hail.', 'Triple Kick': 'Hits up to three times, harder each time.', 'Tri Attack': 'May paralyze, burn or freeze the foe (20 %).', 'Solar Beam': '+Fires at once in harsh sunlight, and is weaker in other weather.',
+  'Blizzard': '+Never misses in hail.', 'Triple Kick': 'Kicks up to three times, harder each time. Each kick can miss, and a miss ends it.', 'Tri Attack': 'May paralyze, burn or freeze the foe (20 %).', 'Solar Beam': '+Fires at once in harsh sunlight, and is weaker in other weather.',
   'Shadow Force': '+Hits through Protect.', 'Sky Drop': 'Carries the foe into the sky on the first turn, where it cannot move, and drops it on the second. Fails against a substitute or a foe of 200 kg or more, and Flying types take no damage.',
   'Surf': '+Also hits a foe that is underwater, twice as hard.', 'Whirlpool': '+Also hits a foe that is underwater, twice as hard.', 'Earthquake': '+Also hits a foe that is underground, twice as hard.',
   /* statusangrep */
@@ -2055,7 +2056,7 @@ const FLOWQ = [
 const flowOn = B => KAMV.flyt >= 2 && !!B && !B.clip && !B.pace;
 const flowSide = n => /^(the foe's|the wild) /i.test(n) ? 'foe' : 'me';
 function flowEv(B, ev) {
-  const out = [], plain = e => Object.keys(e).every(k => k === 't' || k === 's' || k === 'pm' || k === 'pf'), copyP = (e, o) => { if (e.pm != null) o.pm = e.pm; if (e.pf != null) o.pf = e.pf; return o; };
+  const out = [], plain = e => Object.keys(e).every(k => k === 't' || k === 's' || k === 'pm' || k === 'pf' || k === 'mid'), copyP = (e, o) => { if (e.pm != null) o.pm = e.pm; if (e.pf != null) o.pf = e.pf; if (e.mid) o.mid = 1; return o; };
   const stM = /^(.+)'s (Attack|Defense|Sp\. Atk|Sp\. Def|Speed|accuracy|evasiveness) (rose|fell)( sharply| drastically)?!$/, mxM = /^(.+)'s (Attack|Defense|Sp\. Atk|Sp\. Def|Speed|accuracy|evasiveness) won't go any (higher|lower)!$/;
   const usedM = /^(.+) used (.+)!$/, stTx = /^(.+) (was burned|was poisoned|was badly poisoned|is paralyzed! It may be unable to move|fell asleep|was frozen solid|became confused|was seeded|fell in love)!$/;
   let hitS = '', user = '';
@@ -2227,7 +2228,7 @@ async function playEv(ev) {
   for (let i = 0; i < ev.length; i++) {
     const e = ev[i];
     if (BT.B !== B || !$('#arena')) return;
-    if (BT.atk && e.t !== 'hit') await stageOff();
+    if (BT.atk && e.t !== 'hit' && !e.mid) await stageOff();   /* mek9: mid = midt i et flertreff */
     if (e.t === 'anim') {
       /* Den som skal være borte etter animasjonen (flyr opp, byttes ut) blir stående skjult der animasjonen slapp den. */
       e.keep = []; for (let j = i + 1; j < ev.length && ev[j].t !== 'anim'; j++) if ((ev[j].t === 'vanish' && ev[j].on) || ev[j].t === 'recall') e.keep.push(ev[j].side);

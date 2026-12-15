@@ -65,6 +65,13 @@ function gravDown(B, ev) {
       if (t.v.held === b) { t.v.held = null; if (t.v.away) { t.v.away = 0; if (x) ev.push(tag(x[0], x[2], { t: 'vanish', side: x[0], on: 0 }), tag(x[0], x[2], { t: 'msg', s: `${nmOf(x[0], t)} was freed from the Sky Drop!` })); } } }
   }
 }
+/* mek9 L7: UPROAR. Så lenge en som står inne lager bråk (låsen 'uproar', eller den roet seg denne runden: uprEnd), kan ingen sovne. Hver gang Uproar brukes,
+   våkner alle som sover (uprWake). slotTag merker en hendelse med plassen i doble (dblTag skriver ikke over den). */
+const slotTag = (s, i, e) => { if (i >= 0) e[s === 'me' ? 'pm' : 'pf'] = i; return e; };
+const uproarOn = B => fieldOf(B).some(([, b]) => (b.v.lock && b.v.lock.kind === 'uproar') || b.v.uprEnd === B.turn);
+function uprWake(B, ev) {
+  for (const [s, b, i] of fieldOf(B)) if (b.status === 'slp') { b.status = ''; b.slp = 0; b.v.night = 0; ev.push(slotTag(s, i, { t: 'status', side: s, st: '' }), slotTag(s, i, { t: 'msg', s: `${nmOf(s, b)} woke up!` })); }
+}
 /* Angrep som tiner brukeren, og angrep som slår dobbelt og aldri bommer mot en som har brukt Minimize. */
 const DEFROST = new Set(['Flame Wheel', 'Sacred Fire', 'Flare Blitz', 'Scald', 'Fusion Flare']), STOMP = new Set(['Stomp', 'Steamroller', 'Body Slam', 'Dragon Rush', 'Heavy Slam', 'Heat Crash']);
 /* Låser brukeren: raseri i 2–3 runder (så forvirring), rulling i opptil fem runder med doblet styrke per treff, og angrep som dobles når de gjentas. */
@@ -89,15 +96,15 @@ const VPOW = { 'Flail': hpPow, 'Reversal': hpPow, 'Low Kick': wPow, 'Grass Knot'
   'Gyro Ball': (u, t, B) => Math.max(1, Math.min(150, Math.floor(25 * spdB(B, t) / Math.max(1, spdB(B, u))) + 1)),
   'Wring Out': (u, t) => 1 + Math.floor(120 * t.hp / t.max), 'Crush Grip': (u, t) => 1 + Math.floor(120 * t.hp / t.max),
   'Punishment': (u, t) => Math.min(200, 60 + 20 * t.sg.reduce((a, b) => a + Math.max(0, b), 0)), 'Magnitude': () => [10, 30, 50, 70, 90, 110, 150][[0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 6][rnd(20)]],
-  'Present': () => [40, 80, 120][rnd(3)], 'Spit Up': u => 100 * (u.v.stock || 1), 'Natural Gift': () => 70, 'Fling': () => 50, 'Bide': () => 60,
+  'Present': () => 52,   /* mek9 L16: snittet til vurderingene; i angrepet trekkes styrken (eller helbredelsen) én gang */ 'Spit Up': u => 100 * (u.v.stock || 1), 'Natural Gift': () => 70, 'Fling': () => 50, 'Bide': () => 60,
   /* Trump Card blir sterkere jo mindre PP som er igjen etter bruken. */
   'Trump Card': u => { const x = u.mv.find(y => MOVES[y.i][0] === 'Trump Card'), pp = x ? x.pp : 4; return pp >= 4 ? 40 : pp === 3 ? 50 : pp === 2 ? 60 : pp === 1 ? 80 : 200; },
   /* Snittet per slag, til motstanderens vurdering. I selve angrepet regnes hvert slag for seg (se useMove). */
   'Beat Up': (u, t, B) => { const l = beatUp(B, u); return l.reduce((a, c) => a + c, 0) / l.length; }, 'Triple Kick': () => 20 };
 /* Beat Up: ett slag fra hver på laget som er frisk (brukeren selv slår alltid). Styrken følger den som slår: 5 + base Attack / 10, altså rundt 10–20 per slag. */
 const beatUp = (B, u) => (B.me.includes(u) ? B.me : B.foe).filter(b => b === u || (b.hp > 0 && !b.status)).map(b => 5 + Math.floor(BST[b.id - 1][1] / 10));
-/* Antall treff. Angrep med 2–5 treff: en tredel hver for 2 og 3, en sjettedel hver for 4 og 5. avg = forventet antall (til vurderinger). */
-const hitsFor = (B, u, m, avg) => m[0] === 'Beat Up' ? beatUp(B, u).length : !m[13] ? 1 : m[13] === m[14] ? m[13] : ab(u) === 'skilllink' ? m[14] : avg ? 3 : [2, 2, 3, 3, 4, 5][rnd(6)];
+/* Antall treff. Angrep med 2–5 treff: 35 % hver for 2 og 3, 15 % hver for 4 og 5 (fra generasjon 5, mek9 L13). avg = forventet antall (til vurderinger). */
+const hitsFor = (B, u, m, avg) => m[0] === 'Beat Up' ? beatUp(B, u).length : !m[13] ? 1 : m[13] === m[14] ? m[13] : ab(u) === 'skilllink' ? m[14] : avg ? 3 : [2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5][rnd(20)];
 /* Angrep som skifter type: Hidden Power følger brukerens IV-er, Weather Ball følger været. Gir en kopi av angrepet med riktig type. */
 const hpType = iv => 1 + Math.floor(((iv[0] & 1) + 2 * (iv[1] & 1) + 4 * (iv[2] & 1) + 8 * (iv[5] & 1) + 16 * (iv[3] & 1) + 32 * (iv[4] & 1)) * 15 / 63);
 const WXT = { sun: 9, rain: 10, sand: 5, hail: 14 };
@@ -334,7 +341,7 @@ function abImm(u, t, m) {
   if (a === 'waterabsorb' || a === 'dryskin' || a === 'stormdrain') return ty === 10 ? a : '';
   if (a === 'flashfire') return ty === 9 ? a : '';
   if (a === 'sapsipper') return ty === 11 ? a : '';
-  if (a === 'wonderguard') return !FIXED[m[0]] && typeEff(ty, t) <= 1 ? a : '';
+  if (a === 'wonderguard') return typeEff(ty, t) <= 1 ? a : '';   /* mek9 L15: også fast skade */
   return '';
 }
 /* Angrepet stoppes av egenskapen: si fra, og gi det egenskapen gir (HP, styrke eller en stat). */
@@ -474,6 +481,7 @@ function applyAil(B, s, id, ev, loud, bad) {
   if (id === 3 && B.wx.k === 'sun' && !airOn(B)) return no();   /* mek6 L18: ingen fryses i sterkt sollys */
   if (B.sd[s].safe && ab(act(B, opp(s))) !== 'infiltrator') return no(`${N} is protected by Safeguard!`);
   if (id === 2 && B.terr && grounded(b)) return no(`${N} is protected by the Electric Terrain!`);
+  if (id === 2 && uproarOn(B)) return no(b.v.lock && b.v.lock.kind === 'uproar' ? `${N} can't sleep in an uproar!` : `But the uproar kept ${lc(N)} awake!`);   /* mek9 L7 */
   if (id === 6) { if (b.v.conf) return no(); b.v.conf = 2 + rnd(4); ev.push({ t: 'status', side: s, st: b.status, fx: 'conf' }, { t: 'msg', s: `${N} became confused!` }); stSet(B, b, 'conf', ev); lumCheck(B, s, ev); return true; }
   const st = AIL[id];
   if (!st) return no();
@@ -558,7 +566,7 @@ const hazard = (c, key, max, txt) => { const sd = c.B.sd[c.o]; if (sd[key] >= ma
 const swapSg = (c, idx) => { for (const i of idx) { const x = c.u.sg[i]; c.u.sg[i] = c.t.sg[i]; c.t.sg[i] = x; } c.say(`${c.N} switched stat changes with its target!`); };
 const UM = {
   'Protect': c => guard(c, 'prot', 'protected itself!'), 'Detect': c => guard(c, 'prot', 'protected itself!'), 'Endure': c => guard(c, 'endure', 'braced itself!'),
-  'Rest': c => { const u = c.u; if (u.hp >= u.max || ab(u) === 'insomnia' || (c.B.terr && grounded(u))) return fail(c); u.hp = u.max; u.status = 'slp'; u.tox = 0; u.slp = 2; c.ev.push({ t: 'heal', side: c.s, hp: u.hp }, { t: 'status', side: c.s, st: 'slp', fx: 'slp' }); c.say(`${c.N} slept and became healthy!`); },
+  'Rest': c => { const u = c.u; if (u.hp >= u.max || ab(u) === 'insomnia' || (c.B.terr && grounded(u))) return fail(c); if (uproarOn(c.B)) return c.say(`But the uproar kept ${lc(c.N)} awake!`);   /* mek9 L7 */ u.hp = u.max; u.status = 'slp'; u.tox = 0; u.slp = 2; c.ev.push({ t: 'heal', side: c.s, hp: u.hp }, { t: 'status', side: c.s, st: 'slp', fx: 'slp' }); c.say(`${c.N} slept and became healthy!`); },
   'Rain Dance': c => weather(c, 'rain'), 'Sunny Day': c => weather(c, 'sun'), 'Sandstorm': c => weather(c, 'sand'), 'Hail': c => weather(c, 'hail'),
   'Reflect': c => sideUp(c, 'ref', 5, 'became stronger against physical moves!'), 'Light Screen': c => sideUp(c, 'ls', 5, 'became stronger against special moves!'), 'Safeguard': c => sideUp(c, 'safe', 5, 'became cloaked in a mystical veil!'),
   'Mist': c => sideUp(c, 'mist', 5, 'became shrouded in mist!'), 'Tailwind': c => sideUp(c, 'tail', 4, 'has the wind at its back!'), 'Lucky Chant': c => sideUp(c, 'lucky', 5, 'is shielded from critical hits!'),
@@ -725,12 +733,13 @@ function useMove0(B, s, k, ev, ord) {
   let skyT = null;
   if (cont && V.lock.kind === 'charge') { V.lock = null; if (V.away) { V.away = 0; ev.push({ t: 'vanish', side: s, on: 0 }); } if (V.sky) { skyT = V.sky; skyFree(B, s, u, ev); } }   /* mek8 L3 */
   /* Bide: lagrer skaden den tar i to runder og gir dobbelt tilbake. */
+  let bideD = 0;
   if (m[0] === 'Bide') {
     if (!(cont && V.lock.kind === 'bide')) { V.lock = { k, mi, kind: 'bide', n: 2 }; V.bide = 0; ev.push({ t: 'anim', side: s, mi, self: 1, charge: 1 }); say(`${N} is storing energy!`); return; }
     if (--V.lock.n > 0) { say(`${N} is storing energy!`); return; }
     const d0 = (V.bide || 0) * 2; V.lock = null; V.bide = null; say(`${N} unleashed its energy!`);
-    if (!d0 || t.hp <= 0 || t.v.prot || t.v.away) { say('But it failed!'); return; }
-    ev.push({ t: 'anim', side: s, mi, self: 0 }); t.hp -= Math.min(t.hp, d0); ev.push({ t: 'hit', side: o, hp: t.hp, e: 1 }); return;
+    if (!d0) { say('But it failed!'); return; }
+    bideD = d0;   /* mek9 L8: utløsningen går som et vanlig treff med fast skade (Protect, Ghost, Substitute, Endure, Focus Sash, Sturdy og kontakt virker) */
   }
   /* Future Sight og Doom Desire: angrepet varsles nå og treffer den som står der to runder senere. */
   if (m[0] === 'Future Sight' || m[0] === 'Doom Desire') {
@@ -738,7 +747,7 @@ function useMove0(B, s, k, ev, ord) {
     if (B.sd[o].fut) { say('But it failed!'); return; }
     B.sd[o].fut = { n: 3, u, mi, by: s, x: SIGU === u ? SIGX : 1 }; ev.push({ t: 'anim', side: s, mi, self: 1, charge: 1 }); say(m[0] === 'Doom Desire' ? `${N} chose Doom Desire as its destiny!` : `${N} foresaw an attack!`); return;
   }
-  say(`${N} used ${m[0]}!`);
+  if (!bideD) say(`${N} used ${m[0]}!`);
   /* Angrep som kaller et annet angrep. */
   if (m[0] === 'Metronome') { mi = METRO[rnd(METRO.length)]; m = MOVES[mi]; say(`Waggling a finger let it use ${m[0]}!`); }
   else if (m[0] === 'Sleep Talk') { const c = u.mv.filter(x => MOVES[x.i][0] !== 'Sleep Talk' && !CHARGE[MOVES[x.i][0]] && MOVES[x.i][0] !== 'Uproar' && MOVES[x.i][0] !== 'Bide'); if (u.status !== 'slp' || !c.length) { say('But it failed!'); return stop(); }; mi = c[rnd(c.length)].i; m = MOVES[mi]; say(`${N} used ${m[0]}!`); }
@@ -767,9 +776,13 @@ function useMove0(B, s, k, ev, ord) {
   if (m[0] === 'Spit Up' && !V.stock) { say('But it failed!'); return stop(); }
   if (m[0] === 'Synchronoise' && !t.ty.some(x => x >= 0 && u.ty.includes(x))) { say(`It doesn't affect ${lc(nmOf(o, t))}…`); return stop(); }
   if (m[0] === 'Focus Punch' && V.hit) { say(`${N} lost its focus and couldn't move!`); return stop(); }
+  /* mek9 L13: treffsjansen (Triple Kick ruller den for hvert spark); rolled = den ble rullet (ikke Lock-On, No Guard, regn for Thunder …). */
+  let rolled = false;
+  const accP = () => ((m[0] === 'Thunder' || m[0] === 'Hurricane') && B.wx.k === 'sun' ? 50 : m[3]) / 100 * accM(clampS(u.sg[6] - (t.v.fore ? Math.min(0, t.sg[7]) : t.sg[7]))) * (B.grav ? 5 / 3 : 1);
   if (atFoe) {
     if (t.hp <= 0) { say('But there was no target…'); return stop(); }
     if (t.v.prot && m[0] !== 'Feint' && m[0] !== 'Shadow Force') { const pa = m[4] > 0 && contact(m) ? ua : ''; if (pa === 'piercingdrill') pierce = 0.25; else if (pa !== 'unseenfist') { say(`${nmOf(o, t)} protected itself!`); crash(); boomOut(); return stop(); } }
+    if (m[0] === 'Uproar' && !(t.v.away && !reaches(m, t))) uprWake(B, ev);   /* mek9 L7: vekker alle som sover, hver gang */
     let hit = true;
     /* mek3 M3: OHKO-angrepene sjekker nivået, Sturdy og raidbossen før alt annet, også etter Lock-On og Mind Reader; No Guard treffer når nivåregelen holder. */
     const ohkoNo = m[6] === 9 && (t.big || (ab(t) === 'sturdy' && !mold(u)) || lvE(u) < lvE(t));
@@ -778,7 +791,7 @@ function useMove0(B, s, k, ev, ord) {
     else if (t.v.away && !reaches(m, t)) hit = false;
     else if (m[6] === 9) hit = Math.random() < (30 + lvE(u) - lvE(t)) / 100;
     /* Thunder og Hurricane treffer alltid i regn, og bare annenhver gang i sol. Blizzard treffer alltid i hagl. */
-    else if (m[3] && !((m[0] === 'Thunder' || m[0] === 'Hurricane') && B.wx.k === 'rain') && !(m[0] === 'Blizzard' && B.wx.k === 'hail')) hit = Math.random() < ((m[0] === 'Thunder' || m[0] === 'Hurricane') && B.wx.k === 'sun' ? 50 : m[3]) / 100 * accM(clampS(u.sg[6] - (t.v.fore ? Math.min(0, t.sg[7]) : t.sg[7]))) * (B.grav ? 5 / 3 : 1);
+    else if (m[3] && !((m[0] === 'Thunder' || m[0] === 'Hurricane') && B.wx.k === 'rain') && !(m[0] === 'Blizzard' && B.wx.k === 'hail')) { rolled = true; hit = Math.random() < accP(); }
     V.lockon = 0;
     if (!hit) {
       say(m[6] === 9 && t.big ? `${nmOf(o, t)} is far too strong for that!` : m[6] === 9 && ab(t) === 'sturdy' && !mold(u) && !t.v.away ? `${nmOf(o, t)} held on with Sturdy!` : t.v.away ? `${nmOf(o, t)} avoided the attack!` : `${N}'s attack missed!`);
@@ -787,12 +800,17 @@ function useMove0(B, s, k, ev, ord) {
     }
   }
   if (m[4] > 0) {
-    const fixed = FIXED[m[0]], te = m === STRUGGLE ? 1 : effX(B, u, t, m[1]), e = fixed ? 1 : te;
+    const fixed = bideD ? () => bideD : FIXED[m[0]], te = m === STRUGGLE ? 1 : effX(B, u, t, m[1]), e = fixed ? 1 : te;   /* mek9 L8 */
     if (t.big && BIGNO.has(m[0])) { say(`${nmOf(o, t)} is far too strong for that!`); return stop(); }
     if (te === 0) { say(`It doesn't affect ${lc(nmOf(o, t))}…`); crash(); boomOut(); return stop(); }
     if (m[0] === 'Sky Drop' && ((skyT && skyT !== t) || t.ty.includes(2))) { say(skyT === t ? `It doesn't affect ${lc(nmOf(o, t))}…` : 'But it failed!'); return stop(); }   /* mek8 L3 */
     if (m !== STRUGGLE) { const imm = abImm(u, t, m); if (imm) { abBlock(B, o, t, imm, ev); crash(); boomOut(); return stop(); } }
     if (fixed && !(fixed(u, t, B) > 0)) { say('But it failed!'); return stop(); }
+    /* mek9 L16: Present helbreder målet én av fem ganger (en firedel; raidbossen av HP-en uten raidet), ellers styrke 40, 80 eller 120 (40/30/10 %). */
+    let ppw = 0;
+    if (m[0] === 'Present') { const r = rnd(10);
+      if (r < 2) { ev.push({ t: 'anim', side: s, mi, self: 0, ty: m[1] }); if (t.hp >= t.max || t.v.hblock) say('But it failed!'); else { t.hp = Math.min(t.max, t.hp + Math.max(1, Math.floor(mx(t) / 4))); ev.push({ t: 'heal', side: o, hp: t.hp }); say(`${nmOf(o, t)} regained health!`); } return stop(); }
+      ppw = r < 6 ? 40 : r < 9 ? 80 : 120; }
     if (ROLL.has(m[0])) V.roll = cont ? (V.roll || 0) + 1 : 0;
     if (CHAIN.has(m[0])) V.chain = V.cm === m[0] ? Math.min(m[0] === 'Echoed Voice' ? 4 : 2, (V.chain || 0) + 1) : 0;
     V.cm = CHAIN.has(m[0]) ? m[0] : '';
@@ -800,19 +818,23 @@ function useMove0(B, s, k, ev, ord) {
     const bu = m[0] === 'Beat Up' ? beatUp(B, u) : null, hits = hitsFor(B, u, m), cs = Math.min(3, m[16] + (V.focus ? 2 : 0) + ((hi(B, u) || {}).scope ? 1 : 0));
     /* Parental Bond: angrep med ett slag slår to ganger, det andre med en firedel. sec = tilleggsvirkningene: borte med Sheer Force, dobbelt så ofte med Serene Grace. */
     const pb = ua === 'parentalbond' && hits === 1 && !fixed && m[6] !== 9 && m !== STRUGGLE, sec = ua === 'sheerforce' && hasSec(m) ? 0 : ua === 'serenegrace' ? 2 : 1;
-    let total = 0, n = 0, crit = false, sub = false, held = false, sturdy = false, sash = false, tore = '', weak = '', hp0 = t.hp;
-    for (; n < (pb ? 2 : hits) && t.hp > 0 && u.hp > 0; n++) {
+    /* mek9: subD = det Substituten tok (L10: rekyl og drenering); cev = det som skjer ved hvert slag (L12 kontakt, L14 Twineedle), vist etter slagene;
+       perSec = flertreff med tilstand (Twineedle) ruller for hvert slag; slp0: sovner brukeren midt i (Effect Spore), stopper slagene (ikke under Sleep Talk). */
+    let total = 0, n = 0, crit = false, sub = false, held = false, sturdy = false, sash = false, tore = '', weak = '', hp0 = t.hp, subD = 0;
+    const cev = [], nh = pb ? 2 : hits, perSec = nh > 1 && m[7] > 0 && m[7] <= 6, slp0 = u.status === 'slp', critMsg = () => ev.push(nh > 1 ? { t: 'msg', s: 'A critical hit!', mid: 1 } : { t: 'msg', s: 'A critical hit!' });
+    for (; n < nh && t.hp > 0 && u.hp > 0 && !(n > 0 && !slp0 && u.status === 'slp'); n++) {
+      if (m[0] === 'Triple Kick' && n > 0 && rolled && ua !== 'skilllink' && !(Math.random() < accP())) break;   /* mek9 L13: hvert spark kan bomme */
       /* Kritisk treff: 1 av 24 til vanlig, 1 av 8 for angrep med høy sjanse, og halvparten eller alltid over det. Skaden er × 1,5. */
       crit = !fixed && m[6] !== 9 && !B.sd[o].lucky && tab !== 'shellarmor' && Math.random() < [1 / 24, 1 / 8, 1 / 2, 1][cs];
       /* Beat Up har én styrke per lagkamerat, og Triple Kick slår hardere for hvert spark (10, 20, 30). */
-      const pw = bu ? bu[n] : m[0] === 'Triple Kick' ? 10 * (n + 1) : 0;
+      const pw = bu ? bu[n] : m[0] === 'Triple Kick' ? 10 * (n + 1) : ppw;
       let d = m[6] === 9 ? t.hp : fixed ? fixed(u, t, B) : m === STRUGGLE ? Math.max(1, Math.floor(dmgOf(B, u, t, m, 50, crit, true))) : dmgOf(B, u, t, m, pw || powOf(B, u, t, m, ord), crit, true);
       if (fixed && d <= 0) { say('But it failed!'); return stop(); }
       if (pb && n === 1) d = Math.max(1, Math.floor(d * 0.25));
       if (pierce < 1) d = Math.max(1, Math.floor(d * pierce));
       hp0 = t.hp;
       if (t.v.sub && !B.subBy) {   /* mek5 M4: lydangrepene og Infiltrator går gjennom */
-        t.v.sub -= d; sub = true; ev.push({ t: 'hit', side: o, hp: t.hp, e, crit, sub: 1 });
+        subD += Math.min(d, t.v.sub); t.v.sub -= d; sub = true; ev.push({ t: 'hit', side: o, hp: t.hp, e, crit, sub: 1 }); if (crit) critMsg();
         if (t.v.sub <= 0) { t.v.sub = 0; ev.push({ t: 'sub', side: o, on: 0 }); say(`${nmOf(o, t)}'s substitute faded!`); }
         continue;
       }
@@ -823,10 +845,15 @@ function useMove0(B, s, k, ev, ord) {
       /* Mot raidbossen holder Focus Sash og Sturdy RAIDSASH ganger per kamp for hele laget (B.sashN); så slår den gjennom, og Sash-en brukes ikke opp. */
       else if (d >= t.hp && t.hp === t.max && t.max > 1 && (hi(B, t) || {}).sash) { if (sashNo(B, u)) tore = 'sash'; else { d = t.hp - 1; sash = true; heldUse(B, o, t, ev); if (u.big) B.sashN = (B.sashN || 0) + 1; } }
       else if (d >= t.hp && t.hp === t.max && t.max > 1 && ab(t) === 'sturdy' && !mold(u)) { if (sashNo(B, u)) tore = 'sturdy'; else { d = t.hp - 1; sturdy = true; if (u.big) B.sashN = (B.sashN || 0) + 1; } }
-      t.hp -= d; total += d; t.v.hit = { d: (t.v.hit ? t.v.hit.d : 0) + d, p: m[4] }; if (t.v.bide != null) t.v.bide += d;
+      t.hp -= d; total += d; t.v.hit = { d, p: m[4] }; if (t.v.bide != null) t.v.bide += d;   /* mek9 L11: Counter og Metal Burst teller siste slag */
       ev.push({ t: 'hit', side: o, hp: t.hp, e, crit });
+      if (crit) critMsg();   /* mek9 L13: linja for hvert kritiske slag */
+      if (d > 0) {   /* mek9 L12 og L14: kontakten (Rough Skin, Static …, Rocky Helmet) og Twineedle for hvert slag */
+        abHit(B, s, o, u, t, m, cev);
+        const th = hi(B, t); if (th && th.helm && contact(m) && u.hp > 0) { u.hp = Math.max(0, u.hp - Math.max(1, Math.floor(mx(u) / 6))); cev.push({ t: 'held', side: o, n: th.n }, { t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }, { t: 'msg', s: `${N} was hurt by the Rocky Helmet!` }); }
+        if (perSec && t.hp > 0 && Math.random() * 100 < (m[8] || 100) * sec) applyAil(B, o, m[7], cev, false, m[0] === 'Poison Fang');
+      }
     }
-    if (crit) say('A critical hit!');
     if (total > 0 && t.hp > 0 && t.v.rage) { say(`${nmOf(o, t)}'s rage is building!`); changeStats(B, o, [[2, 1]], ev); }
     if (m[0] === 'Spit Up') V.stock = 0;
     if (m[6] === 9) say("It's a one-hit KO!");
@@ -838,19 +865,18 @@ function useMove0(B, s, k, ev, ord) {
     if (sash) say(`${nmOf(o, t)} hung on using its Focus Sash!`);
     if ((sash || sturdy) && u.big && B.sashN === 1 && sashHint()) say(sashHint());   /* den første som holder mot raidbossen: regelen før den neste ikke holder */
     if (tore) say(tore === 'sash' ? `${N}'s power tore through the Focus Sash!` : `${N}'s power broke through Sturdy!`);
-    if (total > 0 && !sub) abHit(B, s, o, u, t, m, ev);
+    ev.push(...cev);   /* mek9 L12: det som skjedde ved slagene */
     if (t.hp <= 0 && total > 0 && tab === 'innardsout' && u.hp > 0) { abSay(ev, o, t); u.hp = Math.max(0, u.hp - Math.min(hp0, Math.floor(mx(u)))); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }, { t: 'msg', s: `${N} was hurt!` }); }
     if (t.status === 'frz' && (m[1] === 9 || m[0] === 'Scald') && t.hp > 0) { t.status = ''; ev.push({ t: 'status', side: o, st: '' }); say(`${nmOf(o, t)} thawed out!`); }
     /* Smack Down slår målet i bakken: Ground-angrep treffer det, og det mister svevingen. Den som var i lufta, kommer ned. */
     if (m[0] === 'Smack Down' && t.hp > 0 && (total > 0 || sub)) { const up = !t.v.held && (t.ty.includes(2) || t.v.mag || t.v.tele || t.v.away); t.v.smack = 1; t.v.mag = 0; t.v.tele = 0; if (t.v.away && !t.v.held) { t.v.away = 0; t.v.lock = null; ev.push({ t: 'vanish', side: o, on: 0 }); } if (t.v.sky) skyFree(B, o, t, ev); if (up) say(`${nmOf(o, t)} fell straight down!`); }   /* mek8 L3 */
-    if (m[9] > 0 && total > 0 && u.hp < u.max) { u.hp = Math.min(u.max, u.hp + Math.max(1, Math.floor(total * m[9] / 100))); ev.push({ t: 'heal', side: s, hp: u.hp }); say(`${nmOf(o, t)} had its energy drained!`); }
-    if (m[9] < 0 && total > 0) { u.hp = Math.max(0, u.hp - Math.max(1, m === STRUGGLE ? Math.floor(mx(u) / 4) : Math.floor(total * -m[9] / 100))); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }); say(`${N} is hit with recoil!`); }
+    if (m[9] > 0 && total + subD > 0 && u.hp < u.max) { u.hp = Math.min(u.max, u.hp + Math.max(1, Math.floor(total * m[9] / 100) + Math.ceil(subD * m[9] / 100)));   /* mek9 L10: også fra Substituten */ ev.push({ t: 'heal', side: s, hp: u.hp }); say(`${nmOf(o, t)} had its energy drained!`); }
+    if (m[9] < 0 && total + subD > 0) { u.hp = Math.max(0, u.hp - Math.max(1, m === STRUGGLE ? Math.floor(mx(u) / 4) : Math.floor((total + subD) * -m[9] / 100)));   /* mek9 L10 */ ev.push({ t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }); say(`${N} is hit with recoil!`); }
     /* Det de holder: Shell Bell og Life Orb hos den som slo, Rocky Helmet hos den som ble truffet, og angrepene som tar eller ødelegger det motstanderen holder. */
     if (total > 0 && m !== STRUGGLE) {
       const uh = hi(B, u), th = hi(B, t);
-      if (uh && uh.bell && u.hp > 0 && u.hp < u.max && !V.hblock) { u.hp = Math.min(u.max, u.hp + Math.max(1, Math.floor(total / 8))); ev.push({ t: 'heal', side: s, hp: u.hp, q: 1 }); say(`${N} restored a little HP using its Shell Bell!`); }
-      if (uh && uh.lo && u.hp > 0) { u.hp = Math.max(0, u.hp - Math.max(1, Math.floor(u.max / 10))); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }); say(`${N} lost some of its HP!`); }
-      if (th && th.helm && !sub && m[4] === 1 && !NOCON.has(m[0]) && u.hp > 0) { u.hp = Math.max(0, u.hp - Math.max(1, Math.floor(mx(u) / 6))); ev.push({ t: 'held', side: o, n: th.n }, { t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }); say(`${N} was hurt by the Rocky Helmet!`); }
+      if (uh && uh.bell && !bideD && u.hp > 0 && u.hp < u.max && !V.hblock) { u.hp = Math.min(u.max, u.hp + Math.max(1, Math.floor(total / 8))); ev.push({ t: 'heal', side: s, hp: u.hp, q: 1 }); say(`${N} restored a little HP using its Shell Bell!`); }
+      if (uh && uh.lo && !bideD && u.hp > 0) { u.hp = Math.max(0, u.hp - Math.max(1, Math.floor(u.max / 10))); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }); say(`${N} lost some of its HP!`); }
       if (t.item && !sub && HELD[t.item]) {
         const tn = HELD[t.item].n, once = HELD[t.item].g === 'once' && !HELD[t.item].sash;
         if (m[0] === 'Knock Off' && t.hp > 0 && !(t.id === ARCEUS && HELD[t.item].ty != null)) { t.lost = t.item; t.item = ''; say(`${N} knocked off ${lc(nmOf(o, t))}'s ${tn}!`); }
@@ -866,7 +892,7 @@ function useMove0(B, s, k, ev, ord) {
     if ((BOOM.has(m[0]) && !B.boomHold) || m[0] === 'Final Gambit') { u.hp = 0; ev.push({ t: 'hit', side: s, hp: 0, e: 1, quiet: 1 }); }
     if (u.hp > 0 && m[6] === 7 && m[12].length && Math.random() * 100 < (m[11] || 100) * (m[12].some(x => x[1] > 0) ? sec : 1) && !(B.raid && u.big && m[12].some(x => x[1] > 0) && (typeof RAIDMK === 'undefined' || RAIDMK.boost))) changeStats(B, s, m[12], ev);   /* sak2: raidbossen øker aldri egne verdier (18.11) */
     if (t.hp > 0 && !sub) {
-      if (m[7] > 0 && m[7] <= 6 && Math.random() * 100 < (m[8] || 100) * sec) applyAil(B, o, m[7], ev, false, m[0] === 'Poison Fang');
+      if (!perSec && m[7] > 0 && m[7] <= 6 && Math.random() * 100 < (m[8] || 100) * sec) applyAil(B, o, m[7], ev, false, m[0] === 'Poison Fang');   /* mek9 L14: flertreff rullet i løkka */
       if (m[0] === 'Tri Attack' && Math.random() < 0.2) applyAil(B, o, [1, 4, 3][rnd(3)], ev, false);
       if (m[0] === 'Secret Power' && Math.random() < 0.3) applyAil(B, o, 1, ev, false);
       if (m[7] === 8 && !t.v.trap) { t.v.trap = 4 + rnd(2); t.v.trapn = m[0]; t.v.trapBy = u; say(`${nmOf(o, t)} was trapped by ${m[0]}!`); }
@@ -884,7 +910,7 @@ function useMove0(B, s, k, ev, ord) {
       if (!cont) { if (u.status !== 'slp') V.lock = { k, mi, kind: 'rage', n: 1 + rnd(2) }; }   /* mek4 M1: ikke når den sover (Sleep Talk) */
       else if (--V.lock.n <= 0) { V.lock = null; if (!V.conf) { V.conf = stOn(u) ? RAIDST + 1 : 2 + rnd(4); say(`${N} became confused due to fatigue!`); } }
     }
-    if (m[0] === 'Uproar' && u.hp > 0) { if (!cont) { if (u.status !== 'slp') { V.lock = { k, mi, kind: 'uproar', n: 2 }; say(`${N} caused an uproar!`); } } else if (--V.lock.n <= 0) { V.lock = null; say(`${N} calmed down.`); } }
+    if (m[0] === 'Uproar' && u.hp > 0) { if (!cont) { if (u.status !== 'slp') { V.lock = { k, mi, kind: 'uproar', n: 2 }; say(`${N} caused an uproar!`); } } else if (--V.lock.n <= 0) { V.lock = null; V.uprEnd = B.turn; say(`${N} calmed down.`); } }   /* mek9 L7 */
     if (t.hp <= 0 && t.v.grudge && slot && u.hp > 0 && !u.big) { slot.pp = 0; say(`${N}'s ${m[0]} lost all its PP due to the grudge!`); }
     if (m[0] === 'Relic Song' && u.id === 648 && u.hp > 0 && total > 0) formTo(B, s, u, u.mega ? 0 : PIROU, ev);
     if (PIVOT.has(m[0]) && (total > 0 || sub) && u.hp > 0 && (s === 'me' ? B.me : B.foe).some(b => b !== u && b.hp > 0)) B.pivot = s;
@@ -980,7 +1006,8 @@ function endTurn(B, ev) {
     if (V.night && b.status === 'slp') { hurt(s, b, mx(b) / 4, `${N} is locked in a nightmare!`); if (b.hp <= 0) continue; }
     if (V.curse) { hurt(s, b, mx(b) / 4, `${N} is afflicted by the curse!`); if (b.hp <= 0) continue; }
     if (V.trap) { if (--V.trap <= 0) say(`${N} was freed from ${V.trapn}!`); else { hurt(s, b, mx(b) / 16, `${N} is hurt by ${V.trapn}!`); if (b.hp <= 0) continue; } }
-    if (V.yawn && --V.yawn <= 0 && ailOk(b, 'slp') && !sd.safe && !(B.terr && grounded(b))) { b.status = 'slp'; b.slp = 1 + rnd(3); ev.push({ t: 'status', side: s, st: 'slp', fx: 'slp' }); say(`${N} fell asleep!`); stSet(B, b, 'slp', ev); lumCheck(B, s, ev); }
+    if (V.yawn === 1 && uproarOn(B) && ailOk(b, 'slp')) say(`But the uproar kept ${lc(N)} awake!`);   /* mek9 L7 */
+    if (V.yawn && --V.yawn <= 0 && ailOk(b, 'slp') && !uproarOn(B) && !sd.safe && !(B.terr && grounded(b))) { b.status = 'slp'; b.slp = 1 + rnd(3); ev.push({ t: 'status', side: s, st: 'slp', fx: 'slp' }); say(`${N} fell asleep!`); stSet(B, b, 'slp', ev); lumCheck(B, s, ev); }
     if (V.perish) { V.perish--; say(`${N}'s perish count fell to ${V.perish}!`); if (!V.perish) { b.hp = 0; ev.push({ t: 'hit', side: s, hp: 0, e: 1, quiet: 1 }); settle(B, ev); continue; } }
     if (V.taunt && --V.taunt <= 0) say(`${N}'s taunt wore off!`);
     if (V.enc && --V.enc.n <= 0) { V.enc = null; say(`${N}'s encore ended!`); }
@@ -1059,7 +1086,7 @@ function aiTact(B, u, t, m, iq) {
     case 'Imprison': return !V.imprison && t.mv.some(x => MOVES[x.i][4] > 0 && u.mv.some(y => y.i === x.i)) ? 34 : 0;
   }
   /* Søvn er verdt mest for den som har noe å bruke den til: Bad Dreams, Nightmare eller Dream Eater. */
-  if (m[6] === 1 && m[7] === 2 && (ab(u) === 'baddreams' || has(x => x[0] === 'Nightmare' || x[0] === 'Dream Eater'))) return tv.sub || B.sd.me.safe || !ailOk(t, 'slp') ? 0 : 30 + pro * (m[3] ? m[3] / 100 : 1);
+  if (m[6] === 1 && m[7] === 2 && (ab(u) === 'baddreams' || has(x => x[0] === 'Nightmare' || x[0] === 'Dream Eater'))) return tv.sub || B.sd.me.safe || !ailOk(t, 'slp') || uproarOn(B) ? 0 : 30 + pro * (m[3] ? m[3] / 100 : 1);
   if (m[4] === 0 && m[6] === 2 && m[17] !== 1 && m[12].length && m[12][0][1] < 0) {
     const s = m[12][0][0], a = ab(t);
     if (t.sg[s - 1] <= -2 || tv.sub || B.sd.me.mist || ((a === 'clearbody' || a === 'whitesmoke' || (a === 'hypercutter' && s === 2)) && !mold(u))) return 0;
@@ -1080,7 +1107,7 @@ function aiStatus(B, u, t, m, iq) {
   switch (n) {
     case 'Protect': case 'Detect': return V.lastProt ? 0 : tv.lock && tv.lock.kind === 'charge' ? 55 : t.status === 'psn' || t.status === 'brn' || tv.seed || tv.curse ? 26 : 7;
     case 'Endure': return 0;
-    case 'Rest': return u.hp < u.max * 0.4 ? 60 : 0;
+    case 'Rest': return u.hp < u.max * 0.4 && !uproarOn(B) ? 60 : 0;
     case 'Rain Dance': return B.wx.k === 'rain' ? 0 : u.ty.includes(10) ? 36 : 6;
     case 'Sunny Day': return B.wx.k === 'sun' ? 0 : u.ty.includes(9) ? 36 : 6;
     case 'Sandstorm': return B.wx.k === 'sand' ? 0 : u.ty.includes(5) || u.ty.includes(4) || u.ty.includes(8) ? 30 : 4;
@@ -1118,10 +1145,10 @@ function aiStatus(B, u, t, m, iq) {
   if (m[6] === 1) {
     if (tv.sub || sdT.safe) return 0;
     const a = m[7];
-    if (a <= 5) { if (!ailOk(t, AIL[a]) || (n === 'Thunder Wave' && typeEff(m[1], t) === 0)) return 0; return (a === 2 ? 56 : a === 1 ? (spdB(B, t) > spdB(B, u) ? 46 : 34) : a === 4 ? (t.st[1] > t.st[3] ? 42 : 28) : n === 'Toxic' ? 40 : 28) * (m[3] ? m[3] / 100 : 1); }
+    if (a <= 5) { if (!ailOk(t, AIL[a]) || (n === 'Thunder Wave' && typeEff(m[1], t) === 0) || (a === 2 && uproarOn(B))) return 0; return (a === 2 ? 56 : a === 1 ? (spdB(B, t) > spdB(B, u) ? 46 : 34) : a === 4 ? (t.st[1] > t.st[3] ? 42 : 28) : n === 'Toxic' ? 40 : 28) * (m[3] ? m[3] / 100 : 1); }
     if (a === 6) return tv.conf ? 0 : 24;
     if (a === 18) return tv.seed || t.ty.includes(11) ? 0 : 40;
-    if (a === 14) return t.status || tv.yawn ? 0 : 34;
+    if (a === 14) return t.status || tv.yawn || uproarOn(B) ? 0 : 34;
     if (a === 7) return tv.love || !canLove(u, t) ? 0 : 20;
     if (a === 9) return t.status === 'slp' && !tv.night ? 40 : 0;
     if (a === 20) return 4;
