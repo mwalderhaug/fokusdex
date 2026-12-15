@@ -740,7 +740,9 @@ function townLyktVinter(K) {
   // ---------- himmelen og granskogen rundt lysningen ----------
   g.fillStyle = lin(0, 0, 0, 340, [0, '#030b14'], [0.4, '#08202a'], [0.75, '#123a3c'], [1, '#2f5d58']); g.fillRect(0, 0, W, 344);
   for (let i = 0; i < 170; i++) { const x = r() * W, y = r() * 290, b = r(); ell(x, y, b > 0.94 ? 1 : 0.35 + b * 0.4, b > 0.94 ? 1 : 0.35 + b * 0.4, A('#e8fff6', 0.25 + b * 0.6)); if (b > 0.94) glow(x, y, 6, '#bcffe6', 0.45); }
-  maane(62, 148, 13, 1); glow(196, 190, 190, '#ffb765', 0.2);
+  /* månen (samlingen, som Havna i pakke 1): ut fra under avataren og nivået i toppstripa, til den åpne himmelen mellom greinene og skogen til venstre
+     (62,148 → 34,236; 100,190 som i Havna står bak en grein her). localStorage fokusdex.lyktm = '0' gir det gamle. */
+  { const old = (() => { try { return localStorage.getItem('fokusdex.lyktm') === '0'; } catch (_) { return false; } })(); maane(old ? 62 : 34, old ? 148 : 236, 13, 1); } glow(196, 190, 190, '#ffb765', 0.2);
   const skog = (yb, h0, h1, c0, c1, st) => { for (let x = -10; x < W + 14; x += st * (0.7 + r() * 0.6)) { const h = h0 + r() * (h1 - h0), w = h * 0.24; poly([[x - w, yb + 2], [x, yb - h], [x + w, yb + 2]], lin(x - w, 0, x + w, 0, [0, c0], [1, c1])); if (V) poly([[x - w * 0.52, yb - h * 0.3], [x, yb - h], [x - w * 0.04, yb - h * 0.56], [x - w * 0.22, yb - h * 0.42]], A('#dfeef2', 0.32)); } };
   skog(316, 34, 66, '#17353c', '#0a1c23', 8); myk(6, () => { g.fillStyle = A('#5a8f8a', 0.3); g.fillRect(-20, 300, W + 40, 22); }); skog(340, 50, 92, '#10282e', '#05131a', 12);
 
