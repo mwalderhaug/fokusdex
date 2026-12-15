@@ -760,7 +760,7 @@ function modePick(k) {
 /* Myntgangeren i en modus akkurat nå: studiebonusen, dagens event og dagens bonusmodus. */
 /* Fredagen 11.12 (Jazz): ligaen betaler med dagens bonus (DAYCOIN) for alle utenom eieren og vennen med lagringsrepo på egen konto (de får vanlig). */
 const friLg = () => (S.lad.day || dayKey()) === FRI.d && !(typeof isAdmin === 'function' && isAdmin()) && !(GH && GH.ok && !ADMIN.includes(String(GH.repo || '').split('/')[0].trim().toLowerCase()));
-const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k || (k === 'league' && friLg()) || ukaBo(k) ? DAYCOIN : 1) * ngMult() * 10) / 10;
+const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k || (k === 'league' && friLg()) || ukaBo(k) ? DAYCOIN : 1) * ngMult() * pgCm() * 10) / 10;
 
 /* ---------- UKA (v2, uka1; dev/steg7/v2/uka.md): én modus per dag ----------
    Jazz 14.12: «Hver dag må man ta den valgte gamemodusen, ekstra belønning er allerede kalkulert så man blir tvingt til å rotere. Hver fredag etter
@@ -828,7 +828,7 @@ const ukaBoost = () => ({ mode: ukaK().k || '', m: 1.5, xp: 1.3, c: DAYCOIN });
 /* Kan modusen k spilles nå (kampdagen er åpen)? */
 const ukaPlay = k => k === 'league' ? ladderOpen() : k === 'factory' ? facOpen() : k === 'pwt' ? pwtOpen() : k === 'week' ? !!(typeof wkOffer === 'function' && wkOffer()) : k === 'gym' ? (typeof gymOpen === 'function' ? !!gymOpen() : modeOn('gym')) : false;
 /* Myntgangeren for en dag som ikke er åpnet ennå: fokusen den dagen, dagens bonus og stjernene (som smFor når dagen er åpnet). */
-const ukaSm = d => { const L = (S.log || {})[d] || {}, part = Math.min(1, ((L.m || 0) + (L.b || 0)) / goalMin()); return Math.round((0.5 + part * (goalTop() - 0.5)) * DAYCOIN * ngMult() * 10) / 10; };
+const ukaSm = d => { const L = (S.log || {})[d] || {}, part = Math.min(1, ((L.m || 0) + (L.b || 0)) / goalMin()); return Math.round((0.5 + part * (goalTop() - 0.5)) * DAYCOIN * ngMult() * pgCm() * 10) / 10; };
 const UKAGO = { league: 'bpre', factory: 'fenter', pwt: 'wenter', week: 'wkisle', gym: 'gymgo' };
 /* DAGENS MODUS, én kilde for forsiden og kveldsbyen. d = dagen (standard: kampene som står åpne, ellers i dag). Gir ukaK(d), og i tillegg
    n = navnet («Your pick» mens valget venter), x = myntgangeren linja viser (smFor med dagens bonus og stjernene, eller wkSm for ekspedisjonen),
@@ -965,7 +965,7 @@ const EVGAP = [0, 0.35, 0.65, 1], EVSTAT = { type: 1.15, stars: 1.2, little: 1.3
 const evNow = () => { const e = S.evt; return e && e.k && EVENTS[e.k] && !!S.lad.day && e.day === S.lad.day ? e : null; };
 const evIs = k => { const e = evNow(); return !!e && e.k === k; };
 const evCoin = () => evIs('gold') ? EVCOIN : 1, evShiny = () => evIs('lucky') ? EVSHINY : 1, evPrice = () => evIs('camp') ? EVCAMP : 1;
-const evSm = () => Math.round(studyMult() * evCoin() * ngMult() * 10) / 10;
+const evSm = () => Math.round(studyMult() * evCoin() * ngMult() * pgCm() * 10) / 10;
 /* Ekstra forsøk i Frontier i dag, gitt i lagringen (S.fac.xb = { d, n }; Jazz 16.11). carry rører det ikke, så det overlever en ny lagring. */
 /* Ekstra forsøk i Frontier til alle en bestemt kampdag (Jazz 16.11: «Ett forsøk til hos begge»). Går ut av seg selv dagen etter. */
 const FACGIFT = { '2026-11-16': 1 }, facGift = () => FACGIFT[S.lad.day || dayKey()] || 0;
@@ -2360,8 +2360,8 @@ function finishFactory(B) {
     if (B.tr.ultra) { const c = B.tr.ci, extra = Math.round([600, 1000, 2000][c - 7] * sm * (B.dc || 1) * facDv()); res.coins += extra; S.coins += extra; rareLoot(c, res, give, [B.tr.ty], B.tr); if (res.lr) res.perks.push('A legendary raid waits for you: one attempt.'); ringAward(c, res); rarePrize(c, res); res.note = `${B.tr.cn}: extra rewards.`; }
     { const sp = FACSEALP[r - 1] || 0; if (sp && Math.random() < sp) { S.items.fseal = (S.items.fseal || 0) + 1; res.items.push('1 × Fortune Seal'); res.perks.push('A Fortune Seal: break it before a draft, and every ball for the rest of the run holds a better Pokémon.'); res.seal = 1; } }
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Sigil. Its prize waits under Profile, Achievements.`); } }
-    res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
-    if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'First light. The night is yours.'; facSealGift(res); facPkEnd(res); S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
+    res.roundDone = true; if (!(typeof pgOn === 'function' && pgOn())) raidRoll(RAIDWIN);   /* pg8: erstattet av raidet etter en hel natt */ raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
+    if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; if (typeof pgOn === 'function' && pgOn()) { S.pgrn = dayKey(); res.perks.push('A legendary is coming: a raid on your next study day.'); }   /* pg8 (10b) */ res.note = 'First light. The night is yours.'; facSealGift(res); facPkEnd(res); S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
     R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { const old = R.round > 1 ? R.team.map(x => Object.assign({}, x)) : []; R.team = null; R.offer = facOffer2(R.round, R.seal ? { gx: Math.max(1, R.gx | 0), seal: 1 } : { gx: R.gx }, old); R.old = old; R.open = 0; }   /* fd4: utkast i runde 1 og 3; segl1: seglet (R.seal) gjelder resten av løpet */
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
@@ -2370,7 +2370,7 @@ function finishFactory(B) {
 }
 /* En klar runde i Battle Frontier lar deg beholde én av dem du leide (S.fac.keep venter til du har valgt, eller sagt nei). Den kommer på nivået
    laget ditt tåler og i den formen nivået tillater, slik et bytte i ligaen gjør, med de samme IV-ene og naturen den hadde. Den selges som en fra en pakke. */
-function facKeepList() { const cap = Math.max(5, Math.min(FACLV, refLv())); return (S.fac.keep || []).map(x => ({ id: fitForm(x.id, cap, 0), lv: cap, sh: x.sh, iv: x.iv, nat: x.nat, from: x.id })); }
+function facKeepList() { const cap = Math.max(5, Math.min(FACLV, refLv())), all = S.fac.keep || [], op = typeof pgdx === 'function' && pgdx(1) ? all.filter(x => S.regions.includes(regOf(x.id))) : all; return (op.length ? op : all).map(x => ({ id: fitForm(x.id, cap, 0), lv: cap, sh: x.sh, iv: x.iv, nat: x.nat, from: x.id })); }
 function facKeep(i) {
   const l = facKeepList(), x = l[i]; S.fac.keep = null;
   if (!x) { save(); return null; }
@@ -2407,7 +2407,8 @@ function fbPacks(res, k, v, streak, comfort, hunt) {
   let mul = 1;
   if (!comfort) { v *= 1 + FACPKS * Math.min(20, streak || 0); const x = FACPKB > 0 ? Math.random() : 1; if (x < FACPKJ) { mul = 3; k = FACPKUP[k]; res.perks.push('Jackpot drop: three times the packs, one step better.'); res.pkx = 2; } else if (x < FACPKJ + FACPKB) { mul = 2; res.perks.push('Lucky drop: twice the packs.'); res.pkx = 1; }
     const w = v * FACPKTY, l = FACPKL[k].filter(q => PACKS[q]); k = l.filter(q => PACKS[q].p <= w).pop() || l[0]; }
-  const x = comfort ? 1 : v * FACPKK / PACKS[k].p, n0 = comfort ? 1 : Math.max(1, Math.round(x)), n = Math.min(4, n0) * mul + lift;
+  const x = comfort ? 1 : v * FACPKK / PACKS[k].p, n0 = comfort ? 1 : Math.max(1, Math.round(x)); let n = Math.min(4, n0) * mul + lift;
+  if (!comfort && typeof pgOn === 'function' && pgOn()) { const y = n * (typeof PGNPX !== 'undefined' ? PGNPX : PGNP) * studyMult(); n = Math.floor(y) + (Math.random() < y - Math.floor(y) ? 1 : 0); }   /* pg1: følger studietiden */
   if (n <= 0) return;
   S.fpk = S.fpk || {}; S.fpk[k] = (S.fpk[k] || 0) + n; S.fac.pkn = (S.fac.pkn || 0) + n; res.pkn = S.fac.pkn; S.fac.pkk = S.fac.pkk || {}; S.fac.pkk[k] = (S.fac.pkk[k] || 0) + n; res.pkk = Object.assign({}, S.fac.pkk); res.perks = res.perks.filter(p => !/^Packs this run/.test(p)); res.perks.push(`Packs this run: ${S.fac.pkn}`); (res.pk = res.pk || []).push([k, n]); res.items.push(`${n} × ${PACKS[k].n}`);
   if (comfort) res.perks.push('A Night Pack for the run.');
@@ -2785,23 +2786,28 @@ function raidPick() {
 /* HVOR OFTE (div9b): sjansen og ventetiden følger den høyeste divisjonen du har nådd (Rookie 5,6 % og 4 dager, Zenith 22 % og 1 dag), i stedet for faste RAIDP0 og RAIDCOOL.
    div9f: aldri to samme studiedag (S.rwait ≥ 1), heller ikke på Hard, der ventetiden ellers blir 0 fra Champion og opp. */
 const divP0 = () => RAIDP0 * (0.7 + 0.15 * (divBest() - 1)), divCool = () => Math.max(1, 4 - Math.floor((divBest() - 1) / 3));
+/* pg8 (forslag 10c): fra Master eller PGLR legendariske gjelder Hard sine raidtall (rf og rc) på alle vanskelighetsgradene. */
+const PGDVR = 7, PGLR = 20, pgLate = () => typeof pgOn === 'function' && pgOn() && (divBest() >= PGDVR || Object.keys(S.caught || {}).filter(id => isLeg(+id)).length >= PGLR);
+const pgRc = () => pgLate() ? Math.min(diff().rc || 0, DIFF[2].rc || 0) : diff().rc || 0, pgRf = () => pgLate() ? Math.max(diff().rf || 1, DIFF[2].rf || 1) : diff().rf || 1;
 function raidRoll(p) {
   if (S.raid || !S.party.length || (jOn() && !S.humb)) return false;
   /* Et bestilt raid (S.rforce = 'ÅÅÅÅ-MM-DD', settes bare for hånd i én lagring etter protokollen): ingen trekning før den dagen, og den første
      trekningen fra og med den dagen gir et raid. Det er en vanlig trekning (S.humb = 1: ikke det første møtet med Mewtwo eller Arceus), og
      artene i S.rnot er utelatt (raidPick). */
   if (S.rforce) { if (dayKey() < S.rforce) return false; delete S.rforce; S.humb = 1; return raidSpawn(); }
+  if (typeof pgOn === 'function' && pgOn() && S.pgrn && S.pgrn < dayKey()) { delete S.pgrn; S.humb = 1; return raidSpawn(); }   /* pg8 (10b): raidet etter en hel natt */
   /* Det første raidet kommer tidlig, uten trekning. */
   if (!S.humb && (S.rwait || 0) >= HUMBDAY) return raidSpawn();
-  const w = (S.rwait || 0) - divCool() - (diff().rc || 0); if (w < 0 || (S.rwait || 0) < 1) return false;
-  return Math.random() < (p != null ? p : divP0() + RAIDPITY * w) * (diff().rf || 1) ? raidSpawn() : false;
+  const w = (S.rwait || 0) - divCool() - pgRc(); if (w < 0 || (S.rwait || 0) < 1) return false;   /* pg8 (10c) */
+  return Math.random() < (p != null ? p : divP0() + RAIDPITY * w) * pgRf() ? raidSpawn() : false;
 }
 /* Seieren er fangsten: den legendariske blir med deg i det raidet er vunnet, uten kast. Nivået er som for et møte i gresset (etter laget ditt),
    ikke raidnivået. res.cau = { u, isNew } til oppsummeringen. */
 function raidCatch(id, dk, res, sh) {
   const e = genEnc({ ids: [id] }), isNew = !S.caught[id], m = addMon(id, e.lv, dk ? 2 : sh ? 1 : 0, 0, e.g);
   /* div9b: en duplikat er ikke bortkastet: den får 31 i sine tre beste verdier. */
-  if (!isNew && !dk && Array.isArray(m.iv)) { BST[id - 1].map((b, i) => [b, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).forEach(([, i]) => { m.iv[i] = 31; }); if (res) res.dup = 1; }
+  if (typeof pgOn === 'function' && pgOn()) { if (!dk && !sh && Array.isArray(m.iv)) m.iv = m.iv.map(v => v >= 31 ? 31 : 5 + rnd(27)); }   /* pg9: fra 5 i raid, og ingen duplikatregel */
+  else if (!isNew && !dk && Array.isArray(m.iv)) { BST[id - 1].map((b, i) => [b, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).forEach(([, i]) => { m.iv[i] = 31; }); if (res) res.dup = 1; }
   if (res) { res.cau = { u: m.u, isNew }; if (isNew) { res.cau.c = NEWCOIN[tierOf(id)] || 0; S.coins += res.cau.c; } }
   return m;
 }
@@ -3425,7 +3431,7 @@ function finishRaid(B) {
   const win = B.over === 'win', id = B.tr.leg, R = S.raid, nm = B.tr.n, t = B.tr.lt, res = { mode: 'raid', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: 'legend', leg: id };
   if (win) {
     grantXp(B, res); achInit().rw++; recCheck('raid:' + id + (B.tr.dk ? 'd' : ''), B.turn, res, 1);
-    const full = Math.round(RAIDCOIN[t - 1] * (B.dc || 1) * evCoin() * ngMult()), chs = !!(R && !R.ev);   /* bel3: halvparten nå, resten i kistene */
+    const full = Math.round(RAIDCOIN[t - 1] * (B.dc || 1) * evCoin() * ngMult() * pgCm()), chs = !!(R && !R.ev);   /* bel3: halvparten nå, resten i kistene */
     res.coins = chs ? Math.round(full / 2) : full; S.coins += res.coins; evPerk(res);
     if (chs) { rchFlush(); const G = raidGrade(B); S.rch = { g: G.g, n: G.g + 1, c: raidChests(full, G.t), o: [], id: B.tr.dk ? 150 : id, at: dayKey(), cr: [G.nf ? 1 : 0, G.nb ? 1 : 0, G.fast ? 1 : 0], tn: G.tn, md: G.med }; res.rch = G.g + 1; }
     const c = ngCandy(RAIDCANDY[t - 1]); S.items.candy = (S.items.candy || 0) + c; res.items.push(`${c} × Rare Candy`);

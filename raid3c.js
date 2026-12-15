@@ -41,10 +41,11 @@ const G3C = (() => {
   X.DEPS[487] = ['br'];   /* Giratina runde 2 (Opus 8.12): treneren er Brendan-standarden */
   X.DEPS[150] = ['br'];   /* Mewtwo 4.6: treneren på hylla */
   X.DEPS[383] = ['fx'];   /* Groudon runde 11.12: flammene fra den felles verktøykassa (c3/fx.js) */
-  X.DEPS[384] = ['br'];   /* Brendan, personen i introen (c3/br.js, G3C.br; Rayquaza del 3, Opus 8.12). En art som vil ha ham, legges til her med 'br' */
+  X.DEPS[384] = ['fx', 'br'];   /* Brendan, personen i introen (c3/br.js, G3C.br; Rayquaza del 3, Opus 8.12). En art som vil ha ham, legges til her med 'br' */
   X.DEPS[646] = ['fx'];   /* Kyurem runde 10 (Fable 11.12): den felles verktøykassa for effekter (c3/fx.js, G3C.fx) */
+  X.DEPS[386] = ['fx'];   /* Deoxys (v2-stor-a 15.12): nedslaget på månen med verktøykassa */
   X.DEPS[494] = ['fx'];   /* Victini v3 (Fable 15.12): den felles verktøykassa for effekter (c3/fx.js) */
-  X.DEPS[486] = ['fx'];   /* Regigigas (c3/486.js, v2): den felles verktøykassa for effekter (c3/fx.js: korn, slør, ringen, føttene og stegene) */
+  X.DEPS[486] = ['fx'];   /* Regigigas (c3/486.js, v5): den felles verktøykassa for effekter (c3/fx.js: korn, slør, ringen, føttene og stegene) */
 
   /* ---------- Småting alle bruker ---------- */
   X.lerpC = (u, a, b, k) => { const x = hex(a), y = hex(b); u.value.setRGB(mix(x[0], y[0], k), mix(x[1], y[1], k), mix(x[2], y[2], k)); };

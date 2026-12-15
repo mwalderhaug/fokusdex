@@ -1769,7 +1769,8 @@ void main(){ float y = clamp((vW.y + .35) / max(uH, .01), 0., 1.), az = atan(vW.
       /* ladningen (chg): hula går mørkest rett før slaget. Slaget (stk): krystallene og sjøen blusser i hans farge, og det dør ut over et par sekunder. */
       const tau = t - Q.STRIKE, chg = S.ar || tau >= 0 ? 0 : sm3(seg(t, SUG, Q.STRIKE - 0.12)), stk = S.ar || tau < 0 ? 0 : Math.exp(-tau * 1.25) * (1 - Math.exp(-tau * (S.pf ? 11 : 30))),   /* raseriet: lyset stiger over tre bilder (kampens vinkel står midt i det) */ fl = max(max(f1, f2, f3) * fdn, stk);
       S.chg = chg; S.stk = stk;
-      caveSet(S, t, { mode: 0, cold: 0, dark: c01(dk * (1 - 0.35 * fl) + 0.3 * chg), up: (mix(0.5, 1, end) + 0.5 * fl) * (1 - 0.6 * chg) + 0.6 * stk, upc: hexOf(mixC('#3a9ad8', '#9a86ee', c01(fl * 1.3))), gl: mix(0.55, 1, end) * (1 - 0.5 * chg) + 0.5 * stk, col: mix(0.09, 0.15, end) * (1 - 0.75 * chg), emb: 0 });
+      const cdm = S.pf || ord('gmork') ? 1 : 0, dkC = chg * (cdm ? 0.3 : -0.16), upC = chg * (cdm ? 0.6 : -0.5), glC = chg * (cdm ? 0.5 : -0.35), coC = chg * (cdm ? 0.75 : 0.2);   /* sa28: suget leses på en telefon (før: hula gikk nesten i svart i to sekunder) */
+      caveSet(S, t, { mode: 0, cold: 0, dark: c01(dk * (1 - 0.35 * fl) + dkC), up: (mix(0.5, 1, end) + 0.5 * fl) * (1 - upC) + 0.6 * stk, upc: hexOf(mixC('#3a9ad8', '#9a86ee', c01(fl * 1.3))), gl: mix(0.55, 1, end) * (1 - glC) + 0.5 * stk, col: mix(0.09, 0.15, end) * (1 - coC), emb: 0 });
       if (c.isl.material.uniforms.uCv) { const iu = c.isl.material.uniforms; iu.uCv.value = 1; iu.uSh.value.set(0, 0.1, 0.6, t > WK1 ? 0.9 : 0); }
       if (c.isl.material.uniforms.uHq) gndSet(S, { ck: [0, 0, 0, 0], pl: [0, 0, 2, 0], hq: [0, 0, 0, 0] });
       if (S.mote) S.mote.material.uniforms.uA.value = mix(0.6, 0.8, end);
