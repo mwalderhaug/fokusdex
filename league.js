@@ -3240,7 +3240,7 @@ function rageClear(B, ev) {
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
 /* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
-const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, 480: 0, 485: 0, swd: 0, nat: 0, 482: 0, regi: 0, eonq: 0, bt: 0, 490: 0, boost: 1 };   /* stor13: 490 Manaphys hjertebytte */   /* stor12: bt Burned Tower */   /* stor11: eonq spørsmålet om Latias og Latios */   /* stor10: regi punktskriften */   /* stor9: 482 Azelfs vilje */   /* stor8: nat været over forsiden */   /* stor6: 485 Heatrans varme; stor7: swd sverdenes prøve */   /* stor5: 480 Uxies minne */   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, 480: 0, 485: 0, swd: 0, nat: 0, 482: 0, regi: 0, eonq: 0, bt: 0, 490: 0, judg: 0, boost: 1 };   /* stor13: 490 Manaphys hjertebytte */   /* stor12: bt Burned Tower */   /* stor11: eonq spørsmålet om Latias og Latios */   /* stor10: regi punktskriften */   /* stor9: 482 Azelfs vilje */   /* stor8: nat været over forsiden */   /* stor6: 485 Heatrans varme; stor7: swd sverdenes prøve */   /* stor5: 480 Uxies minne */   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
   try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
@@ -3474,6 +3474,13 @@ function raidForm(B, ev, to) {
 const ARCW = [10, 3, 2, 2];
 const ARCEV = 3, ARCEV2 = 2;
 /* Den første platen, idet fase 2 starter (løftet): velges alltid, også når din Pokémon nettopp besvimte (da mot den neste som står). */
+/* JUDGMENT MED PLATEN (judg1, STORE_EGENSKAPER nr. 2, forslag_balanse.md F7; Jazz 1.12): i Arceus-raidet er Judgment alltid supereffektiv (×2, uansett type,
+   også mot den som ellers tåler den), unntatt mot den som bærer Legend Plate (HELD.lplate): mot den er Judgment et vanlig angrep etter typene. Arceus bruker
+   Judgment bare som den varslede signaturen (aiAct), og varselet kommer også mot den som tåler den (sigCheck), så du kan bytte inn bæreren. Platen skal bli
+   premien fra Ghetsis Prime og Cynthia Prime; til de finnes, gis den i Sandbox. effM i battle.js spør judgX. RAIDMK.judg (av). */
+const judgOn = (B, u) => !!RAIDMK.judg && !!B && !!B.raid && !!u && !!u.big && u.id === ARCEUS && !(B.tr && B.tr.dk);
+const judgX = (B, u, t, m) => !!m && m[0] === 'Judgment' && !!t && judgOn(B, u) && !(hi(B, t) || {}).lplate ? 2 : 0;
+const judgTxt = () => !RAIDMK.judg ? '' : ' <b>Arceus</b> warns before Judgment, and Judgment is always super effective, except against a Pokémon that holds the Legend Plate.';
 function arcFirst(B, ev) { const f = B.foe[B.b]; if (!f || f.id !== ARCEUS || B.tr.dk) return false; B.arc = 0; return arcPlate(B, ev, 1); }
 function arcPlate(B, ev, force) {
   const f = B.foe[B.b], b0 = B.me[B.a], b = b0 && b0.hp > 0 ? b0 : force ? B.me.find(x => x && x.hp > 0) : null; if (f.id !== ARCEUS || f.hp <= 0 || !b) return false;

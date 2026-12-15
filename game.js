@@ -97,6 +97,7 @@ const PLATEX = 1.2, HELD = {};
   [['Liechi', 2, 'Attack'], ['Ganlon', 3, 'Defense'], ['Petaya', 4, 'Sp. Atk'], ['Apicot', 5, 'Sp. Def'], ['Salac', 6, 'Speed']].forEach(([n, i, s]) => add(n.toLowerCase(), n + ' Berry', 300, 10, 'once', { pinch: i }, `${s} rises when its HP falls to a quarter`));
   ['Chilan', 'Chople', 'Coba', 'Kebia', 'Shuca', 'Charti', 'Tanga', 'Kasib', 'Babiri', 'Occa', 'Passho', 'Rindo', 'Wacan', 'Payapa', 'Yache', 'Haban', 'Colbur', 'Roseli'].forEach((n, t) => add('r' + t, n + ' Berry', 250, 9, 'once', { res: t }, t ? `Halves one super effective ${TYN[t]} hit` : 'Halves one Normal hit'));
   [null, 'Fist', 'Sky', 'Toxic', 'Earth', 'Stone', 'Insect', 'Spooky', 'Iron', 'Flame', 'Splash', 'Meadow', 'Zap', 'Mind', 'Icicle', 'Draco', 'Dread', 'Pixie'].forEach((n, t) => { if (n) add('p' + t, n + ' Plate', 5000, 10, 'plate', { ty: t }, `${TYN[t]} moves hit ${Math.round((PLATEX - 1) * 100)} % harder`); });
+  add('lplate', 'Legend Plate', 0, 99, 'legend', { lplate: 1 }, "Arceus's Judgment hits its holder as a normal move (judg1: the Arceus raid, RAIDMK.judg)");   /* judg1: ikke i butikken (gruppa 'legend') */
   add('eviolite', 'Eviolite', 5000, 8, 'gear', { evio: 1 }, 'Defense and Sp. Def ×1.5 for a Pokémon that can still evolve');
   add('muscleband', 'Muscle Band', 4000, 9, 'gear', { band: 1 }, 'Physical moves hit 10 % harder');
   add('wiseglasses', 'Wise Glasses', 4000, 9, 'gear', { glass: 1 }, 'Special moves hit 10 % harder');

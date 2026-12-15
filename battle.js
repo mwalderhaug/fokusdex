@@ -410,6 +410,8 @@ function abPow(B, u, m, ua) {
   return x;
 }
 /* Typetreffet slik det blir i kampen: med Scrappy hos den som slår, og i de sterke vindene. */
+/* judg1: effektiviteten til angrepet m, med Judgment i Arceus-raidet (judgX i league.js, RAIDMK.judg). */
+const effM = (B, u, t, m) => (typeof judgX === 'function' && judgX(B, u, t, m)) || effX(B, u, t, m[1]);
 const effX = (B, u, t, ty) => typeEff(ty, t, { scrappy: !!u && ab(u) === 'scrappy', wind: !!B && !!B.wx && B.wx.k === 'wind' });
 /* Bytter form midt i kampen (Meloetta med Relic Song, og når den blir rasende i et raid). k = plassen i MEGA + 1, eller 0 for grunnformen. */
 /* Dagens event (evApply ga b.evm, gangeren i alle verdier) følger med når formen skifter midt i kampen: Mega, Primal og formene. */
@@ -469,7 +471,7 @@ const chain4 = l => l.reduce((a, k) => (a * k + 2048) >> 12, 4096);   /* chainMo
 const stageS = (v, s) => s >= 0 ? Math.floor(v * (2 + s) / 2) : Math.floor(v * 2 / (2 - s));   /* getStat */
 function dmgOfR(B, u, t, m, pow, crit, roll) {
   const phys = m[4] === 1, n = m[0], ai = phys ? 1 : 3, d0 = phys || n === 'Psyshock' || n === 'Psystrike' || n === 'Secret Sword' ? 2 : 4, di = B.wroom ? 6 - d0 : d0, raw = n === 'Chip Away' || n === 'Sacred Sword';
-  const tl = m === STRUGGLE, au = n === 'Foul Play' ? t : u, ua = ab(u), ta = mold(u) ? '' : ab(t), eff = tl ? 1 : effX(B, u, t, m[1]), uh = hi(B, u), th = hi(B, t);
+  const tl = m === STRUGGLE, au = n === 'Foul Play' ? t : u, ua = ab(u), ta = mold(u) ? '' : ab(t), eff = tl ? 1 : effM(B, u, t, m), uh = hi(B, u), th = hi(B, t);
   /* Styrken (BasePower): Technician, evnen (abPow: Tough Claws, Mega Launcher, Strong Jaw, Sharpness, Sheer Force, Sand Force), -ate, platen, Muscle Band og
      Wise Glasses, Electric Terrain, Mud og Water Sport, Dry Skin mot Fire og Shadow-Pokémon. */
   const bp = [], ap = abPow(B, u, m, ua) / (m[19] || 1);
@@ -515,7 +517,7 @@ function dmgOfR(B, u, t, m, pow, crit, roll) {
 function dmgOf(B, u, t, m, pow, crit, roll) {
   if (DMGR) return dmgOfR(B, u, t, m, pow, crit, roll);   /* mek12 L36 */
   const phys = m[4] === 1, n = m[0], ai = phys ? 1 : 3, d0 = phys || n === 'Psyshock' || n === 'Psystrike' || n === 'Secret Sword' ? 2 : 4, di = B.wroom ? 6 - d0 : d0, raw = n === 'Chip Away' || n === 'Sacred Sword';
-  const tl = m === STRUGGLE, au = n === 'Foul Play' ? t : u, ua = ab(u), ta = mold(u) ? '' : ab(t), eff = tl ? 1 : effX(B, u, t, m[1]);   /* mek7 L9: Struggle er typeløs */
+  const tl = m === STRUGGLE, au = n === 'Foul Play' ? t : u, ua = ab(u), ta = mold(u) ? '' : ab(t), eff = tl ? 1 : effM(B, u, t, m);   /* mek7 L9: Struggle er typeløs */
   if (ua === 'technician' && pow <= 60) pow *= 1.5;
   let a = au.st[ai] * (crit && au.sg[ai] < 0 ? 1 : stgM(au.sg[ai])), d = t.st[di] * ((crit && t.sg[di] > 0) || raw ? 1 : stgM(t.sg[di]));
   if (phys && n !== 'Foul Play') { if (u.v.slow) a *= 0.5; if (ua === 'hugepower' || ua === 'purepower') a *= 2; }
@@ -876,7 +878,7 @@ function useMove0(B, s, k, ev, ord) {
     }
   }
   if (m[4] > 0) {
-    const fixed = bideD ? () => bideD : FIXED[m[0]], te = m === STRUGGLE ? 1 : effX(B, u, t, m[1]), e = fixed ? 1 : te;   /* mek9 L8 */
+    const fixed = bideD ? () => bideD : FIXED[m[0]], te = m === STRUGGLE ? 1 : effM(B, u, t, m), e = fixed ? 1 : te;   /* mek9 L8 */
     if (t.big && BIGNO.has(m[0])) { say(`${nmOf(o, t)} is far too strong for that!`); return stop(); }
     if (te === 0) { say(`It doesn't affect ${lc(nmOf(o, t))}…`); crash(); boomOut(); return stop(); }
     if (m[0] === 'Sky Drop' && ((skyT && skyT !== t) || t.ty.includes(2))) { say(skyT === t ? `It doesn't affect ${lc(nmOf(o, t))}…` : 'But it failed!'); return stop(); }   /* mek8 L3 */
@@ -1124,7 +1126,7 @@ function estDmg(B, u, t, m) {
   if (m[4] === 0) return 0;
   m = mvEff(B, u, m);
   if (FIXED[m[0]]) return effX(B, u, t, m[1]) === 0 && m[0] !== 'Bide' ? 0 : FIXED[m[0]](u, t, B) || 0;
-  if (effX(B, u, t, m[1]) === 0 || abImm(u, t, m)) return 0;
+  if (effM(B, u, t, m) === 0 || abImm(u, t, m)) return 0;
   if (B.wx.pr && ((B.wx.k === 'rain' && m[1] === 9) || (B.wx.k === 'sun' && m[1] === 10))) return 0;
   if (m[6] === 9) return lvE(u) >= lvE(t) && !t.big ? t.hp * 0.3 : 0;
   let d = dmgOf(B, u, t, m, powOf(B, u, t, m, 1), false, false) * hitsFor(B, u, m, true) * accOf(B, m, u, t) * (ab(u) === 'parentalbond' && !m[13] && m[6] !== 9 ? 1.25 : 1);
@@ -1344,7 +1346,7 @@ function aiBig(B, u, t, iq, opts) {
   /* Hvor godt hvert angrep biter på den som står inne (0 = virker ikke, også med evnen), og om noe biter minst 1×. Målt 8.12 (v1): å gardere seg med et angrep
      som tas høyst 0,5× så dumt ut i kampen («It's not very effective»), og det var det Jazz klaget på. Så: bare angrep som biter garderer, et svakt angrep velges
      bare når ingenting biter, og når flere slår ut, velges det mest effektive. */
-  const ef = opts.map(o => { const m = mvEff(B, u, mvOf(o)); return m[4] > 0 ? (abImm(u, t, m) ? 0 : effX(B, u, t, m[1])) : -1; });
+  const ef = opts.map(o => { const m = mvEff(B, u, mvOf(o)); return m[4] > 0 ? (abImm(u, t, m) ? 0 : effM(B, u, t, m)) : -1; });
   const bites = opts.some((o, j) => ef[j] >= 1 && o[1] > 0), tacOk = ((u.v.tacN || 0) + 1) * 4 <= (u.v.acts || 0) + 4;
   opts.forEach((o, j) => {
     const m = mvOf(o), n = m[0];
@@ -1382,6 +1384,7 @@ function aiAct(B) {
   u.mv.forEach((x, k) => {
     if (x.pp <= 0 || (V.taunt && MOVES[x.i][4] === 0) || (V.hblock && (MOVES[x.i][6] === 3 || MOVES[x.i][6] === 8 || HEALS.has(MOVES[x.i][0]))) || (V.dis && V.dis.k === k) || (V.enc && V.enc.k !== k) || (V.torm && V.last === k && u.mv.length > 1) || (t.v.imprison && t.mv.some(y => y.i === x.i)) || (B.grav && GRAVNO.has(MOVES[x.i][0]))) return;   /* mek8 L5 */
     const m = MOVES[x.i]; let sc;
+    if (m[0] === 'Judgment' && typeof judgOn === 'function' && judgOn(B, u)) return;   /* judg1: Judgment bare som den varslede signaturen */
     if (m[4] > 0) {
       const d = estDmg(B, u, t, m);
       sc = Math.min(100, d / t.hp * 100) + (d >= t.hp ? 30 + (m[5] > 0 ? 12 : 0) : 0);
@@ -1437,7 +1440,7 @@ function sigCheck(B, ev) {
   if (V.sigq != null || V.rech || V.lock || V.acts - (V.sigl || 0) < SIGEV - 1) return;
   const k = u.mv.findIndex(x => x.i === B.tr.sigm); if (k < 0) return;
   const m = mvEff(B, u, MOVES[u.mv[k].i]);
-  if (t && t.hp > 0 && m[4] > 0 && (effX(B, u, t, m[1]) <= 0.5 || abImm(u, t, m))) return;
+  if (t && t.hp > 0 && m[4] > 0 && !(typeof judgOn === 'function' && m[0] === 'Judgment' && judgOn(B, u)) && (effM(B, u, t, m) <= 0.5 || abImm(u, t, m))) return;   /* judg1: varselet også mot den som tåler den */
   if ((m[0] === 'Doom Desire' || m[0] === 'Future Sight') && B.sd.me.fut) return;
   V.sigq = k;
   ev.push({ t: 'anim', side: 'foe', mi: u.mv[k].i, self: 1, charge: 1 }, { t: 'msg', s: `${nmOf('foe', u)} is gathering its power! ${m[0]} comes next turn.`, sigq: 1 });
