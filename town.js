@@ -385,7 +385,7 @@ const townEsc = s => typeof esc === 'function' ? esc(s) : String(s);
 function townPanelHtml(k, st) {
   const c = townCard(k, st), b = c.b;
   const wk = c.wk ? `<div class="tw-wk">${c.wk.map(w => `<em class="${w.on ? 'on' : ''}${w.past ? ' past' : ''}" aria-label="${tl(UKADAY[w.dow])}: ${townEsc(tl(w.soon ? 'Gym Leader' : w.n))}"><span>${tl(TOWNDAY[w.dow])}</span>${icn(UKAIC[w.k] || 'spark')}</em>`).join('')}</div>` : '';
-  if (TOWNROOMS[k] && b.a && !b.off) { b.a = 'twroom'; b.d = k; }
+  const RM = TOWNROOMS[k]; if (RM && b.a && !b.off) { b.a = 'twroom'; b.d = k; if (RM.btn) b.t = RM.btn; if (RM.line) { const l = RM.line(st); if (l) c.l = l; } }
   return `<span class="tw-pic${k === 'league' && !st.mode.done ? ' tn' : ''}">${icn(c.ic)}</span><span class="tw-ptx"><b>${townEsc(c.t)}</b><span>${townEsc(c.l)}</span></span>${wk}`
     + `<button type="button" class="tw-pbtn"${b.a ? ` data-a="${b.a}"` : ''}${b.d != null ? ` data-k="${b.d}"` : ''}${b.off ? ' disabled' : ''}>${townEsc(b.t)}</button>`;
 }
@@ -602,8 +602,9 @@ function townNews() {
   if (!n || (sh && !sh.hidden) || (ov && !ov.hidden) || typeof newsEl !== 'function' || typeof openSheet !== 'function') return;
   const h = newsEl(); if (h) openSheet(`<div id="twnews" class="stack">${h}</div>`);
 }
-/* ROMMENE (v2-layout): townRoom(k, { open(k) }) gir stedet k et rom. Da går knappen i panelet inn i rommet (twroom → townEnter: kameraet går mot huset på
-   0,5 s, så kalles open). Rommet viser seg selv (VIEW, #ov eller eget lag) og kaller townBack() for «‹ Town». Uten rom går knappen dit den går i dag (fanene). */
+/* ROMMENE (v2-layout): townRoom(k, { open(k), btn?, line?(st) }) gir stedet k et rom. Da går knappen i panelet inn i rommet (twroom → townEnter: kameraet går
+   mot huset på 0,5 s, så kalles open), med btn som tekst på knappen og line(st) som linja om de er gitt. Rommet viser seg selv (VIEW, #ov eller eget lag) og kaller
+   townBack() for «‹ Town». Uten rom går knappen dit den går i dag (fanene). Notatet: dev/steg7/remake/kveld.md, «Krokene for rommene». */
 const TOWNROOMS = {};
 function townRoom(k, def) { TOWNROOMS[k] = def; if (TWN.el && TWN.el.isConnected && TWN.sel) townPanel(TWN.sel); }
 function townEnter(k) {
