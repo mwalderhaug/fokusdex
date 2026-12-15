@@ -2709,7 +2709,7 @@ function betfSheet(m) {
   const step = () => { if (!document.getElementById('betb')) return; const q = betfSim(m, 20, us); if (q.p != null) { save(); const b = document.getElementById('betb'); if (b) b.innerHTML = body(q.p); } else setTimeout(step, 0); };
   setTimeout(step, 80);
 }
-actReg({ betf: el => betfSheet(el.dataset.m), betfgo: el => { const m = el.dataset.m, T = betfPlace(m, +el.dataset.n, m === 'pwt' ? (BT.wsel || []).slice() : null); if (!T) return toast(tl('The bet could not be placed.')); sfx.coin(); buzz(20); closeSheet(); render(); toast(`Bet placed: ${nb(T.s)} coins at ×${T.x}.`); } });
+actReg({ betf: el => betfSheet(el.dataset.m), betfgo: el => { const m = el.dataset.m, T = betfPlace(m, +el.dataset.n, m === 'pwt' ? (BT.wsel || []).slice() : null); if (!T) return toast(tl('The bet could not be placed.')); sfx.coin(); buzz(20); closeSheet(); render(); const b = $('#ov .bet-b'); if (b) b.outerHTML = betfRow(m, m === 'pwt' ? (BT.wsel || []).slice() : null); toast(`Bet placed: ${nb(T.s)} coins at ×${T.x}.`); } });   /* bet2: raden sier satsen med en gang */
 /* stor5: Uxies minne: et angrep i plass k som ikke er brukt i kampen ennå, vises som «???». */
 const uxHid = (B, k) => !!B && !!B.uxs && k >= 0 && !!B.me[B.a] && !!B.me[B.a].mv[k] && !B.uxs[B.me[B.a].mv[k].i];
 const betResEl = res => { const T = res.bet; if (!T) return ''; return T.back ? `<div class="card bet-r"><b>Your bet is back</b><span class="sm tn">${nb(T.s)} coins: the final was played with another team</span></div>`
@@ -3729,7 +3729,7 @@ function gdScreen() {
     ov(`${top}<div><div class="evr-k" style="color:var(--t${R.ty})">${TYN[R.ty]} Gym</div><h1 class="big" style="margin-top:6px">${R.k <= GDN ? tl('Defend your title') : tl('Keep defending')}</h1>
       <p class="sm" style="margin-top:6px">${R.k < GDN ? tl('Trainers come for your badge. Win all six and it is yours.') : R.k === GDN ? (typeof gd3 === 'function' && gd3() && !gdFoe().team.some(m => m.ms) ? tl('The last one is a super challenger: a hero from the games, with their region\'s starter.') : tl('The last one is a super challenger: a hero from the games, with their region\'s starter and a Mega.')) : tl('Every battle is harder, and every win pays more. A loss ends the defense, and you keep everything you won.')}</p></div>
       ${gdLadderEl(R, G)}${gdFoeEl(R)}<div><div class="lab">${tl('Your team')} · Lv ${GDLV}</div>${gdTeamEl(R.team)}</div>
-      <div class="acts"><button type="button" class="btn gold" data-a="gdgo">${tl('Open the doors')}</button></div>`, 'tint gdov', `var(--t${R.ty})`);
+      ${betfRow('gd')}<div class="acts"><button type="button" class="btn gold" data-a="gdgo">${tl('Open the doors')}</button></div>`, 'tint gdov', `var(--t${R.ty})`);
     return;
   }
   if (!gdOpen()) { closeOv(); return render(); }
@@ -3750,7 +3750,7 @@ function gdScreen() {
     ${sel.length ? `<div class="gdtr"><p class="sm">${tl('Train them before the doors open: Rare Candy, training, moves and items. The team locks at the first battle, until the defense is over.')}</p><div class="gdtrr">${sel.map(monBy).filter(Boolean).map(m => `<button type="button" class="gdtb" data-a="gdtrain" data-u="${m.u}">${spr(m.id, { sh: m.sh, s: '30px' })}<span>${tl('Train')}</span></button>`).join('')}</div></div>` : ''}
     <div class="row gdcnt"><span class="pill tn${nl > 1 ? ' bad' : ''}">${tl('Legendary')} ${nl}/1</span><span class="pill tn${nm > 1 ? ' bad' : ''}">Mega ${nm}/1</span><span class="sp"></span><button type="button" class="btn sm2" data-a="gdsug">${tl('Suggest')}</button></div>
     <div class="gdlist">${list.map(m => { const on = sel.includes(m.u); return `<button type="button" class="gdrow${on ? ' on' : ''}" data-a="gdm" data-u="${m.u}" aria-pressed="${on}">${spr(m.id, { sh: m.sh, s: '40px' })}<span class="sp"><b>${esc(mName(m))}</b><span class="sm tn">Lv ${m.lv}${m.lv !== GDLV ? ' → ' + GDLV : ''}${isLeg(m.id) ? ' · ' + tl('Legendary') : ''}${m.ms ? ' · Mega' : ''}</span></span>${tyEl(m)}</button>`; }).join('')}</div>
-    ${why ? '' : betfRow('gd')}<div class="acts"><button type="button" class="btn gold" data-a="gdgo"${why ? ' disabled' : ''}>${why ? esc(tl(why)) : tl('Lock the team · open the doors')}</button></div>`, 'tint gdov', `var(--t${T})`);
+    <div class="acts"><button type="button" class="btn gold" data-a="gdgo"${why ? ' disabled' : ''}>${why ? esc(tl(why)) : tl('Lock the team · open the doors')}</button></div>`, 'tint gdov', `var(--t${T})`);
 }
 /* Kortet i oversikten etter kampen. */
 function gdResEl(res) {
@@ -3781,7 +3781,7 @@ actReg({
   gdsug: () => { if (BT.gdty == null) return; BT.gdsel = gdBest(BT.gdty, 6); sfx.ok(); gdScreen(); },
   gdgo: () => {
     const G = gdSt(); if (!gdOpen()) { closeOv(); return render(); }
-    if (!G.run) { const why = gdWhy(BT.gdty, BT.gdsel || []); if (why) { sfx.warn(); return toast(tl(why)); } if (!gdStart(BT.gdty, BT.gdsel)) return; }
+    if (!G.run) { const why = gdWhy(BT.gdty, BT.gdsel || []); if (why) { sfx.warn(); return toast(tl(why)); } if (!gdStart(BT.gdty, BT.gdsel)) return; if (G.run && G.run.k === GDN && betfRow('gd')) { sfx.open(); return gdScreen(); } }   /* bet2: et forsøk som starter ved superutfordreren stopper ved veddemålet */
     PACK.unlock(); sfx.start(); BT.busy = false; startBattle(gdBattle());
   }
 });
