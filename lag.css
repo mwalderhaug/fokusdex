@@ -190,7 +190,10 @@
 .lg-sg .lg-mvb{padding:12px 11px!important;container-type:inline-size}.lg-sg .lg-mvb h4{font-size:clamp(13px,calc(100cqw * 15.6 / var(--w,1)),16px)}.lg-sg .lg-kr{gap:3px}.lg-sg .lg-kr i{width:8px;height:8px}.lg-sg .lg-ty{--ts:26px!important}
 .lg-beat{position:absolute;left:18px;right:14px;top:566px;display:flex;align-items:flex-start;gap:8px}
 .lg-beat b{font:700 19px/28px var(--serif);text-shadow:0 2px 10px rgba(0,0,0,.7);flex:none}
-.lg-beat>span{display:flex;flex-wrap:wrap;gap:4px}
+/* typene står på én linje og krymper litt når de ikke får plass (ingen enslig ikon på linja under); over ti brytes de som før */
+.lg-beat>span{flex:1;min-width:0;min-height:28px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,28px);align-items:center;gap:4px}
+.lg-beat>span .lg-ty{width:100%;height:auto;aspect-ratio:1}
+.lg-beat>span.w{display:flex;flex-wrap:wrap}.lg-beat>span.w .lg-ty{width:var(--ts);height:var(--ts)}
 .lg-beat em{font-style:normal;font-size:15px;line-height:28px;color:var(--ink3)}
 .lg-sg .lg-emp{padding:0;line-height:118px}
 /* arkene over kortet */

@@ -374,7 +374,7 @@ LGV.moves = t => {
     <div class="lg-mg">${m.mv.map((x, i) => lgMvBox(x, 'lgslot', i, LG.mv === i)).join('')}${Array.from({ length: Math.max(0, 4 - m.mv.length) }, (_, j) => j ? '<span class="lg-mve" aria-hidden="true"></span>'
       : `<button type="button" class="lg-mve lg-a${LG.mv === m.mv.length ? ' on' : ''}" data-a="lgslot" data-k="${m.mv.length}" aria-label="${tl('Empty')}">${lgI('plus', 26, 2.2)}</button>`).join('')}</div>
     <div class="lg-swf lg-a"><b>${tl('Swap for')}</b><button type="button" data-a="lgall" data-u="${m.u}">${tl('See all')}</button></div><div class="lg-sg">${lgSugs(m).map(x => lgMvBox(x, 'lgsug', x, LG.ms === x)).join('') || `<p class="lg-emp">${tl('No other moves yet')}</p>`}</div>
-    <div class="lg-beat lg-a"><b>${tl('Beats')}</b><span>${B.map(x => lgTy(x, 28)).join('') || `<em>${tl('nothing yet')}</em>`}</span></div></div></div></div>` };
+    <div class="lg-beat lg-a"><b>${tl('Beats')}</b><span${B.length && B.length <= 10 ? '' : ' class="w"'}>${B.map(x => lgTy(x, 28)).join('') || `<em>${tl('nothing yet')}</em>`}</span></div></div></div></div>` };
 };
 function lgMvSwap(m) {
   if (LG.mv < 0 || LG.ms < 0 || !m || m.mv.includes(LG.ms) || (typeof locked === 'function' && locked())) return;
