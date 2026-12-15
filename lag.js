@@ -42,7 +42,29 @@ const LGIC = { back: 'M15 5l-7 7 7 7', more: 'M6 12h.01M12 12h.01M18 12h.01', up
 const lgI = (k, s = 22, w = 2.2, fill) => `<svg class="lg-i" viewBox="0 0 24 24" width="${s}" height="${s}" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${k === 'more' ? 4 : w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${LGIC[k]}"/></svg>`;
 const lgCoin = n => `<span class="lg-my tn"><i class="lg-coin"></i>${nb(n)}</span>`;
 const lgEsc = s => typeof esc === 'function' ? esc(s) : String(s);
-const lgTy = (t, s) => t >= 0 && typeof TYG !== 'undefined' && TYG[t] ? `<span class="tyi lg-ty" style="--c:var(--t${t});--ts:${s}px" title="${TYN[t]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TYG[t]}"/></svg></span>` : '';
+/* Typeikonene i rommet (Jazz 15.12: «de fargene på moves var aaaalt for dårlig … mer tydelig farger og mer ryddig symbol»): en skive i typens egen farge fra spillene
+   (--k0–--k17 i lag.css) med et fylt symbol (LGTY, 24 × 24, egne tegninger: pakken har ingen typeikoner) i blekket: hvitt, eller mørkt blått på de lyse typene (LGINK),
+   så kontrasten holder. Bare rommet bruker dem: tyIc, TYG og --t0–--t17 (Dex, kampen) er som før. */
+const LGTY = ['M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM12 7.8a4.2 4.2 0 1 1 0 8.4a4.2 4.2 0 1 1 0-8.4z',
+  'M4.35 11.2V6.65a1.65 1.65 0 0 1 3.3 0V11.2zM8.35 11.2V6.65a1.65 1.65 0 0 1 3.3 0V11.2zM12.35 11.2V6.65a1.65 1.65 0 0 1 3.3 0V11.2zM16.35 11.2V6.65a1.65 1.65 0 0 1 3.3 0V11.2zM4.35 11.9H19.65V16.6a3 3 0 0 1-3 3H7.35a3 3 0 0 1-3-3zM4.35 14.4h9.1a.4.4 0 0 1 0 .8h-9.1z',
+  'M20.3 5.3C14.2 4.8 7.6 6.1 3.4 9.6c2.6.2 4.6.6 6 1.3-2.4.5-4.3 1.4-5.6 2.8 2.6 0 4.8.3 6.4 1-1.7.8-3 1.9-3.8 3.4 4.6.5 8.7-.6 11.6-3.4 2.1-2 2.9-5.4 2.3-9.4z',
+  'M12 2.8c-4 0-7.2 3.1-7.2 7.1 0 2.4 1.1 4.4 3 5.7V18a1.8 1.8 0 0 0 1.8 1.8h4.8a1.8 1.8 0 0 0 1.8-1.8v-2.4c1.9-1.3 3-3.3 3-5.7 0-4-3.2-7.1-7.2-7.1zM9.3 8.3a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM14.7 8.3a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM12 12.8l1 1.7h-2zM10.85 16.7h.75v3.1h-.75zM12.4 16.7h.75v3.1h-.75z',
+  'M6.3 12.1C7.5 9 9.6 7.1 12 7.1s4.5 1.9 5.7 5zM5.2 13.5h13.6l1.1 2.7H4.1zM3.6 17.5h16.8l.9 2.3H2.7z',
+  'M8.2 4.2h7.4l5 5.6-1.6 8.3-6.6 2.3-6.8-2.4-2.1-7.3zM12 12.6l-4.7-2.5.45-.8 4.25 2.25 4.3-2.25.45.8zM11.6 12.4h.8v7.4h-.8z',
+  'M12 8.1c3.5 0 6.3 2.8 6.3 6.2s-2.8 6.2-6.3 6.2-6.3-2.8-6.3-6.2 2.8-6.2 6.3-6.2zM11.6 8.1h.8v12.4h-.8zM8.9 11.9a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8zM15.1 11.9a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8zM12 4.5a3 3 0 0 1 3 3H9a3 3 0 0 1 3-3zM9.9 4.9L8.1 2.9l.7-.6 1.9 2.1zM14.1 4.9l1.8-2-.7-.6-1.9 2.1z',
+  'M12 3.3c-4 0-7 3.1-7 7.3v9.9l2.35-1.7 2.3 1.7 2.35-1.7 2.35 1.7 2.3-1.7 2.35 1.7v-9.9c0-4.2-3-7.3-7-7.3zM9.6 9.1c-.9 0-1.5.9-1.5 2s.6 2 1.5 2 1.5-.9 1.5-2-.6-2-1.5-2zM14.4 9.1c-.9 0-1.5.9-1.5 2s.6 2 1.5 2 1.5-.9 1.5-2-.6-2-1.5-2z',
+  'M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9zM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2z',
+  'M12.3 2.6c.5 3.1 2.4 4.7 4.1 6.5 1.6 1.7 2.8 3.6 2.8 6.1 0 3.8-3.1 6.3-7.2 6.3s-7.2-2.5-7.2-6.3c0-2.4 1.1-4.3 2.7-5.7.2 1.6 1 2.9 2.3 3.6-.5-3.8 1.4-7.2 2.5-10.5zM12 13.4c.8 1.2 2.3 2.1 2.3 3.9 0 1.4-1 2.4-2.3 2.4s-2.3-1-2.3-2.4c0-1.6 1.4-2.6 2.3-3.9z',
+  'M12 2.8c3.3 4.3 6.6 7.9 6.6 11.7a6.6 6.6 0 0 1-13.2 0c0-3.8 3.3-7.4 6.6-11.7zM8.6 14.3c0 1.9 1.2 3.6 3 4.2l-.35 1c-2.3-.8-3.75-2.8-3.75-5.2z',
+  'M19.6 4.4C11.3 4.1 5.6 8 5.1 15.4c-.1 1.3 0 2.6.4 3.8l1.4-1.5c1.1.4 2.3.5 3.6.4 6.6-.8 9.3-6.6 9.1-13.7zM7.4 17.9l8.4-8.6.7.7-8.4 8.6z',
+  'M13.8 2.5L5.6 13.6h5.6L9.8 21.5l8.6-11.6h-5.7z',
+  'M2.6 12C5 7.8 8.3 5.6 12 5.6s7 2.2 9.4 6.4c-2.4 4.2-5.7 6.4-9.4 6.4S5 16.2 2.6 12zM12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 10.1a1.9 1.9 0 1 0 0 3.8a1.9 1.9 0 1 0 0-3.8z',
+  'M10.95 3.1L10.95 20.9L13.05 20.9L13.05 3.1zM19.18 6.64L3.77 15.54L4.82 17.36L20.23 8.46zM20.23 15.54L4.82 6.64L3.77 8.46L19.18 17.36zM11.38 17.18L13.83 19.81L15.08 18.65L12.62 16.02zM11.38 16.02L8.92 18.65L10.17 19.81L12.62 17.18zM7.2 14.05L6.15 17.49L7.77 17.99L8.83 14.55zM8.21 13.47L4.7 12.66L4.32 14.32L7.83 15.13zM7.83 8.87L4.32 9.68L4.7 11.34L8.21 10.53zM8.83 9.45L7.77 6.01L6.15 6.51L7.2 9.95zM12.62 6.82L10.17 4.19L8.92 5.35L11.38 7.98zM12.62 7.98L15.08 5.35L13.83 4.19L11.38 6.82zM16.8 9.95L17.85 6.51L16.23 6.01L15.17 9.45zM15.79 10.53L19.3 11.34L19.68 9.68L16.17 8.87zM16.17 15.13L19.68 14.32L19.3 12.66L15.79 13.47zM15.17 14.55L16.23 17.99L17.85 17.49L16.8 14.05z',
+  'M10 20H5l-.05-1-1.65-.6 1.55-1.2-.05-1.2-1.7-1 1.6-1-.1-1.6C4.5 9.8 4 7.2 2.8 4.6 5.2 5.6 7.4 7 9 8.7c1.4-.5 2.8-.7 4.2-.6l7.8 2.2.2 1.9-6.6.5-1 .7 6 1-1.4 1.6-6.8.6c-.9 1-1.3 2.2-1.4 3.4zM15.2 9.4a.95.95 0 1 0 0 1.9a.95.95 0 1 0 0-1.9z',
+  'M14.8 3.3a8.8 8.8 0 1 0 5.9 12.9A7.4 7.4 0 0 1 14.8 3.3z',
+  'M11 3.6c.9 5.1 3.3 7.6 8.9 9.4-5.6 1.8-8 4.3-8.9 9.4-.9-5.1-3.3-7.6-8.9-9.4 5.6-1.8 8-4.3 8.9-9.4zM18.4 2.2c.3 1.6 1 2.4 2.6 2.9-1.6.5-2.3 1.3-2.6 2.9-.3-1.6-1-2.4-2.6-2.9 1.6-.5 2.3-1.3 2.6-2.9z'];
+const LGINK = new Set([0, 1, 2, 5, 6, 8, 12, 14, 17]);   // Normal, Fighting, Flying, Rock, Bug, Steel, Electric, Ice, Fairy: mørkt blekk
+const lgTy = (t, s) => t >= 0 && LGTY[t] ? `<span class="lg-ty${LGINK.has(t) ? ' dk' : ''}" style="--k:var(--k${t});--ts:${s}px" title="${TYN[t]}" role="img" aria-label="${TYN[t]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="${t === 14 ? 'nonzero' : 'evenodd'}" d="${LGTY[t]}"/></svg></span>` : '';
 const lgFrame = () => new Promise(r => requestAnimationFrame(() => r()));
 
 /* Toppen på hver skjerm: ‹ (44 × 44), tittelen og knappen til høyre (r). */
@@ -168,7 +190,7 @@ function lgFit(im) {
 function lgPre(list) {
   const L = (list || (typeof S !== 'undefined' && S && S.party ? S.party.map(monBy) : [])).filter(Boolean);
   for (const m of L) {
-    if (typeof figPre === 'function') { for (const [w, h, cap] of [[136, 112, 1.4], [250, 216, 3]]) try { figPre(m.id, { w, h, cap, sh: m.sh || 0, mega: m.mega || 0 }); } catch (_) {} continue; }
+    if (typeof figPre === 'function') { for (const [w, h, cap] of [[104, 84, 1.15], [216, 184, 2.6]]) try { figPre(m.id, { w, h, cap, sh: m.sh || 0, mega: m.mega || 0 }); } catch (_) {} continue; }
     const U0 = spr(m.id, { urls: 1, ani: 1, sh: m.sh, mega: m.mega }); if (!U0 || !U0[0] || LG.nat.has(U0[0])) continue;
     let i = 0; const im = new Image(); im.onload = () => LG.nat.set(U0[0], [im.naturalWidth, im.naturalHeight, im.src]); im.onerror = () => { if (++i < U0.length) im.src = U0[i]; }; im.src = U0[0];
   }
@@ -194,7 +216,7 @@ const lgCan = m => !!m && (lvPlan(m, 100).to > m.lv || !trRec(m).same || (htOk(m
 /* Seks like ruter (2 × 3), høyden delt likt mellom toppen og linja; navn, nivå og stjerner på samme linje i alle. Den som kan vokse, har pil og et svakt lys. */
 function lgTile(m, i) {
   const g = lgCan(m);
-  return `<button type="button" class="lg-tile lg-a${g ? ' opp' : ''}" data-a="lgmon" data-u="${m.u}" aria-label="${lgEsc(mName(m))}, Lv ${m.lv}">${i ? '' : `<small>${tl('Partner')}</small>`}<span class="lg-fig" data-u="${m.u}">${lgFig(m, 136, 112, 1.4)}</span><b>${lgEsc(mName(m))}</b><u class="tn">${g ? lgI('up', 15, 3.4) : ''}${m.lv}</u>${lgStars(m, 17, 3)}</button>`;
+  return `<button type="button" class="lg-tile lg-a${g ? ' opp' : ''}" data-a="lgmon" data-u="${m.u}" aria-label="${lgEsc(mName(m))}, Lv ${m.lv}">${i ? '' : `<small>${tl('Partner')}</small>`}<span class="lg-fig" data-u="${m.u}">${lgFig(m, 104, 84, 1.15)}</span><b>${lgEsc(mName(m))}</b><u class="tn">${g ? lgI('up', 15, 3.4) : ''}${m.lv}</u>${lgStars(m, 15, 2)}</button>`;
 }
 LGV.team = () => {
   const P = S.party.map(monBy).filter(Boolean), G = P.filter(lgCan);
@@ -221,8 +243,8 @@ LGV.card = t => {
   const gl = sh ? [[-125, 46, 22], [123, 26, 16], [143, 196, 24], [-143, 212, 14], [97, -16, 12], [-91, -8, 13]].map(([x, y, z], i) => `<svg class="lg-gl lg-a" style="left:calc(50% + ${x - z}px);top:${y - z}px;animation-delay:${-i * 0.4}s" width="${z * 2}" height="${z * 2}" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f4fcff" d="${LGIC.spark}"/></svg>`).join('') : '';
   const it = m.item && typeof HELD !== 'undefined' && HELD[m.item] ? heldEl(m.item, '34px') : '<span class="lg-noit"></span>';
   return { ice: sh, bar: lgCardBar(m), h: `<div class="lg-col">${lgHead('', `<button type="button" class="lg-rb lg-a" data-a="lgmore" data-u="${m.u}" aria-label="${tl('More')}">${lgI('more', 22)}</button>`)}<div class="lg-stg lg-sw"><div class="lg-dz">
-    ${lgRing(136, 11, lgXpF(m), 158, sh)}${gl}<span class="lg-fig lg-fc" data-u="${m.u}">${lgFig(m, 250, 216, 3)}</span><span class="lg-lv tn lg-a${sh ? ' sh' : ''}">Lv ${m.lv}</span>
-    <div class="lg-mid lg-nm lg-a"><span>${lgEsc(mName(m))}</span>${ty.map(x => lgTy(x, 28)).join('')}</div><div class="lg-mid lg-cs lg-a">${lgStars(m, 42, 6)}</div><div class="lg-mid lg-bt lg-a">${tx}</div>
+    ${lgRing(120, 10, lgXpF(m), 172, sh)}${gl}<span class="lg-fig lg-fc" data-u="${m.u}">${lgFig(m, 216, 184, 2.6)}</span><span class="lg-lv tn lg-a${sh ? ' sh' : ''}">Lv ${m.lv}</span>
+    <div class="lg-mid lg-nm lg-a"><span>${lgEsc(mName(m))}</span>${ty.map(x => lgTy(x, 26)).join('')}</div><div class="lg-mid lg-cs lg-a">${lgStars(m, 36, 5)}</div><div class="lg-mid lg-bt lg-a">${tx}</div>
     <div class="lg-fl3"><button type="button" class="lg-a" data-a="lgmv" data-u="${m.u}"><span class="o">${m.mv.slice(0, 4).map(x => lgTy(MOVES[x][1], 22)).join('')}</span>${tl('Moves')}</button><button type="button" class="lg-a" data-a="lgitem" data-u="${m.u}"><span class="o">${it}</span>${tl('Item')}</button><button type="button" class="lg-a" data-a="lgpow" data-u="${m.u}"><span class="o tn lg-pw">${nb(pwOf(m))}</span>${tl('Power')}</button></div></div></div></div>` };
 };
 /* Linja på kortet: klar til å utvikle seg → Evolve; kan vokse → målet og prisen for alle tre (Grow åpner Grow, kjøper ingenting); ferdig → Make partner / Add to team. */
@@ -323,7 +345,7 @@ function lgEf(x) {
   return v[9] > 0 || (v[10] > 0 && !v[4]) ? ['', tl('heals')] : null;
 }
 const lgBeats = mv => { const out = []; for (let T = 0; T < 18; T++) if (mv.some(x => MOVES[x][4] > 0 && typeEff(MOVES[x][1], { ty: [T, -1] }) > 1)) out.push(T); return out; };
-const lgMvBox = (x, a, k, on) => { const v = MOVES[x], d = lgDots(x), e = lgEf(x); return `<button type="button" class="lg-mvb lg-a${on ? ' on' : ''}" data-a="${a}" data-k="${k}" style="--c:var(--t${v[1]})"><span class="u">${lgTy(v[1], 30)}<span class="lg-kr">${[0, 1, 2, 3, 4].map(i => `<i class="${i < d ? 'on' : ''}"></i>`).join('')}</span></span><span><h4>${lgEsc(v[0])}</h4>${e ? `<span class="lg-ef">${e[0]}${e[1]}</span>` : ''}</span></button>`; };
+const lgMvBox = (x, a, k, on) => { const v = MOVES[x], d = lgDots(x), e = lgEf(x); return `<button type="button" class="lg-mvb lg-a${LGINK.has(v[1]) ? ' dk' : ''}${Math.max(...v[0].split(/[ -]/).map(w => w.length)) > 10 ? ' lw' : ''}${on ? ' on' : ''}" data-a="${a}" data-k="${k}" style="--k:var(--k${v[1]})"><span class="u">${lgTy(v[1], 30)}<span class="lg-kr">${[0, 1, 2, 3, 4].map(i => `<i class="${i < d ? 'on' : ''}"></i>`).join('')}</span></span><span><h4>${lgEsc(v[0])}</h4>${e ? `<span class="lg-ef">${e[0]}${e[1]}</span>` : ''}</span></button>`; };
 function lgSugs(m) {
   const a = suggestMoves(m).filter(x => !m.mv.includes(x)), pool = movesAt(m.id, m.lv).concat(typeof extraMoves === 'function' ? extraMoves(m) : []).filter((x, i, l) => l.indexOf(x) === i && !m.mv.includes(x) && !a.includes(x) && !(typeof DEADMV !== 'undefined' && DEADMV.has(x)));
   return a.concat(pool.sort((p, q) => lgDots(q) - lgDots(p))).slice(0, 3);
@@ -335,7 +357,7 @@ LGV.moves = t => {
     h: `<div class="lg-col">${lgHead('')}<div class="lg-stg"><div class="lg-dz"><span class="lg-fig lg-mfc" data-u="${m.u}">${lgFig(m, 150, 130, 2)}</span>
     <div class="lg-mg">${m.mv.map((x, i) => lgMvBox(x, 'lgslot', i, LG.mv === i)).join('')}</div>
     <div class="lg-swf lg-a"><b>${tl('Swap for')}</b><button type="button" data-a="lgall" data-u="${m.u}">${tl('See all')}</button></div><div class="lg-sg">${lgSugs(m).map(x => lgMvBox(x, 'lgsug', x, LG.ms === x)).join('')}</div>
-    <div class="lg-beat lg-a"><b>${tl('Beats')}</b><span>${B.map(x => lgTy(x, 29)).join('')}</span></div></div></div></div>` };
+    <div class="lg-beat lg-a"><b>${tl('Beats')}</b><span>${B.map(x => lgTy(x, 28)).join('')}</span></div></div></div></div>` };
 };
 function lgMvSwap(m) {
   if (LG.mv < 0 || LG.ms < 0 || !m || m.mv.includes(LG.ms) || (typeof locked === 'function' && locked())) return;
