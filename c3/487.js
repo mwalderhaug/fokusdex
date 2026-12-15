@@ -587,7 +587,7 @@ void main(){ float r = length(vQ); if (r > 1.) discard;
         const trm = inh * 0.1 * sin(TAU * 2.6 * t), wv = t < Q.ROAR ? 0 : 0.4 * Math.exp(-1.6 * (t - Q.ROAR));
         const cx = mix(E0[0], EH[0], bk), cz = mix(E0[2], EH[2], bk), ox = HOME[0] + 5 * FH.F[0] - cx, oz = HOME[2] + 5 * FH.F[2] - cz;
         const S1 = 15, dy = yN - YN, pS = GH.at(GH.L - S1), sw = 1.3 * (1 - sm3(seg(a, 0.6, 2.4)));
-        const up4 = t < Q.ROAR ? sm3(seg(a, 1.0, 1.9)) : 1 - sm3(seg(t, Q.ROAR + 0.8, Q.NAME + 0.9));   /* hvor mye han er bøyd fram mot oss (GR): fra han siger, gjennom oppspillet og brølet */
+        const up4 = t < Q.ROAR ? sm3(seg(a, 1.0, 1.9)) : 1 - (ord('gslutt') ? 1 : 0.34) * sm3(seg(t, Q.ROAR + 0.8, Q.NAME + 0.9));   /* hvor mye han er bøyd fram mot oss (GR): fra han siger, gjennom oppspillet og brølet. 15.12: han retter seg bare en tredel etterpå, så hodet står i bildet mens navnet står (før steg det ut øverst; den gamle slutten bak 'gslutt') */
         const cl = s => { const p = up4 > 0 ? vmix(GH.at(GH.L - s), GR.at(GR.L - s), up4) : GH.at(GH.L - s), k = mk(s), sv = sw * sin(s / 7.5 - 3.2 * a) * c01(s / 10), c = s <= S1 ? [p[0] - ox, p[1] + dy, p[2] - oz] : [pS[0] - ox + sv * FH.S[0], pS[1] + dy - (s - S1), pS[2] - oz + sv * FH.S[2]];
           const r = rkS(s), f = (5.0 * r - 2.6 * inh + 0.9 * sag) * c01(1 - s / 20), up = (1.0 * r + 0.6 * inh - 2.8 * sag) * c01(1 - s / 16), sd = trm * c01(1 - s / 14) + wv * sin(TAU * 6.5 * (t - Q.ROAR) - 0.55 * s) * c01(s / 5) * c01(1 - s / 34);
           return [mix(c[0], p[0] - ox, k) + FH.F[0] * f + FH.S[0] * sd, mix(c[1], p[1] + bob * bk, k) + up, mix(c[2], p[2] - oz, k) + FH.F[2] * f + FH.S[2] * sd]; };

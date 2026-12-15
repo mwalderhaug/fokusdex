@@ -94,7 +94,8 @@ const ARENA = (() => {
         if (o.figw && wEl) { const wt = wEl.style.transform || ''; if (wt !== wtL) o.figw.style.transform = wtL = wt; } }
       else if (cur.fig3) { const x = back.getContext('2d'), u = back.width / W; x.save(); x.setTransform(u, 0, 0, u, 0, 0); A.fig3(x, cur.fig3); x.restore(); }
       /* Figurene med scenens lys (neste bilde av scenen får dem til skygger og speilbilder). */
-      cur.sp = F3 ? null : litDom('foe', dom.foe.el, dom.foe, T, L, cur) || null; const spm = litDom('me', dom.me.el, dom.me, T, L, cur); if (spm) cur.sps.me = spm; else delete cur.sps.me;
+      const Ld = o.dbl ? null : L;   /* lgd1b: doble (dblDom) flytter #s-me og #s-foe mellom fire figurer: da tegnes de som vanlige bilder */
+      cur.sp = F3 ? null : litDom('foe', dom.foe.el, dom.foe, T, Ld, cur) || null; const spm = litDom('me', dom.me.el, dom.me, T, Ld, cur); if (spm) cur.sps.me = spm; else delete cur.sps.me;
       if (mid && mid.isConnected) {
         if (mid.width !== back.width) { mid.width = back.width; mid.height = back.height; mid.style.imageRendering = 'auto'; }
         const f = mid.getContext('2d'), cz = camEl ? camZ() : 1, u = mid.width / W; f.setTransform(u, 0, 0, u, 0, 0); f.globalAlpha = 1; f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, W, H);

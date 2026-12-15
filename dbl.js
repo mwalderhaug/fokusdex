@@ -97,7 +97,7 @@ function dblFoeActs(B) {
           let sc = mine.reduce((a, t) => a + (t ? val(estDmg(B, u, t, m) * DBLSPR, t) : 0), 0);
           if (sp === 'a3' && pa) { const e = effX(B, u, pa, m[1]), air = m[1] === 4 && !grounded(pa); if (e > 0 && !air) sc -= Math.min(1, estDmg(B, u, pa, m) * DBLSPR / Math.max(1, pa.hp)) * 120; }
           opts.push({ k, tg: 0, sc, sp: 1 });
-        } else for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; const d = estDmg(B, u, t, m) * (helped.has(u) ? 1.5 : 1); opts.push({ k, tg: j, sc: val(d, t), d, t }); }
+        } else for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; const d = estDmg(B, u, t, m) * (helped.has(u) ? 1.5 : 1); opts.push({ k, tg: j, sc: val(d, t) - (RECHARGE.has(n) ? RECHP : 0), d, t }); }   /* mek1 */
       } else {
         for (let j = 0; j < 2; j++) { const t = mine[j]; if (!t) continue; dblPt(B, 'foe', i, j); opts.push({ k, tg: j, sc: DEADMV.has(x.i) ? 0 : aiStatus(B, u, t, m, iq) }); }
       }
@@ -150,6 +150,9 @@ function dblMove(B, x, ev, q) {
   const s = x.s, o = opp(s), u = x.u, slot = x.k >= 0 ? u.mv[x.k] : null, m = slot ? MOVES[u.v.enc ? u.mv[u.v.enc.k].i : slot.i] : null, sp = dblSpread(m);
   const live = [0, 1].filter(j => dblAt(B, o, j));
   if (!live.length) return;
+  /* mek1: hvileturen (V.rech) er én handling, uansett hvilket angrep det tvungne valget peker på (k = 0 kan være et spredningsangrep eller Follow Me): motoren sier
+     «must recharge!», og ingenting annet skjer. */
+  if (u.v.rech) { const j = dblAim(B, s, x.tg == null ? live[0] : x.tg), p = dblPt(B, s, x.i, j >= 0 ? j : live[0]), g = []; useMove(B, s, x.k, g, 0); dblTag(g, 0, p); ev.push(...g); x.done = 1; return; }
   /* Follow Me, Rage Powder og Helping Hand: regnet her (motoren har dem ikke). */
   if (m && DBLSUP.has(m[0])) {
     const p = dblPt(B, s, x.i, live[0]), g = [], N = nmOf(s, u); if (slot) slot.pp = Math.max(0, slot.pp - 1);
@@ -262,7 +265,26 @@ function dblForced(B, i) {
   const b = dblAt(B, 'me', i); if (!b) return null;
   const V = b.v; return V.rech || V.lock ? { t: 'move', k: V.lock ? V.lock.k : 0, tg: b.dtg == null ? 0 : b.dtg } : null;
 }
-/* Én runde. acts = valgene for dine to plasser: { t: 'move', k, tg } (tg = motstanderens plass) eller { t: 'switch', i } (lagets indeks). */
+/* LIGAEN (lgd1): veska i doble. Plass i bruker turen sin på gjenstanden a.k på lagets nummer a.i (useItem i battle.js). Står den som får den, inne,
+   pekes motoren på plassen dens, så HP-en og statusen vises der. En som besvimte og fortsatt står på en tom plass, og får Revive, går til benken: plassen
+   tømmes (-1), og du sender den inn etter runden (dblNeed), som i spillene. */
+function dblItem(B, i, a, ev) {
+  if (B.over || !dblAt(B, 'me', i) || !BAG[a.k] || !(B.bag > 0) || !B.me[a.i]) return;
+  const on = B.sl.me.findIndex((n, k) => n === a.i && dblAt(B, 'me', k)), fo = dblAt(B, 'foe', 0) ? 0 : 1;
+  const p = dblPt(B, 'me', on >= 0 ? on : i, fo); if (on < 0 && B.a === a.i) B.a = B.sl.me[i];
+  if (!itemOk(B, a.k, a.i)) return;
+  const n0 = ev.length; useItem(B, a.k, a.i, ev); dblTag(ev, n0, p);
+  B.sl.me.forEach((n, k) => { if (n === a.i && on < 0 && B.me[a.i].hp > 0) B.sl.me[k] = -1; });
+}
+/* LIGAEN (lgd1): Mega Evolution i doble. Din: angrepet har mega: 1 (én per kamp, canMega). Motstanderens: den første som kan, når den angriper
+   (som i én mot én, B.megaN). Før rekkefølgen regnes, så farten i runden er den nye. */
+function dblMega(B, acts, q, ev) {
+  const fo = s => dblAt(B, opp(s), 0) ? 0 : 1;
+  acts.forEach((a, i) => { if (!a || a.t !== 'move' || !a.mega || B.over || !dblAt(B, 'me', i)) return; const p = dblPt(B, 'me', i, fo('me')), n0 = ev.length; if (megaEvolve(B, 'me', ev)) dblTag(ev, n0, p); });
+  if (B.tr.wild) return;
+  for (const x of q) { if (x.s !== 'foe' || B.over || !dblAt(B, 'foe', x.i) || dblAt(B, 'foe', x.i) !== x.u) continue; const p = dblPt(B, 'foe', x.i, fo('foe')), n0 = ev.length; if (megaEvolve(B, 'foe', ev)) dblTag(ev, n0, p); }
+}
+/* Én runde. acts = valgene for dine to plasser: { t: 'move', k, tg, mega } (tg = motstanderens plass), { t: 'switch', i } (lagets indeks) eller { t: 'item', k, i }. */
 function dblTurn(B, acts) {
   const ev = []; B.turn++; GRAV = B.grav || 0; WILD = !!B.tr.wild; B.dfm = { me: null, foe: null }; B.dhh = new Set();
   for (let i = 0; i < 2; i++) { const b = dblAt(B, 'me', i); if (b) b.seen = 1; }
@@ -272,8 +294,11 @@ function dblTurn(B, acts) {
     const p = dblPt(B, 'me', i, dblAt(B, 'foe', i) ? i : 1 - i), n0 = ev.length;
     swapTo(B, 'me', a.i, ev); B.sl.me[i] = a.i; dblTag(ev, n0, p);
   });
+  /* Veska (lgd1): etter byttene, før angrepene. */
+  acts.forEach((a, i) => { if (a && a.t === 'item') dblItem(B, i, a, ev); });
   const q = dblFoeActs(B);
   acts.forEach((a, i) => { const u = dblAt(B, 'me', i); if (u && a && a.t === 'move') { q.push({ s: 'me', i, k: a.k, tg: a.tg, u }); u.dtg = a.tg; } });
+  if (!B.over) dblMega(B, acts, q, ev);
   dblOrder(B, q);
   for (const x of q) { if (B.over) break; if (x.u.hp <= 0 || dblSlot(B, x.s, x.u) !== x.i) continue; dblMove(B, x, ev, q); }
   if (!B.over) dblEnd(B, ev);

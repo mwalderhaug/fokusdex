@@ -490,7 +490,8 @@ const sbxIn = (msg, go) => { closeSheet(); closeOv(); BT.B = null; BT.busy = fal
 const facGo = () => { BT.fsel = []; BT.fpick = false; BT.fview = null; facScreen(); };
 const sbxFacRe = () => { const c = $('#sbxfc'); if (c) c.outerHTML = sbxFacCard(); const q = $('#sbxqf'); if (q) q.textContent = `Nightfall · act ${sbxF().r}`; };
 /* Doble kamper (steg 7, område 7): skjermprøven er bare for admin. dbl.js og dblui.js hentes først når den startes, og står ikke i index.html. */
-const dblLoad = () => typeof dblTest === 'function' ? Promise.resolve() : ['dbl.js', 'dblui.js'].reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = no; document.head.append(s); })), Promise.resolve());
+let DBLLP = null;   /* lgd1: hentingen som går (eller er ferdig) */
+const dblLoad = () => typeof dblTest === 'function' ? Promise.resolve() : DBLLP || (DBLLP = ['dbl.js', 'dblui.js'].reduce((p, f) => p.then(() => typeof (f === 'dbl.js' ? window.dblNew : window.dblTest) === 'function' ? 0 : new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.onload = ok; s.onerror = no; document.head.append(s); })), Promise.resolve()).catch(e => { DBLLP = null; throw e; }));
 const XA = {
   sbxfbn: () => { if (!isAdmin()) return; sfx.open(); fbNew(0); },
   dbltest: el => { if (!isAdmin()) return; sfx.open(); dblLoad().then(() => dblTest(el.dataset.k)).catch(() => toast('The screen test could not be loaded.')); },
