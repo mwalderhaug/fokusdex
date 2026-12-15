@@ -1,0 +1,111 @@
+/* Dex-rommet (dex.js, bak nøkkelen dexOn()): biblioteket og boka fra skisse 20 (mock.css: .bm, .bl, .fm, .bar, .bk). Alt står under #dxrom, så resten av appen er
+   som før. Fila lastes før style.css: derfor står id-en foran hver regel, så ingen av de generelle reglene der (button, .tn …) går foran.
+   Tallene er punkter på 390 × 844 (scenen .dx-st skaleres til skjermen); ‹ og linja står mot kantene av skjermen, som i byen. */
+#dxrom{position:fixed;inset:0;z-index:30;overflow:hidden;background:#24150d;color:#fbf1dc;font-family:var(--font,system-ui,-apple-system,"SF Pro Text","Helvetica Neue",sans-serif);font-size:15px;line-height:1.2;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;opacity:0;transition:opacity .25s ease;will-change:opacity}
+#dxrom.in{opacity:1}
+#dxrom.out{opacity:0;transition-duration:.2s;pointer-events:none}
+/* Byens livslag står ikke under rommet (som under #ov); de kommer tilbake i det rommet toner ut. */
+body:has(#dxrom:not(.out)) .tw-liv{display:none}
+#dxrom button{margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:manipulation}
+#dxrom .tn{font-variant-numeric:tabular-nums}
+
+/* Scenen: biblioteket (lerretet), og boka som stiger 10 px når rommet åpnes: skinnet (lerretet), bokmerkene og siden. */
+#dxrom .dx-st{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0}
+#dxrom canvas{position:absolute;display:block;pointer-events:none}
+#dxrom .dx-lib{left:0;top:0;width:390px;height:844px}
+#dxrom .dx-bk{position:absolute;inset:0;transform:translateY(10px);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+#dxrom.in .dx-bk{transform:none}
+#dxrom .dx-bkc{left:0;top:140px;width:390px;height:644px}
+
+/* Bokmerkene (.bm): 46 px, det valgte 53 px og 7 px høyere. Alle er 53 px høye, og raden klippes der boka begynner (174), så løftet er bare en transform. */
+#dxrom .dx-bm{position:absolute;left:20px;top:128px;width:350px;height:46px;display:flex;gap:5px;clip-path:inset(-26px -18px 0 -18px)}
+#dxrom .dx-bm button{position:relative;flex:1 1 0;min-width:0;height:53px;padding-top:9px;display:flex;align-items:flex-start;justify-content:center;border-radius:9px 9px 0 0;text-align:center;font-size:14px;font-weight:640;line-height:1.2;color:#fff3dc;white-space:nowrap;background:var(--c);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s ease}
+#dxrom .dx-bm button>span{display:block;transform-origin:50% 0;transition:transform .15s ease}
+#dxrom .dx-bm button::before{content:"";position:absolute;left:0;right:0;bottom:7px;height:15px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.24));pointer-events:none;transition:transform .15s ease}
+#dxrom .dx-bm button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 -4px 12px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .15s ease}
+#dxrom .dx-bm button.on{transform:translateY(-7px)}
+#dxrom .dx-bm button.on>span{transform:scale(1.0715)}
+#dxrom .dx-bm button.on::before{transform:translateY(7px)}
+#dxrom .dx-bm button.on::after{opacity:1}
+#dxrom .dx-bm button.shy{background:linear-gradient(#e8f7ff,#b9b0ff);color:#2a2350}
+#dxrom .dx-bm button:focus-visible{outline:2px solid #fbf1dc;outline-offset:-4px}
+
+/* Siden: navnet og tallet (.bl), stolpen, og rutenettet som ruller inne i boka. To sider kryssfader når bokmerket byttes. */
+#dxrom .dx-pg,#dxrom .dx-pv{position:absolute;inset:0;pointer-events:none}
+#dxrom .dx-pv{transition:opacity .15s ease}
+#dxrom .dx-pv.new,#dxrom .dx-pv.gone{opacity:0}
+#dxrom .dx-pv>.dx-sc{pointer-events:auto}
+#dxrom .dx-pv.gone>.dx-sc{pointer-events:none}
+#dxrom .dx-nm{position:absolute;left:38px;top:188px;margin:0;font:700 29px/1.2 Georgia,"Times New Roman",serif;letter-spacing:.01em;color:#43290f}
+#dxrom .dx-ct{position:absolute;right:38px;top:193px;font-size:20px;font-weight:700;line-height:1.2;color:#43290f;white-space:nowrap}
+#dxrom .dx-ct em{font-style:normal;font-weight:600;opacity:.6}
+#dxrom .dx-pr{position:absolute;left:38px;right:38px;top:229px;height:5px;border-radius:3px;background:rgba(90,55,20,.22);overflow:hidden}
+#dxrom .dx-pr>i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+#dxrom .dx-pr>i.shy{background:linear-gradient(90deg,#b9b0ff,#8fd3ff)}
+#dxrom .dx-sc{position:absolute;left:27px;top:240px;width:336px;height:470px;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(rgba(0,0,0,0),#000 8px,#000 calc(100% - 12px),rgba(0,0,0,0));mask-image:linear-gradient(rgba(0,0,0,0),#000 8px,#000 calc(100% - 12px),rgba(0,0,0,0))}
+#dxrom .dx-sc::-webkit-scrollbar{display:none}
+#dxrom .dx-gr{position:relative}
+
+/* Ruta (.fm): 106 × 92, nummeret oppe til venstre og over figuren, figuren med foten 17 px over bunnen, stjernene nederst. */
+#dxrom .dx-c{position:absolute;width:106px;height:92px;border-radius:14px;color:#43290f;text-align:left}
+#dxrom .dx-c::before{content:"";position:absolute;inset:3px;border-radius:14px;background:radial-gradient(closest-side,rgba(255,240,200,.75),rgba(255,226,160,.28) 62%,rgba(255,226,160,0));opacity:0;transition:opacity .1s ease;pointer-events:none}
+#dxrom button.dx-c:active::before{opacity:1}
+#dxrom .dx-c:focus-visible{outline:2px solid rgba(67,41,15,.7);outline-offset:-2px}
+#dxrom .dx-n{position:absolute;left:6px;top:3px;z-index:2;font-size:13px;font-weight:600;line-height:1.2;color:rgba(67,41,15,.62);text-shadow:0 0 3px #f1e3c2,0 0 2px #f1e3c2;pointer-events:none}
+#dxrom .dx-f{position:absolute;left:11px;bottom:17px;width:84px;height:70px;pointer-events:none}
+#dxrom .dx-f.sil{filter:brightness(0) opacity(.42)}
+#dxrom .dx-fb{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center}
+#dxrom .dx-fb .sprb{width:auto;height:auto;max-width:84px;max-height:70px}
+#dxrom .dx-fb .spr{width:auto;height:auto;max-width:84px;max-height:70px;object-fit:contain}
+#dxrom .dx-s{position:absolute;left:0;right:0;bottom:1px;z-index:1;display:flex;justify-content:center;line-height:0;pointer-events:none}
+#dxrom .dx-q{position:absolute;left:0;right:0;top:20px;text-align:center;font:700 34px/1.2 Georgia,"Times New Roman",serif;color:rgba(67,41,15,.25);pointer-events:none}
+/* Reserven uten strsEl (del 3): enkle stjerner i gull og grått (diamant for shiny). */
+#dxrom .dx-sf{display:inline-flex;gap:1px;font-size:13px;line-height:13px;letter-spacing:0}
+#dxrom .dx-sf i{font-style:normal;color:rgba(67,41,15,.24)}
+#dxrom .dx-sf i.g{color:#e3a128;text-shadow:0 0 1px #8a5a0e}
+#dxrom .dx-sf i.d{color:#9fdcff;text-shadow:0 0 2px #4f7fd6}
+
+/* Shiny-bokmerket: premiesporet (seks merker, tent når de er nådd) og én linje per type i to kolonner. */
+#dxrom .dx-pz{position:absolute;left:6px;top:8px;width:324px;display:flex;gap:4px}
+#dxrom .dx-pz>span{position:relative;flex:1 1 0;min-width:0;height:56px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:rgba(67,41,15,.5);background:rgba(90,55,20,.08);box-shadow:inset 0 0 0 1px rgba(90,55,20,.22)}
+#dxrom .dx-pz b{font-size:17px;font-weight:700;line-height:1.1}
+#dxrom .dx-pz small{font-size:13px;font-weight:600;line-height:1.1}
+#dxrom .dx-pz>span.on{color:#2a2350;background:linear-gradient(#f6fcff,#d4ccff);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 0 12px rgba(150,180,255,.75)}
+#dxrom .dx-pz u{position:absolute;right:-4px;top:-7px;padding:0 4px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:700;line-height:16px;color:#fbf1dc;background:#5a3a1c}
+#dxrom .dx-pz>span.on u{background:#4b3f9a}
+#dxrom .dx-ty{position:absolute;left:5px;top:80px;width:326px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px;row-gap:5px}
+#dxrom .dx-ty>span{display:flex;align-items:center;gap:7px;min-width:0;height:38px;color:#43290f}
+#dxrom .dx-ty b{flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dxrom .dx-ty em{flex:none;font-style:normal;font-size:15px;font-weight:700;white-space:nowrap}
+#dxrom .dx-ty em i{font-style:normal;font-weight:500;opacity:.62}
+#dxrom .dx-ty>span.none{opacity:.5}
+#dxrom .dx-ty>span.full em{color:#4b3f9a}
+#dxrom .dx-ty .tyi{flex:none;width:24px;height:24px}
+#dxrom .dx-ty .tyi svg{width:15px;height:15px}
+#dxrom .dx-td{flex:none;width:24px;height:24px;border-radius:50%}
+
+/* ‹ oppe til venstre (blått glass, som i byen). */
+#dxrom .dx-back{position:absolute;z-index:3;left:14px;top:max(14px,calc(env(safe-area-inset-top,0px) + 6px));width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:#fbf1dc;background:rgba(30,44,90,.62);box-shadow:inset 0 0 0 1px rgba(200,218,255,.2);transition:transform .12s ease}
+#dxrom .dx-back:active{transform:scale(.94)}
+
+/* Linja (.bar): 66 px, 12 px fra sidene, på samme sted som byens linje. Innholdet kryssfader med siden. */
+#dxrom .dx-bar{position:absolute;z-index:3;left:12px;right:12px;bottom:max(14px,calc(env(safe-area-inset-bottom,0px) + 4px));max-width:436px;height:66px;margin:0 auto;border-radius:33px;background:linear-gradient(#422c1d,#20140d);box-shadow:0 0 0 1px rgba(255,214,140,.55),0 0 0 2px rgba(0,0,0,.4),0 12px 28px rgba(0,0,0,.55),0 0 26px rgba(255,170,70,.16)}
+#dxrom .dx-bi{position:absolute;inset:0;display:flex;align-items:center;gap:11px;padding:0 9px 0 10px;transition:opacity .15s ease}
+#dxrom .dx-bi.new,#dxrom .dx-bi.gone{opacity:0}
+#dxrom .dx-bi.gone{pointer-events:none}
+#dxrom .dx-ic{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#3a1d08;background:linear-gradient(#ffdc95,#f0a84a);box-shadow:0 0 14px rgba(255,180,80,.45)}
+#dxrom .dx-ic.shy{color:#2a2350;background:linear-gradient(#e8f7ff,#b9b0ff);box-shadow:0 0 14px rgba(185,176,255,.55)}
+#dxrom .dx-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#dxrom .dx-tx b{font-size:18px;font-weight:680;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dxrom .dx-tx em{font-style:normal;font-size:14px;line-height:1.2;color:rgba(251,241,220,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dxrom .dx-tr{flex:none;min-width:88px;height:48px;padding:0 20px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:17px;font-weight:720;color:#2b1608;background:linear-gradient(#ffe9b6,#f0b25a);box-shadow:0 3px 0 #a5621f,inset 0 1px 0 rgba(255,255,255,.7);transition:transform .12s ease}
+#dxrom .dx-tr:active{transform:translateY(2px)}
+/* Tracking: ruten står på. Knappen står trykket inn og lyser (uten hake: den ville tatt plassen til linja under navnet). */
+#dxrom .dx-tr.on{padding:0 15px;background:linear-gradient(#fff4d8,#ffcf73);transform:translateY(2px);box-shadow:0 1px 0 #a5621f,0 0 0 2px rgba(255,214,140,.85),0 0 18px rgba(255,190,90,.55),inset 0 1px 0 rgba(255,255,255,.8)}
+#dxrom .dx-tr.on:active{transform:translateY(3px)}
+
+/* Redusert bevegelse: rene bytter. */
+@media (prefers-reduced-motion:reduce){
+  #dxrom,#dxrom *,#dxrom *::before,#dxrom *::after{transition:none!important;animation:none!important}
+  #dxrom .dx-bk{transform:none}
+}
