@@ -695,7 +695,10 @@ function achSheet() {
     const s = achState(a), full = s.got >= s.max, r = achRew(a, Math.min(s.max - 1, s.got)), body = `<b>${TYN[a.ty]}</b><span class="sm tn">${s.done >= s.max ? s.val : `${s.val} of ${s.next}`}</span>${achPips(s)}${s.open ? `<span class="tyget">Claim ${nb(r.c)}</span>` : ''}`;
     return s.open ? `<button type="button" class="tyc rdy" id="ach-${a.k}" data-a="achget" data-k="${a.k}" style="--tc:var(--t${a.ty})" aria-label="${TYN[a.ty]} collector: claim ${nb(r.c)} coins">${body}</button>` : `<div class="tyc${full ? ' full' : ''}" id="ach-${a.k}" style="--tc:var(--t${a.ty})">${body}</div>`;
   };
-  const html = `<div class="row" style="justify-content:space-between"><h2 class="h" style="font-size:22px;margin:0">Achievements</h2></div>
+  /* «Profile ›» (finpuss-resten 15.12): bildet i toppstripa åpner Achievements, og herfra går én knapp videre til Profile når fanene er åpne (dayOpenQ).
+     localStorage fokusdex.achp = '0' gir det gamle. */
+  const achp = dayOpenQ() && (() => { try { return localStorage.getItem('fokusdex.achp') !== '0'; } catch (_) { return true; } })();
+  const html = `<div class="row" style="justify-content:space-between;align-items:center"><h2 class="h" style="font-size:22px;margin:0">Achievements</h2>${achp ? `<button type="button" class="btn sm2 achp" data-a="achprof">${tl('Profile')} ›</button>` : ''}</div>
     <div class="ahead" style="--rk:${R.c}">${avFrame(R, 'lg', 1)}<div class="sp"><div class="sm">Your rank</div><b class="arank">${R.n}</b>
       <div class="bar"><i style="width:${pct}%;background:${R.c}"></i></div><div class="sm tn" style="margin-top:5px">${R.p} of ${tot} medals${R.nn ? ` · ${R.next - R.p} more to ${R.nn}` : ' · the highest rank'}</div></div></div>
     <div class="rkl">${RANKS.map((r, i) => `<span class="${i <= R.i ? 'on' : ''}${i === R.i ? ' now' : ''}" style="--rk:${r[2]}"><b>${r[0]}</b><i class="tn">${r[1]}</i></span>`).join('')}</div>
@@ -2172,6 +2175,7 @@ const A = {
   close: () => closeSheet(),
   avatar: () => avSheet(false),
   ach: () => achSheet(),
+  achprof: () => { closeSheet(); if (!dayOpenQ()) return; U.tab = 'profil'; U.tstudy = 0; U.cmp = null; render(); $('#main').scrollTop = 0; enter(); },
   achget: el => {
     const a = achBy(el.dataset.k), R0 = rankOf(), r = achClaim(el.dataset.k); if (!r) return;
     sfx.coin(); buzz(12); U.asN = null; render(); achSheet(); toast(`${a.n}: ${rewTxt(r)}`);
