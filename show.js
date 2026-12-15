@@ -416,7 +416,7 @@ function sbxFacPeek(r) {
   const a = FACPB[Math.max(0, Math.min(FACEND, r) - 1)], up = dayBoost().mode === 'factory' ? 1.5 : 1, p = facTopP(r, up), sk = diff().sk, s0 = facSk(r, 0) * sk, s1 = facSk(r, FACN - 2) * sk;
   const pc = x => Math.round(x * 100), m = (n, f, v) => `<span>${n}</span><span class="bar gold"><i style="width:${pc(Math.max(0.05, Math.min(1, f)))}%"></i></span><b class="tn">${v}</b>`;
   return `<div class="sbxm">${m('Rentals', (a - 40) / 40, `rated around ${a}`)}${m('Top boss', p / 0.6, `${pc(p)} %`)}${m('Trainers', (s0 + s1) / 2 / 0.95, `skill ${pc(s0) === pc(s1) ? pc(s0) : pc(s0) + '–' + pc(s1)} %`)}</div>
-    <p class="sm tn">Warden: ${POOL.warden[facBossOf(r).wd][0]}, ${POOL.warden[facBossOf(r).wd][6].ep}${facBossOf(r).sym ? ' · ' + FACSYM[facBossOf(r).sym] + ' Sigil' : ''}. Opponents get stronger with every battle, and the run ends when act ${FACEND} is cleared.</p>`;
+    <p class="sm tn">Warden: ${nf2() ? NFWD[Math.max(1, Math.min(FACEND, r)) - 1].map(k => POOL.warden[k][0]).join(', ').replace(/, ([^,]+)$/, ' or $1') + ' (one of them each night)' : POOL.warden[facBossOf(r).wd][0] + ', ' + POOL.warden[facBossOf(r).wd][6].ep}${facBossOf(r).sym ? ' · ' + FACSYM[facBossOf(r).sym] + ' Sigil' : ''}. Opponents get stronger with every battle, and the run ends when act ${FACEND} is cleared.</p>`;
 }
 function sbxFacCard() {
   if (sbxF().r > FACEND) sbxF().r = FACEND;   /* sbx1 */
