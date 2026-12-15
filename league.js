@@ -2927,12 +2927,12 @@ function rageClear(B, ev) {
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
 /* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
-const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, boost: 1 };   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, boost: 1 };   /* stor3: 494 Victory Star */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
   try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
    Ho-Oh reiser seg med 35 %, Dialga handler oftere, Palkia og Giratina hjelper laget litt, Thundurus slår hardere i Therian-form). */
-const RAIDMHP = { 380: 0.92, 381: 0.97, 250: 0.62, 483: 0.74, 484: 1.08, 487: 1.2, 642: 0.93 };   /* 483: 0.74 (mek1c): hun hviler aldri, og Roar of Time er et vanlig angrep; T3@100 står der det sto */
+const RAIDMHP = { 494: 1.08, 380: 0.92, 381: 0.97, 250: 0.62, 483: 0.74, 484: 1.08, 487: 1.2, 642: 0.93 };   /* 483: 0.74 (mek1c): hun hviler aldri, og Roar of Time er et vanlig angrep; T3@100 står der det sto */
 const mkChip = (ev, s, k) => ev.push({ t: 'chip', side: 'foe', k: k || 'eff', s });
 const mkBan = (ev, n) => ev.push({ t: 'mek', side: 'foe', n });
 const THER = id => MEGA.findIndex(m => m[0] === id && m[1] === 'Therian') + 1;
@@ -2971,6 +2971,8 @@ function eonGuard(B, f, ev) {
 const EON = { varsel: f => `${f.id === 380 ? 'Latios' : 'Latias'} is circling high above…`, chip: 'Its partner guards at ½ HP', raseri: eonGuard };
 const RAIDM = {
   380: EON, 381: EON,   /* stor2 */
+  /* stor3 (STORE_EGENSKAPER nr. 5): Victory Star. Laget ditt treffer ×1,1 lettere i raidet mot Victini (B.vstar, treffsjansen i useMove0). */
+  494: { start: (B, f, ev) => { B.vstar = 1; ev.push({ t: 'msg', s: `${f.name}'s Victory Star shines on your team: your moves land more easily!` }, { t: 'chip', side: 'me', k: 'eff', s: 'Victory Star' }); } },
   /* Regigigas: Slow Start (b.v.slow, battle.js) fantes, men nedtellingen synes nå. v.slow er rundene som er igjen etter denne. */
   486: { runde: (B, f, ev) => { const n = f.v.slow || 0; if (n > 1) mkChip(ev, `Slow Start ${n}`, 'slp'); else if (n === 1) ev.push({ t: 'msg', s: `${f.name} is starting to stir…` }); } },
   /* Dialga: tiden stopper hver tredje runde (3, 6, 9 …), og Dialga handler to ganger. */
@@ -3051,7 +3053,10 @@ function kyuForm(m, bl) {
 }
 /* Linja i starten av raidet (startAbil i battle.js): hvilken form Kyurem tok, og hvorfor. */
 function raidStartEv(B, ev) {
-  const f = B.foe[0]; if (!B.raid || !f || !f.src || !f.src.kyu || B.kyuSaid) return; B.kyuSaid = 1;
+  const f = B.foe[0]; if (!B.raid || !f) return;
+  /* stor3: den felles startkroken (RAIDM[art].start), én gang per kamp. */
+  { const M = mkOf(B, f); if (M && M.start && !B.mkSt) { B.mkSt = 1; M.start(B, f, ev); } }
+  if (!f.src || !f.src.kyu || B.kyuSaid) return; B.kyuSaid = 1;
   const bl = MEGA[f.src.kyu - 1][1] === 'Black';
   ev.push({ t: 'msg', s: `Kyurem drew in the power of ${bl ? 'Zekrom' : 'Reshiram'} to face your team: it is ${bl ? 'Black' : 'White'} Kyurem!` });
   mkChip(ev, bl ? 'Black Kyurem' : 'White Kyurem', 'eff');

@@ -852,7 +852,7 @@ function useMove0(B, s, k, ev, ord) {
   if (m[0] === 'Focus Punch' && V.hit) { say(`${N} lost its focus and couldn't move!`); return stop(); }
   /* mek9 L13: treffsjansen (Triple Kick ruller den for hvert spark); rolled = den ble rullet (ikke Lock-On, No Guard, regn for Thunder …). */
   let rolled = false;
-  const accP = () => ((m[0] === 'Thunder' || m[0] === 'Hurricane') && B.wx.k === 'sun' ? 50 : m[3]) / 100 * accM(clampS(u.sg[6] - (t.v.fore ? Math.min(0, t.sg[7]) : t.sg[7]))) * (B.grav ? 5 / 3 : 1);
+  const accP = () => ((m[0] === 'Thunder' || m[0] === 'Hurricane') && B.wx.k === 'sun' ? 50 : m[3]) / 100 * accM(clampS(u.sg[6] - (t.v.fore ? Math.min(0, t.sg[7]) : t.sg[7]))) * (B.grav ? 5 / 3 : 1) * (B.vstar && s === 'me' ? 1.1 : 1);   /* stor3: Victory Star */
   if (atFoe) {
     if (t.hp <= 0) { say('But there was no target…'); return stop(); }
     if (t.v.prot && m[0] !== 'Feint' && m[0] !== 'Shadow Force') { const pa = m[4] > 0 && contact(m) ? ua : ''; if (pa === 'piercingdrill') pierce = 0.25; else if (pa !== 'unseenfist') { say(`${nmOf(o, t)} protected itself!`); crash(); boomOut(); return stop(); } }
