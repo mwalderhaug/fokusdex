@@ -281,8 +281,8 @@ void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vW), rp = ve
         for (const p of PY) { const col = add(new T.Mesh(new T.CylinderGeometry(0.42, 0.62, 9.4, 12), mm)); col.position.set(p[0], 4.7, p[1]); const b = add(new T.Mesh(new T.CylinderGeometry(1.5, 1.8, 0.9, 12), mm)); b.position.set(p[0], 0.45, p[1]);
           for (let i = 0; i < 4; i++) { const d = add(new T.Mesh(new T.CylinderGeometry(1.05 - i * 0.08, 1.05 - i * 0.08, 0.24, 16), mm)); d.position.set(p[0], 5.4 + i * 0.95, p[1]); } const s = add(new T.Mesh(new T.SphereGeometry(0.95, 16, 12), mm)); s.position.set(p[0], 10, p[1]); }
         const tA = [PY[0][0], 10.3, PY[0][1]], tB = [PY[1][0], 10.3, PY[1][1]], tC = [PY[2][0], 10.3, PY[2][1]], wC = [XR - 0.4, 15, PY[2][1] - 9];
-        S.arcA = F.lyn({ fra: tA, til: tB, seed: 3, grener: 3, ujevn: 0.13, bredde: 0.3, farge: '#8ad8ff', kjerne: '#ffffff', ned: [0, -1, 0] }); S.arcB = F.lyn({ fra: tC, til: wC, seed: 9, grener: 3, ujevn: 0.12, bredde: 0.28, farge: '#8ad8ff', kjerne: '#ffffff', ned: [0, -1, 0] });
-        S.arcA2 = F.lyn({ fra: tB, til: tA, seed: 17, grener: 4, ujevn: 0.16, bredde: 0.3, farge: '#8ad8ff', kjerne: '#ffffff', ned: [0, -1, 0] });
+        S.arcA = F.lyn({ fra: tA, til: tB, seed: 3, grener: 3, ujevn: 0.13, bredde: 0.55, farge: '#6ac8ff', kjerne: '#ffffff', ned: [0, -1, 0] }); S.arcB = F.lyn({ fra: tC, til: wC, seed: 9, grener: 3, ujevn: 0.12, bredde: 0.5, farge: '#6ac8ff', kjerne: '#ffffff', ned: [0, -1, 0] });
+        S.arcA2 = F.lyn({ fra: tB, til: tA, seed: 17, grener: 4, ujevn: 0.16, bredde: 0.55, farge: '#6ac8ff', kjerne: '#ffffff', ned: [0, -1, 0] });
         S.spA = F.korn('gnister', { n: 60, seed: 5, kilde: { p: tB, r: 0.5 }, gulv: 0, str: [0.02, 0.06] }); S.spB = F.korn('gnister', { n: 50, seed: 8, kilde: { p: tC, r: 0.5 }, gulv: 0, str: [0.02, 0.06] }); S.tA = tA; S.tB = tB; S.tC = tC; }
       return S; },
     dress(S, K_, T, fig, m) { S.mp = [m.x, m.z]; },
