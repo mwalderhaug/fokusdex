@@ -2927,7 +2927,7 @@ function rageClear(B, ev) {
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
 /* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
-const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, boost: 1 };   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, boost: 1 };   /* stor1: 646 Kyurem i form etter laget ditt (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
   try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
@@ -3015,6 +3015,37 @@ function raidKo(B, b, ev) {
   mkBan(ev, 'Rebirth'); ev.push({ t: 'status', side: 'foe', st: '' }, { t: 'heal', side: 'foe', hp: b.hp }, { t: 'msg', s: `${b.name} rose from its ashes!` });
   return true;
 }
+/* KYUREM I FORM (stor1, STORE_EGENSKAPER nr. 1; Jazz 1.12, kyurem/ideer.md): Black eller White Kyurem, den som treffer laget ditt hardest. For hver form: snittet over
+   laget av det beste angrepet mot hver (bestDmg, i andel av HP, høyst 1). Gir plassen i MEGA + 1, eller 0. */
+function kyuPick(foe, party) {
+  let best = 0, bv = -1;
+  for (const n of ['Black', 'White']) {
+    const k = MEGA.findIndex(g => g[0] === 646 && g[1] === n) + 1; if (!k) continue;
+    const f = Object.assign({}, foe, { mega: k, mv: foe.mv.slice() }); kyuForm(f, n === 'Black');
+    const B = mkBattle(party, [f], { n: '', kind: 'legend', skill: 1 }, {}), u = B.foe[0];
+    const v = B.me.reduce((a, t) => a + Math.min(1, bestDmg(B, u, t) / Math.max(1, t.max)), 0) / Math.max(1, B.me.length);
+    if (v > bv) { bv = v; best = k; }
+  }
+  return best;
+}
+/* Angrepene i formen: Fusion-angrepet følger formen (Black: Fusion Bolt, White: Fusion Flare; raidet velger ellers ett av dem mot laget ditt). Signaturen Blizzard
+   står: Freeze Shock og Ice Burn er to-runders angrep, og med dem ladet Kyurem og ga laget gratis runder (målt: T2@100 på Normal 9 → 100 %). Glaciate (ikke i
+   raidet) blir Freeze Shock eller Ice Burn, som når du bytter form selv. */
+const KYUSIG = ['Glaciate'];
+function kyuForm(m, bl) {
+  const ix = n => MOVES.findIndex(x => x[0] === n), swap = (a, b) => { const p = m.mv.indexOf(ix(a)), q = ix(b); if (p >= 0 && q >= 0) { if (m.mv.includes(q)) m.mv.splice(p, 1); else m.mv[p] = q; } };
+  for (const n of KYUSIG) swap(n, bl ? 'Freeze Shock' : 'Ice Burn');
+  swap(bl ? 'Fusion Flare' : 'Fusion Bolt', bl ? 'Fusion Bolt' : 'Fusion Flare');
+}
+/* Linja i starten av raidet (startAbil i battle.js): hvilken form Kyurem tok, og hvorfor. */
+function raidStartEv(B, ev) {
+  const f = B.foe[0]; if (!B.raid || !f || !f.src || !f.src.kyu || B.kyuSaid) return; B.kyuSaid = 1;
+  const bl = MEGA[f.src.kyu - 1][1] === 'Black';
+  ev.push({ t: 'msg', s: `Kyurem drew in the power of ${bl ? 'Zekrom' : 'Reshiram'} to face your team: it is ${bl ? 'Black' : 'White'} Kyurem!` });
+  mkChip(ev, bl ? 'Black Kyurem' : 'White Kyurem', 'eff');
+}
+/* Hjelpen for raid (help.js): én setning når nøkkelen er på; navnet først når du har møtt den. */
+const kyuTxt = () => !RAIDMK[646] ? '' : S.seen && S.seen[646] ? ' <b>Kyurem</b> takes the form that hits your team hardest: Black Kyurem with the power of Zekrom, or White Kyurem with the power of Reshiram.' : ' One of them takes the form that hits your team hardest.';
 /* Kalles på slutten av hver runde i en raid (fra endTurn i battle.js). */
 function raidField(B, ev) {
   const D0 = raidDom(B.tr), f = B.foe[B.b], b = B.me[B.a]; if (!D0 || B.over || f.hp <= 0) return;
@@ -3401,10 +3432,13 @@ function raidBattle(lead, demo, R0) {
   const RN = demo ? R : raidNow(R), dd = diff(), lv = raidFoeLv(RN), e = Math.round((R.dk ? 85 : 60) * dd.ev), foe = { id: R.id, lv, sh: R.dk ? 2 : R.sh ? 1 : 0, g: rollG(R.id), mega: R.id === DEOXYS ? DEOXA : defForm(R.id), ms: raidMega(R), iv: [31, 31, 31, 31, 31, 31].map(v => Math.round(v * (0.5 + dd.iv / 2))), ev: [e, e, e, e, e, e], nat: 0, mv: null, drive: R.id === 649 ? driveFor(party) : null };
   if (!demo) foe.xl = raidXl(R);
   foe.mv = demo === 150 ? legLevelMoves(150, lv) : raidMoves(R.id, lv, R.dk, party, foe);
+  if (R.id === 646 && !R.dk && demo !== 150 && RAIDMK[646]) { const k = kyuPick(foe, party); if (k) { foe.mega = k; kyuForm(foe, MEGA[k - 1][1] === 'Black'); foe.kyu = k; } }   /* stor1 */
   const B = mkBattle(demo ? party : party.map(evSrc), [foe], legTr(R.id, R.dk), { mode: demo ? 'lab' : 'raid', raid: 1, st: TCL.supreme, k: 'legend', rd: 0, n: 0, lap: 0, ti: 0, bag: bagN(), xm: 3 * dd.xp * ngMult(), sm: 1, dc: dd.coin, boost: { mode: '', m: 1, xp: 1 } });
   B.tr.skill = dd.sk; if (demo) labMega(B); else evApply(B);
   /* Steg 7.0: signaturen den varsler (sigCheck i battle.js), og to handlinger i raseriet på Hard (bigAgain). */
   { const rs = demo === 150 ? null : raidSetOf(R.id, R.dk); if (rs) B.tr.sigm = rs.fx[0]; B.rage2 = RAGE2 && (S.diff == null ? 2 : S.diff) === 2 ? 1 : 0; }
+  /* stor1: Kyurem i form: en signatur som var Glaciate, er blitt Freeze Shock eller Ice Burn (raidet har Blizzard, som står). */
+  if (foe.kyu && B.tr.sigm != null && MOVES[B.tr.sigm] && KYUSIG.includes(MOVES[B.tr.sigm][0])) { const n = MEGA[foe.kyu - 1][1] === 'Black' ? 'Freeze Shock' : 'Ice Burn'; B.tr.sigm = MOVES.findIndex(m => m[0] === n); }
   if (R0) { B.pkr = R0.k; if (R0.by) B.pkb = R0.by; }
   /* I demoen har Mewtwo vanlig HP (ikke raid-HP), så en kommer fram til forvandlingen: det er den demoen er til for. */
   const f = B.foe[0], big = demo === 150 ? 1 : RAIDHP[L.t - 1] * (R.ev ? 1 : R.dk ? dd.rdk : dd.rhp) * (R.dk ? 1 : (RN.hx || 1) * raidX(R.id)[0] * (RAIDMK[R.id] && RAIDMHP[R.id] || 1)); f.max = f.hp = Math.round(f.max * big); f.big = big; if (R.dk) f.short = 'S.Mewtwo';   /* sm24: Shadow Mewtwo i HP-boksen (åtte tegn som før) */

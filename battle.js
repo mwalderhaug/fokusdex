@@ -422,7 +422,7 @@ function formTo(B, s, b, k, ev) {
   return true;
 }
 /* Egenskapene til de to som står inne når kampen starter, den raskeste først. */
-function startAbil(B) { const ev = []; GRAV = B.grav || 0; WILD = !!B.tr.wild; for (const s of spdB(B, act(B, 'me')) >= spdB(B, act(B, 'foe')) ? ['me', 'foe'] : ['foe', 'me']) abEntry(B, s, ev); settle(B, ev); return ev; }
+function startAbil(B) { const ev = []; GRAV = B.grav || 0; WILD = !!B.tr.wild; if (typeof raidStartEv === 'function') raidStartEv(B, ev); for (const s of spdB(B, act(B, 'me')) >= spdB(B, act(B, 'foe')) ? ['me', 'foe'] : ['foe', 'me']) abEntry(B, s, ev); settle(B, ev); return ev; }
 /* Etter at u (siden s) har truffet t (siden o): Justified, og det som skjer med den som rører ved målet. */
 function abHit(B, s, o, u, t, m, ev) {
   const a = ab(t); if (!a) return;
