@@ -760,6 +760,9 @@ const V2I = (() => {
     }
   }
 
+  /* Tekstene på norsk (LNO i game.js): bare de som ikke finnes der fra før. */
+  try { if (typeof LNO !== 'undefined') { const no = { 'A new semester': 'Et nytt semester', 'Your semester': 'Ditt semester', 'days': 'dager', 'Back here in {n} days': 'Tilbake hit om {n} dager', 'Start fresh': 'Start på nytt', 'Keep my team': 'Behold laget mitt', 'Start fresh?': 'Starte på nytt?', 'Back': 'Tilbake', 'Skip': 'Hopp over', 'Close': 'Lukk', 'Tap to begin': 'Trykk for å starte', 'The version 2 intro': 'Introen til versjon 2' }; for (const k in no) if (LNO[k] == null) LNO[k] = no[k]; } } catch (_) {}
+
   /* ================= SCENENE OPPÅ (2D) ================= */
   const T_ = (s, v) => typeof tl === 'function' ? tl(s, v) : (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m) : s);
   const HM = m => typeof hm === 'function' ? hm(m) : (m >= 60 ? Math.floor(m / 60) + ' h' : Math.round(m) + ' min');
@@ -937,13 +940,15 @@ const V2I = (() => {
 #v2i.out{opacity:0;pointer-events:none}#v2i canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 #v2i button{font-family:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
 #v2i .v2i-skip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;z-index:3;padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(10,9,20,.4);color:rgba(243,241,248,.78);font-size:12.5px;font-weight:500;line-height:1;letter-spacing:.1em;text-transform:uppercase}
+#v2i .v2i-tap{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;border:0;background:transparent;color:rgba(243,241,248,.72);font-size:13px;font-weight:400;letter-spacing:.42em;text-transform:uppercase;display:flex;align-items:flex-end;justify-content:center;padding:0 0 22vh .42em}
+#v2i .v2i-tap span{animation:v2itap 2.4s ease-in-out infinite}@keyframes v2itap{0%,100%{opacity:.35}50%{opacity:1}}
 #v2i .v2i-ch{position:absolute;left:50%;top:50%;width:0;height:0;z-index:2}
 #v2i .v2i-b{position:absolute;border:0;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:12px;will-change:transform,opacity}
 #v2i .v2i-fresh{left:-154px;width:308px;height:68px;margin-top:-34px;border-radius:34px;color:#2a2109;font-size:20px;font-weight:700;letter-spacing:.01em;background-image:linear-gradient(105deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.6) 50%,rgba(255,255,255,0) 58%),linear-gradient(180deg,#ffe9b4 0%,#f6cf7e 48%,#e0a646 100%);background-size:260% 100%,100% 100%;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px rgba(255,244,214,.55),inset 0 -6px 14px rgba(160,100,10,.22),0 10px 34px rgba(246,190,90,.3),0 0 54px rgba(246,190,90,.22)}
 #v2i .v2i-fresh .st{display:inline-flex;gap:1px;color:#3a2a06}#v2i .v2i-fresh:active{filter:brightness(.94)}
 #v2i .v2i-keep{left:-112px;width:224px;height:46px;margin-top:-23px;border-radius:23px;border:1px solid rgba(243,241,248,.26);background:rgba(12,11,22,.5);color:#cfcbe0;font-size:15px;font-weight:500;letter-spacing:.02em}
 #v2i .v2i-cf{position:absolute;left:0;top:0;width:100%;height:100%;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(5,4,10,.72);transition:opacity .3s ease}
-#v2i .v2i-cf[hidden],#v2i .v2i-ch[hidden],#v2i .v2i-skip[hidden]{display:none}
+#v2i .v2i-cf[hidden],#v2i .v2i-ch[hidden],#v2i .v2i-skip[hidden],#v2i .v2i-tap[hidden]{display:none}
 #v2i .v2i-card{width:min(332px,calc(100% - 32px));padding:22px 20px 18px;border-radius:26px;background:linear-gradient(180deg,#191630,#0f0d1d);border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center}
 #v2i .v2i-card h3{margin:0 0 14px;font-size:21px;font-weight:700;letter-spacing:.01em}
 #v2i .v2i-team{display:flex;justify-content:center;gap:2px;min-height:54px}#v2i .v2i-team img{width:50px;height:50px;image-rendering:pixelated;object-fit:contain;filter:grayscale(.55) brightness(.8);opacity:.75}
@@ -963,12 +968,12 @@ const V2I = (() => {
     if (!document.getElementById('v2i-css')) { const st = document.createElement('style'); st.id = 'v2i-css'; st.textContent = CSS; document.head.appendChild(st); }
     root = document.createElement('div'); root.id = 'v2i'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Fokusdex version 2');
     const stars = n => Array.from({ length: 5 }, (_, i) => STAR_SVG(i < n)).join(''), end = ST.neu || opts.replay;
-    root.innerHTML = `<canvas class="v2i-gl"></canvas><canvas class="v2i-2d"></canvas><button type="button" class="v2i-skip" data-v="skip">${T_('Skip')}</button>
+    root.innerHTML = `<canvas class="v2i-gl"></canvas><canvas class="v2i-2d"></canvas><button type="button" class="v2i-tap" data-v="tap" hidden><span>${T_('Tap to begin')}</span></button><button type="button" class="v2i-skip" data-v="skip">${T_('Skip')}</button>
       <div class="v2i-ch" hidden>${end ? `<button type="button" class="v2i-b v2i-keep" data-v="close">${T_('Close')}</button>` : `<button type="button" class="v2i-b v2i-fresh" data-v="fresh"><span>${T_('Start fresh')}</span><span class="st">${stars(NG.stars)}</span></button><button type="button" class="v2i-b v2i-keep" data-v="keep">${T_('Keep my team')}</button>`}</div>
       <div class="v2i-cf" hidden></div>`;
     document.body.appendChild(root);
-    glc = root.querySelector('.v2i-gl'); cv2 = root.querySelector('.v2i-2d'); g2 = cv2.getContext('2d'); elSkip = root.querySelector('.v2i-skip'); elCh = root.querySelector('.v2i-ch'); elFresh = root.querySelector('.v2i-fresh'); elKeep = root.querySelector('.v2i-keep'); elCf = root.querySelector('.v2i-cf');
-    root.addEventListener('click', ev => { const b = ev.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v; if (v === 'skip') skip(); else if (v === 'keep') choose('keep'); else if (v === 'fresh') confirmFresh(); else if (v === 'yes') choose('fresh'); else if (v === 'no') { elCf.hidden = true; } else if (v === 'close') finish(); });
+    glc = root.querySelector('.v2i-gl'); cv2 = root.querySelector('.v2i-2d'); g2 = cv2.getContext('2d'); elSkip = root.querySelector('.v2i-skip'); elTap = root.querySelector('.v2i-tap'); elCh = root.querySelector('.v2i-ch'); elFresh = root.querySelector('.v2i-fresh'); elKeep = root.querySelector('.v2i-keep'); elCf = root.querySelector('.v2i-cf');
+    root.addEventListener('click', ev => { const b = ev.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v; if (v === 'skip') skip(); else if (v === 'tap') songStart(); else if (v === 'keep') choose('keep'); else if (v === 'fresh') confirmFresh(); else if (v === 'yes') choose('fresh'); else if (v === 'no') { elCf.hidden = true; } else if (v === 'close') finish(); });
   }
   /* Knappene følger filmens tid, så de kommer på slaget (og blir like i et opptak). */
   function dom(t) {
@@ -1015,28 +1020,46 @@ const V2I = (() => {
   /* ================= GANGEN ================= */
   let raf = 0, t0p = 0, tOff = 0, recT = -1, calmT = -1, closing = false, resolveReady = null;
   C.ready = null;
-  const now = () => recT >= 0 ? recT : tOff + (performance.now() - t0p) / 1000;
+  /* LÅTA: «Into the Starfield» fra pakken når den finnes og lyden er på. Da er låtas tid filmens tid (CUE er sekunder i låta). Nettleseren krever et trykk
+     før lyd, så filmen venter i mørket med «Tap to begin». Uten låt (ingen pakke, lyden av, redusert bevegelse) går filmen på egen klokke med en gang.
+     &song=<ord> i adressen (bare med ?v2i) velger en annen låt fra pakken, til prøving før den ekte er på plass. */
+  let songF = '', songOn = false, hold = false, elTap = null, packP = null;
+  /* Pakken spørres én gang (to PACK.init() rett etter hverandre gir «nei» på den andre mens den første henter innholdsfortegnelsen). */
+  const packReady = () => packP || (packP = (typeof PACK !== 'undefined' && PACK.init ? Promise.resolve(PACK.init()) : Promise.resolve(false)).catch(() => false));
+  function songFind() { try { if (!PACK.ok || !PACK.man.music) return ''; const re = opts.song ? new RegExp(opts.song, 'i') : /Into the Starfield/i, h = PACK.man.music.find(x => re.test(x.t || '') || re.test(x.f || '')); return h ? h.f : ''; } catch (_) { return ''; } }
+  function songPrep(direct) {
+    try { if (typeof PACK === 'undefined' || typeof S === 'undefined' || !S.sound || S.music === 0) return; } catch (_) { return; }
+    hold = true; const my = root;
+    const done = f => { if (root !== my || !hold) return; if (!f) { hold = false; t0p = performance.now(); return; } songF = f; try { PACK.url(f); } catch (_) {} if (direct) songStart(); else { elTap.hidden = false; } };
+    Promise.race([packReady().then(ok => ok ? songFind() : ''), new Promise(r => setTimeout(() => r(''), 1500))]).then(done, () => done(''));
+  }
+  async function songStart() {
+    const my = root; if (!hold) return; elTap.hidden = true; let ok = false;
+    try { PACK.unlock(); ok = await PACK.music(songF, { loop: false, fade: 0.02 }); if (ok && typeof music === 'function') music(''); } catch (_) {}
+    if (root !== my) return; songOn = !!ok; hold = false; t0p = performance.now();
+  }
+  const now = () => { if (recT >= 0) return recT; if (hold) return tOff; const own = tOff + (performance.now() - t0p) / 1000; if (songOn) try { const p = PACK.pos(); if (p >= 0 && abs(p - own) < 2.5) return p; } catch (_) {} return own; };
   const endAt = () => ST.neu ? CUE.calm + 1.5 : Infinity;
   function loop() {
     raf = requestAnimationFrame(loop);
     if (opts.calm) { const e = (performance.now() - t0p) / 1000, t = ST.neu || e < 2.6 ? CUE.logo + 6 : CUE.choice + 4; if (ST.neu && e > 3.2) return finish(); if (t !== calmT) { calmT = t; frame(t); } return; }
     const t = now(); frame(t); if (t >= endAt() && !closing) finish();
   }
-  function skip() { if (ST.neu || opts.replay) return finish(); tOff = CUE.choice - 0.4; t0p = performance.now(); }
+  function skip() { if (ST.neu || opts.replay) return finish(); if (hold) { hold = false; elTap.hidden = true; } tOff = CUE.choice - 0.4; t0p = performance.now(); if (songOn) try { PACK.seek(tOff, { x: 0.05 }); } catch (_) {} }
   function onSize() { if (!root) return; size(); calmT = -1; if (recT >= 0 || opts.calm) frame(recT >= 0 ? recT : calmT < 0 ? CUE.choice + 4 : calmT); }
   function preload() {
     try { ST.team.forEach(m => img(sprUrl(m.id, m.sh), 1)); PICS[3].imgs(); } catch (_) {}
     const tr = () => { try { PICS[4].imgs(); } catch (_) {} };
-    try { if (typeof PACK !== 'undefined' && PACK.init) Promise.resolve(PACK.init()).then(ok => ok ? PACK.portraits(['lance', 'blue', 'cynthia', 'n', 'diantha', 'ghetsis']) : 0).catch(() => 0).then(() => { tr(); setTimeout(tr, 400); }); else tr(); } catch (_) { tr(); }
+    try { packReady().then(ok => ok ? PACK.portraits(['lance', 'blue', 'cynthia', 'n', 'diantha', 'ghetsis']) : 0).catch(() => 0).then(() => { tr(); setTimeout(tr, 400); }); } catch (_) { tr(); }
   }
   /* Til utvikling og opptak: valgene i adressen (bare når ?v2i står der): &t=sekunder, &neu=1 som ny spiller, &replay=1, &calm=1, &fps=1, &rec=1, &dpr=. */
-  function devOpts() { try { const Q = new URLSearchParams(location.search); if (!Q.has('v2i')) return {}; const rec = Q.has('rec'), o = { neu: Q.has('neu') ? 1 : 0, replay: Q.has('replay') ? 1 : 0, fps: Q.has('fps') ? 1 : 0, rec: rec ? 1 : 0 }; if (Q.has('t') || rec) o.t = +Q.get('t') || 0; if (Q.has('calm')) o.calm = true; else if (rec) o.calm = false; if (Q.has('dpr')) o.dpr = +Q.get('dpr'); return o; } catch (_) { return {}; } }
+  function devOpts() { try { const Q = new URLSearchParams(location.search); if (!Q.has('v2i')) return {}; const rec = Q.has('rec'), o = { neu: Q.has('neu') ? 1 : 0, replay: Q.has('replay') ? 1 : 0, fps: Q.has('fps') ? 1 : 0, rec: rec ? 1 : 0 }; if (Q.has('t') || rec) o.t = +Q.get('t') || 0; if (Q.has('calm')) o.calm = true; else if (rec) o.calm = false; if (Q.has('dpr')) o.dpr = +Q.get('dpr'); if (Q.has('song')) o.song = Q.get('song'); return o; } catch (_) { return {}; } }
   /* Åpner introen. o: replay (sett igjen fra Profile: uten valget) · t (starttid) · rec (bilde for bilde, V2I.still) · calm (stillbilder) · fps. */
   C.open = o => {
     if (root) return false;
     opts = Object.assign(devOpts(), o || {}); ST = stats(); if (opts.neu) ST = Object.assign(ST, { neu: 1 }); NG = ngInfo(ST); closing = false; recT = opts.rec ? (opts.t || 0) : -1; calmT = -1; built = null;
     if (opts.calm == null) try { opts.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { opts.calm = false; }
-    mkDom(); size(); try { R = glInit(); } catch (e) { R = null; try { console.warn(e.message); } catch (_) {} } build(); preload();
+    packP = null; mkDom(); size(); try { R = glInit(); } catch (e) { R = null; try { console.warn(e.message); } catch (_) {} } build(); preload();
     /* Mister nettleseren WebGL (en telefon som legger appen i bakgrunnen), tegnes himmelen i 2D til den er tilbake. */
     glc.addEventListener('webglcontextlost', ev => { ev.preventDefault(); R = null; });
     glc.addEventListener('webglcontextrestored', () => { try { R = glInit(); } catch (_) { R = null; } calmT = -1; });
@@ -1046,13 +1069,15 @@ const V2I = (() => {
     tOff = opts.t != null ? +opts.t : resume ? CUE.choice + 1.2 : 0; t0p = performance.now();
     window.addEventListener('resize', onSize);
     C.ready = new Promise(res => { const t1 = performance.now(), chk = () => { const pend = [...IMG.values()].some(x => x.ok === 0); if (!pend && performance.now() - t1 > 500 || performance.now() - t1 > 7000) res(true); else setTimeout(chk, 80); }; chk(); });
+    songF = ''; songOn = false; hold = false;
+    if (!opts.rec && !opts.calm && !resume && opts.t == null) songPrep(!!opts.replay);
     if (opts.rec) frame(recT); else loop();
     return true;
   };
   /* Tegner ett bilde på tidspunktet t og venter til det er vist (til opptak og stillbilder). */
   C.still = t => { if (!root) C.open({ rec: 1, t }); recT = t; frame(t); return new Promise(res => { let n = 0; const f = () => { if (++n >= 2) res(true); else requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => res(true), 120); }); };
   function finish() {
-    if (!root || closing) return; closing = true; root.classList.add('out');
+    if (!root || closing) return; closing = true; root.classList.add('out'); if (songOn) try { stopMusic(1.2); } catch (_) {} songOn = false; hold = false;
     setTimeout(() => { cancelAnimationFrame(raf); window.removeEventListener('resize', onSize); try { const e = R && R.gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } catch (_) {} if (root) root.remove(); root = null; R = null; built = null; closing = false;
       try { if (typeof v2After === 'function') v2After(!!opts.replay); else if (typeof render === 'function') render(); } catch (_) {} }, 580);
   }
