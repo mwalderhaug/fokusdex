@@ -22,7 +22,7 @@ const G3C = (() => {
   X.arn = id => ok && !X.has(id) && (X.ARN_A.indexOf(+id) >= 0 || X.ARN_B.indexOf(+id) >= 0 || X.ARN_D.indexOf(+id) >= 0);
   /* tarn1 (arenaløftet 15.12, bolk C): ARENAER I TRENERKAMPENE, én fil per familie (c3/t_<familie>.js; dev/raids3d/arena_fable_C.md). TARN_C = familiene som har en fil.
      tFam(tr): familien til en trener. tKey(tr): den første nøkkelen ARENA har ('t:<bilde>' (rocketgrunt, brock, nf:1 …), 't:<navn>', 't:<klasse>:<type>', 't:<klasse>', 't:<tr.arena>'), ellers ''. */
-  X.TARN_C = ['nf'];
+  X.TARN_C = ['nf', 'gym'];
   X.tFam = tr => !tr || tr.wild ? '' : tr.nf || tr.kind === 'warden' ? 'nf' : tr.kind === 'trainer' ? 'field' : /^evil/.test(tr.kind) ? 'evil' : ['gym', 'e4', 'rival', 'brain'].indexOf(tr.kind) >= 0 ? tr.kind : '';
   X.tHas = tr => ok && !!X.tFam(tr) && X.TARN_C.indexOf(X.tFam(tr)) >= 0;
   X.tKey = tr => { if (!tr || tr.wild || typeof ARENA === 'undefined') return ''; for (const k of ['t:' + String(tr.img || '').split('|')[0], 't:' + tr.n, 't:' + tr.kind + ':' + tr.ty, 't:' + tr.kind, 't:' + tr.arena]) if (ARENA.has(k)) return k; return ''; };

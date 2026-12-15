@@ -113,7 +113,7 @@
     else { /* Dag: sola bryter fram gjennom porten */
       const el = min(0.1, -0.05 + 0.11 * sm5(seg(T, -2, 14)) + 0.0006 * max(0, T - 14)), vis = c01((el + 0.03 - 0.012) / 0.06); L = lookAt(3.62 + 0.13 * sm5(vis)); L.sEl = el; L.sB = 1; L.sG = 0.55 + 0.45 * vis;
       L.key = [GATE, max(0.05, el + 0.01), -0.997]; L.shA = 0.45 * sm5(seg(vis, 0.3, 0.9)); L.ldK = 0.6 * vis; L.vis = vis; }
-    L.T = T; L.wd = V.wd; L.act = V.act; V.L = L; return L; };
+    L.T = T; L.wd = V.wd; L.act = V.act; V.L = L; if (X) X.nfT = T - (dbg.T || 0); return L; };   /* nfT: kampens egen tid, til verktøyene */
   /* Det gamle bakgrunnsshowet (lysbånd og gnister i typens farge, bfx.js) hører ikke hjemme på et sted: det stoppes, og lerretet tømmes (styrken står, så treffene er som før). */
   const noShow = () => { try { const c = document.getElementById('bgc'); if (!c || c === noShow.c || typeof FX === 'undefined') return; noShow.c = c; const lv = FX.intensity; if (!lv) return; FX.show(null); FX.intensity = lv; c.getContext('2d').clearRect(0, 0, c.width, c.height); } catch (_) {} };
   /* Lyset på de to figurene, og kontaktskyggene. */
@@ -264,10 +264,10 @@ void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; float n1 = tex
   gl_FragColor = vec4(mix(col, uFogC, fogK(vW)), 1.); }`;
   /* Det som går i skodda: en hjort (uCr.y = 0) eller mara, en mørk hest (1), som en silhuett bygget av avstandsfelt. uCr = (gangen, slaget, hodet løftet, alfa). */
   const VS_CR = `varying vec2 vQ; varying vec3 vW; void main(){ vQ = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-  const FS_CR = `varying vec2 vQ; varying vec3 vW; uniform vec4 uCr; uniform vec3 uCrC, uEyeC; uniform float uEye;
+  const FS_CR = `varying vec2 vQ; varying vec3 vW; uniform vec4 uCr; uniform vec3 uCrC, uEyeC, uRimD, uRimL; uniform float uEye;
 ${CO}
 float cap(vec2 p, vec2 a, vec2 b, float ra, float rb){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return length(pa - ba * h) - mix(ra, rb, h); }
-void main(){ vec2 p = vec2(mix(-1.4, 1.6, vQ.x), mix(-.1, 2.9, vQ.y)); float ph = uCr.x, kd = uCr.y, lk = uCr.z, d = 1e3; p.y -= .012 * sin(ph * 2.);
+float crea(vec2 p){ float ph = uCr.x, kd = uCr.y, lk = uCr.z, d = 1e3; p.y -= .012 * sin(ph * 2.);
   d = min(d, cap(p, vec2(-.48, 1.12), vec2(.40, 1.16), .27, .30)); d = min(d, length((p - vec2(-.50, 1.14)) * vec2(1., 1.05)) - .29);
   vec2 nb = vec2(.52, 1.30), hd = nb + mix(vec2(.38, .40), vec2(.24, .62), lk) * mix(1., 1.12, kd), mz = hd + mix(vec2(.27, -.10), vec2(.30, -.02), lk) * mix(1., 1.2, kd);
   d = min(d, cap(p, nb, hd, .17, .10)); d = min(d, cap(p, hd, mz, .095, .06)); d = min(d, cap(p, hd + vec2(-.03, .06), hd + vec2(-.12, .20), .035, .015));
@@ -277,7 +277,11 @@ void main(){ vec2 p = vec2(mix(-1.4, 1.6, vQ.x), mix(-.1, 2.9, vQ.y)); float ph 
       d = min(d, cap(p, b0, b1, .028, .022)); d = min(d, cap(p, b1, b2, .022, .012)); d = min(d, cap(p, bm, bm + vec2(.16, .12), .018, .008)); d = min(d, cap(p, b1, b1 + vec2(.17, .15), .018, .008)); d = min(d, cap(p, bn, bn + vec2(.13, .13), .015, .007)); }
     d = min(d, cap(p, vec2(-.76, 1.24), vec2(-.84, 1.12), .04, .02)); }
   else { d = min(d, cap(p, nb + vec2(-.10, .06), hd + vec2(-.10, 0.), .10, .06)); d = min(d, cap(p, vec2(-.76, 1.26), vec2(-.92, .92), .06, .05)); d = min(d, cap(p, vec2(-.92, .92), vec2(-.90, .42), .05, .015)); }
-  float a = (1. - smoothstep(-.02, .02, d)) * uCr.w; vec3 col = mix(uCrC, uFogC, fogK(vW) * .9); float ey = exp(-dot(p - hd - vec2(.07, .03), p - hd - vec2(.07, .03)) / .0016) * uEye * uCr.w;
+  return d; }
+void main(){ vec2 p = vec2(mix(-1.4, 1.6, vQ.x), mix(-.1, 2.9, vQ.y)); float d = crea(p), a = (1. - smoothstep(-.02, .02, d)) * uCr.w;
+  /* kanten mot lyset (månen): en smal lys rand, så kroppen leses mot det mørke bak */
+  float rim = smoothstep(0., .025, crea(p + uRimD.xy * .05)) * uRimD.z; vec3 col = mix(mix(uCrC, uRimL, rim), uFogC, fogK(vW) * .9);
+  vec2 hd = vec2(.52, 1.30 + .012 * sin(uCr.x * 2.)) + mix(vec2(.38, .40), vec2(.24, .62), uCr.z) * mix(1., 1.12, uCr.y), e = p - hd - vec2(.07, .03); float ey = exp(-dot(e, e) / .0032) * uEye * uCr.w;
   a = max(a, ey * .9); if (a < .004) discard; col = mix(col, uEyeC, clamp(ey, 0., 1.)); gl_FragColor = vec4(col * a, a); }`;
   /* Fuglene: en flokk små V-er som slår med vingene, langt borte. aS = (frø, plass på tvers, plass langs, høyde). uBd = (x, y, z, størrelse), uBv = (retning x, z, slag, alfa). */
   const VS_BD = `attribute vec4 aS; varying vec2 vQ; varying float vF; uniform vec4 uBd, uBv; uniform float uTime;
@@ -337,7 +341,7 @@ void main(){ vec2 p = vQ; float w = .15 + .5 * vF, d = min(sg(p, vec2(-.95, w)),
         const g = tuft(T), cnt = A.length / 4; g.setAttribute('aP', new T.InstancedBufferAttribute(new Float32Array(A), 4)); g.setAttribute('aQ', new T.InstancedBufferAttribute(new Float32Array(Q), 2)); g.instanceCount = cnt;
         S.GU = Object.assign({ uWd: uv(V4(0.95, 0.3, 0.3, 0)), uGu: uv([0, 1].map(() => V4(0, 0, 0, 0))) }, CU); S.grass = add(new T.Mesh(g, K.shader(VS_GRS, FS_GRS, S.GU, { side: T.DoubleSide }))); }
       /* det som går i skodda, og fuglene */
-      S.CR = { uCr: uv(V4(0, 0, 0, 0)), uCrC: uv(V3(0.02, 0.02, 0.05)), uEyeC: uv(V3(0.8, 0.7, 1)), uEye: uv(0) };
+      S.CR = { uCr: uv(V4(0, 0, 0, 0)), uCrC: uv(V3(0.02, 0.02, 0.05)), uEyeC: uv(V3(0.91, 0.86, 1)), uEye: uv(0), uRimD: uv(V3(0.6, 0.8, 0)), uRimL: uv(V3(0.5, 0.55, 0.7)) };
       S.cre = add(new T.Mesh(new T.PlaneGeometry(1, 1).translate(0, 0.5, 0), K.shader(VS_CR, FS_CR, S.CR, Object.assign(K.blend.soft(), { side: T.DoubleSide, depthTest: true }))), 5); S.cre.visible = false;
       { const NB = 11, g = new T.InstancedBufferGeometry(), A = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3]);
         for (let i = 0; i < NB; i++) { const k = Math.ceil(i / 2), s = i % 2 ? 1 : -1; A.push(rnd(i, 81), s * k * 5.5 + (rnd(i, 82) - 0.5) * 3, -k * 6 + (rnd(i, 83) - 0.5) * 4, (rnd(i, 84) - 0.5) * 5); }
@@ -377,14 +381,14 @@ void main(){ vec2 p = vQ; float w = .15 + .5 * vF, d = min(sg(p, vec2(-.95, w)),
       const lp = L.sB > 0.5 ? sdr : md, lc = L.sB > 0.5 ? L.sC : L.mC, lk = L.sB > 0.5 ? L.sG : L.mB * (L.mEl > -0.12 ? 1 : 0); F.lys(0, [c[0] + lp[0] * 300, 20 + lp[1] * 300, c[2] + lp[2] * 300], hx(lc), 500, 1.3 * lk);
       /* det som går i skodda: hjorten i småtimene (går langs kanten, stanser og løfter hodet), og mara hos vokteren (står stille, et nytt sted hver gang) */
       let cv = 0;
-      if (!L.wd && L.n >= 2.05 && L.n < 2.9) { const io = k => k * k * (3 - 2 * k), cy = (T2 + 22) % 52, stop = sm5(seg(cy, 20, 22.5)) * (1 - sm5(seg(cy, 28.5, 31))), kk = 0.5 * io(seg(cy, 4, 21)) + 0.5 * io(seg(cy, 30, 44)), p0 = at(190, 44), p1 = at(322, 43.5), x = mix(p0[0], p1[0], kk), z = mix(p0[1], p1[1], kk);
-        cv = sm5(seg(cy, 4, 9)) * (1 - sm5(seg(cy, 39, 44))) * c01((L.n - 2.05) * 8) * 0.62; S.cre.position.set(x, hgt(x, z) - 0.25, z); S.cre.scale.set(8.2, 8.2, 1); S.cre.rotation.y = 0; S.CR.uCr.value.set(kk * 48.7, 0, stop, cv); S.CR.uEye.value = 0; }   /* gangen følger veien: ett skritt per 2,4 enheter, og beina står når den står */
+      if (!L.wd && L.n >= 2.05 && L.n < 2.9) { const io = k => k * k * (3 - 2 * k), cy = (T2 + 22) % 52, stop = sm5(seg(cy, 23, 25.5)) * (1 - sm5(seg(cy, 29.5, 32))), kk = 0.75 * io(seg(cy, 4, 24)) + 0.25 * io(seg(cy, 31, 44)), p0 = at(186, 44), p1 = at(330, 43.5), x = mix(p0[0], p1[0], kk), z = mix(p0[1], p1[1], kk);
+        cv = sm5(seg(cy, 4, 9)) * (1 - sm5(seg(cy, 39, 44))) * c01((L.n - 2.05) * 8) * 0.62; S.cre.position.set(x, hgt(x, z) - 0.25, z); S.cre.scale.set(8.2, 8.2, 1); S.cre.rotation.y = 0; S.CR.uCr.value.set(kk * 53, 0, stop, cv); S.CR.uEye.value = 0; S.CR.uRimD.value.set(0.6, 0.8, 0.85); set3(S.CR.uRimL, L.mC, 0.42 * L.mB); }   /* gangen følger veien: ett skritt per 2,4 enheter, og beina står når den står */
       else if (L.wd && L.act === 3) { const cy = (T2 + 9) % 15, i = floor((T2 + 9) / 15) % 4, sp = [[224, 50, 9.5, 1], [302, 45, 11.5, -1], [461, 40, 12.5, -1], [250, 37, 14, 1]][i], p = at(sp[0], sp[1]);
-        cv = sm5(seg(cy, 3, 6.5)) * (1 - sm5(seg(cy, 10, 13))) * 0.8; S.cre.position.set(p[0], hgt(p[0], p[1]) - 0.3, p[1]); S.cre.scale.set(sp[2] * sp[3], sp[2], 1); S.CR.uCr.value.set(0.7, 1, 0.75, cv); S.CR.uEye.value = 0.55 + 0.25 * sin(T2 * 1.1); }
+        cv = sm5(seg(cy, 3, 6.5)) * (1 - sm5(seg(cy, 10, 13))) * 0.8; S.cre.position.set(p[0], hgt(p[0], p[1]) - 0.3, p[1]); S.cre.scale.set(sp[2] * sp[3], sp[2], 1); S.CR.uCr.value.set(0.7, 1, 0.75, cv); S.CR.uEye.value = 0.6 + 0.25 * sin(T2 * 1.1); S.CR.uRimD.value.set(0.6 * sp[3], 0.8, 0.7); S.CR.uRimL.value.set(0.34, 0.3, 0.55); }
       S.cre.visible = cv > 0.01; set3(S.CR.uCrC, cmul(L.shC, [1, 1, 1], 0.35));
       /* fuglene: en flokk på vei hjem i skumringen og ut igjen ved daggry; hos Dag letter de fra heia når sola bryter fram */
       let bv = 0;
-      if (L.bird > 0.05) { const dag = L.wd && L.act === 4, cy = dag ? T2 - 9 : (T2 + 31) % 44, k = cy / (dag ? 26 : 30), dir = L.n < 2 ? -1 : 1;
+      if (L.bird > 0.05) { const dag = L.wd && L.act === 4, cy = dag ? T2 - 5 : (T2 + 31) % 44, k = cy / (dag ? 26 : 30), dir = L.n < 2 ? -1 : 1;
         if (k > 0 && k < 1) { bv = sm5(seg(k, 0, 0.12)) * (1 - sm5(seg(k, 0.8, 1))) * L.bird; const x = dag ? mix(60, -90, k) : dir * mix(-190, 190, k), y = dag ? mix(2, 64, eo(k)) : 46 + 14 * sin(k * 3), z = dag ? mix(-70, -260, k) : -330 - 40 * k;
           S.BU.uBd.value.set(x, y, z, dag ? mix(1.6, 2.6, k) : 3.1); S.BU.uBv.value.set(dag ? -0.5 : dir, dag ? -0.87 : -0.12, 1, bv * 0.85); set3(S.BU.uBdC, cmix(cmul(L.shC, [1, 1, 1], 0.4), L.hz, 0.25)); } }
       S.birds.visible = bv > 0.01; S.L = L; },
