@@ -709,7 +709,7 @@ S.blk2 = K.shards(46, i => { const x = (rnd(i, 185) - 0.5) * 22; return { p: [x,
   /* eksplosjonen: på stativ i skipet, hele tronveggen i bildet og treffpunktet midt i. Fra kant til kant, og ildsøylene slår opp mot oss */
   shot(Q.BLAST - 0.27, 'stativ', t => [-9.5, 1.6, -8, 0.5, 11, -44, 46]);
   /* han i lyset fra sin egen ild: trykkbølgen og glørne når ham, og han ser opp når hvelvet sprekker */
-  shot(Q.BLAST + 1.8, 'stativ', t => { const k = io(c01((t - Q.BLAST - 1.8) / 1.7)); return [mix(-10.6, -10.2, k), 2.6, mix(-22.5, -21.5, k), 0.2, 7.6, -4, 44]; });
+  shot(Q.BLAST + 1.5, 'stativ', t => { const k = io(c01((t - Q.BLAST - 1.5) / 2.0)); return [mix(-10.6, -10.2, k), 2.6, mix(-22.5, -21.5, k), 0.2, 7.6, -4, 44]; });
   /* raset: fra foten av trappa, rett opp mot hvelvet. Blokkene slipper og faller mot oss gjennom røyken, og månen står i det nye hullet */
   shot(Q.CRASH - 0.7, 'hand', t => { const k = io(c01((t - Q.CRASH + 0.7) / 1.3)); return [mix(4.3, 3.9, k), 1.4, mix(-28.2, -28.8, k), mix(0.4, 0, k), 30, mix(-37, -38.2, k), mix(64, 60, k)]; });
   /* brølet: mellom brannene. Støvet fra raset ruller over ham, han samler seg, og kameraet trekker ut i brølet */
