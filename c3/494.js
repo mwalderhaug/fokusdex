@@ -101,6 +101,7 @@ void main(){ gl_FragColor = vec4(vec3(.3, .23, .2) * (uShC + uKeyC) * .5, 1.); }
      føttene (rig.post). S.cw(tau) gir kroppens plass i klippet (meter fra hvilen), til banene. ---------- */
   const CGR = { bd: ['Waist', 'Hips', 'Spine'], hd: ['Head'], er: ['LEar', 'REar'], aL: ['LArm', 'LForeArm', 'LHand', 'LFingerA1', 'LFingerA2', 'LFingerB1', 'LFingerB2', 'LFingerC1', 'LFingerC2'],
     aR: ['RArm', 'RForeArm', 'RHand', 'RFingerA1', 'RFingerA2', 'RFingerB1', 'RFingerB2', 'RFingerC1', 'RFingerC2'], lg: ['LThigh', 'LFoot', 'LToe', 'RThigh', 'RFoot', 'RToe'], fe: ['LFeeler1', 'LFeeler2', 'RFeeler1', 'RFeeler2'] };
+  const ERMAX = 6 * RAD;                              /* så mye ørene høyst dreier mot hodet (klippet alene går til 53°, og da henger hele V-en som en bue i stupet og saltoene) */
   const mkClip = (K, T, S) => { const gl = K.model('victini_ark'); if (!gl || !(gl.animations || []).length) return null;
     const g = K.figure(gl, { rules: [[/^material$/, { eye: 1 }]] }), f = S.f, RB = S.R.B, V3 = (x, y, z) => new T.Vector3(x || 0, y || 0, z || 0), Q4 = () => new T.Quaternion(), M4 = () => new T.Matrix4(); S.g = g; g.root.visible = false;
     g.clear(); g.apply(); g.root.updateWorldMatrix(true, true); const inv = M4(), tm = M4(), ts = V3(), tp = V3();
@@ -134,7 +135,9 @@ void main(){ gl_FragColor = vec4(vec3(.3, .23, .2) * (uShC + uKeyC) * .5, 1.); }
     S.clipPose = tau => { setT(tau); for (const n of ord) { const pw = par[n] ? W[par[n]] : RB[n].PR; W[n] = Jm[n] ? Jm[n]() : pw.clone().multiply(RB[n].L); QC[n] = (QC[n] || Q4()).copy(pw).invert().multiply(W[n]); } };
     /* blandingen: etter riggen, før føttene */
     S.padd = {}; const pq = Q4();
-    const QA = {}; S.R.post = () => { const ck = S.ck; if (ck && ck.tau != null) { S.clipPose(ck.tau); if (ck.tau2 != null && ck.k > 0) { for (const n of ord) QA[n] = (QA[n] || Q4()).copy(QC[n]); S.clipPose(ck.tau2); for (const n of ord) QC[n].copy(QA[n].slerp(QC[n], min(1, ck.k))); } for (const n of ord) { const k = GW[n], w = k ? (ck.w[k] == null ? (ck.w.all || 0) : ck.w[k]) : 0; if (w > 0) RB[n].b.quaternion.slerp(QC[n], min(1, w)); } }
+    const QA = {}; S.R.post = () => { const ck = S.ck; if (ck && ck.tau != null) { S.clipPose(ck.tau); if (ck.tau2 != null && ck.k > 0) { for (const n of ord) QA[n] = (QA[n] || Q4()).copy(QC[n]); S.clipPose(ck.tau2); for (const n of ord) QC[n].copy(QA[n].slerp(QC[n], min(1, ck.k))); } for (const n of ord) { const k = GW[n]; let w = k ? (ck.w[k] == null ? (ck.w.all || 0) : ck.w[k]) : 0;
+        if (k === 'er' && w > 0) { const a = 2 * Math.acos(min(1, abs(RB[n].b.quaternion.dot(QC[n])))), m = dbg().erMax == null ? ERMAX : dbg().erMax * RAD; if (a > 1e-4) w *= m * Math.tanh(a / m) / a; }   /* ørene er stive: klippet får bare vippe dem litt mot hodet */
+        if (w > 0) RB[n].b.quaternion.slerp(QC[n], min(1, w)); } }
       for (const n in S.padd) { const dq = S.padd[n], e = RB[n]; if (dq && e) e.b.quaternion.premultiply(pq.copy(e.PRi).multiply(dq).multiply(e.PR)); } S.padd = {}; };
     /* kroppens plass i klippet (Waist, meter fra hvilen), tatt opp én gang */
     { const N = Math.ceil(clip.duration * 60) + 1, tab = new Float32Array(N * 3), w0 = A0p.Waist; for (let i = 0; i < N; i++) { setT(i / 60); const w = ap('Waist'); tab[i * 3] = (w.x - w0.x) * S.gsc; tab[i * 3 + 1] = (w.y - w0.y) * S.gsc; tab[i * 3 + 2] = (w.z - w0.z) * S.gsc; }
