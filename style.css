@@ -4102,3 +4102,52 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .nfcache-n{display:block;margin-top:10px;font-size:13.5px;font-weight:700;color:#f4f2f8}
 /* nf10: i kampen og i introen står vokteren fritt (ingen flate bak), som trenerbildene. */
 .trn .tsb.nfw,.bwi .tsb.nfw{background:none}.trn .nfwd .nfw-bg,.bwi .nfwd .nfw-bg{display:none}
+/* gd1: Gym Leader (dev/steg7/v2/GYM_LEADER.md): merkeskrinet, typene, laget, stigen og premiene */
+.gdcase{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;padding:10px;border-radius:18px;background:color-mix(in srgb,var(--soft) 70%,transparent);margin:2px 0 4px}
+.gdb{--s:100%;position:relative;width:var(--s);aspect-ratio:1;max-width:var(--s);justify-self:center;display:flex;align-items:center;justify-content:center;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:color-mix(in srgb,var(--ink2) 22%,transparent)}
+.gdb.on{background:radial-gradient(circle at 34% 28%,#fff8 0 18%,transparent 46%),linear-gradient(150deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 60%,#000))}
+.gdb .tyi{--c:#fff!important;width:62%;height:62%;background:none!important}
+.gdb .tyi svg{width:100%;height:100%;fill:#fff}
+.gdtys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gdt{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 9px;border-radius:16px;border:1px solid color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 14%,var(--card));color:var(--ink);min-height:84px}
+.gdt b{font-size:14px;font-weight:600}
+.gdt small{font-size:11.5px;color:var(--ink2)}
+.gdt.has{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 75%,#fff)}
+.gdt:disabled{opacity:.4}
+.gdt .tyi{width:26px;height:26px}
+.gdslots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.gdslot{aspect-ratio:1;border-radius:14px;border:1px dashed color-mix(in srgb,var(--ink2) 50%,transparent);display:flex;align-items:center;justify-content:center;background:none;padding:0}
+.gdslot.on{border-style:solid;border-color:color-mix(in srgb,var(--tc) 70%,transparent);background:color-mix(in srgb,var(--tc) 16%,var(--card))}
+.gdcnt{gap:6px;align-items:center}
+.gdcnt .pill.bad{background:var(--red);color:#fff}
+.gdlist{display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow:auto;padding:2px}
+.gdrow{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:14px;border:1px solid transparent;background:var(--card);color:var(--ink);text-align:left}
+.gdrow .sp{display:flex;flex-direction:column}
+.gdrow.on{border-color:color-mix(in srgb,var(--tc) 70%,transparent);background:color-mix(in srgb,var(--tc) 16%,var(--card))}
+.gdlad{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;align-items:start}
+.gds{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.gds i{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:15px;background:var(--soft);color:var(--ink2)}
+.gds i .icn{width:18px;height:18px}
+.gds small{font-size:10.5px;color:var(--ink2);line-height:1.15}
+.gds.done i{background:color-mix(in srgb,var(--tc) 55%,var(--card));color:#fff}
+.gds.now i{background:var(--gold);color:#2a2109;box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 30%,transparent)}
+.gds.pro i{border-radius:12px}
+.gds.pro.now i{background:linear-gradient(150deg,#ffe9b4,var(--gold))}
+.gdstr{display:flex;flex-direction:column;gap:8px}
+.gdbig{font-size:22px}
+.gdring{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.gdp{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;background:var(--soft);text-align:center}
+.gdp small{font-size:11px;color:var(--ink2)}
+.gdp b{font-size:10.5px;font-weight:600;line-height:1.15}
+.gdp.now{background:color-mix(in srgb,var(--gold) 26%,var(--card));box-shadow:inset 0 0 0 1px var(--gold)}
+.gdp.pro small{color:var(--gold)}
+.gdnx{display:flex;flex-direction:row;align-items:center;gap:12px}
+.gdnx .sp{display:flex;flex-direction:column;gap:2px}
+.gdnx.pro{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 60%,transparent)}
+.gdsil img{filter:brightness(0) saturate(0);opacity:.85}
+.gdwin{color:var(--gold)}
+.gdteam{display:flex;gap:4px;flex-wrap:wrap}
+.gdbadge{display:flex;flex-direction:row;align-items:center;gap:14px}
+.gdbb{flex:none;width:84px}
+.gdbadge .sp{display:flex;flex-direction:column;gap:3px}
+.gdres{display:flex;flex-direction:column;gap:6px}

@@ -1867,7 +1867,9 @@ function genEnc(o = {}) {
   let tot = 0;
   const push = (id, w) => { pool.push([id, w]); tot += w; };
   if (o.egg) {
-    for (let id = 1; id <= 649; id++) { if (isLeg(id) || stageOf(id)) continue; const t = tierOf(id); push(id, (t >= 2 ? 3 : 1) * (D(id)[6] & 4 ? 2 : 1)); }
+    /* gd1: typeegget (o.ety = typen, o.emin = laveste sjeldenhet). Finnes ingen, slakkes kravet. */
+    for (let id = 1; id <= 649; id++) { if (isLeg(id) || stageOf(id)) continue; if (o.ety != null && D(id)[1] !== o.ety && D(id)[2] !== o.ety) continue; const t = tierOf(id); if (o.ety != null && t < (o.emin || 0)) continue; push(id, (t >= 2 ? 3 : 1) * (D(id)[6] & 4 ? 2 : 1)); }
+    if (!pool.length && o.ety != null) return genEnc(Object.assign({}, o, o.emin ? { emin: 0 } : { ety: null }));
   } else if (o.ids) {
     /* En bestemt gruppe arter (for eksempel de pseudo-legendariske), uansett rute og nivå. */
     for (const id of o.ids) push(id, 1);
@@ -1885,7 +1887,7 @@ function genEnc(o = {}) {
   const evoP = o.egg || o.ids || o.leg ? 0 : o.evo != null ? o.evo : EVOLUCK * L;
   if (evoP > 0 && Math.random() < evoP) for (let nx; (nx = (EVO[id] || []).filter(y => reqLv(y) <= P && !isLeg(y) && S.regions.includes(regOf(y)))).length;) id = nx[rnd(nx.length)];
   const lv = o.egg ? 1 : wildLv(id, tierOf(id));
-  return { id, lv, sh: Math.random() < Math.min(SHINYCAP, shinyOdds() * (o.egg ? 4 : 1) * (o.shm || 1) * (typeof evShiny === 'function' ? evShiny() : 1)) ? 1 : 0, t: tierOf(id), tp: temperOf(id), tr: isLeg(id) ? 4 : TEMPER[temperOf(id)].tr, g: rollG(id) };
+  return { id, lv, sh: Math.random() < Math.min(SHINYCAP, shinyOdds() * (o.egg ? 4 : 1) * (o.shm || 1) * (typeof evShiny === 'function' ? evShiny() : 1) * (typeof gdShm === 'function' ? gdShm(id) : 1)) ? 1 : 0, t: tierOf(id), tp: temperOf(id), tr: isLeg(id) ? 4 : TEMPER[temperOf(id)].tr, g: rollG(id) };
 }
 /* Pokémonen et møte blir: arten, nivået, shiny og kjønnet, og fra et pakkekort det den er født med (IV-ene, naturen og størrelsen). Fangsten (throwBall)
    og et pakkekort som går rett i samlingen (openPacks, pkSweep) går begge gjennom her. */
@@ -2158,7 +2160,7 @@ function grant(fag, real, full, plan, re) {
   }
   if (S.eggs.length) {
     const e = S.eggs[0]; e.got += real;
-    if (e.got >= e.need) { S.eggs.shift(); const en = genEnc({ egg: 1 }); const isNew = !S.caught[en.id]; const m = addMon(en.id, 1, en.sh, 1, en.g), em = typeof eggGive === 'function' ? eggGive(m) : -1; R.hatch.push({ u: m.u, isNew, em }); }
+    if (e.got >= e.need) { S.eggs.shift(); const en = genEnc(e.ty != null ? { egg: 1, ety: e.ty, emin: 2 } : { egg: 1 }); if (e.ty != null && typeof GDEGGSH !== 'undefined' && Math.random() < GDEGGSH) en.sh = 1; /* gd1: typeegget */ const isNew = !S.caught[en.id]; const m = addMon(en.id, 1, en.sh, 1, en.g), em = typeof eggGive === 'function' ? eggGive(m) : -1; R.hatch.push({ u: m.u, isNew, em }); }
   }
   const encs = [];
   let n = Math.floor(okReal / 20) + (full && planned >= 25 && okReal >= planned ? 1 : 0), luck = Math.min(1.5, planned / 60);

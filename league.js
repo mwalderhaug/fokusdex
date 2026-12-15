@@ -752,8 +752,8 @@ const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (MODESN 
 const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : Math.max(0, MODESN - modeSt().ks.length);
 function modePick(k) {
   /* Ekspedisjonen (week.js) er et fjerde valg på dager den står åpen. Den har ingen special event: uka er lik for alle. */
-  const M = modeSt(), wk = k === 'week' && typeof wkOffer === 'function' && !!wkOffer(); if (k !== 'week' && friLock()) return false; if (!S.lad.day || !(MODES.includes(k) || wk) || M.ks.includes(k) || M.ks.length >= MODESN) return false;
-  M.ks.push(k); if (!wk) evRoll(k); stamp(); save(); return true;
+  const M = modeSt(), wk = k === 'week' && typeof wkOffer === 'function' && !!wkOffer(), gy = k === 'gym' && typeof gd2 === 'function' && !!gd2(); if (k !== 'week' && friLock()) return false; if (!S.lad.day || !(MODES.includes(k) || wk || gy) || M.ks.includes(k) || M.ks.length >= MODESN) return false;   /* gd1: Gym Leader */
+  M.ks.push(k); if (!wk && !gy) evRoll(k); stamp(); save(); return true;
 }
 /* Myntgangeren i en modus akkurat nå: studiebonusen, dagens event og dagens bonusmodus. */
 /* Fredagen 11.12 (Jazz): ligaen betaler med dagens bonus (DAYCOIN) for alle utenom eieren og vennen med lagringsrepo på egen konto (de får vanlig). */
@@ -832,6 +832,7 @@ function liveLoss() {
     const R = S.fac.run, n = used(S.fac.tries); if (R) S.fac.best = Math.max(S.fac.best || 0, R.streak || 0); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; facSecond(d, R ? R.round : 1); S.fac.run = null; what = 'Nightfall run';
   } else if (L.m === 'pwt') { pwt().run = null; what = 'cup';
   } else if (L.m === 'wk') { if (typeof wkEnd === 'function') wkEnd('lost'); what = 'expedition battle';
+  } else if (L.m === 'gd') { if (typeof gdLose === 'function') gdLose(d); what = 'Gym defense';   /* gd1 */
   } else if (L.m === 'raid') {
     const R = L.pkr ? null : S.raid; what = 'raid';
     if (R) { R.day = dayKey(); R.tries = (R.tries || 0) + 1; R.told = 1; if (R.tries >= raidTries(R)) raidGone(); }
@@ -3275,3 +3276,190 @@ function finishPraid(B) {
 }
 /* I demoen er Mewtwo hele historien: slår du den, reiser den seg som Dark Mewtwo (dark), akkurat som i et ekte raid. */
 const finishLab = B => ({ mode: 'lab', win: B.over === 'win', ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: B.k, dark: B.over === 'win' && B.raid && B.tr && B.tr.leg === 150 && !B.tr.dk ? 1 : 0 });
+/* ---------- GYM LEADER (v2, gd1, 15.12): DU FORSVARER TITTELEN (dev/steg7/v2/GYM_LEADER.md, Jazz 15.12) ----------
+   Bak nøkkelen gd2 (localStorage fokusdex.gd2 = '1'; GD2 = 1 her gjør den til standard): et valg blant dagens moduser ('gym', som ekspedisjonen).
+   Du velger en type og 3–6 Pokémon av typen fra boksen (høyst én legendarisk eller mytisk, og høyst én med Mega-stein), og alle står på nivå GDLV.
+   Kamp 1–5 er trenere som vil ha merket (lagene på GDSZ), kamp 6 en hovedperson fra spillene (GDPRO). Merket kommer etter kamp 6, og så kan du
+   fortsette i det uendelige: hver kamp litt sterkere (GDUP), hver sjette en ny hovedperson, og premiene i en ring på seks som vokser (GDRING).
+   STYRKEN følger laget ditt («på ditt nivå»): utfordrernes arter trekkes rundt snittet av lagets vurdering (tp, facPow) + GDK[kamp][0] + GDPADJ[typen],
+   med IV-ene regnet inn som i facMon, og GDTADJ[typen] ganger hvor mange av dem som har en type som slår din (motangrep). Tallene er stilt med botene
+   (sim/gd.js; utgangspunktet var prototypen, steg7/v2/sim/kalib_ut.json). Ingen veske, friskt lag til hver kamp, og laget er låst i forsøket
+   (run.team er kopier på nivå GDLV, tatt da forsøket startet). XP-en går til de ekte Pokémonene (u).
+   S.gd = { b: { type: { r: runden, d: dagen, us: laget } }, best: { type: beste kamp vunnet }, run: null | { ty, team, tp, k: neste kamp, sc: hovedpersonene
+   i forsøket, foe, d }, tries: { d, n }, lp: { type: forrige hovedperson }, teams: { type: siste lag } }. */
+let GD2 = 0; try { GD2 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.gd2') === '1' ? 1 : 0; } catch (_) {}
+const gd2 = () => GD2;
+function gd2Set(v, keep) { GD2 = v ? 1 : 0; if (keep) { try { if (GD2) localStorage.setItem('fokusdex.gd2', '1'); else localStorage.removeItem('fokusdex.gd2'); } catch (_) {} } return GD2; }
+MODEN.gym = 'Gym Leader';
+const GDLV = 50, GDN = 6, GDTRY = 2, GDSZ = [3, 4, 4, 5, 5, 6], GDEGG = 120, GDEGGSH = 0.1, GDSHM = 2, GDXP = 1.2, GDC5 = 0.05, GDCE = 0.25, GDCUP = 1.2;
+/* Kamp 1–6: [vurdering mot lagets snitt, IV-grunnlag (facIvs), ferdighet, taktikk, motangrep (før GDTADJ), trente verdier (252 i de største)].
+   Kamp 6 er hovedpersonen: IV minst GDIVF og én Mega. Videre: GDUP mer per kamp, trenerne GDTR under hovedpersonene. */
+const GDK = [[-16, -1, 0.6, 0, 1, 0], [-12, 1, 0.66, 0.1, 1, 0], [-9, 3, 0.72, 0.2, 1, 0], [-6, 5, 0.8, 0.3, 2, 1], [-4, 7, 0.86, 0.4, 2, 1], [0, 8, 0.96, 0.8, 3, 2]];
+let GDUP = 1.5, GDTR = 3, GDIVF = 20;
+/* Innstillingen per type (prototypen, kalibrert mot den vanlige boten 15.12 natt, og så stilt mot den flinke): motangrepene ganges med GDTADJ, og
+   vurderingen flyttes med GDPADJ. Bug, Grass, Fighting og Ice tåler nesten ingen motangrep; Normal, Flying, Ground og Dragon trenger flere. */
+const GDTADJ = { bug: 0, grass: 0.16, fighting: 0.06, rock: 0.21, ice: 0.1, fairy: 0.21, ghost: 0.68, steel: 0.9, electric: 0.58, dark: 0.58, psychic: 1.3, water: 1.3, poison: 1.43, fire: 1.13, ground: 2.5, normal: 2.5, flying: 2.5, dragon: 2.5 };
+const GDPADJ = { normal: 8, fighting: -7, flying: 9, poison: 2, ground: 9, rock: -6, bug: -8, ghost: 0, steel: 0, fire: 1, water: 2, grass: -6, electric: -2, psychic: 3, ice: -8, dragon: 5, dark: -2, fairy: -5 };
+/* Nivået til hovedpersonen per type (GDPL, −2 til +2), stilt med botene: vurderingen alene flytter lite, for det er esset, Megaen, treningen og hjernen
+   som avgjør (gd_kalib, 15.12). −2: esset er en starter som ikke slår typen din, ingen Mega, trent i én verdi, IV minst 12 og en enklere hjerne.
+   −1: esset slår ikke typen din, IV minst 16 og en enklere hjerne. 0: som beskrevet. +1: IV minst 24 og en motangrep til. +2: i tillegg en legendarisk fra regionen (GDLEGR).
+   +3 og +4: i tillegg står hovedpersonen på nivå 53 og 56 (GDLVP per trinn), for mot de sterkeste lagene (legendariske og Mega på 50) rekker ikke artene og treningen alene. */
+const GDPL = { normal: 2, fighting: 0, flying: 4, poison: -2, ground: 3, rock: 0, bug: -1, ghost: -1, steel: -1, fire: 2, water: 2, grass: -1, electric: 1, psychic: 3, ice: -2, dragon: 4, dark: 0, fairy: -2 };
+/* «På ditt nivå»: GDPL er stilt med laget til Jazz (snittet GDTP per type, 15.12). Et lag som er sterkere eller svakere enn det, flytter nivået ett trinn per
+   GDTPS i snittet, så en venn med et svakere Flying-lag ikke møter det Jazz sitt lag med Lugia og Mega Gyarados møter. */
+const GDTP = { normal: 76.3, fighting: 67.2, flying: 79, poison: 63.5, ground: 73.5, rock: 68.5, bug: 65.3, ghost: 67.7, steel: 67.2, fire: 69.8, water: 73.8, grass: 60.8, electric: 70.5, psychic: 72.3, ice: 61.8, dragon: 84, dark: 70.8, fairy: 62.7 }, GDTPS = 3;
+const gdPl = (ty, tp) => { const n = TYPES[ty]; return Math.max(-2, Math.min(4, (GDPL[n] | 0) + (tp != null && GDTP[n] != null ? Math.round((tp - GDTP[n]) / GDTPS) : 0))); };
+const GDLVP = 3, GDLEGR = [null, [144, 145, 146], [243, 244, 245], [377, 378, 379, 380, 381], [480, 481, 482, 485, 486, 488], [638, 639, 640, 641, 642, 645]];
+/* Hovedpersonene (kamp 6, 12, 18 …): [navn, bilde i pakken, region (REG), egne arter som alltid er med]. Startene i regionen står i GDSTART:
+   den som slår typen din, er esset (ellers den sterkeste). Calem og Serena (generasjon 6) finnes ikke i pakken. */
+const GDPRO = [['Red', 'red', 1, [25]], ['Leaf', 'leaf', 1, []], ['Ethan', 'ethan', 2, []], ['Lyra', 'lyra', 2, []], ['Brendan', 'brendan', 3, []], ['May', 'may', 3, []],
+  ['Lucas', 'lucas', 4, []], ['Dawn', 'dawn', 4, []], ['Hilbert', 'hilbert', 5, []], ['Hilda', 'hilda', 5, []], ['Nate', 'nate', 5, []], ['Rosa', 'rosa', 5, []]];
+const GDSTART = [null, [3, 6, 9], [154, 157, 160], [254, 257, 260], [389, 392, 395], [497, 500, 503]];
+/* Premien for kamp k etter merket: ringen på seks (kamp 7–12, 13–18 …), som vokser for hver ring. [nøkkel, ring 1, ring 2, ring 3 og videre].
+   coins2 = doble mynter, inc = shiny-røkelsen tent med en gang, ellers en gjenstand (antall). Myntene: GDCE av kveldspremien for kamp 7, og GDCUP ganger for hver kamp. */
+const GDRING = [['coins2', 1, 1, 1], ['candy', 3, 5, 8], ['mint', 1, 2, 2], ['gcap', 1, 2, 2], ['inc', 'glint', 'gleam', 'radiant'], ['big', 'mstone', 'master', 'master']];
+const gdSt = () => S.gd || (S.gd = { b: {}, best: {}, run: null, tries: null });
+const gdTys = id => [D(id)[1], D(id)[2]].filter(t => t >= 0);
+const gdOfTy = (m, ty) => !!m && gdTys(m.id).includes(ty);
+const gdPw = id => facPow(id) || Math.round(bstSum(id) / 8);
+const gdDay = () => S.lad.day || dayKey();
+const gdFails = () => { const t = gdSt().tries; return t && t.d === gdDay() ? t.n : 0; };
+const gdLeft = () => Math.max(0, GDTRY - gdFails());
+const gdOn = () => !!gd2() && modeOn('gym');
+const gdOpen = () => gdOn() && !dayShut() && (!!gdSt().run || gdLeft() > 0);
+const gdBadges = () => Object.keys(gdSt().b).length;
+const gdBeats = T => TYPES.map((x, a) => a).filter(a => CH[a][T] === 2);
+/* Laget: 3–6 ulike Pokémon av typen, høyst én legendarisk eller mytisk, og høyst én med Mega-stein. '' når laget holder, ellers hvorfor ikke. */
+function gdWhy(ty, us) {
+  const ms = (us || []).map(monBy);
+  if (ms.some(m => !m)) return 'One of them is not in your box any more.';
+  if (ms.length < 3) return 'Pick at least 3.';
+  if (ms.length > 6) return 'Six at most.';
+  if (new Set(us).size !== us.length) return 'Each one only once.';
+  if (ms.some(m => !gdOfTy(m, ty))) return `All must be ${TYN[ty]} type.`;
+  if (ms.filter(m => isLeg(m.id)).length > 1) return 'One legendary at most.';
+  if (ms.filter(m => m.ms).length > 1) return 'One Mega at most.';
+  return '';
+}
+/* Kopien som kjemper: den ekte Pokémonen på nivå GDLV (u står, så XP-en finner veien hjem). */
+const gdCopy = m => { const x = JSON.parse(JSON.stringify(m)); x.lv = GDLV; x.xp = xpAt(GDLV); if (!x.mv || !x.mv.length) x.mv = defaultMoves(x.id, GDLV); delete x.mega; return x; };
+/* Forslaget (knappen «Suggest» og simene): de sterkeste av typen i boksen etter vurderingen (en Mega teller litt ekstra), innenfor reglene. */
+function gdBest(ty, n) {
+  const best = new Map();
+  for (const m of S.mons) { if (!gdOfTy(m, ty)) continue; const o = best.get(m.id), s = (m.iv || []).reduce((a, b) => a + b, 0) + (m.ms ? 200 : 0); if (!o || s > o.s) best.set(m.id, { m, s }); }
+  const c = [...best.values()].map(x => x.m).sort((a, b) => (gdPw(b.id) + (b.ms ? 6 : 0)) - (gdPw(a.id) + (a.ms ? 6 : 0)));
+  const out = []; let leg = 0, mg = 0;
+  for (const m of c) { if (out.length >= (n || 6)) break; if (isLeg(m.id)) { if (leg) continue; leg++; } if (m.ms) { if (mg) continue; mg++; } out.push(m.u); }
+  return out;
+}
+/* Et nytt forsøk i typen ty med laget us (u-ene). */
+function gdStart(ty, us) {
+  const G = gdSt(); if (gdWhy(ty, us) || G.run) return false;
+  const team = us.map(monBy).map(gdCopy), tp = team.reduce((a, m) => a + gdPw(m.id), 0) / team.length;
+  G.run = { ty, team, tp: Math.round(tp * 10) / 10, k: 1, sc: [], foe: null, d: gdDay() };
+  (G.teams || (G.teams = {}))[ty] = us.slice(); save(); return true;
+}
+/* Kamp k: { k, pro (hovedperson), n (antall), off, ivb, ivf (IV minst), sk, iq, cn (motangrep før GDTADJ), evn (trente verdier), mg (Mega) }. */
+function gdSpec(k, ty, tp) {
+  const pro = k % GDN === 0, g = Math.max(0, k - GDN), pl = pro && ty != null ? gdPl(ty, tp) : 0;
+  let o;
+  if (k <= GDN) { const q = GDK[k - 1]; o = { k, pro, n: GDSZ[k - 1], off: q[0], ivb: q[1], ivf: pro ? GDIVF : 0, sk: q[2], iq: q[3], cn: q[4], evn: q[5], mg: pro ? 1 : 0 }; }
+  else { const q = GDK[GDN - 1]; o = { k, pro, n: 6, off: q[0] + GDUP * g - (pro ? 0 : GDTR), ivb: q[1], ivf: Math.min(31, GDIVF + g - (pro ? 0 : 4)), sk: pro ? 0.96 : 0.9, iq: Math.min(1, (pro ? 0.8 : 0.6) + 0.02 * g), cn: q[4] + (g >= 12 ? 1 : 0) - (pro ? 0 : 1), evn: pro ? 2 : 1, mg: pro ? 1 : 0 }; }
+  if (pl) { o.pl = pl; o.ivf = Math.max(0, Math.min(31, o.ivf + 4 * pl)); o.aceC = pl >= 0 ? 1 : 0; if (pl < 0) { o.sk = Math.min(o.sk, 0.9); o.iq = Math.min(o.iq, 0.6); } if (pl <= -2) { o.mg = 0; o.evn = 1; } if (pl >= 1) o.cn += 1; if (pl >= 2) o.leg = 1; if (pl >= 3) o.lv = GDLV + GDLVP * (pl - 2); }
+  return o;
+}
+/* En art til utfordreren: vurderingen nær c (vinduet vider seg ut til minst fire passer), bare typene i bt (motangrep) og regionen reg når de er gitt. */
+function gdMon(c, ivb, used, bt, reg) {
+  const lo = reg ? REG[reg].a : 1, hi = reg ? REG[reg].b : 649;
+  for (let h = FACPH[1]; h <= 60; h += 8) {
+    const pool = []; let tot = 0;
+    for (let id = lo; id <= hi; id++) { if (!facFit(id) || used.has(id) || (bt && !gdTys(id).some(t => bt.includes(t)))) continue; const d = Math.abs(facPow(id) - c); if (d > h) continue; const w = 0.5 + 0.5 * (1 - d / h); pool.push([id, w]); tot += w; }
+    if (pool.length < 4) continue;
+    let x = Math.random() * tot, id = pool[pool.length - 1][0]; for (const [i, w] of pool) { x -= w; if (x <= 0) { id = i; break; } }
+    used.add(id); return facSet({ id, lv: GDLV, sh: 0, iv: facIvs(ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0);
+  }
+  return reg ? gdMon(c, ivb, used, bt, 0) : bt ? gdMon(c, ivb, used, null, 0) : facMon(4, used, 3);
+}
+const gdEv = (m, e) => { const o = BST[m.id - 1].map((b, i) => [b, i]).sort((a, b) => b[0] - a[0]); m.ev = [0, 0, 0, 0, 0, 0]; for (let q = 0; q < e; q++) m.ev[o[q][1]] = 252; return m; };
+/* Hovedpersonen: ikke den samme som sist i typen, og ikke en som alt er møtt i forsøket. */
+function gdProPick(R) {
+  const G = gdSt(), last = (G.lp || {})[R.ty], all = GDPRO.map((p, i) => i), l = all.filter(i => !(R.sc || []).includes(i) && i !== last), a = l.length ? l : all.filter(i => i !== last);
+  return a[rnd(a.length)];
+}
+/* Den neste utfordreren (lagres i run.foe til kampen er spilt). */
+function gdFoe() {
+  const G = gdSt(), R = G.run; if (R.foe) return R.foe;
+  const T = R.ty, Q = gdSpec(R.k, T, R.tp), used = new Set(R.team.map(m => m.id)), bt = gdBeats(T), tn = TYPES[T];
+  const cn = Math.max(0, Math.min(Q.n, Math.round(Q.cn * (GDTADJ[tn] != null ? GDTADJ[tn] : 1)))), c = R.tp + Q.off + (GDPADJ[tn] || 0) - FACIVP * (Math.max(0, Math.min(31, Q.ivb + 12.5)) - 15);
+  const isC = m => gdTys(m.id).some(t => bt.includes(t)), mk = id => { used.add(id); return facSet({ id, lv: GDLV, sh: 0, iv: facIvs(Q.ivb), ev: [0, 0, 0, 0, 0, 0], nat: rnd(25) }, 0); };
+  let team = [], f;
+  if (Q.pro) {
+    const pi = gdProPick(R), P = GDPRO[pi], reg = P[2], st = GDSTART[reg].filter(id => !used.has(id)), sb = st.filter(id => gdTys(id).some(t => bt.includes(t))), sn = st.filter(id => !sb.includes(id));
+    const sid = (Q.aceC === 0 ? (sn.length ? sn : st) : (sb.length ? sb : st)).slice().sort((a, b) => gdPw(b) - gdPw(a))[0], own = P[3].filter(id => !used.has(id)).map(mk);
+    const ace = sid ? mk(sid) : null; let nc = (ace && isC(ace) ? 1 : 0) + own.filter(isC).length;
+    const rest = []; while (rest.length + own.length + (ace ? 1 : 0) < Q.n) { const want = nc < cn, m = gdMon(c, Q.ivb, used, want ? bt : null, reg); if (isC(m)) nc++; rest.push(m); }
+    for (let i = rest.length - 1; i > 0; i--) { const j = rnd(i + 1), x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
+    if (Q.leg) { const l = GDLEGR[reg].filter(id => !used.has(id)), lc = l.filter(id => gdTys(id).some(t => bt.includes(t))), la = lc.length ? lc : l; if (la.length && rest.length) rest[rnd(rest.length)] = mk(la[rnd(la.length)]); }
+    team = own.concat(rest); if (ace) team.push(ace);   /* esset sist (bossen sender det til slutt) */
+    f = { pro: 1, pi, team };
+    R.sc = (R.sc || []).concat([pi]); (G.lp || (G.lp = {}))[T] = pi;
+  } else {
+    let nc = 0; while (team.length < Q.n) { const want = nc < cn, m = gdMon(c, Q.ivb, used, want ? bt : null, 0); if (isC(m)) nc++; team.push(m); }
+    for (let i = team.length - 1; i > 0; i--) { const j = rnd(i + 1), x = team[i]; team[i] = team[j]; team[j] = x; }
+    const ace0 = POOL.trainer.length - TACE.length, pool = R.k >= 4 ? POOL.trainer.map((t, i) => i).filter(i => i >= ace0) : POOL.trainer.map((t, i) => i);
+    f = { ci: pool[rnd(pool.length)], team };
+  }
+  for (const m of team) { if (Q.evn) gdEv(m, Q.evn); if (Q.ivf) m.iv = m.iv.map(v => Math.max(v, Q.ivf)); if (Q.lv) m.lv = Q.lv; }
+  if (Q.mg) { const l = team.map((m, i) => i).filter(i => !isLeg(team[i].id) && megaOpts(team[i].id).length), i = l.includes(team.length - 1) ? team.length - 1 : l.length ? l[rnd(l.length)] : -1; if (i >= 0) team[i].ms = megaOpts(team[i].id)[0]; }
+  Object.assign(f, { sk: Q.sk, iq: Q.iq, k: R.k });
+  R.foe = f; save(); return f;
+}
+/* Treneren i kampen. tr.gd = { ty, k } gir gym-hallen til typen (c3/t_gym.js, raid3c.js tFam og tKey); i 2D er det hallen (a-hall) i typens farge. */
+function gdInfo(f) {
+  const R = gdSt().run, T = R.ty, o = { skill: Math.min(1, f.sk * diff().sk), iq: f.iq * facIqD(), fr: 1, v: 0, ty: T, gd: { ty: T, k: f.k || R.k }, arena: 'hall' };
+  if (f.pro) { const P = GDPRO[f.pi]; return trainerOf('trainer', 0, Object.assign(o, { n: P[0], img: P[1], cn: 'Super Challenger', title: 'Super Challenger', boss: true, int: 3 })); }
+  return trainerOf('trainer', f.ci, Object.assign(o, { int: (f.k || R.k) >= 4 ? 1 : 0 }));
+}
+function gdBattle() {
+  const R = gdSt().run, f = gdFoe(), cp = m => Object.assign({}, m, { iv: (m.iv || []).slice(), ev: (m.ev || []).slice(), mv: (m.mv || []).slice() });
+  return mkBattle(R.team.map(cp), f.team.map(cp), gdInfo(f), { mode: 'gd', k: R.k, ty: R.ty, round: 4, w: 3, sm: smFor('gym'), dc: diff().coin, bag: 0, xm: xpMult() * diff().xp, boost: { mode: '', m: 1, xp: 1 }, megaN: 1, tag: `Gym Leader · ${TYN[R.ty]} · battle ${R.k}${R.k <= GDN ? '/' + GDN : ''}` });
+}
+/* Kveldspremien i ligaen (divPurse uten å betale den), med kampbonusen for Gym Leader. */
+const gdPurse = () => Math.max(1, Math.round(DVPURSE * divRef() * smFor('gym')));
+/* Premien for kamp k (k > GDN), og teksten til den. */
+function gdPrize(k) {
+  if (k < GDN) return null; if (k === GDN) return { k: 'badge' };
+  const p = (k - GDN - 1) % 6, c = Math.min(2, Math.floor((k - GDN - 1) / 6)), g = GDRING[p], v = g[1 + c];
+  return g[0] === 'coins2' ? { k: 'coins2' } : g[0] === 'inc' || g[0] === 'big' ? { it: v, n: 1, inc: g[0] === 'inc' } : { it: g[0], n: v };
+}
+const gdPrizeTx = q => !q ? '' : q.k === 'badge' ? 'the badge' : q.k === 'coins2' ? 'double coins' : q.it === 'candy' ? `${q.n} Rare Candy` : `${q.n > 1 ? q.n + ' × ' : ''}${SHOP[q.it] ? SHOP[q.it].n : q.it}`;
+const gdCoins = k => { const p = gdPurse(); return k < GDN ? Math.round(p * GDC5) : k === GDN ? p : Math.round(p * GDCE * Math.pow(GDCUP, k - GDN - 1)); };
+/* XP til de ekte Pokémonene på laget, som modeXp (rundt det Nightfall gir), litt mer for hver kamp. */
+function gdXp(R, res) {
+  const xm = xpMult() * diff().xp, cx = GDXP * (1 + 0.08 * Math.min(10, R.k - 1));
+  for (const c of R.team) { const m = monBy(c.u); if (!m) continue; const x = Math.round(4 * 60 * m.lv / 7 * 0.18 * cx * xm); if (!(x > 0)) continue; const l0 = m.lv, x0 = m.xp; xpAdd(m, x); res.ups.push(Object.assign({ u: m.u, xp: x, l0, l1: m.lv, x0 }, m.lv > l0 ? learnUp(m, l0) : {})); }
+}
+/* Et tapt forsøk (kampen tapt, forlatt eller gitt opp): rekorden står, og et forsøk er brukt. */
+function gdLose(d) { const G = gdSt(), R = G.run; if (R) G.best[R.ty] = Math.max(G.best[R.ty] || 0, R.k - 1); d = d || gdDay(); G.tries = { d, n: (G.tries && G.tries.d === d ? G.tries.n : 0) + 1 }; G.run = null; }
+function finishGd(B) {
+  const G = gdSt(), R = G.run; if (!R) return { mode: 'gd', win: false, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k: B.k || 0, ty: B.ty || 0, best: 0, left: gdLeft() };   /* forsøket er alt over (gitt opp på en annen enhet) */
+  const win = B.over === 'win', k = R.k, T = R.ty, f = R.foe || {};
+  const res = { mode: 'gd', win, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k, ty: T, pro: f.pro ? 1 : 0, pi: f.pro ? f.pi : -1 };
+  if (!win) { gdLose(); res.best = G.best[T] || 0; res.left = gdLeft(); save(); return res; }
+  R.foe = null; gdXp(R, res);
+  const q = gdPrize(k), give = (it, n) => { S.items[it] = (S.items[it] || 0) + n; res.items.push(it === 'candy' ? `${n} × Rare Candy` : `${n} × ${SHOP[it].n}`); };
+  res.coins = gdCoins(k) * (q && q.k === 'coins2' ? 2 : 1);
+  if (k === GDN) {
+    res.purse = 1;
+    if (!G.b[T]) { G.b[T] = { r: 1, d: gdDay(), us: R.team.map(m => m.u) }; res.badge = 1; S.eggs.push({ need: GDEGG, got: 0, ty: T }); res.egg = 1; res.items.push(`A ${TYN[T]} Egg`); res.perks.push(`${TYN[T]} shinies are twice as likely while you hold the badge.`); }
+    else res.perks.push(`You defended the ${TYN[T]} badge again.`);
+  } else if (q && q.it) {
+    if (q.inc) { const it = SHOP[q.it]; if (!(shinyBoost() > it.sb[0])) S.shb = { k: q.it, m: it.sb[0], until: Date.now() + it.sb[1] * 36e5 }; res.items.push(`${it.n} · lit`); res.perks.push(`${it.n}: shiny odds ×${it.sb[0]} for ${it.sb[1]} hours.`); }
+    else give(q.it, q.n);
+  }
+  S.coins += res.coins; G.best[T] = Math.max(G.best[T] || 0, k); res.best = G.best[T];
+  R.k = k + 1; res.next = { k: R.k, pro: R.k % GDN === 0, prize: gdPrize(R.k) };
+  save(); return res;
+}
+/* Typens shiny-sjarm: ×GDSHM for arter av en type du har merket til (gd2). */
+const gdShm = id => { if (!gd2() || !S.gd || !S.gd.b) return 1; const t = gdTys(id); return t.some(x => S.gd.b[x]) ? GDSHM : 1; };
