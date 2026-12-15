@@ -65,10 +65,10 @@ void main(){ vec3 N = normalize(vN); vec2 p = vW.xz; float n1 = texture2D(uTex, 
   vec3 alb = mix(vec3(.050, .040, .046), vec3(.115, .085, .085), n2 * .6 + .4 * n3) * (.75 + .5 * n1); alb = mix(alb, alb * 1.5, smoothstep(.4, .9, N.y) * .5);
   /* årene: fugene mellom store flak av stein (hovedårene) og mindre flak inni (sideårene, bare noen steder) */
   vec3 c1 = voro(p * .075 + (vec2(n1, n2) - .5) * 1.1), c2 = voro(p * .21 + (vec2(n2, n1) - .5) * .8); float j1 = c1.y - c1.x, j2 = c2.y - c2.x, w = uVn.x;
-  float a1 = 1. - smoothstep(w * .012, w * .034, j1), a2 = (1. - smoothstep(w * .014, w * .04, j2)) * smoothstep(.56 - .2 * (uVn.x - 1.), .7, n1);
+  float flt = smoothstep(.5, .85, N.y), a1 = (1. - smoothstep(w * .012, w * .034, j1)) * mix(step(.45, fract(c1.z * 5.3)), 1., max(flt, uVn.x - 1.)), a2 = (1. - smoothstep(w * .014, w * .04, j2)) * smoothstep(.56 - .2 * (uVn.x - 1.), .7, n1) * flt;   /* på de bratte sidene: bare noen av hovedårene (lavaelver), flere i utbruddet */
   float flow = .7 + .3 * sin(c1.z * 40. + j1 * 30. - uTime * 1.6), vein = max(a1, a2 * .75) * flow;
   float df = length(p - uCf.xy), brk = uCf.w * exp(-pow((df - uCf.z) / 3.5, 2.)); vein = min(vein * (1. + 1.5 * brk) + brk * max(a1, a2) * .8, 1.3);
-  float halo = max(1. - smoothstep(w * .02, w * .16, j1), (1. - smoothstep(w * .02, w * .12, j2)) * smoothstep(.56 - .2 * (uVn.x - 1.), .7, n1)) * (.35 + .35 * uVn.y);
+  float halo = max((1. - smoothstep(w * .02, w * .16, j1)) * mix(step(.45, fract(c1.z * 5.3)), 1., max(flt, uVn.x - 1.)), (1. - smoothstep(w * .02, w * .12, j2)) * smoothstep(.56 - .2 * (uVn.x - 1.), .7, n1) * flt) * (.35 + .35 * uVn.y);
   vec3 V = normalize(cameraPosition - vW); float sh = 1.; for (int i = 0; i < 2; i++) { vec2 q = (p - uSd[i].xy) * vec2(1., 1.6); sh *= 1. - uSd[i].w * exp(-dot(q, q) / (uSd[i].z * uSd[i].z)); }
   vec3 col = alb * (uShC * (.7 + .3 * N.y) + uKeyC * max(dot(N, uKey), 0.)) * sh + alb * uRimC * pow(1. - max(dot(N, V), 0.), 3.) * .5 * uRimK;
   col += alb * vec3(1., .36, .08) * halo * 1.3 + ramp(.3 + .5 * vein * (.7 + .3 * uVn.y)) * vein;

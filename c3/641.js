@@ -58,7 +58,7 @@ vec3 skyCol(vec3 d, float bias){ float e = d.y, az0 = atan(d.x, -d.z), bd = floo
     float cm = texture2D(uTex, vec2(u * .2, .31 + fi * .4), bias).r, n2 = texture2D(uTex, vec2(u * .7 + .37, e * 1.7 + fi * .6), bias).a, n2b = texture2D(uTex, vec2((u - .03) * .7 + .37, (e + .02) * 1.7 + fi * .6), bias).a;
     float hgt = mix(.07, .30, texture2D(uTex, vec2(u * .11, .77 + fi * .2), bias).a) + .1 * fi, w = smoothstep(.5, .55, cm + (n2 - .5) * .09);
     float body = w * (1. - smoothstep(hgt - .03, hgt + .02, e + (n2 - .5) * .14 - (cm - .5) * .3)) * smoothstep(-.17 - .1 * fi, -.06, e + (n2 - .5) * .05);
-    float rl = clamp(.45 + (n2b - n2) * 9. + (cm - .52) * 2., 0., 1.); vec3 tc0 = mix(mix(vec3(.15, .19, .205), vec3(.07, .10, .095), rg), mix(vec3(.78, .84, .82), vec3(.42, .54, .46), rg), rl * (.4 + .9 * lit0));
+    float sd = texture2D(uTex, vec2((u + .05) * .2, .31 + fi * .4), bias).r - texture2D(uTex, vec2((u - .05) * .2, .31 + fi * .4), bias).r, rl = clamp(.5 + sd * 14. + (n2b - n2) * 7. + .5 * smoothstep(hgt - .14, hgt, e), 0., 1.);   /* flanken mot lyset, valkene, og toppen */ vec3 tc0 = mix(mix(vec3(.15, .19, .205), vec3(.07, .10, .095), rg), mix(vec3(.80, .86, .84), vec3(.42, .54, .46), rg), rl * (.62 + .6 * lit0));
     col = mix(col, mix(tc0, air, mix(.42, .08, fi)) + gl * (.3 + .8 * n2), body * .97); }
   col = funnel(col, e, az0, gl, bias);
   float ws = texture2D(uTex, vec2((az0 * 1.4 + e * 2.2) * .35 + uW.y * 2.5, (e - az0 * .5) * 4.2), bias).b * texture2D(uTex, vec2((az0 + e * 1.6) * .9 + uW.y * 5., (e - az0 * .5) * 1.3), bias).r;
