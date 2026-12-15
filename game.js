@@ -2138,7 +2138,7 @@ function grant(fag, real, full, plan, re) {
   const okReal = w === 1 ? okMin : Math.min(real, Math.round(okMin / w)), xw = w === 1 ? 1 : OTHERXP;
   const R = { fag, min: real, eff: min, w, full, rested, tired, ups: [], gifts: [], hatch: [], tl0: tlv(), enc: 0 };
   R.xp = Math.round((okReal * 10 + (real - okReal) * 5) * mult * xw * exf() * ngMult());   /* uka2: semesterstjernene */
-  R.coins = Math.round(((okReal * 3 + (real - okReal) * 1.5) * mult + (full ? 30 : 0)) * ngMult());
+  R.coins = Math.round(((okReal * 3 + (real - okReal) * 1.5) * mult + (full ? 30 : 0)) * ngMult() * pgCm());
   /* Fordel fra toppbosser: flere mynter i de neste øktene. */
   /* pg2 (10.6, forslag 13): velkommen tilbake. Første økt etter to eller flere dager uten studier gir en Master Pack, én gang per gang. */
   if (typeof pgOn === 'function' && pgOn() && rested && !(re && re.again) && S.pgwb !== k && Object.keys(S.log).some(x => x < k && S.log[x].m > 0)) { const gone = [1, 2].every(i => !((S.log[dayKey(addDays(new Date(k + 'T12:00'), -i))] || {}).m > 0)); if (gone) { S.pgwb = k; S.fpk = S.fpk || {}; S.fpk.master = (S.fpk.master || 0) + 1; R.gifts.push('Welcome back! A Master Pack is waiting for you.'); R.wb = 1; } }
@@ -2459,6 +2459,11 @@ let PG = 0; try { PG = typeof localStorage !== 'undefined' && localStorage.getIt
 const pgOn = () => PG;
 function pgSet(v, keep) { PG = v ? 1 : 0; if (keep) { try { if (PG) localStorage.setItem('fokusdex.pg', '1'); else localStorage.removeItem('fokusdex.pg'); } catch (_) {} } return PG; }
 const PGREG = [{ lv: 3, d: 2 }, { lv: 7, d: 14 }, { lv: 10, d: 28 }, { lv: 14, d: 56 }], PGNP = 0.5;
+/* pg3 (forslag 4): samlerbonusen. PGDS og PGDL er sporet (arter og legendariske), PGCM per steg. pgCm() = gangeren på myntene, pgSteps() = stegene og det neste. */
+const PGDS = [200, 300, 400, 500, 600], PGDL = [10, 20, 30, 40], PGCM = 0.04;
+function pgSteps() { const n = Object.keys(S.caught || {}).length, l = Object.keys(S.caught || {}).filter(id => isLeg(+id)).length, a = PGDS.filter(x => n >= x).length, b = PGDL.filter(x => l >= x).length;
+  const ns = PGDS.find(x => n < x), nl = PGDL.find(x => l < x); return { n: a + b, sp: n, lg: l, next: ns ? { k: 'species', at: ns, left: ns - n } : nl ? { k: 'legendaries', at: nl, left: nl - l } : null }; }
+const pgCm = () => typeof pgOn === 'function' && pgOn() && !(typeof PGNOCM !== 'undefined' && PGNOCM) ? 1 + PGCM * pgSteps().n : 1;   /* PGNOCM: simene kan slå den av */
 const pgDays = () => { let n = 0; for (const k in S.log || {}) if (S.log[k] && S.log[k].m > 0) n++; return n; };
 const regReady = r => { if (pgOn()) { const g = PGREG[regOrder().indexOf(r)]; return !!g && (tlv() >= g.lv || pgDays() >= g.d); } const g = regNeed(r); return !!g && (tlv() >= g.lv || dexAll() >= g.dex); };
 function unlockRegions() {

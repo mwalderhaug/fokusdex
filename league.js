@@ -760,7 +760,7 @@ function modePick(k) {
 /* Myntgangeren i en modus akkurat nå: studiebonusen, dagens event og dagens bonusmodus. */
 /* Fredagen 11.12 (Jazz): ligaen betaler med dagens bonus (DAYCOIN) for alle utenom eieren og vennen med lagringsrepo på egen konto (de får vanlig). */
 const friLg = () => (S.lad.day || dayKey()) === FRI.d && !(typeof isAdmin === 'function' && isAdmin()) && !(GH && GH.ok && !ADMIN.includes(String(GH.repo || '').split('/')[0].trim().toLowerCase()));
-const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k || (k === 'league' && friLg()) || ukaBo(k) ? DAYCOIN : 1) * ngMult() * 10) / 10;
+const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k || (k === 'league' && friLg()) || ukaBo(k) ? DAYCOIN : 1) * ngMult() * pgCm() * 10) / 10;
 
 /* ---------- UKA (v2, uka1; dev/steg7/v2/uka.md): én modus per dag ----------
    Jazz 14.12: «Hver dag må man ta den valgte gamemodusen, ekstra belønning er allerede kalkulert så man blir tvingt til å rotere. Hver fredag etter
@@ -828,7 +828,7 @@ const ukaBoost = () => ({ mode: ukaK().k || '', m: 1.5, xp: 1.3, c: DAYCOIN });
 /* Kan modusen k spilles nå (kampdagen er åpen)? */
 const ukaPlay = k => k === 'league' ? ladderOpen() : k === 'factory' ? facOpen() : k === 'pwt' ? pwtOpen() : k === 'week' ? !!(typeof wkOffer === 'function' && wkOffer()) : k === 'gym' ? (typeof gymOpen === 'function' ? !!gymOpen() : modeOn('gym')) : false;
 /* Myntgangeren for en dag som ikke er åpnet ennå: fokusen den dagen, dagens bonus og stjernene (som smFor når dagen er åpnet). */
-const ukaSm = d => { const L = (S.log || {})[d] || {}, part = Math.min(1, ((L.m || 0) + (L.b || 0)) / goalMin()); return Math.round((0.5 + part * (goalTop() - 0.5)) * DAYCOIN * ngMult() * 10) / 10; };
+const ukaSm = d => { const L = (S.log || {})[d] || {}, part = Math.min(1, ((L.m || 0) + (L.b || 0)) / goalMin()); return Math.round((0.5 + part * (goalTop() - 0.5)) * DAYCOIN * ngMult() * pgCm() * 10) / 10; };
 const UKAGO = { league: 'bpre', factory: 'fenter', pwt: 'wenter', week: 'wkisle', gym: 'gymgo' };
 /* DAGENS MODUS, én kilde for forsiden og kveldsbyen. d = dagen (standard: kampene som står åpne, ellers i dag). Gir ukaK(d), og i tillegg
    n = navnet («Your pick» mens valget venter), x = myntgangeren linja viser (smFor med dagens bonus og stjernene, eller wkSm for ekspedisjonen),
@@ -965,7 +965,7 @@ const EVGAP = [0, 0.35, 0.65, 1], EVSTAT = { type: 1.15, stars: 1.2, little: 1.3
 const evNow = () => { const e = S.evt; return e && e.k && EVENTS[e.k] && !!S.lad.day && e.day === S.lad.day ? e : null; };
 const evIs = k => { const e = evNow(); return !!e && e.k === k; };
 const evCoin = () => evIs('gold') ? EVCOIN : 1, evShiny = () => evIs('lucky') ? EVSHINY : 1, evPrice = () => evIs('camp') ? EVCAMP : 1;
-const evSm = () => Math.round(studyMult() * evCoin() * ngMult() * 10) / 10;
+const evSm = () => Math.round(studyMult() * evCoin() * ngMult() * pgCm() * 10) / 10;
 /* Ekstra forsøk i Frontier i dag, gitt i lagringen (S.fac.xb = { d, n }; Jazz 16.11). carry rører det ikke, så det overlever en ny lagring. */
 /* Ekstra forsøk i Frontier til alle en bestemt kampdag (Jazz 16.11: «Ett forsøk til hos begge»). Går ut av seg selv dagen etter. */
 const FACGIFT = { '2026-11-16': 1 }, facGift = () => FACGIFT[S.lad.day || dayKey()] || 0;
@@ -3348,7 +3348,7 @@ function finishRaid(B) {
   const win = B.over === 'win', id = B.tr.leg, R = S.raid, nm = B.tr.n, t = B.tr.lt, res = { mode: 'raid', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: 'legend', leg: id };
   if (win) {
     grantXp(B, res); achInit().rw++; recCheck('raid:' + id + (B.tr.dk ? 'd' : ''), B.turn, res, 1);
-    const full = Math.round(RAIDCOIN[t - 1] * (B.dc || 1) * evCoin() * ngMult()), chs = !!(R && !R.ev);   /* bel3: halvparten nå, resten i kistene */
+    const full = Math.round(RAIDCOIN[t - 1] * (B.dc || 1) * evCoin() * ngMult() * pgCm()), chs = !!(R && !R.ev);   /* bel3: halvparten nå, resten i kistene */
     res.coins = chs ? Math.round(full / 2) : full; S.coins += res.coins; evPerk(res);
     if (chs) { rchFlush(); const G = raidGrade(B); S.rch = { g: G.g, n: G.g + 1, c: raidChests(full, G.t), o: [], id: B.tr.dk ? 150 : id, at: dayKey(), cr: [G.nf ? 1 : 0, G.nb ? 1 : 0, G.fast ? 1 : 0], tn: G.tn, md: G.med }; res.rch = G.g + 1; }
     const c = ngCandy(RAIDCANDY[t - 1]); S.items.candy = (S.items.candy || 0) + c; res.items.push(`${c} × Rare Candy`);
