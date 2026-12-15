@@ -797,6 +797,13 @@ function celPower(B) { const f = B && B.foe && B.foe[0]; if (!f || !B.tr || B.tr
   const R0 = S.raid, p = R0 && !(R0.tries > 0) ? Math.max(0, Math.min(1, +G3C.cel.pow() || 0)) : 0; if (!(p > 0.005)) return 0;
   const k = 1 + CELHP * p, a = 1 + CELATK * p; f.max = Math.round(f.max * k); f.hp = f.max; f.big = (f.big || 1) * k; if (f.st) { f.st[1] = Math.round(f.st[1] * a); f.st[3] = Math.round(f.st[3] * a); }
   B.cel = p; if (BT.v && BT.v.foe && BT.v.foe.i === 0) BT.v.foe.hp = f.hp; return p; }
+/* AZELF (stor9, STORE_EGENSKAPER nr. 11): viljen. Holdt du fingeren på skjermen mot de falske varslene i introen (G3C.az.hold(): 0–1, Fable), er Azelf svakere:
+   opptil −AZHP HP og −AZATK styrke ved 1, lineært. Bare i et raid, bare på det første forsøket, aldri lagret (B.az lever i kampen), som celPower. RAIDMK[482]. */
+const AZHP = 0.3, AZATK = 0.2;
+function azPower(B) { const f = B && B.foe && B.foe[0]; if (!f || !B.tr || B.tr.leg !== 482 || B.tr.dk || B.mode !== 'raid' || B.show || !RAIDMK[482] || typeof G3C === 'undefined' || !G3C.az) return 0;
+  const R0 = S.raid, p = R0 && !(R0.tries > 0) ? Math.max(0, Math.min(1, +G3C.az.hold() || 0)) : 0; if (!(p > 0.005)) return 0;
+  const k = 1 - AZHP * p, a = 1 - AZATK * p; f.max = Math.max(1, Math.round(f.max * k)); f.hp = f.max; f.big = (f.big || 1) * k; if (f.st) { f.st[1] = Math.round(f.st[1] * a); f.st[3] = Math.round(f.st[3] * a); }
+  B.az = p; if (BT.v && BT.v.foe && BT.v.foe.i === 0) BT.v.foe.hp = f.hp; return p; }
 /* Dagens event: dine egne som får noe ut av det (laget først, så de sterkeste i boksen). */
 function evWho(e, n) {
   const l = S.mons.map(m => ({ m, b: evBoost(m, e), on: S.party.includes(m.u) })).filter(x => x.b.m > 1 || x.b.mega);
@@ -1332,13 +1339,18 @@ function sprFot(im) {
 }
 /* Setter et kampbilde i hele enhetspiksler: tgt = spillpiksler per bildepiksel i BW (1 eller 2), (fx, fy) = rammens midte og bakkelinja i spillpiksler.
    N = hele enhetspiksler per bildepiksel, det nærmeste hele tallet til BW-størrelsen (på en iPhone på 390 px: 4 for motstanderen og 9 for din, mot 4,29 og
-   8,58 i BW-mål), og aldri mer enn en femdel mindre. Bildet får bredde og høyde i stedet for en CSS-skalering, og står på hele enhetspiksler, så hver
+   8,58 i BW-mål), men bare når det ligger nær BW-størrelsen (szr1 under). Bildet får bredde og høyde i stedet for en CSS-skalering, og står på hele enhetspiksler, så hver
    bildepiksel blir like stor (ingen ujevne kolonner). o.me: din egen løftes så minst 24 spillpiksler synes over tekstboksen (i BW skinner den gjennom
-   boksen; her er boksen tett). Gir størrelsen i spillpiksler per bildepiksel. */
+   boksen; her er boksen tett). Gir størrelsen i spillpiksler per bildepiksel.
+   szr1 (v2-kamp 15.12, Jazz: «Pass på at størrelsene er korrekte nå etter baneskifte da pidgeot er veldig stor»): hele enhetspiksler bare når det nærmeste
+   hele tallet ligger innenfor SNAPT av BW-størrelsen; ellers står bildet i BW-størrelsen med desimaler. Med én enhetspiksel per CSS-piksel (opptakene og en
+   vanlig PC-skjerm) og banen på 366 px er BW-størrelsen 1,43 enhetspiksler per bildepiksel for motstanderen: før ble det rundet opp til 2, så motstanderen
+   sto 1,4 ganger for stor (Pidgeot og Machamp i mekanikk-videoen). På telefonen (3 enhetspiksler: 4 og 9) og Macen (2: 3 og 6) er alt som før. */
+const SNAPT = 0.15;
 function sprSnap(el, im, tgt, fx, fy, o = {}) {
   const ar = $('#arena'); if (!ar || !ar.clientWidth || !im.naturalWidth) return 0;
-  const u = ar.clientWidth / 256, dpr = window.devicePixelRatio || 1, P = u * dpr;
-  let N = Math.max(1, Math.round(tgt * P)); if (N < tgt * P * 0.8) N++;
+  const u = ar.clientWidth / 256, dpr = window.devicePixelRatio || 1, P = u * dpr, want = tgt * P;
+  let N = Math.max(1, Math.round(want)); if (Math.abs(N / want - 1) > SNAPT) N = want;   /* szr1 */
   const s = N / dpr, S = s / u, [dx2, dg, tp] = sprFot(im), nw = im.naturalWidth, nh = im.naturalHeight;
   if (o.me) { const top = fy - tp * S, need = Math.min(24, 0.6 * tp * S); if (144 - top < need) fy -= need - (144 - top); }
   const st = im.style;
@@ -1652,7 +1664,7 @@ function drawMenu() {
   if (BT.menu === 'moves') {
     const any = me.mv.some((x, k) => moveOk(B, k)), fv = BT.v.foe, mg = canMega(B, 'me'); if (!mg) BT.mega = 0;
     const inf = any && BT.info ? 1 : 0; if (!inf) BT.info = 0; else if (!(BT.ik >= 0 && BT.ik < me.mv.length)) BT.ik = Math.max(0, me.mv.findIndex((x, k) => moveOk(B, k)));
-    const mvb = (k, m, pp, ok) => `<button type="button" class="bw-m${TYN[m[1]].length > 6 ? ' lg' : ''}${inf && k === BT.ik ? ' sel' : ''}${inf && !ok ? ' nopp' : ''}" data-a="bmove" data-k="${k}" style="--c:var(--b${m[1]})"${ok || inf ? '' : ' disabled'}${inf ? ` aria-pressed="${k === BT.ik}"` : ''}>${MFR}<b>${esc(m[0])}</b><span class="mty">${TYN[m[1]]}</span><span class="pp tn">${pp}</span>${k >= 0 ? fxTag(B, m) : ''}</button>`;
+    const mvb = (k, m, pp, ok) => `<button type="button" class="bw-m${TYN[m[1]].length > 6 ? ' lg' : ''}${inf && k === BT.ik ? ' sel' : ''}${inf && !ok ? ' nopp' : ''}" data-a="bmove" data-k="${k}" style="--c:var(--b${uxHid(B, k) ? 0 : m[1]})"${ok || inf ? '' : ' disabled'}${inf ? ` aria-pressed="${k === BT.ik}"` : ''}>${MFR}<b>${uxHid(B, k) ? '???' : esc(m[0])}</b><span class="mty">${uxHid(B, k) ? '???' : TYN[m[1]]}</span><span class="pp tn">${pp}</span>${k >= 0 && !uxHid(B, k) ? fxTag(B, m) : ''}</button>`;
     el.innerHTML = `<div class="bw bw-moves bmv${S.hfx === 0 ? '' : ' hfx'}${inf ? ' inf' : ''}">${inf ? MVBG3 : MVBG}<span class="mv-foe">${B.foe.map((b, i) => `<i class="${b.hp <= 0 ? 'out' : i === fv.i ? 'on' : ''}"></i>`).join('')}</span>
       ${any ? me.mv.map((x, k) => mvb(k, mvEff(B, me, MOVES[x.i]), `<em>PP</em>${x.pp}/${x.max}`, moveOk(B, k))).join('') : mvb(-1, ['Struggle', 0], '<em>No PP left</em>', true)}
       <span class="mv-balls">${Array.from({ length: 6 }, (_, i) => { const b = B.me[i]; return `<i class="${!b ? 'no' : b.hp <= 0 ? 'out' : b.status ? 'st' : ''}${i === B.a ? ' cur' : ''}"></i>`; }).join('')}</span>${myTy}${mg ? `<button type="button" class="bw-mega${BT.mega ? ' on' : ''}" data-a="bmega" aria-pressed="${!!BT.mega}" aria-label="${MEGA[me.mg - 1][1] === 'Primal' ? 'Primal Reversion' : 'Mega Evolve'} with the next move"><span>${MEGA[me.mg - 1][1] === 'Primal' ? 'PRIMAL' : 'MEGA'}</span></button>` : ''}${any && !inf ? '<button type="button" class="bw-info" data-a="binfo" aria-label="What the moves do">i</button>' : ''}${inf ? moveFoot(B, me, BT.ik) : ''}${cancel(inf ? 'binfo' : 'bback')}</div>`;
@@ -1842,6 +1854,8 @@ async function ebxPlay(key, side, o, until) {
   if (o.away) sp.classList.remove('away');
   /* De aller lengste animasjonene spilles litt fortere, så ingen angrep tar mye lengre tid enn de andre. */
   const rate = spdF() * EBXR * Math.min(1.5, Math.max(1, Math.sqrt(rec.busy / 140))), pl = EBXP.play(rec, rate); if (!pl) return null;
+  /* sky1: målet Sky Drop slipper, står i opptaket skjult til kula har falt (hide); figuren selv tas fram nå som opptaket styrer bildet inne i den. */
+  if (o.awayT) { const tp = $('#s-' + opp(side)); if (tp) { tp.classList.remove('away'); clearMot(tp); } }
   if (KC.on && until === 'hit') kamLead(1000 * rec.hit / (40 * rate));
   if (o.sound) textAway();
   { const tint = o.sound ? EBXTINT[o.sound[0]] : '', cvs = tint ? [...document.querySelectorAll('#arena canvas.ebx')] : [];
@@ -1999,8 +2013,8 @@ async function playAnim0(B, e) {
   /* Animasjonen fra Elite Battle DX hvis pakken har den: den styrer selv kamera, lys og bevegelser, så resten av scenen her hoppes over. */
   const xk = calm() || FX.own(m, uid) ? '' : PACK.ebxFor(m);   /* v2-kamp: de egne animasjonene (kamp7) går foran de lånte */
   if (xk) {
-    const pl = await ebxPlay(xk, side, { self: self && !e.charge, hitNum: e.charge ? 1 : 0, hide: e.away ? [side] : [], keep: e.keep || [], away: e.away, sound: m }, e.charge || m[4] === 0 || self ? 'main' : 'hit');
-    if (pl) { K.style = 'own'; K.ebx = 1; K.done = pl.done; return; }
+    const pl = await ebxPlay(xk, side, { self: self && !e.charge, hitNum: e.charge ? 1 : 0, hide: (e.away ? [side] : []).concat(e.awayT ? [opp(side)] : []), keep: e.keep || [], away: e.away, awayT: e.awayT, sound: m }, e.charge || m[4] === 0 || self ? 'main' : 'hit');   /* sky1: awayT */
+    if (pl) { K.style = 'own'; K.ebx = 1; K.done = pl.done; if (e.awayT) skyBack(opp(side)); return; }
   }
   if (e.away) { sp.classList.remove('away'); await bwait(200); }
   textAway(); stageOn(K, a, b); sp.classList.add('cast');
@@ -2024,6 +2038,7 @@ async function playAnim0(B, e) {
     if (kind === 'quake' || kind === 'boom') shake(T / spdF(), kind === 'boom' ? 8 : 4 + tier * 1.5, 1);
     else if (kind === 'beam' && tier >= 2) shake(hit / spdF(), 1 + tier * 0.8, 1);
     await bwait(hit); if (m[4]) PACK.mvEnd(mh, MVTAIL);
+    if (e.awayT) skyBack(opp(side), 1);   /* sky1: målet kommer ned i det angrepet treffer */
   } else {
     const r = FX.move(m, a, b, { roll: e.roll, self: BOOM.has(m[0]), tier, pal: MVPAL[m[0]], uid, lift: (t0, t1, fade) => sigLift(B, side, sp, d, t0, t1, fade), wobble: ms => wob(opp(side), ms) });
     if (KC.on && m[4]) kamLead(r.hit / spdF());
@@ -2031,6 +2046,7 @@ async function playAnim0(B, e) {
     launch(K, sp, d, r.hit);
     K.done = bwait(r.ms); mvDone(K.done);
     await bwait(m[4] ? r.hit : r.ms); if (m[4]) PACK.mvEnd(mh, MVTAIL);
+    if (e.awayT) skyBack(opp(side), 1);   /* sky1 */
   }
 }
 /* ---------- MINDRE STOPP (v2-kamp, Jazz 14.12: «det blir så sykt mye stopp og informering av booster osv.»; V2_PLAN 9.2) ----------
@@ -2224,6 +2240,20 @@ async function playOne(B, e) {
   else if (e.t === 'form') { const el = $('#s-' + side); if (el) { FX.open(fxPos(side), ''); BSFX.ball(); el.innerHTML = spr(e.id, { ani: 1, sh: e.sh, back: side === 'me', mega: e.mega }); } await bwait(480); }
   else if (e.t === 'wx') { const a = $('#arena'); if (e.k) { a.dataset.wx = e.k; FX.weather(e.k); await bwait(640); } else delete a.dataset.wx; }
 }
+/* sky1 (v2-kamp 15.12, Jazz: «machamp og pokemons må komme tilbake når den blå kula droppes ned, ikke før»): i andre runde av Sky Drop slipper motoren
+   brukeren og målet (to vanish av, så «… used Sky Drop!» og animasjonen). Er ev[i] en av dem, merkes animasjonen: brukeren hentes fram av den (away) og
+   målet også (awayT), så begge står skjult til kula har falt (EBDX SKYDROP_DOWN viser dem selv etter fallet; uten pakken kommer målet i det angrepet treffer).
+   I doble må plassen stemme (pm og pf fra dblTag og skyFree). Gir true når hendelsen er tatt hånd om (og skal hoppes over). */
+function skyRel(ev, i) {
+  const e = ev[i]; if (!e || e.t !== 'vanish' || e.on) return false;
+  let j = i + 1; while (j < ev.length && (ev[j].t === 'msg' || (ev[j].t === 'vanish' && !ev[j].on))) j++;
+  const a = ev[j], sl = e.side === 'me' ? 'pm' : 'pf';
+  if (!a || a.t !== 'anim' || a.charge || !(a.mi >= 0) || !MOVES[a.mi] || MOVES[a.mi][0] !== 'Sky Drop' || e[sl] !== a[sl]) return false;
+  if (a.side === e.side) a.away = 1; else a.awayT = 1;
+  return true;
+}
+/* sky1: målet som kula slapp, står fram (fra playAnim0 i det kula treffer, og når EBDX-opptaket har tatt over figuren). un = også bildet inne i figuren. */
+function skyBack(side, un) { const sp = $('#s-' + side); if (sp) { sp.classList.remove('away'); clearMot(sp); } if (side === 'foe') fig3Mark('away', 0); if (un) EBXP.unhide(side); }
 async function playEv(ev) {
   BT.busy = true; drawMenu();
   const B = BT.B;
@@ -2240,6 +2270,7 @@ async function playEv(ev) {
     }
     /* Den som kommer ned igjen fra lufta, hentes fram av selve angrepsanimasjonen (hvis angrepet blir noe av: bare tekst imellom, og så animasjonen). */
     if (e.t === 'vanish' && !e.on) { let j = i + 1; while (j < ev.length && ev[j].t === 'msg') j++; if (j < ev.length && ev[j].t === 'anim' && ev[j].side === e.side && !ev[j].charge) { ev[j].away = 1; continue; } }
+    if (skyRel(ev, i)) continue;   /* sky1: Sky Drop slipper begge først når kula treffer */
     /* Første runde av et to-runders angrep: teksten («… flew up high!») kommer før animasjonen, så den gamle teksten ikke blir stående. */
     if (e.t === 'anim' && e.charge && !e.sw && ev[i + 1] && ev[i + 1].t === 'msg') { const m2 = ev[i + 1]; m2.hold = 200; e.sw = 1; ev[i + 1] = e; ev[i] = m2; i--; continue; }
     /* Teksten «… used …!» står bare et øyeblikk: animasjonen er det som skal ha tiden. */
@@ -2352,7 +2383,7 @@ async function startBattle(B) {
   /* arn1: en art med bare kamparenaen i c3/ (G3C.arn) får fila og arenaens 3D-scene hentet mens introen går. */
   const arn0 = B.tr.wild && !B.tr.dk && !calm() && typeof G3C !== 'undefined' && G3C.arn && G3D.can() && G3C.arn(B.tr.leg) ? G3C.load(B.tr.leg).then(() => G3D.has('c3:' + B.tr.leg + 'a') ? G3D.ready('c3:' + B.tr.leg + 'a') : 0).catch(() => 0) : null;
   /* Et raid: hodetelefonkortet først (hpCard; bare når introen er i 3D, hpOn), mens kampen gjøres klar bak det, og så introen. */
-  if (B.tr.wild) { const pw = Promise.race([prep, new Promise(r => setTimeout(r, 2500))]); if (hpOn(B)) { await hpCard(B); if (BT.B !== B) return; } await pw; if (BT.B !== B) return; await legendIntro(B); if (BT.B === B) celPower(B); }
+  if (B.tr.wild) { const pw = Promise.race([prep, new Promise(r => setTimeout(r, 2500))]); if (hpOn(B)) { await hpCard(B); if (BT.B !== B) return; } await pw; if (BT.B !== B) return; await legendIntro(B); if (BT.B === B) { celPower(B); azPower(B); } }   /* stor9 */
   else {
     await PACK.introPrep(B); if (BT.B !== B) return;
     /* De to helt spesielle har sin egen film før oppstillingen. */
@@ -2662,6 +2693,25 @@ function betSheet() {
   const step = () => { if (!document.getElementById('betb')) return; const q = betSim(20); if (q.p != null) { save(); const b = document.getElementById('betb'); if (b) b.innerHTML = body(q.p); } else setTimeout(step, 0); };
   setTimeout(step, 80);
 }
+/* bet1: raden og arket for veddemålet i finalen i Nightfall ('fac'), Gym Leader ('gd') og turneringen ('pwt'); us = oppstillingen i turneringen. */
+const betfRow = (m, us) => { if (!BETF || !BETFM[m]) return ''; const T = S.betf; if (T && T.md === m && T.k === betfKey(m, us)) return `<p class="sm tn au bet-on">${icn('cup')}Your bet: ${nb(T.s)} at ×${T.x} on the final</p>`;
+  return betfCan(m, us) ? `<button type="button" class="btn wide nf bet-b" data-a="betf" data-m="${m}">${icn('cup')}Bet on yourself</button>` : ''; };
+function betfSheet(m) {
+  const us = m === 'pwt' ? (BT.wsel || []).slice() : null, cap = () => Math.min(BETFM[m].cap(), S.coins), k = betfKey(m, us), q0 = S.betfq && S.betfq.k === k ? S.betfq : null;
+  const body = p => { const x = betOdds(p); if (!x) return `<div class="bet-o"><span class="bet-p"><b class="tn">${Math.round(p * 100)} %</b><small>your chance</small></span></div><p class="sm">${p > BETMAX ? tl('Too sure a thing for odds. Good luck in the final.') : tl('Too long a shot for odds. Train, and try another day.')}</p>`;
+    const st = [0.1, 0.25, 0.5, 1].map(f => Math.max(10, Math.round(cap() * f / 10) * 10)).filter((v, i, a) => a.indexOf(v) === i);
+    return `<div class="bet-o"><span class="bet-p"><b class="tn">${Math.round(p * 100)} %</b><small>your chance</small></span><span class="bet-p"><b class="tn">×${x}</b><small>pays</small></span></div>
+      <p class="sm">${tl('Played')} ${BETN} ${tl('times with your team')}. ${tl('At most what the final pays.')}</p>
+      <div class="bet-s">${st.map(s => `<button type="button" class="btn" data-a="betfgo" data-m="${m}" data-n="${s}"${s > S.coins ? ' disabled' : ''}><b class="tn">${nb(s)}</b><small>wins ${nb(Math.round(s * x))}</small></button>`).join('')}</div>`; };
+  const html = p => `<div class="shead"><div class="sp"><div class="pn">Bet on yourself</div><div class="sm tn">${{ fac: 'The last night of Nightfall', gd: 'The challenger at the gym', pwt: 'The final of the cup' }[m]}</div></div>${coinEl(S.coins)}</div><div id="betb">${p == null ? `<p class="sm bet-wait">${tl('Playing the final for the odds…')}</p>` : body(p)}</div><div class="acts"><button type="button" class="btn nf" data-a="close">Not this time</button></div>`;
+  if (q0 && q0.p != null) return openSheet(html(q0.p));
+  openSheet(html(null));
+  const step = () => { if (!document.getElementById('betb')) return; const q = betfSim(m, 20, us); if (q.p != null) { save(); const b = document.getElementById('betb'); if (b) b.innerHTML = body(q.p); } else setTimeout(step, 0); };
+  setTimeout(step, 80);
+}
+actReg({ betf: el => betfSheet(el.dataset.m), betfgo: el => { const m = el.dataset.m, T = betfPlace(m, +el.dataset.n, m === 'pwt' ? (BT.wsel || []).slice() : null); if (!T) return toast(tl('The bet could not be placed.')); sfx.coin(); buzz(20); closeSheet(); render(); toast(`Bet placed: ${nb(T.s)} coins at ×${T.x}.`); } });
+/* stor5: Uxies minne: et angrep i plass k som ikke er brukt i kampen ennå, vises som «???». */
+const uxHid = (B, k) => !!B && !!B.uxs && k >= 0 && !!B.me[B.a] && !!B.me[B.a].mv[k] && !B.uxs[B.me[B.a].mv[k].i];
 const betResEl = res => { const T = res.bet; if (!T) return ''; return T.back ? `<div class="card bet-r"><b>Your bet is back</b><span class="sm tn">${nb(T.s)} coins: the final was played with another team</span></div>`
   : T.w > 0 ? `<div class="card bet-r won"><b>Your bet paid ${nb(T.w)} coins</b><span class="sm tn">${nb(T.s)} at ×${T.m}</span></div>` : `<div class="card bet-r"><b>Your bet is lost</b><span class="sm tn">${nb(T.s)} coins at ×${T.m}${T.lost ? ', on a final that was never played' : ''}</span></div>`; };
 actReg({ bet: () => betSheet(), betgo: el => { const T = betPlace(+el.dataset.n); if (!T) return toast(tl('The bet could not be placed.')); sfx.coin(); buzz(20); closeSheet(); render(); toast(`Bet placed: ${nb(T.s)} coins at ×${T.m}.`); } });
@@ -2713,7 +2763,7 @@ function pwtScreen() {
       <p class="sm blind">${tl("You both see each other's whole team, and both pick {n} in secret. Their ace always comes, but never first.", { n: Math.max(2, R.n) })}</p>
       <p class="sm">Win this round: ${nb(Math.round(pwtCoins(c, R.r) * (f.mys ? DARKF : 1)))} coins.${R.r === PWTN - 1 ? ` Win the cup: a ${f.mys ? 'gold ' : ''}trophy, ${PWTCANDY} Rare Candy and ${aN(PACKS[f.mys ? PKUP[c.pk] : c.pk].n)}, opened ball by ball.` : ''} No Bag, and one loss ends the cup.</p></div>
     <div><div class="lab">Your team · pick ${R.n}, the first one leads</div><div class="lineup">${party.map(m => { const i = sel.indexOf(m.u); return `<button type="button" data-a="wsel" data-u="${m.u}" class="${i >= 0 ? 'lead' : ''}">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega })}<span class="sp"><b>${esc(mName(m))}</b><br><span class="sm tn">${m.lv === R.lv ? 'Lv ' + m.lv : `Lv ${m.lv} → ${R.lv}`}</span> ${tyEl(m)} ${evTag(m)}</span>${i >= 0 ? `<span class="pill">${i + 1}</span>` : ''}</button>`; }).join('')}</div></div>
-    <div class="acts"><button type="button" class="btn gold" data-a="wgo"${sel.length === R.n ? '' : ' disabled'}>${sel.length === R.n ? 'Start the ' + ROUNDN[R.r].toLowerCase() : `Pick ${R.n - sel.length} more`}</button></div>`, 'tint', `var(--t${tr.ty})`);
+    ${R.r === PWTN - 1 && sel.length === R.n ? betfRow('pwt', sel) : ''}<div class="acts"><button type="button" class="btn gold" data-a="wgo"${sel.length === R.n ? '' : ' disabled'}>${sel.length === R.n ? 'Start the ' + ROUNDN[R.r].toLowerCase() : `Pick ${R.n - sel.length} more`}</button></div>`, 'tint', `var(--t${tr.ty})`);
 }
 /* Reglene samlet: hva som gir hva, og når det skjer. Tallene hentes fra de samme tabellene som spillet bruker. */
 /* REGELKORTET (steg 1.11): rulesSheet skriver alt som før, og rulesFold folder det etter tema. Hvert tema blir en rad som åpnes, med tabellen
@@ -3117,7 +3167,7 @@ function facScreen() {
     ${foe}
     <div><div class="lab">Your rentals · tap the one that leads</div><div class="lineup${BT.fmarch ? ' march' : ''}">${R.team.map((m, i) => `<button type="button" data-a="flead" data-k="${i}" style="--i:${i}" class="${i ? '' : 'lead'}">${spr(m.id, { it: m.item, mega: m.mega, sh: m.sh })}<span class="sp"><b>${esc(mName(m))}</b> ${rateEl(m, { sm: 1, num: 1 })}<br><span class="sm tn">${m.mv.map(x => esc(MOVES[x][0])).join(', ')}</span></span>${i ? '' : '<span class="pill">Leads</span>'}</button>`).join('')}</div></div>
     <button type="button" class="btn wide nf" data-a="fstats">Stats and moves of your four</button>
-    <div class="acts"><button type="button" class="btn gold" data-a="fgo">${wd ? tl('Face {n}', { n: wd[0] }) : 'Start battle'}</button></div>`, 'tint fbbg nfbg a' + act, 'var(--t8)');
+    ${betfRow('fac')}<div class="acts"><button type="button" class="btn gold" data-a="fgo">${wd ? tl('Face {n}', { n: wd[0] }) : 'Start battle'}</button></div>`, 'tint fbbg nfbg a' + act, 'var(--t8)');
   if (BT.nfwalk && !calm()) { try { tone(294, 0.55, 0.12, 0.035, 'triangle'); tone(440, 0.68, 0.2, 0.03, 'triangle'); } catch (_) {} }
   BT.nfwalk = 0;
   if (!R.t0) R.t0 = Date.now();
@@ -3699,7 +3749,7 @@ function gdScreen() {
     ${sel.length ? `<div class="gdtr"><p class="sm">${tl('Train them before the doors open: Rare Candy, training, moves and items. The team locks at the first battle, until the defense is over.')}</p><div class="gdtrr">${sel.map(monBy).filter(Boolean).map(m => `<button type="button" class="gdtb" data-a="gdtrain" data-u="${m.u}">${spr(m.id, { sh: m.sh, s: '30px' })}<span>${tl('Train')}</span></button>`).join('')}</div></div>` : ''}
     <div class="row gdcnt"><span class="pill tn${nl > 1 ? ' bad' : ''}">${tl('Legendary')} ${nl}/1</span><span class="pill tn${nm > 1 ? ' bad' : ''}">Mega ${nm}/1</span><span class="sp"></span><button type="button" class="btn sm2" data-a="gdsug">${tl('Suggest')}</button></div>
     <div class="gdlist">${list.map(m => { const on = sel.includes(m.u); return `<button type="button" class="gdrow${on ? ' on' : ''}" data-a="gdm" data-u="${m.u}" aria-pressed="${on}">${spr(m.id, { sh: m.sh, s: '40px' })}<span class="sp"><b>${esc(mName(m))}</b><span class="sm tn">Lv ${m.lv}${m.lv !== GDLV ? ' → ' + GDLV : ''}${isLeg(m.id) ? ' · ' + tl('Legendary') : ''}${m.ms ? ' · Mega' : ''}</span></span>${tyEl(m)}</button>`; }).join('')}</div>
-    <div class="acts"><button type="button" class="btn gold" data-a="gdgo"${why ? ' disabled' : ''}>${why ? esc(tl(why)) : tl('Lock the team · open the doors')}</button></div>`, 'tint gdov', `var(--t${T})`);
+    ${why ? '' : betfRow('gd')}<div class="acts"><button type="button" class="btn gold" data-a="gdgo"${why ? ' disabled' : ''}>${why ? esc(tl(why)) : tl('Lock the team · open the doors')}</button></div>`, 'tint gdov', `var(--t${T})`);
 }
 /* Kortet i oversikten etter kampen. */
 function gdResEl(res) {

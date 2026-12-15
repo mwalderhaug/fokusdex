@@ -338,6 +338,7 @@ async function dblRunEv(B, ev) {
     if (e.pm != null) dblAimTo(e.pm, e.pf);
     if (e.t === 'anim') { e.keep = []; for (let j = i + 1; j < ev.length && ev[j].t !== 'anim'; j++) if ((ev[j].t === 'vanish' && ev[j].on) || ev[j].t === 'recall') e.keep.push(ev[j].side); }
     if (e.t === 'vanish' && !e.on) { let j = i + 1; while (j < ev.length && ev[j].t === 'msg') j++; if (j < ev.length && ev[j].t === 'anim' && ev[j].side === e.side && !ev[j].charge) { ev[j].away = 1; continue; } }
+    if (typeof skyRel === 'function' && skyRel(ev, i)) continue;   /* sky1 (bui.js): Sky Drop slipper begge først når kula treffer */
     if (e.t === 'anim' && e.charge && !e.sw && ev[i + 1] && ev[i + 1].t === 'msg') { const m2 = ev[i + 1]; m2.hold = 200; e.sw = 1; ev[i + 1] = e; ev[i] = m2; i--; continue; }
     if (e.t === 'msg' && ev[i + 1] && ev[i + 1].t === 'anim') e.hold = 260;
     await playOne(B, e); dblSync(); if (e.t === 'send') dblLift();

@@ -422,7 +422,7 @@ function formTo(B, s, b, k, ev) {
   return true;
 }
 /* Egenskapene til de to som står inne når kampen starter, den raskeste først. */
-function startAbil(B) { const ev = []; GRAV = B.grav || 0; WILD = !!B.tr.wild; for (const s of spdB(B, act(B, 'me')) >= spdB(B, act(B, 'foe')) ? ['me', 'foe'] : ['foe', 'me']) abEntry(B, s, ev); settle(B, ev); return ev; }
+function startAbil(B) { const ev = []; GRAV = B.grav || 0; WILD = !!B.tr.wild; if (typeof raidStartEv === 'function') raidStartEv(B, ev); for (const s of spdB(B, act(B, 'me')) >= spdB(B, act(B, 'foe')) ? ['me', 'foe'] : ['foe', 'me']) abEntry(B, s, ev); settle(B, ev); return ev; }
 /* Etter at u (siden s) har truffet t (siden o): Justified, og det som skjer med den som rører ved målet. */
 function abHit(B, s, o, u, t, m, ev) {
   const a = ab(t); if (!a) return;
@@ -737,6 +737,7 @@ function useMove0(B, s, k, ev, ord) {
   const u = act(B, s), o = opp(s), t = act(B, o), N = nmOf(s, u), V = u.v, say = x => ev.push({ t: 'msg', s: x });
   if (u.hp <= 0) return;
   if (V.held) { if (V.held.hp > 0 && V.held.v.sky === u) return; V.held = null; }   /* mek8 L3: holdes i lufta av Sky Drop */
+  if (V.rgDorm > 0 && u.big) { V.rgDorm--; say(`${N} is dormant…`); return; }   /* stor10: Regi-en sover etter det riktige første treffet */
   V.mva = (V.mva || 0) + 1;   /* mek3 M5: handlinger siden den kom inn (Fake Out virker på den første) */
   if (stOn(u)) stTick(u);   /* RAIDST: én av bossens runder er brukt for det som ligger på den, uansett hva som stopper den (rister det av seg i endTurn) */
   const wasProt = V.lastProt; V.lastProt = 0; V.dbond = 0; V.grudge = 0; V.mefirst = 0;
@@ -827,6 +828,7 @@ function useMove0(B, s, k, ev, ord) {
   else if (m[0] === 'Copycat' || m[0] === 'Mirror Move') { const lm = B.lastM[o]; if (lm == null || lm < 0 || MOVES[lm][4] === 0 || CHARGE[MOVES[lm][0]]) { say('But it failed!'); return stop(); }; mi = lm; m = MOVES[mi]; say(`${N} used ${m[0]}!`); }
   if (B.grav && GRAVNO.has(m[0])) { say(`${N} can't use ${m[0]} because of gravity!`); return stop(); }   /* mek8 L5: også et kalt angrep */
   B.lastM[s] = mi;
+  if (B.uxs && s === 'me') { B.uxs[mi] = 1; if (m[4] > 0 && B.uxc) B.uxc[m[4] === 1 ? 'p' : 's']++; }   /* stor5: Uxies minne */
   m = mvEff(B, u, m);
   /* mek3 M2: Explosion og Self-Destruct: brukeren besvimer også når angrepet ikke treffer (ikke i doble før alle er truffet, B.boomHold).
      M2b: High Jump Kick og Jump Kick krasjer ved bom, Protect og immunitet. */
@@ -852,7 +854,7 @@ function useMove0(B, s, k, ev, ord) {
   if (m[0] === 'Focus Punch' && V.hit) { say(`${N} lost its focus and couldn't move!`); return stop(); }
   /* mek9 L13: treffsjansen (Triple Kick ruller den for hvert spark); rolled = den ble rullet (ikke Lock-On, No Guard, regn for Thunder …). */
   let rolled = false;
-  const accP = () => ((m[0] === 'Thunder' || m[0] === 'Hurricane') && B.wx.k === 'sun' ? 50 : m[3]) / 100 * accM(clampS(u.sg[6] - (t.v.fore ? Math.min(0, t.sg[7]) : t.sg[7]))) * (B.grav ? 5 / 3 : 1);
+  const accP = () => ((m[0] === 'Thunder' || m[0] === 'Hurricane') && B.wx.k === 'sun' ? 50 : m[3]) / 100 * accM(clampS(u.sg[6] - (t.v.fore ? Math.min(0, t.sg[7]) : t.sg[7]))) * (B.grav ? 5 / 3 : 1) * (B.vstar && s === 'me' ? 1.1 : 1);   /* stor3: Victory Star */
   if (atFoe) {
     if (t.hp <= 0) { say('But there was no target…'); return stop(); }
     if (t.v.prot && m[0] !== 'Feint' && m[0] !== 'Shadow Force') { const pa = m[4] > 0 && contact(m) ? ua : ''; if (pa === 'piercingdrill') pierce = 0.25; else if (pa !== 'unseenfist') { say(`${nmOf(o, t)} protected itself!`); crash(); boomOut(); return stop(); } }
@@ -939,6 +941,8 @@ function useMove0(B, s, k, ev, ord) {
     if ((sash || sturdy) && u.big && B.sashN === 1 && sashHint()) say(sashHint());   /* den første som holder mot raidbossen: regelen før den neste ikke holder */
     if (tore) say(tore === 'sash' ? `${N}'s power tore through the Focus Sash!` : `${N}'s power broke through Sturdy!`);
     ev.push(...cev);   /* mek9 L12: det som skjedde ved slagene */
+    if (B.heatOn && s === 'me' && m[1] === 10 && total + subD > 0) B.cool = 1;   /* stor6: vann kjøler Heatran */
+    if (s === 'me' && total + subD > 0 && !B.rgi && typeof regiOn === 'function' && regiOn(B)) { B.rgi = 1; if (m[1] === REGIHINT[t.id].ty && t.hp > 0) { t.v.rgDorm = 2; say(`The old script was right: ${t.name} fell dormant!`); } }   /* stor10 */
     if (t.hp <= 0 && total > 0 && tab === 'innardsout' && u.hp > 0) { abSay(ev, o, t); u.hp = Math.max(0, u.hp - Math.min(hp0, Math.floor(mx(u)))); ev.push({ t: 'hit', side: s, hp: u.hp, e: 1, quiet: 1 }, { t: 'msg', s: `${N} was hurt!` }); }
     if (t.status === 'frz' && (m[1] === 9 || m[0] === 'Scald') && t.hp > 0) { t.status = ''; ev.push({ t: 'status', side: o, st: '' }); say(`${nmOf(o, t)} thawed out!`); }
     /* Smack Down slår målet i bakken: Ground-angrep treffer det, og det mister svevingen. Den som var i lufta, kommer ned. */
@@ -1427,7 +1431,8 @@ function aiNext(B) {
    alt er bundet, hviler eller lader, og ikke mot en signaturen ikke biter på (da prøver den igjen etter neste runde). Kalles fra runQueue etter bossens første
    handling, ikke etter den andre i raseriet (bigAgain). */
 function sigCheck(B, ev) {
-  const u = B.foe[B.b], t = B.me[B.a]; if (!u || !u.big || !B.tr.sigm || B.over || u.hp <= 0) return;
+  const u = B.foe[B.b], t = B.me[B.a]; if (B.heatOn) { if (u && u.big) u.v.acts = (u.v.acts || 0) + 1; return; }   /* stor6: Heatrans måler styrer signaturen */
+  if (!u || !u.big || !B.tr.sigm || B.over || u.hp <= 0) return;
   const V = u.v; V.acts = (V.acts || 0) + 1;
   if (V.sigq != null || V.rech || V.lock || V.acts - (V.sigl || 0) < SIGEV - 1) return;
   const k = u.mv.findIndex(x => x.i === B.tr.sigm); if (k < 0) return;

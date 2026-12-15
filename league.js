@@ -1556,6 +1556,46 @@ function betSettle(fin, win, res) {
   if (T.pt !== betSig()) { S.coins += T.s; if (res) res.bet = { s: T.s, m: T.m, w: T.s, back: 1 }; return; }
   const w = win ? Math.round(T.s * T.m) : 0; S.coins += w; if (res) res.bet = { s: T.s, m: T.m, w };
 }
+/* VEDDEMÅL I FINALENE (bet1; dev/steg7/v2/bet_finaler.md): «Bet on yourself» i finalen i Nightfall (natt 16), Gym Leader (kamp 6) og turneringen. Samme regler som
+   i ligaen: oddsen betOdds (0,9 / sjansen, høyst ×5, ingen under 8 % eller over 85 %), sjansen fra BETN simulerte finaler med laget, én sats per finale satt før
+   kampen; nytt lag etter satsen gir innsatsen tilbake, og en sats fra en annen dag er tapt. Bare mynter står på spill.
+   NØKKELEN: på som standard (Jazz 15.12 via huben: valg 1); localStorage 'fokusdex.betf' = '0' gir finalene uten veddemål. Taket er valg 1: finalens egen myntpremie (cap).
+   S.betf = { md (modusen), k (finalen og laget), s (innsatsen), x (oddsen), p }, S.betfq = { k, w, n, p }. us = lagets u-er i turneringen (du velger dem i oppstillingen). */
+let BETF = 0; try { BETF = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.betf') !== '0' ? 1 : 0; } catch (_) {}
+const BETFM = {
+  fac: { fin: () => { const R = S.fac && S.fac.run; return !!R && !!R.team && R.round === FACEND && R.w === FACN - 1; }, sig: () => S.fac.run.team.map(m => m.id + '.' + m.lv).join(','),
+    cap: () => { const sm = smFor('factory'), dc = diff().coin; return Math.round(FACCOIN * (30 + 12 * FACN + 15 * Math.min(3, FACEND - 1)) * sm * dc * purseM() * facDv()) + Math.round(FACROUND(FACEND) * sm * dc * facDv()); },
+    battle: () => facBattle() },
+  gd: { fin: () => { const R = S.gd && gdSt().run; return !!R && !!R.team && R.k === GDN; }, sig: () => gdSt().run.team.map(m => (m.u || m.id) + '.' + m.lv).join(','), cap: () => gdCoins(GDN, false), battle: () => gdBattle() },
+  pwt: { fin: () => { const R = pwtRun(); return !!R && R.r === PWTN - 1; }, sig: us => (us || []).join(','), cap: () => { const R = pwtRun(), f = pwtFoe(); return Math.round(pwtCoins(f.c, R.r) * (f.mys ? DARKF : 1)); },
+    battle: us => pwtBattle(us) },
+};
+const betfKey = (m, us) => (S.lad.day || dayKey()) + ':' + m + ':' + BETFM[m].sig(us);
+const betfCan = (m, us) => !!BETF && !!BETFM[m] && !jOn() && BETFM[m].fin() && !(S.betf && S.betf.k === betfKey(m, us));
+function betfSim(m, n, us) {
+  const C = BETFM[m], k = betfKey(m, us), q = S.betfq && S.betfq.k === k ? S.betfq : (S.betfq = { k, w: 0, n: 0 });
+  if (q.p != null) return q;
+  const real = S, sr = typeof SIMRUN !== 'undefined' ? SIMRUN : 0; let w = 0, i = 0; SIMRUN = 1;
+  try { for (; i < n && q.n + i < BETN; i++) { S = JSON.parse(JSON.stringify(real)); delete S.betfq; delete S.betf; if (autoBattle(C.battle(us))) w++; } }
+  finally { S = real; SIMRUN = sr; }
+  q.w += w; q.n += i; if (q.n >= BETN) q.p = +(q.w / q.n).toFixed(3);
+  return q;
+}
+function betfPlace(m, s, us) {
+  if (!betfCan(m, us)) return null; const q = S.betfq, k = betfKey(m, us);
+  if (!q || q.k !== k || q.p == null) return null;
+  const x = betOdds(q.p); s = Math.floor(s); if (!x || !(s > 0) || s > BETFM[m].cap() || s > S.coins) return null;
+  S.coins -= s; S.betf = { md: m, k, s, x, p: q.p }; save(); return S.betf;
+}
+/* Oppgjøret i finish-funksjonen til modusen (før noe annet endres): fin = kampen var finalen, us = lagets u-er (turneringen). */
+function betfSettle(m, fin, win, res, us) {
+  const T = S.betf; if (!T || T.md !== m) return;
+  if (!T.k.startsWith((S.lad.day || dayKey()) + ':' + m + ':')) { S.betf = null; if (res) res.bet = { s: T.s, m: T.x, w: 0, lost: 1 }; return; }
+  if (!fin) return;
+  S.betf = null;
+  if (T.k !== betfKey(m, us)) { S.coins += T.s; if (res) res.bet = { s: T.s, m: T.x, w: T.s, back: 1 }; return; }
+  const w = win ? Math.round(T.s * T.x) : 0; S.coins += w; if (res) res.bet = { s: T.s, m: T.x, w };
+}
 function finishLeague(B) {
   const win = B.over === 'win', L = S.lad, st = B.st, k = B.k, res = { mode: 'league', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: k, lapDone: false };
   grantXp(B, res);
@@ -2328,6 +2368,7 @@ function facBattle() {
    Er runde FACEND klar, er løpet vunnet (res.done) og Frontier ferdig for dagen. */
 function finishFactory(B) {
   const R = S.fac.run, win = B.over === 'win', res = { mode: 'fac', win, ups: [], items: [], encs: [], coins: 0, round: R.round, w: R.w, swap: null, roundDone: false, streak: R.streak, perks: [], note: '' };
+  if (BETF) betfSettle('fac', R.round === FACEND && R.w === FACN - 1, win, res);   /* bet1 */
   if (R.foe && R.foe.boss && R.foe.k === 'warden') res.wd = R.foe.i; if (nf2() && Array.isArray(R.wd)) res.wds = R.wd.slice();   /* nf12 */
   if (!win) { const d = S.lad.day || dayKey(), n = facFails() + 1; S.fac.best = Math.max(S.fac.best || 0, R.streak); S.fac.tries = { d, n }; if (n >= facLives()) S.fac.lost = d; res.sc = facSecond(d, R.round); res.left = Math.max(0, facLives() - n); if (R.streak >= FACPKT) fbPacks(res, 'fr', 0, 0, 1); facSealGift(res); facPkEnd(res); S.fac.run = null; raidUnhide(); save(); return res; }
   const sm = B.sm, bm = B.boost.mode === 'factory' ? B.boost.m : 1, r = R.round, roll = p => Math.random() < p * bm;
@@ -2533,6 +2574,7 @@ function finishPwt(B) {
   const P = pwt(), R = pwtRun(), win = B.over === 'win', res = { mode: 'pwt', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', r: B.r, cup: B.cup, done: false };
   if (!R) return res;
   const c = CUPS[R.wd];
+  if (BETF) betfSettle('pwt', R.r === PWTN - 1, win, res, B.me.map(b => b.src && b.src.u));   /* bet1 */
   if (!win) {
     P.run = null;
     res.note = pwtXb() > 0 ? `You are out of the ${c.n}, but you have one more try today: enter the cup again.`
@@ -2767,19 +2809,42 @@ const legOwn = id => S.mons.some(m => m.id === id) || (S.pend || []).some(e => e
 const RAIDW0 = [0, 57, 18, 22, 3], RAIDW1 = [0, 30, 42, 16, 12], RAIDFAR = 24, HUMBDAY = 3, HUMB = [150, 493];
 const legN = () => Object.keys(LEG).filter(id => S.mons.some(m => m.id === +id)).length;
 const raidFar = () => Math.min(1, legN() / RAIDFAR);
+/* REGI-ENE (stor10, STORE_EGENSKAPER nr. 12): punktskriften er ekte. ty = typen linja peker på, txt = linja (arenaen skriver den). Første skadetreff med typen gir
+   dvale i Regi-ens to første handlinger (B.rgi, useMove0 i battle.js). BRL6: punktskriftalfabetet (prikk 1–3 venstre kolonne ovenfra, 4–6 høyre) til nøkkelen i guiden. */
+const REGIHINT = { 377: { ty: 10, txt: 'water wears the stone to sleep' }, 378: { ty: 9, txt: 'only fire lulls the cold one' }, 379: { ty: 4, txt: 'the earth holds the iron still' } };
+const BRL6 = { a: 1, b: 3, c: 9, d: 25, e: 17, f: 11, g: 27, h: 19, i: 10, j: 26, k: 5, l: 7, m: 13, n: 29, o: 21, p: 15, q: 31, r: 23, s: 14, t: 30, u: 37, v: 39, w: 58, x: 45, y: 61, z: 53 };
+const regiOn = B => !!RAIDMK.regi && !!B && !!B.raid && !!B.foe[0] && !!REGIHINT[B.foe[0].id] && !(B.tr && B.tr.dk);
+/* SPØRSMÅLET DAGER FØR (stor11, STORE_EGENSKAPER nr. 13): et uskyldig spørsmål på forsiden (Fable) avgjør om Latias (svar 0) eller Latios (1) kommer. S.eonq = { d, a }. */
+const eonAsk = () => !!RAIDMK.eonq && !S.eonq && !(legOwn(380) && legOwn(381));
+function eonAnswer(a) { if (!eonAsk()) return false; S.eonq = { d: dayKey(), a: a ? 1 : 0 }; save(); return true; }
+const eonFor = id => { const q = S.eonq; if (!RAIDMK.eonq || !q || !(id === 380 || id === 381) || q.d >= dayKey()) return id; const w = q.a ? 381 : 380, o = q.a ? 380 : 381; delete S.eonq; return legOwn(w) && !legOwn(o) ? o : w; };
+/* BURNED TOWER (stor12, STORE_EGENSKAPER nr. 14): beistene. BEASTS = Raikou, Entei, Suicune. btFor(id): et trukket beist blir et av de to andre du ikke eier ennå
+   når du alt har valgt (S.bt.rest); første gang (ingen eid, ikke valgt) venter raidet på valget (S.raid.bt, btPick). Ho-Oh på laget gjør dem roligere (raidStartEv). */
+const BEASTS = [243, 244, 245];
+const btFor = id => { if (!RAIDMK.bt || !BEASTS.includes(id)) return id; const b = S.bt; if (b && b.rest) { const r = b.rest.filter(x => !legOwn(x)); return r.length ? r[rnd(r.length)] : id; } return id; };
+const btFirst = () => !!RAIDMK.bt && !S.bt && !BEASTS.some(legOwn);
+function btPick(id) { const R = S.raid; if (!RAIDMK.bt || !R || !R.bt || !BEASTS.includes(id)) return false; R.id = id; delete R.bt; S.bt = { pick: id, rest: BEASTS.filter(x => x !== id) }; save(); return true; }
+/* NATURKREFTENE (stor8, STORE_EGENSKAPER nr. 10): været over forsiden mens Tornadus ('wind'), Thundurus ('storm') eller Landorus ('calm') venter i raid, til
+   det er slått eller borte (S.raid). Et hint, ikke et navn. Fable tegner det (forsiden leser natWx()). */
+const NATWX = { 641: 'wind', 642: 'storm', 645: 'calm' };
+const natWx = () => !RAIDMK.nat || !S.raid || S.raid.dk ? '' : NATWX[S.raid.id] || '';
+/* SVERDENES PRØVE (stor7, STORE_EGENSKAPER nr. 9): Cobalion, Terrakion og Virizion i fast rekkefølge, og Keldeo når alle tre er dine (RAIDMK.swd). */
+const SWORDS = [638, 639, 640], KELDEO = 647;
+const swTrial = () => { const i = SWORDS.findIndex(id => !legOwn(id)); return { n: i < 0 ? 4 : i + 1, next: i < 0 ? 0 : SWORDS[i] }; };
+const swOk = id => { if (!RAIDMK.swd) return true; const T = swTrial(); if (SWORDS.includes(id)) return T.n > 3 || id === T.next; return id !== KELDEO || T.n > 3; };
 function raidPick() {
   const p = Math.max(raidFar(), (divBest() - 1) / (DIVN - 1)), lv = leagueLv(), all = Object.keys(LEG).map(Number), w = [0, 1, 2, 3, 4].map(t => RAIDW0[t] + (RAIDW1[t] - RAIDW0[t]) * p);
   w[4] = Math.min(25, w[4] + 0.6 * (S.rpity || 0));
   if (!rgOk(4)) { w[2] += w[4]; w[4] = 0; } if (!rgOk(2)) { w[3] += w[2]; w[2] = 0; } if (!rgOk(3)) { w[1] += w[3]; w[3] = 0; }
-  const inT = t => all.filter(id => LEG[id].t === t && !(id === 150 && !rgOk(4)) && !(id === 493 && !arcOk())), fresh = t => inT(t).filter(id => !legOwn(id) && !(S.rnot || []).includes(id));
+  const inT = t => all.filter(id => LEG[id].t === t && !(id === 150 && !rgOk(4)) && !(id === 493 && !arcOk()) && swOk(id)),   /* stor7 */ fresh = t => inT(t).filter(id => !legOwn(id) && !(S.rnot || []).includes(id));
   const open = [1, 2, 3, 4].filter(t => w[t] > 0 && inT(t).length), use = open.length ? open : [1, 2, 3, 4].filter(t => w[t] > 0);
   let x = Math.random() * use.reduce((a, t) => a + w[t], 0), t = use[use.length - 1];
   for (const k of use) { x -= w[k]; if (x <= 0) { t = k; break; } }
   /* Har du den mørke, er historien om Mewtwo ferdig: den kommer ikke igjen, heller ikke når alt er samlet. */
   /* div9b: en du alt har (eller som venter), teller med halv vekt i stedet for å presses mot null. */
   const all2 = inT(t).filter(id => !(id === 150 && hasDark()) && !(S.rnot || []).includes(id)), pool = all2.length ? all2 : inT(t), wt = id => legOwn(id) ? 0.5 : 1;
-  let y = Math.random() * pool.reduce((a, id) => a + wt(id), 0); for (const id of pool) { y -= wt(id); if (y <= 0) return id; }
-  return pool[pool.length - 1];
+  let y = Math.random() * pool.reduce((a, id) => a + wt(id), 0); for (const id of pool) { y -= wt(id); if (y <= 0) return btFor(eonFor(id)); }   /* stor11, stor12 */
+  return btFor(eonFor(pool[pool.length - 1]));
 }
 /* En trekning om en legendarisk viser seg. Uten p: dagens trekning (RAIDP0 + RAIDPITY for hver studiedag utover RAIDCOOL siden forrige raid; S.rwait
    teller studiedagene og økes i grant). Med p: en ekstra trekning med den sjansen (en vunnet runde), men heller ikke den før RAIDCOOL dager er gått. */
@@ -2850,6 +2915,7 @@ function raidSpawn(res) {
      sh = shiny: 1 av SHINYN, eller PRISMP når en Prism Lure er kjøpt (den brukes opp her). */
   const pz = S.prism ? 1 : 0, sh = Math.random() < (S.prism ? prismP() : (legOwn(id) ? 3 : 1) / SHINYN) ? 1 : 0; S.prism = 0;   /* pg12: pz = lokket ble brukt her */   /* sh2: Prism Lure 1 av 20 (prismP) */   /* div9b: tre ganger sjansen når du alt har arten */
   S.raid = { id, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), day: '', tries: 0, at: dayKey(), nw: 0, hid: 1, sh }; if (pz) S.raid.pz = 1; S.rwait = 0; delete S.rnot;
+  if (BEASTS.includes(id) && btFirst()) S.raid.bt = 1;   /* stor12: alle tre våkner, raidet venter på valget (btPick) */
   if (res) res.raid = id;
   return true;
 }
@@ -2938,12 +3004,12 @@ function rageClear(B, ev) {
    (runde = slutten av hver runde; start, raseri og ko kommer med artene). Det som skal skje, vises som en nedtelling i bildet (hendelsen 'chip': et merke
    over bossen) og varsles med en kort linje runden før (BIGMSG i bui.js gir linja lesetid). Ikke den mørke (Dark/Shadow Mewtwo har sine egne faser). */
 /* NØKKELEN TIL RAIDMEKANIKKENE (v2-kamp, kamp6): 1 = artens mekanikk, 0 = som før. localStorage 'fokusdex.raidm' = '250=0,483=0' (eller 'alle=0'). */
-const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, boost: 1 };   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
+const RAIDMK = (() => { const o = { 151: 1, 250: 1, 382: 1, 383: 1, 483: 1, 484: 1, 486: 1, 487: 1, 641: 1, 642: 1, 645: 1, 386: 1, 493: 1, 648: 1, 249: 0, 646: 0, 380: 0, 381: 0, 494: 0, 649: 0, 480: 0, 485: 0, swd: 0, nat: 0, 482: 0, regi: 0, eonq: 0, bt: 0, boost: 1 };   /* stor12: bt Burned Tower */   /* stor11: eonq spørsmålet om Latias og Latios */   /* stor10: regi punktskriften */   /* stor9: 482 Azelfs vilje */   /* stor8: nat været over forsiden */   /* stor6: 485 Heatrans varme; stor7: swd sverdenes prøve */   /* stor5: 480 Uxies minne */   /* stor3: 494 Victory Star; stor4: 649 skuffbyttet */   /* stor1: 646 Kyurem i form etter laget ditt; stor2: 380 og 381 partneren beskytter (av til Jazz har sagt ja) */   /* sak2: 386, 493 og 648 er varslene, 249 Lugias virvel (av til Jazz har sett den), boost at bossen aldri øker egne verdier */
   try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.raidm') : ''; if (q) q.split(',').forEach(p => { const [a, b] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +b; }); else if (a in o) o[a] = +b; }); } catch (_) {}
   return o; })();
 /* HP-en når mekanikken endrer hvor mye bossen tåler eller gjør: ganget så seierssjansen blir omtrent som før (målt med sim/perleg.js, 600 kamper per art og lag:
    Ho-Oh reiser seg med 35 %, Dialga handler oftere, Palkia og Giratina hjelper laget litt, Thundurus slår hardere i Therian-form). */
-const RAIDMHP = { 250: 0.62, 483: 0.74, 484: 1.08, 487: 1.2, 642: 0.93 };   /* 483: 0.74 (mek1c): hun hviler aldri, og Roar of Time er et vanlig angrep; T3@100 står der det sto */
+const RAIDMHP = { 494: 1.08, 380: 0.92, 381: 0.97, 250: 0.62, 483: 0.74, 484: 1.08, 487: 1.2, 642: 0.93 };   /* 483: 0.74 (mek1c): hun hviler aldri, og Roar of Time er et vanlig angrep; T3@100 står der det sto */
 const mkChip = (ev, s, k) => ev.push({ t: 'chip', side: 'foe', k: k || 'eff', s });
 const mkBan = (ev, n) => ev.push({ t: 'mek', side: 'foe', n });
 const THER = id => MEGA.findIndex(m => m[0] === id && m[1] === 'Therian') + 1;
@@ -2969,7 +3035,41 @@ function mkSwap(B, f, ev) {
 const TH = { varsel: f => `${f.name}'s true form is stirring…`, chip: 'Therian at ½ HP', raseri: (B, f, ev) => formTo(B, 'foe', f, THER(f.id), ev) };
 /* RAIDM[art]: runde = slutten av hver runde, varsel/chip = linja og merket når HP-en er 20 poeng over raseriet, raseri = i raseriet (true: erstatter +1 i
    verdiene), ekstra = en ekstra handling denne runden (raidMekX), og Ho-Oh sin oppstandelse i raidKo. */
+/* LATIAS OG LATIOS (stor2, STORE_EGENSKAPER nr. 6; MONDAY §3, plan 7.5): den andre beskytter. Varsel ved 70 %, og i raseriet flyr partneren inn og legger Reflect
+   eller Light Screen over bossen i fem runder: den som stopper mest av laget ditt (det beste angrepet til hver som står, fysisk mot spesielt). Gir false, så
+   megaen i raseriet kommer som før (rageMega). */
+function eonGuard(B, f, ev) {
+  const pa = f.id === 380 ? 'Latios' : 'Latias', sd = B.sd.foe; let ph = 0, sp = 0;
+  for (const b of B.me) { if (b.hp <= 0) continue; let bd = 0, bm = null; for (const x of b.mv) { if (x.pp <= 0) continue; const m = MOVES[x.i], d = m[4] > 0 ? estDmg(B, b, f, m) : 0; if (d > bd) { bd = d; bm = m; } } if (bm) { if (bm[4] === 1) ph += bd; else sp += bd; } }
+  const ref = ph >= sp, nm = ref ? 'Reflect' : 'Light Screen'; if (ref) sd.ref = 5; else sd.ls = 5;
+  mkBan(ev, nm); ev.push({ t: 'msg', s: `${pa} flew in to protect ${f.name}! ${nm} shields it for five turns.` }); mkChip(ev, `${nm} 5`, 'prot');
+  return false;
+}
+const EON = { varsel: f => `${f.id === 380 ? 'Latios' : 'Latias'} is circling high above…`, chip: 'Its partner guards at ½ HP', raseri: eonGuard };
 const RAIDM = {
+  380: EON, 381: EON,   /* stor2 */
+  /* stor4 (STORE_EGENSKAPER nr. 4): Genesect skifter skuff. Hver fjerde runde (3, 7 …) varsler den skuffen som treffer den som står inne hos deg hardest, og
+     bytter runden etter (4, 8 …), så Techno Blast får typen. Laget teller med (den som står inne dobbelt, høyst 2× hver), ellers ble raidet lettere for de sterke
+     lagene (målt: T3@100 Hard 61 → 77 %). Samme skuff som før: ingenting. B.gnx = skuffen som kommer. */
+  649: { runde: (B, f, ev) => {
+    const src = f.src, DN = { 9: 'Burn Drive', 14: 'Chill Drive', 10: 'Douse Drive', 12: 'Shock Drive' }; if (!src || src.drive == null) return;
+    if (B.turn % 4 === 3) { const b = B.me[B.a]; if (!b || b.hp <= 0) return; const val = ty => B.me.reduce((a, x) => a + (x.hp > 0 ? Math.min(2, typeEff(ty, x)) * (x === b ? 2 : 1) : 0), 0);
+      let best = src.drive, bv = val(src.drive); for (const ty of DRIVES) { const v = val(ty); if (v > bv) { bv = v; best = ty; } }
+      if (best === src.drive) return; B.gnx = best; ev.push({ t: 'msg', s: `${f.name} is loading the ${DN[best]}…` }); mkChip(ev, `${DN[best]} next turn`, 'eff'); }
+    else if (B.turn % 4 === 0 && B.gnx != null) { src.drive = B.gnx; B.gnx = null; f.drv = 0; mkBan(ev, DN[src.drive]); ev.push({ t: 'msg', s: `${f.name} switched to the ${DN[src.drive]}! Techno Blast is now ${TYN[src.drive]} type.` }); } } },
+  /* stor5 (STORE_EGENSKAPER nr. 7): Uxies minne. Angrepene dine heter «???» til de er brukt (B.uxs, bui.js), og på forsøket etter et tap står Uxie med +1 mot det du
+     slo mest med (S.raid.uxm: 'p' fysisk, 's' spesielt; B.uxc teller i useMove0). */
+  480: { start: (B, f, ev) => { B.uxs = {}; B.uxc = { p: 0, s: 0 }; const R = S.raid, k = R && R.id === 480 ? R.uxm : '';
+    if (k) { ev.push({ t: 'msg', s: `${f.name} remembers you! It braces for your ${k === 'p' ? 'physical' : 'special'} attacks.` }); changeStats(B, 'foe', [[k === 'p' ? 3 : 5, 1]], ev); } } },
+  /* stor6 (STORE_EGENSKAPER nr. 8): Heatrans varme. B.heat stiger én per runde, et Water-treff kjøler to (B.cool, useMove0); full måler (5) varsler Magma Storm,
+     som kommer runden etter som den varslede signaturen. B.heatOn slår av den vanlige tellingen (sigCheck i battle.js). */
+  485: { start: (B, f, ev) => { B.heatOn = 1; B.heat = 0; mkChip(ev, 'Heat 0/5', 'eff'); },
+    runde: (B, f, ev) => { if (f.v.sigq != null) return; B.heat = Math.max(0, Math.min(5, (B.heat || 0) + 1 - (B.cool ? 2 : 0))); if (B.cool) ev.push({ t: 'msg', s: `The water cooled ${f.name} down!` }); B.cool = 0;
+      const k = f.mv.findIndex(x => MOVES[x.i][0] === 'Magma Storm');
+      if (B.heat >= 5 && k >= 0) { B.heat = 0; f.v.sigq = k; ev.push({ t: 'anim', side: 'foe', mi: f.mv[k].i, self: 1, charge: 1 }, { t: 'msg', s: 'The heat is about to erupt! Magma Storm comes next turn.', sigq: 1 }); mkChip(ev, 'Magma Storm next turn', 'eff'); }
+      else mkChip(ev, `Heat ${B.heat}/5`, 'eff'); } },
+  /* stor3 (STORE_EGENSKAPER nr. 5): Victory Star. Laget ditt treffer ×1,1 lettere i raidet mot Victini (B.vstar, treffsjansen i useMove0). */
+  494: { start: (B, f, ev) => { B.vstar = 1; ev.push({ t: 'msg', s: `${f.name}'s Victory Star shines on your team: your moves land more easily!` }, { t: 'chip', side: 'me', k: 'eff', s: 'Victory Star' }); } },
   /* Regigigas: Slow Start (b.v.slow, battle.js) fantes, men nedtellingen synes nå. v.slow er rundene som er igjen etter denne. */
   486: { runde: (B, f, ev) => { const n = f.v.slow || 0; if (n > 1) mkChip(ev, `Slow Start ${n}`, 'slp'); else if (n === 1) ev.push({ t: 'msg', s: `${f.name} is starting to stir…` }); } },
   /* Dialga: tiden stopper hver tredje runde (3, 6, 9 …), og Dialga handler to ganger. */
@@ -3026,6 +3126,42 @@ function raidKo(B, b, ev) {
   mkBan(ev, 'Rebirth'); ev.push({ t: 'status', side: 'foe', st: '' }, { t: 'heal', side: 'foe', hp: b.hp }, { t: 'msg', s: `${b.name} rose from its ashes!` });
   return true;
 }
+/* KYUREM I FORM (stor1, STORE_EGENSKAPER nr. 1; Jazz 1.12, kyurem/ideer.md): Black eller White Kyurem, den som treffer laget ditt hardest. For hver form: snittet over
+   laget av det beste angrepet mot hver (bestDmg, i andel av HP, høyst 1). Gir plassen i MEGA + 1, eller 0. */
+function kyuPick(foe, party) {
+  let best = 0, bv = -1;
+  for (const n of ['Black', 'White']) {
+    const k = MEGA.findIndex(g => g[0] === 646 && g[1] === n) + 1; if (!k) continue;
+    const f = Object.assign({}, foe, { mega: k, mv: foe.mv.slice() }); kyuForm(f, n === 'Black');
+    const B = mkBattle(party, [f], { n: '', kind: 'legend', skill: 1 }, {}), u = B.foe[0];
+    const v = B.me.reduce((a, t) => a + Math.min(1, bestDmg(B, u, t) / Math.max(1, t.max)), 0) / Math.max(1, B.me.length);
+    if (v > bv) { bv = v; best = k; }
+  }
+  return best;
+}
+/* Angrepene i formen: Fusion-angrepet følger formen (Black: Fusion Bolt, White: Fusion Flare; raidet velger ellers ett av dem mot laget ditt). Signaturen Blizzard
+   står: Freeze Shock og Ice Burn er to-runders angrep, og med dem ladet Kyurem og ga laget gratis runder (målt: T2@100 på Normal 9 → 100 %). Glaciate (ikke i
+   raidet) blir Freeze Shock eller Ice Burn, som når du bytter form selv. */
+const KYUSIG = ['Glaciate'];
+function kyuForm(m, bl) {
+  const ix = n => MOVES.findIndex(x => x[0] === n), swap = (a, b) => { const p = m.mv.indexOf(ix(a)), q = ix(b); if (p >= 0 && q >= 0) { if (m.mv.includes(q)) m.mv.splice(p, 1); else m.mv[p] = q; } };
+  for (const n of KYUSIG) swap(n, bl ? 'Freeze Shock' : 'Ice Burn');
+  swap(bl ? 'Fusion Flare' : 'Fusion Bolt', bl ? 'Fusion Bolt' : 'Fusion Flare');
+}
+/* Linja i starten av raidet (startAbil i battle.js): hvilken form Kyurem tok, og hvorfor. */
+function raidStartEv(B, ev) {
+  const f = B.foe[0]; if (!B.raid || !f) return;
+  /* stor3: den felles startkroken (RAIDM[art].start), én gang per kamp. */
+  { const M = mkOf(B, f); if (M && M.start && !B.mkSt) { B.mkSt = 1; M.start(B, f, ev); } }
+  /* stor12: Ho-Oh på laget gjør beistene roligere. */
+  if (RAIDMK.bt && BEASTS.includes(f.id) && !B.btSaid && B.me.some(b => b.id === 250)) { B.btSaid = 1; B.tr.skill = (B.tr.skill || 1) * 0.75; ev.push({ t: 'msg', s: `Ho-Oh's presence calms ${f.name}.` }); }
+  if (!f.src || !f.src.kyu || B.kyuSaid) return; B.kyuSaid = 1;
+  const bl = MEGA[f.src.kyu - 1][1] === 'Black';
+  ev.push({ t: 'msg', s: `Kyurem drew in the power of ${bl ? 'Zekrom' : 'Reshiram'} to face your team: it is ${bl ? 'Black' : 'White'} Kyurem!` });
+  mkChip(ev, bl ? 'Black Kyurem' : 'White Kyurem', 'eff');
+}
+/* Hjelpen for raid (help.js): én setning når nøkkelen er på; navnet først når du har møtt den. */
+const kyuTxt = () => !RAIDMK[646] ? '' : S.seen && S.seen[646] ? ' <b>Kyurem</b> takes the form that hits your team hardest: Black Kyurem with the power of Zekrom, or White Kyurem with the power of Reshiram.' : ' One of them takes the form that hits your team hardest.';
 /* Kalles på slutten av hver runde i en raid (fra endTurn i battle.js). */
 function raidField(B, ev) {
   const D0 = raidDom(B.tr), f = B.foe[B.b], b = B.me[B.a]; if (!D0 || B.over || f.hp <= 0) return;
@@ -3412,10 +3548,13 @@ function raidBattle(lead, demo, R0) {
   const RN = demo ? R : raidNow(R), dd = diff(), lv = raidFoeLv(RN), e = Math.round((R.dk ? 85 : 60) * dd.ev), foe = { id: R.id, lv, sh: R.dk ? 2 : R.sh ? 1 : 0, g: rollG(R.id), mega: R.id === DEOXYS ? DEOXA : defForm(R.id), ms: raidMega(R), iv: [31, 31, 31, 31, 31, 31].map(v => Math.round(v * (0.5 + dd.iv / 2))), ev: [e, e, e, e, e, e], nat: 0, mv: null, drive: R.id === 649 ? driveFor(party) : null };
   if (!demo) foe.xl = raidXl(R) + (R.ev || typeof goldRaidXl !== 'function' ? 0 : goldRaidXl(party, lv));   /* st2b: ekstranivåer etter gullkraften */
   foe.mv = demo === 150 ? legLevelMoves(150, lv) : raidMoves(R.id, lv, R.dk, party, foe);
+  if (R.id === 646 && !R.dk && demo !== 150 && RAIDMK[646]) { const k = kyuPick(foe, party); if (k) { foe.mega = k; kyuForm(foe, MEGA[k - 1][1] === 'Black'); foe.kyu = k; } }   /* stor1 */
   const B = mkBattle(demo ? party : party.map(evSrc), [foe], legTr(R.id, R.dk), { mode: demo ? 'lab' : 'raid', raid: 1, st: TCL.supreme, k: 'legend', rd: 0, n: 0, lap: 0, ti: 0, bag: bagN(), xm: 3 * dd.xp * ngMult(), sm: 1, dc: dd.coin, boost: { mode: '', m: 1, xp: 1 } });
   B.tr.skill = dd.sk; if (demo) labMega(B); else evApply(B);
   /* Steg 7.0: signaturen den varsler (sigCheck i battle.js), og to handlinger i raseriet på Hard (bigAgain). */
   { const rs = demo === 150 ? null : raidSetOf(R.id, R.dk); if (rs) B.tr.sigm = rs.fx[0]; B.rage2 = RAGE2 && (S.diff == null ? 2 : S.diff) === 2 ? 1 : 0; }
+  /* stor1: Kyurem i form: en signatur som var Glaciate, er blitt Freeze Shock eller Ice Burn (raidet har Blizzard, som står). */
+  if (foe.kyu && B.tr.sigm != null && MOVES[B.tr.sigm] && KYUSIG.includes(MOVES[B.tr.sigm][0])) { const n = MEGA[foe.kyu - 1][1] === 'Black' ? 'Freeze Shock' : 'Ice Burn'; B.tr.sigm = MOVES.findIndex(m => m[0] === n); }
   if (R0) { B.pkr = R0.k; if (R0.by) B.pkb = R0.by; }
   /* I demoen har Mewtwo vanlig HP (ikke raid-HP), så en kommer fram til forvandlingen: det er den demoen er til for. */
   const f = B.foe[0], big = demo === 150 ? 1 : RAIDHP[L.t - 1] * (R.ev ? 1 : R.dk ? dd.rdk : dd.rhp) * (R.dk ? 1 : (RN.hx || 1) * raidX(R.id)[0] * (RAIDMK[R.id] && RAIDMHP[R.id] || 1)) * (demo || R.ev || typeof goldRaidM !== 'function' ? 1 : goldRaidM(party, R.id)); f.max = f.hp = Math.round(f.max * big);   /* st2b: Arceus får mer HP */ f.big = big; if (R.dk) f.short = 'S.Mewtwo';   /* sm24: Shadow Mewtwo i HP-boksen (åtte tegn som før) */
@@ -3439,6 +3578,7 @@ function rchPick(i) { const C = S.rch; if (!C || !rchLeft() || !(i >= 0 && i < C
 /* Valg som står igjen fra raidet før, åpnes av seg selv (tilfeldige kister) når et nytt er vunnet, så ingenting går tapt. */
 function rchFlush() { const C = S.rch; if (!C || !Array.isArray(C.c)) { S.rch = null; return; } C.o = C.o || []; while (rchLeft()) { const free = C.c.map((_, i) => i).filter(i => !C.o.includes(i)); if (!free.length) break; const i = free[rnd(free.length)]; C.o.push(i); rchGive(C.c[i]); } S.rch = null; }
 function finishRaid(B) {
+  if (B.uxc && S.raid && S.raid.id === 480 && B.over !== 'win') S.raid.uxm = B.uxc.p >= B.uxc.s ? 'p' : 's';   /* stor5: Uxie husker det du slo mest med */
   const win = B.over === 'win', id = B.tr.leg, R = S.raid, nm = B.tr.n, t = B.tr.lt, res = { mode: 'raid', win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: 'legend', leg: id };
   if (win) {
     grantXp(B, res); achInit().rw++; recCheck('raid:' + id + (B.tr.dk ? 'd' : ''), B.turn, res, 1);
@@ -3838,6 +3978,7 @@ function finishGd(B) {
   const G = gdSt(), R = G.run; if (!R) return { mode: 'gd', win: false, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k: B.k || 0, ty: B.ty || 0, best: 0, left: gdLeft() };   /* forsøket er alt over (gitt opp på en annen enhet) */
   const win = B.over === 'win', k = R.k, T = R.ty, f = R.foe || {};
   const res = { mode: 'gd', win, ups: [], items: [], encs: [], coins: 0, perks: [], note: '', k, ty: T, pro: f.pro ? 1 : 0, pi: f.pro ? f.pi : -1 };
+  if (BETF) betfSettle('gd', k === GDN, win, res);   /* bet1 */
   if (!win) { gdLose(); if (typeof gd3 === 'function' && gd3() && k === GDN) res.cp = 1; res.best = G.best[T] || 0; res.left = gdLeft(); save(); return res; }   /* gd3: res.cp = sjekkpunktet (gdNextTx sier det) */
   R.foe = null; gdXp(R, res);
   const q = gdPrize(k), nb = k === GDN && !G.b[T];
