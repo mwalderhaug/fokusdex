@@ -811,7 +811,7 @@ function ukaK(d) {
   if ((M && M.f1) || (!(M && M.ks.length) && typeof jOn === 'function' && jOn() && !(S.jx || {}).b)) { T.k = 'league'; T.first = 1; return T; }
   if (base === 'gym' && !ukaGym()) { T.k = ''; T.free = 1; T.soon = 'gym'; }
   if (base === 'week') { T.wk = ukaWk(d); if (T.wk === 'open') T.lock = 'week'; else { T.k = ''; T.free = 1; } }
-  if (T.free) { const p = M ? M.ks.find(x => x !== 'week' && MODES.includes(x)) : ''; if (p) T.k = p; else T.pick = 1; }
+  if (T.free) { const p = M ? M.ks.find(x => x !== 'week' && ukaFree(x)) : ''; if (p) T.k = p; else T.pick = 1; }
   return T;
 }
 /* Skriver dagens regel inn i S.mode, som resten av appen leser (modeOn, modePicks, ligaen, Frontier): den tildelte modusen, fredagens ekspedisjon
@@ -826,13 +826,16 @@ function ukaFix(M) {
   if (EVMODE[T.k]) evRoll(T.k);
 }
 /* Det frie valget (fredag etter ekspedisjonen, og reservedagene): én modus, som så er dagens. */
+/* Hva det frie valget kan bli: modusene i MODES, og Gym Leader når den er åpen (gd2 står ikke i MODES; smooth 15.12: fredagens «Be the Gym Leader today»
+   ble ikke tatt, arket lukket seg og linja sa fortsatt «Your pick»). localStorage fokusdex.ukgy = '0' gir det gamle (bare MODES). */
+const ukaFree = k => MODES.includes(k) || (k === 'gym' && ukaGym() && (() => { try { return localStorage.getItem('fokusdex.ukgy') !== '0'; } catch (_) { return true; } })());
 function ukaPick(M, k) {
   const T = ukaK(M.day);
-  if (!T.pick || !MODES.includes(k) || M.ks.includes(k)) return false;
-  M.ks.push(k); evRoll(k); stamp(); save(); return true;
+  if (!T.pick || !ukaFree(k) || M.ks.includes(k)) return false;
+  M.ks.push(k); if (MODES.includes(k)) evRoll(k); stamp(); save(); return true;   /* Gym Leader har ingen event (som i modePick) */
 }
 /* Dagens bonus gjelder modusen som spilles i dag (og alle valgene mens det frie valget venter). */
-const ukaBo = k => { if (!ukaOn()) return false; const T = ukaK(); return T.k === k || (!!T.pick && MODES.includes(k)); };
+const ukaBo = k => { if (!ukaOn()) return false; const T = ukaK(); return T.k === k || (!!T.pick && ukaFree(k)); };
 const ukaBoost = () => ({ mode: ukaK().k || '', m: 1.5, xp: 1.3, c: DAYCOIN });
 /* Kan modusen k spilles nå (kampdagen er åpen)? */
 const ukaPlay = k => k === 'league' ? ladderOpen() : k === 'factory' ? facOpen() : k === 'pwt' ? pwtOpen() : k === 'week' ? !!(typeof wkOffer === 'function' && wkOffer()) : k === 'gym' ? (typeof gymOpen === 'function' ? !!gymOpen() : modeOn('gym')) : false;
