@@ -5,12 +5,13 @@
 
 const TYN = ['Normal', 'Fighting', 'Flying', 'Poison', 'Ground', 'Rock', 'Bug', 'Ghost', 'Steel', 'Fire', 'Water', 'Grass', 'Electric', 'Psychic', 'Ice', 'Dragon', 'Dark', 'Fairy'];
 const TIERS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
-/* v2-TRENING (15.12, Jazz 14.15): stjernene (st2), shiny (sh2) og treningen (tr2), hver bak sin nøkkel (localStorage fokusdex.st2 / .sh2 / .tr2 = '1'),
-   av som standard. v2tSet(k, på, behold) slår en av eller på (behold = lagres i localStorage); simene og testene bruker den uten behold. */
-let ST2 = 0, SH2 = 0, TR2 = 0;
-try { if (typeof localStorage !== 'undefined') { ST2 = localStorage.getItem('fokusdex.st2') === '1' ? 1 : 0; SH2 = localStorage.getItem('fokusdex.sh2') === '1' ? 1 : 0; TR2 = localStorage.getItem('fokusdex.tr2') === '1' ? 1 : 0; } } catch (_) {}
+/* v2-TRENING (15.12, Jazz 14.15, godkjent 15.12): stjernene (st2), shiny (sh2) og treningen (tr2), hver bak sin nøkkel. PÅ som standard; det gamle
+   fås med localStorage fokusdex.st2 / .sh2 / .tr2 = '0'. v2tSet(k, på, behold) slår en av eller på (behold = lagres: '0' for av, fjernet for på);
+   simene og testene bruker den uten behold. */
+let ST2 = 1, SH2 = 1, TR2 = 1;
+try { if (typeof localStorage !== 'undefined') { ST2 = localStorage.getItem('fokusdex.st2') === '0' ? 0 : 1; SH2 = localStorage.getItem('fokusdex.sh2') === '0' ? 0 : 1; TR2 = localStorage.getItem('fokusdex.tr2') === '0' ? 0 : 1; } } catch (_) {}
 const st2On = () => ST2, sh2On = () => SH2, tr2On = () => TR2;
-function v2tSet(k, v, keep) { const on = v ? 1 : 0; if (k === 'st2') ST2 = on; else if (k === 'sh2') SH2 = on; else if (k === 'tr2') TR2 = on; else return 0; if (keep) { try { if (on) localStorage.setItem('fokusdex.' + k, '1'); else localStorage.removeItem('fokusdex.' + k); } catch (_) {} } return on; }
+function v2tSet(k, v, keep) { const on = v ? 1 : 0; if (k === 'st2') ST2 = on; else if (k === 'sh2') SH2 = on; else if (k === 'tr2') TR2 = on; else return 0; if (keep) { try { if (on) localStorage.removeItem('fokusdex.' + k); else localStorage.setItem('fokusdex.' + k, '0'); } catch (_) {} } return on; }
 /* Regioner = generasjoner. c er prisen for å låse opp. */
 /* Områdene: a–b = artene som hører til. Et nytt område åpner seg når du er erfaren nok (trenernivå lv) eller har samlet nok arter (dex), det som kommer først. */
 const REG = [null, { n: 'Kanto', a: 1, b: 151, lv: 1, dex: 0 }, { n: 'Johto', a: 152, b: 251, lv: 5, dex: 30 }, { n: 'Hoenn', a: 252, b: 386, lv: 9, dex: 70 }, { n: 'Sinnoh', a: 387, b: 493, lv: 14, dex: 120 }, { n: 'Unova', a: 494, b: 649, lv: 19, dex: 180 }];
