@@ -571,6 +571,13 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       S.k = k; S.pk = pk; S.rw = 0; S.glo = 0.3 * pk;
     },
     back: (S, t) => skyQ(S, t),   /* 2b.3: filmens stormhimmel (før: backdrop, mørke klumper i 2D) */
+    /* asj (arenasjekken 15.12, ar1): uten 3D-figuren (Gen 5-bildet: kamper der figuren ikke var klar innen 4 s) ligger Kyogre i havet. Bildet står 18 rader lavere
+       (style.css, .fig0), så bunnen står i ringen av skum rundt plassen hans (uWade), og havet bak figurene legges over det som stikker under vannlinja, med skum
+       langs linja (som lavaen til Groudon i c3/383.js). Før svevde bildet: 2D-arenaens kMid (raid2.js) trenger 2D-havet (S.u) og tegnet ingenting her. */
+    mid: ASJ ? S => { const t = S.t, y = S.foe[1] - 1, line = [];
+      for (let x = S.foe[0] - 120; x <= S.foe[0] + 120; x += 6) line.push([x, y + 2 * sin(x * 0.08 + t * 1.7) + 1.2 * sin(x * 0.23 - t * 2.5)]);
+      if (S.back) C.seaOver(S.back, line, S.foe[1] + 48);
+      C.seaFoam(line, { a: 0.55 + 0.2 * S.p2, w: 0.75, size: 6, up: 14, seed: 93 }); } : null,
     scene(S, A, sn, q) {
       const P = q.P, t = S.t, p2 = S.p2, pk = A.pk || 0, fl = A.fl || 0, k = A.k || 1;
       /* Lyset på figurene: kaldt og dempet som uværet; lynet gir hardt kantlys, og lyset under vannet når opp nedenfra som Primal. */
@@ -585,14 +592,14 @@ void main(){ float x = vUv.x - .5, y = vUv.y, sd = vQ.y;
       P.grade = { tint: [0.95, 1, 1.05], con: 1.1, sat: 1.04 - 0.06 * pk, exp: 1.05 + 0.2 * fl - 0.05 * pk };
       if (A.drop && A.drop.on) P.sh = (P.sh || 0) + 1.6 * A.drop.hk; if (A.drop && A.drop.sl > 0) P.sh = (P.sh || 0) + 3 * A.drop.sl * A.drop.sl;
     },
-    fig: { models: ['kyogre', 'kyogre_primal'], at: [362, 228], me: [132, 452],   /* vannlinja hans og føttene til din egen med 3D-figuren (oppstillingen fra Black/White); at er der
+    fig: { models: ['kyogre', 'kyogre_primal'], at: [330, 200], me: [132, 452],   /* ky1 (14.12): egen plass, fri av HP-boksen (før [362, 228]) */   /* vannlinja hans og føttene til din egen med 3D-figuren (oppstillingen fra Black/White); at er der
       kampskjermen setter boksen (.arena.fig3 .bs.foe i style.css ved --cz 1, som Groudon), så treffene og effektene lander på figuren */
       make(S, K, T) { const g = S.gr = kyFig({ mip: 1 }), p = S.pg = kypFig({ mip: 1 }); S.scene.add(g.root); S.scene.add(p.root); S.figs.push(g, p); S.forms = [g, p]; p.root.scale.setScalar(KS * PS); },
       /* 2b.3 (Jazz 20.11: «Bølgene dekker også til han så han må flyte høyere opp», gjelder også arenaen): han ligger høyere i vannet, så ingen bølge skjuler ham (før: y 0,15 og 0,1) */
-      form: (S, pr) => pr ? { f: S.pg, y: 0.62, stand: [{ Neck: [0, -0.08, 0], '*Shoulder': [0, 0, 0.1] }, 1], duck: DUCK, roar: ROAR, rk: 0.45 } : { f: S.gr, y: 0.8, stand: [{ Neck: [0, -0.06, 0] }, 1], duck: DUCK, roar: ROAR, rk: 0.5 },
+      form: (S, pr) => pr ? { f: S.pg, y: 0.85, stand: [{ Neck: [0, -0.08, 0], '*Shoulder': [0, 0, 0.1] }, 1], duck: DUCK, roar: ROAR, rk: 0.45 } : { f: S.gr, y: 1.0, stand: [{ Neck: [0, -0.06, 0] }, 1], duck: DUCK, roar: ROAR, rk: 0.5 },   /* ky1: høyere i vannet (før 0,62 og 0,8) */
       idle(f, t) { SWIM(f, t, 0.35, 1.3); f.add({ Neck: [0, 0.03 * sin(t * 0.8), 0.05 * sin(t * 0.45)], Jaw: [0, -0.04 - 0.03 * sin(t * 2), 0] }, 1); },
       glow(S, f, t, st, pr) { if (pr) lines(f, 1.3 + 0.3 * sin(t * 3.1) + 0.6 * (S.drop && S.drop.hk || 0), 1); else lines(f, 0.75 + 0.5 * st.p2 * (0.6 + 0.4 * sin(t * 4)), 0); },
-      ink2: () => 0.85, turn: 0.4 },
+      ink2: () => 0.85, turn: 0.75 },   /* ky1: halen innover i bildet, ikke over HP-boksen (før 0,4) */
   });
   /* ===================== Filmene: introen 'c3:382' og Primal 'c3:382p' =====================
      Fra sparringen 20.11 (skisse 2 av introen og skisse 4 av Primal: rekkefølgen, tidene i låta og hva som skjer er låst av Jazz, work/raids3d/kyogre/ideer.md og

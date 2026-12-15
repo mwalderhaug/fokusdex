@@ -382,7 +382,7 @@ void main(){ if (vG < .01) discard; vec3 N = normalize(vN); if (!gl_FrontFacing)
       const P = [at(box(2.3, 0.34, 1.0), STONE[0], 0.17, STONE[1] - 0.1), at(box(0.12, 2.3, 0.12), STONE[0] - 0.7, 1.2, STONE[1] - 0.75, 0, 0.35), at(box(0.12, 2.3, 0.12), STONE[0] + 0.7, 1.2, STONE[1] - 0.75, 0, 0.35),
         at(box(0.2, 0.16, 0.5), STONE[0] - 0.95, 1.42, STONE[1] - 0.2), at(box(0.2, 0.16, 0.5), STONE[0] + 0.95, 1.42, STONE[1] - 0.2), at(box(0.14, 3.3, 0.14), STONE[0] + 1.45, 1.65, STONE[1] - 0.5), at(box(1.6, 0.12, 0.12), STONE[0] + 0.7, 3.24, STONE[1] - 0.5),
         at(box(0.1, 0.1, 0.9), STONE[0] + 0.05, 3.2, STONE[1] - 0.1, 0, -0.3), at(new T.CylinderGeometry(0.07, 0.03, 0.5, 7), STONE[0] + 0.05, 2.85, STONE[1] + 0.32, 0, 0.5),
-        at(new T.CylinderGeometry(0.02, 0.02, 1.7, 5), STONE[0] - 1.75, 0.85, STONE[1] + 0.5), at(box(0.3, 0.2, 0.16), STONE[0] - 1.75, 1.76, STONE[1] + 0.56, 0.5, 0.3)]; addM(merge(T, P), steel); }
+        ].concat(S.noLamp ? [] : [at(new T.CylinderGeometry(0.02, 0.02, 1.7, 5), STONE[0] - 1.75, 0.85, STONE[1] + 0.5), at(box(0.3, 0.2, 0.16), STONE[0] - 1.75, 1.76, STONE[1] + 0.56, 0.5, 0.3)]); addM(merge(T, P), steel); }   /* gs1: arenaen uten den døde lampa (S.noLamp), som sto rett bak ham */
     /* skanneplatene: seks på rad langs siktet */
     { const g = new T.CylinderGeometry(0.46, 0.5, 0.09, 28).translate(0, 0.045, 0); S.pads = [0, 1, 2, 3, 4, 5].map(k => { const u = { uRg: u4(), uRgC: u3(1, 0.1, 0.06) }, p = padAt(k), m = addM(g, sh(VSD, SGF, u), p[0], 0, p[1]); return { m, u, p }; }); }
     /* kablene: buer fra taket, og løse ender som henger */
@@ -743,7 +743,7 @@ void main(){`).replace(a, a + ` col += base * (uL0c * plq(uL0, vW, N) + uL1c * p
     ev: { enter: { len: 0.6, cues: [[0, 'tick']] }, field: { len: 1.6, cues: [[0, 'rumble'], [0.45, 'hit'], [0.45, 'sfx', 'Lock On']] }, rage: { len: 1.5, cues: [[0, 'rumble'], [0.5, 'cry']] } } });
   X.arena(649, { home: [HOME2[0], 0, HOME2[1]], foe: [377, 198], me: [190, 372], models: [], edge: null, env: ENV,
     cam: f => ({ fv: CAMB[6], cp: CAMB.slice(0, 3), kq: 0.02, tg: CAMB.slice(3, 6) }),
-    place(K, T, fig) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); mkAns(T, S); return S; },
+    place(K, T, fig) { const S = { scene: new T.Scene(), figs: [], T, noLamp: 1 }; place(T, S); mkAns(T, S); return S; },   /* gs1: uten lampa i kampen */
     dress(S, K, T, fig, m) { S.meG = [m.x, 0, m.z]; },
     state(S, t, o, st) { const { p2, fT } = st, rg = sm5(p2), fa = fT < 98 ? fT : -1, dk = drvNow(), j = DIX[dk], D = DRV[dk];
       S.TM = { team: [], dk, j, why: '', cnt: [0, 0, 0, 0], key: 'a|' + dk }; for (const h of S.holo) h.m.visible = false; const hp = [HOME2[0], 1.5, HOME2[1]]; S.eyeM = S.drvP = S.muz = hp; S.hipP = [HOME2[0], 1, HOME2[1]];
@@ -756,8 +756,8 @@ void main(){`).replace(a, a + ` col += base * (uL0c * plq(uL0, vW, N) + uL1c * p
       { let lt = 0; const per = mix(9, 3.4, rg), n = floor(t / per), x = t - n * per - per * 0.3 * rnd(n, 7); if (x > 0 && x < 0.7) lt = (x < 0.07 ? x / 0.07 : Math.exp(-(x - 0.07) * 6)) * (0.5 + 0.4 * rnd(n, 8)); S.SKY.uLt.value.set(-0.6 + 1.2 * rnd(n, 9), 0, 0, lt); S.lyn = lt; }
       S.rg = rg; S.pu = pu; S.zap = fa >= 0 && fa < 1.4 ? sin(PI * fa / 1.4) : 0; },
     scene(As, S3, sn, q) { const P = q.P, rg = S3.rg || 0, pu = S3.pu || 0, zap = S3.zap || 0, D = DRV[S3.TM ? S3.TM.dk : 'chill'];
-      C.lightSet({ amb: C.blend('#56688c', '#6a78a0', rg), sat: 0.98, lift: '#04060c', lights: [{ col: D.hex, a: 0.1 + 0.06 * pu + 0.16 * rg + 0.2 * zap, h: 0.5 }, { col: '#9fb8e6', a: 0.1, h: 0.3 }], rim: [{ col: '#a8c4f0', dx: -0.45, dy: -1, a: 0.7 }, { col: D.hex, dx: 0.6, dy: -0.3, a: 0.25 + 0.3 * rg + 0.4 * zap }],
-        me: { amb: '#7486a8', sat: 0.98, lights: [{ col: D.hex, a: 0.1 + 0.3 * zap, h: 0.6, top: 1 }], rim: [{ col: '#a8c4f0', dx: -0.4, dy: -1, a: 0.55 }] } });
+      C.lightSet({ amb: C.blend('#56688c', '#6a78a0', rg), sat: 0.98, lift: '#04060c', lights: [{ col: D.hex, a: 0.1 + 0.06 * pu + 0.16 * rg + 0.2 * zap, h: 0.5 }, { col: '#9fb8e6', a: 0.1, h: 0.3 }], rim: [{ col: '#a8c4f0', dx: ASJ ? 0.45 : -0.45, dy: ASJ ? 1 : -1, a: 0.7 }, { col: D.hex, dx: ASJ ? -0.6 : 0.6, dy: ASJ ? 0.3 : -0.3, a: 0.25 + 0.3 * rg + 0.4 * zap }],
+        me: { amb: '#7486a8', sat: 0.98, lights: [{ col: D.hex, a: 0.1 + 0.3 * zap, h: 0.6, top: 1 }], rim: [{ col: '#a8c4f0', dx: ASJ ? 0.4 : -0.4, dy: ASJ ? 1 : -1, a: 0.55 }] } });   /* asj (ka1): kantlyset fra månen bak ham oppe til venstre (MOON, gjennom den raste veggen). dx, dy er retningen lyset GÅR (K.mon i raidk.js, som pu1 i arena.js), så fortegnet er snudd: før lå kanten på undersiden */
       C.contact(As.foe[0], As.foe[1] + 2, 52 * As.fk, { a: 0.55, col: '#02030a', sy: 0.18 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.42, col: '#03050b', sy: 0.2 });
       P.bloom = 0.3 + 0.15 * zap; P.bloomT = 0.5; P.vig = 0.32 + 0.08 * rg; P.vigc = '#010206'; P.grain = 0.03; P.grade = { tint: '#dfe8ff', sat: 1.02, con: 1.02, lift: '#020308', exp: 1 }; } });
 })();

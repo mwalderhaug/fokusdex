@@ -68,7 +68,7 @@ function ac() {
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); return AC; } catch (_) { return null; }
 }
 /* Effektene går gjennom én hovedvolumknapp (S.vol). Skrikene har sin egen (S.cvol). */
-let MG = null, NB = null, BUS = null;
+let MG = null, NB = null, BUS = null, TG = null;
 /* LYDGRAFEN (steg 1.12, ønske 14). Musikken og effektene går hver sin vei til høyttaleren:
      musikk (master()) ──────────────► mus: takhøyde (MUSTRIM) ─────────────────────────┐
      effekter (out()) og skrik ──► fx: begrenser bare for dem (FXDB) ──► FXTRIM ────────┴─► sum: myk klipper ──► høyttaleren
@@ -77,7 +77,8 @@ let MG = null, NB = null, BUS = null;
    (under terskelen går de urørt gjennom: forsterkningen noden legger på selv, er tatt bort igjen), og summen har så god plass at den myke
    klipperen bare runder av de korteste toppene. Klipperen har ingen hukommelse, så den kan ikke pumpe.
    busFor(ctx) bygger grafen, så testene kan lage den samme i en OfflineAudioContext og måle den (pw/t_lyd.js). */
-const MUSTRIM = 0.8, FXTRIM = 0.8, FXDB = -7, FXRATIO = 20, SUMKNEE = 0.86, SUMIN = 2;
+/* lyd2 (R1): MUSTRIM 1 i den nye miksen, så musikken på 100 spiller på det mastrede nivået (før 0,8: aldri over −18,3 LUFS i kampen). */
+const MUSTRIM = MIXOLD ? 0.8 : 1, FXTRIM = 0.8, FXDB = -7, FXRATIO = 20, SUMKNEE = 0.86, SUMIN = 2, FXHS = -10;   /* FXHS: høyhylla på effektveien over 1,8 kHz (lyd5) */
 /* Myk klipper: rett linje opp til SUMKNEE, så en myk bue mot 1. Kurven dekker inngang fra −SUMIN til SUMIN. */
 function softCurve() {
   const n = 8193, c = new Float32Array(n), k = SUMKNEE;
@@ -86,24 +87,27 @@ function softCurve() {
 }
 function busFor(a) {
   const pre = a.createGain(), sum = a.createWaveShaper(), post = a.createGain(); pre.gain.value = 1 / SUMIN; sum.curve = softCurve(); sum.oversample = '2x'; pre.connect(sum); sum.connect(post); post.connect(a.destination);   /* post: taket i filmene (filmLvl); 1 ellers */
-  const mus = a.createGain(); mus.gain.value = MUSTRIM; mus.connect(pre);
+  const mus = a.createGain(), ml = a.createGain(); mus.gain.value = MUSTRIM; mus.connect(ml); ml.connect(pre);   /* ml: klimaksløftet (lyd2, climax) */
   /* Begrenseren legger selv på forsterkning etter terskelen og forholdet (full styrke inn gir T·(1 − 1/R) dB ut, og noden løfter alt med
      den inverse opphøyd i 0,6). Den tas bort igjen her, så en lyd under terskelen går gjennom akkurat som den er. */
   const fx = a.createDynamicsCompressor(), fg = a.createGain(), mk = Math.pow(1 / Math.pow(10, FXDB * (1 - 1 / FXRATIO) / 20), 0.6);
-  fx.threshold.value = FXDB; fx.knee.value = 0; fx.ratio.value = FXRATIO; fx.attack.value = 0.002; fx.release.value = 0.1; fg.gain.value = FXTRIM / mk; fx.connect(fg); fg.connect(pre);
-  return { mus, fx, sum, pre, post };
+  fx.threshold.value = FXDB; fx.knee.value = 0; fx.ratio.value = FXRATIO; fx.attack.value = 0.002; fx.release.value = 0.1; fg.gain.value = FXTRIM / mk; fx.connect(fg); const cl = a.createGain(); fg.connect(cl); cl.connect(pre);   /* cl: effektene ned i klimaks (lyd2) */
+  return { mus, fx, sum, pre, post, ml, cl };
 }
 function bus() { const a = ac(); if (!a) return null; if (!BUS) { try { BUS = busFor(a); } catch (_) { BUS = { mus: a.destination, fx: a.destination }; } } return BUS; }
 /* Musikken (music.js og pack.js) kobler seg til master(). Effektene går til out(), og skrikene rett til fxBus(). */
 function master() { const b = bus(); return b ? b.mus : null; }
 function fxBus() { const b = bus(); return b ? b.fx : null; }
-function out() { SNDP = 1; const a = ac(); if (!a) return null; if (!MG) { MG = a.createGain(); MG.connect(fxBus() || a.destination); } MG.gain.value = Math.pow((S.vol == null ? 70 : S.vol) / 100, 1.6) * 2.13; return MG; }
+function out() { SNDP = 1; const a = ac(); if (!a) return null; if (!MG) { MG = a.createGain(); const fb = fxBus() || a.destination; if (MIXOLD) MG.connect(fb); else { const sh = a.createBiquadFilter(); sh.type = 'highshelf'; sh.frequency.value = 1800; sh.gain.value = FXHS; MG.connect(sh); sh.connect(fb); } }   /* lyd5 (R16): effektene mørkere over 2 kHz */ MG.gain.value = Math.pow((S.vol == null ? 70 : S.vol) / 100, 1.6) * (MIXOLD ? 2.13 : 1); return MG; }   /* lyd2 (R18): 100 = design (før +6,6 dB) */
+/* TRYKKENE (lyd1, R13 og R18): egen skyver (S.tvol, «Taps»; 100 = nivåene i reglene) rett til effektbussen, utenom effektskyveren. Den gamle miksen bruker out(). */
+function tout() { if (MIXOLD) return out(); SNDP = 1; const a = ac(); if (!a) return null; if (!TG || TG.context !== a) { TG = a.createGain(); TG.connect(fxBus() || a.destination); } TG.gain.value = Math.pow((S.tvol == null ? 100 : S.tvol) / 100, 1.6); return TG; }
 /* Lydstyrken (K-vektet som i LUFS-målinger) i det sterkeste 400 ms-vinduet av en dekodet lyd. Brukes til å holde angrepslyder og skrik på
    nivå med musikken, uansett hvor sterkt filene er tatt opp. Regnes én gang per lyd. */
-function loudOf(buf) {
-  if (buf._lk != null) return buf._lk;
+/* k0 = antall blokker på 50 ms (lyd1, R20: trykkene måles på de sterkeste 100 ms, k0 = 2); uten k0 400 ms som før. */
+function loudOf(buf, k0) {
+  const ck = k0 ? '_lk' + k0 : '_lk'; if (buf[ck] != null) return buf[ck];
   try {
-    const fs = buf.sampleRate, n = buf.length, H = Math.max(1, Math.round(fs * 0.05)), k = 8, nb = Math.ceil(n / H), e = new Float64Array(nb + 1);
+    const fs = buf.sampleRate, n = buf.length, H = Math.max(1, Math.round(fs * 0.05)), k = k0 || 8, nb = Math.ceil(n / H), e = new Float64Array(nb + 1);
     let K = Math.tan(Math.PI * 1681.974450955533 / fs), Q = 0.7071752369554196, a0 = 1 + K / Q + K * K; const Vh = Math.pow(10, 3.999843853973347 / 20), Vb = Math.pow(Vh, 0.4996667741545416);
     const b0 = (Vh + Vb * K / Q + K * K) / a0, b1 = 2 * (K * K - Vh) / a0, b2 = (Vh - Vb * K / Q + K * K) / a0, a1 = 2 * (K * K - 1) / a0, a2 = (1 - K / Q + K * K) / a0;
     K = Math.tan(Math.PI * 38.13547087602444 / fs); Q = 0.5003270373238773; a0 = 1 + K / Q + K * K; const c1 = 2 * (K * K - 1) / a0, c2 = (1 - K / Q + K * K) / a0;
@@ -120,16 +124,16 @@ function loudOf(buf) {
     for (let i = 0; i < nb; i++) { run += e[i]; if (i >= k) run -= e[i - k]; if (run > best) best = run; }
     /* En monolyd spilles i begge høyttalerne, så den teller dobbelt. */
     const ms = best * (chs === 1 ? 2 : 1) / (H * k);
-    return (buf._lk = ms > 1e-12 ? -0.691 + 10 * Math.log10(ms) : -99);
-  } catch (_) { return (buf._lk = -99); }
+    return (buf[ck] = ms > 1e-12 ? -0.691 + 10 * Math.log10(ms) : -99);
+  } catch (_) { return (buf[ck] = -99); }
 }
 /* SFXT krymper tidene i de innebygde lydene (1 = som skrevet). Kampen setter den lavere i FAST, så lydene blir like raske som animasjonene. */
-let SFXT = 1;
+let SFXT = 1, TONEO = null;   /* TONEO: utgangen tone() bruker når den ikke er out() (de innebygde trykkene: tout) */
 /* f2: tonen glir mot f2 i løpet av d sekunder. */
 function tone(f, at, d, v = 0.05, type = 'square', f2 = 0) {
   if (!S.sound) return;
   try {
-    const m = out(); if (!m) return;
+    const m = (TONEO || out)(); if (!m) return;
     at *= SFXT; d *= SFXT;
     const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at;
     o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
@@ -197,14 +201,17 @@ function pkRiseOn(d, t) {
 }
 function pkRiseOff(f) { const r = PKR; PKR = null; if (!r) return; try { const t0 = AC.currentTime; r.g.gain.cancelScheduledValues(t0); r.g.gain.setValueAtTime(Math.max(0.0001, r.g.gain.value), t0); r.g.gain.exponentialRampToValueAtTime(0.0001, t0 + (f || 0.1)); setTimeout(() => { try { r.g.disconnect(); } catch (_) {} }, 500); } catch (_) {} }
 /* Egne lyder i Gen 5-stil: korte pulsbølger, raske arpeggioer og litt støy. Hver type trykk har sin egen lyd. */
+/* De innebygde trykkene (lyd1, R14): i den nye miksen sinus, 8 dB svakere og gjennom trykkskyveren (tout); i den gamle firkantbølger gjennom effektskyveren som før. */
+const ttone = (f, at, d, v, type) => { if (MIXOLD) return tone(f, at, d, v, type || 'square'); const o = TONEO; TONEO = tout; try { tone(f, at, d, v * 0.4, 'sine'); } finally { TONEO = o; } };
 const sfx = {
-  tap: () => tone(520, 0, 0.05, 0.03),
-  tab: () => { tone(1047, 0, 0.035, 0.03); tone(1568, 0.035, 0.05, 0.025); },
-  chip: () => { tone(880, 0, 0.03, 0.03); tone(1320, 0.02, 0.02, 0.015, 'triangle'); },
-  open: () => { tone(660, 0, 0.04, 0.03); tone(990, 0.04, 0.06, 0.03); },
-  close: () => { tone(784, 0, 0.04, 0.03); tone(523, 0.04, 0.06, 0.03); },
+  tap: () => ttone(520, 0, 0.05, 0.03),
+  tab: () => { ttone(1047, 0, 0.035, 0.03); ttone(1568, 0.035, 0.05, 0.025); },
+  chip: () => { ttone(880, 0, 0.03, 0.03); ttone(1320, 0.02, 0.02, 0.015, 'triangle'); },
+  open: () => { ttone(660, 0, 0.04, 0.03); ttone(990, 0.04, 0.06, 0.03); },
+  close: () => { ttone(784, 0, 0.04, 0.03); ttone(523, 0.04, 0.06, 0.03); },
+  btick: () => ttone(880, 0, 0.06, 0.03),
   ok: () => seq([1047, 1319, 1568], 0.05, 0.06, 0.035),
-  warn: () => { tone(330, 0, 0.08, 0.04); tone(330, 0.11, 0.08, 0.04); },
+  warn: () => { ttone(330, 0, 0.08, 0.04); ttone(330, 0.11, 0.08, 0.04); },
   fav: () => seq([1568, 2093, 2637], 0.04, 0.05, 0.02, 'triangle'),
   ball: () => { tone(1400, 0, 0.015, 0.025); tone(700, 0.02, 0.04, 0.025, 'triangle'); },
   start: () => [392, 523, 659].forEach((f, i) => tone(f, i * 0.09, 0.12)),
@@ -227,15 +234,22 @@ const sfx = {
   /* Battle Frontier (steg 1c.3): oppbyggingen før en sjelden ball, smellet når en ball åpnes (n = vurderingen 1–5: jo bedre, jo fyldigere;
      k = 'sh' | 'ace' | 'leg' | 'mega' får sin egen fanfare), og glitteret når en shiny viser seg (shinyFx). */
   frise: () => { for (let i = 0; i < 10; i++) tone(196 * Math.pow(1.122, i), i * 0.12, 0.11, 0.028 + i * 0.003, 'triangle'); },
-  fpop: (n, k) => { noise(0, 0.14, 0.06, 900, 4200); if (k === 'mega') return sfx0.evo(); if (k) { seq([659, 880, 1109, 1319, 1760], 0.07, 0.16, 0.05, 'triangle'); tone(2637, 0.4, 0.5, 0.03, 'triangle'); tone(1319, 0.4, 0.6, 0.03); return; } seq([[784, 1047], [784, 1047], [880, 1175], [880, 1175, 1397], [988, 1319, 1568, 1976]][Math.max(0, Math.min(4, (n || 1) - 1))], 0.06, 0.09, 0.04, 'triangle'); },
-  shiny: () => { [2093, 2637, 3136, 2637, 3520].forEach((f, i) => tone(f, i * 0.06, 0.09, 0.03, 'triangle')); tone(4186, 0.34, 0.35, 0.02, 'sine'); },
+  fpop: (n, k) => { const o = MIXOLD ? 1 : 0.5; noise(0, 0.14, 0.06, 900 * o, 4200 * o); if (k === 'mega') return sfx0.evo(); if (k) { seq([659, 880, 1109, 1319, 1760].map(f => f * o), 0.07, 0.16, 0.05, 'triangle'); tone(2637 * o, 0.4, 0.5, 0.03, 'triangle'); tone(1319 * o, 0.4, 0.6, 0.03, MIXOLD ? 'square' : 'triangle'); return; }   /* lyd3 (R16): en oktav ned */ seq([[784, 1047], [784, 1047], [880, 1175], [880, 1175, 1397], [988, 1319, 1568, 1976]][Math.max(0, Math.min(4, (n || 1) - 1))], 0.06, 0.09, 0.04, 'triangle'); },
+  shiny: () => { const o = MIXOLD ? 1 : 0.5; [2093, 2637, 3136, 2637, 3520].forEach((f, i) => tone(f * o, i * 0.06, 0.09, 0.03, 'triangle')); tone(4186 * o, 0.34, 0.35, 0.02, 'sine'); },   /* lyd3 (R16): en oktav ned */
   /* Pakkeåpningen har sine egne lyder i pkshow.js (pksSnd, steg 7, 4a); de gamle pkrip, pkflip, pkstep, pkhit og pkgold er tatt ut (pks11). */
   /* Øyeblikk som har sin egen fanfare i pakken. Uten pakke låter de som den nærmeste av lydene over. */
   caught: () => sfx0.got(), evolved: () => sfx0.evo(), item: () => sfx0.ok(), keyitem: () => sfx0.fav(), berry: () => sfx0.ok(), egg: () => sfx0.ok(), learn: () => sfx0.lvl(), heal: () => sfx0.ok(), saved: () => sfx0.ok()
 };
 /* sfx0 = de innebygde lydene. Har pakken en lyd med samme navn (PACK.sys), spilles den i stedet. */
 const sfx0 = Object.assign({}, sfx);
-for (const k of Object.keys(sfx)) sfx[k] = (...a) => { if (!(S.sound && typeof PACK !== 'undefined' && PACK.sys && PACK.sys(k))) sfx0[k](...a); };
+/* lyd1 (R13–R16): i den nye miksen er trykkene korte og mørke (tick1, open1_lp; ok og fav lavpasset), høyst ett per 250 ms og aldri mer enn to like etter hverandre
+   (R15). btick er kampens tick: 0,6, rundt 18 dB under musikken. */
+const TAPK = new Set(['tap', 'tab', 'chip', 'open', 'close', 'btick', 'warn']), SYSNEW = { tap: 'tick', btick: 'tick', open: 'open_lp', ok: 'ok_lp', fav: 'fav_lp' };
+let TAPT = -1e9, TAPL = '', TAPN = 0;
+const sysName = k => !MIXOLD && SYSNEW[k] && typeof PACK !== 'undefined' && PACK.sysPath && PACK.sysPath(SYSNEW[k]) ? SYSNEW[k] : k;
+for (const k of Object.keys(sfx)) sfx[k] = (...a) => {
+  if (!MIXOLD && TAPK.has(k) && S.sound) { const t = performance.now(); if (t - TAPT < 250) return; TAPN = k === TAPL && t - TAPT < 1500 ? TAPN + 1 : 1; TAPL = k; TAPT = t; if (TAPN > 2) return; }
+  if (!(S.sound && typeof PACK !== 'undefined' && PACK.sys && PACK.sys(sysName(k), !MIXOLD && k === 'btick' ? 0.6 : undefined))) sfx0[k](...a); };
 /* Pokémon-skrik: lydfilene fra Black/White-tiden i PokeAPI sitt åpne lydarkiv (nyere skrik som reserve). Hentes første gang og mellomlagres. */
 const CRY = new Map();
 function cryBuf(id) {
@@ -274,7 +288,7 @@ function cryMob(a, src, buf, g, at, norm) {
 /* Filmens nivå på mobil (lyd.md 24): introene lå på −18,6 til −21,6 LUFS mot −16 ±2. Låta bærer nivået og skal ikke endres, og sengene skal ligge under den, så hele
    filmen (låta, sengen, lydene og brølet) løftes like mye i summen, med taket i den myke klipperen på −1,2 dBFS mens filmen går (sann topp høyst −1,2 dBTP i appen; etter AAC i en video kan den bli −0,4, så videoene legger lyden 1 dB ned). dB per film,
    målt med audio/mobil.py (tallene: NOTES 26.11 natt, «Lyden på mobil»). Filmer som ikke står her, er urørt. */
-const FILMDB = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c3:144': 4.6, 'c3:493': 4.6, 'c3:493p': 1.5, 'c3:dk150': 4.8, 'c3:dk150p': 2.6, 'c3:491': 4.3, 'c3:386': 5, 'c3:384': 3.0, 'c3:249': 7.1, 'c3:250': 3.2, 'c3:487': 3.0, 'c3:483': 3.9, 'c3:484': 3.3, 'c3:646': 6.3, 'c3:486': 4.0 }, FILMTAK = 0.87, FILMFALL = 0.2;   /* Deoxys 8.12 (Opus, dx7: −22,1 LUFS uten); Rayquaza 8.12 (del 5); Kyurem 8.12 (del 5 og lydnivået: sengen under låta, −17,0 LUFS med +6,3); Dialga og Palkia 8.12 (del 5); Giratina 8.12 (runde 2, den nye: 3,0; den gamle «Speilvendt» bak nøkkelen lå på 3,9) */   /* Shadow Mewtwo: mandag 1.12 (sm10); Darkrai 1.12 (Opus, dr7: −24,0 LUFS uten) */
+const FILMDB0 = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c3:144': 4.6, 'c3:493': 4.6, 'c3:493p': 1.5, 'c3:dk150': 4.8, 'c3:dk150p': 2.6, 'c3:491': 4.3, 'c3:386': 5, 'c3:384': 3.0, 'c3:249': 7.1, 'c3:250': 3.2, 'c3:487': 3.0, 'c3:483': 3.9, 'c3:484': 3.3, 'c3:646': 6.3, 'c3:486': 4.0 }, FILMTAK = 0.87, FILMFALL = 0.2;   /* Deoxys 8.12 (Opus, dx7: −22,1 LUFS uten); Rayquaza 8.12 (del 5); Kyurem 8.12 (del 5 og lydnivået: sengen under låta, −17,0 LUFS med +6,3); Dialga og Palkia 8.12 (del 5); Giratina 8.12 (runde 2, den nye: 3,0; den gamle «Speilvendt» bak nøkkelen lå på 3,9) */   /* Shadow Mewtwo: mandag 1.12 (sm10); Darkrai 1.12 (Opus, dr7: −24,0 LUFS uten) */
 /* LYDNIVÅET 8.12 (lyd1, Jazz: «musikken er litt lav til tider»): Lugia, Ho-Oh og Giratina fikk løft (lå 3–7 dB under de andre), og Groudon, Kyogre og Darkrai er regnet på nytt
    etter at sengene ble lagt under låta (bedmaster.py) og Born Sinister fikk riktig nivå i manifestet. Alle introene ligger nå på −17,0 ±0,6 LUFS (målingene: NOTES 8.12). */
 /* Ned igjen etter filmen (kontrollen av «Lyden på mobil», lm3): kampen fortsetter ofte på filmens låt (Kyogre, Articuno, Arceus), og et fall på 3–5 dB over 2 s hørtes
@@ -285,10 +299,19 @@ const FILMDB = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c3
    opptil 4 dB sterkere inn i den myke klipperen i tillegg til løftet, og sengens drønn (mye under 80 Hz) ble klippet til forvrengning i 1–5 kHz, der telefonen spiller
    (Groudon på 100: klipperen drevet til 1,85 mot kneet 0,86, forvrengningen over 3 kHz opp i −7 dB mot diskanten). I en film med løft holdes musikkbussen derfor på
    nivået fra målingen (filmMus); effektene følger sin egen knapp som før. På 70 og lavere er alt som før. */
+/* lyd4 (R3): i den nye miksen er filmene målt på nytt med musikken på 100 (MUSTRIM 1) og effektene uten løft, til −16 ±1 LUFS i appen, sann topp ≤ −1 dBTP og S max ≤ I + 5.
+   Filmene og kampen ligger da på samme nivå, så kampen som fortsetter på filmens låt, glir høyst rundt 1 dB. FILMDB0 er tallene fra før (den gamle miksen). */
+const FILMDB1 = { 'c3:383': -0.3, 'c3:383p': -2.1, 'c3:382': 2.6, 'c3:382p': -0.7, 'c3:144': 0.8, 'c3:493': 1, 'c3:493p': -1.2, 'c3:dk150': -0.8, 'c3:dk150p': 2.4, 'c3:491': -0.7, 'c3:386': 2.3, 'c3:384': 0.1, 'c3:249': 2.5, 'c3:250': -1.4, 'c3:487': 0.1, 'c3:483': 0.3, 'c3:484': 0.3, 'c3:646': 3.3, 'c3:494': -1.2, 'c3:643': -0.3, 'c3:644': -0.2, 'c3:486': 1.8 };
+const FILMDB = MIXOLD ? FILMDB0 : FILMDB1;
+/* lyd6 (R12): sengen i disse filmene så mange dB lavere i tillegg til PACK.BEDDB (målt: lydmiks_filmer.md). */
+const ROARK = MIXOLD ? {} : { 646: 0.75, 643: 0.89, 483: 1.2 };   /* lyd8 (R11): brølet per art i filmene (Kyurem −2,5 dB, Reshiram −1 dB); 15.12 (stor-b): Dialga +1,6 dB, for det lå 2 dB under låtas topp (taket er 2 over) */
+const BEDFILM = MIXOLD ? {} : { 'c3:494': -1.5, 'c3:643': -11, 'c3:644': -13.5, 'c3:646': [3, 9, -9.5],
+  /* sa29 (R3, R12), målt i appens lydgraf: Rayquaza (nedslaget og brølet), Deoxys (de 25 s før låta var for stille for en telefon), Arceus og Groudon (slutten) */
+  'c3:384': [0, 41.3, -4.5], 'c3:386': [[0, 4], [7.8, 14], [20.2, 7], [24.2, -7]], 'c3:493': [-1.5, 60.8, -6.5], 'c3:383': [-2.5, 62, -6.5] };
 const filmMus = () => { const m = v => Math.min(1, Math.pow(v / 100, 1.3)), n = m(S.mvol == null ? 70 : S.mvol); return n > 0 ? Math.min(1, m(70) / n) : 1; };
 function filmLvl(id, on, now, dur) {
   const b = bus(), a = ac(); if (!b || !b.post || !a) return;
-  const db = on ? FILMDB[id] || 0 : 0, k = Math.pow(10, db / 20), c = db ? FILMTAK : 1, m = MUSTRIM * (db ? filmMus() : 1), t = a.currentTime; b.fl = db;
+  const db = on ? FILMDB[id] || 0 : 0, k = Math.pow(10, db / 20), c = db ? FILMTAK : 1, m = MUSTRIM * (db && MIXOLD ? filmMus() : 1), t = a.currentTime; b.fl = db;   /* lyd4: musikken holdes ikke lenger på 70-nivået */
   if (now) { b.pre.gain.setValueAtTime(k / c / SUMIN, t); b.post.gain.setValueAtTime(c, t); b.mus.gain.setValueAtTime(m, t); return; }
   const p0 = b.pre.gain.value, q0 = b.post.gain.value, m0 = b.mus.gain.value;
   b.pre.gain.cancelScheduledValues(t); b.post.gain.cancelScheduledValues(t); b.mus.gain.cancelScheduledValues(t); b.pre.gain.setValueAtTime(p0, t); b.post.gain.setValueAtTime(q0, t); b.mus.gain.setValueAtTime(m0, t);
@@ -296,15 +319,26 @@ function filmLvl(id, on, now, dur) {
   const g0 = p0 * q0 * SUMIN, cur = Math.max(Math.abs(20 * Math.log10(Math.max(1e-4, g0))), Math.abs(20 * Math.log10(Math.max(1e-4, g0 * m0 / MUSTRIM)))), T = dur != null ? Math.max(0.05, dur) : Math.max(1, cur / FILMFALL);   /* dB over dagens nivå nå (effektene eller musikken, det som er lengst unna), og tiden ned */
   b.pre.gain.exponentialRampToValueAtTime(1 / SUMIN, t + T); b.post.gain.exponentialRampToValueAtTime(1, t + T); b.mus.gain.exponentialRampToValueAtTime(MUSTRIM, t + T);   /* alle lineært i dB, så summen også er det */
 }
+/* SKRIKSKYVEREN (lyd2, R8 og R18): i den nye miksen er 100 det gamle nivået på 70 (×2,4 i stedet for ×4,27), og migrate22 har skalert skyveren så skrikene står der
+   de sto (Jazz 50 → 72). Den gamle miksen regner skyveren tilbake (÷1,434), så den låter som før. */
+const cryK = () => MIXOLD ? Math.pow(Math.min(100, S.cvol == null ? 70 : S.cvol / (S.mig >= 22 ? 1.434 : 1)) / 100, 1.6) * 4.27 : Math.pow((S.cvol == null ? 100 : S.cvol) / 100, 1.6) * 2.4;
+/* KLIMAKS (lyd2, R10): motstanderens siste Pokémon: effektbussen 3 dB ned over 1 s (cl), og musikken 1,5 dB opp over 2 s (ml) der låta tåler det (sann topp + g + 1,5
+   ≤ −1,5 dBTP: PACK.liftOk). KO-treffet spilles for fullt (clxFx(0) rett før treffet). Musikken går aldri ned igjen før kampen er over: stopMusic slipper begge (clxEnd). */
+let CLX = 0;
+function clxRamp(p, v, sec) { const a = ac(); if (!a) return; const t = a.currentTime; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + sec); }
+function climax() { if (MIXOLD || CLX) return; const b = bus(); if (!b || !b.cl) return; CLX = 1; clxRamp(b.cl.gain, Math.pow(10, -3 / 20), 1); if (typeof PACK !== 'undefined' && PACK.liftOk && PACK.liftOk(1.5)) clxRamp(b.ml.gain, Math.pow(10, 1.5 / 20), 2); }
+function clxFx(on, sec) { if (MIXOLD || !CLX) return; const b = bus(); if (b && b.cl) clxRamp(b.cl.gain, on ? Math.pow(10, -3 / 20) : 1, sec || 0.05); }
+function clxEnd(sec) { const b = BUS; CLX = 0; if (!b || !b.cl || !b.ml) return; clxRamp(b.cl.gain, 1, sec || 0.4); clxRamp(b.ml.gain, 1, sec || 0.4); }
 /* deep: brølet i cutscenene (Jazz 18.11): lagt ned i tonehøyde, med mer bass og et lag en oktav under. I kampen brukes det vanlige. */
 function cry(id, delay = 0, vol = 0.45, deep = 0) {
   if (!S.sound || !S.cries || !id || !ac()) return;
+  if (deep && !MIXOLD) vol *= 0.5;   /* lyd6/lyd7 (R11): brølet i filmene 6 dB ned; kontrasten kommer av bunnen før */
   const t0 = performance.now();
   cryBuf(id).then(buf => {
     const a = ac(), src = a.createBufferSource(), g = a.createGain();
     /* Skrikene er tatt opp med svært ulik styrke (de nyeste er mye sterkere enn de eldste), så hvert skrik jevnes til samme nivå før volumet legges på. */
     const L = loudOf(buf), norm = L > -90 ? Math.max(0.12, Math.min(2, Math.pow(10, (-18 - L) / 20))) : 0.4;
-    src.buffer = buf; g.gain.value = Math.min(1.6, vol * norm * Math.pow((S.cvol == null ? 70 : S.cvol) / 100, 1.6) * 4.27); g.connect(fxBus() || a.destination);
+    src.buffer = buf; g.gain.value = Math.min(1.6, vol * norm * cryK()); g.connect(fxBus() || a.destination);
     const at = a.currentTime + Math.max(0, delay - (performance.now() - t0)) / 1000;
     if (deep) cryMob(a, src, buf, g, at, norm);   /* lyden på mobil (lm5: det gamle brølet med hylla på +8 dB under 240 Hz er slettet) */
     else src.connect(g);
@@ -320,13 +354,13 @@ function cry(id, delay = 0, vol = 0.45, deep = 0) {
    SND gir lyden for hver handling (ellers tap). Trykket spilles etter handlingen: har handlingen selv spilt en lyd (SNDP settes i out()),
    faller trykklyden bort, så ingenting blir dobbelt. En handling kan si fra selv med snd('warn') eller snd('') (stille).
    OWN = handlinger som skal være stille når de ikke spiller noe med en gang (kampen, kastet og filmene har sine egne lyder litt etter). */
-const OWN = new Set(['prgo', 'wkisle', 'wkout', 'wkskip', 'wkintok', 'wkshgo', 'wkshdl', 'wkshtx', 'wkgo', 'wkdo', 'wkpick', 'wkdoor', 'wkstop', 'wkcpb', 'wkbagu', 'wksnag', 'wkpun', 'wkchest', 'wkchall', 'wkmintok', 'wkcap', 'evpick', 'mgive', 'triv', 'trev', 'start', 'throw', 'buy', 'buy10', 'pack', 'pkopen', 'pkflip', 'pkhunt', 'evolve', 'sestart', 'sound', 'hunt', 'cries', 'candy', 'selldupes', 'sell', 'bmove', 'bsw', 'bgo', 'fgo', 'bdone', 'btap', 'music', 'lforget', 'tgive', 'tskip', 'fenter', 'fpick', 'mopen', 'msel', 'mgo', 'evinfo', 'lresume', 'lgive', 'lgiveo', 'buse', 'btypes', 'honyes', 'clkagain', 'help', 'tour', 'tourend', 'swopen', 'swtap', 'swundo', 'swnext', 'fstats', 'achget', 'achall', 'sbxsnd', 'held', 'heldgive', 'heldoff', 'heldshop', 'heldbuy', 'form', 'tswp', 'tswgo', 'pkrel', 'early', 'bforfeit', 'bmega', 'berry', 'showfilm', 'tutteach', 'tutlearn']);
+const OWN = new Set(['prgo', 'wkisle', 'wkout', 'wkskip', 'wkintok', 'wkshgo', 'wkshdl', 'wkshtx', 'wkgo', 'wkdo', 'wkpick', 'wkdoor', 'wkstop', 'wkcpb', 'wkbagu', 'wksnag', 'wkpun', 'wkchest', 'wkchall', 'wkmintok', 'wkcap', 'evpick', 'mgive', 'triv', 'trev', 'start', 'throw', 'buy', 'buy10', 'pack', 'pkopen', 'pkflip', 'pkhunt', 'evolve', 'sestart', 'sound', 'hunt', 'cries', 'candy', 'lvup', 'trrec', 'trhtall', 'trteam', 'selldupes', 'sell', 'bmove', 'bsw', 'bgo', 'fgo', 'bdone', 'btap', 'music', 'lforget', 'tgive', 'tskip', 'fenter', 'fpick', 'mopen', 'msel', 'mgo', 'evinfo', 'lresume', 'lgive', 'lgiveo', 'buse', 'btypes', 'honyes', 'clkagain', 'help', 'tour', 'tourend', 'swopen', 'swtap', 'swundo', 'swnext', 'fstats', 'achget', 'achall', 'sbxsnd', 'held', 'heldgive', 'heldoff', 'heldshop', 'heldbuy', 'form', 'tswp', 'tswgo', 'pkrel', 'early', 'bforfeit', 'bmega', 'berry', 'showfilm', 'tutteach', 'tutlearn']);
 const SND = {
   /* Faner og sider */
   tab: 'tab', lagv: 'tab', dexr: 'tab', sbxtab: 'tab', shopt: 'tab', tourgo: 'tab', toshop: 'tab', bteam: 'tab', sbxsounds: 'tab',
   /* Valg og brytere */
   fag: 'chip', min: 'chip', reg: 'chip', sort: 'chip', sety: 'chip', extog: 'chip', sbxr: 'chip', sbxo: 'chip', pktog: 'chip', look: 'chip', xmas: 'chip', hfx: 'chip', hty: 'chip', rdet: 'chip',
-  stknow: 'chip', stdiff: 'chip', streg: 'chip', seopen: 'chip', know: 'chip', helpmore: 'chip', trsel: 'chip', bxg: 'chip', bxf: 'chip', dupt: 'chip', dauto: 'chip', tord: 'chip', cmp: 'chip', cmpick: 'chip',
+  stknow: 'chip', stdiff: 'chip', streg: 'chip', seopen: 'chip', know: 'chip', helpmore: 'chip', trsel: 'chip', shyhunt: 'chip', bxg: 'chip', bxf: 'chip', dupt: 'chip', dauto: 'chip', tord: 'chip', cmp: 'chip', cmpick: 'chip',
   tsws: 'chip', mvinfo: 'chip', mvtog: 'chip', pause: 'chip', pick: 'chip', smore: 'chip', adm: 'chip', fsnd: 'chip', lang: 'chip', diff: 'chip', adv: 'chip', wday: 'chip',
   trtip: 'chip', rlead: 'chip', blead: 'chip', flead: 'chip', labmode: 'chip', bfast: 'chip', bdx: 'chip', bmusic: 'chip', fview: 'chip', fsel: 'chip', wsel: 'chip',
   /* Et ark eller en meny åpnes */
@@ -349,11 +383,15 @@ const SND = {
   /* Ellers */
   ball: 'ball', fav: 'fav', boinfo: 'warn'
 };
+/* KAMPMENYEN (lyd1, R13): i den nye miksen er valgene i kampen stille, i enkle og doble kamper (FIGHT, angrep, mål, tilbake, gjenstand): angrepet som kommer, er
+   lyden. Et ark som åpnes (laget, sekken, pausen), gir én myk tick (btick). Før ga hvert trykk i en dobbel kamp decide1 (0,55 s, rundt 3 dB under musikken). */
+const BTAP = new Map(Object.entries({ dblfight: '', dblmove: '', dbltgt: '', dbltgti: '', dblitem: '', dblback: '', dblundo: '', dblsw: '', dblsend: '', dbltagk: '', dbltagx: '', dblpk: 'btick', dblbag: 'btick', dbltagm: 'btick',
+  bfightm: '', bback: '', btyback: '', bitem: '', bswitch: 'btick', bbag: 'btick', bpause: 'btick' }));
 let CLK = '', SNDP = 0;
 const snd = k => { CLK = k || ''; };
 /* Handlingene låsen under et løp stopper (steg 1b.7). De som åpner et ark der noe bare kan endres (bytte, angrepsvalget), stoppes ved
    døra, så forklaringen kommer før arbeidet. Salg stoppes bare for dem som står på laget. */
-const LOCKA = new Set(['lead', 'party', 'tsw', 'tswgo', 'tswr', 'candy', 'heldgive', 'heldoff', 'mgive', 'triv', 'trev', 'trclr', 'evolve', 'form', 'mvpick', 'mvsug', 'mvsave', 'diff', 'tutteach', 'egginh', 'diffdn']);
+const LOCKA = new Set(['lead', 'party', 'tsw', 'tswgo', 'tswr', 'candy', 'lvup', 'trrec', 'trhtall', 'trteam', 'heldgive', 'heldoff', 'mgive', 'triv', 'trev', 'trclr', 'evolve', 'form', 'mvpick', 'mvsug', 'mvsave', 'diff', 'tutteach', 'egginh', 'diffdn']);
 const lockStops = (a, el) => (LOCKA.has(a) || ACTLOCK.has(a) || (a === 'sell' && S.party.includes(+el.dataset.u))) && typeof runLock === 'function' && !!runLock();
 /* easy1: etter at graden er byttet */
 const diffDone = () => { save(); render(); setRe(); toast(`Difficulty: ${diff().n}. It stays fixed from the first battle of a run until the run is over.`); };
@@ -361,7 +399,7 @@ const lockEl = () => { const t = typeof lockMsg === 'function' ? lockMsg(1) : ''
 function press(el, fn) {
   const a = el.dataset.a, arm = el.dataset.ok;
   if (lockStops(a, el)) { toast(lockMsg()); if (sfx.warn) sfx.warn(); return; }
-  CLK = OWN.has(a) || ACTOWN.has(a) ? '' : SND[a] || 'tap'; SNDP = 0;
+  CLK = !MIXOLD && BTAP.has(a) ? BTAP.get(a) : OWN.has(a) || ACTOWN.has(a) ? '' : SND[a] || 'tap'; SNDP = 0;
   try { fn(el); } finally {
     /* «Tap again»-knappene: det første trykket er en advarsel, ikke en bekreftelse. */
     if (!arm && el.dataset.ok && el.isConnected) CLK = 'warn';
@@ -393,7 +431,7 @@ const NAV = [
   ['profil', 'Profile', '<circle cx="12" cy="9" r="5"/><path d="M8.500 13.200L7 21l5-2.500L17 21l-1.500-7.800"/>']
 ];
 function renderNav() {
-  $('#nav').innerHTML = NAV.filter(([k]) => k !== 'butikk' || !jOn() || has('shop')).map(([k, n, p]) => `<button type="button" data-a="tab" data-k="${k}"${U.tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg><span>${n}</span>${(k === 'fokus' && S.pend.length) || (k === 'profil' && U.as && U.as.open) ? '<i class="dot"></i>' : ''}</button>`).join('');
+  $('#nav').innerHTML = NAV.filter(([k]) => k !== 'butikk' || !jOn() || has('shop')).map(([k, n, p]) => `<button type="button" data-a="tab" data-k="${k}"${U.tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg><span>${k === 'fokus' && typeof townTab === 'function' && townTab() ? tl('Town') : n}</span>${(k === 'fokus' && S.pend.length) || (k === 'profil' && U.as && U.as.open) ? '<i class="dot"></i>' : ''}</button>`).join('');
 }
 function render() {
   buildFags();
@@ -556,7 +594,8 @@ function jAfter() {
 function whatsNew() {
   if (!S.started || (S.wn || 0) >= WNV) return false;
   S.wn = WNV; save(true);
-  openSheet(`<h2 style="margin:0 0 4px">${tl('What\'s new')}</h2><ul class="wnl">${(jOn() ? [WNJ] : []).concat(WN).map(x => `<li>${tl(x)}</li>`).join('')}</ul><button type="button" class="btn wide gold" data-a="wnok" style="margin-top:14px">${tl('Got it')}</button>`);
+  openSheet(`<h2 style="margin:0 0 4px">${tl('What\'s new')}</h2><ul class="wnl">${[].concat(WN).map(x => `<li>${tl(x)}${WN.indexOf(x) >= 0 ? `<img class="wnimg" data-wn="${WN.indexOf(x) + 1}" alt="" hidden>` : ''}</li>`).join('')}</ul><button type="button" class="btn wide gold" data-a="wnok" style="margin-top:14px">${tl('Got it')}</button>`);
+  setTimeout(async () => { try { if (typeof PACK === 'undefined' || !(await PACK.init())) return; for (const im of document.querySelectorAll('#sheet img.wnimg')) { const u = await PACK.url('wn/' + im.dataset.wn + '.png'); if (u) { im.src = u; im.hidden = false; } } } catch (_) {} }, 0);   /* v164: bildene i What's new */
   return true;
 }
 /* Kort som sier fra om noe nytt (FEATS), og kortet som står der kampene kommer. */
@@ -775,10 +814,6 @@ let XPK = 0;
 /* jul2: pakkene under treet (på treets rutenett) og lysslyngen (.xgar, bare CSS). */
 const XGIFT = '<path fill="#16301e" d="M32 35h10v8h-10z"/><path fill="#3f8a55" d="M33 36h8v6h-8z"/><path fill="#5aa86c" d="M33 36h8v1h-8z"/><path fill="#f0c64e" d="M36 35h2v8h-2zM32 38h10v1h-10zM34 33h2v2h-2zM38 33h2v2h-2zM36 34h2v1h-2z"/><path fill="#4a3a1c" d="M42 37h8v6h-8z"/><path fill="#ecd59a" d="M43 38h6v4h-6z"/><path fill="#c8333c" d="M45 37h2v6h-2zM42 39h8v1h-8zM44 35h1v2h-1zM47 35h1v2h-1zM45 36h2v1h-2z"/>';
 const XTREE = '<path fill="#16301e" d="M12 7h1v1h-1zM18 7h1v1h-1zM12 8h1v1h-1zM18 8h1v1h-1zM11 9h1v1h-1zM19 9h1v1h-1zM10 10h1v1h-1zM20 10h1v1h-1zM10 11h1v1h-1zM20 11h1v1h-1zM9 12h1v1h-1zM21 12h1v1h-1zM8 13h1v1h-1zM22 13h1v1h-1zM8 14h1v1h-1zM22 14h1v1h-1zM7 15h1v1h-1zM23 15h1v1h-1zM8 16h2v1h-2zM21 16h2v1h-2zM8 17h1v1h-1zM22 17h1v1h-1zM8 18h1v1h-1zM22 18h1v1h-1zM7 19h1v1h-1zM23 19h1v1h-1zM6 20h1v1h-1zM24 20h1v1h-1zM6 21h1v1h-1zM24 21h1v1h-1zM5 22h1v1h-1zM25 22h1v1h-1zM4 23h1v1h-1zM26 23h1v1h-1zM4 24h1v1h-1zM26 24h1v1h-1zM3 25h1v1h-1zM27 25h1v1h-1zM4 26h3v1h-3zM24 26h3v1h-3zM5 27h1v1h-1zM25 27h1v1h-1zM5 28h1v1h-1zM25 28h1v1h-1zM4 29h1v1h-1zM26 29h1v1h-1zM3 30h1v1h-1zM27 30h1v1h-1zM3 31h1v1h-1zM27 31h1v1h-1zM2 32h1v1h-1zM28 32h1v1h-1zM2 33h1v1h-1zM28 33h1v1h-1zM1 34h1v1h-1zM29 34h1v1h-1zM0 35h1v1h-1zM30 35h1v1h-1zM0 36h1v1h-1zM30 36h1v1h-1zM-1 37h1v1h-1zM31 37h1v1h-1zM0 38h13v1h-13zM18 38h13v1h-13zM12 39h1v1h-1zM18 39h1v1h-1zM12 40h1v1h-1zM18 40h1v1h-1zM12 41h1v1h-1zM18 41h1v1h-1zM13 42h5v1h-5z"/><path fill="#2a5a35" d="M15 6h1v1h-1zM13 7h2v1h-2zM13 8h2v1h-2zM12 9h2v1h-2zM11 10h2v1h-2zM11 11h2v1h-2zM10 12h2v1h-2zM9 13h2v1h-2zM12 13h2v1h-2zM9 14h4v1h-4zM8 15h5v1h-5zM20 15h3v1h-3zM10 16h2v1h-2zM9 17h2v1h-2zM9 18h2v1h-2zM8 19h2v1h-2zM7 20h2v1h-2zM7 21h2v1h-2zM10 21h2v1h-2zM6 22h2v1h-2zM9 22h2v1h-2zM5 23h2v1h-2zM9 23h2v1h-2zM5 24h2v1h-2zM8 24h2v1h-2zM4 25h4v1h-4zM24 25h3v1h-3zM7 26h2v1h-2zM6 27h2v1h-2zM6 28h2v1h-2zM5 29h2v1h-2zM4 30h2v1h-2zM4 31h2v1h-2zM3 32h2v1h-2zM3 33h2v1h-2zM2 34h2v1h-2zM1 35h2v1h-2zM1 36h2v1h-2zM0 37h31v1h-31z"/><path fill="#3b7a45" d="M15 7h2v1h-2zM15 8h2v1h-2zM14 9h4v1h-4zM14 10h5v1h-5zM13 11h6v1h-6zM12 12h4v1h-4zM17 12h3v1h-3zM11 13h1v1h-1zM14 13h4v1h-4zM19 13h2v1h-2zM13 14h6v1h-6zM20 14h1v1h-1zM13 15h6v1h-6zM12 16h5v1h-5zM18 16h2v1h-2zM11 17h10v1h-10zM11 18h9v1h-9zM10 19h4v1h-4zM15 19h7v1h-7zM9 20h2v1h-2zM12 20h11v1h-11zM9 21h1v1h-1zM12 21h8v1h-8zM21 21h2v1h-2zM8 22h1v1h-1zM11 22h8v1h-8zM20 22h1v1h-1zM22 22h2v1h-2zM7 23h2v1h-2zM11 23h10v1h-10zM22 23h3v1h-3zM7 24h1v1h-1zM10 24h2v1h-2zM13 24h9v1h-9zM23 24h2v1h-2zM9 25h14v1h-14zM9 26h14v1h-14zM8 27h10v1h-10zM19 27h5v1h-5zM8 28h6v1h-6zM15 28h9v1h-9zM7 29h3v1h-3zM11 29h14v1h-14zM6 30h20v1h-20zM6 31h15v1h-15zM22 31h4v1h-4zM5 32h22v1h-22zM5 33h4v1h-4zM10 33h17v1h-17zM4 34h9v1h-9zM14 34h14v1h-14zM3 35h14v1h-14zM18 35h4v1h-4zM23 35h6v1h-6zM3 36h26v1h-26z"/><path fill="#5c9e5c" d="M17 7h1v1h-1zM17 8h1v1h-1zM18 9h1v1h-1zM19 10h1v1h-1zM19 11h1v1h-1zM20 12h1v1h-1zM18 13h1v1h-1zM21 13h1v1h-1zM19 14h1v1h-1zM21 14h1v1h-1zM19 15h1v1h-1zM20 16h1v1h-1zM21 17h1v1h-1zM21 18h1v1h-1zM22 19h1v1h-1zM23 20h1v1h-1zM20 21h1v1h-1zM23 21h1v1h-1zM21 22h1v1h-1zM24 22h1v1h-1zM21 23h1v1h-1zM25 23h1v1h-1zM22 24h1v1h-1zM25 24h1v1h-1zM23 25h1v1h-1zM23 26h1v1h-1zM24 27h1v1h-1zM24 28h1v1h-1zM25 29h1v1h-1zM26 30h1v1h-1zM26 31h1v1h-1zM27 32h1v1h-1zM27 33h1v1h-1zM28 34h1v1h-1zM29 35h1v1h-1zM29 36h1v1h-1z"/><path fill="#7a4a2c" d="M13 38h4v1h-4zM13 39h4v1h-4zM13 40h4v1h-4zM13 41h4v1h-4z"/><path fill="#5a3420" d="M17 38h1v1h-1zM17 39h1v1h-1zM17 40h1v1h-1zM17 41h1v1h-1z"/><path fill="#f0c64e" d="M15 0h1v1h-1zM15 1h1v1h-1zM14 2h3v1h-3zM12 3h3v1h-3zM16 3h3v1h-3zM13 4h5v1h-5zM14 5h3v1h-3zM13 6h2v1h-2zM16 6h2v1h-2z"/><path fill="#fff1b8" d="M15 3h1v1h-1z"/><path fill="#d2404a" d="M13 10h1v1h-1zM17 16h1v1h-1zM11 20h1v1h-1zM19 22h1v1h-1zM21 31h1v1h-1zM9 33h1v1h-1zM17 35h1v1h-1z"/><path fill="#e8b84a" d="M12 24h1v1h-1zM14 28h1v1h-1z"/><path fill="#fff6d8" d="M16 12h1v1h-1zM20 18h1v1h-1zM14 19h1v1h-1zM8 25h1v1h-1zM18 27h1v1h-1zM10 29h1v1h-1zM13 34h1v1h-1zM22 35h1v1h-1z"/>', XHAT = '<path fill="#4a1a22" d="M53 20h2v1h-2zM52 21h1v1h-1zM55 21h1v1h-1zM49 22h3v1h-3zM56 22h1v1h-1zM47 23h2v1h-2zM56 23h1v1h-1zM45 24h2v1h-2zM52 24h1v1h-1zM55 24h1v1h-1zM43 25h2v1h-2zM51 25h1v1h-1zM53 25h2v1h-2zM42 26h1v1h-1zM50 26h1v1h-1zM41 27h1v1h-1zM49 27h1v1h-1zM40 28h1v1h-1zM49 28h1v1h-1zM39 29h1v1h-1zM49 29h1v1h-1zM38 30h1v1h-1zM50 30h1v1h-1zM37 31h1v1h-1zM51 31h1v1h-1zM36 32h1v1h-1zM52 32h1v1h-1zM36 33h1v1h-1zM52 33h1v1h-1zM36 34h1v1h-1zM52 34h1v1h-1z"/><path fill="#9e2531" d="M49 23h1v1h-1zM47 24h1v1h-1zM45 25h1v1h-1zM43 26h1v1h-1zM42 27h1v1h-1zM41 28h1v1h-1zM40 29h1v1h-1zM39 30h1v1h-1zM38 31h1v1h-1z"/><path fill="#c8333c" d="M50 23h2v1h-2zM48 24h3v1h-3zM46 25h4v1h-4zM44 26h5v1h-5zM43 27h5v1h-5zM42 28h6v1h-6zM41 29h8v1h-8zM40 30h10v1h-10zM39 31h12v1h-12z"/><path fill="#e0545a" d="M51 24h1v1h-1zM50 25h1v1h-1zM49 26h1v1h-1zM48 27h1v1h-1zM48 28h1v1h-1z"/><path fill="#f6f3ee" d="M53 21h2v1h-2zM52 22h4v1h-4zM52 23h3v1h-3zM53 24h1v1h-1zM37 32h15v1h-15zM37 33h15v1h-15z"/><path fill="#d6d2dc" d="M55 23h1v1h-1zM54 24h1v1h-1zM37 34h15v1h-15z"/>';
-/* DEMO V2 (is3, 15.12): inngangen til demoen i ./demo/ (v2 på en kopi av lagringen; designet: dev/steg7/demo_v2.md i det private repoet). Stengeskjermen tar begge fra søndag. */
-const DEMO2ALL = true;   /* is4: bare eieren ser demoen til Jazz sier at alt er klart for resten; true slipper den til alle */
-const demo2On = () => { if (DEMO2ALL || isAdmin()) return true; try { return localStorage.getItem('fokusdex.demo2') === '1'; } catch (_) { return false; } };
-const demo2Row = () => !demo2On() ? '' : `<button type="button" class="card sesrow demo2" data-a="demo2">${icn('spark')}<span class="sp"><b>Demo v2</b><span class="sm tn">${tl('Try the new version until Saturday')}</span></span>${icn('chev')}</button>`;
 const xmasRow = () => LOOK.xmas() ? `<div class="xrow" aria-hidden="true"><svg class="xtree" viewBox="-1 0 52 43">${XTREE}${XGIFT}</svg><i class="xgar"></i><span class="xpk${XPK ? ' on' : ''}"><img src="${SPR}pokemon/25.png" alt="" width="96" height="96" onload="this.parentNode.classList.add('on');XPK=1" onerror="this.parentNode.remove()"><svg class="xhat" viewBox="0 0 96 96">${XHAT}</svg></span></div>` : '';
 /* FORSIDEN. Før «Done for today»: toppstripa, partneren i XP-ringen med laget under, økta (fag, lengde, Start og det som kan kjøpes til den),
    Today (buen) og «Done for today». Etterpå kommer reisen, raidet og kampene i tillegg (se nederst). Alt annet ligger bak et trykk. */
@@ -814,11 +849,13 @@ VIEW.fokus = () => {
   /* En vanlig dag ligger kampene nederst. På en eventdag står eventet og kampene øverst, og det som har med studeringen å gjøre, under. */
   const CL = clockLock(); if (CL) top += clockCard(CL);
   const nfp = typeof myPacksN === 'function' ? myPacksN() : 0, fpk = nfp ? `<button type="button" class="btn wide gold" data-a="claim">${icn('gift')}${tl('Claim rewards')} · ${nfp} ${nfp === 1 ? tl('pack') : tl('packs')}</button>` : '';
-  if (!open) return top + hero + demo2Row() + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + ses + workRow() + xmasRow() + today + studyFoot() + admRow();
+  if (typeof townStudy === 'function' && townStudy(open)) return top + hero + ses + workRow() + xmasRow() + today + (open ? townBar() : studyFoot()) + admRow();   /* kv3: med byen er studieskjermen bare måleren (Jazz 15.12) */
+  if (!open) return top + hero + (oldOpen() ? `<div id="oldbt">${ladderCard()}</div>` : '') + praidCards() + (S.raid && S.raid.ev && S.party.length ? raidCard() : '') + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + ses + workRow() + xmasRow() + today + (typeof ukaLine === 'function' ? ukaLine(0) : '') + studyFoot() + admRow();   /* uka4: «Tonight» */
+  { const twp = typeof townPage === 'function' ? townPage(top) : ''; if (twp) return twp; }   /* kv1: kveldsbyen (town.js) i stedet for stabelen, med nøkkelen på */
   /* Etter «Done for today»: økta er foldet sammen til én rad («Study more») til den åpnes. */
   const sesRow = U.sopen ? ses : `<button type="button" class="card sesrow" data-a="sopen" aria-expanded="false">${icn('clock')}<span class="sp"><b>Study more</b><span class="sm tn">${esc(F(fag).n)}<i class="sep"></i>${min} min</span></span>${icn('chev')}</button>`;
-  const battles = S.party.length ? (has('battles') ? raidCard() + ladderCard() : lockCard('battles')) : '';
-  return top + hero + demo2Row() + newsEl() + journeyCard() + praidCards() + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + battles + wkStrip() + xmasRow() + today + sesRow + workRow() + admRow();
+  const battles = S.party.length ? (has('battles') ? raidCard() + (typeof ukaLine === 'function' ? ukaLine(1) : '') + ladderCard() : lockCard('battles')) : '';
+  return top + hero + newsEl() + journeyCard() + praidCards() + (typeof pkvCard === 'function' ? pkvCard() : '') + fpk + battles + wkStrip() + xmasRow() + today + sesRow + workRow() + admRow();
 };
 
 /* ---------- Laget, Box og Duplicates ---------- */
@@ -942,7 +979,9 @@ const tyChip = t => `<span class="ty tyk" style="background:var(--t${t})"><svg v
 const mTyIcs = m => mTypes(m).filter(t => t >= 0).map(t => tyIc(t)).join(''), mTyChips = m => mTypes(m).filter(t => t >= 0).map(tyChip).join('');
 /* Stjerneraden (ønske 18): de fødte stjernene fylt, de fra hypertrening dempet, resten tomme. Størrelsen står bare når den ikke er Normal. */
 const JT = ['Decent', 'Above average', 'Great', 'Outstanding', 'Flawless'];
-const starRow = (m, cls) => { const b = bornStars(m), n = nowStars(m); return `<span class="strs${cls ? ' ' + cls : ''}" role="img" aria-label="Born with ${b} of 5 stars${n > b ? ', ' + n + ' with training' : ''}">${Array.from({ length: 5 }, (_, i) => `<i class="${i < b ? 'on' : i < n ? 'tr' : ''}"></i>`).join('')}</span>`; };
+Object.defineProperty(JT, 4, { get: () => typeof pgOn === 'function' && pgOn() ? 'Exceptional' : 'Flawless' });   /* pg7: navnet bak nøkkelen */
+/* st2 (2A): gull = født (on), sølv = trent (sv), diamant = shiny (dm, og raden får dia for glansen). Uten nøkkelen som før (trent = tr, blek gull). */
+const starRow = (m, cls) => { const b = bornStars(m), n = nowStars(m), v2 = st2On(), dia = v2 && m.sh === 1; return `<span class="strs${dia ? ' dia' : ''}${cls ? ' ' + cls : ''}" role="img" aria-label="${dia ? 'Shiny, ' : ''}Born with ${b} of 5 stars${n > b ? ', ' + n + ' with training' : ''}">${Array.from({ length: 5 }, (_, i) => `<i class="${i < b ? (dia ? 'on dm' : 'on') : i < n ? (v2 ? 'sv' : 'tr') : ''}"></i>`).join('')}</span>`; };
 /* big = på kortet: med ikonet, så det er tydelig at brikken er størrelsen. I listene er det bare ordet. */
 const szTag = (m, big) => szOn() && szOf(m) !== 1 ? `<span class="szt sz${szOf(m)}${big ? ' big' : ''}">${big ? icn('size') : ''}${SZN[szOf(m)]}</span>` : '';
 /* Hva størrelsen gjør, sagt som naturen under sekskanten: «Large ▲ HP +3 %». Shedinja har alltid 1 HP. */
@@ -959,7 +998,7 @@ const tipEl = (k, txt, lvl) => (S.tip && S.tip[k]) || know() > (lvl == null ? 2 
 function cardTip(m) {
   const sz = szOf(m), up = natUp(m.nat), dn = natDn(m.nat);
   return tipEl('ty', tl('Every Pokémon and every move has a type. Types beat each other like rock, paper, scissors: Water beats Fire, Fire beats Grass, Grass beats Water.'), 0)
-    || (potOn() ? tipEl('st', tl('Filled stars are what it was born with, and they never change. Fainter stars come from training.'), 1) : '')
+    || (potOn() ? (st2On() ? tipEl('st2', tl('Gold stars are what it was born with, and they make it stronger. Silver ones come from training. Diamond means shiny.'), 1) : tipEl('st', tl('Filled stars are what it was born with, and they never change. Fainter stars come from training.'), 1)) : '')
     || (potOn() && up !== dn ? tipEl('nat', tl('Its nature, {n}, lifts {a} by 10 % and lowers {b}.', { n: NAT[m.nat], a: SN[up], b: SN[dn] }), 1) : '')
     || (szOn() && sz !== 1 ? tipEl('sz', tl('{n}: {p} % HP against a Normal one. Size is something it is born with, and it can never be trained.', { n: SZN[sz], p: (SZHP[sz] > 1 ? '+' : '') + Math.round((SZHP[sz] - 1) * 100) })) : '');
 }
@@ -980,7 +1019,7 @@ function teamView(head) {
         <span class="tc-p tn"><b>${nb(pw)}</b><small>power</small></span></button>
       ${cmp ? '' : `<button type="button" class="tc-x" data-a="tsw" data-u="${m.u}" aria-label="Swap ${esc(mName(m))} for another Pokémon">${icn('swap')}</button>`}</div>`; };
   const empty = S.party.length < 6 && !cmp ? `<button type="button" class="tc empty" data-a="tsw" data-u="0">${icn('plus')}<span>${S.mons.length > S.party.length ? 'Add a Pokémon' : 'An empty place'}</span><small class="tn">${S.party.length}/6</small></button>` : '';
-  return `${head}${lockEl()}
+  return `${head}${lockEl()}${tr2On() ? trTeamRow() : ''}
     <div class="tctl"><div class="seg sm2" role="group" aria-label="Order"><button type="button" data-a="tord" data-k="" aria-pressed="${U.tord !== 'pw'}">Team order</button><button type="button" data-a="tord" data-k="pw" aria-pressed="${U.tord === 'pw'}">Strongest</button></div>
       ${mons.length > 1 ? `<button type="button" class="chip cmpb" data-a="cmp" aria-pressed="${!!cmp}">${icn('scale')}Compare</button>` : ''}</div>
     ${cmp ? `<p class="sm tcmp">${tl('Tap two to see them side by side.')}</p>` : tipEl('pw', tl('Power is what a Pokémon really brings right now: level, training, nature, shiny and size all count, not only the species.'))}
@@ -1052,6 +1091,7 @@ function formCard(m) {
   return `<div class="card2 fmc"><div class="lab" style="margin:0">Forme</div><div class="fms">${o.map(([k, n, need]) => `<button type="button" class="fm" data-a="form" data-u="${m.u}" data-k="${k}" aria-pressed="${(m.mega || 0) === k}"${need ? ' disabled' : ''}>${spr(m.id, { sh: m.sh, mega: k, s: '52px' })}<b>${n}</b>${need ? `<small>${need}</small>` : ''}</button>`).join('')}</div></div>`;
 }
 function monSheet(m, re) {
+  if (typeof lagMon === 'function' && lagMon(m, re)) return;   /* v2-layout: mens rommet for laget står, viser det kortet (lag.js) */
   /* Utropstegnet forsvinner når kortet åpnes, også om angrepet som venter ikke er besvart ennå. */
   const fresh = m.nw; if (seeNews(m)) { renderNav(); document.querySelectorAll(`[data-u="${m.u}"] .bang`).forEach(x => x.remove()); }
   const ed = U.nick === m.u, d = D(m.id), ty = mTypes(m), ev = evoOpts(m), inP = S.party.includes(m.u), lead = S.party[0] === m.u, a = xpAt(m.lv), b = xpAt(m.lv + 1), n = countOf(m.id);
@@ -1076,7 +1116,7 @@ function monSheet(m, re) {
       ${nx ? `<p class="sm tn" style="margin-top:7px">Next: ${esc(MOVES[nx.mv][0])} at level ${nx.lv}</p>` : ''}</div>
     <div class="mc-l">
       ${has('train') ? `<button type="button" class="crow" data-a="train" data-u="${m.u}"><span class="ic">${icn('gym')}</span><span class="sp"><b>Train</b><small>${evSum(m)} of ${EVTOT} EVs placed</small></span>${icn('chev')}</button>` : ''}
-      <div class="crow cnd"><span class="ic">${ballEl('candy', '26px')}</span><span class="sp"><b>Rare Candy</b><small class="tn">${capOf(m) ? `Lv ${m.lv} is your cap · a higher division raises it` : cd ? cd + ' in the bag · 2,500 XP each' : 'None in the bag'}</small></span><button type="button" class="btn sm2" data-a="candy" data-u="${m.u}" data-n="1"${cd > 0 && !capOf(m) ? '' : ' disabled'}>+1</button><button type="button" class="btn sm2" data-a="candy" data-u="${m.u}" data-n="10"${cd > 1 && !capOf(m) ? '' : ' disabled'}>+${Math.min(10, Math.max(2, cd))}</button></div>
+      ${tr2On() ? lvRow(m) : `<div class="crow cnd"><span class="ic">${ballEl('candy', '26px')}</span><span class="sp"><b>Rare Candy</b><small class="tn">${capOf(m) ? `Lv ${m.lv} is your cap · a higher division raises it` : cd ? cd + ' in the bag · 2,500 XP each' : 'None in the bag'}</small></span><button type="button" class="btn sm2" data-a="candy" data-u="${m.u}" data-n="1"${cd > 0 && !capOf(m) ? '' : ' disabled'}>+1</button><button type="button" class="btn sm2" data-a="candy" data-u="${m.u}" data-n="10"${cd > 1 && !capOf(m) ? '' : ' disabled'}>+${Math.min(10, Math.max(2, cd))}</button></div>`}
       ${typeof fxpRow === 'function' ? fxpRow(m) : ''}
       ${has('held') ? heldRow(m) : ''}</div>
     ${evoLine(m.id, m.id)}
@@ -1125,7 +1165,7 @@ function heldShop(u) {
   const ks = Object.keys(HELD), of = f => ks.filter(f), fold = (name, list, open) => `<details class="hfold"${open ? ' open' : ''}><summary><b>${name}</b><span class="sm tn">${list.length} · ${nb(HELD[list[0]].p)} each${l < HELD[list[0]].lv ? ' · level ' + HELD[list[0]].lv : ''}</span></summary><div class="card" style="padding-top:6px;padding-bottom:6px">${list.map(row).join('')}</div></details>`;
   const one = of(k => HELD[k].g === 'once' && HELD[k].res == null && !HELD[k].pinch), pin = of(k => HELD[k].pinch), res = of(k => HELD[k].res != null), pl = of(k => HELD[k].g === 'plate'), gear = of(k => HELD[k].g === 'gear');
   U.hfo = U.hfo || {};
-  openSheet(`<div class="row" style="justify-content:space-between"><h2 class="h" style="margin:0">To hold in battle</h2>${coinEl(S.coins)}</div><p class="sm">Each Pokémon can hold one item. Give it from the Pokémon's own card. It works in the League, the tournament and raids, not for the rentals in the Battle Frontier.</p>
+  openSheet(`<div class="row" style="justify-content:space-between"><h2 class="h" style="margin:0">To hold in battle</h2>${coinEl(S.coins)}</div><p class="sm">Each Pokémon can hold one item. Give it from the Pokémon's own card. It works in the League, the tournament and raids, not for the rentals in Nightfall.</p>
     <div class="lab" style="margin-top:12px">Berries and the sash · used up when they work</div><div class="card" style="padding-top:6px;padding-bottom:6px">${one.map(row).join('')}</div>
     ${fold('Berries that raise a stat', pin, U.hfo.pin)}${fold('Berries against one type', res, U.hfo.res)}
     <div class="lab" style="margin-top:12px">Gear · it lasts</div><div class="card" style="padding-top:6px;padding-bottom:6px">${gear.map(row).join('')}</div>
@@ -1150,6 +1190,21 @@ function megaCard(m) {
 }
 /* Trening: seks rader med verdi, IV og EV. IV-feltet er halvparten så bredt som EV-feltet, fordi full IV er verdt 31 poeng på nivå 100 og full EV 63:
    da ser man at de to har ulike tak. Den valgte verdien får kjøpene under. Etter et kjøp tegnes innholdet om på stedet, så arket ikke glir inn på nytt. */
+/* tr2: nivåraden på kortet (Level up og To level 100 med prisen; Rare Candy i sekken brukes først), hurtigknappene i Train-arket og «Train team». */
+const tr2Pay = p => p.cd ? `${p.cd} ${ballEl('candy', '15px')}${p.coins ? ' + ' + coinEl(p.coins) : ''}` : coinEl(p.coins);
+function lvRow(m) {
+  const cap = typeof lvCap === 'function' ? Math.min(100, lvCap()) : 100, at = capOf(m), one = lvPlan(m, m.lv + 1), all = lvPlan(m, 100), cd = S.items.candy || 0;
+  return `<div class="crow cnd lvr"><span class="ic">${ballEl('candy', '26px')}</span><span class="sp"><b>Level</b><small class="tn">${at ? `Lv ${m.lv} is your cap · a higher division raises it` : `Higher levels cost more${cd ? ` · your ${cd} Rare Candy are used first` : ''}`}</small></span></div>
+    ${at ? '' : `<div class="lvq"><button type="button" class="btn sm2" data-a="lvup" data-u="${m.u}" data-n="${m.lv + 1}"${one.coins <= S.coins ? '' : ' disabled'}><span>Level up</span><small class="lvp">${tr2Pay(one)}</small></button><button type="button" class="btn sm2 pri" data-a="lvup" data-u="${m.u}" data-n="100"${one.coins <= S.coins ? '' : ' disabled'}><span>${cap < 100 ? `To Lv ${cap}` : 'To level 100'}</span><small class="lvp">${tr2Pay(all)}</small></button></div>`}`;
+}
+function trQuick(m) {
+  const R = trRec(m), H = htAllCost(m), ok = htOk(m);
+  return `<div class="lvq trq"><button type="button" class="btn sm2 pri" data-a="trrec"${!R.same && R.cost <= S.coins ? '' : ' disabled'}>${R.same ? '<span>Recommended EVs ✓</span>' : `<span>Recommended EVs</span><small class="lvp">${R.cost < 0 ? `+${coinEl(-R.cost)} back` : coinEl(R.cost)}</small>`}</button><button type="button" class="btn sm2 gold" data-a="trhtall"${ok && H.n && H.cost <= S.coins ? '' : ' disabled'}>${!ok ? `<span>Hyper train all</span><small class="lvp">from Lv ${HTLV}</small>` : H.n ? `<span>Hyper train all</span><small class="lvp">${coinEl(H.cost)}</small>` : '<span>All hyper trained ✓</span>'}</button></div>`;
+}
+function trTeamRow() {
+  if (locked()) return ''; const P = teamPlan();
+  return `<div class="card trtm"><div class="sp"><b>Train team</b><small class="sm tn">${P.n ? 'Levels, recommended EVs and Hyper Training for all six, as far as your coins go' : 'Everyone is trained as far as they can go'}</small></div><button type="button" class="btn sm2 pri" data-a="trteam"${P.n ? '' : ' disabled'}>${P.n ? `Train ${coinEl(P.coins)}` : 'Done ✓'}</button></div>`;
+}
 function trainSheet(m) {
   const d = D(m.id), st = statsOf(m), up = natUp(m.nat), dn = natDn(m.nat), free = EVTOT - evSum(m);
   if (U.tri == null) U.tri = BST[m.id - 1].indexOf(Math.max(...BST[m.id - 1]));
@@ -1164,7 +1219,7 @@ function trainSheet(m) {
     : `<div class="trb fix">${m.ev[i] ? `<button type="button" class="btn sm2" data-a="trclr">Clear</button>` : ''}<span class="sm" style="align-self:center">${m.ev[i] >= EVMAX ? `This stat is at the cap of ${EVMAX}.` : `All ${EVTOT} EVs are placed. Clear a stat to move them.`}</span></div>`;
   const ivb = ht ? '<span class="pill" style="color:var(--gold)">Hyper trained</span>' : ivv >= 31 ? '<span class="pill" style="color:var(--gold)">Perfect</span>'
     : htOk(m) ? `<button type="button" class="btn sm2 gold" data-a="triv"${S.coins >= ic ? '' : ' disabled'}>Hyper Train ${coinEl(ic)}</button>` : `<span class="pill">From Lv ${HTLV}</span>`;
-  const html = `${trainTip(m, i)}<div class="trs"><div class="trh"><span></span><span></span><span>IV · max 31</span><span>EV · max ${EVMAX}</span></div>${rows}</div>
+  const html = `${tr2On() ? trQuick(m) : ''}${trainTip(m, i)}<div class="trs"><div class="trh"><span></span><span></span><span>IV · max 31</span><span>EV · max ${EVMAX}</span></div>${rows}</div>
     <div class="card2 trx"><div class="row" style="justify-content:space-between"><b>${SN[i]}</b><span class="sm tn" style="${natc(i)}">${st[i]}${up !== dn && i === up ? ' · nature +10 %' : up !== dn && i === dn ? ' · nature −10 %' : ''}</span></div>
       ${shed ? '<p class="sm">Shedinja always has 1 HP, so there is nothing to train here.</p>' : `<div class="trl"><span class="sm"><b>IV</b> <b class="tn">${m.iv[i]}</b> of 31${ht ? ' · counts as 31' : ''}<br>${ht || ivv >= 31 ? 'Nothing more to gain here.' : `Born with it. Hyper Training makes it count as 31: +${dIv} now, +${dIv100} at Lv 100.`}</span>${ivb}</div>
       <div class="sm"><b>EV</b> <b class="tn">${m.ev[i]}</b> of ${EVMAX} · ${VIT[i]}${dEv > 0 ? `<br>Room for ${room} more: +${dEv} now, +${dEv100} at Lv 100.` : ''}</div>${evb}`}</div>
@@ -1196,21 +1251,39 @@ function movePick(m, re) {
 
 /* ---------- Dex ---------- */
 VIEW.dex = () => {
+  if (U.dex === 6 && typeof pgOn === 'function' && pgOn()) return dexShinyView();   /* pg10: shiny-fanen */
   const r = U.dex || S.region, g = REG[r], open = S.regions.includes(r);
   let cells = '';
   for (let id = g.a; id <= g.b; id++) {
-    if (S.caught[id]) { const c = countOf(id); cells += `<button type="button" class="cell" data-a="spec" data-k="${id}" aria-label="${esc(D(id)[0])}"><span class="n tn">${id}</span>${spr(id, { lazy: 1 })}${c > 1 ? `<span class="c tn">×${c}</span>` : ''}</button>`; }
+    if (S.caught[id]) { const c = countOf(id), gb = st2On() ? gstBest(id) : 0; cells += `<button type="button" class="cell" data-a="spec" data-k="${id}" aria-label="${esc(D(id)[0])}${gb >= 4 ? ', best born ' + gb + ' stars' : ''}"><span class="n tn">${id}</span>${spr(id, { lazy: 1 })}${c > 1 ? `<span class="c tn">×${c}</span>` : ''}${gb >= 4 ? `<span class="gst tn">★${gb}</span>` : ''}</button>`; }   /* st2: beste fødte i gull */
     else if (S.seen[id]) cells += `<button type="button" class="cell" data-a="spec" data-k="${id}" aria-label="Seen, not caught"><span class="n tn">${id}</span>${spr(id, { sil: 1, lazy: 1 })}</button>`;
     else cells += `<span class="cell un"><span class="q tn">${id}</span></span>`;
   }
   const all = [1, 2, 3, 4, 5].reduce((s, x) => s + dexCount(x), 0);
-  return `<div class="row" style="justify-content:space-between"><h1 class="big">Dex</h1><span class="pill tn">${all} of 649</span></div>
-    <div class="seg">${[1, 2, 3, 4, 5].map(x => `<button type="button" data-a="dexr" data-k="${x}" aria-pressed="${r === x}">${REG[x].n}</button>`).join('')}</div>
+  return `<div class="row" style="justify-content:space-between"><h1 class="big">Dex</h1><span class="pill tn">${all} of 649</span></div>${typeof pgOn === 'function' && pgOn() ? (q => `<p class="sm tn au" style="margin-top:4px">Coins +${Math.round(q.n * PGCM * 100)} %${q.next ? ` · next +${Math.round(PGCM * 100)} % at ${q.next.at} ${q.next.k} (${q.next.left} to go)` : ''}</p>`)(pgSteps()) : ''}${typeof pgOn === 'function' && pgOn() && pgCrests().length ? `<p class="sm tn" style="margin-top:2px">${pgCrests().map(r => REG[r].n).join(', ')} Crest · shiny +${pgCrests().length * Math.round(PGCR * 100)} %</p>` : ''}${typeof pgOn === 'function' && pgOn() ? (l => { const n = l.length, nx = (typeof pgShpL === 'function' ? pgShpL() : PGSHP).find(x => n < x[0]), lg = l.filter(id => isLeg(id)).length; return `<p class="sm tn" style="margin-top:2px">Shiny species ${n}${nx ? ` · next prize at ${nx[0]}` : ''} · shiny legendaries ${lg} of 47</p>`; })(pgShinyIds()) : ''}
+    <div class="seg">${[1, 2, 3, 4, 5].map(x => `<button type="button" data-a="dexr" data-k="${x}" aria-pressed="${r === x}">${REG[x].n}</button>`).join('')}${typeof pgOn === 'function' && pgOn() ? '<button type="button" data-a="dexr" data-k="6" aria-pressed="false">Shiny</button>' : ''}</div>
     <div class="card"><div class="row" style="justify-content:space-between"><b>${g.n}</b><span class="sm tn">${dexCount(r)} of ${g.b - g.a + 1} caught</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.round(dexCount(r) / (g.b - g.a + 1) * 100)}%"></i></div>
       ${open ? `<div class="row" style="justify-content:space-between;margin-top:10px"><span class="sm">${tl('Wild Pokémon from here show up in your encounters when the route is on.')}</span><button type="button" class="btn sm2${S.routes.includes(r) ? ' pri' : ''}" data-a="reg" data-k="${r}" aria-pressed="${S.routes.includes(r)}">Route ${S.routes.includes(r) ? 'on' : 'off'}</button></div>`
         : `<p class="sm tn" style="margin-top:10px">${icn('lock')} ${regOrder().find(x => !S.regions.includes(x)) === r ? `Opens at trainer level ${regNeed(r).lv} (you are ${tlv()}) or ${regNeed(r).dex} species caught (you have ${dexAll()}).` : `Opens after ${REG[regOrder()[regOrder().indexOf(r) - 1]].n}.`}</p>${regOrder().find(x => !S.regions.includes(x)) === r ? `<div class="bar gold" style="margin-top:6px"><i style="width:${Math.round(Math.min(1, Math.max((tlv() - 1) / Math.max(1, regNeed(r).lv - 1), dexAll() / regNeed(r).dex)) * 100)}%"></i></div>` : ''}`}</div>
     <div class="grid">${cells}</div>`;
 };
+/* pg10 (forslag 6): shiny-samlingen. pgShinyIds() er artene du har hatt som shiny (pg5), pgShpL() premiene: pgShp() fra v2-trening når den finnes, ellers PGSHP (pg13). */
+const pgShpL = () => { try { if (typeof pgShp === 'function') { const l = pgShp(); if (Array.isArray(l) && l.length) return l; } } catch (_) {} return PGSHP; };
+const PGLEGS = () => LEGD.split('|').map(s => +s.split(',')[0]).filter(Boolean);
+function dexShinyView() {
+  const l = pgShinyIds().sort((a, b) => a - b), has = new Set(l), n = l.length, nx = pgShpL().find(x => n < x[0]), LG = PGLEGS(), lg = LG.filter(id => has.has(id)).length;
+  const prize = (k, c) => (c > 1 ? c + ' × ' : '') + (k === 'glint' || k === 'gleam' ? SHOP[k].n : k === 'prism' ? 'Prism Lure' : 'Crown Pack');
+  const track = pgShpL().map(([at, k, c]) => `<div class="row" style="justify-content:space-between;padding:5px 0;${n >= at ? '' : 'opacity:.62'}"><span class="sm"><b class="tn">${at}</b> shiny species</span><span class="sm${n >= at ? ' au' : ' tn'}">${n >= at ? icn('star') + ' ' : ''}${prize(k, c)}</span></div>`).join('');
+  const reg = [1, 2, 3, 4, 5].map(x => `${REG[x].n} ${l.filter(id => regOf(id) === x).length}`).join(' · ');
+  const lgRow = LG.map(id => has.has(id) ? `<button type="button" class="cell" data-a="spec" data-k="${id}" aria-label="Shiny ${esc(D(id)[0])}"><span class="n tn">${id}</span>${spr(id, { sh: 1, lazy: 1 })}</button>` : `<span class="cell un"><span class="q tn">${id}</span></span>`).join('');
+  const cells = l.map(id => `<button type="button" class="cell" data-a="spec" data-k="${id}" aria-label="Shiny ${esc(D(id)[0])}"><span class="n tn">${id}</span>${spr(id, { sh: 1, lazy: 1 })}</button>`).join('');
+  return `<div class="row" style="justify-content:space-between"><h1 class="big">Dex</h1><span class="pill tn">${n} shiny</span></div>
+    <div class="seg">${[1, 2, 3, 4, 5].map(x => `<button type="button" data-a="dexr" data-k="${x}" aria-pressed="false">${REG[x].n}</button>`).join('')}<button type="button" data-a="dexr" data-k="6" aria-pressed="true">Shiny</button></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><b>Shiny collection</b><span class="sm tn">${n} species</span></div><div class="bar gold" style="margin-top:8px"><i style="width:${Math.round(Math.min(1, n / (nx ? nx[0] : 400)) * 100)}%"></i></div>
+      <p class="sm tn" style="margin-top:6px">${nx ? `${nx[0] - n} to go for ${prize(nx[1], nx[2])}` : 'Every prize is yours'} · ${reg}</p><div style="margin-top:6px">${track}</div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><b>Shiny legendaries</b><span class="sm tn">${lg} of ${LG.length}</span></div><div class="grid" style="margin-top:8px">${lgRow}</div></div>
+    ${n ? `<div class="grid">${cells}</div>` : '<p class="sm tn">No shiny yet. One in 300 Pokémon is shiny, and more with a Shiny Charm, a Crest or Glint Incense.</p>'}`;
+}
 function specSheet(id) {
   const d = D(id), got = S.caught[id];
   openSheet(`<div class="shead">${spr(id, { ani: got ? 1 : 0, sil: !got })}<div class="sp"><div class="sm tn">No. ${id} · ${REG[regOf(id)].n}</div><div class="pn">${got ? esc(d[0]) : '???'}</div><div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px">${got ? types(id) : ''} ${tierEl(id)}</div></div></div>
@@ -1221,6 +1294,11 @@ function specSheet(id) {
 }
 
 /* ---------- Butikk ---------- */
+/* sh2: typejakten. Én type om dagen, gratis: ville Pokémon av typen er SH2HUNT ganger så ofte shiny i gresset den dagen. */
+function shHuntCard() {
+  const t = shHunt();
+  return `<div class="card shyh"><div class="row" style="justify-content:space-between"><b>Shiny hunt</b><span class="sm">${t >= 0 ? esc(TYN[t]) + ' today' : 'Pick a type'}</span></div><p class="sm" style="margin:6px 0 10px">${tl('Pick a type for today. Wild Pokémon of that type are 3 times as likely to be shiny.')}</p><div class="shyt">${TYN.map((n, i) => `<button type="button" class="ty tyk" data-a="shyhunt" data-k="${i}" style="background:var(--t${i})" aria-pressed="${i === t}">${TYG[i] ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TYG[i]}"/></svg>` : ''}${n}</button>`).join('')}</div></div>`;
+}
 /* Det raden sier om det du har: antall, eller hvor lenge noe virker. */
 const hLeft = ms => { const h = Math.max(1, Math.ceil(ms / 36e5)); return h >= 48 ? Math.ceil(h / 24) + ' days' : h + ' h'; };
 const shopHave = k => k === 'lure' || k === 'slure' ? (S[k] > 0 ? `${S[k]} session${S[k] > 1 ? 's' : ''} left` : 'not in use') : k === 'prism' ? (S.prism ? 'waiting for the next raid' : 'not in use') : SHOP[k].sb ? (S.shb && S.shb.k === k && shinyBoost() > 1 ? `burning · ${hLeft(S.shb.until - Date.now())} left` : 'not lit') : k === 'incense' ? (S.incOn ? 'lit' : 'not lit') : `own ${shopOwn(k)}`;
@@ -1257,7 +1335,7 @@ function packSheet(k) {
   const nf = (S.fpk && S.fpk[k]) || 0, free = nf > 0, lock = !free && P.lv && tlv() < P.lv, full = S.pend.length > PACKMAX, can = (free || S.coins >= P.p) && !lock && !full, p10 = P.p * Math.max(0, 10 - nf), can10 = !full && !(P.lv && tlv() < P.lv) && S.coins >= p10;
   openSheet(`<div class="shead it" style="--pc:${P.c}"><span class="pk-ic pt${P.tr || 0}"><i></i></span><div class="sp"><div class="pn">${P.n}</div><div class="pkfx">${pkFacts(P).map(x => `<span>${x}</span>`).join('')}</div></div>${coinEl(S.coins)}</div>
     <div class="pkod" id="pkod"><div class="lab" style="margin:0">${tl('Odds per pack')}</div><div class="pkod-r">${[['r2', 'Rare or better', od.rare], ['r3', 'Epic', od.epic], ['r4', 'Legendary', od.leg], ['sh', 'Shiny', od.shiny]].map(([c, n, v]) => `<span class="pkod-c ${c}"><b class="tn">${pkPct(v)}</b><small>${n}</small></span>`).join('')}</div>
-      ${pt ? `<div class="pkpity"><div class="lab" style="margin:0">${tl('Guaranteed within')}</div><div class="pkod-r two">${[['r4', pt.leg, 'packs to a legendary'], ['sh', pt.sh, 'packs to a shiny']].map(([c, v, n]) => `<span class="pkod-c ${c}"><b class="tn">${v}</b><small>${tl(n)}</small></span>`).join('')}</div></div>` : ''}</div>
+      ${pt ? `<div class="pkpity"><div class="lab" style="margin:0">${tl('Guaranteed within')}</div><div class="pkod-r two">${[['r4', pt.leg, 'packs to a legendary'], ['sh', pt.sh, 'packs to a shiny']].filter(x => isFinite(x[1])).map(([c, v, n]) => `<span class="pkod-c ${c}"><b class="tn">${v}</b><small>${tl(n)}</small></span>`).join('')}</div></div>` : ''}</div>
     ${lock ? `<p class="sm au">Opens at trainer level ${P.lv}. You are level ${tlv()}.</p>` : full ? `<p class="sm au">${tl('Catch some waiting encounters first.')}</p>` : ''}
     <div class="acts pka"><button type="button" class="btn gold" data-a="pack" data-k="${k}"${can ? '' : ' disabled'}>${free ? 'Open · free' : `Open · ${nb(P.p)}`}</button><button type="button" class="btn" data-a="pack" data-k="${k}" data-n="10"${can10 ? '' : ' disabled'}>Open 10 · ${nb(p10)}</button>${pkBetOn() ? `<button type="button" class="btn nf pkb-b" data-a="pkbet" data-k="${k}"${pkBetWhy(k) ? ' disabled' : ''} aria-label="Double or nothing: a coin flip with a 50 % chance. Heads doubles the pack, tails takes it">Double or nothing · 50 %</button>` : ''}<button type="button" class="btn nf" data-a="close">Close</button></div>`);
 }
@@ -1270,8 +1348,8 @@ VIEW.butikk = () => {
     <p class="sm" style="text-align:center">${full ? tl('Catch some waiting encounters first.') : tl('Tap a pack for the odds.')}</p>`;
   else if (tab === 'tutors') body = `<p class="sm">${tl('Tutors teach moves a Pokémon never learns by level. Pick a move, see who on your team can learn it, and teach it with one tap.')}</p>${lockEl()}<div class="stack">${TUTORS.map(tutCard).join('')}</div>
     <p class="sm">${tl('An evolved Pokémon can also pick the moves its earlier forms learned, and one hatched from an egg knows an egg move. Both are free: open its card in Team and tap Change.')}</p>`;
-  else body = SHOPGRP[tab].map(name => { const ks = SHELF.find(s => s[0] === name)[1]; return `${SHOPGRP[tab].length > 1 ? `<div class="lab sh">${name}</div>` : ''}<div class="card slist">${ks.map(shopRow).join('')}</div>`; }).join('');
-  if (tab === 'shiny') body = `<button type="button" class="card odds" data-a="sinfo" data-k="glint" aria-label="Your shiny odds right now"><span class="sm">Your shiny odds now</span><b class="tn">1 in ${nb(Math.round(1 / Math.min(SHINYCAP, shinyOdds())))}</b>${shinyBoost() > 1 ? `<span class="pill on tn">×${shinyBoost()} incense</span>` : ''}</button>` + body;
+  else body = SHOPGRP[tab].map(name => { const ks = SHELF.find(s => s[0] === name)[1].filter(k => !(k === 'candy' && tr2On()));   /* tr2: nivåene kjøpes på kortet */ return `${SHOPGRP[tab].length > 1 ? `<div class="lab sh">${name}</div>` : ''}<div class="card slist">${ks.map(shopRow).join('')}</div>`; }).join('');
+  if (tab === 'shiny') body = `<button type="button" class="card odds" data-a="sinfo" data-k="glint" aria-label="Your shiny odds right now"><span class="sm">${sh2On() ? 'Your shiny odds in the grass' : 'Your shiny odds now'}</span><b class="tn">1 in ${nb(Math.round(1 / (sh2On() ? Math.min(SH2G.cap, grassOdds()) : Math.min(SHINYCAP, shinyOdds()))))}</b>${shinyBoost() > 1 ? `<span class="pill on tn">×${shinyBoost()} incense</span>` : ''}</button>` + (sh2On() ? shHuntCard() : '') + body;
   if (tab === 'items' && has('held')) body += `<div class="lab sh">To hold in battle</div><button type="button" class="card srow-l" data-a="heldshop"><span class="ic">${heldEl('oran', '30px')}</span><span class="sp"><b>Berries, plates and gear</b><span class="sm tn">own ${Object.keys(HELD).reduce((a, k) => a + heldTotal(k), 0)}</span></span>${icn('chev')}</button>`;
   return `<div class="row" style="justify-content:space-between"><h1 class="big">Shop</h1>${coinEl(S.coins)}</div>
     <div class="seg${tabs.length > 4 ? ' s5' : ''}">${tabs.map(([k, n]) => `<button type="button" data-a="shopt" data-k="${k}" aria-pressed="${tab === k}">${n}${k === 'packs' && S.fpk && Object.keys(S.fpk).length ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>${body}`;
@@ -1281,17 +1359,17 @@ VIEW.butikk = () => {
    mange på laget som kan lære dem; de laget har bruk for, står først. Arket til et angrep (tutMoveSheet) viser forklaringen og hvem som kan
    lære det, med én knapp per Pokémon. Fra angrepsvalget på kortet åpner «More moves» det lærerne har til akkurat den (tutMonSheet). */
 const tutTeam = x => S.party.map(monBy).filter(Boolean).filter(m => tutCan(m.id, x) && !tutHas(m, x)).length;
-const tutCost = x => !tutOpen(x) ? `<span class="pill lk">${icn('lock')}${FACSYM[tutNeed(x)]} Symbol</span>` : tutPrice(x) ? coinEl(tutPrice(x)) : '<b class="au">Free</b>';
+const tutCost = x => !tutOpen(x) ? `<span class="pill lk">${icn('lock')}${FACSYM[tutNeed(x)]} Sigil</span>` : tutPrice(x) ? coinEl(tutPrice(x)) : '<b class="au">Free</b>';
 function tutCard(T) {
   const l = tutList(T.k), n = l.filter(x => tutTeam(x) > 0).length, sym = S.fac.sym || 0, open = l.filter(tutOpen).length;
-  const tag = T.k === 'master' ? (sym >= TUTFREE ? '<span class="pill on">Free for you</span>' : open ? `<span class="pill on tn">${open} of ${l.length} open</span>` : `<span class="pill lk">${icn('lock')}Bronze Symbol</span>`) : T.k === tutWeek() ? `<span class="pill on tn">This week −${Math.round((1 - TUTOFF) * 100)} %</span>` : '';
+  const tag = T.k === 'master' ? (sym >= TUTFREE ? '<span class="pill on">Free for you</span>' : open ? `<span class="pill on tn">${open} of ${l.length} open</span>` : `<span class="pill lk">${icn('lock')}${FACSYM[1]} Sigil</span>`) : T.k === tutWeek() ? `<span class="pill on tn">This week −${Math.round((1 - TUTOFF) * 100)} %</span>` : '';
   return `<button type="button" class="card tut" data-a="tutor" data-k="${T.k}" style="--c:${T.c}" aria-label="${T.n}, ${T.t}. ${l.length} moves"><span class="tut-i">${icn(T.ic)}</span><span class="sp"><span class="tut-n"><b>${T.n}</b><small>${T.t}</small></span><i class="tut-q">“${T.q}”</i><span class="tut-m sm tn">${l.length} moves · ${n} new for your team${tag}</span></span>${icn('chev')}</button>`;
 }
 function tutorSheet(k, re) {
   const T = tutBy(k); if (!T) return; U.tut = { k };
   const l = tutList(k), mine = l.filter(x => tutTeam(x) > 0), rest = l.filter(x => !mine.includes(x)), sym = S.fac.sym || 0;
   const row = x => { const n = tutTeam(x); return mvRow(x, null, { act: 'tutmv', x: `<span class="tut-p">${tutCost(x)}<small class="tn">${n ? n + ' on your team' : ''}</small></span>` }); };
-  const note = k === 'master' ? `<p class="sm tut-w">${sym >= TUTFREE ? tl('You hold the Diamond Symbol. Everything here is free.') : tl('Bronze opens the Pledge moves and Volt Tackle, Silver the three ultimate starter moves, Gold opens Draco Meteor, and with Diamond it is all free.')}</p>` : k === tutWeek() ? `<p class="sm tut-w">${tl('This week {n} takes {p} % off every move.', { n: T.n, p: Math.round((1 - TUTOFF) * 100) })}</p>` : '';
+  const note = k === 'master' ? `<p class="sm tut-w">${sym >= TUTFREE ? tl('You hold the Sun Sigil. Everything here is free.') : tl('The Wolf Sigil opens the Pledge moves and Volt Tackle, the Moon Sigil the three ultimate starter moves, the Dream Sigil opens Draco Meteor, and with the Sun Sigil it is all free.')}</p>` : k === tutWeek() ? `<p class="sm tut-w">${tl('This week {n} takes {p} % off every move.', { n: T.n, p: Math.round((1 - TUTOFF) * 100) })}</p>` : '';
   const html = `<div class="shead it tuth" style="--c:${T.c}"><span class="tut-i big">${icn(T.ic)}</span><div class="sp"><div class="pn">${T.n}</div><div class="sm tn">${T.t}</div></div>${coinEl(S.coins)}</div>
     <p class="tut-q big">“${T.q}”</p><p class="sm">${T.d}</p>${note}${lockEl()}
     ${mine.length ? `<div class="lab">For your team</div><div class="mvls">${mine.map(row).join('')}</div>` : `<p class="sm tn">${tl('Nothing here that your team can learn and does not already have.')}</p>`}
@@ -1304,7 +1382,7 @@ function tutMoveSheet(x, re) {
   const k = tutOf(x), T = tutBy(k); if (!T) return; U.tut = { k, x };
   const W = tutWho(x), open = tutOpen(x), p = tutPrice(x), can = open && S.coins >= p && !lockMsg();
   const row = m => `<div class="mr" style="--tc:var(--t${mTypes(m)[0]})"><span class="mr-m">${spr(m.id, { it: m.item, sh: m.sh, mega: m.mega, s: '46px', lazy: 1 })}<span class="sp"><span class="mr-n"><b>${esc(mName(m))}${gs(m)}</b></span><span class="tc-s tn">${mTyIcs(m)}<span>Lv ${m.lv}</span></span></span></span><button type="button" class="btn sm2 pri tut-b" data-a="tutteach" data-u="${m.u}" data-k="${x}"${can ? '' : ' disabled'} aria-label="Teach ${esc(MOVES[x][0])} to ${esc(mName(m))}${p ? ' for ' + nb(p) + ' coins' : ''}">Teach${p ? ' · ' + nb(p) : ''}</button></div>`;
-  const why = !open ? tl('{n} teaches this one when you hold the {s} Symbol from the Battle Frontier.', { n: T.n, s: FACSYM[tutNeed(x)] }) : S.coins < p ? tl('You need {n} more coins.', { n: nb(p - S.coins) }) : '';
+  const why = !open ? tl('{n} teaches this one when you hold the {s} Sigil from Nightfall.', { n: T.n, s: FACSYM[tutNeed(x)] }) : S.coins < p ? tl('You need {n} more coins.', { n: nb(p - S.coins) }) : '';
   const html = `<div class="row" style="justify-content:space-between"><div class="sm tn">${T.n} · ${T.t}</div>${coinEl(S.coins)}</div>
     ${mvxEl(x, null)}${why ? `<p class="sm au">${why}</p>` : ''}${lockEl()}
     <div class="lab">${tl('On your team')}</div>${W.team.length ? `<div class="card mrl">${W.team.map(row).join('')}</div>` : `<p class="sm tn">${tl('No one on your team can learn it, or they know it already.')}</p>`}
@@ -1352,7 +1430,7 @@ function setSheet(k, re) {
     h = `<div><div class="lab">Mode</div><div class="seg">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([v, n]) => `<button type="button" data-a="look" data-k="t" data-v="${v}" aria-pressed="${o.t === v}">${n}</button>`).join('')}</div><p class="sm" style="margin-top:6px">${tl('Auto follows your device.')}</p></div>
       <div><div class="lab">Colour</div><div class="lkl">${Object.keys(LOOK.COLORS).map(c => `<button type="button" class="lkc lkc-${c}" data-a="look" data-k="c" data-v="${c}" aria-pressed="${o.c === c}"><i></i><b>${LOOK.COLORS[c].n}</b></button>`).join('')}</div></div>
       ${LOOK.season() || admOn() ? `<div><div class="lab">Christmas</div><div class="tgls">${tog('xmas', LOOK.xmas(), 'Christmas theme')}</div><p class="sm" style="margin-top:6px">${tl('Snow, a tree and Pikachu on the Focus page from 1 December to 6 January. Turned off, it stays off until next December.')}</p></div>` : ''}
-      <p class="sm">${tl('Battles, raids and films keep their own dark look.')}</p>`; }
+      ${typeof townLook === 'function' ? townLook() : ''}<p class="sm">${tl('Battles, raids and films keep their own dark look.')}</p>`; }
   else if (k === 'study') h = `<label class="field">Daily goal<select data-c="cap">${[120, 180, 240, 300, 360, 420, 480].map(c => `<option value="${c}"${S.cap === c ? ' selected' : ''}>${c / 60} hours · battle rewards up to ×${topFor(c).toFixed(1)}</option>`).join('')}</select></label>
       <p class="sm" style="margin-top:-6px">${tl('Battle rewards grow with today\'s focus and peak when you reach your goal: a higher goal has a higher peak. Past the goal your team is tired (half XP, no encounters).')}</p>
       <div class="stack"><button type="button" class="btn wide rowb" data-a="plan"><span>Subjects</span><span class="sm tn">${Object.keys(S.fag).map(f => esc(F(f).n)).join(' · ') || 'none yet'}</span></button>
@@ -1366,17 +1444,17 @@ function setSheet(k, re) {
       <p class="sm">${tl('Move hints put 4×, 2×, ½, ¼ or 0× on each move. Type tags show the types by the HP boxes: tap a box to see what hits it hard. The i in the move menu tells what each move does.')}</p>
       <p class="sm">${tl('Battle speed, music and forfeit are in the Pause menu during a battle.')} ${tl('Raids always run at normal speed.')} ${tl('Tap the battle screen to skip ahead in the text.')}</p>`; }
   else if (k === 'sound') h = `<div class="tgls">${tog('sound', S.sound, 'Sound')}${tog('music', S.music !== 0, 'Battle music', !S.sound)}${tog('cries', S.cries, 'Cries', !S.sound)}${tog('fsnd', S.fsnd !== 0, 'Encounter sound in a session')}</div>
-      ${S.sound ? `<div>${S.music === 0 ? '' : `<div class="volrow"><span>Music</span><input type="range" min="0" max="100" step="5" value="${S.mvol}" data-v="mvol" aria-label="Music volume"><b class="tn" id="vv-mvol">${S.mvol}%</b></div>`}<div class="volrow"><span>Effects</span><input type="range" min="0" max="100" step="5" value="${S.vol}" data-v="vol" aria-label="Effects volume"><b class="tn" id="vv-vol">${S.vol}%</b></div>${S.cries ? `<div class="volrow"><span>Cries</span><input type="range" min="0" max="100" step="5" value="${S.cvol}" data-v="cvol" aria-label="Cries volume"><b class="tn" id="vv-cvol">${S.cvol}%</b></div>` : ''}</div>` : ''}`;
+      ${S.sound ? `<div>${S.music === 0 ? '' : `<div class="volrow"><span>Music</span><input type="range" min="0" max="100" step="5" value="${S.mvol}" data-v="mvol" aria-label="Music volume"><b class="tn" id="vv-mvol">${S.mvol}%</b></div>`}<div class="volrow"><span>Effects</span><input type="range" min="0" max="100" step="5" value="${S.vol}" data-v="vol" aria-label="Effects volume"><b class="tn" id="vv-vol">${S.vol}%</b></div>${S.cries ? `<div class="volrow"><span>Cries</span><input type="range" min="0" max="100" step="5" value="${S.cvol}" data-v="cvol" aria-label="Cries volume"><b class="tn" id="vv-cvol">${S.cvol}%</b></div>` : ''}${MIXOLD ? '' : `<div class="volrow"><span>Taps</span><input type="range" min="0" max="100" step="5" value="${S.tvol == null ? 100 : S.tvol}" data-v="tvol" aria-label="Taps volume"><b class="tn" id="vv-tvol">${S.tvol == null ? 100 : S.tvol}%</b></div>`}</div>` : ''}`;
   else if (k === 'lang') h = `<div><div class="lab">Language</div>${langSeg(false)}<p class="sm" style="margin-top:6px">${tl('Guides and introductions to new things. Names, types and moves stay in English.')}</p></div>
       <div><div class="lab">${tl('How well you know Pokémon')}</div><div class="seg">${['New', 'A bit', 'Well'].map((n, i) => `<button type="button" data-a="know" data-k="${i}" aria-pressed="${know() === i}">${n}</button>`).join('')}</div><p class="sm" style="margin-top:6px">${tl(['Everything is explained, one small thing at a time.', 'The basics are skipped. New things here are still explained.', 'Only what differs from the main games is explained.'][know()])}</p></div>`;
   else if (k === 'data') h = `<div class="stack"><button type="button" class="btn wide rowb" data-a="sync"><span>Sync between devices</span><span class="sm tn">${GH && GH.ok ? (ghState === 'ok' ? 'on' : ghState || 'connecting') : 'off'}</span></button><button type="button" class="btn wide rowb" data-a="backup"><span>Backup</span>${icn('chev')}</button></div>
       <p class="sm">${tl('Your game is saved on this device. Sync keeps it in a private GitHub repository so it follows you between devices.')}</p>`;
-  else if (k === 'about') h = `<div class="stack"><button type="button" class="btn wide rowb" data-a="tour"><span>Start guide</span>${icn('chev')}</button><button type="button" class="btn wide rowb" data-a="rules"><span>Rules and rewards</span>${icn('chev')}</button><button type="button" class="btn wide rowb" data-a="show"><span>Show the game</span><span class="sm">a trailer for a friend</span></button></div>
+  else if (k === 'about') h = `<div class="stack"><button type="button" class="btn wide rowb" data-a="tour"><span>Start guide</span>${icn('chev')}</button><button type="button" class="btn wide rowb" data-a="rules"><span>Rules and rewards</span>${icn('chev')}</button><button type="button" class="btn wide rowb" data-a="show"><span>Show the game</span><span class="sm">a trailer for a friend</span></button>${typeof V2I !== 'undefined' && V2I.on() ? `<button type="button" class="btn wide rowb" data-a="v2intro"><span>${tl('The version 2 intro')}</span>${icn('chev')}</button>` : ''}</div>
       <p class="sm">Fokusdex is a private hobby project. Pokémon and the names belong to Nintendo, Game Freak and Creatures. Images are fetched from PokeAPI when the app is used and are not part of the app.</p>`;
   else if (k === 'fair') { const F = S.fair, n = F ? F.n : 0, last = n ? F.l[F.l.length - 1] : null, hn = S.hon ? S.hon.n || 0 : 0;
     h = `<div class="row" style="justify-content:space-between"><b class="mulnow" style="color:${n ? 'var(--red)' : 'var(--good)'}">${n ? `${n} ${n === 1 ? 'mark' : 'marks'}` : 'Clean'}</b><span class="pill tn">${n ? 'clock changed' : 'no marks'}</span></div>
       <p class="sm">${n ? `The device clock did not match the game${last ? ' on ' + new Date(last.d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}. A mark does nothing but stand here.` : 'The clock has matched the game, and nothing has been rolled back.'} ${hn ? `You have answered ${hn} honest ${hn === 1 ? 'check' : 'checks'}.` : ''} Cheating is optional, but your integrity pays for it.</p>`; }
-  else if (k === 'admin') h = `<div class="tgls">${tog('adm', admOn(), 'Admin view · everything open')}</div>
+  else if (k === 'admin') h = `<div class="tgls">${tog('adm', admOn(), 'Admin view · everything open')}</div>${typeof townAdm === 'function' ? townAdm() : ''}
       <div class="stack"><button type="button" class="btn wide rowb" data-a="lab"><span>Sandbox</span><span class="sm">test anything</span></button><button type="button" class="btn wide rowb" data-a="jprev"><span>Journey preview</span><span class="sm">see it as a new player</span></button></div><p class="sm">Only you see this.</p>`;
   const html = `<div class="row" style="justify-content:space-between"><h2 class="h" style="margin:0">${def[1]}</h2></div>${h}`;
   const host = $('#setd'); if (re && host) host.innerHTML = html; else openSheet(`<div id="setd" class="setd">${html}</div>`);
@@ -1399,6 +1477,7 @@ VIEW.profil = () => {
     <div class="row"><button type="button" class="btn sp${as.open ? ' gold' : ''}" data-a="ach">${as.open ? `${as.open} reward${as.open > 1 ? 's' : ''} ready` : 'Achievements'}</button><button type="button" class="btn sp" data-a="avatar">${S.av ? 'Character' : 'Pick a character'}</button></div>
     ${hasS ? `<div class="card exc"><div class="row" style="justify-content:space-between"><b>Exam period</b><button type="button" class="pill${exOn ? ' on' : ''}" data-a="exam">${exOn ? 'until ' + dShort(examEnd()) : 'off · start'}</button></div><div class="bdgs">${badges}</div></div>` : ''}
     ${wkSymCard()}
+    ${typeof ukaProf === 'function' ? ukaProf() : ''}
     <div class="card dvprof"><div class="dvrow">${divBadge(divN(), 1)}<span class="sp"><span class="sm">League</span><b>${divOf().n}</b><span class="sm tn">Best ${divOf(divBest()).n}${S.lad.td ? ` · ${S.lad.td} ${S.lad.td > 1 ? 'titles' : 'title'} defended` : ''} · level cap ${lvCap()}</span></span>${divStars(S.lad.ds | 0)}${S.lad.dsh ? divShield() : ''}</div></div>
     <div class="card"><div class="pst"><div><b class="tn">${hm(hasS ? sp.subj : tot)}</b><span class="sm">${hasS ? 'Subjects' : 'Focus'}</span></div><div><b class="tn">${ses}</b><span class="sm">Sessions</span></div><div><b class="tn">${streak()}</b><span class="sm">Streak</span></div><div><b class="tn">${all}</b><span class="sm">Species</span></div></div>
       <div class="hm" role="img" aria-label="Focus the last ten weeks${hasS && sp.other ? `. Plus ${hm(sp.other)} of other things` : ''}">${heat}</div></div>
@@ -1663,7 +1742,7 @@ let pick = 0;
 const START = { know: null, diff: null, reg: 1 }, STEPS = 5;
 /* Språkvalget: på startskjermen (kort, med «Explanations in») og under Settings i Profile. */
 const langSeg = small => `<div class="langseg${small ? ' sm' : ''}">${small ? `<span class="sm">${tl('Explanations in')}</span>` : ''}<div class="seg">${[['en', 'English'], ['no', 'Norsk']].map(([k, n]) => `<button type="button" data-a="lang" data-k="${k}" aria-pressed="${(S.lang || 'en') === k}">${n}</button>`).join('')}</div></div>`;
-const stTop = i => `<div class="st-top"><button type="button" class="btn sm2" data-a="stback">Back</button><span class="st-dots" role="img" aria-label="Step ${i + 1} of ${STEPS}">${Array.from({ length: STEPS }, (_, k) => `<i class="${k === i ? 'on' : k < i ? 'was' : ''}"></i>`).join('')}</span><span class="st-sp"></span></div>`;
+const stTop = i => `<div class="st-top"><button type="button" class="btn sm2" data-a="stback">Back</button><span class="st-dots" role="img" aria-label="Step ${i + 1} of ${STEPS}">${Array.from({ length: STEPS }, (_, k) => `<i class="${k === i ? 'on' : k < i ? 'was' : ''}"></i>`).join('')}</span><span class="st-sp">${typeof ukaUndoChip === 'function' ? ukaUndoChip() : ''}</span></div>`;
 /* Et valg på startskjermene: bilde, navn og én linje. */
 const stCard = (a, k, on, pic, t, s, x) => `<button type="button" class="stc" data-a="${a}" data-k="${k}" role="radio" aria-checked="${!!on}"><span class="stc-i">${pic}</span><span class="sp"><b>${t}</b><span class="sm">${s}</span></span>${x || ''}</button>`;
 /* Veien videre: hver prikk er en studiedag. De første lyser, resten er hemmelige, og den siste er noe stort. */
@@ -1705,7 +1784,7 @@ function intro() {
       <div class="acts"><button type="button" class="btn pri" data-a="stnext"${K == null ? ' disabled' : ''}>${K == null ? 'Choose one' : 'Next'}</button></div>`);
     return;
   }
-  ov(`<div class="st-top">${langSeg(true)}</div><div class="mid st0">${stPath()}<div><h1 class="big st-name">Fokusdex</h1><p class="mut" style="margin-top:8px;max-width:28ch">${tl('Study, and a Pokémon world grows around it.')}</p></div>
+  ov(`<div class="st-top">${langSeg(true)}${typeof ukaUndoChip === 'function' ? ukaUndoChip() : ''}</div><div class="mid st0">${stPath()}<div><h1 class="big st-name">Fokusdex</h1><p class="mut" style="margin-top:8px;max-width:28ch">${tl('Study, and a Pokémon world grows around it.')}</p></div>
       <div class="st-prom"><div>${icn('clock')}<p><b>${tl('A little at a time')}</b><span class="sm">${tl('Each study day opens a few new things, so you master one before the next.')}</span></p></div>
         <div>${icn('spark')}<p><b>${tl('Deeper than it looks')}</b><span class="sm">${tl('Bosses, legendary raids and rewards worth waiting for.')}</span></p></div></div></div>
     <div class="acts"><button type="button" class="btn pri" data-a="stnext">Begin</button></div>`);
@@ -1906,9 +1985,9 @@ function letGo() { cancelAnimationFrame(E.raf); if (E.e && E.e.ch != null && S.c
 const oddsEl = e => { const o = oddsOf(e, E.ball); return `Catch odds: <b class="od${o}">${['tough', 'even', 'good'][o]}</b>`; };
 /* Det du ser når fangsten sitter: potensialet avsløres stjerne for stjerne, og så det fangsten ga. */
 function catchCard(r, e) {
-  const m = r.mon, j = judge(m), st = ['Decent', 'Above average', 'Great', 'Outstanding', 'Flawless'].indexOf(j.t) + 1, reg = regOf(e.id), tot = REG[reg].b - REG[reg].a + 1, n = countOf(e.id);
+  const m = r.mon, j = judge(m), st = Math.min(4, ['Decent', 'Above average', 'Great', 'Outstanding', 'Flawless', 'Exceptional'].indexOf(j.t)) + 1, reg = regOf(e.id), tot = REG[reg].b - REG[reg].a + 1, n = countOf(e.id);
   return `<div class="ecard"><div class="row" style="justify-content:center;gap:8px"><b class="ecard-h">${r.took ? 'It is yours.' : 'Caught!'}</b>${r.crit ? '<span class="pill ecrit">Critical capture</span>' : ''}</div>
-    ${potOn() ? `<div class="epot" role="img" aria-label="Born with ${st} of 5 stars: ${j.t}"><span class="sm">Born with</span><span class="epot-s">${Array.from({ length: 5 }, (_, i) => `<i class="${i < st ? 'on' : ''}" style="animation-delay:${0.25 + i * 0.16}s"></i>`).join('')}</span><b class="epot-t" style="animation-delay:${0.3 + st * 0.16}s">${j.t}</b></div>
+    ${potOn() ? `<div class="epot" role="img" aria-label="Born with ${st} of 5 stars: ${j.t}"><span class="sm">Born with</span><span class="epot-s">${Array.from({ length: 5 }, (_, i) => `<i class="${i < st ? (st2On() && m.sh === 1 ? 'on dm' : 'on') : ''}" style="animation-delay:${0.25 + i * 0.16}s"></i>`).join('')}</span><b class="epot-t" style="animation-delay:${0.3 + st * 0.16}s">${j.t}</b></div>
     <div class="sm tn ecard-n">${NAT[m.nat]} nature · best stat ${SN[j.best]}${szTag(m)}</div>` : szOn() && szOf(m) !== 1 ? `<div class="sm tn ecard-n">${szTag(m)}</div>` : ''}
     ${r.xp ? `<div class="sm tn exp1">+${nb(r.xp)} shared XP${r.k >= 2 ? ` · combo ${r.k}` : ''}</div>` : ''}
     ${r.bonus.c ? `<div class="ecoin"><b>+${coinEl(r.bonus.c)}</b><span class="sm">${esc(r.bonus.why.join(' · '))}</span></div>` : ''}
@@ -1947,7 +2026,7 @@ function doThrow() {
       $('#e-stars').innerHTML = Array.from({ length: 10 }, (_, k) => { const a = k / 10 * 6.283, d = 70 + Math.random() * 50; return `<i style="--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d)}px;animation-delay:${k * 0.02}s"></i>`; }).join('');
       const info = $('#e-info'); if (info) info.innerHTML = catchCard(r, e);
       { const sk = $('.estk'); if (sk) sk.textContent = `${S.cst} in a row`; }
-      { const j = judge(r.mon), n = ['Decent', 'Above average', 'Great', 'Outstanding', 'Flawless'].indexOf(j.t) + 1; for (let k = 0; k < n; k++) setTimeout(() => { if ($('.ecard')) { tone(880 + k * 150, 0, 0.06, 0.035, 'triangle'); if (k === n - 1 && n >= 4) { sfx.found(); buzz([30, 30, 120]); } } }, 250 + k * 160); }
+      { const j = judge(r.mon), n = Math.min(4, ['Decent', 'Above average', 'Great', 'Outstanding', 'Flawless', 'Exceptional'].indexOf(j.t)) + 1; for (let k = 0; k < n; k++) setTimeout(() => { if ($('.ecard')) { tone(880 + k * 150, 0, 0.06, 0.035, 'triangle'); if (k === n - 1 && n >= 4) { sfx.found(); buzz([30, 30, 120]); } } }, 250 + k * 160); }
       if (r.bonus.c) setTimeout(() => { if ($('.ecard')) sfx.coin(); }, 900);
       cry(e.id, 650); E.done = 'got'; $('#e-left').textContent = S.pend.length ? `${S.pend.length} ${S.pend.length === 1 ? 'encounter' : 'encounters'} left` : 'Last encounter';
     } else {
@@ -1974,7 +2053,7 @@ function evoShow(m, from) {
 
 /* ---------- Handlinger ---------- */
 const A = {
-  tab: el => { if (!dayOpenQ()) return; U.tab = el.dataset.k; render(); $('#main').scrollTop = 0; enter(); },
+  tab: el => { if (!dayOpenQ()) return; if (typeof townRoomTab === 'function' && townRoomTab(el.dataset.k)) return; U.tab = el.dataset.k; render(); $('#main').scrollTop = 0; enter(); },
   smore: () => { U.more = !U.more; render(); },
   today: () => todaySheet(),
   pset: el => setSheet(el.dataset.k),
@@ -1986,14 +2065,11 @@ const A = {
   minfo: el => modeInfo(el.dataset.k || ''),
   boinfo: el => { const k = el.dataset.k, it = SHOP[k], st = boostState(k); if (!it) return; toast(st === 'on' ? `${it.n} is already active.` : st === 'lk' ? `${it.n} opens at trainer level ${it.lv}.` : `${it.n} costs ${nb(it.p)} coins. You have ${nb(S.coins)}.`); },
   adm: () => { if (!isAdmin()) return; U.adm = !admOn(); try { localStorage.setItem(KEY + '.adm', U.adm ? '1' : '0'); } catch (_) {} render(); setRe(); toast(U.adm ? 'Admin view is on: everything is open, and the Sandbox is here.' : 'Admin view is off: you see what everyone sees.'); },
-  demo2: () => openSheet(`<h2 style="margin:0 0 6px">Demo v2</h2><p>${tl('Try Fokusdex v2 for a few days. It plays on a copy of your save, so your real progress is safe.')}</p><p class="sm tn">${tl('The demo closes Saturday night.')}</p>`
-    + `<div class="acts" style="margin-top:12px"><button type="button" class="btn gold" data-a="demo2go">${tl('Open demo')}</button><button type="button" class="btn nf" data-a="close">${tl('Later')}</button></div>`),
-  demo2go: () => { closeSheet(); location.href = './demo/'; },
   wnok: () => { closeSheet(); if (!giftSheet() && !jAfter() && !incSheet() && !wkDay10() && typeof raidArrive === 'function' && raidGo()) raidArrive(); },
   fpk: () => { const L = typeof myPacks === 'function' ? myPacks() : []; if (!L.length) return render(); myPacksOpen(L[0][0], L[0][1]); },   /* v146: den billigste sorten først (myPacksOpen) */
   newsok: el => { S.news = (S.news || []).filter(k => k !== el.dataset.k); save(true); render(); },
   /* «Done for today»: resten av appen kommer fram. Er det studert nok til kampene (og de er åpnet for deg), åpnes kampdagen med det samme. */
-  dn: () => { if (typeof fairGate === 'function' && fairGate()) return; S.dn = dayKey(); stamp(); save(); sfx.open(); render(); $('#main').scrollTop = 0; enter();
+  dn: () => { if (typeof fairGate === 'function' && fairGate()) return; S.dn = dayKey(); stamp(); save(); if (typeof townIn === 'function' && townIn()) return; sfx.open(); render(); $('#main').scrollTop = 0; enter();
     if (jReveal()) { U.jfrom = 'dn'; return; }
     if (has('battles') && S.party.length && openNeed() <= 0 && (!S.lad.day || (dayOld() && dayDone()))) BA.bdone(); else if (typeof raidArrive === 'function') raidArrive(); },
   lagv: el => { U.lag = el.dataset.k; U.cmp = null; render(); enter(); },
@@ -2082,6 +2158,11 @@ const A = {
   mgive: el => { const m = monBy(+el.dataset.u), k = +el.dataset.k; if (!m) return; const had = megaOpts(m.id).includes(m.ms) || isLeg(m.id); if (bondMega(m, k)) { sfx.evo(); render(); monSheet(m, 1); toast(had ? `${megaName(k)} it is.` : `${mName(m)} now holds a Mega Stone.`); } },
   train: el => { const m = monBy(+el.dataset.u); if (!m) return; U.tru = m.u; U.tri = null; trainSheet(m); },
   trsel: el => { const m = monBy(U.tru); if (!m) return; U.tri = +el.dataset.k; trainSheet(m); },
+  lvup: el => { const m = monBy(+el.dataset.u); if (!m || !tr2On()) return; const l0 = m.lv, c0 = S.coins, d0 = S.items.candy || 0, k = buyLv(m, +el.dataset.n); if (k) { const dc = d0 - (S.items.candy || 0), pc = c0 - S.coins, pay = [dc ? `${dc} Rare Candy` : '', pc ? `${nb(pc)} coins` : ''].filter(Boolean).join(' and '); sfx.coin(); render(); monSheet(m, 1); toast(`${mName(m)}: Lv ${l0} → ${m.lv}${pay ? ` for ${pay}` : ''}.`); } },   /* tr2 (sh2c: også candyene) */
+  trrec: () => { const m = monBy(U.tru); if (!m || !tr2On()) return; const c0 = S.coins; if (trRecGo(m)) { sfx.coin(); render(); trainSheet(m); toast(`${mName(m)}: recommended EVs${c0 > S.coins ? ` for ${nb(c0 - S.coins)} coins` : c0 < S.coins ? `, ${nb(S.coins - c0)} coins back` : ''}.`); } },   /* tr2 */
+  trhtall: () => { const m = monBy(U.tru); if (!m || !tr2On()) return; const c0 = S.coins, k = htAll(m); if (k) { sfx.coin(); render(); trainSheet(m); toast(`${mName(m)}: ${k} ${k > 1 ? 'stats' : 'stat'} hyper trained for ${nb(c0 - S.coins)} coins.`); } },   /* tr2 */
+  trteam: () => { if (!tr2On()) return; const c0 = S.coins, k = trainTeam(); if (k) { sfx.coin(); render(); toast(`Your team is trained${c0 > S.coins ? ` for ${nb(c0 - S.coins)} coins` : ''}.`); } },   /* tr2 */
+  shyhunt: el => { if (!sh2On()) return; const t = +el.dataset.k; if (!(t >= 0 && t < TYN.length)) return; S.shy = { d: dayKey(), t }; save(); render(); toast(`Shiny hunt: ${TYN[t]} today. Wild ${TYN[t]} Pokémon are 3 times as likely to be shiny.`); },   /* sh2 */
   trback: () => { const m = monBy(U.tru); if (m) monSheet(m); else closeSheet(); },
   triv: () => { const m = monBy(U.tru); if (!m) return; const i = U.tri; if (buyIv(m, i)) { sfx.coin(); render(); trainSheet(m); toast(`${SN[i]} is Hyper trained: it now counts as IV 31.`); } },
   trev: el => { const m = monBy(U.tru); if (!m) return; const i = U.tri, n = buyEv(m, i, +el.dataset.n); if (n) { sfx.coin(); render(); trainSheet(m); } },
@@ -2102,7 +2183,7 @@ const A = {
   tutteach: el => { const m = monBy(+el.dataset.u), x = +el.dataset.k; if (!m || !tutTeach(m, x)) return snd('warn'); sfx.learn(); render(); tutMoveSheet(x, 1); toast(`${mName(m)} learned ${MOVES[x][0]}.${m.mv.includes(x) ? '' : ' Pick it under Moves, Change on its card.'}`); },
   tutmore: el => { const m = monBy(+el.dataset.u); if (m) tutMonSheet(m); },
   tutlearn: el => { const box = el.closest('[data-u]'), m = monBy(box ? +box.dataset.u : 0), x = +el.dataset.k; if (!m) return; const why = tutWhy(m, x);
-    if (why) { const e = $('#mv-err'); if (e) e.textContent = why === 'coins' ? `You need ${nb(tutPrice(x) - S.coins)} more coins.` : why === 'symbol' ? `This one opens with the ${FACSYM[tutNeed(x)]} Symbol from the Battle Frontier.` : why === 'locked' ? lockMsg() : 'It cannot learn that one.'; return snd('warn'); }
+    if (why) { const e = $('#mv-err'); if (e) e.textContent = why === 'coins' ? `You need ${nb(tutPrice(x) - S.coins)} more coins.` : why === 'symbol' ? `This one opens with the ${FACSYM[tutNeed(x)]} Sigil from Nightfall.` : why === 'locked' ? lockMsg() : 'It cannot learn that one.'; return snd('warn'); }
     tutTeach(m, x); sfx.learn(); if (U.mvu !== m.u || !U.mvsel) { U.mvsel = m.mv.slice(); U.mvu = m.u; } if (!U.mvsel.includes(x) && U.mvsel.length < 4) U.mvsel.push(x); render(); movePick(m); toast(`${mName(m)} learned ${MOVES[x][0]}.`); },
   mvpick2: el => { const m = monBy(+el.dataset.u); if (!m) return; if (U.mvu !== m.u || !U.mvsel) { U.mvsel = m.mv.slice(); U.mvu = m.u; } movePick(m); },
   sinfo: el => itemSheet(el.dataset.k),
@@ -2213,7 +2294,7 @@ document.addEventListener('input', ev => {
   if (!v) return;
   S[v] = +ev.target.value; $('#vv-' + v).textContent = S[v] + '%';
   const now = performance.now(); if (now - volT < 180) return; volT = now;
-  if (v === 'mvol') { if (typeof PACK !== 'undefined' && PACK.vol) PACK.vol(); if (typeof MUSIC !== 'undefined') MUSIC.vol(); } else if (v === 'vol') sfx.chip(); else { const p = partner(); if (p && now - (window.cryT || 0) > 700) { window.cryT = now; cry(p.id, 0, 0.45); } }
+  if (v === 'mvol') { if (typeof PACK !== 'undefined' && PACK.vol) PACK.vol(); if (typeof MUSIC !== 'undefined') MUSIC.vol(); } else if (v === 'vol') { if (MIXOLD || !(typeof PACK !== 'undefined' && PACK.sfx('Hit Normal Damage', 0.9))) sfx.chip(); } else if (v === 'tvol') sfx.btick(); else {   /* lyd1: effektskyveren prøves med et treff (trykkene har sin egen) */ const p = partner(); if (p && now - (window.cryT || 0) > 700) { window.cryT = now; cry(p.id, 0, 0.45); } }
 });
 document.addEventListener('change', ev => { if (ev.target.dataset && ev.target.dataset.v) save(); });
 document.addEventListener('input', ev => { const t = ev.target; if (t.dataset && t.dataset.f && U.sd && U.sd[+t.dataset.i]) { U.sd[+t.dataset.i][t.dataset.f] = t.value; const e = $('#se-err'); if (e) e.textContent = ''; } });
@@ -2248,24 +2329,26 @@ function fixViewport() {
 fixViewport();
 window.addEventListener('resize', fixViewport);
 window.addEventListener('orientationchange', () => setTimeout(fixViewport, 300));
-/* STENGT (steng.js): stengeskjermen står i stedet for appen. Lagringen lastes ikke og synken kobles ikke til, så ingenting kan skrive over den. */
-if (!(typeof STENG !== 'undefined' && STENG.on)) { load(); ghLoad(); }
+load(); ghLoad();
 saveHook = ghSoon;
 /* kept = minutter fra økter som fulgte med da to lagringer møttes (jrMerge i game.js). */
 ghHook = (adopted, kept) => { const s = $('#gh-s'); if (s) s.textContent = ghState === 'ok' ? 'Sync is on.' : ghState; if ((adopted || kept) && !S.timer && ($('#ov').hidden || !S.started)) { closeOv(); render(); toast(adopted ? 'Loaded a newer save from another device.' + (kept ? ` Your ${kept} min of focus on this device were kept.` : '') : `${kept} min of focus from another device were added.`); } };
 /* En annen fane av appen har lagret noe nyere (tabSync i game.js): da vises det som gjelder nå. En økt som går, eier skjermen. */
-function tabShow() { if ((typeof STENG !== 'undefined' && STENG.on) || !tabSync()) return false; if (S.timer) showTimer(); else if ($('#ov').hidden) render(); return true; }
+function tabShow() { if (!tabSync()) return false; if (S.timer) showTimer(); else if ($('#ov').hidden) render(); return true; }
 window.addEventListener('storage', ev => { if (ev.key === KEY) tabShow(); });
-if (!(typeof STENG !== 'undefined' && STENG.on)) {
 render();
 clockCheck();
 netTime().then(o => { if (o != null && clockCheck() && $('#ov').hidden) render(); });
-if (S.started && S.timer) showTimer(); else if (!(typeof liveGate === 'function' && liveGate()) && S.started) { if (S.tour !== TOURV) tourShow(0); else if (!whatsNew() && !giftSheet() && !jAfter() && !incSheet() && !wkDay10() && typeof raidArrive === 'function' && raidGo()) raidArrive(); }
+/* Arkene som kan komme når appen åpnes (guiden, What's new, gaver, raidvarselet). v2-introen (v2i.js) kommer foran alt annet første gang v2 åpnes, også for
+   nye spillere, og kaller v2After når den er ferdig, så arkene kommer etter den. En økt som går og en kamp som står, eier skjermen: da kommer introen neste gang. */
+function bootSheets() { if (S.tour !== TOURV) tourShow(0); else if (!whatsNew() && !giftSheet() && !jAfter() && !incSheet() && !wkDay10() && typeof raidArrive === 'function' && raidGo()) raidArrive(); }
+function v2After(replay) { if (replay) return; if ($('#ov').hidden) render(); if (S.started && !S.timer && $('#ov').hidden && $('#sheet').hidden) bootSheets(); }
+A.v2intro = () => { if (typeof V2I !== 'undefined' && V2I.on()) { closeSheet(); V2I.open({ replay: 1 }); } };
+if (S.started && S.timer) showTimer(); else if (!(typeof liveGate === 'function' && liveGate())) { if (typeof V2I !== 'undefined' && V2I.due()) V2I.open(); else if (S.started) bootSheets(); }
 ghPull();
 setTimeout(() => PACK.init(), 2500);
 /* Adressen …/#lab åpner demoen direkte. */
 if (location.hash === '#lab' && S.started && !S.timer) setTimeout(() => BA.lab(), 400);
-}
 /* OPPDATERINGER: når en ny versjon er lagt ut, henter service workeren den i bakgrunnen og tar over med en gang (skipWaiting og clients.claim i
    sw.js). Da sier appen fra: rett etter at den er åpnet (og ingenting er i gang) lastes den bare på nytt, ellers kommer en stripe nederst med «Reload».
    Appen ser etter en ny versjon når den åpnes, hver gang den kommer fram igjen, og hvert 30. minutt. hadCtl: den første installasjonen er ikke en oppdatering. */
@@ -2277,8 +2360,6 @@ function updBar() {
   document.body.appendChild(b);
 }
 function updReady() {
-  /* Stengt: ingenting å lagre, den nye versjonen lastes rett inn (v2, eller en ny dato). */
-  if ((typeof STENG !== 'undefined' && STENG.on)) { location.reload(); return; }
   const busy = !!(S.timer || (typeof BT !== 'undefined' && BT.B) || !$('#ov').hidden || !$('#sheet').hidden);
   if (Date.now() - UPD.t0 < 6000 && !busy) { try { save(true); } catch (_) {} location.reload(); return; }
   UPD.on = 1; updBar();

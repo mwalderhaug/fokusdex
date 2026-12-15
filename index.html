@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- minimum-scale=1 (kv10): appen zoomer aldri ut; iOS kunne la Hjem-skjerm-appen stå zoomet ut til 2/3 etter et appbytte (town.js, townVp). -->
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
 <title>Fokusdex</title>
 <meta name="description" content="A focus timer where every minute you study earns XP, encounters and catches.">
 <meta name="theme-color" content="#1a1729">
@@ -10,11 +11,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Fokusdex">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="fig.css">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="dex.css">
+<script src="ekte.js"></script>
 <script src="look.js"></script>
 <script src="steng.js"></script>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="town.css">
+<link rel="stylesheet" href="lag.css">
 </head>
 <body>
 <main id="main" class="main"></main>
@@ -45,6 +51,7 @@
 <script src="bossf.js"></script>
 <script src="darkf.js"></script>
 <script src="pack.js"></script>
+<script src="fig.js"></script>
 <script src="bui.js"></script>
 <script src="music.js"></script>
 <script src="help.js"></script>
@@ -53,6 +60,11 @@
 <script src="liga.js"></script>
 <script src="eng.js"></script>
 <script src="pkshow.js"></script>
+<script src="dex.js"></script>
+<script src="v2i.js"></script>
+<script src="uka.js"></script>
+<script src="town.js"></script>
+<script src="lag.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

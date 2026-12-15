@@ -37,9 +37,14 @@ const dblSlim = B => !!B && (B.dblv === 'c5' || !!B.s6);
 /* C4 (Jazz 8.12 kl. 16.3x: «pokemon til høyre (mine) skal stå bittelitt på skrå … dekke litt av motsatt pokemon der de koliderer»): målt på BW-bildet med
    Toxicroak og Amoonguss står din høyre ≈ 16 spillpiksler lavere (nærmere kameraet) enn den venstre, og foran den der de møtes. */
 const DBLC4 = { me: [[8, 212], [116, 228]] };
+/* C5 som i Black/White (steg-7-kamp, Jazz 11.12), målt på BW-bildene «BW Wild Double Battle» og «Wild double battle BW» (work/steg7/kamp/README.md):
+   rammens midte og bakkelinja for plass 0 og 1. Motstanderens venstre står 5 piksler lenger bak enn den høyre; din høyre står 30 lavere (nærmere) enn
+   den venstre og foran den. Størrelsen: motstanderne 1 skjermpiksel per bildepiksel; dine 1,87 (BW har 2; Jazz 9.12: «bittelitt mindre»), som på en
+   iPhone på 390 px blir 8 hele enhetspiksler mot motstanderens 4. */
+const DBLBW = { foe: [[219, 100], [160, 95]], me: [[29, 193], [116, 223]] }, DBLBWK = { foe: 1, me: 1.87 };
 const DBLCSS = `
 .arena.dbl .cam{transform:none}
-.arena.dbl .bs .spr{transform:translateX(-50%) scale(calc(var(--z)*var(--k,1)*var(--dk,1)))}
+.arena.dbl:not(.px) .bs .spr{transform:translateX(-50%) scale(calc(var(--z)*var(--k,1)*var(--dk,1)))}
 .arena.dbl .bs.foe{--dk:${DBLDK.foe}}
 .arena.dbl .bs.me{--dk:${DBLDK.me}}
 ${['foe', 'me'].map(s => DBLPOS[s].map(([x, y], p) => `.arena.dbl .bs.${s}[data-p="${p}"]{left:${(x / 2.56).toFixed(2)}%;top:calc(${(y / 1.92).toFixed(2)}% - var(--dly,0%))}`).join('\n')).join('\n')}
@@ -81,6 +86,7 @@ ${['foe', 'me'].map(s => DBLPOS[s].map(([x, y], p) => `.arena.dbl .bs.${s}[data-
 /* Hvem som velger nå, på hovedmenyen og angrepsmenyen: de to små, den som velger med ring og hopp, den som har valgt med hake. */
 .bw .dbl-who{position:absolute;left:50%;top:calc(var(--u)*3);transform:translateX(-50%);display:flex;gap:calc(var(--u)*4);z-index:3}
 .bw-moves .dbl-who{top:auto;bottom:calc(var(--u)*7);left:calc(var(--u)*36);transform:none}
+.bw-moves.mg .dbl-who{left:50%;bottom:calc(var(--u)*6);transform:translateX(-50%)}
 .dbl-who i{position:relative;width:calc(var(--u)*22);height:calc(var(--u)*22);border-radius:50%;background:rgba(0,0,0,.35);box-shadow:0 0 0 calc(var(--u)*1) rgba(255,255,255,.35);overflow:hidden;opacity:.55}
 .dbl-who i.on{opacity:1;background:rgba(255,216,74,.25);box-shadow:0 0 0 calc(var(--u)*1.5) #ffd84a;animation:dblBob .56s steps(1) infinite}
 .dbl-who i.ok::after{content:"✓";position:absolute;right:0;bottom:0;font-style:normal;font-size:calc(var(--u)*9);color:#8dfca0;text-shadow:0 0 calc(var(--u)*2) #000}
@@ -135,12 +141,12 @@ ${['foe', 'me'].map(s => DBLPOSC[s].map(([x, y], p) => `.arena.dbl.dblc .bs.${s}
 /* C2 og én mot én «Gen 5» (Jazz 8.12 kl. 15.5x: «Pokemonene er alt for liten … hvor nærme og hvor store de er»; «Motstanderens pokemon står ikke på bakken»).
    Målt på skjermbilder fra Black/White: dine står bakfra i dobbel pikselstørrelse (2 spillpiksler per pikselen i spriten), lavt og til venstre, og kuttes av
    tekstboksen; motstanderens står i enkel størrelse med føttene på fremre del av plattformen. Spritene fra PokeAPI er beskåret helt ned til føttene. */
-.arena.dbl.dblc.dblc2 .bs .spr,#arena.s5 .bs.me .spr{transform:translateX(-50%) scale(calc(var(--z)*var(--s5,1.25)))}
+.arena.dbl.dblc.dblc2:not(.px) .bs .spr,#arena.s5:not(.px) .bs.me .spr{transform:translateX(-50%) scale(calc(var(--z)*var(--s5,1.25)))}
 .arena.dbl.dblc.dblc2 .bs.foe[data-p="0"]{left:${(DBLC2.foe[0][0] / 2.56).toFixed(2)}%;top:${(DBLC2.foe[0][1] / 1.92).toFixed(2)}%}
 .arena.dbl.dblc.dblc2 .bs.foe[data-p="1"]{left:${(DBLC2.foe[1][0] / 2.56).toFixed(2)}%;top:${(DBLC2.foe[1][1] / 1.92).toFixed(2)}%}
 .arena.dbl.dblc.dblc2 .bs.me[data-p="0"]{left:${(DBLC2.me[0][0] / 2.56).toFixed(2)}%;top:${(DBLC2.me[0][1] / 1.92).toFixed(2)}%}
 .arena.dbl.dblc.dblc2 .bs.me[data-p="1"]{left:${(DBLC2.me[1][0] / 2.56).toFixed(2)}%;top:${(DBLC2.me[1][1] / 1.92).toFixed(2)}%}
-#arena.s5 .bs.me{left:25%;top:${(204 / 1.92).toFixed(2)}%;transition:none}
+#arena.s5:not(.px) .bs.me{left:25%;top:${(204 / 1.92).toFixed(2)}%;transition:none}
 .arena.dbl.dblc.dblc2.dblc3 .bs.foe[data-p]{top:${(99 / 1.92).toFixed(2)}%}
 /* C3: kameraet under angrepene (som i Black/White): hele banen forstørres og flyttes med scale og translate (shake bruker transform, så de legges oppå
    hverandre), og rammen rundt (.bscreen) skjærer bort det som havner utenfor. HP-boksene glir ut mens kameraet står, og inn igjen når HP-en tappes. */
@@ -176,7 +182,7 @@ function dblHook() {
   /* C3: kameraet følger angrepet (camStart), står på målet i det det treffer (camHit), og går tilbake ved neste hendelse (camEnd i playOne over). */
   DBLO.playAnim = playAnim;
   playAnim = async function (B, e) {
-    if (!(B && B.cam) || calm()) return DBLO.playAnim.apply(this, arguments);
+    if (!(B && B.cam) || calm() || KAMV.kam >= 2) return DBLO.playAnim.apply(this, arguments);   /* v2: det nye kameraet (kamStart i bui.js) */
     camStart(B, e); const r = await DBLO.playAnim.apply(this, arguments); if (!e.self && !e.charge) camHit(); return r;
   };
   /* C2 og én mot én «Gen 5»: størrelsen settes i det figuren tegnes (før den dukker opp). */
@@ -252,10 +258,11 @@ function dblAimTo(p, q) {
 const dblSync = () => { if (DB && DB.el) for (const s of ['me', 'foe']) DB.v[s][DB.aim[s]] = BT.v[s]; };
 /* De to nye figurene og boksene settes inn ved siden av de vanlige (som blir plass 0). Motstanderens plass 1 står bak plass 0, og din plass 1 foran. */
 function dblDom() {
-  const ar = $('#arena'); if (!ar) return; ar.classList.add('dbl'); ar.classList.toggle('dblc', dblIsC(BT.B)); ar.classList.toggle('dblc2', dblIs2(BT.B)); ar.classList.toggle('dblc3', !!(BT.B && ['c3', 'c4', 'c5'].includes(BT.B.dblv))); ar.classList.toggle('dblc4', !!(BT.B && (BT.B.dblv === 'c4' || BT.B.dblv === 'c5'))); ar.classList.toggle('c4t', !!(BT.B && (BT.B.dblv === 'c4' || BT.B.dblv === 'c5'))); ar.classList.toggle('dblc5', !!(BT.B && BT.B.dblv === 'c5'));
+  const ar = $('#arena'); if (!ar) return; ar.classList.add('dbl'); ar.classList.toggle('dblc', dblIsC(BT.B)); ar.classList.toggle('dblc2', dblIs2(BT.B)); ar.classList.toggle('dblc3', !!(BT.B && ['c3', 'c4', 'c5'].includes(BT.B.dblv))); ar.classList.toggle('dblc4', !!(BT.B && (BT.B.dblv === 'c4' || BT.B.dblv === 'c5'))); ar.classList.toggle('c4t', !!(BT.B && (BT.B.dblv === 'c4' || BT.B.dblv === 'c5'))); ar.classList.toggle('dblc5', !!(BT.B && BT.B.dblv === 'c5')); ar.classList.toggle('px', !!(BT.B && BT.B.dblv === 'c5'));
   /* Ballen ved utsendelse flyr til den vanlige plassen (74 % og 24 % av bredden, style.css): her forskyves den til plassen den skal til. */
   const fx = $('#fx'); if (fx && typeof MutationObserver !== 'undefined') new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('pball')) {
     const sd = n.classList.contains('foe') ? 'foe' : 'me', el = $('#s-' + sd); if (el && ar.clientWidth) n.style.translate = (el.offsetLeft - ar.clientWidth * (sd === 'foe' ? 0.74 : 0.24)).toFixed(1) + 'px 0'; } }).observe(fx, { childList: true });
+  if (BT.airO) BT.airO.dbl = 1;   /* lgd1b: arenaen lyssetter ikke figurene (arena.js) */
   const sf = $('#s-foe'), sm = $('#s-me'), bf = $('#b-foe'), bm = $('#b-me');
   const mk = (cls, s, p, hid) => { const d = document.createElement('div'); d.className = cls; d.id = s + 'x' + p; d.dataset.p = p; if (hid) d.hidden = true; return d; };
   [sf, sm, bf, bm].forEach(e => { e.dataset.p = '0'; });
@@ -268,6 +275,10 @@ function dblDom() {
    høyst 176 høye. Motstanderens: 1 per piksel (1,25), men aldri utenfor høyre kant eller over toppen. Regnes når bildet er lastet. */
 function dblSeat(el, side, x, feet) {
   const im = el && el.querySelector('img.spr'); if (!im) return;
+  /* px: C5 står som i Black/White i hele enhetspiksler (sprSnap i bui.js); én mot én (g5) settes av seat i bui.js. */
+  { const ar = $('#arena'); if (ar && ar.classList.contains('px')) { if (ar.classList.contains('g5')) return;
+    const q = DBLBW[side][+el.dataset.p || 0], go = () => { if (im.naturalWidth && im.isConnected) sprSnap(el, im, DBLBWK[side], q[0], q[1], { me: side === 'me' }); };
+    if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true }); return; } }
   const go = () => { if (!im.naturalWidth || !im.isConnected) return; const w = im.naturalWidth * 0.8, h = im.naturalHeight * 0.8;
     const c5 = BT.B && BT.B.dblv === 'c5', k = side === 'me' ? (c5 ? Math.min(2.3, 162 / h) : Math.min(2.5, 176 / h)) : Math.min(1.25, (2 * (256 - x) - 4) / w, (feet - 4) / h);   /* C5 (Jazz 9.12): dine litt mindre */
     el.style.setProperty('--s5', k.toFixed(3));
@@ -314,11 +325,12 @@ async function dblFaint(B, list) {
 /* Spiller hendelsene fra dbl.js: som playEv i bui.js, men med plassene. Et treff på et nytt mål midt i et spredningsangrep (samme angriper) beholder
    scenen, så angrepet ser ut som ett. */
 async function dblRunEv(B, ev) {
+  if (typeof flowOn === 'function' && flowOn(B)) ev = flowEv(B, ev);   /* v2-kamp: mindre stopp (bui.js) */
   for (let i = 0; i < ev.length; i++) {
     const e = ev[i];
     if (BT.B !== B || !$('#arena')) return false;
     const K = BT.atk, same = K && e.t === 'hit' && (K.side === 'me' ? e.pm === DB.aim.me : e.pf === DB.aim.foe);
-    if (K && (e.t !== 'hit' || (e.pm != null && (e.pm !== DB.aim.me || e.pf !== DB.aim.foe) && !same))) await stageOff();
+    if (K && ((e.t !== 'hit' && !e.mid) || (e.pm != null && (e.pm !== DB.aim.me || e.pf !== DB.aim.foe) && !same))) await stageOff();
     if (e.t === 'faint' && ev[i + 1] && ev[i + 1].t === 'faint') {
       const list = [e]; while (ev[i + 1] && ev[i + 1].t === 'faint') list.push(ev[++i]);
       await dblFaint(B, list); dblSync(); continue;
@@ -326,15 +338,17 @@ async function dblRunEv(B, ev) {
     if (e.pm != null) dblAimTo(e.pm, e.pf);
     if (e.t === 'anim') { e.keep = []; for (let j = i + 1; j < ev.length && ev[j].t !== 'anim'; j++) if ((ev[j].t === 'vanish' && ev[j].on) || ev[j].t === 'recall') e.keep.push(ev[j].side); }
     if (e.t === 'vanish' && !e.on) { let j = i + 1; while (j < ev.length && ev[j].t === 'msg') j++; if (j < ev.length && ev[j].t === 'anim' && ev[j].side === e.side && !ev[j].charge) { ev[j].away = 1; continue; } }
+    if (typeof skyRel === 'function' && skyRel(ev, i)) continue;   /* sky1 (bui.js): Sky Drop slipper begge først når kula treffer */
     if (e.t === 'anim' && e.charge && !e.sw && ev[i + 1] && ev[i + 1].t === 'msg') { const m2 = ev[i + 1]; m2.hold = 200; e.sw = 1; ev[i + 1] = e; ev[i] = m2; i--; continue; }
     if (e.t === 'msg' && ev[i + 1] && ev[i + 1].t === 'anim') e.hold = 260;
     await playOne(B, e); dblSync(); if (e.t === 'send') dblLift();
   }
   await stageOff();
+  if (KAMV.kam >= 2) await kamDone();   /* v2-kamp: kameraet står hjemme før menyen kommer */
   return BT.B === B && !!$('#arena');
 }
 async function dblPlay(ev) {
-  const B = BT.B; BT.busy = true; dblSel(-1); drawMenu();
+  const B = BT.B; BT.busy = true; if (B && B.mode !== 'lab') liveSave(B); dblSel(-1); drawMenu();
   if (!(await dblRunEv(B, ev))) return;
   BT.busy = false;
   if (B.over) return endBattle();
@@ -352,7 +366,17 @@ function dblAsk(B, i) {
   DB.cur = i; DB.menu = DB.mvNext ? 'moves' : 'main'; DB.mv = -1;
   dblAimTo(i, null); dblSel(i); setText(`What will ${dblAt(B, 'me', i).name} do?`); drawMenu();
 }
-function dblGo(B) { const acts = DB.acts.slice(); DB.cur = -1; dblPlay(dblTurn(B, acts)); }
+function dblGo(B) {
+  const acts = DB.acts.slice(); DB.cur = -1; BT.mega = 0;
+  if (B.mode !== 'lab' && acts.some(a => a && a.t === 'item')) { for (const a of acts) if (a && a.t === 'item') { if (S.items[a.k] > 0) S.items[a.k]--; else a.t = 'none'; } save(true); }
+  dblPlay(dblTurn(B, acts));
+}
+/* lgd1: veska i doble. Det den første alt har valgt, er holdt av (én gjenstand og én bruk), og ingen får to på seg i samme runde. */
+const dblHeld = (k) => DB && DB.cur === 1 && DB.acts[0] && DB.acts[0].t === 'item' && (k == null || DB.acts[0].k === k) ? 1 : 0;
+const dblBagOn = B => B.bag != null && B.mode !== 'fac' && !(B.mode === 'lab' && B.rent);
+const dblBagLeft = B => (B.bag || 0) - dblHeld();
+const dblOwn = (B, k) => B.mode === 'lab' ? 1 : (S.items[k] || 0) - dblHeld(k);
+const dblItemOk = (B, k, i) => itemOk(B, k, i) && !(DB.cur === 1 && DB.acts[0] && DB.acts[0].t === 'item' && DB.acts[0].i === i);
 
 /* ---------- A: menyen på den nederste skjermen ---------- */
 const dblCancel = (a, t) => `<button type="button" class="bw-cancel bback" data-a="${a}" aria-label="${t || 'Back'}" style="--c:#2f84e6">${MFR}${RET}</button>`;
@@ -378,13 +402,25 @@ function dblMenu() {
     el.innerHTML = `<div class="bw bw-party bsw${pk}" style="${mim('pbg')}">${B.me.map((b, k) => { const on = B.sl.me.some((x, j) => x === k && dblAt(B, 'me', j)); return partyPanel(b, k, 'dblsw', b.hp > 0 && !on && k !== other, B.sl.me[i] === k); }).join('')}<p class="bw-tip">${dblIsC(B) ? 'Battle using which Pokémon?' : `Switch ${esc(u.name)} for which Pokémon?`}</p>${dblCancel('dblback')}</div>`;
     return;
   }
+  if (DB.menu === 'bag') {
+    const have = Object.keys(BAG).filter(k => !BAG[k].all && dblOwn(B, k) > 0), free = B.mode === 'lab';
+    el.innerHTML = `<div class="bw bw-bag">${MVBG2}<p class="bw-tip">Bag · ${dblBagLeft(B)} use${dblBagLeft(B) === 1 ? '' : 's'} left${free ? ' · free here' : ''}</p><div class="bw-items">${have.length ? have.map(k => `<button type="button" class="bw-m it" data-a="dblitem" data-k="${k}" style="--c:var(--b${BAG[k].rev ? 12 : BAG[k].cure ? 11 : 13})"${B.me.some((_, j) => dblItemOk(B, k, j)) ? '' : ' disabled'}>${MFR}<b>${esc(SHOP[k].n)}</b><span class="mty">${BAG[k].rev ? 'Revive' : BAG[k].cure ? 'Status' : 'Heal'}</span><span class="pp tn">${free ? '∞' : '× ' + dblOwn(B, k)}</span></button>`).join('') : '<p class="bw-tip">Your Bag is empty. Potions and Revives are sold in the Shop.</p>'}</div>${dblCancel('dblback')}</div>`;
+    return;
+  }
+  if (DB.menu === 'bagt') {
+    const k = DB.item;
+    el.innerHTML = `<div class="bw bw-party bsw${pk}" style="${mim('pbg')}">${B.me.map((b, j) => partyPanel(b, j, 'dbltgti', dblItemOk(B, k, j), B.sl.me.some((x, q) => x === j && dblAt(B, 'me', q)))).join('')}<p class="bw-tip">${esc(SHOP[k].n)} · on who?</p>${dblCancel('dblback')}</div>`;
+    return;
+  }
   if (DB.menu === 'moves') {
     const any = u.mv.some((x, k) => moveOk(B, k)), tag = m => { const sp = dblSpread(m); return sp ? `<span class="mfx x">${sp === 'a3' ? 'Hits all around' : 'Hits both foes'}</span>` : ''; };
+    const mg = canMega(B, 'me') && !(i === 1 && DB.acts[0] && DB.acts[0].mega); if (!mg) BT.mega = 0;
+    const mgb = mg ? `<button type="button" class="bw-mega${BT.mega ? ' on' : ''}" data-a="bmega" aria-pressed="${!!BT.mega}" aria-label="${MEGA[u.mg - 1][1] === 'Primal' ? 'Primal Reversion' : 'Mega Evolve'} with the next move"><span>${MEGA[u.mg - 1][1] === 'Primal' ? 'PRIMAL' : 'MEGA'}</span></button>` : '';
     const mvb = (k, m, pp, ok) => `<button type="button" class="bw-m${TYN[m[1]].length > 6 ? ' lg' : ''}" data-a="dblmove" data-k="${k}" style="--c:var(--b${m[1]})"${ok ? '' : ' disabled'}>${MFR}<b>${esc(m[0])}</b><span class="mty">${TYN[m[1]]}</span><span class="pp tn">${pp}</span>${k >= 0 ? tag(m) : ''}</button>`;
     const anyTag = u.mv.some(x => dblSpread(MOVES[x.i]));
-    el.innerHTML = `<div class="bw bw-moves bmv${anyTag ? ' hfx' : ''}">${MVBG}<span class="mv-foe">${B.foe.map((b, k) => `<i class="${b.hp <= 0 ? 'out' : B.sl.foe.includes(k) ? 'on' : ''}"></i>`).join('')}</span>
+    el.innerHTML = `<div class="bw bw-moves bmv${anyTag ? ' hfx' : ''}${mgb ? ' mg' : ''}">${MVBG}<span class="mv-foe">${B.foe.map((b, k) => `<i class="${b.hp <= 0 ? 'out' : B.sl.foe.includes(k) ? 'on' : ''}"></i>`).join('')}</span>
       ${any ? u.mv.map((x, k) => mvb(k, mvEff(B, u, MOVES[x.i]), `<em>PP</em>${x.pp}/${x.max}`, moveOk(B, k))).join('') : mvb(-1, ['Struggle', 0], '<em>No PP left</em>', true)}
-      <span class="mv-balls">${Array.from({ length: 6 }, (_, k) => { const b = B.me[k]; return `<i class="${!b ? 'no' : b.hp <= 0 ? 'out' : b.status ? 'st' : ''}${B.sl.me[i] === k ? ' cur' : ''}"></i>`; }).join('')}</span>${myTy}${dblWho(B)}${dblCancel('dblback')}</div>`;
+      <span class="mv-balls">${Array.from({ length: 6 }, (_, k) => { const b = B.me[k]; return `<i class="${!b ? 'no' : b.hp <= 0 ? 'out' : b.status ? 'st' : ''}${B.sl.me[i] === k ? ' cur' : ''}"></i>`; }).join('')}</span>${myTy}${dblWho(B)}${mgb}${dblCancel('dblback')}</div>`;
     return;
   }
   if (DB.menu === 'target') {
@@ -407,24 +443,28 @@ function dblMenu() {
   /* Hovedmenyen. For den andre står tilbake (til den første) der RUN står. */
   const second = i === 1 && [0].some(k => DB.acts[k] && dblAt(B, 'me', k) && !dblForced(B, k));
   el.innerHTML = `<div class="bw bw-main${pk}" style="${mim('ball')}"><button type="button" class="bw-fight bm-fight" data-a="dblfight" aria-label="Fight"><i style="${mim('fight')}"></i><span>FIGHT</span></button>
-    <button type="button" class="bw-b bw-bag bm-bag" style="${mim('bag')}" disabled><span>BAG</span></button>${second ? `<button type="button" class="bw-cancel bback dbl-undo" data-a="dblundo" aria-label="Back to the first Pokémon" style="--c:#2f84e6">${MFR}${RET}</button>` : `<button type="button" class="bw-b bw-run bm-pa" data-a="bpause" style="${mim('run')}"><span>RUN</span></button>`}<button type="button" class="bw-b bw-pk bm-pk" data-a="dblpk" style="${mim('pkmn')}"${dblBench(B).length ? '' : ' disabled'}><span>POKÉMON</span></button>
+    <button type="button" class="bw-b bw-bag bm-bag" data-a="dblbag" style="${mim('bag')}"${dblBagOn(B) && dblBagLeft(B) > 0 ? '' : ' disabled'}><span>BAG</span></button>${second ? `<button type="button" class="bw-cancel bback dbl-undo" data-a="dblundo" aria-label="Back to the first Pokémon" style="--c:#2f84e6">${MFR}${RET}</button>` : `<button type="button" class="bw-b bw-run bm-pa" data-a="bpause" style="${mim('run')}"><span>RUN</span></button>`}<button type="button" class="bw-b bw-pk bm-pk" data-a="dblpk" style="${mim('pkmn')}"${dblBench(B).length ? '' : ' disabled'}><span>POKÉMON</span></button>
     <span class="bw-balls">${B.me.map(b => `<i class="${b.hp <= 0 ? 'out' : b.status ? 'st' : ''}"></i>`).join('')}</span>${myTy}${dblWho(B)}</div>`;
 }
 /* Handlingene (lagt inn i BA av dblHook, så klikkene i ui.js finner dem). */
 const DBA = {
   dblfight: () => { if (!DB || BT.busy) return; DB.menu = 'moves'; drawMenu(); },
   dblpk: () => { if (!DB || BT.busy) return; DB.menu = 'team'; drawMenu(); },
-  dblback: () => { if (!DB || BT.busy) return; DB.menu = DB.menu === 'target' ? 'moves' : 'main'; DB.mvNext = 0; drawMenu(); },
+  dblback: () => { if (!DB || BT.busy) return; DB.menu = DB.menu === 'target' ? 'moves' : DB.menu === 'bagt' ? 'bag' : 'main'; if (DB.menu === 'main') BT.mega = 0; DB.mvNext = 0; drawMenu(); },
+  dblbag: () => { const B = BT.B; if (!DB || BT.busy || !B || !dblBagOn(B) || dblBagLeft(B) <= 0) return; DB.menu = 'bag'; drawMenu(); },
+  dblitem: el => { const B = BT.B, k = el.dataset.k; if (!DB || BT.busy || !B || !BAG[k] || BAG[k].all || dblOwn(B, k) <= 0) return; DB.item = k; DB.menu = 'bagt'; drawMenu(); },
+  dbltgti: el => { const B = BT.B, k = DB && DB.item, j = +el.dataset.k; if (!DB || BT.busy || !B || DB.menu !== 'bagt' || !dblItemOk(B, k, j) || dblBagLeft(B) <= 0) return; DB.acts[DB.cur] = { t: 'item', k, i: j }; DB.menu = 'main'; DB.mvNext = 0; buzz(12); dblAsk(B, DB.cur + 1); },
   dblundo: () => { const B = BT.B; if (!DB || BT.busy || DB.cur !== 1 || !DB.acts[0]) return; DB.acts[0] = null; DB.mvNext = 0; DB.cur = 0; DB.menu = 'main'; dblAimTo(0, null); dblSel(0); setText(`What will ${dblAt(B, 'me', 0).name} do?`); drawMenu(); },
   dblmove: el => {
     const B = BT.B; if (!DB || BT.busy || !B || B.over) return;
     const i = DB.cur, u = dblAt(B, 'me', i), k = +el.dataset.k; if (!u) return;
     const m = k >= 0 ? mvEff(B, u, MOVES[u.mv[k].i]) : STRUGGLE, live = [0, 1].filter(j => dblAt(B, 'foe', j));
     /* Ingen mål å velge: angrep på seg selv eller laget, eller bare én motstander igjen. */
-    if (!dblAtFoe(m) || (!dblSpread(m) && live.length < 2)) { DB.acts[i] = { t: 'move', k, tg: live[0] || 0 }; DB.mvNext = 1; return dblAsk(B, i + 1); }
-    DB.mv = k; DB.menu = 'target'; drawMenu();
+    const mega = BT.mega && canMega(B, 'me') ? 1 : 0; BT.mega = 0;
+    if (!dblAtFoe(m) || (!dblSpread(m) && live.length < 2)) { DB.acts[i] = { t: 'move', k, tg: live[0] || 0, mega }; DB.mvNext = 1; return dblAsk(B, i + 1); }
+    DB.mv = k; DB.mg = mega; DB.menu = 'target'; drawMenu();
   },
-  dbltgt: el => { const B = BT.B; if (!DB || BT.busy || DB.menu !== 'target') return; DB.acts[DB.cur] = { t: 'move', k: DB.mv, tg: +el.dataset.k }; DB.mvNext = 1; buzz(12); dblAsk(B, DB.cur + 1); },
+  dbltgt: el => { const B = BT.B; if (!DB || BT.busy || DB.menu !== 'target') return; DB.acts[DB.cur] = { t: 'move', k: DB.mv, tg: +el.dataset.k, mega: DB.mg ? 1 : 0 }; DB.mg = 0; DB.mvNext = 1; buzz(12); dblAsk(B, DB.cur + 1); },
   dblsw: el => { const B = BT.B; if (!DB || BT.busy) return; DB.acts[DB.cur] = { t: 'switch', i: +el.dataset.k }; DB.mvNext = 0; dblAsk(B, DB.cur + 1); },
   dblsend: el => { const B = BT.B; if (!DB || BT.busy || DB.menu !== 'need') return; const i = DB.need[0], n = +el.dataset.k; DB.menu = 'main'; DB.cur = -1; DB.mvNext = 0; dblPlay(dblSend(B, i, n)); },
   dbltagm: () => { const B = BT.B; if (!B || !B.tagp || BT.busy) return; if (BT.tagq) { BT.tagq = null; return drawMenu(); } if (tagReady(B) < 3) return toast('The partner needs a rest. It is ready again soon.'); BT.menu = 'tag'; drawMenu(); },
@@ -432,31 +472,78 @@ const DBA = {
   dbltagx: () => { if (!BT.B || BT.busy) return; BT.menu = 'moves'; drawMenu(); },
 };
 
-/* ---------- A: starten ---------- */
+/* ---------- A: starten ----------
+   lgd1: også ligaens doble (B.mode 'league', B.lgd). Da gjøres det startBattle gjør før en ekte kamp (klokka, kampen på en annen enhet, lagringen per runde),
+   trenerens arena hentes mens introen går, bossene får den store introen, og «X wants to battle!» er byttet med merket «DOUBLE BATTLE!» (lgdBanner). */
 async function dblRun(B) {
   if (BT.busy && BT.B && !BT.B.over) return;
-  BT.B = B; BT.menu = 'main'; BT.res = null; BT.ty = 0; BT.busy = true; BT.mvNext = 0;
+  dblCss(); dblHook();
+  if (B.mode !== 'lab') { if (typeof fairGate === 'function' && fairGate()) return; if (S.live && !liveMine()) return liveOther(); liveBegin(B); }
+  BT.B = B; BT.menu = 'main'; BT.res = null; BT.ty = 0; BT.busy = true; BT.mvNext = 0; BT.mega = 0; BT.tagq = null;
   const vv = (s, i) => { const n = B.sl[s][i], b = n >= 0 ? dblTeam(B, s)[n] : null; return { i: n >= 0 ? n : 0, hp: b ? b.hp : 0, st: '' }; };
   DB = { B, v: { me: [vv('me', 0), vv('me', 1)], foe: [vv('foe', 0), vv('foe', 1)] }, aim: { me: 0, foe: 0 }, acts: [null, null], cur: -1, menu: 'main', mv: -1, need: [], mvNext: 0 };
   BT.v = { me: DB.v.me[0], foe: DB.v.foe[0] };
   const prep = PACK.prep(B).catch(() => {}), first = s => B.sl[s].filter(n => n >= 0).map(n => dblTeam(B, s)[n]);
   const pre = Promise.all(first('me').map(b => preSpr(b.id, { ani: 1, back: 1, sh: b.sh, mega: b.mega })).concat(first('foe').map(b => preSpr(b.id, { ani: 1, sh: b.sh, mega: b.mega }))));
   B.me.forEach(b => preSpr(b.id, { ani: 1, back: 1, sh: b.sh, mega: b.mega })); B.foe.forEach(b => preSpr(b.id, { ani: 1, sh: b.sh, mega: b.mega }));
+  /* Trenerens arena (tarn1 i startBattle): fila og 3D-scenen hentes mens introen går. */
+  const tarn0 = B.lgd && !B.tr.wild && typeof G3C !== 'undefined' && G3C.tHas && G3C.tHas(B.tr) ? G3C.tLoad(B.tr).then(() => { const k = G3C.tKey(B.tr); return k && !calm() && G3D.can() && G3D.has('c3:' + k + 'a') ? G3D.ready('c3:' + k + 'a') : 0; }).catch(() => 0) : null;
   await PACK.introPrep(B); if (BT.B !== B) return;
-  await bossIntro(B, { quick: 1, until: prep });
+  await bossIntro(B, B.lgd && B.tr.boss ? {} : { quick: 1, until: prep });
   await prep; await Promise.race([pre, new Promise(r => setTimeout(r, 2000))]);
+  if (tarn0) await Promise.race([tarn0, new Promise(r => setTimeout(r, 3000))]);
   if (BT.B !== B) return;
-  drawBattle(); dblDom(); drawMenu();
+  drawBattle(); dblDom(); drawMenu(); if (B.lgd) packHint();
   if (dblIsC(B)) dblLine(B, 1);
   await bwait(350);
-  await say(`${who(B.tr)} wants to battle!`); if (BT.B !== B || !$('#arena')) return;
-  if (dblIsC(B)) { await bwait(500); dblLine(B, 0); }
+  if (B.lgd) await lgdBanner(B); else await say(`${who(B.tr)} wants to battle!`);
+  if (BT.B !== B || !$('#arena')) return;
+  if (dblIsC(B)) { await bwait(B.lgd ? 150 : 500); dblLine(B, 0); }
   if ($('#trn')) $('#trn').classList.add('out');
   const ok = () => BT.B === B && !!$('#arena');
   const fs = first('foe'), ms = first('me');
   for (let i = 0; i < fs.length; i++) { dblAimTo(null, i); await playOne(B, { t: 'send', side: 'foe', i: B.sl.foe[i], hp: fs[i].hp, st: '', txt: i ? `And ${fs[i].name}!` : `${B.tr.n} sent out ${fs[i].name}!` }); dblSync(); dblLift(); if (!ok()) return; }
   for (let i = 0; i < ms.length; i++) { dblAimTo(i, null); await playOne(B, { t: 'send', side: 'me', i: B.sl.me[i], hp: ms[i].hp, st: '', txt: i ? `And ${ms[i].name}!` : `Go! ${ms[i].name}!` }); dblSync(); dblLift(); if (!ok()) return; }
-  if (!(await dblRunEv(B, dblStartAb(B)))) return;
+  const ev0 = dblStartAb(B); if (B.mode !== 'lab') liveSave(B);
+  if (!(await dblRunEv(B, ev0))) return;
+  BT.busy = false;
+  if (B.over) return endBattle();
+  dblNext(B);
+}
+/* MERKET (lgd1, Jazz 15.12: «man må få info tydelig»): et kort, stort «DOUBLE BATTLE!» over banen med de to motstanderne, før de sendes ut. Ingen tekstboks å
+   vente på: det står LGDBAN ms (i kampfarten) og går av seg selv. */
+const LGDBAN = 1500, LGDBANMIN = 1100;   /* i rask kampfart står det LGDBANMIN ms, så det rekker å leses */
+async function lgdBanner(B) {
+  const ar = $('#arena'); if (!ar) return;
+  const fs = [0, 1].map(i => dblAt(B, 'foe', i)).filter(Boolean);
+  const el = document.createElement('div'); el.className = 'lgdban'; el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'Double battle: ' + fs.map(b => b.name).join(' and '));
+  el.innerHTML = `<div class="lgdb-band" aria-hidden="true"></div><div class="lgdb-in"><b class="lgdb-t">${LGDIC}Double Battle!</b><div class="lgdb-ms">${fs.map(b => `<span class="lgdb-m">${spr(b.id, { sh: b.sh, mega: b.mega, s: '60px' })}<small>${esc(b.name)}</small></span>`).join('')}</div><span class="lgdb-s">${esc(who(B.tr))} · two against two</span></div>`;
+  ar.append(el); buzz([30, 40, 30]);
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); el.classList.add('on');
+  await new Promise(r => setTimeout(r, Math.max(LGDBANMIN, LGDBAN / spdF()))); el.classList.add('out'); await bwait(320); el.remove();
+}
+/* ---------- Gjenopptak (lgd1): en dobbel som ble forlatt, tegnes slik den sto (som resumeBattle i bui.js), uten intro og utsendelse ---------- */
+async function dblResume(B) {
+  dblCss(); dblHook();
+  BT.B = B; BT.menu = 'main'; BT.res = null; BT.ty = 0; BT.busy = true; BT.live = null; BT.mvNext = 0; BT.mega = 0;
+  const vv = (s, i) => { const n = B.sl[s][i], b = n >= 0 ? dblTeam(B, s)[n] : null; return { i: n >= 0 ? n : 0, hp: b ? b.hp : 0, st: b ? b.status : '' }; };
+  DB = { B, v: { me: [vv('me', 0), vv('me', 1)], foe: [vv('foe', 0), vv('foe', 1)] }, aim: { me: 0, foe: 0 }, acts: [null, null], cur: -1, menu: 'main', mv: -1, need: [], mvNext: 0 };
+  BT.v = { me: DB.v.me[0], foe: DB.v.foe[0] };
+  ov('<div class="mid"><p class="mut">Back to the battle…</p></div>', 'battle');
+  try { await Promise.race([PACK.prep(B), new Promise(r => setTimeout(r, 4000))]); } catch (_) {}
+  if (BT.B !== B) return;
+  drawBattle(); dblDom(); drawMenu(); packHint();
+  if ($('#trn')) $('#trn').classList.add('out');
+  for (const s of ['foe', 'me']) for (let i = 0; i < 2; i++) {
+    const b = dblAt(B, s, i); if (!b) continue;
+    dblAimTo(s === 'me' ? i : null, s === 'foe' ? i : null); BT.v[s] = { i: B.sl[s][i], hp: b.hp, st: b.status };
+    paintSprite(s, ''); const sp = $('#s-' + s); if (sp) sp.className = 'bs ' + s + ' in'; if (b.v && b.v.sub && sp) sp.classList.add('subd');
+    paintBox(s); const bx = $('#b-' + s); if (bx) bx.hidden = false;
+  }
+  dblSync(); dblLift();
+  const ar = $('#arena'); if (ar && B.wx && B.wx.k) ar.dataset.wx = B.wx.k;
+  battleMusic(B);
+  await bwait(350); if (BT.B !== B || !$('#arena')) return;
   BT.busy = false;
   if (B.over) return endBattle();
   dblNext(B);

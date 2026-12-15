@@ -354,7 +354,6 @@ svg.defs{position:absolute}
 .mode .simrow{margin-top:-2px}
 .sesrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 16px;transition:transform .12s ease}
 .sesrow:active{transform:scale(.98)}
-.demo2{border:1px solid var(--acc)}
 .sesrow>.icn{font-size:22px;color:var(--acc)}.sesrow>.icn:last-child{font-size:16px;color:var(--ink3)}
 .sesrow .sp{display:flex;flex-direction:column}.sesrow b{font-weight:600}
 .oldday{padding-top:12px;padding-bottom:12px}
@@ -541,6 +540,24 @@ button.mvc[aria-pressed="false"]{opacity:.62}
 .strs{display:inline-flex;gap:1.5px;flex:none;vertical-align:middle}
 .strs i{width:11px;height:11px;background:var(--track);clip-path:polygon(50% 2%,62% 36%,98% 36%,69% 58%,80% 92%,50% 71%,20% 92%,31% 58%,2% 36%,38% 36%)}
 .strs i.on{background:var(--gold)}.strs i.tr{background:color-mix(in srgb,var(--gold) 42%,var(--track))}
+/* st2 (2A): sølv = trent, diamant = shiny (en rolig glans går over raden; stille med «reduser bevegelse»). */
+.strs i.sv{background:linear-gradient(140deg,#f3f5f9 0%,#c3cad5 45%,#8d96a6 100%)}
+/* st2c: diamanten. Fast iris-farge under, og et hvitt lysbånd som glir over raden (laget over, 300 % bredt, flyttes fra venstre til høyre).
+   Båndet står utenfor stjernen både i start og slutt, så det blir ikke noe hopp når runden starter på nytt. Gløden ligger på raden (ikke klippet). */
+.strs i.dm,.epot-s i.on.dm{background:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.95) 49%,rgba(255,255,255,.95) 51%,rgba(255,255,255,0) 62%) 100% 0/300% 100% no-repeat,linear-gradient(140deg,#f4fdff 0%,#cdf3ff 30%,#8fdcff 62%,#bfaeff 100%)}
+.strs.dia{filter:drop-shadow(0 0 2.5px rgba(150,228,255,.55))}
+.strs.dia i.dm{animation:st2sweep 4s ease-in-out infinite}
+.strs.dia i.dm:nth-child(2){animation-delay:.1s}.strs.dia i.dm:nth-child(3){animation-delay:.2s}.strs.dia i.dm:nth-child(4){animation-delay:.3s}.strs.dia i.dm:nth-child(5){animation-delay:.4s}
+@keyframes st2sweep{0%{background-position:100% 0,0 0}38%{background-position:0% 0,0 0}100%{background-position:0% 0,0 0}}
+@media (prefers-reduced-motion:reduce){.strs.dia i.dm{animation:none;background-position:0% 0,0 0}}
+.cell .gst{position:absolute;right:5px;bottom:4px;font-size:9.5px;font-weight:800;color:var(--gold)}
+/* sh2: typejakten i shiny-fanen i butikken. */
+/* tr2: nivåknappene på kortet, hurtigknappene i Train-arket og «Train team». */
+.lvq{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px 14px 12px}.trq{padding:0;margin:0 0 10px}
+.lvq .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;height:auto;min-height:44px;padding:6px 8px;white-space:normal;line-height:1.15;text-align:center}
+.lvq .lvp{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;opacity:.9;flex-wrap:wrap;justify-content:center}
+.trtm{display:flex;align-items:center;gap:10px;margin-bottom:10px}.trtm .sp{flex:1;display:flex;flex-direction:column;gap:2px}
+.shyt{display:flex;flex-wrap:wrap;gap:6px}.shyt .ty{border:0;cursor:pointer;opacity:.5;font:inherit;font-size:11.5px}.shyt .ty[aria-pressed="true"]{opacity:1;box-shadow:0 0 0 2px var(--ink)}
 .strs.lg i{width:15px;height:15px}
 .szt{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:9px;font-size:10.5px;font-weight:650;letter-spacing:.02em;background:var(--soft);color:var(--ink2);white-space:nowrap}
 .szt.sz2{color:var(--blue);background:color-mix(in srgb,var(--blue) 15%,transparent)}
@@ -1056,13 +1073,17 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
 @keyframes dkRise{from{box-shadow:inset 0 0 0 rgba(255,138,42,0);background:rgba(3,1,6,0)}to{box-shadow:inset 0 0 calc(var(--u,1.5px)*46) rgba(255,138,42,.75);background:rgba(3,1,6,.62)}}
 .arena.dkrise::after{content:"";position:absolute;inset:0;pointer-events:none;animation:dkRise 1.3s ease-in forwards}
 /* I raid står den legendariske skarpt mot stedet bak: en tynn lys kant og en svak glød i fargen dens, uten den store pulserende glorien. */
-.arena.rv .bs.ace .spr{animation:none;filter:drop-shadow(0 0 1px rgba(255,255,255,.75)) drop-shadow(0 0 5px color-mix(in srgb,var(--cc) 50%,transparent))}
+.arena.rv .bs.ace .spr{animation:none;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--cc) 34%,transparent))}   /* pu1: uten den hvite kanten (så limt på ut) */
 /* Figurene i en arena (arena.js) tegnes på et lerret med stedets lys; bildet under skjules. Den legendariske trenger ikke glorien der. */
 .bs img.spr.lit0{opacity:0!important}
 .arena.rv .bs.ace .lit{filter:none}
 /* Raseriet: den legendariske gløder i sin egen farge resten av kampen, og kanten av banen pulserer. */
 @keyframes ragePulse{50%{filter:drop-shadow(0 0 12px var(--cc)) drop-shadow(0 0 4px #fff) saturate(1.5)}}
 .arena .bs.foe.rage .spr{animation:ragePulse .8s ease-in-out infinite;filter:drop-shadow(0 0 6px var(--cc)) saturate(1.3)}
+/* pu1: lerretet arenaen lyser spriten på, får ikke CSS-gløden (arenaens kantlys bærer raseriet, arena.js litDom) */
+.arena .bs.foe.rage .spr.lit{animation:none;filter:none}
+/* rg2: i en egen arena (.arn) får heller ikke bildet CSS-gløden, også før arenaen har lyst det (et formbytte) */
+.arena.arn .bs.foe.rage .spr{animation:none;filter:none}
 /* Steg 7.0: raidbossen samler kraft til signaturen sin (sigCheck): hvit glød som puster raskere enn raseriet, til den slippes løs. */
 @keyframes sigPulse{50%{filter:drop-shadow(0 0 18px #fff) drop-shadow(0 0 6px var(--cc)) brightness(1.3)}}
 .arena .bs.foe.sigq .spr{animation:sigPulse .5s ease-in-out infinite;filter:drop-shadow(0 0 9px #fff) drop-shadow(0 0 3px var(--cc))}
@@ -1109,11 +1130,21 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
    Din Pokémon står midt på den og er stor nok til at overkroppen vises over boksen (de små flyttes litt bakover, se seatMe). */
 .arena.has-scene .bs.foe{left:calc(45% + 28.6%*var(--cz));top:calc(80% - 28.5%*var(--cz))}
 .arena.has-scene .bs.me{left:calc(45% - 8%*var(--cz));top:calc(80% + 17%*var(--cz) - var(--ly,0%))}
+/* asj (arenasjekken 15.12): Kyogre i 3D-arenaen uten 3D-figuren (.fig0: Gen 5-bildet, c3/382.js). GIF-en svømmer opp og ned (0–27 rader over bunnen av ruta,
+   18 i snitt), så den svevde rundt 26 pt over skummet rundt plassen hans. Plassen flyttes ned 18 rader, og arenaens mid legger havet over det som stikker
+   under vannlinja. 2D-arenaen (raid2.js) og 3D-figuren står som før. */
+.asj .arena.fig0.lg382 .bs.foe{margin-top:calc(18px*var(--z)*var(--k,1)*var(--cz))}
 /* Den legendariske som 3D-figur (raid3c.js): figuren tegnes av arenaen, så bildet er usynlig og boksen står der figuren står (lavakanten, 362 × 228 av 512 × 384).
    Din egen står nede til venstre og er kuttet av bildekanten, som i Black og White (132 × 452). */
 .arena.fig3 .bs.foe{left:calc(45% + 25.7%*var(--cz));top:calc(80% - 20.62%*var(--cz))}
 .arena.fig3 .bs.me{left:calc(45% - 19.22%*var(--cz));top:calc(80% + 37.7%*var(--cz) - var(--ly,0%))}
 .arena.fig3 .bs.foe .spr{opacity:0!important;animation:none!important}
+/* ky1: Kyogre har sin egen plass med 3D-figuren (at [330, 200] i c3/382.js), så boksen og treffene følger figuren */
+.arena.fig3.lg382 .bs.foe{left:calc(45% + 19.45%*var(--cz));top:calc(80% - 27.92%*var(--cz))}
+/* asj (arenasjekken 15.12): den mørke Mewtwo er PokeAPI-stillbildet (96 × 96, dkPaint) med 13 tomme rader under føttene, mens GIF-ene har føttene i kanten av ruta.
+   I 3D-arenaen hans (c3/150.js, 'dk150', på bakken) sto føttene derfor 17 pt over kontaktskyggen og plassen: plassen flyttes ned like mye som de tomme radene,
+   så øynene (.sineye), treffene og EBDX følger med. */
+.asj .arena.arn.lgdk .bs.foe{margin-top:calc(13px*var(--z)*var(--k,1)*var(--cz))}
 /* Laget til 3D-figuren: over dempingen og effektene bak figurene, under din egen. Følger kameraet som bakgrunnen (.cam og #world). */
 .cam.f3k{z-index:auto;pointer-events:none}.cam.f3k .world{z-index:auto}
 .arena.has-scene .trn{top:11%}
@@ -1268,6 +1299,18 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
 .abb{position:absolute;z-index:4;top:36%;left:0;display:flex;flex-direction:column;gap:calc(var(--u)*1);padding:calc(var(--u)*4) calc(var(--u)*18) calc(var(--u)*4) calc(var(--u)*8);color:#fff;font-family:var(--dsf);font-weight:var(--fw);font-size:calc(var(--u)*11*var(--fz));line-height:1.05;
   background:linear-gradient(90deg,rgba(12,16,30,.94),rgba(12,16,30,.88) 70%,rgba(12,16,30,0));box-shadow:inset 0 calc(var(--u)*1.5) 0 #6ad0ff,inset 0 calc(var(--u)*-1.5) 0 #6ad0ff;text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #000;animation:abbIn .22s cubic-bezier(.2,.9,.3,1) both;transition:transform .3s ease-in,opacity .3s}
 .abb b{font-size:calc(var(--u)*14*var(--fz));font-weight:var(--fw);color:#ffe86a}
+/* v2-kamp: merkene i bildet (flowChip i bui.js): boost med pil og tall, status og småmeldingene, over figuren det gjelder. Mørk pille, farget tekst. */
+.fchip{position:absolute;z-index:5;display:flex;align-items:center;gap:calc(var(--u)*5);padding:calc(var(--u)*2) calc(var(--u)*5);border-radius:calc(var(--u)*4);background:rgba(10,14,28,.86);box-shadow:0 0 0 calc(var(--u)*.8) rgba(255,255,255,.28),0 calc(var(--u)*1.5) calc(var(--u)*4) rgba(0,0,0,.35);color:#fff;font-family:var(--dsf);font-weight:var(--fw);font-size:calc(var(--u)*10*var(--fz));line-height:1;white-space:nowrap;pointer-events:none;text-shadow:calc(var(--u)*.8) calc(var(--u)*.8) 0 #000;transform:translate(-50%,-100%);animation:fchipA var(--fl,1.3s) linear forwards}
+.fchip b{display:flex;align-items:center;gap:calc(var(--u)*2);font-weight:inherit}
+.fchip b i{width:0;height:0;border-left:calc(var(--u)*3) solid transparent;border-right:calc(var(--u)*3) solid transparent}
+.fchip b.up{color:#ffb36a}.fchip b.up i{border-bottom:calc(var(--u)*4.5) solid currentColor}
+.fchip b.dn{color:#8cc4ff}.fchip b.dn i{border-top:calc(var(--u)*4.5) solid currentColor}
+.fchip.eff{color:#ffe26a}.fchip.crit{color:#ff8a5a}.fchip.weak{color:#c8cede}.fchip.prot{color:#8ff0ff}.fchip.ok{color:#9cffb8}.fchip.wx{color:#f0e0a8}
+.fchip.up{color:#ffb36a}.fchip.dn{color:#8cc4ff}.fchip.brn{color:#ff9a5a}.fchip.psn{color:#e0a0ff}.fchip.par{color:#ffe050}.fchip.slp{color:#d4d4e4}.fchip.frz{color:#a8f0ff}.fchip.conf{color:#ff9ad8}
+@keyframes fchipA{0%{opacity:0;transform:translate(-50%,-80%) scale(.7)}9%{opacity:1;transform:translate(-50%,-100%) scale(1.06)}15%{transform:translate(-50%,-100%) scale(1)}78%{opacity:1;transform:translate(-50%,-118%)}100%{opacity:0;transform:translate(-50%,-126%)}}
+.bs.fbl .spr{animation:fblA .34s ease-out}
+.bs.fbl[data-fk="brn"] .spr{--fc:#ff7a3a}.bs.fbl[data-fk="psn"] .spr{--fc:#c870ff}.bs.fbl[data-fk="par"] .spr{--fc:#ffe040}.bs.fbl[data-fk="frz"] .spr{--fc:#90f0ff}.bs.fbl[data-fk="slp"] .spr{--fc:#c8c8e0}.bs.fbl[data-fk="conf"] .spr{--fc:#ff8ad0}.bs.fbl[data-fk="prot"] .spr{--fc:#8ff0ff}.bs.fbl[data-fk="eff"] .spr,.bs.fbl[data-fk="crit"] .spr{--fc:#fff2a0}
+@keyframes fblA{0%,100%{filter:none}35%{filter:drop-shadow(0 0 calc(var(--u)*3) var(--fc,#fff)) brightness(1.35)}}
 .abb.me{top:auto;bottom:46%}
 .abb.foe{left:auto;right:0;top:13%;align-items:flex-end;padding:calc(var(--u)*4) calc(var(--u)*8) calc(var(--u)*4) calc(var(--u)*18);background:linear-gradient(270deg,rgba(30,12,14,.94),rgba(30,12,14,.88) 70%,rgba(30,12,14,0));box-shadow:inset 0 calc(var(--u)*1.5) 0 #ff8a6a,inset 0 calc(var(--u)*-1.5) 0 #ff8a6a;animation-name:abbInR}
 .abb.out{opacity:0;transform:translateX(-30%)}
@@ -1528,6 +1571,9 @@ button.pill{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2)}butt
 .bwi-go{position:absolute;left:0;right:0;bottom:calc(var(--u)*5);text-align:center;font-size:calc(var(--u)*9);letter-spacing:.12em;opacity:0;text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #000}
 .bwi.go .bwi-s .bwi-cls{opacity:0}
 .bwi.go .bwi-go{animation:bwiGo 1.15s ease-in-out infinite}
+/* «Press to enter»: klassen go på #bwi skal ikke arve den store Start-knappen (.go), som ga feltene over og under båndene temafargen og runde hjørner. */
+.ov.battle .bwi.go,.bwi.go{background:#000;border-radius:0;box-shadow:none;min-height:0;color:inherit;font-weight:inherit;transition:none}
+.ov.battle .bwi.go:active,.bwi.go:active{transform:none}
 @keyframes bwiGo{0%,100%{opacity:.4}50%{opacity:1}}
 .bwi-n{position:absolute;bottom:calc(var(--u)*7);display:flex;flex-direction:column;gap:calc(var(--u)*2);text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #000,0 0 calc(var(--u)*4) rgba(0,0,0,.6);max-width:60%}
 .bwi-bar.foe .bwi-n{left:calc(var(--u)*10)}
@@ -2905,6 +2951,25 @@ button.pkm{cursor:pointer}
 .flk.full i{animation:frGlow 1.4s ease-in-out infinite}
 .flk.wide{width:100%}
 .flkrow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+/* nf13 (Nightfall v2 del 1, bak nøkkelen nf2): MÅNEN er flaksmåleren (ny måne når den er tom, fullmåne når neste utkast har en sjelden ball),
+   og det HELDIGE LØPET (Fortune Seal) er en gull-linje over kartet og veien i gull. Månen er en nattscene i begge temaene. */
+.nfmoon{display:inline-flex;align-items:center;justify-content:center;justify-self:start;line-height:0}
+.nfmoon .nfmo-s{display:block;overflow:visible}
+.nfmo-d{fill:#252c52}.nfmo-l{fill:#e9f0ff}.nfmo-r{fill:none;stroke:rgba(205,217,255,.55);stroke-width:.8}
+.nfmoon.full .nfmo-s{filter:drop-shadow(0 0 4px rgba(233,240,255,.75)) drop-shadow(0 0 10px rgba(255,215,94,.45))}
+.nfmoon.full .nfmo-l,.nfmo-row .full .nfmo-l,.nfmo-map.full .nfmo-l{fill:#fff6da}
+.ft.luck .nfmoon{margin:2px 0}.fts.shelf .ft.luck .nfmoon{flex:0 0 auto}
+.nfmo-row{display:flex;justify-content:space-between;align-items:flex-start;margin-top:12px;padding:9px 12px 7px;border-radius:14px;background:#0d1233}
+.nfmo-row span{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:30px;opacity:.45}.nfmo-row span.on{opacity:1}
+.nfmo-row span.on .nfmo-s{filter:drop-shadow(0 0 5px rgba(233,240,255,.7))}
+.nfmo-row small{font-size:10px;line-height:1.2;color:#cfd8ff;min-height:12px}
+.nfmo-map .nfmo-d{fill:#1b2142}.nfmo-map .nfmo-r{stroke:rgba(205,217,255,.4)}
+.nfmo-map.full{filter:drop-shadow(0 0 5px rgba(255,236,170,.8))}
+.nfmap.lucky{box-shadow:inset 0 2px 0 var(--gold),0 0 0 1px color-mix(in srgb,var(--gold) 50%,transparent),0 0 18px color-mix(in srgb,var(--gold) 22%,transparent)}
+.nfmap.lucky .nf-rd.done{stroke:var(--gold)}
+.nf-lk{stroke:var(--gold);stroke-width:1.4;fill:none;opacity:.85}
+.nf-lkt{fill:var(--gold);font-size:8px;font-weight:800;letter-spacing:.24em}
+.fbseal-on.nf2{display:flex;align-items:center;gap:6px}.fbseal-on.nf2::before{content:"";flex:0 0 18px;height:2px;border-radius:1px;background:var(--gold);box-shadow:0 0 6px var(--gold)}
 .flkb{width:100%;border:0;background:none;padding:2px 0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .fact{position:sticky;bottom:10px;z-index:3}
 /* scenen der en ball åpnes: mørk i begge utseender, som et lite rampelys */
@@ -3393,7 +3458,15 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 @media (prefers-reduced-motion:reduce){.etf i,.etf-m,.etf::after{animation:none!important}}
 /* Steg 7 (område 7, Jazz 8.12): trenerkampene som i Black/White (klassen g5 på #arena, se drawBattle og seat i bui.js). Din Pokémon i dobbel størrelse nede til
    venstre, kuttet av kanten og tekstboksen; kameraet under angrepene (bcamStart) med HP-boksene som glir ut; og en tett tekstboks. */
-#arena.g5 .bs.me{left:25%;top:106.25%}
+#arena.g5 .bs.me{left:23.05%;top:110.42%}
+#arena.g5 .bs.foe{left:73.83%;top:51.04%}
+/* px (steg-7-kamp, Jazz 11.12): figurene får bredde og høyde i hele enhetspiksler fra sprSnap i bui.js, ikke en CSS-skalering, og banebildet står 1:1.
+   Uten banebilde (ingen pakke) ligger plattformene der Black/White har dem. */
+.arena.px .bs{transition:none}
+.arena.px .bs .spr{transform:none;transition:filter .14s}
+#arena.g5 .cam{transform:none;transition:none}
+.arena.g5:not(.has-scene) .plat.pf{right:1.5%;top:42%;width:49%;height:15%}
+.arena.g5:not(.has-scene) .plat.pm{left:-18%;bottom:-22%;width:104%;height:47%}
 .arena.g5~.btext{background:linear-gradient(rgba(20,28,50,.93),rgba(8,12,26,.97))}
 .arena.g5.camon{transform-origin:0 0!important}
 .arena.g5 .hpb{transition:transform .26s cubic-bezier(.4,0,.2,1)}
@@ -3899,3 +3972,244 @@ button.etf i{animation-delay:var(--dl,0s)!important}
 .pko.bigr::before{width:98vmax;height:98vmax;margin:-49vmax 0 0 -49vmax;-webkit-mask:radial-gradient(circle closest-side,#000 0,transparent 100%);mask:radial-gradient(circle closest-side,#000 0,transparent 100%)}
 .pk-flash::after{left:-42.5vmax;top:-42.5vmax;width:85vmax;height:85vmax;-webkit-mask:radial-gradient(circle closest-side,#000 0,transparent 100%);mask:radial-gradient(circle closest-side,#000 0,transparent 100%)}
 .pk-flash::before{left:-34vmax;top:-34vmax;width:68vmax;height:68vmax;background:radial-gradient(circle closest-side,color-mix(in srgb,#fff 70%,var(--fc)) 0,color-mix(in srgb,var(--fc) 60%,transparent) 30%,transparent 100%)}
+/* ---------- NIGHTFALL (nf3, 11.12): seglene, vokterne, kartet over natta, entréen og banene. Alt tegnet i kode. ---------- */
+.nfsg{width:1.2em;height:1.2em;vertical-align:-.22em;flex:none}
+.tsb.nfw{background:#0c0b12}.tsb.nfw svg{position:relative;width:100%;height:100%;display:block}
+/* nf11: VOKTERNE SOM FOLK (nfWardenFig). Figuren fra pakken står skarp på bunnen, med lyset i vokterens farge bak. På kortet i lyset, i VS og på
+   trenerplassen fritt som trenerne (med et svakt skjær i fargen), i entréen stor og uten ramme (silhuetten tennes i fargen), og ved kista til høyre for pakkene. */
+.nfwi{position:relative;display:block;width:100%;height:100%}
+.nfwi .nfwi-l{position:absolute;inset:0;background:radial-gradient(56% 50% at 50% 60%,color-mix(in srgb,var(--wc) 46%,transparent),color-mix(in srgb,var(--wc) 10%,transparent) 66%,transparent 84%)}
+.nfwi .nfwi-i{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;image-rendering:pixelated;-webkit-user-drag:none;user-select:none}
+.nfwc-p .nfwi .nfwi-i{top:7%;height:93%}
+.trn .nfwi-l,.bwi .nfwi-l,.nfent-p .nfwi-l{display:none}
+.trn .nfwi .nfwi-i,.bwi .nfwi .nfwi-i{filter:drop-shadow(0 0 1.5px color-mix(in srgb,var(--wc) 80%,transparent)) drop-shadow(0 0 6px color-mix(in srgb,var(--wc) 35%,transparent))}
+.nfent-p.pic{width:min(56vw,216px);border-radius:0;overflow:visible;box-shadow:none;animation-name:nfentpf}
+@keyframes nfentpf{0%{opacity:0;transform:translateY(18px) scale(.94);filter:brightness(0) drop-shadow(0 0 0 var(--wc))}30%{opacity:1;filter:brightness(0) drop-shadow(0 0 5px var(--wc))}100%{opacity:1;transform:none;filter:brightness(1) drop-shadow(0 0 12px color-mix(in srgb,var(--wc) 45%,transparent))}}
+.nfcache.pic{position:relative;padding-right:112px;min-height:138px;overflow:hidden}
+.nfcache-w{position:absolute;right:8px;bottom:0;width:100px;height:124px;pointer-events:none}
+.nfcache-w .nfwi-l{background:radial-gradient(60% 46% at 50% 72%,color-mix(in srgb,var(--wc) 40%,transparent),transparent 78%)}
+@media (prefers-reduced-motion:reduce){.nfent-p.pic{filter:none}}
+/* Kartet: en nattscene i begge temaer (himmelen er framdriften). */
+.nflad{margin:6px 0 2px}.nflad p{margin:8px 2px 0}
+.nfmap{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:360/300;background:#080a1b;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 14px 34px rgba(0,0,0,.34)}
+.nfmap-s{display:block;width:100%;height:100%}
+.nf-st{fill:#fff}.nf-st.k0{animation:nftw 3.1s ease-in-out infinite}.nf-st.k1{animation:nftw 4.3s ease-in-out -1.2s infinite}.nf-st.k2{animation:nftw 5.2s ease-in-out -2.6s infinite}
+@keyframes nftw{50%{opacity:.14}}
+.nf-rd{fill:none;stroke-linecap:round}
+.nf-rd.far{stroke:rgba(255,255,255,.26);stroke-width:2;stroke-dasharray:.5 7}
+.nf-rd.done{stroke:#ffcf8a;stroke-width:3.2}
+.nf-rd.nxt{stroke:#fff;stroke-width:2.4;stroke-dasharray:5 6;animation:nfmarch 1s linear infinite}
+@keyframes nfmarch{to{stroke-dashoffset:-11}}
+.nf-nb{fill:rgba(255,255,255,.16);stroke:rgba(255,255,255,.36);stroke-width:1}
+.nf-n.done .nf-nb{fill:#ffd9a0;stroke:#fff3d6;stroke-width:1.2}
+.nf-n.next .nf-nb{fill:#fff;stroke:none}
+.nf-np{fill:none;stroke:#fff;stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:nfpulse 1.5s ease-out infinite}
+@keyframes nfpulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+.nf-wh{fill:var(--wc);opacity:0}
+.nf-wb{fill:#0b0a12;stroke:var(--wc);stroke-width:1.6;stroke-opacity:.5}
+.nf-wi{fill:var(--wc);opacity:.55}
+.nf-w.far{opacity:.8}
+.nf-w.next .nf-wh{opacity:.24;transform-box:fill-box;transform-origin:center;animation:nfhalo 2s ease-in-out infinite}
+.nf-w.next .nf-wb{stroke-opacity:1;stroke-width:2.2}.nf-w.next .nf-wi{opacity:1}
+.nf-w.done .nf-wb{fill:var(--wc);stroke:#fff;stroke-opacity:.85}.nf-w.done .nf-wi{fill:#0b0a12;opacity:.92}
+@keyframes nfhalo{50%{opacity:.42;transform:scale(1.12)}}
+.nf-al{font:800 8.5px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:.2em;fill:#fff;opacity:.4}
+.nf-al.on{fill:var(--wc);opacity:1}
+.nf-me.walk{animation:nfwalk .8s cubic-bezier(.4,0,.2,1) both}
+@keyframes nfwalk{from{transform:translate(var(--fx),var(--fy))}to{transform:translate(0,0)}}
+.nf-fl path{transform-box:fill-box;transform-origin:50% 100%}
+.nf-f1{animation:nfflick .9s ease-in-out infinite alternate}.nf-f2{animation:nfflick .6s ease-in-out -.3s infinite alternate}
+@keyframes nfflick{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.94,1.08) skewX(-3deg)}100%{transform:scale(1.05,.95) skewX(3deg)}}
+.nf-sp{opacity:0;animation:nfspark 1.4s linear var(--d) infinite}
+@keyframes nfspark{0%{transform:translate(0,0);opacity:.95}100%{transform:translate(var(--x),-22px);opacity:0}}
+.nfmap.dawn .nf-dawn{animation:nfdawn 2.6s ease-out .3s both}
+@keyframes nfdawn{from{opacity:0}to{opacity:1}}
+.nfend{margin-bottom:10px}
+/* Vokterens kort før kampen: mørkt i begge temaer, med kanten i vokterens farge. */
+.nfwc{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;padding:14px;position:relative;overflow:hidden;color:#f4f2f8;background:linear-gradient(135deg,color-mix(in srgb,var(--wc) 18%,#12111a),#0d0c13 70%);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--wc) 65%,transparent),0 0 34px color-mix(in srgb,var(--wc) 22%,transparent)}
+.nfwc-p{width:92px;height:92px;border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px color-mix(in srgb,var(--wc) 50%,transparent)}
+.nfwc-p .tsb{width:100%;height:100%;border-radius:0}
+.nfwc-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nfwc-k{font-size:10.5px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--wc)}
+.nfwc-n{font-size:30px;font-weight:900;line-height:1.02;letter-spacing:.02em}
+.nfwc-e{font-size:14px;font-weight:600;opacity:.92}
+.nfwc-q{font-size:12.5px;font-style:italic;opacity:.72;margin-top:3px}
+.nfwc-s{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:8px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--wc) 30%,transparent);color:var(--wc)}
+.nfwc-s .nfsg{width:30px;height:30px}
+.nfwc-s span{display:flex;flex-direction:column;gap:1px}.nfwc-s b{font-size:15px}.nfwc-s small{color:rgba(255,255,255,.68);font-size:12px}
+/* Entréen. Slaget kommer 0,9 s inn: seglet blusser, ringen går ut, og navnet slår inn. */
+.nfent{position:fixed;inset:0;z-index:60;border:0;padding:20px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;font:inherit;text-align:center;cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(90% 60% at 50% 42%,color-mix(in srgb,var(--wc) 24%,#07060c),#05040a 72%);animation:nfentin .3s ease-out both,nfentsh .3s linear .9s}
+.nfent.out{animation:nfentout .42s ease-in both}
+@keyframes nfentin{from{opacity:0}to{opacity:1}}@keyframes nfentout{to{opacity:0}}
+@keyframes nfentsh{0%,100%{transform:none}25%{transform:translate(3px,-2px)}50%{transform:translate(-3px,2px)}75%{transform:translate(2px,1px)}}
+.nfent-sg{position:absolute;left:50%;top:42%;width:min(78vw,320px);height:min(78vw,320px);color:var(--wc);opacity:0;transform:translate(-50%,-50%);animation:nfentsg 3.6s ease-out .25s both}
+.nfent-sg .nfsg{width:100%;height:100%}
+@keyframes nfentsg{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}17%{opacity:.45;transform:translate(-50%,-50%) scale(.92)}20%{opacity:.95;transform:translate(-50%,-50%) scale(1.05)}34%{opacity:.16;transform:translate(-50%,-50%) scale(1)}100%{opacity:.11;transform:translate(-50%,-50%) scale(1.06)}}
+.nfent-rg{position:absolute;left:50%;top:42%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;box-shadow:0 0 0 2px var(--wc);opacity:0;animation:nfentrg .9s ease-out .9s both}
+@keyframes nfentrg{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(4.2)}}
+.nfent-p{position:relative;width:min(46vw,176px);aspect-ratio:1;border-radius:30px;overflow:hidden;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--wc) 70%,transparent),0 0 60px color-mix(in srgb,var(--wc) 40%,transparent);opacity:0;animation:nfentp 1.5s cubic-bezier(.2,.8,.2,1) 1.05s both}
+.nfent-p svg{width:100%;height:100%;display:block}
+@keyframes nfentp{0%{opacity:0;transform:translateY(18px) scale(.94);filter:brightness(0)}30%{opacity:1;filter:brightness(0)}100%{opacity:1;transform:none;filter:brightness(1)}}
+.nfent-k{position:relative;margin-top:14px;font-size:11.5px;font-weight:800;letter-spacing:.34em;color:var(--wc);opacity:0;animation:nfentf .5s ease-out 1.5s both}
+.nfent-n{position:relative;font-size:clamp(44px,15vw,68px);font-weight:900;letter-spacing:.06em;line-height:1;text-shadow:0 0 28px color-mix(in srgb,var(--wc) 70%,transparent);opacity:0;animation:nfentn .5s cubic-bezier(.2,1.4,.3,1) .9s both}
+@keyframes nfentn{0%{opacity:0;transform:scale(1.9);letter-spacing:.4em}60%{opacity:1}100%{opacity:1;transform:none;letter-spacing:.06em}}
+.nfent-e{position:relative;font-size:17px;font-weight:600;opacity:0;animation:nfentf .5s ease-out 1.75s both}
+.nfent-q{position:relative;max-width:300px;margin-top:10px;font-size:14.5px;font-style:italic;color:rgba(255,255,255,.84);opacity:0;animation:nfentf .6s ease-out 2.3s both}
+.nfent-s{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;font-size:11px;letter-spacing:.12em;color:rgba(255,255,255,.42)}
+@keyframes nfentf{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* Seglet på resultatkortet, og flammen ved seiersrekka (--fh = hvor varm den er). */
+.nfmedal .nfm-d{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:var(--mc);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--mc) 30%,#14121b),#0c0b12 75%);box-shadow:0 0 0 2px var(--mc),0 0 22px color-mix(in srgb,var(--mc) 50%,transparent);animation:fbmdrop .7s cubic-bezier(.2,1.5,.4,1) .2s both}
+.nfmedal .nfm-d .nfsg{width:32px;height:32px}
+:root[data-theme="light"] .nfmedal b{color:color-mix(in srgb,var(--mc) 50%,#1a1820)}
+.nfsk-f{position:relative;flex:none;width:26px;height:36px;display:none}
+.nfsk.hot .nfsk-f,.nfsk.fire .nfsk-f{display:block}
+.nfsk-f i{position:absolute;left:50%;bottom:4px;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
+.nfsk-f i:first-child{--w:calc(11px + var(--fh) * 2.3px);width:var(--w);height:var(--w);margin-left:calc(var(--w) / -2);background:#ff8a3c;box-shadow:0 0 14px rgba(255,138,60,.7);animation:nfskf .8s ease-in-out infinite alternate}
+.nfsk-f i:last-child{--w:calc(5px + var(--fh) * 1.3px);width:var(--w);height:var(--w);margin-left:calc(var(--w) / -2);bottom:5px;background:#ffe2a0;animation:nfskf .55s ease-in-out -.2s infinite alternate}
+@keyframes nfskf{0%{transform:rotate(45deg) scale(1)}100%{transform:rotate(40deg) scale(1.1,.93)}}
+/* Veivalget og Scout (bare med FACFORK). */
+.nfopts{display:grid;gap:8px}
+.nfopt{display:flex;flex-direction:column;gap:3px;text-align:left;padding:12px 14px;border-radius:18px;border:0;font:inherit;color:inherit;background:var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.nfopt b{font-size:17px}.nfopt small{color:var(--gold);font-weight:700}
+.nfopt.k-h{box-shadow:0 0 0 1.5px #ff8a4c}.nfopt.k-s{box-shadow:0 0 0 1.5px #8fd0c0}
+.fts.nfsc{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+/* Himmelen bak skjermene følger akten (mørkt tema; i lyst tema står morgenhimmelen fra fbbg). Lyskasterne er ute: natta har ingen scene. */
+.ov.nfbg::after{display:none}
+:root:not([data-theme="light"]) .ov.nfbg.a1{--fs1:#191340;--fs2:#4a215c;--fs3:#a8424c;--fs4:#e2803f}
+:root:not([data-theme="light"]) .ov.nfbg.a2{--fs1:#04050d;--fs2:#0a0e27;--fs3:#121a3c;--fs4:#1f2c5a}
+:root:not([data-theme="light"]) .ov.nfbg.a3{--fs1:#05080f;--fs2:#0c1a26;--fs3:#143036;--fs4:#1f4a4a}
+:root:not([data-theme="light"]) .ov.nfbg.a4{--fs1:#2a2548;--fs2:#6a4a7a;--fs3:#e98f66;--fs4:#ffd98a}
+/* Banene i kampen: én per akt, tegnet med de samme feltene som de andre banene (himmel, horisont, bakke og plattformer). */
+.a-nf1{--sk1:#2a1a4a;--sk2:#7a3562;--hz:#e2803f;--g1:#5a3a52;--g2:#241a32;--p1:#c98a6a;--p2:#7a4f5e;--p3:#3c2a44}
+.a-nf2{--sk1:#05060f;--sk2:#0f1634;--hz:#27356a;--g1:#1c2748;--g2:#0a0d1f;--p1:#8fa6d8;--p2:#4a5c92;--p3:#232c52}
+.a-nf3{--sk1:#060a12;--sk2:#0f1f2c;--hz:#24504e;--g1:#173436;--g2:#08131a;--p1:#8fd0c0;--p2:#3f7f78;--p3:#1c4044}
+.a-nf4{--sk1:#3a2f5c;--sk2:#b0607a;--hz:#ffd08a;--g1:#8a6a5a;--g2:#3a2c3c;--p1:#ffe2a8;--p2:#c9925e;--p3:#6e4a44}
+.a-nf2 .abg::before,.a-nf3 .abg::before{opacity:.35}
+.a-nf2 .abg::after,.a-nf3 .abg::after{inset:0 0 80% 0;-webkit-mask:none;mask:none;opacity:.85;background:radial-gradient(1px 1px at 9% 30%,#fff,transparent),radial-gradient(1px 1px at 24% 62%,#fff,transparent),radial-gradient(1.5px 1.5px at 41% 24%,#fff,transparent),radial-gradient(1px 1px at 58% 52%,#fff,transparent),radial-gradient(1px 1px at 73% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 58%,#fff,transparent),radial-gradient(1px 1px at 96% 30%,#fff,transparent)}
+@media (prefers-reduced-motion:reduce){.nfmap *,.nfent,.nfent *,.nfmedal .nfm-d,.nfsk-f i{animation:none!important}.nfent-sg{opacity:.12}.nfent-p,.nfent-k,.nfent-n,.nfent-e,.nfent-q{opacity:1}}
+
+/* ---------- NIGHTFALL nf4 (11.12): kartet får kjennetegn per bånd (byen, stjerneskuddet, nordlyset, sola når natta er klar), og vokterens kiste. ---------- */
+.nf-al.on{fill:#fff;opacity:1}
+.nf-city{opacity:.94}
+.nf-shoot{opacity:0;animation:nfshoot 9s linear 2s infinite}
+@keyframes nfshoot{0%,92%{opacity:0;transform:translate(0,0)}93%{opacity:.9}100%{opacity:0;transform:translate(46px,15px)}}
+.nf-au{opacity:.07;animation:nfau 7s ease-in-out infinite alternate}.nf-au.b{opacity:.05;animation-duration:9s;animation-delay:-3s}
+@keyframes nfau{from{opacity:.035}to{opacity:.11}}
+.nf-rays{transform-box:fill-box;transform-origin:center;animation:nfrays 26s linear infinite}
+.nf-rays path{stroke:#ffe9ad;stroke-width:2;stroke-linecap:round;fill:none;opacity:.85}
+@keyframes nfrays{to{transform:rotate(360deg)}}
+.nf-w.sun .nf-wh{opacity:.5;fill:#ffe9ad}
+.nfwc-k{letter-spacing:.14em;font-size:10px}
+/* Vokterens kiste: pakkene kampen ga, lagt fram én og én. */
+.nfcache{margin:0 0 10px;padding:12px 14px 14px;border-radius:18px;text-align:left;color:#f4f2f8;background:linear-gradient(135deg,color-mix(in srgb,var(--wc) 16%,#12111a),#0d0c13 75%);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--wc) 60%,transparent)}
+.nfcache-h{display:block;font-size:10.5px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--wc);margin-bottom:10px}
+.nfcache-r{display:flex;flex-wrap:wrap;gap:8px}
+.nfcache-p{display:inline-flex;animation:nfcin .45s cubic-bezier(.2,1.5,.4,1) calc(.9s + var(--i) * .17s) both}
+@keyframes nfcin{from{opacity:0;transform:translateY(-26px) scale(.5) rotate(-12deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.nfcache-p{animation:none!important}.nf-shoot{display:none}}
+
+/* ---------- NIGHTFALL nf7 (11.12): aktkortet. Himmelen er aktens, romertallet står stort bak navnet, og kortet går av seg selv etter to sekunder. ---------- */
+.nfact{position:fixed;inset:0;z-index:58;border:0;margin:0;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font:inherit;text-align:center;cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent;animation:nfentin .35s ease-out both}
+.nfact.out{animation:nfentout .38s ease-in both}
+.nfact.a1{background:linear-gradient(180deg,#191340 0,#4a215c 46%,#a8424c 78%,#e2803f 100%)}
+.nfact.a2{background:radial-gradient(60% 34% at 72% 26%,rgba(188,212,255,.2),transparent 70%),linear-gradient(180deg,#04050d 0,#0a0e27 50%,#17123b 100%)}
+.nfact.a3{background:radial-gradient(90% 26% at 40% 34%,rgba(111,255,210,.12),transparent 70%),linear-gradient(180deg,#05080f 0,#0c1a26 55%,#143036 100%)}
+.nfact.a4{background:linear-gradient(180deg,#ffd98a 0,#e98f66 20%,#6a4a7a 52%,#2a2548 100%)}
+.nfact-k{position:relative;font-size:11.5px;font-weight:800;letter-spacing:.38em;opacity:0;animation:nfentf .5s ease-out .15s both}
+.nfact-r{position:absolute;left:50%;top:50%;transform:translate(-50%,-56%);font-family:Georgia,'Times New Roman',serif;font-size:min(70vw,300px);font-weight:700;line-height:1;letter-spacing:-.02em;color:rgba(255,255,255,.09);animation:nfactr 2.4s ease-out both;pointer-events:none}
+@keyframes nfactr{from{transform:translate(-50%,-56%) scale(.9);opacity:0}25%{opacity:1}to{transform:translate(-50%,-56%) scale(1.06);opacity:1}}
+.nfact-n{position:relative;font-size:clamp(34px,11.5vw,54px);font-weight:900;letter-spacing:.08em;line-height:1.05;text-shadow:0 2px 24px rgba(0,0,0,.45);opacity:0;animation:nfactn .6s cubic-bezier(.2,.9,.3,1) .3s both}
+@keyframes nfactn{from{opacity:0;transform:translateY(14px);letter-spacing:.3em}to{opacity:1;transform:none;letter-spacing:.08em}}
+.nfact-q{position:relative;margin-top:8px;font-size:15px;font-style:italic;color:rgba(255,255,255,.86);opacity:0;animation:nfentf .6s ease-out .8s both}
+@media (prefers-reduced-motion:reduce){.nfact,.nfact *{animation:none!important}}
+/* nf9: kista: større pakker og navnet under. */
+.nfcache-p .pk-ic{width:44px;height:58px;border-radius:9px}.nfcache-p .pk-ic i{width:18px;height:18px}
+.nfcache-n{display:block;margin-top:10px;font-size:13.5px;font-weight:700;color:#f4f2f8}
+/* nf10: i kampen og i introen står vokteren fritt (ingen flate bak), som trenerbildene. */
+.trn .tsb.nfw,.bwi .tsb.nfw{background:none}.trn .nfwd .nfw-bg,.bwi .nfwd .nfw-bg{display:none}
+/* lgd1: doble i ligaen. Merket (to ringer side om side) i oransje, delte streker i rundeoversikten, kortet på oppstillingen og det store merket i kampen. */
+:root{--dbl:#ff9b52;--dblb:#ff9b52}
+:root[data-theme="light"]{--dbl:#bf5410}
+.lgdb{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 7px;border-radius:999px;background:color-mix(in srgb,var(--dbl) 20%,transparent);color:var(--dbl);font-weight:800;font-size:12px;letter-spacing:.02em;white-space:nowrap;line-height:1.35}
+.lgdb.big{font-size:17px;padding:5px 14px 5px 11px;gap:7px}
+.lgdi{width:1.5em;height:.9em;fill:none;stroke:currentColor;stroke-width:2.3;flex:none}
+.lgd-l{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}
+.lgp.ten i.d2{box-shadow:inset 0 0 0 1.6px var(--dbl);background-image:linear-gradient(90deg,transparent calc(50% - 1px),rgba(0,0,0,.62) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px))}
+.lgp.ten i.d2.cur{background-color:var(--dbl)}
+.lrow .lgdb{margin-top:5px}
+.card.lgdpre{display:flex;flex-direction:column;align-items:flex-start;gap:7px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--dbl) 55%,transparent)}
+.lgdban{position:absolute;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none}
+.lgdb-band{position:absolute;left:-6%;right:-6%;top:17%;bottom:21%;background:linear-gradient(90deg,transparent,rgba(24,12,4,.86) 10%,rgba(24,12,4,.86) 90%,transparent);border-top:2px solid var(--dblb);border-bottom:2px solid var(--dblb);transform:scaleX(0);transition:transform .26s cubic-bezier(.2,.9,.25,1)}
+.lgdb-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;opacity:0;transform:scale(1.3);transition:opacity .2s,transform .32s cubic-bezier(.2,.9,.25,1)}
+.lgdban.on .lgdb-band{transform:scaleX(1)}.lgdban.on .lgdb-in{opacity:1;transform:none}
+.lgdban.out .lgdb-band{transform:scaleX(0);transition-duration:.3s}.lgdban.out .lgdb-in{opacity:0;transform:scale(.94)}
+.lgdb-t{display:flex;align-items:center;gap:8px;color:#fff;font-size:27px;font-weight:900;font-style:italic;letter-spacing:.02em;text-transform:uppercase;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 16px color-mix(in srgb,var(--dblb) 75%,transparent)}
+.lgdb-t .lgdi{color:var(--dblb);width:1.25em;height:.8em;stroke-width:2.6}
+.lgdb-ms{display:flex;gap:26px;margin-top:2px}
+.lgdb-m{display:flex;flex-direction:column;align-items:center;gap:1px}
+.lgdb-m small{color:#fff;font-size:11px;font-weight:800;text-shadow:0 1px 0 #000}
+.lgdb-s{color:#ffd8b6;font-size:11px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.lgdb-band,.lgdb-in{transition:none}}
+/* lgd1b: VS-skjermen i en dobbel: de to som leder side om side. */
+.bwi-bar.me.d2 .sprb+.sprb{left:calc(var(--u)*80)}
+/* gd1: Gym Leader (dev/steg7/v2/GYM_LEADER.md): merkeskrinet, typene, laget, stigen og premiene */
+.gdcase{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;padding:10px;border-radius:18px;background:color-mix(in srgb,var(--soft) 70%,transparent);margin:2px 0 4px}
+.gdb{--s:100%;position:relative;width:var(--s);aspect-ratio:1;max-width:var(--s);justify-self:center;display:flex;align-items:center;justify-content:center;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:color-mix(in srgb,var(--ink2) 22%,transparent)}
+.gdb.on{background:radial-gradient(circle at 34% 28%,#fff8 0 18%,transparent 46%),linear-gradient(150deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 60%,#000))}
+.gdb .tyi{--c:#fff!important;width:62%;height:62%;background:none!important}
+.gdb .tyi svg{width:100%;height:100%;fill:#fff}
+.gdtys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gdt{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 9px;border-radius:16px;border:1px solid color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 14%,var(--card));color:var(--ink);min-height:84px}
+.gdt b{font-size:14px;font-weight:600}
+.gdt small{font-size:11.5px;color:var(--ink2)}
+.gdt.has{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 75%,#fff)}
+.gdt:disabled{opacity:.4}
+.gdt .tyi{width:26px;height:26px}
+.gdslots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.gdslot{aspect-ratio:1;border-radius:14px;border:1px dashed color-mix(in srgb,var(--ink2) 50%,transparent);display:flex;align-items:center;justify-content:center;background:none;padding:0}
+.gdslot.on{border-style:solid;border-color:color-mix(in srgb,var(--tc) 70%,transparent);background:color-mix(in srgb,var(--tc) 16%,var(--card))}
+.gdcnt{gap:6px;align-items:center}
+.gdcnt .pill.bad{background:var(--red);color:#fff}
+.gdlist{display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow:auto;padding:2px}
+.gdrow{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:14px;border:1px solid transparent;background:var(--card);color:var(--ink);text-align:left}
+.gdrow .sp{display:flex;flex-direction:column}
+.gdrow.on{border-color:color-mix(in srgb,var(--tc) 70%,transparent);background:color-mix(in srgb,var(--tc) 16%,var(--card))}
+.gdlad{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;align-items:start}
+.gds{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.gds i{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:15px;background:var(--soft);color:var(--ink2)}
+.gds i .icn{width:18px;height:18px}
+.gds small{font-size:10.5px;color:var(--ink2);line-height:1.15}
+.gds.done i{background:color-mix(in srgb,var(--tc) 55%,var(--card));color:#fff}
+.gds.now i{background:var(--gold);color:#2a2109;box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 30%,transparent)}
+.gds.pro i{border-radius:12px}
+.gds.pro.now i{background:linear-gradient(150deg,#ffe9b4,var(--gold))}
+.gdstr{display:flex;flex-direction:column;gap:8px}
+.gdbig{font-size:22px}
+.gdring{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.gdp{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;background:var(--soft);text-align:center}
+.gdp small{font-size:11px;color:var(--ink2)}
+.gdp b{font-size:10.5px;font-weight:600;line-height:1.15}
+.gdp.now{background:color-mix(in srgb,var(--gold) 26%,var(--card));box-shadow:inset 0 0 0 1px var(--gold)}
+.gdp.pro small{color:var(--gold)}
+.gdnx{display:flex;flex-direction:row;align-items:center;gap:12px}
+.gdnx .sp{display:flex;flex-direction:column;gap:2px}
+.gdnx.pro{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 60%,transparent)}
+.gdsil img{filter:brightness(0) saturate(0);opacity:.85}
+.gdwin{color:var(--gold)}
+.gdteam{display:flex;gap:4px;flex-wrap:wrap}
+.gdbadge{display:flex;flex-direction:row;align-items:center;gap:14px}
+.gdbb{flex:none;width:84px}
+.gdbadge .sp{display:flex;flex-direction:column;gap:3px}
+.gdres{display:flex;flex-direction:column;gap:6px}
+/* gd2: Gym Leader: treningen før kamp 1 og pakkene */
+.gdtr{display:flex;flex-direction:column;gap:6px}
+.gdtrr{display:flex;gap:6px;flex-wrap:wrap}
+.gdtb{display:flex;align-items:center;gap:4px;padding:3px 10px 3px 4px;border-radius:999px;border:1px solid color-mix(in srgb,var(--tc) 50%,transparent);background:color-mix(in srgb,var(--tc) 12%,var(--card));color:var(--ink);font-size:12.5px;font-weight:600}
+.gdp .pk-ic{width:18px;height:22px;margin:1px 0}
+.gdpks{display:flex;flex-direction:column;gap:8px}
+.gdpkr{display:flex;flex-wrap:wrap;gap:8px}
+.gdpk{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:14px;background:color-mix(in srgb,var(--pc,var(--gold)) 16%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc,var(--gold)) 45%,transparent)}
+.gdpk .pk-ic{width:22px;height:28px}
+
+.wnimg{display:block;width:100%;height:auto;border-radius:12px;margin:8px 0 4px}   /* v164: bildene i What's new */

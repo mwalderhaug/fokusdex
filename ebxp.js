@@ -263,7 +263,7 @@ void main(){
     const u = side === 'me' ? 0 : 1, t = o.self ? u : 1 - u, ix = s => s === 'me' ? 0 : 1;
     const hide = [false, false], keep = [false, false];
     for (const s of o.hide || []) hide[ix(s)] = true; for (const s of o.keep || []) keep[ix(s)] = true;
-    const rec = EBX.record(key, { me, foe, user: u, target: t, hitNum: o.hitNum || 0, multiHit: !!o.multiHit, args: o.args || [], hide, keep });
+    const rec = EBX.record(key, { me, foe, user: u, target: t, hitNum: o.hitNum || 0, multiHit: !!o.multiHit, args: o.args || [], hide, keep, still: !!o.still });
     if (rec) rec.side = side;
     return rec;
   };

@@ -614,7 +614,7 @@ void main(){ float y = vO.y * ${THL}., fr = uK.x * ${THL}.; if (y > fr) discard;
       S.thread.visible = ta > 0.01; S.thread.position.set(A0[0], A0[1], A0[2]); S.TH.uK.value.set(Math.pow(tk, 2.4), ta * 0.8, 0, 0); } };
 
   /* ---------- Kameraene: der et menneske kunne stått. Lavt og på stativ i det store, og korte klipp først etter treffet. ---------- */
-  const ACAM = [-0.55, 0.22, 3.5, 40], FCAM = [-0.42, 0.2, 2.35, 38];
+  const ACAM = [-0.55, 0.5, 3.5, 40], FCAM = [-0.42, 0.2, 2.35, 38];   /* jg1: arenakameraet litt høyere (før y 0,22) */
   const aimAt = (cp, fv, home, px, kq) => { const tg = [cp[0], cp[1], cp[2] - 3]; for (let i = 0; i < 18; i++) { K.cam(cp[0], cp[1], cp[2], tg[0], tg[1], tg[2], fv); const q = K.proj(home[0], home[1], home[2]); tg[0] -= (px[0] - q.x) * kq; tg[1] += (px[1] - q.y) * kq; } return tg; };
   const CUT = [0, 4.9, 8.4, PRE, Q.CLOSE, Q.WIDE, Q.LOW, Q.FREE, Q.TAG, Q.LAST];
   let TGL = null;
@@ -712,7 +712,7 @@ void main(){ float y = vO.y * ${THL}., fr = uK.x * ${THL}.; if (y > fr) discard;
       for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(206,222,255,${(0.2 + 0.6 * rnd(i, 5)).toFixed(2)})`; g.fillRect(floor(512 * rnd(i, 1)), floor(190 * rnd(i, 2)), 1, 1); }
       const gf = g.createLinearGradient(0, 236, 0, 384); gf.addColorStop(0, '#10141e'); gf.addColorStop(1, '#080a10'); g.fillStyle = gf; g.fillRect(0, 236, 512, 148); },
     ev: { enter: { len: 0.6, cues: [[0, 'tick']] }, field: { len: 1.6, cues: [[0, 'rumble'], [0.45, 'hit'], [0.45, 'sfx', 'Doom Desire part2']] }, rage: { len: 1.5, cues: [[0, 'rumble'], [0.5, 'cry']] } } });
-  X.arena(385, { home: [0, 0, 0], foe: [377, 198], me: [190, 372], models: [], edge: null, env: ENV,
+  X.arena(385, { home: [0, 0, 0], foe: [377, 158], me: [190, 372],   /* jg1: home 40 over føttene, så steintoppen står der spriten står */ models: [], edge: null, env: ENV,
     cam: () => ({ fv: ACAM[3], cp: ACAM.slice(0, 3), kq: 0.005, tg: [ACAM[0] - 0.2, 0.1, 0] }),
     place(K, T) { const S = { scene: new T.Scene(), figs: [], T }; place(T, S); S.slit.visible = S.slit2.visible = S.fan.visible = false; return S; },
     dress(S, K, T) { const m = K.ray(190, 372, GY0 + 0.25); S.meG = [m.x, m.z]; const r = K.boulder(0.85, 33, { d: 3, j: 0.16, sy: 0.5, flat: 1, cap: 0.3, mat: S.mRock }); r.position.set(m.x, gy(m.x, m.z) + 0.02, m.z); r.frustumCulled = false; S.scene.add(r);
@@ -722,8 +722,8 @@ void main(){ float y = vO.y * ${THL}., fr = uK.x * ${THL}.; if (y > fr) discard;
         const m2 = new T.Mesh(inst(T, new T.PlaneGeometry(1, 1), n, { aP: [A, 4], aV: [B, 4], aS: [D, 4] }), K.shader(STV, STF, U, Object.assign(K.blend.add(), { side: T.DoubleSide }))); m2.frustumCulled = false; m2.renderOrder = 7; S.scene.add(m2); return m2; })(); },
     state(S, t, o, st) { const { p2, fT } = st, rg = sm5(p2), fa = fT < 98 ? fT : -1, zap = fa >= 0.45 ? Math.exp(-(fa - 0.45) * 2.2) : 0; stage(S, Q.LEN + 8 + t, 1, { rg, zap }); S.sky.position.set(S.cp[0], S.cp[1], S.cp[2]); S.rg = rg; S.zap = zap; S.pu = 0.5 + 0.5 * sin(TAU * t / 6.2); },
     scene(As, S3, sn, q) { const P = q.P, zap = S3.zap || 0, rg = S3.rg || 0, pu = S3.pu || 0;
-      C.lightSet({ amb: C.blend('#aab4d2', '#a8a4dc', rg), sat: 1, lift: '#0a1024', lights: [{ col: '#c9b6ff', a: 0.1 + 0.12 * rg + 0.4 * zap, h: 0.5 }, { col: '#8fe0d6', a: 0.06 + 0.05 * pu, h: 0.3 }], rim: [{ col: '#ffe6b8', dx: -0.35, dy: -1, a: 0.75 }, { col: '#b89cff', dx: 0.2, dy: -1, a: 0.2 + 0.5 * rg + 0.6 * zap }],
-        me: { amb: '#aab4d2', sat: 0.97, lights: [{ col: '#c9b6ff', a: 0.12 + 0.4 * zap, h: 0.6, top: 1 }], rim: [{ col: '#ffe6b8', dx: -0.3, dy: -1, a: 0.55 }] } });
-      C.contact(As.foe[0], As.foe[1] + 30, 34 * As.fk, { a: 0.5, col: '#01020a', sy: 0.16 }); C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.45, col: '#02030a', sy: 0.2 });
+      C.lightSet({ amb: C.blend('#aab4d2', '#a8a4dc', rg), sat: 1, lift: '#0a1024', lights: [{ col: '#c9b6ff', a: 0.1 + 0.12 * rg + 0.4 * zap, h: 0.5 }, { col: '#8fe0d6', a: 0.06 + 0.05 * pu, h: 0.3 }], rim: [{ col: '#ffe6b8', dx: ASJ ? 0.35 : -0.35, dy: ASJ ? 1 : -1, a: 0.75 }, { col: '#b89cff', dx: ASJ ? -0.2 : 0.2, dy: ASJ ? 1 : -1, a: 0.2 + 0.5 * rg + 0.6 * zap }],
+        me: { amb: '#aab4d2', sat: 0.97, lights: [{ col: '#c9b6ff', a: 0.12 + 0.4 * zap, h: 0.6, top: 1 }], rim: [{ col: '#ffe6b8', dx: ASJ ? 0.3 : -0.3, dy: ASJ ? 1 : -1, a: 0.55 }] } });   /* asj (ka1): kantlyset fra kometen bak ham, oppe til venstre (CMD). dx, dy er retningen lyset GÅR (K.mon i raidk.js, som pu1 i arena.js), så fortegnet er snudd: før lå kanten på undersiden */
+      C.contact(As.foe[0], As.foe[1] + 4, 34 * As.fk, { a: 0.5, col: '#01020a', sy: 0.16 });   /* jg1: på steinen (før + 30) */ C.contact(As.me[0], As.me[1] - 3, 60 * As.mk, { a: 0.45, col: '#02030a', sy: 0.2 });
       P.bloom = 0.4 + 0.25 * zap; P.bloomT = 0.62; P.vig = 0.2 + 0.1 * rg; P.vigc = '#0a1230'; P.grain = 0.03; P.grade = { tint: '#fff6ea', sat: 1.1, con: 1, lift: '#0a1024', exp: 1.06 }; if (zap > 0.5) P.sh = (P.sh || 0) + 1.1 * zap; } });
 })();

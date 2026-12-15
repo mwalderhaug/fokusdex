@@ -19,12 +19,26 @@
    fx(X, m, sp): artens eget lag oppå den legendariske (Shadow Mewtwos årer, sms1), tegnet i bildets egne piksler etter lyset og bare der bildet er. scene(S) kan
    derfor også tegne skyggen og speilbildet til de to (K.cur.sp = den legendariske, K.cur.sps.me = din egen) i takt med figurene.
    Lar bildet seg ikke hente, står kampskjermens eget bilde som før. */
+/* NØKKELEN TIL ARENASJEKKEN (asj, v2-arenasjekk 15.12): rettingene fra gjennomgangen av alle arenaene er på som standard: kantlyset på den siden lyset kommer fra
+   (raid, trenerhallene, ute og i Nightfall), figurer som sto ved siden av plassen sin (Shadow Mewtwo, Kyogre uten 3D-figuren, Shaymin på steinen), skyggene og
+   speilbildet under føttene i trenerhallene, løperen og fyrfatene hos Elite Four, lyset i skurkebasene og banelinja i 2D-hallen. Det gamle fås med
+   localStorage 'fokusdex.asj' = '0' (leses når siden lastes). I koden: ASJ ? nytt : gammelt; i style.css klassen asj på <html>. */
+const ASJ = (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.asj') === '0' ? 0 : 1; } catch (_) { return 1; } })();
+try { if (ASJ && typeof document !== 'undefined' && document.documentElement) document.documentElement.classList.add('asj'); } catch (_) {}
 const ARENA = (() => {
   const C = CINE, K = C.kit, I = C._, { W, H, max, min, floor, c01, seg, eo } = K, A = { defs: {} };
   A.def = (id, d) => { A.defs[id] = d; d.id = id; if (d.film) K.film(id, Object.assign({ gl: 1, ani: 1, arena: id, use: d.use || [] }, d.film)); };
   A.has = id => !!A.defs[id];
   /* Plassene i bildet (512 × 384, før kampens kamera zoomer): den legendariske og din egen. */
   A.FOE = [377, 198]; A.ME = [190, 372];
+  /* tarn1: i trenerkampene (g5) står din Pokémon som i Black/White (25 %, 106,25 % av arenaen): plassen i bildet før kameraet, for kampens zoom cz. */
+  A.meG5 = cz => [230.4 + (128 - 230.4) / cz, 307.2 + (408 - 307.2) / cz];
+  /* asj (arenasjekken 15.12): i trenerkampene (g5) står motstanderen der sprSnap (bui.js) satte bildet, i hele enhetspiksler, ikke i A.FOE (377, 198): bakkelinja ligger
+     2 piksler høyere, og GIF-rammen er flyttet med dx2 og dg (SPRFOT). Skyggene havnet derfor under og ved siden av føttene. Plassene måles i arenaens piksler:
+     foe = [rammens midte i Black/White, bakkelinja] (kontaktskyggen, gresstustene, tåka), foeG = [midten av GIF-rammen, bunnen av den] (silhuettskyggen og speilbildet
+     med box: 1, c3/t_gym.js). Bare med nøkkelen (ASJ). */
+  A.foeG5 = (el, arW) => { const im = el && el.querySelector('img.spr'); if (!im || !arW) return null; const u = arW / W, ex = parseFloat(el.style.left), ey = parseFloat(el.style.top), il = parseFloat(im.style.left), iw = parseFloat(im.style.width), ib = parseFloat(im.style.bottom) || 0;
+    return isFinite(ex) && isFinite(ey) && isFinite(il) && isFinite(iw) ? { foe: [ex / u, ey / u], foeG: [(ex + il + iw / 2) / u, (ey - ib) / u] } : null; };
   /* Størrelsen den legendariske får i kampen: pose = { cz, k } fra kampen (foePose i bui.js), med samme tak som kampskjermen setter (seat i bui.js),
      så den aldri kuttes av kanten eller toppen. sp = bildet (med animasjonen, som har målene til GIF-ruta). */
   A.fit = (pose, sp) => { const an = sp && sp.ani, w = an ? an.gw : sp ? sp.cv.width : 96, h = an ? an.gh : sp ? sp.cv.height : 96, cz = pose.cz, fx = 256 * (0.45 + 0.286 * cz), fy = 192 * (0.8 - 0.285 * cz); return { cz, k: min(pose.k, max(60, min(150, 2 * (256 - fx) - 6)) / (w * 0.8 * cz), max(50, min(106, fy - 5)) / (h * 0.8 * cz)), km: pose.km || 1.9 }; };
@@ -52,12 +66,15 @@ const ARENA = (() => {
     let cv = D.cv; if (!cv || !cv.isConnected || cv.previousElementSibling !== im) { if (cv && cv.isConnected) cv.remove(); cv = D.cv = document.createElement('canvas'); cv.className = 'spr ok lit'; im.after(cv); }
     if (cv.width !== sp.w || cv.height !== sp.h) { cv.width = sp.w; cv.height = sp.h; }
     const x = cv.getContext('2d'), P = I.newP(); P.light = side === 'me' && L.me ? Object.assign({}, L, L.me) : L;
+    /* pu1: raseriet (fase 2) som kantlys i artens farge ovenfra, som puster (før en CSS-glød oppå lyset) */
+    if (side === 'foe' && cur.p2 > 0.01) P.light = Object.assign({}, P.light, { rim: (P.light.rim || []).concat([Object.assign({ col: cur.cc, dx: 0, dy: 1, a: cur.p2 * (0.4 + 0.16 * Math.sin(T * 7.8)) * (P.light.rageK == null ? 1 : P.light.rageK) }, P.light.rt ? { rt: 3 } : null)]) });   /* lys4: med stedslyset dempet (rageK) og bare på tykke deler */
     /* sms1: artens eget lag (L.fx) bare på den legendariske; lerretet sier hvilket (data-fx), så testene ser det */
     const fx = side === 'foe' && typeof L.fx === 'function' ? L.fx : null, fid = fx ? String(fx.id || 'fx') : ''; if (cv.dataset.fx !== fid) cv.dataset.fx = fid;
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, sp.w, sp.h);
     I.set(x, T, P, { id: 'dom:' + side, f: cur.f, sp, sps: {}, cc: cur.cc });
     try { K.mon(sp.w / 2, sp.h, 1, { box: 1, ft: T - D.t0, hq: 1, fx: fx ? (X, w, h, ax, ay, m) => fx(X, m, sp) : null }); A.glow(sp.w / 2, sp.h, 1, side === 'foe' ? L.glow : null, { box: 1, ft: T - D.t0, hq: 1 }); } catch (e) { C.err = String(e && e.stack || e); return off(); }
     const fl = im.style.filter || ''; if (cv.style.filter !== fl) cv.style.filter = fl;
+    for (const k of ['width', 'height', 'left', 'bottom', 'transform']) if (cv.style[k] !== im.style[k]) cv.style[k] = im.style[k];   /* etter1: målene fra sprSnap (trenerkampene, .arena.px) */
     im.classList.add('lit0'); D.ft = T - D.t0; return sp;
   };
   /* ---------- Kampen ---------- back = lerretet bak figurene, front = lerretet foran, o.mid = lerretet mellom figurene. o = { cc, k, mid } (BT.airO i bui.js).
@@ -76,8 +93,9 @@ const ARENA = (() => {
       if (!on || !back.isConnected) return; raf = requestAnimationFrame(step); if (held) return;
       /* Holder ikke enheten 60 bilder i sekundet (målt over tid), tegnes annethvert bilde. */
       if (slow > 30 && (skip = !skip)) return;
-      const c0 = performance.now(), T = now(), S = state(T, Object.assign({ cc: cur.cc, ev, hits, val, p2: ev.rage == null ? 0 : eo(seg(T, ev.rage + 0.5, ev.rage + 3.2)), rage: ev.rage != null, ft: dom.foe.ft || 0, ftm: dom.me.ft || 0, fk: kOf(dom.foe, 1), mk: kOf(dom.me, 1.9) }, F3 ? { fig3: 1, foe: F3.foe, me: F3.me } : null));
-      const rs = K.gl() ? C.RS : 1, B = I.buf(rs), g = B.getContext('2d'), P = I.newP();
+      const g5 = arEl && arEl.classList.contains('g5'), czA = g5 ? parseFloat(arEl.style.getPropertyValue('--cz')) || 1.1 : 1;   /* tarn1 */
+      const c0 = performance.now(), T = now(), S = state(T, Object.assign({ cc: cur.cc, ev, hits, val, p2: ev.rage == null ? 0 : eo(seg(T, ev.rage + 0.5, ev.rage + 3.2)), rage: ev.rage != null, ft: dom.foe.ft || 0, ftm: dom.me.ft || 0, fk: kOf(dom.foe, 1), mk: kOf(dom.me, 1.9) }, g5 ? Object.assign({ me: A.meG5(czA), g5: 1 }, ASJ ? A.foeG5(dom.foe.el, arEl.clientWidth) : null) : null, F3 ? { fig3: 1, foe: F3.foe, me: F3.me } : null));
+      const rs = K.gl() ? C.RS : 1, B = I.buf(rs), g = B.getContext('2d'), P = I.newP(); cur.p2 = S.p2;   /* pu1: til kantlyset i litDom */
       g.setTransform(rs, 0, 0, rs, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.clearRect(0, 0, W, H);
       I.set(g, T, P, cur, rs);
       try { A.scene(id, S); } catch (e) { C.err = String(e && e.stack || e); }
@@ -89,7 +107,8 @@ const ARENA = (() => {
         if (o.figw && wEl) { const wt = wEl.style.transform || ''; if (wt !== wtL) o.figw.style.transform = wtL = wt; } }
       else if (cur.fig3) { const x = back.getContext('2d'), u = back.width / W; x.save(); x.setTransform(u, 0, 0, u, 0, 0); A.fig3(x, cur.fig3); x.restore(); }
       /* Figurene med scenens lys (neste bilde av scenen får dem til skygger og speilbilder). */
-      cur.sp = F3 ? null : litDom('foe', dom.foe.el, dom.foe, T, L, cur) || null; const spm = litDom('me', dom.me.el, dom.me, T, L, cur); if (spm) cur.sps.me = spm; else delete cur.sps.me;
+      const Ld = o.dbl ? null : L;   /* lgd1b: doble (dblDom) flytter #s-me og #s-foe mellom fire figurer: da tegnes de som vanlige bilder */
+      cur.sp = F3 ? null : litDom('foe', dom.foe.el, dom.foe, T, Ld, cur) || null; const spm = litDom('me', dom.me.el, dom.me, T, Ld, cur); if (spm) cur.sps.me = spm; else delete cur.sps.me;
       if (mid && mid.isConnected) {
         if (mid.width !== back.width) { mid.width = back.width; mid.height = back.height; mid.style.imageRendering = 'auto'; }
         const f = mid.getContext('2d'), cz = camEl ? camZ() : 1, u = mid.width / W; f.setTransform(u, 0, 0, u, 0, 0); f.globalAlpha = 1; f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, W, H);
