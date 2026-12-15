@@ -54,3 +54,5 @@ FILES.push('./dbl.js', './dblui.js');   /* lgd1: doble i ligaen (hentes når en 
 FILES.push('./uka.js');
 /* town.js og town.css (kv1): kveldsbyen (bak nøkkelen townOn()). På en egen linje, så FILES-linja ikke kolliderer mellom grenene. */
 FILES.push('./town.js', './town.css');
+/* v2-layout: figurene og stjernene (fig.js, fig.css; del 3), laget i rommet (lag.js, lag.css; del 1) og Dex-rommet (dex.js, dex.css; del 2). Bak fig2, lag2 og dex2. */
+FILES.push('./fig.js', './fig.css', './lag.js', './lag.css', './dex.js', './dex.css');
