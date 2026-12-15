@@ -1242,7 +1242,7 @@ function kiSafe(B, u, t, m, slow) {
   if (slow && m[5] > 0) s += 20;
   if (m[9] < 0) s -= 8;
   if (n === 'High Jump Kick' || n === 'Jump Kick') s -= 15;
-  if ((CHARGE[n] && !(n === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol'))) || RECHARGE.has(n)) s -= 25;
+  if ((CHARGE[n] && !(n === 'Solar Beam' && (B.wx.k === 'sun' || ab(u) === 'megasol'))) || rechOf(u, n)) s -= 25;
   if (m[6] === 7 && m[12].some(x => x[1] < 0)) s -= 6;
   return s;
 }
@@ -1280,7 +1280,7 @@ function kiAct(B) {
   const late = iq > 0 && doomed;
   const fut = iq > 0 && !!B.sd.me.fut, opts = [];
   u.mv.forEach((x, k) => {
-    if (x.pp <= 0 || (V.dis && V.dis.k === k) || (V.enc && V.enc.k !== k) || (V.torm && V.last === k && u.mv.length > 1) || (t.v.imprison && t.mv.some(y => y.i === x.i))) return;
+    if (x.pp <= 0 || (V.taunt && MOVES[x.i][4] === 0) || (V.hblock && (MOVES[x.i][6] === 3 || MOVES[x.i][6] === 8 || HEALS.has(MOVES[x.i][0]))) || (V.dis && V.dis.k === k) || (V.enc && V.enc.k !== k) || (V.torm && V.last === k && u.mv.length > 1) || (t.v.imprison && t.mv.some(y => y.i === x.i))) return;   /* mek7 L29 som aiAct */
     const m = MOVES[x.i]; let sc;
     if (m[4] > 0) {
       const d = estDmg(B, u, t, m), ko = d >= t.hp;
@@ -1291,7 +1291,7 @@ function kiAct(B) {
       if (t.v.away) sc = 1;
       if (BOOM.has(m[0]) || m[0] === 'Final Gambit') sc = u.hp < u.max * 0.25 ? sc * 0.8 : sc * 0.12;
       if (m[9] < 0 && u.hp < u.max * 0.2) sc *= 0.8;
-      if (RECHARGE.has(m[0])) sc = ko || doomed ? Math.max(1, sc - RECHP) : 0;
+      if (rechOf(u, m[0])) sc = ko || doomed ? Math.max(1, sc - RECHP) : 0;
     } else {
       sc = V.taunt || DEADMV.has(x.i) || aiBounced(u, t, m) ? 0 : aiStatus(B, u, t, m, iq);
       if (sc > 0 && (m[6] === 3 || m[0] === 'Rest') && (m[0] === 'Rest' ? u.max - u.hp : u.max * 0.5) <= threat) sc = 0;
