@@ -652,7 +652,10 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
       S.fdm = F.korn(null, { n: DT.length * 7, seed: 23, slag: 'gnist', t0: DROP, kilde: { p: [0, 0, 0] }, liv: [0.9, 2.4], str: [0.025, 0.09], pot: 2.2, g: 9.8, drag: 0.55, gulv: 0.03, sprett: 0.32, skli: 0.5, strekk: 0.05, lang: 1.7, px: 1.3, farger: ['#fff6d8', '#ffc24a', '#c8761a', '#4a2406'], glo: 1.8, kjol: 0.9, dekk: 0.25,
         init: (i, r) => { const q = DT[floor(i / 7)], a = r() * TAU, r0 = (0.2 + 1.2 * r()) * q[3], sp = (1.5 + 5 * r()) * q[3];
           return { p: [q[0] + cos(a) * r0, 0.08, q[1] + sin(a) * r0], v: [cos(a) * sp, (4 + 13 * r() * r()) * Math.sqrt(q[3]), sin(a) * sp], b: q[2] - DROP + 0.04 * r() }; } });
-      S.fsk.o3.visible = S.fdm.o3.visible = false; }
+      S.fsk.o3.visible = S.fdm.o3.visible = false;
+      /* v2-stor-a (Fable 15.12): smellet 49,67 har kropp: en vegg av gyllent støv ruller ned gangen mot oss, en søyle reiser seg bak platene, og skår av lys regner. Borte ved klippet (51,17). Nøkkelen 'gbang' gir det gamle. */
+      if (F.smell && !/gbang/.test(String((G3D.alt && G3D.alt[493]) || ''))) S.bsm = F.smell('stein', { p: [0, 0, 0], t0: BANG, R: 62, H: 44, V: 20, g: 9.8, tf: 0.5, farge: '#c9ad78', skygge: '#2c2010', lys: '#ffdf9a', li: 2, lysk: 5, seed: 6, blokk: 0, liv: [3, 5], vind: [0, 0, 0], ring: { hoyde: 11, n: 30, farge: '#cdb27e', skygge: '#33260f' }, soyle: { n: 40, farge: '#d8bf8c', hot: '#ffcf7a', hotk: 4 }, krage: { hot: '#ffcf7a', hotk: 4 }, ko: 'skaar',
+        grus: { n: 300, farger: ['#fff6dc', '#e8c274', '#8a6224', '#2a1b08'], str: [0.12, 1.0], lys: 2 }, regn: 0, gnist: { n: 320, str: [0.06, 0.3], farger: ['#fffdf2', '#ffe09a', '#e89a34', '#3a2005'] }, sprekk: { farge: '#ffd27a', bredde: 0.5 } }); }
     return S; };
 
   /* ---------- BEVEGELSEN (Opus 25.11, «Bevegelse etter Fable»; reglene: work/RAIDS3D.md, «Bevegelse»; posene: work/raids3d/arceus/bevegelse/poser.jpg) ----------
@@ -789,6 +792,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
     S.inhp.visible = t > SW[0] - 0.3 && t < BANG; if (tb < 0 && inh > 0) lu.uFr.value[0].set(mix(64, 4, inh), 1.5 * inh * (1 - seg(inh, 0.9, 1)), 1.3, 0);
     /* SMELLET (49,67): stjernen av stråler, glitteret, tre store ringer ut i kosmos i glorienes plan, fronten over gulvet (150 m/s) og søylene som blinker idet den går forbi. */
     S.star.visible = tb >= 0 && tb < 1.1; if (S.star.visible) { const u = S.star.material.uniforms; u.uLen.value = 0.22 + 1.0 * eo(c01(tb / 0.32)); u.uA.value = (GN('egg') ? 1.15 : 1.5) * Math.pow(1 - c01(tb / 1.1), 2); u.uWd.value = 1 + 0.8 * c01(tb / 1.1); }
+    if (S.bsm) S.bsm.slaa(t >= BANG && t < BANG + 1.5);
     { const nf = !!S.fx && ord('nskaar'); S.shell.visible = tb >= 0 && tb < 9.4 && !nf; if (S.fx) S.fsk.o3.visible = nf && tb >= 0 && tb < 9.6; }   /* 'nskaar' (bygget etter godkjenningen 11.12, av som standard): skår av lys fra kassa i stedet for glitteret */ S.bdust.visible = !G7('fodt') && tb >= 0 && tb < 6;
     S.shock.visible = tb >= 0 && tb < 0.8; if (S.shock.visible) { const R = (5 + 150 * tb) / ER; S.shock.scale.set(R, R, R); S.shock.material.uniforms.uA.value = (GM('blink') ? 1.5 : GN('egg') ? 0.8 : G7('fodt') ? 0.35 : 0.5) * seg(tb, -0.02, 0.1) * (1 - seg(tb, 0.3, 0.8)); }   /* trykkbølgen: samme radius som fronten over gulvet */
     if (tb >= 0 && tb < 2.4) { const R = 5 + 150 * tb, f = 1 - seg(tb, 0.8, 1.6);
@@ -853,7 +857,7 @@ void main(){ if (vW.y > 0.) discard; float wy = -vW.y; vec3 b = texture2D(map, v
   const endCam2 = (S, t) => { const tb = t - BANG;
     if (t < CUT6) { const v = pathAt(t, K6A); cam(v[0], v[1], v[2], v[3], v[4], v[5], v[6]); } else { const c = hh6b(t), fv = pathAt(t, K6B)[6]; cam(c[0], c[1], c[2], c[3], c[4], c[5], fv); }
     let vt = 0, ft = 0; for (let i = 0; i < NP; i++) vt += X.hk(S, t, TA(i), 0.12, 0.5, 'p'); if (t >= BOOM[2]) for (let j = 0; j < 18; j++) ft += X.hk(S, t, FU(j), 0.1, 0.16, 'p');
-    S.post.sh = X.hk(S, t, BANG, 1.5, 3.0, 'e', EC) + X.hk(S, t, BANG + 0.47, 1.2, 2.2, 'e', EC) + vt + X.hk(S, t, BOOM[1], 0.75, 1.5, 'e', WHEEL) + X.hk(S, t, BOOM[2], 0.55, 1.1, 'e', WHEEL) + 0.5 * ft;
+    S.post.sh = X.hk(S, t, BANG, S.bsm ? 2.2 : 1.5, S.bsm ? 4.2 : 3.0, 'e', EC) + X.hk(S, t, BANG + 0.47, 1.2, S.bsm ? 3.4 : 2.2, 'e', EC) + vt + X.hk(S, t, BOOM[1], 0.75, 1.5, 'e', WHEEL) + X.hk(S, t, BOOM[2], 0.55, 1.1, 'e', WHEEL) + 0.5 * ft;
     S.post.fl = max(0.6 * Math.exp(-tb * 13), 0.3 * hit(t, BOOM[1], 0.3), 0.3 * hit(t, BOOM[2], 0.1), 0.4 * seg(t, HIT[3] - 0.76, HIT[3] - 0.7)); S.post.flc = '#fff4d8';
     if (t < CUT6) { const q = K.proj(0, 6, 0); S.post.spx = q.x / 2; S.post.spy = q.y / 2; S.post.spr = 0.1; S.post.spd = 0.9 * hit(t, BANG, 0.45); S.post.spc = '#fff0b0'; } };
   const endCam = (S, t) => { if (t >= BANG && !G7('fodt')) return endCam2(S, t);
