@@ -1427,7 +1427,7 @@ function drawBattle() {
   if (BT.air) BT.air(); BT.arena = null; BT.airO = { cc: tr.cc || '#ffffff', k: 1, bg: $('#evc'), mid: $('#amd'), figc: $('#f3c'), figw: $('#f3w') };
   /* Arenaen (arena.js) tegner stedet selv, bak og foran figurene. Med «redusert bevegelse» står den som et stillbilde. */
   /* Den legendariske som 3D-figur (raid3c.js, bare når pakken har modellene og de er klare): bildet i #s-foe skjules (boksen står), og de to står der figurene står i 3D-bildet (.arena.fig3). */
-  const f3 = arn && !calm() ? ARENA.defs[arn].fig3 : null; BT.airO.fig3 = !!(f3 && f3.ok()); $('#arena').classList.toggle('fig3', BT.airO.fig3);
+  const f3 = arn && !calm() ? ARENA.defs[arn].fig3 : null; BT.airO.fig3 = !!(f3 && f3.ok()); $('#arena').classList.toggle('fig3', BT.airO.fig3); $('#arena').classList.toggle('arn', !!arn);   /* rg2: egen arena (CSS-gløden i fase 2 av) */
   if (arn) { if (calm()) { BT.air = null; CINE.arenaStill($('#evc'), arn, 12, { cc: tr.cc, noFig: 1, plain: 1, pose: { cz: 1, k: 1 } }); } else { BT.air = BT.arena = ARENA.run($('#evc'), $('#afc'), arn, BT.airO);
     /* En kamp som hentes fram igjen: arenaen får vite om platen (Arceus) og om fase 2 er i gang. */
     const f0 = B.foe[B.b]; if (f0 && f0.id === 493 && !tr.dk) { if (f0.ty && f0.ty[0] > 0) BT.arena.mark('plate', f0.ty[0]); if (B.rage) { BT.arena.mark('rage'); BT.arena.mark('primal'); } } } }
