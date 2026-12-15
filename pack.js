@@ -71,7 +71,10 @@ const PACK = (() => {
   /* Rett etter at pakken er funnet, hentes det første kampen trenger i bakgrunnen: HP-boksene, introbildene, ballene, animasjonsdataene og trenerlåtene. */
   function warmUp() {
     const m = P.man, list = [m.hud && m.hud.f, m.vs && m.vs.f, 'ui/ball_pokeball.png', 'ui/ball_pokeball_open.png'].filter(Boolean);
-    list.forEach(f => P.url(f)); loadHud(); loadMenu(); loadFont(); loadAnims(); loadEbx(); loadSys(false);
+    list.forEach(f => P.url(f)); loadHud(); loadMenu(); loadFont(); loadAnims(); loadEbx();
+    /* r1-funn (pakke 4): i den nye miksen dekodes systemlydene med en gang (decAB: uten den ekte lydkonteksten før et trykk), så det første trykket i økta har lyd.
+       Før kom de først med trykket, og til da var trykket stille og de andre spilte reservetonen («Got it» i What's new). Treffet effektskyveren prøves med, varmes også. */
+    loadSys(!MIXOLD); if (!MIXOLD) P.warm('Hit Normal Damage');
     (m.music || []).filter(x => x.c === 'trainer').forEach(x => P.url(x.f));
     /* Bildet og låta til den som venter i ligaen hentes også, og forsiden tegnes på nytt når bildet er klart (bare hvis den står framme). */
     try { if (S.party.length) { const t = nextTrainer(), tr = trainerInfo(t), f = P.trackFor({ tr, lap: t.lap, rd: Math.floor(t.n / 2), mode: 'league' }), pt = m.trainers && m.trainers[tr.img.split('|')[0]]; if (f) P.url(f); if (pt && !mem.get(pt)) P.url(pt).then(u => { if (u && !S.timer && ($('#ov') || {}).hidden && U.tab === 'fokus' && ($('#sheet') || {}).hidden !== false) render(); }); } } catch (_) {}
@@ -173,6 +176,9 @@ const PACK = (() => {
   const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
   let au = null, cur = '', node = null, mode = '', job = 0, sting = null;
   const dec = new Map(), decJob = new Map();
+  /* r1-funn (pakke 4): en låt (eller seng) som er tonet ut, slippes fra minnet når uttoningen er over (en dekodet låt er 60–70 MB; før ble de to siste liggende,
+     også etter at musikken var stoppet). Den som spiller, og den som gjøres klar (cue), blir liggende. Trengs den igjen, dekodes den på nytt fra lageret. */
+  const decDrop = (l, sec) => setTimeout(() => { for (const p of l) if (p && p !== cur && !decJob.has(p)) dec.delete(p); }, (Math.max(0, sec || 0) + 0.3) * 1000);
   const mvol = () => Math.min(1, Math.pow((S.mvol == null ? 70 : S.mvol) / 100, 1.3));
   const mcap = x => MIXOLD ? Math.min(1, x) : x;   /* lyd2 (R1): låtas g brukes helt ut (før tok min(1, …) opptil 1,2 dB av 38 låter på 100); g2 holder sann topp under −1,5 dBTP */
   /* Hver låt kan ha en liten justering i manifestet (g, i dB): alle låtene er jevnet til samme lydstyrke, og g retter opp for at bassrike låter
@@ -258,8 +264,8 @@ const PACK = (() => {
      Gir true når låta spiller, og false hvis den ikke finnes eller musikken er slått av. */
   P.music = async (path, o = {}) => {
     if (path === cur) return !!path;
-    job++; cur = path || '';
-    if (node) { fadeOut(node, o.out == null ? 0.25 : o.out, o.soft); node = null; }
+    job++; const was = cur; cur = path || '';
+    if (node) { const sec = o.out == null ? 0.25 : o.out; fadeOut(node, sec, o.soft); node = null; decDrop([was], sec); }
     if (au && mode === 'el') { try { au.pause(); } catch (_) {} }
     mode = '';
     if (!path || !S.sound || S.music === 0) return false;
@@ -289,7 +295,7 @@ const PACK = (() => {
   P.bedDb = (pt, t) => { let d = pt[0][1]; for (let i = 1; i < pt.length; i++) if (t >= pt[i][0]) d += (pt[i][1] - d) * Math.min(1, t - pt[i][0]); return d; };
   P.bedAuto = (g, v, pt, t0, a0) => { const L0 = P.bedDb(pt, a0), k = d => v * Math.pow(10, (d - L0) / 20); for (let i = 1; i < pt.length; i++) { const w = pt[i][0]; if (w + 1 <= a0) continue; const s = Math.max(a0, w); g.setValueAtTime(k(P.bedDb(pt, s)), t0 + s - a0); g.linearRampToValueAtTime(k(pt[i][1]), t0 + w + 1 - a0); } };
   P.sting = async (path, loop, at, lv) => {   /* lv (lyd6): dB i tillegg til BEDDB for denne filmen (BEDFILM i ui.js) */ const my = job, pm0 = /^sfx\/natur\/[^/]+\.mp3$/.test(path || '') ? path.replace(/\.mp3$/, '_m.mp3') : '', pm = NOM.has(pm0) ? '' : pm0;   /* lyden på mobil (ui.js, fast fra v108): sengen med lavpass etter avstanden, når den finnes */
-    const d = (pm && (await decode(pm) || (NOM.add(pm), null))) || await decode(path); if (!d || my !== job) return false; P.stingOut(0.05); const L = P.bedPt(lv), a0 = Math.max(0, (typeof at === 'function' ? at() : at) || 0); sting = startBuf(d, { loop: !!loop, tg: tgain(path), path, lvl: P.BEDDB + P.bedDb(L, a0), at: a0 });
+    const d = (pm && (await decode(pm) || (NOM.add(pm), null))) || await decode(path); if (!d || my !== job) return false; P.stingOut(0.05); const L = P.bedPt(lv), a0 = Math.max(0, (typeof at === 'function' ? at() : at) || 0); sting = startBuf(d, { loop: !!loop, tg: tgain(path), path, lvl: P.BEDDB + P.bedDb(L, a0), at: a0 }); if (sting) sting.ps = [pm, path];
     if (sting && L.length > 1 && !MIXOLD) { try { P.bedAuto(sting.g.gain, sting.v, L, sting.t0, a0); } catch (_) {} }
     return !!sting; };
   P.stinging = () => !!sting;
@@ -312,7 +318,7 @@ const PACK = (() => {
         if (q.end && !xo) { g.gain.setValueAtTime(v, t0 + q.end - 0.008); g.gain.linearRampToValueAtTime(0.0001, t0 + q.end); }   /* o: hvor i lyden biten starter, end: når den slutter (filmens tid) */
         s.start(Math.max(w, 0), Math.max(0, (q.o || 0) - xi / 2) + Math.max(0, a.currentTime - w)); if (q.out) s.stop(t0 + q.out[1] + 0.05); else if (q.end) s.stop(t0 + q.end + xo / 2 + 0.01); seqH.push({ s, g }); }); } catch (_) {}
     return ok; };
-  P.stingOut = sec => { if (sting) { fadeOut(sting, sec == null ? 1.2 : sec); sting = null; } };
+  P.stingOut = sec => { if (sting) { const f = sec == null ? 1.2 : sec; fadeOut(sting, f); decDrop(sting.ps || [], f); sting = null; } };
   /* EN SLØYFE VED SIDEN AV SENGEN (Arceus, 3.1: Hold, mens fingeren holdes mot lyset): spilles på musikkens nivå, som sengen, til den stoppes. P.loopWarm henter den på
      forhånd; P.loop gir { stop(sek) }, eller null når lyden ikke er klar ennå (den hentes da, så neste forsøk går). */
   const loopB = new Map();
@@ -371,7 +377,20 @@ const PACK = (() => {
   P.mvSfx = (name, vol) => { const prev = mvH; if (!P.sfx(name, vol, { mv: 1 })) return null; if (prev && prev !== last) sfxFade(prev, 0.09); mvH = last; return mvH; };
   P.mvEnd = (h, sec) => { if (h) sfxFade(h, sec == null ? 0.35 : sec); };
   P.sfxPath = name => (P.ok && P.man.sfx && P.man.sfx[name]) || '';
-  P.warm = name => { const f = P.sfxPath(name); if (!f || bufs.has(f) || !S.sound) return; bufs.set(f, null); P.url(f).then(u => u && fetch(u)).then(r => r && r.arrayBuffer()).then(b => b && ac() && AC.decodeAudioData(b)).then(d => { if (d) bufs.set(f, d); else bufs.delete(f); }).catch(() => bufs.delete(f)); };
+  /* r1-funn (pakke 4): de korte lydene dekodes uten å lage den ekte lydkonteksten før et trykk: før den finnes, i en OfflineAudioContext (en AudioBuffer hører ikke
+     til konteksten som laget den, så den spilles i den ekte etterpå). Etterpå i den ekte, så rammen er den samme. */
+  let OFF = null;
+  const decCtx = () => { if (typeof AC !== 'undefined' && AC) return AC; try { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (O) return OFF || (OFF = new O(1, 1, 48000)); } catch (_) {} return ac(); };
+  const decAB = ab => new Promise((res, rej) => { const c = decCtx(); if (!c) return rej(new Error('ctx')); try { const q = c.decodeAudioData(ab, res, rej); if (q && q.catch) q.catch(rej); } catch (e) { rej(e); } });
+  /* MINNET (r1-funn, pakke 4): før ble hver angrepslyd liggende dekodet resten av økta (0,4–1,8 MB hver, de holdt aldri opp å vokse). Nå holdes høyst SFXMAX av dem,
+     og de minst brukte slippes først (hver bruk og hver oppvarming flytter lyden fremst). Systemlydene og de vanlige treffene i kampen (SFXKEEP) står alltid. */
+  const SFXMAX = 60, SFXKEEP = ['Hit Super Effective', 'Hit Normal Damage', 'Hit Weak Not Very Effective', 'Stat Rise Up', 'Stat Fall', 'In-Battle Faint No Health', 'In-Battle Heal HP Restore', 'In-Battle Recall Switch Pokeball', 'Status Burned', 'Status Poisoned', 'Status Paralyzed', 'Status Frozen'];
+  const touch = f => { const d = bufs.get(f); if (d) { bufs.delete(f); bufs.set(f, d); } };
+  const trim = () => { const k = new Set(Object.values((P.man && P.man.sys) || {}).concat(SFXKEEP.map(P.sfxPath))); let n = 0; for (const [f, d] of bufs) if (d && !k.has(f)) n++; for (const [f, d] of bufs) { if (n <= SFXMAX) break; if (d && !k.has(f)) { bufs.delete(f); n--; } } };
+  const warmF = f => { if (!f || !S.sound) return; if (bufs.has(f)) return touch(f); bufs.set(f, null); P.url(f).then(u => u && fetch(u)).then(r => r && r.arrayBuffer()).then(b => b && decAB(b)).then(d => { if (d) { bufs.set(f, d); trim(); } else bufs.delete(f); }).catch(() => bufs.delete(f)); };
+  P.warm = name => warmF(P.sfxPath(name));
+  /* Til testene: hvor mange lyder som holdes dekodet, og hvor mange MB (systemlydene, angrepslydene, låtene). */
+  P.mem = () => { const mb = d => d ? d.length * d.numberOfChannels * 4 / 1048576 : 0, k = new Set(Object.values((P.man && P.man.sys) || {})); let sy = 0, sf = 0, m = 0, n = 0; for (const [f, d] of bufs) { if (!d) continue; if (k.has(f)) sy += mb(d); else { sf += mb(d); n++; } } for (const d of dec.values()) m += mb(d); return { sfx: n, sys: +sy.toFixed(1), sfxMb: +sf.toFixed(1), music: dec.size, musicMb: +m.toFixed(1) }; };
   /* Hvor lyden faktisk begynner: lydene fra spillene har gjerne en tiendedels sekund stillhet først. Første sted den når 2 % av toppen. Regnes én gang per lyd. */
   const onsetOf = d => { if (d._on != null) return d._on; try { const x = d.getChannelData(0); let pk = 0; for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > pk) pk = a; } let i = 0; while (i < x.length && Math.abs(x[i]) < pk * 0.02) i++; return (d._on = Math.max(0, i / d.sampleRate - 0.004)); } catch (_) { return (d._on = 0); } };
   /* op (valgfritt, til cutscenene): at = sekunder fra nå, rate = fart (under 1 er dypere og lengre), len = sekunder før den tones ut (fade = over hvor lang tid), off = sekunder inn i lyden,
@@ -381,7 +400,7 @@ const PACK = (() => {
     const f = P.sfxPath(name), d = f && bufs.get(f);
     if (!f || !S.sound) return false;
     if (!d) { P.warm(name); return false; }
-    op = op || {};
+    touch(f); op = op || {};
     /* Lydene i pakken er tatt opp mye sterkere enn musikken. Hver lyd får derfor et tak: det sterkeste øyeblikket skal ikke ligge over SFXCAP (LUFS),
        som er så vidt over musikknivået. Svake lyder løftes ikke, så de stille effektene forblir stille. */
     try {
@@ -405,17 +424,25 @@ const PACK = (() => {
      varierer litt (0 til −2 dB, ±15 cent), og et trykk som ikke er dekodet ennå, er stille i stedet for reservetonen. Fanfarene er som før. */
   const SYSCAP100 = -28.2, SYSTAP = new Set(['tap', 'tab', 'chip', 'open', 'close', 'btick', 'tick', 'open_lp']);
   let sysAll = false;
-  const warmF = f => { if (!f || bufs.has(f) || !S.sound) return; bufs.set(f, null); P.url(f).then(u => u && fetch(u)).then(r => r && r.arrayBuffer()).then(b => b && ac() && AC.decodeAudioData(b)).then(d => { if (d) bufs.set(f, d); else bufs.delete(f); }).catch(() => bufs.delete(f)); };
-  const loadSys = decode => { const m = P.ok && P.man.sys; if (!m) return; for (const k in m) { if (decode) warmF(m[k]); else P.url(m[k]); } if (decode) sysAll = true; };
-  P.sysPath = name => (P.ok && P.man.sys && P.man.sys[name]) || '';
+  const loadSys = decode => { const m = P.ok && P.man.sys; if (!m) return; for (const k in m) { if (decode) warmF(m[k]); else P.url(m[k]); } if (decode && S.sound) sysAll = true; };
+  /* NAVNENE PAKKEN IKKE HAR (r1-funn, pakke 4, 15.12): tolv av appens lyder fantes ikke i pakken og spilte de innebygde pipene, 10–25 dB under pakkelydene rundt dem
+     (kampstarten og møtet, kjøp og salg, Nightfall-ballene, shiny, vinglene, gresset som åpner seg). I den nye miksen låner de en pakkelyd som likner: [navnet i pakken, dB].
+     Pakken er urørt, og den gamle miksen (MIXOLD) låter som før. Nivåene er målt gjennom appens lydgraf: de korte rundt −35 (som pakkens trykk), fanfarene som pakkens. */
+  const SYSALIAS = { appear: ['open_lp', -1], rustle: ['open_lp', -1], found: ['open_lp', 0], coin: ['fav_lp', 0], sell: ['fav_lp', 0], wob: ['tick', 4.5],
+    got: ['caught', 0], hatch: ['egg', 0], evo: ['evolved', 0], shiny: ['pk_spark', 3], fpop: ['pk_spark', 3], frise: ['pk_omen', -6] };
+  const alias = name => { const m = P.ok && P.man.sys, a = !MIXOLD && m && !m[name] && SYSALIAS[name]; return a && m[a[0]] ? a : null; };
+  P.sysPath = name => { const m = P.ok && P.man.sys; if (!m) return ''; const a = alias(name); return m[a ? a[0] : name] || ''; };
+  /* De lånte fanfarene (over SYSLONG) legger seg aldri oppå seg selv: en ny start toner den forrige av samme fil ut på 60 ms (Open all i Nightfall: ballene etter hverandre). */
+  const solo = new Map();
   P.sysNames = () => (P.ok && P.man.sys ? Object.keys(P.man.sys) : []);
   P.sys = (name, vol) => {
     const f = P.sysPath(name); if (!f || !S.sound) return false;
     if (!sysAll) loadSys(true);
     const d = bufs.get(f); if (!d) { warmF(f); return !MIXOLD && SYSTAP.has(name); }
     try {
-      const lng = d.duration > SYSLONG, nu = !MIXOLD && !lng, o = nu ? tout() : out(); if (!o) return false; const s = AC.createBufferSource(), g = AC.createGain(), L = nu ? loudOf(d, 2) : loudOf(d), cap = lng ? SYSCAPJ : nu ? SYSCAP100 : SYSCAP;
-      s.buffer = d; g.gain.value = (vol == null ? 1 : vol) * (L > cap ? Math.pow(10, (cap - L) / 20) : 1) * (nu ? Math.pow(10, -Math.random() * 2 / 20) : 1); if (nu) s.playbackRate.value = Math.pow(2, (Math.random() * 2 - 1) * 15 / 1200); s.connect(g); g.connect(o); s.start();
+      const a = alias(name), lng = d.duration > SYSLONG, nu = !MIXOLD && !lng, o = nu ? tout() : out(); if (!o) return false; const s = AC.createBufferSource(), g = AC.createGain(), L = nu ? loudOf(d, 2) : loudOf(d), cap = lng ? SYSCAPJ : nu ? SYSCAP100 : SYSCAP;
+      s.buffer = d; g.gain.value = (vol == null ? 1 : vol) * (a && a[1] ? Math.pow(10, a[1] / 20) : 1) * (L > cap ? Math.pow(10, (cap - L) / 20) : 1) * (nu ? Math.pow(10, -Math.random() * 2 / 20) : 1); if (nu) s.playbackRate.value = Math.pow(2, (Math.random() * 2 - 1) * 15 / 1200); s.connect(g); g.connect(o); s.start();
+      if (a && lng) { const p = solo.get(f), t = AC.currentTime; if (p) { try { p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(p.g.gain.value, t); p.g.gain.linearRampToValueAtTime(0.0001, t + 0.06); p.s.stop(t + 0.08); } catch (_) {} } const h = { s, g }; solo.set(f, h); s.onended = () => { if (solo.get(f) === h) solo.delete(f); }; }
       return true;
     } catch (_) { return false; }
   };
@@ -431,7 +458,7 @@ const PACK = (() => {
     const sc = P.sceneFor(B); if (sc) jobs.push(P.url(sc));
     jobs.push(loadHud()); jobs.push(loadMenu()); jobs.push(loadFont()); jobs.push(loadVs());
     for (const b of ['pokeball', 'greatball', 'ultraball']) { jobs.push(P.url(`ui/ball_${b}.png`)); jobs.push(P.url(`ui/ball_${b}_open.png`)); }
-    ['Hit Super Effective', 'Hit Normal Damage', 'Hit Weak Not Very Effective', 'Stat Rise Up', 'Stat Fall', 'In-Battle Faint No Health', 'In-Battle Heal HP Restore', 'In-Battle Recall Switch Pokeball', 'Status Burned', 'Status Poisoned', 'Status Paralyzed', 'Status Frozen'].forEach(P.warm);
+    SFXKEEP.forEach(P.warm);
     const all = B.me.concat(B.foe);
     all.forEach(b => b.mv.forEach(x => P.warm(MOVES[x.i][0])));
     await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 7000))]);
