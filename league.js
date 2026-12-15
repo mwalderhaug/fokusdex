@@ -2848,8 +2848,8 @@ function raidSpawn(res) {
   S.rpity = t >= 4 && !mew ? 0 : (S.rpity || 0) + 1;
   /* hid = ikke vist ennå: den viser seg først når dagens kamper er spilt, simulert eller hoppet over (raidUnhide), som en overraskelse.
      sh = shiny: 1 av SHINYN, eller PRISMP når en Prism Lure er kjøpt (den brukes opp her). */
-  const sh = Math.random() < (S.prism ? PRISMP : (legOwn(id) ? 3 : 1) / SHINYN) ? 1 : 0; S.prism = 0;   /* div9b: tre ganger sjansen når du alt har arten */
-  S.raid = { id, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), day: '', tries: 0, at: dayKey(), nw: 0, hid: 1, sh }; S.rwait = 0; delete S.rnot;
+  const pz = S.prism ? 1 : 0, sh = Math.random() < (S.prism ? PRISMP : (legOwn(id) ? 3 : 1) / SHINYN) ? 1 : 0; S.prism = 0;   /* pg12: pz = lokket ble brukt her */   /* div9b: tre ganger sjansen når du alt har arten */
+  S.raid = { id, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), day: '', tries: 0, at: dayKey(), nw: 0, hid: 1, sh }; if (pz) S.raid.pz = 1; S.rwait = 0; delete S.rnot;
   if (res) res.raid = id;
   return true;
 }
@@ -2860,8 +2860,8 @@ const rmList = () => [...new Set(S.mons.filter(m => isLeg(m.id) && LEG[m.id]).ma
 const rmChance = id => Math.min(PGRMX, PGRM * (((S.rmc || {})[id] || 0) + 1));
 function rmGo(id) {
   if (!rmCan() || !LEG[id] || !rmList().includes(id)) return false;
-  const R = S.raid, t = LEG[id].t, p = rmChance(id); S.rmc = S.rmc || {}; S.rmc[id] = (S.rmc[id] || 0) + 1;
-  S.raid = { id, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), day: R.day || '', tries: 0, at: R.at || dayKey(), nw: 1, hid: 0, sh: Math.random() < p ? 1 : 0, nr: 1, rm: 1, seen: 1, rmp: p };
+  const R = S.raid, t = LEG[id].t, p = Math.max(rmChance(id), R.pz ? PRISMP : 0); S.rmc = S.rmc || {}; S.rmc[id] = (S.rmc[id] || 0) + 1;   /* pg12: et kjøpt Prism Lure gjelder også rematchen */
+  S.raid = { id, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), day: R.day || '', tries: 0, at: R.at || dayKey(), nw: 1, hid: 0, sh: Math.random() < p ? 1 : 0, nr: 1, rm: 1, seen: 1, rmp: p }; if (R.pz) S.raid.pz = 1;
   save(true); return true;
 }
 function raidUnhide() { const R = S.raid; if (!R || !R.hid) return false; R.hid = 0; R.nw = 1; return true; }
