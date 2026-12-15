@@ -787,7 +787,7 @@ VIEW.fokus = () => {
   /* Andre aktiviteter enn fagene teller halvt (rateOf): em = det økta er verdt. */
   const w = rateOf(fag), em = Math.round(min * w), subj = Object.keys(FAGS).filter(isSubj), oth = Object.keys(FAGS).filter(k => !isSubj(k)), chip = k => `<button type="button" class="chip" data-a="fag" data-k="${k}" aria-pressed="${fag === k}">${esc(F(k).n)}</button>`;
   const rl = w === 1 ? left : Math.round(left / w), n = Math.floor(Math.min(min, rl) / 20) + (min >= 25 && rl >= min ? 1 : 0) + (S.incOn ? 1 : 0) + (S.lure > 0 ? 1 : 0);
-  const rested = !(S.log[dayKey()] || {}).s, xp = Math.round(Math.min(min, rl) * 10 * (w === 1 ? 1 : OTHERXP) * exf() * (rested ? 1.5 : 1));
+  const rested = !(S.log[dayKey()] || {}).s, xp = Math.round(Math.min(min, rl) * 10 * (w === 1 ? 1 : OTHERXP) * exf() * ngM() * (rested ? 1.5 : 1));
   const hasMore = (subj.length > 0 && oth.length > 0) || S.regions.length > 1, more = !!U.more || (subj.length > 0 && !isSubj(fag));
   let top = topBar(), h = '', hero = '';
   if (p) {
@@ -1736,7 +1736,7 @@ function paintTimer() {
   document.title = `${Math.floor(s / 60)}:${pad2(s % 60)} · Fokusdex`;
   $('#t-arc').style.strokeDashoffset = String(Math.round(CIRC * (ms / (t.min * 60000)) * 100) / 100);
   const xw = rateOf(t.fag) === 1 ? 1 : OTHERXP;
-  $('#t-sub').textContent = t.pausedAt ? 'Paused' : `+${nb(Math.round(Math.floor(ms / 60000) * 10 * xw * exf()))} XP`;
+  $('#t-sub').textContent = t.pausedAt ? 'Paused' : `+${nb(Math.round(Math.floor(ms / 60000) * 10 * xw * exf() * ngM()))} XP`;
   $('#t-pause').textContent = t.pausedAt ? 'Resume' : 'Pause';
   const got = Math.floor(ms / 1200000), dots = $('#t-found').children;
   for (let i = 0; i < dots.length; i++) if (i < got && !dots[i].classList.contains('on')) { dots[i].classList.add('on'); if (i >= t.seen) { dots[i].classList.add('new'); t.seen = i + 1; if (S.fsnd !== 0) { sfx.found(); buzz(40); } $('#t-hint').textContent = 'Something is rustling in the grass. It will wait until you are done.'; } }
