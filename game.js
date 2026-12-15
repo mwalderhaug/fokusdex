@@ -381,7 +381,7 @@ const praidBy = k => (Array.isArray(S.praid) ? S.praid : []).find(r => r.k === k
    t = andelen av kortene i hver klasse. Gullpakken (god) er blandet inn med sin sjanse (pa1), så tallene stemmer med trekningen. */
 function packOdds(k) {
   const P = PACKS[k], g = P.god || 0, a = slotOdds(P.slots), b = g ? slotOdds(pkGoldSlots(P)) : a, mix = (x, y) => (1 - g) * x + g * y;
-  const sh1 = typeof sh2On === 'function' && sh2On() ? Math.min(SH2P.cap, shinyOdds() * SHINYN / SH2P.n * P.shm * (typeof evShiny === 'function' ? evShiny() : 1)) : Math.min(SHINYCAP, shinyOdds() * P.shm * (typeof evShiny === 'function' ? evShiny() : 1));
+  const sh1 = typeof sh2On === 'function' && sh2On() ? Math.min(SH2P.cap, shinyOdds() / charmM() * SHINYN / SH2P.n * P.shm * (typeof evShiny === 'function' ? evShiny() : 1)) : Math.min(SHINYCAP, shinyOdds() * P.shm * (typeof evShiny === 'function' ? evShiny() : 1));
   return { rare: mix(a.rare, b.rare), epic: mix(a.epic, b.epic), leg: mix(a.leg, b.leg), shiny: 1 - Math.pow(1 - sh1, P.slots.length), t: a.t.map((x, i) => mix(x, b.t[i])), gold: g };
 }
 function slotOdds(slots) {
@@ -1893,6 +1893,8 @@ const SH2G = { n: 1000, cap: 1 / 100, kcap: 1 / 50 }, SH2P = { n: 1000, cap: 1 /
 const shHunt = () => typeof sh2On === 'function' && sh2On() && S.shy && S.shy.d === dayKey() && S.shy.t != null ? S.shy.t : -1;
 const shHuntM = id => { const t = shHunt(); return t >= 0 && id && D(id) && (D(id)[1] === t || D(id)[2] === t) ? SH2HUNT : 1; };
 const grassOdds = () => shinyOdds() * SHINYN / SH2G.n;
+/* sh2c: gangeren fra Shiny Charm akkurat nå (1 uten), så linjene uten Charm kan regnes som shinyOdds() / charmM(). */
+const charmM = () => S.charm > 0 ? CHARM.m : 1;
 const shinyOdds = () => (1 / SHINYN) * (1 + Math.min(typeof pgOn === 'function' && pgOn() ? pgShLv() : streak(), 10) * 0.05) * (S.charm > 0 ? CHARM.m : 1) * shinyBoost() * (typeof pgOn === 'function' && pgOn() ? 1 + PGCR * pgCrests().length : 1);   /* pg2: trinnet; pg4: crestene */
 
 /* pg9 (forslag 11): en ny legendarisk får 31 i tre tilfeldige verdier (bak pg). */
@@ -1964,7 +1966,9 @@ function encShP(o, id) {
   o = o || {}; const ev = typeof evShiny === 'function' ? evShiny() : 1, gd = typeof gdShm === 'function' ? gdShm(id) : 1;
   if (typeof sh2On === 'function' && sh2On()) {
     if (o.gr) return Math.min(SH2G.cap, grassOdds() * ev * gd * shHuntM(id));
-    if (o.pkr) return Math.min(SH2P.cap, shinyOdds() * SHINYN / SH2P.n * (o.shm || 1) * ev * gd);
+    /* sh2c: Shiny Charm virker bare i gresset (møtene), ikke i pakker, premier, egg eller ekspedisjonen. */
+    if (o.pkr) return Math.min(SH2P.cap, shinyOdds() / charmM() * SHINYN / SH2P.n * (o.shm || 1) * ev * gd);
+    return Math.min(SHINYCAP, shinyOdds() / charmM() * (o.egg ? 4 : 1) * (o.shm || 1) * ev * gd);
   }
   return Math.min(SHINYCAP, shinyOdds() * (o.egg ? 4 : 1) * (o.shm || 1) * ev * gd);
 }
