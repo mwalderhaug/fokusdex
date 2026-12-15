@@ -1945,7 +1945,7 @@ async function playAnim0(B, e) {
   const K = BT.atk = { side, m, kind, tier, self, n: 0, style: styleOf(m, kind, self), back: null, done: null };
   if (side === 'foe') { if (e.away) fig3Mark('away', 0); fig3Mark('atk', self || e.charge ? 0.5 : 1); }
   /* Animasjonen fra Elite Battle DX hvis pakken har den: den styrer selv kamera, lys og bevegelser, så resten av scenen her hoppes over. */
-  const xk = calm() ? '' : PACK.ebxFor(m);
+  const xk = calm() || FX.own(m) ? '' : PACK.ebxFor(m);   /* v2-kamp: de egne animasjonene (kamp7) går foran de lånte */
   if (xk) {
     const pl = await ebxPlay(xk, side, { self: self && !e.charge, hitNum: e.charge ? 1 : 0, hide: e.away ? [side] : [], keep: e.keep || [], away: e.away, sound: m }, e.charge || m[4] === 0 || self ? 'main' : 'hit');
     if (pl) { K.style = 'own'; K.ebx = 1; K.done = pl.done; return; }
@@ -1957,7 +1957,7 @@ async function playAnim0(B, e) {
   FX.charge(a, m[1], tier, wms, m[4]); if (tier >= 1 || m[4] !== 1) BSFX.charge(tier, m[4]);
   await windUp(K, sp, d, wms);
   if (BT.B !== B || !sp.isConnected) return;
-  const an = PACK.animFor(m);
+  const an = FX.own(m) ? null : PACK.animFor(m);
   const mh = PACK.mvSfx(m[0]); if (!mh) BSFX.mv(kind, tier, m[1]);
   const mvDone = p => { if (mh) Promise.resolve(p).then(() => PACK.mvEnd(mh)); };
   if (an && PACK.ready(an)) {
