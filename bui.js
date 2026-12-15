@@ -32,7 +32,7 @@ const LABD = { trainer: 'Regular trainers', gym: 'Gym bosses', evilteam: 'Grunts
 const who = tr => (tr.title ? tr.title + ' ' : '') + tr.n;
 /* Trenerbildene hentes fra Showdown når appen brukes. Finnes ikke bildet, prøves neste navn, og til slutt vises en silhuett. */
 const TSP = 'https://play.pokemonshowdown.com/sprites/trainers/';
-const tsprite = (img, cls) => { if (img && img.slice(0, 3) === 'nf:') return `<span class="tsb ok nfw ${cls || ''}">${nfWarden(+img.slice(3))}</span>`; const l = img.split('|'), pk = PACK.portrait(l[0]); if (pk) return `<span class="tsb ok ${cls || ''}"><img alt="" src="${pk}"></span>`; return `<span class="tsb ${cls || ''}"><img alt="" src="${TSP}${l[0]}.png" data-f="${l.slice(1).join('|')}" onload="this.parentNode.classList.add('ok')" onerror="tsErr(this)"></span>`; };
+const tsprite = (img, cls) => { if (img && img.slice(0, 3) === 'nf:') return `<span class="tsb ok nfw ${cls || ''}">${nfWarden(+img.slice(3))}</span>`; const l = img.split('|'), pk = l.map(x => PACK.portrait(x)).find(Boolean); if (pk) return `<span class="tsb ok ${cls || ''}"><img alt="" src="${pk}"></span>`; return `<span class="tsb ${cls || ''}"><img alt="" src="${TSP}${l[0]}.png" data-f="${l.slice(1).join('|')}" onload="this.parentNode.classList.add('ok')" onerror="tsErr(this)"></span>`; };
 window.tsErr = img => { const f = (img.dataset.f || '').split('|').filter(Boolean); if (f.length) { img.dataset.f = f.slice(1).join('|'); img.src = TSP + f[0] + '.png'; } else img.remove(); };
 /* Lydene i kamp når pakken ikke har egne. Tre tydelig forskjellige treff: supereffektivt (dypt drønn, skarpt smell og en lys klang som henger igjen),
    vanlig (et kort, tørt smekk) og lite effektivt (et dempet dunk). */
