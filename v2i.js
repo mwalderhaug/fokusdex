@@ -955,6 +955,7 @@ const V2I = (() => {
     if (neu) { elCh.hidden = true; return; }
     const k = seg(t, CUE.choice, CUE.choice + 0.34), k2 = seg(t, CUE.choice + 0.5, CUE.choice + 1.0);
     elCh.hidden = k <= 0; if (k <= 0) return;
+    if (k >= 1 && !elCh.dataset.f && !opts.rec) { elCh.dataset.f = '1'; try { (elFresh || elKeep).focus({ preventScroll: true }); } catch (_) {} }   /* tastaturet står på det tydelige valget */
     elCh.style.transform = `scale(${(U * CK).toFixed(4)})`;
     const f = elFresh || elKeep, kk = elFresh ? k : k2;
     if (elFresh) { elFresh.style.top = G.btnY.toFixed(1) + 'px'; elFresh.style.opacity = c01(k * 1.3).toFixed(3); elFresh.style.transform = `scale(${mix(0.86, 1, back(k)).toFixed(4)})`; const sh = ((t - CUE.choice) % 4.2) / 1.5; elFresh.style.backgroundPosition = `${mix(140, -60, c01(sh)).toFixed(1)}% 0,0 0`; }
