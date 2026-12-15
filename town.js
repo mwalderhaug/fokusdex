@@ -941,7 +941,7 @@ function townMount() {
 }
 /* GRESSET i byen (pakke 1): tuer, et skilt og tallet som venter (engPeek), som et DOM-lag i byens du over bildet, så ingenting males. Tuene rasler så lenge
    noe venter, og tallet står i en grønn lapp ved skiltet; uten møter står tuene stille og dempet. Plassen er th.places.grass (sign = midten av skiltet). */
-const TOWNTUER = [[20, 744, 1], [38, 731, 0.86], [64, 750, 1.08], [86, 735, 0.92], [99, 752, 0.8]];
+const TOWNTUER = [[16, 747, 1.3], [35, 734, 1.1], [54, 753, 1.4], [74, 739, 1.2], [92, 755, 1.25], [96, 737, 0.95]];
 function townGrass(st) {
   const g = TWN.el && TWN.el.querySelector('.tw-gr'), p = st && st.th.places.grass; if (!g) return;
   if (!p) { g.hidden = true; return; } g.hidden = false;
@@ -954,7 +954,7 @@ function townGrass(st) {
 /* Ankomsten etter Done: gresset rasler én gang (sfx.rustle), og tuene med, når noe venter der. */
 function townRustle() {
   const g = TWN.el && TWN.el.querySelector('.tw-gr'); if (!g || !(S.pend || []).length) return;
-  if (typeof sfx !== 'undefined' && sfx.rustle) sfx.rustle();
+  townSnd('gress');
   g.classList.remove('ras'); void g.offsetWidth; g.classList.add('ras'); setTimeout(() => g.classList.remove('ras'), 1300);
 }
 /* Oppsettet: byen fyller bredden (telefon) eller høyden (bredt vindu), og flyttes så teksten (th.keep, lappen og skiltene) står mellom toppstripa og det høyeste
@@ -1147,10 +1147,10 @@ function townSnd(k, i = 0) {
   if (k === 'sel') sfx.tap();                       /* et panel åpnes (stedet har ingenting å gå inn til nå) */
   if (k === 'lukk') sfx.close();                    /* panelet lukkes */
   if (k === 'dor') sfx.tab();                       /* inn i et sted, som en fane */
-  if (k === 'gress') sfx.rustle();                  /* inn i gresset */
+  if (k === 'gress' && typeof noise === 'function') { noise(0, 0.2, 1, 1400, 3400); noise(0.22, 0.16, 0.8, 1700, 3800); }   /* gresset rasler (sfx.rustle ligger på −68 dB i en telefon) */
   if (k === 'kort') sfx.open();
   if (k === 'tp') { sfx.open(); if (typeof swellN === 'function') swellN(0.05, 0.9, 0.007, 700, 2600, 0.45); }   /* teleporten: åpningen og et mykt sus opp */
-  if (k === 'lykt' && typeof tone === 'function') { const f = [392, 440, 494][i % 3]; tone(f, 0, 0.34, 0.028, 'triangle', f * 0.75); tone(f * 1.5, 0.015, 0.26, 0.01, 'triangle', f * 1.12); }   /* en lykt tennes: et mykt pust */
+  if (k === 'lykt' && typeof tone === 'function') { const f = [440, 494, 523][i % 3]; tone(f, 0, 0.34, 0.11, 'triangle', f * 0.75); tone(f * 1.5, 0.015, 0.26, 0.044, 'triangle', f * 1.12); }   /* en lykt tennes: et mykt pust */
 }
 
 /* ---------- Kvelden: teleporten fra «Done», «Go», nyhetene og rommene ---------- */
@@ -1240,10 +1240,10 @@ function townSigns() {
   const st = TWN.st; if (!st || !TWN.el || !TWN.el.isConnected) return [];
   const c = document.createElement('canvas').getContext('2d'); c.font = '700 14px Georgia, serif'; c.letterSpacing = '1.6px';
   const sc = TWN.sc.getBoundingClientRect(), k = TWN.k;
-  return Object.entries(st.th.places).map(([key, p]) => { const w = c.measureText(TOWNSIGN[key]).width + 17, [x, y] = p.sign; return { k: key, x, y, w, l: sc.left + (x - w / 2) * k, t: sc.top + (y - 10.5) * k, r: sc.left + (x + w / 2) * k, b: sc.top + (y + 10.5) * k }; });
+  return Object.entries(st.th.places).map(([key, p]) => { const w = c.measureText(TOWNSIGN[key]).width + 17, [x, y] = p.sign; return { k: key, dom: p.dom ? 1 : 0, x, y, w, l: sc.left + (x - w / 2) * k, t: sc.top + (y - 10.5) * k, r: sc.left + (x + w / 2) * k, b: sc.top + (y + 10.5) * k }; });
 }
 /* For målingene og testene. */
-const TOWN = { on: townOn, set: townSet, pref: townPref, setPref: townPrefSet, season: townSeason, stats: townStats, show: townShow, mode: townMode, T: TOWNT, kit: townKit, state: () => TWN.st, eng: TWN, go: townGo, lights: townLights, signs: townSigns, room: townRoom, back: townBack, enter: townEnter, inn: townIn };
+const TOWN = { on: townOn, set: townSet, pref: townPref, setPref: townPrefSet, season: townSeason, stats: townStats, show: townShow, mode: townMode, T: TOWNT, kit: townKit, state: () => TWN.st, eng: TWN, go: townGo, lights: townLights, signs: townSigns, room: townRoom, back: townBack, enter: townEnter, inn: townIn, sel: townSel, tap: townTap, card: townCard };
 const TOWNPH = 104;   /* det høyeste panelet (LEAGUE med uka): byen holder teksten over det */
 
 actReg({
