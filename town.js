@@ -102,7 +102,7 @@ function townPen(real) {
 function townKit(cv, S, o = {}) {
   const W = 390, H = 844, B = o.box || [0, 0, W, H];
   cv.width = Math.max(1, Math.round((B[2] - B[0]) * S)); cv.height = Math.max(1, Math.round((B[3] - B[1]) * S));
-  const real = cv.getContext('2d'); real.setTransform(S, 0, 0, S, -B[0] * S, -B[1] * S); real.lineCap = real.lineJoin = 'round';
+  const real = cv.getContext('2d', TWN.cpu ? { willReadFrequently: true } : undefined); real.setTransform(S, 0, 0, S, -B[0] * S, -B[1] * S); real.lineCap = real.lineJoin = 'round';
   const P = townPen(real), g = P.g, FILT = townFilt(), vinter = o.vinter !== false;
   const r = townRng(o.seed || 'by'), n = townNoise(o.nseed || 'by');
   const A = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
@@ -151,7 +151,7 @@ function townKit(cv, S, o = {}) {
     g.font = '700 14px Georgia, serif'; g.letterSpacing = '1.6px'; const w = g.measureText(t).width + 17, h = 21, x = cx - w / 2, y = cy - h / 2; myk(2, () => box(x + 1, y + 3, w, h, A('#050a1e', 0.6), 3));
     const L = o.lys;
     box(x, y, w, h, L ? lin(0, y, 0, y + h, [0, L.b0], [1, L.b1]) : o.mork ? lin(0, y, 0, y + h, [0, '#31486f'], [1, '#22365c']) : lin(0, y, 0, y + h, [0, '#8a5a36'], [0.5, '#6e4426'], [1, '#4d2d18']), 2.6); if (!o.mork && !L) { g.save(); g.beginPath(); g.roundRect(x, y, w, h, 2.6); g.clip(); for (let j = 2; j < h; j += 2.7) line(glatt(q => y + j + (n(q * 0.05 + j, 2) - 0.5) * 2.4, x, x + w, 5), A('#2c160a', 0.35), 0.6); g.restore(); }
-    g.strokeStyle = L ? L.k : o.mork ? A('#5c79a8', 0.5) : '#2e190c'; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, w, h, 2.6); g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; const tx = cx + 0.8, ty = cy + 0.8; g.fillStyle = L ? L.s : o.mork ? A('#0c1830', 0.6) : '#24110a'; g.fillText(t, tx + 0.6, ty + 1); g.fillStyle = L ? L.t : o.mork ? '#7a90b4' : '#ffeac2'; g.fillText(t, tx, ty); pute(cx, y + 1, w + 2, o.mork ? 2.4 : 3.8); if (L) glow(cx, cy, w * 0.7, L.gl, 0.5, 0.5); else if (!o.mork) glow(cx, cy, w * 0.62, '#ffb765', 0.22, 0.5);
+    g.strokeStyle = L ? L.k : o.mork ? A('#5c79a8', 0.5) : '#2e190c'; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, w, h, 2.6); g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; const tx = cx + 0.8, ty = cy + 0.8; g.fillStyle = L ? L.s : o.mork ? A('#0c1830', 0.6) : '#24110a'; g.fillText(t, tx + 0.6, ty + 1); g.fillStyle = L ? L.t : o.mork ? '#7a90b4' : '#ffeac2'; g.fillText(t, tx, ty); pute(cx, y + 1, w + 2, o.mork ? 2.4 : 3.8); if (!L && !o.mork) glow(cx, cy, w * 0.62, '#ffb765', 0.22, 0.5);
   };
   const royk = (x, y, h, dr) => { for (let i = 0; i < 26; i++) { const t = i / 25, q = 2.2 + t * 13; g.globalAlpha = 0.62 * Math.pow(1 - t, 0.8) * (0.6 + r() * 0.4); myk(1.2 + t * 4.5, () => ell(x + dr * t * t + Math.sin(t * 9 + x) * 5 * t, y - h * t, q, q * 0.86, t < 0.12 ? '#ffe2c4' : '#eaf1fc')); } g.globalAlpha = 1; };
   /* lykt(x, y, h): rammen med mørkt glass, stolpen (h) og snøen. Lyset (lyktLys) tegner motoren når lykta er tent: én per studietime (TOWNT[…].lamps). */
@@ -199,12 +199,15 @@ const TOWNPL = {
 const TOWNLAMPS = [[162, 678], [232, 678], [298, 646], [121, 441], [141, 417], [267, 432]];
 const TOWNRAID = { box: [282, 120, 396, 390], win: [338.5, 291], top: [339, 262], base: [339, 352], sign: [339, 364] };
 /* Raidtårnet tent (felles for temaene til Fable maler sitt eget): fiolett lys i vinduet, en svak stråle opp, lys ved foten og skiltet tent. */
-function townRaidOn(K) {
+function townRaidOn(K, del) {
   const { g, A, lin, box, glow, skilt } = K, R = TOWNRAID;
-  glow(R.win[0], 300, 64, '#9b74ff', 0.42, 1.5);
-  g.save(); g.globalCompositeOperation = 'screen'; for (let j = 0; j < 120; j++) { const k = 1 - j / 120; g.globalAlpha = 0.2 * k * k; g.fillStyle = '#c7a8ff'; g.fillRect(R.top[0] - 1.2, R.top[1] - 2 - j, 2.4, 1.2); g.globalAlpha = 0.07 * k; g.fillRect(R.top[0] - 4, R.top[1] - 2 - j, 8, 1.2); } g.restore();
-  box(334, 284, 9, 15, lin(0, 284, 0, 299, [0, '#f3e6ff'], [1, '#a57bff']), 4.5); glow(R.win[0], R.win[1], 26, '#b493ff', 0.85); glow(R.win[0], R.win[1], 8, '#f3e6ff', 0.9);
-  glow(R.base[0], R.base[1] + 4, 40, '#a57bff', 0.4, 0.3);
+  if (del === 'glod') {   /* lagt på med 'screen' */
+    glow(R.win[0], 300, 64, '#9b74ff', 0.42, 1.5);
+    g.save(); for (let j = 0; j < 120; j++) { const k = 1 - j / 120; g.globalAlpha = 0.2 * k * k; g.fillStyle = '#c7a8ff'; g.fillRect(R.top[0] - 1.2, R.top[1] - 2 - j, 2.4, 1.2); g.globalAlpha = 0.07 * k; g.fillRect(R.top[0] - 4, R.top[1] - 2 - j, 8, 1.2); } g.restore();
+    glow(R.win[0], R.win[1], 26, '#b493ff', 0.85); glow(R.win[0], R.win[1], 8, '#f3e6ff', 0.9); glow(R.base[0], R.base[1] + 4, 40, '#a57bff', 0.4, 0.3); glow(R.sign[0], R.sign[1], 30, '#a57bff', 0.45, 0.5);
+    return;
+  }
+  box(334, 284, 9, 15, lin(0, 284, 0, 299, [0, '#f3e6ff'], [1, '#a57bff']), 4.5);
   skilt(R.sign[0], R.sign[1], 'RAID', { lys: { b0: '#56368c', b1: '#2c1b50', k: A('#d9c4ff', 0.7), t: '#f6eeff', s: '#160a2e', gl: '#a57bff' } });
 }
 const TOWNT = {
@@ -391,8 +394,8 @@ function townLineHtml(st) {
 }
 
 /* ---------- Motoren ---------- */
-const TWN = { el: null, sc: null, cv: null, g: null, base: null, key: '', th: null, se: '', k: 1, dx: 0, dy: 0, S: 1, dpr: 1, raf: 0, st: null, sel: '', hl: 0, spr: {}, lit: [], paintMs: 0, fr: [], cost: [], dbg: 0, ok: 1, lay: '' };
-try { TWN.dbg = typeof location !== 'undefined' && /[?&]debug=1(&|$)/.test(location.search || '') ? 1 : 0; } catch (_) {}
+const TWN = { cpu: 0, still: 0, el: null, sc: null, cv: null, lts: null, fx: null, fxg: null, base: null, key: '', th: null, se: '', k: 1, dx: 0, dy: 0, S: 1, dpr: 1, raf: 0, st: null, sel: '', hl: 0, spr: {}, lit: [], paintMs: 0, fr: [], cost: [], dbg: 0, ok: 1, lay: '' };
+try { TWN.dbg = typeof location !== 'undefined' && /[?&]debug=1(&|$)/.test(location.search || '') ? 1 : 0; TWN.meas = TWN.dbg; TWN.cpu = /[?&]towncpu=1(&|$)/.test(location.search || '') ? 1 : 0; } catch (_) {}   /* towncpu=1: lerretene på CPU (verste tilfelle i målingen) */
 /* Skal byen vises (Focus om kvelden, nøkkelen på, Town valgt)? Det byen ikke har et sted for ennå (nyheter, reisekortet, møter i gresset, klokkekortet),
    står i stabelen: da vises den til det er gjort. Sandkassa og en skjerm som er for lav (lesbarheten) får også stabelen. */
 function townShow() {
@@ -412,11 +415,11 @@ function townState() {
 }
 function townBuild() {
   const el = document.createElement('div'); el.className = 'town'; el.dataset.a = 'twx'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', tl('Town'));
-  el.innerHTML = `<div class="tw-sc"><canvas class="tw-cv" aria-hidden="true"></canvas><span class="tw-pt" data-a="twpl" data-k="team" aria-hidden="true"></span><div class="tw-pls"></div><button type="button" class="tw-lapp" data-a="twpl" data-k="league" hidden>${icn('flame')}<b>${tl('Tonight')}</b></button></div>`
+  el.innerHTML = `<div class="tw-sc"><canvas class="tw-cv" aria-hidden="true"></canvas><div class="tw-lts" aria-hidden="true"></div><canvas class="tw-fx" aria-hidden="true" hidden></canvas><span class="tw-pt" data-a="twpl" data-k="team" aria-hidden="true"></span><div class="tw-pls"></div><button type="button" class="tw-lapp" data-a="twpl" data-k="league" hidden>${icn('flame')}<b>${tl('Tonight')}</b></button></div>`
     + `<div class="tw-hud"><div class="tw-panel" data-a="twnop" aria-live="polite"></div><div class="tw-line"></div></div>${TWN.dbg ? '<div class="tw-dbg" aria-hidden="true"></div>' : ''}`;
-  TWN.el = el; TWN.sc = el.querySelector('.tw-sc'); TWN.cv = el.querySelector('.tw-cv'); TWN.g = TWN.cv.getContext('2d');
+  TWN.el = el; TWN.sc = el.querySelector('.tw-sc'); TWN.cv = el.querySelector('.tw-cv'); TWN.lts = el.querySelector('.tw-lts'); TWN.fx = el.querySelector('.tw-fx');
 }
-/* Mot DOM-en etter render: roten flyttes inn i plassholderen (samme lerret, ingen ny maling), tilstanden leses, oppsettet regnes, og løkka går. */
+/* Mot DOM-en etter render: roten flyttes inn i plassholderen (samme lerret, ingen ny maling), tilstanden leses, oppsettet regnes, og lysene settes. */
 function townMount() {
   const h = document.getElementById('twh'); if (!h) return;
   if (!TWN.el) townBuild();
@@ -433,7 +436,7 @@ function townMount() {
   if (p) { const key = `${p.id}|${p.sh}|${p.mega}`; if (pt.dataset.p !== key) { pt.dataset.p = key; pt.innerHTML = spr(p.id, { ani: 1, sh: p.sh, mega: p.mega, s: pw + 'px' }); } pt.style.left = (px - pw / 2) + 'px'; pt.style.top = (py - pw) + 'px'; pt.style.width = pt.style.height = pw + 'px'; pt.hidden = false; } else pt.hidden = true;
   TWN.el.querySelector('.tw-line').innerHTML = townLineHtml(st);
   if (TWN.sel) townSel(TWN.sel, 1); else townPanel('');
-  townLayout(); townGo();
+  townLayout(); townLights(); townGo();
 }
 /* Oppsettet: byen fyller bredden (telefon) eller høyden (bredt vindu), og flyttes så teksten (th.keep, lappen og skiltene) står mellom toppstripa og det høyeste
    panelet nederst, med 6 px luft. Blir byen for liten til å lese (under 0,8), vises stabelen i stedet (townShow, ved neste tegning). */
@@ -449,66 +452,79 @@ function townLayout() {
   TWN.k = k; TWN.dx = dx; TWN.dy = dy; TWN.dpr = dpr; TWN.lay = `${Math.round(vw)}x${Math.round(vh)} k${k.toFixed(3)} dy${Math.round(dy)}`;
   TWN.sc.style.transform = `translate(${dx}px,${dy}px) scale(${k})`;
   const key = `${townPref().th}|${townSe()}|${S}`;
-  if (TWN.key !== key) { TWN.key = key; TWN.S = S; TWN.base = null; TWN.cv.classList.remove('on'); clearTimeout(TWN.pt); TWN.pt = setTimeout(townPaint, 30); }   /* males etter at siden er vist: toppstripa og linja kommer først */
+  if (TWN.key !== key) { TWN.key = key; TWN.S = S; TWN.base = null; TWN.cv.classList.remove('on'); TWN.lts.innerHTML = ''; clearTimeout(TWN.pt); TWN.pt = setTimeout(townPaint, 30); }   /* males etter at siden er vist: toppstripa og linja kommer først */
 }
-/* Bildet males én gang per tema, årstid og størrelse (S lerretspiksler per du), og sprites til lyktene, kveldens lys og raidtårnet. */
+/* Bildet males én gang per tema, årstid og størrelse (S lerretspiksler per du), rett i lerretet som vises. Så males lysene som egne små lag (townLights). */
 function townPaint() {
   if (!TWN.el || !TWN.st) return;
-  const th = TWN.st.th, se = townSe(), S = TWN.S, t0 = performance.now();
-  const base = document.createElement('canvas'), K = townKit(base, S, { seed: th.seeds[0], nseed: th.seeds[1], vinter: se === 'winter' });
-  (th.paint[se] || th.paint.winter)(K); K.done(); TWN.base = base; TWN.lamps = K.lamps;
-  const cv = TWN.cv; cv.width = base.width; cv.height = base.height;
-  // sprites: glasset og gløden i lykta, myke lys (kveldens sted, markeringen) og raidtårnet tent
-  const sp = (box, f) => { const c = document.createElement('canvas'), Q = townKit(c, S, { box, seed: th.seeds[0], nseed: th.seeds[1], vinter: se === 'winter' }); f(Q); Q.done(); return { c, x: box[0], y: box[1] }; };
-  TWN.spr = { glass: sp([-6, -6, 6, 8], Q => Q.lyktLys(0, 0, 'glass')), halo: sp([-36, -36, 36, 38], Q => Q.lyktLys(0, 0, 'halo')), raid: sp(th.raid.box, Q => (th.raidOn || townRaidOn)(Q)) };
+  const th = TWN.st.th, se = townSe(), S = TWN.S, t0 = performance.now(), cv = TWN.cv, vin = se === 'winter';
+  const K = townKit(cv, S, { seed: th.seeds[0], nseed: th.seeds[1], vinter: vin });
+  (th.paint[se] || th.paint.winter)(K); K.done(); TWN.base = cv; TWN.lamps = K.lamps;
+  if (TWN.meas) { const f = document.createElement('canvas'); f.width = f.height = 1; const x = f.getContext('2d'); x.drawImage(cv, 0, 0, 1, 1); x.getImageData(0, 0, 1, 1); }   /* ?debug=1: vent til bildet faktisk er rastret, så tiden er ærlig */
   TWN.paintMs = Math.round(performance.now() - t0);
-  cv.classList.add('on'); townDraw(performance.now());
+  // lysene: glasset og gløden i lykta, kveldens lys, raidtårnet tent (fast del og glød), malt med de samme klossene
+  const sp = (box, f) => { const c = document.createElement('canvas'), Q = townKit(c, S, { box, seed: th.seeds[0], nseed: th.seeds[1], vinter: vin }); f(Q); Q.done(); return { c, x: box[0], y: box[1] }; };
+  const G = th.places.league.glow, gb = [Math.min(...G.map(q => q[0] - q[2])), Math.min(...G.map(q => q[1] - q[2])), Math.max(...G.map(q => q[0] + q[2])), Math.max(...G.map(q => q[1] + q[2]))];
+  TWN.spr = { glass: sp([-6, -6, 6, 8], Q => Q.lyktLys(0, 0, 'glass')), halo: sp([-36, -36, 36, 38], Q => Q.lyktLys(0, 0, 'halo')), tn: sp(gb, Q => G.forEach(([x, y, R, c, a]) => Q.glow(x, y, R, c, a))),
+    raid: sp(th.raid.box, Q => (th.raidOn || townRaidOn)(Q, 'fast')), raidg: sp(th.raid.box, Q => (th.raidOn || townRaidOn)(Q, 'glod')) };
+  townLightsBuild(); townLights();
+  cv.classList.add('on');
 }
-const TOWNGL = new Map();
-/* En myk lysflekk (radial, ferdig tegnet én gang per farge). */
-function townGlow(c) {
-  if (TOWNGL.has(c)) return TOWNGL.get(c);
-  const s = 128, cv = document.createElement('canvas'); cv.width = cv.height = s; const x = cv.getContext('2d'), rg = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2), h = c.replace('#', ''), rgb = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
-  for (const [o, a] of [[0, 1], [0.25, 0.5], [0.6, 0.13], [1, 0]]) rg.addColorStop(o, `rgba(${rgb},${a})`);
-  x.fillStyle = rg; x.fillRect(0, 0, s, s); TOWNGL.set(c, cv); return cv;
+/* Lysene som lever, som egne lag over bildet: glasset og gløden i hver lykt, kveldens lys, raidtårnet tent og markeringen. De pulserer med Web Animations
+   (opasitet, på GPU-en): ingen tegning per bilde, og ingen blink (2,3–4,8 s, høyst 12 % ned). Gløden legges på med 'screen', som glow() i klossene. */
+function townLightsBuild() {
+  const th = TWN.st.th, S = TWN.S, sp = TWN.spr, L = TWN.lts; L.innerHTML = '';
+  const cl = (s, cls, x, y) => { const c = document.createElement('canvas'); c.width = s.c.width; c.height = s.c.height; c.getContext('2d').drawImage(s.c, 0, 0); c.className = 'tw-lt ' + cls; Object.assign(c.style, { left: (x + s.x) + 'px', top: (y + s.y) + 'px', width: s.c.width / S + 'px', height: s.c.height / S + 'px' }); L.append(c); return c; };
+  cl(sp.tn, 'tw-tn', 0, 0);
+  th.lamps.forEach(([x, y]) => { cl(sp.halo, 'tw-halo', x, y); cl(sp.glass, 'tw-glass', x, y); });
+  cl(sp.raidg, 'tw-raidg', 0, 0); cl(sp.raid, 'tw-raid', 0, 0);
+  const s = document.createElement('i'); s.className = 'tw-lt tw-selg'; L.append(s);
 }
-/* Ett bilde: grunnbildet, så det som lever. Ingen blink: alt pulserer sakte (2–4 s) og svakt, og lyktene flakker bare litt. */
-function townDraw(now) {
-  const g = TWN.g, st = TWN.st, th = st.th, S = TWN.S, t = now / 1000, nz = TOWNNZ; if (!TWN.base) return;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(TWN.base, 0, 0);
-  g.setTransform(S, 0, 0, S, 0, 0);
-  const sprite = (s, x, y, a, op) => { if (a <= 0.003) return; g.globalAlpha = Math.min(1, a); g.globalCompositeOperation = op || 'source-over'; g.drawImage(s.c, x + s.x, y + s.y, s.c.width / S, s.c.height / S); };
-  const soft = (c, x, y, R, a, ry = 1) => { if (a <= 0.003) return; g.globalAlpha = Math.min(1, a); g.globalCompositeOperation = 'screen'; g.drawImage(townGlow(c), x - R, y - R * ry, 2 * R, 2 * R * ry); };
-  if (st.tonight) for (const [x, y, R, c, a] of th.places.league.glow) soft(c, x, y, R, a * (0.8 + 0.2 * Math.sin(t * 1.6)));
-  th.lamps.forEach(([x, y], i) => { const a = st.lit[i] || 0; if (!a) return; const f = 0.9 + 0.1 * nz(t * 1.7 + i * 7.3); sprite(TWN.spr.glass, x, y, a); sprite(TWN.spr.halo, x, y, a * f, 'screen'); });
-  if (st.raidOn) sprite(TWN.spr.raid, 0, 0, 0.86 + 0.14 * Math.sin(t * 1.3));
-  if (TWN.sel && TWN.hl > 0) { const p = th.places[TWN.sel]; soft('#ffd27a', p.c[0], p.c[1], 70, TWN.hl * (0.24 + 0.06 * Math.sin(t * 2.4)), 0.8); }
-  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-  if (th.live) th.live(g, t, st);
+const townAnim = (e, a, kf, ms, delay = 0) => { if (!e) return; if (e._tw) e._tw.cancel(); e.style.opacity = a; e._tw = null; if (a > 0.003 && kf && e.animate && !TWN.still) e._tw = e.animate(kf.map(f => ({ opacity: Math.min(1, a * f) })), { duration: ms, iterations: Infinity, easing: 'ease-in-out', delay }); };
+function townLights() {
+  const st = TWN.st, L = TWN.lts; if (!L || !L.firstChild || !st) return;
+  townAnim(L.querySelector('.tw-tn'), st.tonight ? 1 : 0, [0.82, 1, 0.82], 4200);
+  const ha = L.querySelectorAll('.tw-halo'), gl = L.querySelectorAll('.tw-glass');
+  st.lit.forEach((a, i) => { townAnim(ha[i], a, [1, 0.9, 0.97, 0.88, 1], 2300 + (i * 370) % 900, -i * 710); if (gl[i]) gl[i].style.opacity = a; });
+  townAnim(L.querySelector('.tw-raidg'), st.raidOn ? 1 : 0, [0.86, 1, 0.86], 4800); const rs = L.querySelector('.tw-raid'); if (rs) rs.style.opacity = st.raidOn ? 1 : 0;
+  townSelGlow();
 }
-const TOWNNZ = (() => { const f = townNoise('lys'); return x => f(x, 2) * 2 - 1; })();
+function townSelGlow() {
+  const s = TWN.lts && TWN.lts.querySelector('.tw-selg'), p = TWN.sel && TWN.st && TWN.st.th.places[TWN.sel]; if (!s) return;
+  if (p) { s.style.left = (p.c[0] - 70) + 'px'; s.style.top = (p.c[1] - 56) + 'px'; }
+  townAnim(s, p ? 0.32 : 0, [0.8, 1, 0.8], 2600);
+}
+/* Temaets eget liv (th.live(g, t, st)): et lerret over bildet som tømmes og tegnes hvert bilde, bare når temaet har det (th.liveBlend = CSS-blandingen,
+   'normal' eller 'screen'). Uten live går ingen løkke, bortsett fra tellingen med ?debug=1. */
 function townFrame(now) {
   TWN.raf = 0;
-  const el = TWN.el, ov = document.getElementById('ov');
-  if (!el || !el.isConnected || document.hidden || (ov && !ov.hidden)) return;
-  if (TWN.hl < (TWN.sel ? 1 : 0)) TWN.hl = Math.min(1, TWN.hl + 0.08); else if (!TWN.sel && TWN.hl > 0) TWN.hl = Math.max(0, TWN.hl - 0.1);
-  const t0 = performance.now(); townDraw(now); const ms = performance.now() - t0;
-  if (TWN.dbg || TWN.meas) { TWN.fr.push(now); TWN.cost.push(ms); if (TWN.fr.length > 240) { TWN.fr.shift(); TWN.cost.shift(); } if (TWN.dbg && TWN.fr.length % 15 === 0) townDbg(); }
-  TWN.raf = requestAnimationFrame(townFrame);
+  const el = TWN.el, ov = document.getElementById('ov'), st = TWN.st;
+  if (!el || !el.isConnected || document.hidden || (ov && !ov.hidden) || !st) return;
+  const th = st.th, t0 = performance.now();
+  if (th.live && TWN.base) {
+    const fx = TWN.fx, S = TWN.S; if (fx.width !== TWN.cv.width || fx.height !== TWN.cv.height) { fx.width = TWN.cv.width; fx.height = TWN.cv.height; }
+    fx.hidden = false; fx.style.mixBlendMode = th.liveBlend || 'normal'; const g = TWN.fxg || (TWN.fxg = fx.getContext('2d'));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, fx.width, fx.height); g.setTransform(S, 0, 0, S, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; th.live(g, now / 1000, st);
+  } else if (TWN.fx) TWN.fx.hidden = true;
+  const ms = performance.now() - t0;
+  if (TWN.meas) { TWN.fr.push(now); TWN.cost.push(ms); if (TWN.fr.length > 240) { TWN.fr.shift(); TWN.cost.shift(); } if (TWN.dbg && TWN.fr.length % 15 === 0) townDbg(); }
+  if (th.live || TWN.meas) TWN.raf = requestAnimationFrame(townFrame);
 }
 const townGo = () => { if (!TWN.raf && TWN.el && TWN.el.isConnected) TWN.raf = requestAnimationFrame(townFrame); };
-/* Målingene (?debug=1, og TOWN.stats() for pw/fps_town.js): bilder per sekund over de siste 4 s, tiden løkka bruker per bilde, og lerretet. */
+/* Målingene (?debug=1, og TOWN.stats() for pw/fps_town.js): bilder per sekund over de siste 4 s, tiden løkka bruker per bilde, lerretene og malingen. */
 function townStats() {
   const f = TWN.fr, n = f.length, dt = n > 1 ? (f[n - 1] - f[0]) / (n - 1) : 0, c = [...TWN.cost].sort((a, b) => a - b), cv = TWN.cv;
+  const lts = TWN.lts ? [...TWN.lts.querySelectorAll('canvas')].reduce((s, e) => s + e.width * e.height, 0) : 0, fx = TWN.fx && !TWN.fx.hidden ? TWN.fx.width * TWN.fx.height : 0;
   return { fps: dt ? Math.round(10000 / dt) / 10 : 0, ms: c.length ? Math.round(c[Math.floor(c.length / 2)] * 100) / 100 : 0, p95: c.length ? Math.round(c[Math.floor(c.length * 0.95)] * 100) / 100 : 0,
-    w: cv ? cv.width : 0, h: cv ? cv.height : 0, mp: cv ? Math.round(cv.width * cv.height / 1e4) / 100 : 0, mb: cv ? Math.round(cv.width * cv.height * 4 * 2 / 1048576 * 10) / 10 : 0, paint: TWN.paintMs, S: TWN.S, k: TWN.k, lay: TWN.lay, filt: townFilt(), th: TWN.key };
+    w: cv ? cv.width : 0, h: cv ? cv.height : 0, mp: cv ? Math.round(cv.width * cv.height / 1e4) / 100 : 0, mb: cv ? Math.round((cv.width * cv.height + lts + fx) * 4 / 1048576 * 10) / 10 : 0,
+    paint: TWN.paintMs, S: TWN.S, k: TWN.k, lay: TWN.lay, filt: townFilt(), live: !!(TWN.st && TWN.st.th.live), th: TWN.key };
 }
 function townDbg() { const d = TWN.el && TWN.el.querySelector('.tw-dbg'); if (!d) return; const s = townStats(); d.textContent = `${s.fps} fps · ${s.ms} ms (p95 ${s.p95}) · ${s.w}×${s.h} (${s.mp} MP, ${s.mb} MB) · paint ${s.paint} ms · ${s.filt ? 'filter' : 'soft'}`; }
 /* Et sted er valgt: panelet tar plassen til linja nederst, og stedet får en myk markering. Samme sted en gang til, eller tomt sted, lukker. */
 function townSel(k, keep) {
   const pn = TWN.el && TWN.el.querySelector('.tw-panel'); if (!pn) return;
   if (!keep && TWN.sel === k) k = '';
-  TWN.sel = k; townPanel(k);
+  TWN.sel = k; townPanel(k); townSelGlow();
   if (!keep && k) townSnd('sel');
 }
 function townPanel(k) {
@@ -538,7 +554,7 @@ function townLook() {
 /* Profile › Admin: bryteren for nøkkelen, så byen kan prøves på telefonen. */
 const townAdm = () => typeof tog === 'function' ? `<div class="tgls">${tog('twkey', townOn(), 'Evening town (test)')}</div>` : '';
 /* For målingene og testene. */
-const TOWN = { on: townOn, set: townSet, pref: townPref, setPref: townPrefSet, season: townSeason, stats: townStats, show: townShow, mode: townMode, T: TOWNT, kit: townKit, state: () => TWN.st, eng: TWN };
+const TOWN = { on: townOn, set: townSet, pref: townPref, setPref: townPrefSet, season: townSeason, stats: townStats, show: townShow, mode: townMode, T: TOWNT, kit: townKit, state: () => TWN.st, eng: TWN, go: townGo, lights: townLights };
 const TOWNPH = 104;   /* det høyeste panelet (LEAGUE med uka): byen holder teksten over det */
 
 actReg({
