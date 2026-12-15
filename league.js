@@ -1562,7 +1562,7 @@ const lgEasy = () => (S.diff == null ? 2 : S.diff) < 1;
 const LGQ = dv => Math.max(0, Math.min(1, 0.3 + 0.7 * (dv - 2) / 10));   /* lg2i: toppen fra Mythic */
 /* lg2h (fase 5): Mega og egne legendariske ett trinn tidligere enn 3.5 (se toppen av lg2h.py). */
 const lgMegaN = (c, dv) => lgEasy() ? 0 : c === 0 ? (dv >= 12 ? 1 : 0) : c === 1 ? (dv >= 15 ? 2 : dv >= 10 ? 1 : 0) : c === 2 ? (dv >= 11 ? 2 : dv >= 10 ? 1 : 0) : c === 3 ? (dv >= 10 ? 2 : 0) : 0;
-const lgLegN = (c, dv) => c === 2 ? (dv >= 15 ? 3 : dv >= 13 ? 2 : dv >= 12 ? 1 : 0) : c === 3 ? (dv >= 15 ? 4 : dv >= 13 ? 3 : dv >= 12 ? 2 : 0) : 0;   /* lg2i: mesteren alltid én mer */
+const lgLegN = (c, dv, k) => c === 3 ? (dv >= 15 ? 4 : dv >= 14 ? 3 : dv >= 12 ? 2 : 0) : c === 2 ? (k === 'evilboss' ? (dv >= 14 ? 2 : dv >= 12 ? 1 : 0) : (dv >= 15 ? 2 : dv >= 12 ? 1 : 0)) : 0;   /* lg2j: E4/rival < ond leder < mester */
 /* Formen etter settet: flest fysiske skadeangrep gir formen med mest Attack over Sp. Atk (Charizard X, Mewtwo X), ellers den med mest Sp. Atk (Y);
    likt: den raskeste. Én form: den. */
 function lgMegaForm(m) {
@@ -1576,11 +1576,12 @@ function lgBoss(k, d, n, base, st) {
   const P = lgBossPool(d), wm = id => LAGW[nm + ':' + id] || LGW2[nm + ':' + id] || 1, ownL = lgOwnLegs(d);
   /* lg2h: målet følger toppen av figurens eget utvalg oppover (kvantilen LGQ), aldri under LGPT. */
   { const v = P.map(facPow).filter(x => x >= fl).sort((a, b) => a - b); if (v.length) { const q = LGQ(dv), x = v[Math.min(v.length - 1, Math.round(q * (v.length - 1)))]; if (x > tgt) tgt = x; } }
-  const lim = Math.max(3, weakN(d[4].map(divFull).filter(x => !isLeg(x)))), nM = lgMegaN(c, dv), nL = Math.min(lgLegN(c, dv), Math.max(0, n - 2));
+  const lim = Math.max(3, weakN(d[4].map(divFull).filter(x => !isLeg(x)))), nM = lgMegaN(c, dv), nL = Math.min(lgLegN(c, dv, k), Math.max(0, n - 2));
   const core = ((o.lfx ? o.lfx[0] : DVCORE.get(d)) || [d[4][0]]).map(divFull);
   const mates = () => lgFull(Math.max(2, dv)).filter(id => { const x = D(id); return x[1] === d[3] || x[2] === d[3]; });
   /* Legendariske: esset og signaturen først når de er legendariske og lov, så egne i tilfeldig rekkefølge. */
   const legs = []; { const L0 = ownL.slice(); for (let i = L0.length - 1; i > 0; i--) { const j = rnd(i + 1), x = L0[i]; L0[i] = L0[j]; L0[j] = x; }
+    if (c === 3) L0.sort((a, b) => bstSum(b) - bstSum(a));   /* lg2j: mesteren tar de sterkeste egne først */
     for (const x of core.filter(isLeg).concat(L0)) if (legs.length < nL && ownL.includes(x) && !legs.some(y => lineBase(y) === lineBase(x))) legs.push(x); }
   const legAce = isLeg(core[0]) && legs.includes(core[0]), legSig = core[1] != null && isLeg(core[1]) && legs.includes(core[1]);
   const team = [], has = id => team.concat(legs).some(x => lineBase(x) === lineBase(id)), okW = id => weakN(team.concat(id)) <= lim;
