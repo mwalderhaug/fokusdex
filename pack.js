@@ -285,7 +285,9 @@ const PACK = (() => {
   /* lyd4 (R12): sengen ligger BEDDB dB lavere i den nye miksen (før 3–5,5 LU under låta; nå minst 8). */
   P.BEDDB = MIXOLD ? 0 : -5;
   P.sting = async (path, loop, at, lv) => {   /* lv (lyd6): dB i tillegg til BEDDB for denne filmen (BEDFILM i ui.js) */ const my = job, pm0 = /^sfx\/natur\/[^/]+\.mp3$/.test(path || '') ? path.replace(/\.mp3$/, '_m.mp3') : '', pm = NOM.has(pm0) ? '' : pm0;   /* lyden på mobil (ui.js, fast fra v108): sengen med lavpass etter avstanden, når den finnes */
-    const d = (pm && (await decode(pm) || (NOM.add(pm), null))) || await decode(path); if (!d || my !== job) return false; P.stingOut(0.05); sting = startBuf(d, { loop: !!loop, tg: tgain(path), path, lvl: P.BEDDB + (lv || 0), at: Math.max(0, (typeof at === 'function' ? at() : at) || 0) }); return !!sting; };
+    const d = (pm && (await decode(pm) || (NOM.add(pm), null))) || await decode(path); if (!d || my !== job) return false; P.stingOut(0.05); const L = Array.isArray(lv) ? lv : [lv || 0], a0 = Math.max(0, (typeof at === 'function' ? at() : at) || 0); sting = startBuf(d, { loop: !!loop, tg: tgain(path), path, lvl: P.BEDDB + L[0], at: a0 });
+    if (sting && L.length === 3 && !MIXOLD) { try { const w = sting.t0 + Math.max(0, L[1] - a0), g = sting.g.gain; g.setValueAtTime(sting.v, w); g.linearRampToValueAtTime(sting.v * Math.pow(10, (L[2] - L[0]) / 20), w + 1); } catch (_) {} }   /* lyd7: [dB før, sekund i sengen, dB etter] */
+    return !!sting; };
   P.stinging = () => !!sting;
   /* FLERE LÅTER I ÉN FILM (Arceus, 3.1): låter fra «special» lagt på filmens klokke foran kamplåta. list = [{ f: sti, at: sekunder ut i filmen, out: [fra, til] uttoning }],
      og kamplåta (path) kommer inn o.at sekunder ut (negativ at: en kald start). Alt står på samme lydklokke (kamplåtas t0), så P.clock() er filmens tid hele veien, og

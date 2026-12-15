@@ -301,10 +301,10 @@ const FILMDB0 = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c
    nivået fra målingen (filmMus); effektene følger sin egen knapp som før. På 70 og lavere er alt som før. */
 /* lyd4 (R3): i den nye miksen er filmene målt på nytt med musikken på 100 (MUSTRIM 1) og effektene uten løft, til −16 ±1 LUFS i appen, sann topp ≤ −1 dBTP og S max ≤ I + 5.
    Filmene og kampen ligger da på samme nivå, så kampen som fortsetter på filmens låt, glir høyst rundt 1 dB. FILMDB0 er tallene fra før (den gamle miksen). */
-const FILMDB1 = { 'c3:383': -1.7, 'c3:383p': -3.4, 'c3:382': 2.6, 'c3:382p': -0.7, 'c3:144': 0.8, 'c3:493': 0.4, 'c3:493p': -1.2, 'c3:dk150': -0.8, 'c3:dk150p': 2.4, 'c3:491': -0.7, 'c3:386': 1.9, 'c3:384': -0.2, 'c3:249': 2.5, 'c3:250': -1.4, 'c3:487': -0.2, 'c3:483': 0.3, 'c3:484': 0.0, 'c3:646': 1.9, 'c3:494': -1.4, 'c3:643': -2.8, 'c3:644': -2.0, 'c3:486': 1.1 };
+const FILMDB1 = { 'c3:383': -1.7, 'c3:383p': -3.4, 'c3:382': 2.6, 'c3:382p': -0.7, 'c3:144': 0.8, 'c3:493': 0.4, 'c3:493p': -1.2, 'c3:dk150': -0.8, 'c3:dk150p': 2.4, 'c3:491': -0.7, 'c3:386': 1.9, 'c3:384': -0.2, 'c3:249': 2.5, 'c3:250': -1.4, 'c3:487': 0.1, 'c3:483': 0.3, 'c3:484': 0.3, 'c3:646': 2.6, 'c3:494': -1.2, 'c3:643': -0.4, 'c3:644': -0.2, 'c3:486': 1.1 };
 const FILMDB = MIXOLD ? FILMDB0 : FILMDB1;
 /* lyd6 (R12): sengen i disse filmene så mange dB lavere i tillegg til PACK.BEDDB (målt: lydmiks_filmer.md). */
-const BEDFILM = MIXOLD ? {} : { 'c3:643': -8, 'c3:644': -5 };
+const BEDFILM = MIXOLD ? {} : { 'c3:494': -1.5, 'c3:643': -11, 'c3:644': -13.5, 'c3:646': -9.5 };
 const filmMus = () => { const m = v => Math.min(1, Math.pow(v / 100, 1.3)), n = m(S.mvol == null ? 70 : S.mvol); return n > 0 ? Math.min(1, m(70) / n) : 1; };
 function filmLvl(id, on, now, dur) {
   const b = bus(), a = ac(); if (!b || !b.post || !a) return;
@@ -329,7 +329,7 @@ function clxEnd(sec) { const b = BUS; CLX = 0; if (!b || !b.cl || !b.ml) return;
 /* deep: brølet i cutscenene (Jazz 18.11): lagt ned i tonehøyde, med mer bass og et lag en oktav under. I kampen brukes det vanlige. */
 function cry(id, delay = 0, vol = 0.45, deep = 0) {
   if (!S.sound || !S.cries || !id || !ac()) return;
-  if (deep && !MIXOLD) vol *= 0.63;   /* lyd6 (R11): brølet i filmene 4 dB ned; kontrasten kommer av bunnen før */
+  if (deep && !MIXOLD) vol *= 0.5;   /* lyd6/lyd7 (R11): brølet i filmene 6 dB ned; kontrasten kommer av bunnen før */
   const t0 = performance.now();
   cryBuf(id).then(buf => {
     const a = ac(), src = a.createBufferSource(), g = a.createGain();
