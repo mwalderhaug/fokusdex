@@ -1,0 +1,40 @@
+/* Figurene og stjernene (fig.js; v2-layout del 3). Egne klasser (fg…, fgs…), for fila lastes før style.css.
+   span.fg: .fg finnes alt som en sirkel i pakkeringen (.pks-ring .fg), så boksen nevnes med elementet. */
+
+/* ---------- Figuren i boksen: bildet står absolutt etter tallene i fig.js (figLay), med foten på underkanten og midten midt i ---------- */
+span.fg{position:relative;display:inline-block;flex:none;overflow:visible;vertical-align:bottom}
+.fg-i{position:absolute;left:0;top:0;max-width:none;max-height:none;margin:0;padding:0;border:0;image-rendering:pixelated;image-rendering:crisp-edges;opacity:0;transition:opacity .15s ease;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+.fg-i.ok{opacity:1}
+.fg-sil .fg-i{filter:brightness(0)}
+/* De som svever: en myk skygge på boksens underkant (bak figuren). */
+.fg-sh{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(4,6,20,.46),rgba(4,6,20,.2) 62%,rgba(4,6,20,0));pointer-events:none}
+.fg-fb .fg-sh{display:none}
+/* Reserven (et statisk bilde, eller tallene kunne ikke måles): bildet fyller boksen, nederst på midten. */
+.fg-fb .fg-i{left:0!important;top:0!important;width:100%!important;height:100%!important;object-fit:contain;object-position:50% 100%}
+/* Ingen adresse virket: nummeret i en ring nederst på midten, som spr(). */
+.fg-no::before{content:attr(data-n);position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(70%,64px);aspect-ratio:1;border-radius:50%;background:var(--soft,#3a3550);color:var(--ink2,#cfc8e6);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+/* Nøkkelen av (og den mørke varianten): spr() i boksen, nederst på midten. */
+.fg-sp>.sprb{position:absolute;left:50%;bottom:0;transform:translateX(-50%)}
+.fg-sp .spr{object-position:50% 100%}
+
+/* ---------- Stjernene: hver type er ett bilde (lagt inn av stjCss i fig.js), raden er bare elementer med bildet som bakgrunn ---------- */
+.fgs{display:inline-flex;align-items:center;gap:var(--g,2px);flex:none;vertical-align:middle;line-height:0}
+.fgs>i{position:relative;display:block;flex:none;width:var(--s,14px);height:var(--s,14px);background-position:center;background-size:contain;background-repeat:no-repeat}
+/* Store rader (kortet): gullet lyser svakt. */
+.fgs-l>.fgs-g{filter:drop-shadow(0 0 calc(var(--s,14px)*.18) rgba(255,196,80,.55))}
+/* Diamantene: en lys glorie rundt raden. */
+.fgs-dia{filter:drop-shadow(0 0 calc(var(--s,14px)*.1) rgba(255,255,255,.8)) drop-shadow(0 0 calc(var(--s,14px)*.3) rgba(110,200,255,.7))}
+/* Lysbåndet: et hvitt bånd i stjernens form (masken), som går over raden på 0,9 s hvert 2,4. sekund. */
+.fgs-d::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 60%) 0 0/300% 100% no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;pointer-events:none}
+/* Glimtet i tuppen: tennes etter båndet, én og én. Tuppen veksler: oppe, oppe til høyre, oppe til venstre. */
+.fgs-d::after{content:"";position:absolute;z-index:1;width:62%;height:62%;left:19%;top:-30%;background-position:center;background-size:contain;background-repeat:no-repeat;opacity:0;pointer-events:none}
+.fgs>i:nth-child(3n+2).fgs-d::after{left:65.6%;top:3.9%}
+.fgs>i:nth-child(3n).fgs-d::after{left:-27.6%;top:3.9%}
+.fgs-d::before{animation:fgsBand 2.4s linear infinite}
+.fgs-d::after{animation:fgsGlint 2.4s ease-out infinite;animation-delay:.9s}
+.fgs>i:nth-child(2).fgs-d::before{animation-delay:.135s}.fgs>i:nth-child(3).fgs-d::before{animation-delay:.27s}.fgs>i:nth-child(4).fgs-d::before{animation-delay:.405s}.fgs>i:nth-child(5).fgs-d::before{animation-delay:.54s}
+.fgs>i:nth-child(2).fgs-d::after{animation-delay:1.04s}.fgs>i:nth-child(3).fgs-d::after{animation-delay:1.18s}.fgs>i:nth-child(4).fgs-d::after{animation-delay:1.32s}.fgs>i:nth-child(5).fgs-d::after{animation-delay:1.46s}
+@keyframes fgsBand{0%{background-position:100% 0}15%,100%{background-position:0 0}}
+@keyframes fgsGlint{0%{opacity:0;transform:scale(.3) rotate(-20deg)}5%{opacity:1;transform:scale(1) rotate(0)}17%,100%{opacity:0;transform:scale(.45) rotate(25deg)}}
+/* «Reduser bevegelse»: ingen bånd, glimtene står tent (som i skissen). */
+@media (prefers-reduced-motion:reduce){.fgs-d::before{animation:none;opacity:0}.fgs-d::after{animation:none;opacity:1;transform:none}}

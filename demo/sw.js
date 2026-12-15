@@ -1,6 +1,6 @@
 /* Fokusdex – lagrer appen på enheten så den åpner uten nett. Bildene fra PokeAPI og Showdown mellomlagres første gang de vises.
    Øk versjonsnummeret når fillista endres. */
-const CACHE = 'fokusdex-demo-v1797353112', IMG = 'fokusdex-img-v1';
+const CACHE = 'fokusdex-demo-v1797356116', IMG = 'fokusdex-img-v1';
 /* QUIET = stille oppdatering (v110, 1.12; Jazz: den skal ikke komme som «new update»). Når den er sann, kaller install skipWaiting bare ved den første
    installasjonen (ingen aktiv versjon fra før). En app som står åpen, beholder da versjonen den har: siden får ingen controllerchange, så appen verken lastes på
    nytt eller viser stripa med «Reload» (updReady i ui.js). Den nye versjonen venter og tar over neste gang appen åpnes etter at alle vinduene er lukket.
@@ -54,3 +54,5 @@ FILES.push('./dbl.js', './dblui.js');   /* lgd1: doble i ligaen (hentes når en 
 FILES.push('./uka.js');
 /* town.js og town.css (kv1): kveldsbyen (bak nøkkelen townOn()). På en egen linje, så FILES-linja ikke kolliderer mellom grenene. */
 FILES.push('./town.js', './town.css');
+/* v2-layout: figurene og stjernene (fig.js, fig.css; del 3), laget i rommet (lag.js, lag.css; del 1) og Dex-rommet (dex.js, dex.css; del 2). Bak fig2, lag2 og dex2. */
+FILES.push('./fig.js', './fig.css', './lag.js', './lag.css', './dex.js', './dex.css');

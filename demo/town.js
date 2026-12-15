@@ -867,7 +867,7 @@ function townLineHtml(st) {
 }
 
 /* ---------- Motoren ---------- */
-const TWN = { cpu: 0, still: 0, el: null, sc: null, cv: null, lts: null, liv: null, fx: null, fxg: null, base: null, key: '', th: null, se: '', k: 1, dx: 0, dy: 0, S: 1, dpr: 1, raf: 0, st: null, sel: '', hl: 0, spr: {}, lit: [], paintMs: 0, fr: [], cost: [], dbg: 0, ok: 1, lay: '' };
+const TWN = { cpu: 0, still: 0, el: null, sc: null, cv: null, lts: null, liv: null, fx: null, fxg: null, base: null, key: '', th: null, se: '', k: 1, dx: 0, dy: 0, S: 1, dpr: 1, raf: 0, st: null, sel: '', hl: 0, spr: {}, lit: [], paintMs: 0, fr: [], cost: [], dbg: 0, ok: 1, lay: '', room: '', flk: '' };
 try { TWN.dbg = typeof location !== 'undefined' && /[?&]debug=1(&|$)/.test(location.search || '') ? 1 : 0; TWN.meas = TWN.dbg; TWN.cpu = /[?&]towncpu=1(&|$)/.test(location.search || '') ? 1 : 0; } catch (_) {}   /* towncpu=1: lerretene på CPU (verste tilfelle i målingen) */
 /* Byen er det eneste navet om kvelden (Jazz 15.12: «etter trykke på done for today så teleporteres man til nattbyen. Ikke noe todeling»): møter i gresset
    fanges fra STUDY, og nyhetene kommer som et ark over byen. Bare sandkassa, klokkekortet og en skjerm som er for lav til å lese, får den gamle stabelen. */
@@ -924,9 +924,10 @@ function townLayout() {
   const dx = (vw - 390 * k) / 2, S = Math.round(k * dpr * 100) / 100;
   if (k < 0.8) { TWN.ok = 0; setTimeout(() => { if (typeof render === 'function') render(); }, 0); return; }   /* for lavt til å lese: stabelen (resize slår byen på igjen) */
   TWN.k = k; TWN.dx = dx; TWN.dy = dy; TWN.dpr = dpr; TWN.lay = `${Math.round(vw)}x${Math.round(vh)} k${k.toFixed(3)} dy${Math.round(dy)}`;
-  TWN.el.classList.remove('tw-in'); TWN.sc.style.transition = ''; TWN.sc.style.opacity = ''; TWN.sc.style.transform = `translate(${dx}px,${dy}px) scale(${k})`;
+  if (!TWN.room) TWN.el.classList.remove('tw-in'); TWN.sc.style.transition = ''; TWN.sc.style.opacity = ''; TWN.sc.style.transform = townCam(TWN.room ? TOWNZ : 1);   /* et rom står: byen blir stående inne, under flaten */
   const key = `${townPref().th}|${townSe()}|${S}`;
   if (TWN.key !== key) { TWN.key = key; TWN.S = S; TWN.base = null; TWN.cv.classList.remove('on'); TWN.lts.innerHTML = ''; TWN.liv.innerHTML = ''; clearTimeout(TWN.pt); TWN.pt = setTimeout(townPaint, 30); }   /* males etter at siden er vist: toppstripa og linja kommer først */
+  if (TWN.room) townFlate();   /* et nytt oppsett mens et rom står (dreid skjerm): flaten følger */
 }
 /* Bildet males én gang per tema, årstid og størrelse (S lerretspiksler per du), rett i lerretet som vises. Så males lysene som egne små lag (townLights). */
 function townPaint() {
@@ -943,6 +944,7 @@ function townPaint() {
     raid: sp(th.raid.box, Q => (th.raidOn || townRaidOn)(Q, 'fast')), raidg: sp(th.raid.box, Q => (th.raidOn || townRaidOn)(Q, 'glod')) };
   townLightsBuild(); townLights(); townLifeBuild();
   cv.classList.add('on');
+  if (TWN.room) townFlate();
 }
 /* Lysene som lever, som egne lag over bildet: glasset og gløden i hver lykt, kveldens lys, raidtårnet tent og markeringen. De pulserer med Web Animations
    (opasitet, på GPU-en): ingen tegning per bilde, og ingen blink (2,3–4,8 s, høyst 12 % ned). Gløden legges på med 'screen', som glow() i klossene. */
@@ -1007,7 +1009,7 @@ function townLifeBuild() {
 function townFrame(now) {
   TWN.raf = 0;
   const el = TWN.el, ov = document.getElementById('ov'), st = TWN.st;
-  if (!el || !el.isConnected || document.hidden || (ov && !ov.hidden) || !st) return;
+  if (!el || !el.isConnected || document.hidden || (ov && !ov.hidden) || !st || TWN.room) return;   /* et rom står over byen: ingenting tegnes under flaten */
   const th = st.th, t0 = performance.now();
   if (th.live && TWN.base) {
     const fx = TWN.fx, S = TWN.S; if (fx.width !== TWN.cv.width || fx.height !== TWN.cv.height) { fx.width = TWN.cv.width; fx.height = TWN.cv.height; }
@@ -1100,21 +1102,67 @@ function townNews() {
   if (!n || (sh && !sh.hidden) || (ov && !ov.hidden) || typeof newsEl !== 'function' || typeof openSheet !== 'function') return;
   const h = newsEl(); if (h) openSheet(`<div id="twnews" class="stack">${h}</div>`);
 }
-/* ROMMENE (v2-layout): townRoom(k, { open(k), btn?, line?(st) }) gir stedet k et rom. Da går knappen i panelet inn i rommet (twroom → townEnter: kameraet går
-   mot huset på 0,5 s, så kalles open), med btn som tekst på knappen og line(st) som linja om de er gitt. Rommet viser seg selv (VIEW, #ov eller eget lag) og kaller
-   townBack() for «‹ Town». Uten rom går knappen dit den går i dag (fanene). Notatet: dev/steg7/remake/kveld.md, «Krokene for rommene». */
-const TOWNROOMS = {};
+/* ROMMENE (v2-layout): townRoom(k, { open(k), btn?, line?(st) }) gir stedet k et rom. Da går knappen i panelet inn i rommet (twroom → townEnter), med btn som
+   tekst på knappen og line(st) som linja om de er gitt. Rommet er et eget lag i body (z-index 30: over byen, under #ov, arket og toasten), uten faner og
+   gjennomsiktig over FLATEN, og kaller townBack() i det det toner seg ut (0,2 s). Uten rom går knappen dit den går i dag (fanene).
+   INN (townEnter, 0,3 s): byen skaleres ×1,15 mot husets midte mens flaten toner inn over den; så åpnes rommet. Mens rommet står, er byen skjult under flaten
+   (ingen tegning per bilde, livslagene av), og en render() tar ikke flaten bort. UT (townBack, 0,2 s): byen går tilbake og flaten toner ut; byen tegnes på
+   nytt først etterpå. Ingen blink og ingen nye lyder (døra er den samme). calm() gir rene bytter. Notatet: dev/steg7/v2/lay/del1.md. */
+const TOWNROOMS = {}, TOWNZ = 1.15;
 function townRoom(k, def) { TOWNROOMS[k] = def; if (TWN.el && TWN.el.isConnected && TWN.sel) townPanel(TWN.sel); }
+/* Kameraet: byen i oppsettet (z = 1), eller z ganger nærmere midten av stedet til rommet som står. */
+function townCam(z) {
+  const k = TWN.k, p = z !== 1 && TWN.room && TWN.st ? TWN.st.th.places[TWN.room] : null;
+  if (!p) return `translate(${TWN.dx}px,${TWN.dy}px) scale(${k})`;
+  const [cx, cy] = p.c; return `translate(${TWN.dx + cx * k * (1 - z)}px,${TWN.dy + cy * k * (1 - z)}px) scale(${k * z})`;
+}
+/* FLATEN (LAYOUT_V2 «Reglene for alle skjermene», flate() i penn.js): byen slik den står på skjermen (TWN.cv med TWN.dx, TWN.dy og TWN.k), uskarp og mørk, som
+   et eget lag i .town. Uskarpheten lages ved å skalere ned til omtrent 1/12 i to steg og opp igjen i to (aldri ctx.filter: Safari på iPhone har det ikke),
+   lysstyrken er 0,62, og over ligger gradienten fra flate(). Lages én gang per tema, årstid, skala og oppsett (TWN.flk), i 1× (den er uskarp uansett). */
+function townFlate() {
+  const el = TWN.el; if (!el) return null;
+  let c = el.querySelector('.tw-fl'); if (!c) { c = document.createElement('canvas'); c.className = 'tw-fl'; c.setAttribute('aria-hidden', 'true'); el.insertBefore(c, el.querySelector('.tw-hud')); }
+  const W = Math.max(8, Math.round(el.clientWidth || innerWidth)), H = Math.max(8, Math.round(el.clientHeight || innerHeight)), key = `${TWN.key}|${TWN.lay}|${W}x${H}|${TWN.base ? 1 : 0}`;
+  if (TWN.flk === key && c.width === W) return c;
+  TWN.flk = key; c.width = W; c.height = H;
+  const mk = (w, h) => { const q = document.createElement('canvas'); q.width = Math.max(4, Math.round(w)); q.height = Math.max(4, Math.round(h)); const g = q.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; return [q, g]; };
+  const th = TWN.st && TWN.st.th, [a, ga] = mk(W / 4, H / 4), [b, gb] = mk(W / 12, H / 12), g = c.getContext('2d');
+  const bg = ga.createLinearGradient(0, 0, 0, a.height); bg.addColorStop(0, th ? th.edge[0] : '#040817'); bg.addColorStop(1, th ? th.edge[1] : '#2b4473'); ga.fillStyle = bg; ga.fillRect(0, 0, a.width, a.height);
+  if (TWN.base) ga.drawImage(TWN.cv, TWN.dx / 4, TWN.dy / 4, 390 * TWN.k / 4, 844 * TWN.k / 4);
+  gb.drawImage(a, 0, 0, b.width, b.height); ga.clearRect(0, 0, a.width, a.height); ga.drawImage(b, 0, 0, a.width, a.height);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(a, 0, 0, W, H);
+  g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(0, 0, W, H);   /* lysstyrken 0,62 */
+  const gr = g.createLinearGradient(0, 0, 0, H); [[0, 'rgba(7,13,38,.5)'], [0.2, 'rgba(8,14,40,.72)'], [0.6, 'rgba(8,13,36,.86)'], [1, 'rgba(6,9,26,.95)']].forEach(([o, q]) => gr.addColorStop(o, q));
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  return c;
+}
 function townEnter(k) {
   const R = TOWNROOMS[k]; if (!R) return;
-  const p = TWN.st && TWN.st.th.places[k], sc = TWN.sc; townSnd('dor');
-  if (!p || !sc || (typeof calm === 'function' && calm())) return R.open(k);
-  const z = 2.2, kk = TWN.k, [cx, cy] = p.c, tx = TWN.dx + cx * kk * (1 - z), ty = TWN.dy + cy * kk * (1 - z);
-  TWN.el.classList.add('tw-in'); sc.style.transition = 'transform .5s cubic-bezier(.45,0,.6,1), opacity .5s ease'; sc.style.transform = `translate(${tx}px,${ty}px) scale(${kk * z})`; sc.style.opacity = '0';
-  setTimeout(() => R.open(k), 470);
+  const el = TWN.el, p = TWN.st && TWN.st.th.places[k], sc = TWN.sc; townSnd('dor');
+  if (!el || !el.isConnected || !p || !sc) return R.open(k);
+  clearTimeout(TWN.rt2); clearTimeout(TWN.bt); TWN.room = k; const fl = townFlate(); el.classList.add('tw-in');
+  if ((typeof calm === 'function' && calm()) || TWN.still) { el.classList.add('tw-rom', 'tw-hid'); return R.open(k); }
+  void fl.offsetWidth; sc.style.transition = 'transform .3s cubic-bezier(.4,0,.2,1)'; sc.style.transform = townCam(TOWNZ); el.classList.add('tw-rom');
+  TWN.rt2 = setTimeout(() => { if (TWN.room !== k) return; el.classList.add('tw-hid'); R.open(k); }, 300);
 }
-/* Tilbake til byen fra et rom (eller fra noe annet om kvelden). */
-function townBack() { U.tab = 'fokus'; U.tstudy = 0; TWN.sel = ''; try { if (typeof closeSheet === 'function') closeSheet(); if (typeof closeOv === 'function') closeOv(); } catch (_) {} render(); }
+/* Tilbake til byen fra et rom (eller fra noe annet om kvelden). Rommet kaller den i det det toner seg ut. */
+function townBack() {
+  U.tab = 'fokus'; U.tstudy = 0; TWN.sel = '';
+  try { if (typeof closeSheet === 'function') closeSheet(); if (typeof closeOv === 'function') closeOv(); } catch (_) {}
+  const el = TWN.el, k = TWN.room; TWN.room = ''; clearTimeout(TWN.rt2); clearTimeout(TWN.bt);
+  if (!k || !el || !el.isConnected || (typeof calm === 'function' && calm()) || TWN.still) { if (el) el.classList.remove('tw-rom', 'tw-hid', 'tw-in'); return render(); }
+  el.classList.add('tw-now'); if (el.querySelector('.tw-panel')) { townPanel(''); townSelGlow(); } void el.offsetWidth; el.classList.remove('tw-now');   /* linja står under rommet som toner ut */
+  el.classList.remove('tw-hid'); TWN.sc.style.transition = 'transform .2s cubic-bezier(.4,0,.2,1)'; TWN.sc.style.transform = townCam(1);
+  el.classList.remove('tw-rom', 'tw-in');
+  TWN.bt = setTimeout(() => { if (!TWN.room) render(); }, 210);
+}
+/* Kroken i handlingen tab (ui.js): om kvelden går alle veier inn til laget og Dex til rommene (lag → team, dex → dex), når byen står og rommet finnes. */
+function townRoomTab(t) {
+  const k = { lag: 'team', dex: 'dex' }[t]; if (!k || !TOWNROOMS[k] || !TWN.el || !TWN.el.isConnected || !townShow()) return false;
+  if (TWN.room) return true;
+  try { if (typeof closeSheet === 'function') closeSheet(); const o = document.getElementById('ov'); if (o && !o.hidden && typeof closeOv === 'function') closeOv(); } catch (_) {}
+  townEnter(k); return true;
+}
 
 /* ---------- Krokene i ui.js (én linje hver) ---------- */
 /* VIEW.fokus etter «Done»: byen i stedet for stabelen (toppstripa beholdes). */
@@ -1143,7 +1191,7 @@ function townSigns() {
   return Object.entries(st.th.places).map(([key, p]) => { const w = c.measureText(TOWNSIGN[key]).width + 17, [x, y] = p.sign; return { k: key, x, y, w, l: sc.left + (x - w / 2) * k, t: sc.top + (y - 10.5) * k, r: sc.left + (x + w / 2) * k, b: sc.top + (y + 10.5) * k }; });
 }
 /* For målingene og testene. */
-const TOWN = { on: townOn, set: townSet, pref: townPref, setPref: townPrefSet, season: townSeason, stats: townStats, show: townShow, mode: townMode, T: TOWNT, kit: townKit, state: () => TWN.st, eng: TWN, go: townGo, lights: townLights, signs: townSigns, room: townRoom, back: townBack, enter: townEnter, inn: townIn };
+const TOWN = { on: townOn, set: townSet, pref: townPref, setPref: townPrefSet, season: townSeason, stats: townStats, show: townShow, mode: townMode, T: TOWNT, kit: townKit, state: () => TWN.st, eng: TWN, go: townGo, lights: townLights, signs: townSigns, room: townRoom, back: townBack, enter: townEnter, inn: townIn, flate: townFlate, cam: townCam };
 const TOWNPH = 104;   /* det høyeste panelet (LEAGUE med uka): byen holder teksten over det */
 
 actReg({
