@@ -351,18 +351,18 @@ void main(){ float zs = min(fxScene(), uNF.y * .6); vec3 o = cameraPosition, d =
      tykkelse, toppen er tæret og ujevn, foten er tett og mørk, og lyset bak går gjennom toppen. Veggen tones mykt ut mot alt tett, så den står foran beina på
      figuren på nærsida og bak den på bortsida. Arten gir radien og høyden for hvert bilde (rene funksjoner av tiden): V.sett2(R, H, a, alder).
      o = { p: [x, y, z], bue: [fra, til], R0 (målestokken for mønsteret), farge, skygge, a, frekv, taer, gjen, len (hvor mye toppen heller utover), seed, orden } */
-  const VS_VEGG = `attribute vec3 aQ; varying vec3 vU, vW; varying float vZ; uniform vec3 uP; uniform vec2 uBue; uniform float uR, uH, uR0, uLean, uSeed;
+  const VS_VEGG = `attribute vec3 aQ; varying vec3 vU, vW; varying float vZ, vFl; uniform vec3 uP; uniform vec2 uBue; uniform float uR, uH, uR0, uLean, uSeed, uFlat;
 void main(){ float an = mix(uBue.x, uBue.y, aQ.x), lay = aQ.z, lobe = 1. + .13 * sin(3. * an + uSeed) + .08 * sin(7. * an + 2. * uSeed) + .05 * sin(13. * an + 3. * uSeed);
   float H = uH * (1. - .2 * lay) * (.62 + .38 * (.5 + .5 * sin(5. * an + uSeed * 1.7 + lay * 2.)) + .16 * sin(11. * an + lay)), R = uR * lobe * (1. - .075 * lay) + uLean * aQ.y * aQ.y * H;
-  vec3 p = uP + vec3(cos(an) * R, aQ.y * H, sin(an) * R); vW = p; vU = vec3(an * uR0 * .5, aQ.y, lay); vec4 mv = viewMatrix * vec4(p, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
-  const FS_VEGG = `varying vec3 vU, vW; varying float vZ; uniform sampler2D uTex; uniform vec3 uLiC, uSkC; uniform float uA, uAge, uFreq, uErode, uGjen, uH, uSoftW; uniform vec2 uNear;
+  vec3 p = uP + vec3(cos(an) * R, aQ.y * H, sin(an) * R); vW = p; { vec2 cd = normalize(cameraPosition.xz - p.xz); vFl = mix(1., smoothstep(.04, .42, abs(dot(vec2(cos(an), sin(an)), cd))), uFlat); } vU = vec3(an * uR0 * .5, aQ.y, lay); vec4 mv = viewMatrix * vec4(p, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const FS_VEGG = `varying vec3 vU, vW; varying float vZ, vFl; uniform sampler2D uTex; uniform vec3 uLiC, uSkC; uniform float uA, uAge, uFreq, uErode, uGjen, uH, uSoftW; uniform vec2 uNear;
 ${CO}
 ${DEP}
 ${LYS}
 void main(){ float h = vU.y, lay = vU.z, top = 1. - h; vec2 nu = vec2(vU.x * uFreq + lay * .37, h * uH * uFreq * 1.4 - uAge * .11 - lay * .23);
   vec4 n = texture2D(uTex, nu), n2 = texture2D(uTex, nu * 2.6 + vec2(.31 + uAge * .05, -uAge * .16)); float bil = n.g * .6 + n2.r * .4;
   float d = clamp(top * 1.7 * (1. - .25 * lay) - (1. - bil) * uErode * (1.35 - top) * (1. + .35 * uAge / (2. + uAge)) - h * h * h * .5, 0., 1.), a = smoothstep(0., .42, d);   /* veggen tæres mer med alderen */
-  float A = a * uA * fxSoft(vZ, uSoftW) * smoothstep(uNear.x, uNear.y, vZ) * smoothstep(0., .04, h + .02); if (A < .004) discard;
+  float A = a * uA * vFl * fxSoft(vZ, uSoftW) * smoothstep(uNear.x, uNear.y, vZ) * smoothstep(0., .04, h + .02); if (A < .004) discard;
   vec3 Lk = normalize((viewMatrix * vec4(uKey, 0.)).xyz); float thick = d * (.4 + .6 * top);
   float rel = smoothstep(.25, .75, n2.g) * .6 + .4 * bil;                                        /* relieffet: buler og søkk i veggen */
   vec3 col = mix(uSkC, uLiC, .15 + .6 * rel) * (uShC * .7 + uKeyC * (.12 + .4 * h * rel + .2 * rel) + .03);
@@ -375,7 +375,7 @@ void main(){ float h = vU.y, lay = vU.z, top = 1. - h; vec2 nu = vec2(vU.x * uFr
     for (let l = 0; l < LAY; l++) { const b = pos.length / 3; for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { pos.push(0, 0, 0); aq.push(i / N, j / M, l); }
       for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = b + j * (N + 1) + i, c = a + N + 1; idx.push(a, a + 1, c, c, a + 1, c + 1); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('aQ', new T.BufferAttribute(new Float32Array(aq), 3)); g.setIndex(idx);
-    const nr = o.naer || [0.5, 2.5], u = { uP: uv(new T.Vector3(p[0], p[1], p[2])), uBue: uv(new T.Vector2(bue[0], bue[1])), uR: uv(0), uH: uv(0), uR0: uv(o.R0 || 10), uLean: uv(o.len == null ? 0.25 : o.len), uSeed: uv((o.seed || 1) * 1.37), uLiC: uv(col3(T, o.farge || '#a89c8c')), uSkC: uv(col3(T, o.skygge || '#3a342e')),
+    const nr = o.naer || [0.5, 2.5], u = { uP: uv(new T.Vector3(p[0], p[1], p[2])), uBue: uv(new T.Vector2(bue[0], bue[1])), uR: uv(0), uH: uv(0), uR0: uv(o.R0 || 10), uLean: uv(o.len == null ? 0.25 : o.len), uSeed: uv((o.seed || 1) * 1.37), uFlat: uv(o.flat || 0), uLiC: uv(col3(T, o.farge || '#a89c8c')), uSkC: uv(col3(T, o.skygge || '#3a342e')),
       uA: uv(0), uAge: uv(0), uFreq: uv(o.frekv || 0.07), uErode: uv(o.taer == null ? 1.25 : o.taer), uGjen: uv(o.gjen == null ? 0.45 : o.gjen), uSoftW: uv(o.myk || 0.7), uNear: uv(new T.Vector2(nr[0], nr[1])) };
     const m = new T.Mesh(g, F.mat(VS_VEGG, FS_VEGG, u, { lag: 2 })); F.inn(m, 2, o.orden == null ? 18 : o.orden); const R = OBJ(m, u), a0 = o.a == null ? 0.8 : o.a;
     R.sett2 = (rad, h, a, age) => { u.uR.value = rad; u.uH.value = h; u.uA.value = a0 * a; u.uAge.value = age || 0; m.visible = a > 0.004 && h > 0.01; return R; }; m.visible = false; return R; };
@@ -395,7 +395,7 @@ void main(){ float h = vU.y, lay = vU.z, top = 1. - h; vec2 nu = vec2(vU.x * uFr
     glod: { sl: { farge: '#5a4a44', skygge: '#140e0c', kjerne: 0.2, alb: 0.8, a: 0.9, hot: '#ff5a14', hotk: 2.2 }, ko: 'gnister' },
   };
   TOOLS.ring = (F, T, S) => (navn, o) => { if (navn && typeof navn !== 'string') { o = navn; navn = null; } o = o || {}; const M = FX.RING[navn || 'stov'] || FX.RING.stov, p = o.p || [0, 0, 0], RR = o.R || 12, tf = o.tf || 1.5, h = o.hoyde == null ? RR * 0.16 : o.hoyde, bue = o.bue || [0, TAU];
-    const liv = o.liv || [7, 11], vegg = F.vegg(Object.assign({ p, bue, R0: RR, seed: o.seed || 3 }, M.sl, o.farge ? { farge: o.farge } : null, o.skygge ? { skygge: o.skygge } : null, { a: (M.sl.a || 0.8) * 1.05 }));
+    const liv = o.liv || [7, 11], vegg = F.vegg(Object.assign({ p, bue, R0: RR, seed: o.seed || 3 }, M.sl, o.farge ? { farge: o.farge } : null, o.skygge ? { skygge: o.skygge } : null, { a: (M.sl.a || 0.8) * 1.05, flat: o.flat || 0 }));
     const front = F.slor('stov', Object.assign({ tett: 1.1, taer: 2.2, kant: 0.6, modus: 'bakke', n: o.n || 22, seed: o.seed || 3, kilde: p, R: RR * 0.98, tf, reis: h * 0.55, tr: tf * 0.9, synk: h * 0.03, bue, liv, str: [RR * 0.045, RR * 0.08], tg: tf * 1.4, vind: o.vind || [0, 0, 0], t0: o.t0, rull: 0.5, tak: 3 }, M.sl, o.farge ? { farge: o.farge } : null, o.skygge ? { skygge: o.skygge } : null));
     let rusk = null; if (M.ko && o.rusk !== 0) { const k = typeof M.ko === 'string' ? Object.assign({}, FX.KORN[M.ko]) : M.ko, vf = RR / tf;
       rusk = F.korn(null, Object.assign({}, k, { n: o.nr || 130, seed: (o.seed || 3) + 5, str: [RR * 0.004, RR * 0.016], pot: 2.2, kilde: { p, r: [RR * 0.1, 0.1, RR * 0.1], form: 'ring' }, fart: { dir: [0, 1, 0], v: [vf * 0.1, vf * 0.5], spre: 0.5, ut: vf * 0.75 }, gulv: p[1], sprett: 0.25, skli: 1.2, t0: o.t0, b: [0, 0.12] })); }
@@ -1046,7 +1046,7 @@ void main(){ vec3 d, nn; float J, fb; hav(vP0, uFxT, d, nn, J, fb); vec3 N = nor
     const p = o.p || [0, 0, 0], R = o.R || 14, H = o.H || R * 1.1, g = o.g == null ? 9.8 : o.g, sd = o.seed || 1, tf = o.tf || 1.0, W = o.vind || [R * 0.012, 0, R * 0.004], V = o.V || H * 0.55, v0 = Math.sqrt(2 * g * V), liv = o.liv || [9, 15], D = {}, q0 = { farge: o.farge, skygge: o.skygge };
     const til = (std, k) => k && typeof k === 'object' ? Object.assign(std, k) : std, st = { t0: o.t0 == null ? 1e9 : o.t0, paa: 1 }, hot = o.hot ? { hot: o.hot, hotk: 5 } : null;
     /* veggen av støv som ruller utover langs bakken, med grus den sparker foran seg */
-    if (o.ring !== 0) D.ring = F.ring('stov', til(Object.assign({ p, R, hoyde: R * 0.34, tf, n: 24, nr: 150, seed: sd + 2, liv: [liv[0] * 0.8, liv[1] * 0.8], vind: W }, q0), o.ring));
+    if (o.ring !== 0) D.ring = F.ring('stov', til(Object.assign({ flat: 1, p, R, hoyde: R * 0.34, tf, n: 24, nr: 150, seed: sd + 2, liv: [liv[0] * 0.8, liv[1] * 0.8], vind: W }, q0), o.ring));
     /* kragen: det første støvet skyter lavt ut av treffet, tett og mørkt */
     if (o.krage !== 0) D.krage = F.slor('stov', til(Object.assign({ modus: 'egen', n: 24, seed: sd + 11, liv: [liv[0] * 0.6, liv[1] * 0.7], str: [0.75, 1.3], kjerne: 0.42, a: 0.88, tett: 1.45, taer: 2.4, kant: 0.75, vri: 1.3, bule: 1.2, gjen: 0.35, tak: 4.5, orden: 21,
       sted(i, tau, t, q) { const a = tau - 0.12 * q.u3; if (a < 0 || a > q.life) return null; const k = a / q.life, e = 1 - Math.exp(-a * 2.1), d = R * (0.12 + 0.56 * q.u2) * e, r = R * (0.09 + 0.09 * q.u) * q.sz * (0.4 + 0.6 * e) * Math.sqrt(1 + a / 3), w = max(0, a - 1);
