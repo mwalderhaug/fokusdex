@@ -974,6 +974,7 @@ const tyChip = t => `<span class="ty tyk" style="background:var(--t${t})"><svg v
 const mTyIcs = m => mTypes(m).filter(t => t >= 0).map(t => tyIc(t)).join(''), mTyChips = m => mTypes(m).filter(t => t >= 0).map(tyChip).join('');
 /* Stjerneraden (ønske 18): de fødte stjernene fylt, de fra hypertrening dempet, resten tomme. Størrelsen står bare når den ikke er Normal. */
 const JT = ['Decent', 'Above average', 'Great', 'Outstanding', 'Flawless'];
+Object.defineProperty(JT, 4, { get: () => typeof pgOn === 'function' && pgOn() ? 'Exceptional' : 'Flawless' });   /* pg7: navnet bak nøkkelen */
 const starRow = (m, cls) => { const b = bornStars(m), n = nowStars(m); return `<span class="strs${cls ? ' ' + cls : ''}" role="img" aria-label="Born with ${b} of 5 stars${n > b ? ', ' + n + ' with training' : ''}">${Array.from({ length: 5 }, (_, i) => `<i class="${i < b ? 'on' : i < n ? 'tr' : ''}"></i>`).join('')}</span>`; };
 /* big = på kortet: med ikonet, så det er tydelig at brikken er størrelsen. I listene er det bare ordet. */
 const szTag = (m, big) => szOn() && szOf(m) !== 1 ? `<span class="szt sz${szOf(m)}${big ? ' big' : ''}">${big ? icn('size') : ''}${SZN[szOf(m)]}</span>` : '';
@@ -1236,7 +1237,7 @@ VIEW.dex = () => {
     else cells += `<span class="cell un"><span class="q tn">${id}</span></span>`;
   }
   const all = [1, 2, 3, 4, 5].reduce((s, x) => s + dexCount(x), 0);
-  return `<div class="row" style="justify-content:space-between"><h1 class="big">Dex</h1><span class="pill tn">${all} of 649</span></div>
+  return `<div class="row" style="justify-content:space-between"><h1 class="big">Dex</h1><span class="pill tn">${all} of 649</span></div>${typeof pgOn === 'function' && pgOn() ? (q => `<p class="sm tn au" style="margin-top:4px">Coins +${Math.round(q.n * PGCM * 100)} %${q.next ? ` · next +${Math.round(PGCM * 100)} % at ${q.next.at} ${q.next.k} (${q.next.left} to go)` : ''}</p>`)(pgSteps()) : ''}${typeof pgOn === 'function' && pgOn() && pgCrests().length ? `<p class="sm tn" style="margin-top:2px">${pgCrests().map(r => REG[r].n).join(', ')} Crest · shiny +${pgCrests().length * Math.round(PGCR * 100)} %</p>` : ''}${typeof pgOn === 'function' && pgOn() ? (l => { const n = l.length, nx = PGSHP.find(x => n < x[0]), lg = l.filter(id => isLeg(id)).length; return `<p class="sm tn" style="margin-top:2px">Shiny species ${n}${nx ? ` · next prize at ${nx[0]}` : ''} · shiny legendaries ${lg} of 47</p>`; })(pgShinyIds()) : ''}
     <div class="seg">${[1, 2, 3, 4, 5].map(x => `<button type="button" data-a="dexr" data-k="${x}" aria-pressed="${r === x}">${REG[x].n}</button>`).join('')}</div>
     <div class="card"><div class="row" style="justify-content:space-between"><b>${g.n}</b><span class="sm tn">${dexCount(r)} of ${g.b - g.a + 1} caught</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.round(dexCount(r) / (g.b - g.a + 1) * 100)}%"></i></div>
       ${open ? `<div class="row" style="justify-content:space-between;margin-top:10px"><span class="sm">${tl('Wild Pokémon from here show up in your encounters when the route is on.')}</span><button type="button" class="btn sm2${S.routes.includes(r) ? ' pri' : ''}" data-a="reg" data-k="${r}" aria-pressed="${S.routes.includes(r)}">Route ${S.routes.includes(r) ? 'on' : 'off'}</button></div>`
@@ -1939,7 +1940,7 @@ function letGo() { cancelAnimationFrame(E.raf); if (E.e && E.e.ch != null && S.c
 const oddsEl = e => { const o = oddsOf(e, E.ball); return `Catch odds: <b class="od${o}">${['tough', 'even', 'good'][o]}</b>`; };
 /* Det du ser når fangsten sitter: potensialet avsløres stjerne for stjerne, og så det fangsten ga. */
 function catchCard(r, e) {
-  const m = r.mon, j = judge(m), st = ['Decent', 'Above average', 'Great', 'Outstanding', 'Flawless'].indexOf(j.t) + 1, reg = regOf(e.id), tot = REG[reg].b - REG[reg].a + 1, n = countOf(e.id);
+  const m = r.mon, j = judge(m), st = Math.min(4, ['Decent', 'Above average', 'Great', 'Outstanding', 'Flawless', 'Exceptional'].indexOf(j.t)) + 1, reg = regOf(e.id), tot = REG[reg].b - REG[reg].a + 1, n = countOf(e.id);
   return `<div class="ecard"><div class="row" style="justify-content:center;gap:8px"><b class="ecard-h">${r.took ? 'It is yours.' : 'Caught!'}</b>${r.crit ? '<span class="pill ecrit">Critical capture</span>' : ''}</div>
     ${potOn() ? `<div class="epot" role="img" aria-label="Born with ${st} of 5 stars: ${j.t}"><span class="sm">Born with</span><span class="epot-s">${Array.from({ length: 5 }, (_, i) => `<i class="${i < st ? 'on' : ''}" style="animation-delay:${0.25 + i * 0.16}s"></i>`).join('')}</span><b class="epot-t" style="animation-delay:${0.3 + st * 0.16}s">${j.t}</b></div>
     <div class="sm tn ecard-n">${NAT[m.nat]} nature · best stat ${SN[j.best]}${szTag(m)}</div>` : szOn() && szOf(m) !== 1 ? `<div class="sm tn ecard-n">${szTag(m)}</div>` : ''}
@@ -1980,7 +1981,7 @@ function doThrow() {
       $('#e-stars').innerHTML = Array.from({ length: 10 }, (_, k) => { const a = k / 10 * 6.283, d = 70 + Math.random() * 50; return `<i style="--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d)}px;animation-delay:${k * 0.02}s"></i>`; }).join('');
       const info = $('#e-info'); if (info) info.innerHTML = catchCard(r, e);
       { const sk = $('.estk'); if (sk) sk.textContent = `${S.cst} in a row`; }
-      { const j = judge(r.mon), n = ['Decent', 'Above average', 'Great', 'Outstanding', 'Flawless'].indexOf(j.t) + 1; for (let k = 0; k < n; k++) setTimeout(() => { if ($('.ecard')) { tone(880 + k * 150, 0, 0.06, 0.035, 'triangle'); if (k === n - 1 && n >= 4) { sfx.found(); buzz([30, 30, 120]); } } }, 250 + k * 160); }
+      { const j = judge(r.mon), n = Math.min(4, ['Decent', 'Above average', 'Great', 'Outstanding', 'Flawless', 'Exceptional'].indexOf(j.t)) + 1; for (let k = 0; k < n; k++) setTimeout(() => { if ($('.ecard')) { tone(880 + k * 150, 0, 0.06, 0.035, 'triangle'); if (k === n - 1 && n >= 4) { sfx.found(); buzz([30, 30, 120]); } } }, 250 + k * 160); }
       if (r.bonus.c) setTimeout(() => { if ($('.ecard')) sfx.coin(); }, 900);
       cry(e.id, 650); E.done = 'got'; $('#e-left').textContent = S.pend.length ? `${S.pend.length} ${S.pend.length === 1 ? 'encounter' : 'encounters'} left` : 'Last encounter';
     } else {
