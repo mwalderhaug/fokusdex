@@ -213,12 +213,17 @@ function pkIvMin(st) { const v = rollIv(), sum = () => v.reduce((a, b) => a + b,
 const PGMDX = 487;
 function packDraw(k, demo, ex) {
   const P0 = PACKS[k], P = k === 'master' && typeof pgOn === 'function' && pgOn() && Object.keys(S.caught || {}).length >= PGMDX ? Object.assign({}, P0, { slots: P0.slots.map((sl, i) => i === 0 ? Object.assign({}, sl, { nw: 1 }) : i === 1 ? Object.assign({}, sl, { st: 4 }) : sl) }) : P0, gold = Math.random() < (P.god || 0), sls = gold ? pkGoldSlots(P) : P.slots;
+  PGPK++; const kk0 = PGPKK; PGPKK = k; try {
+  const cap = typeof pgdxCap === 'function' ? pgdxCap(k) : Infinity, seen = new Set(); let nn = 0;   /* pgdx (b): nye arter i denne pakken */
   return sls.map(sl => {
     const r = Math.random(), lg = r < (sl.leg || 0) ? legEnc(P.shm) : null, ep = !lg && r < (sl.leg || 0) + (sl.ep || 0);
     let nw = 0; if (!lg && sl.nw) { let ids = pkNewIds(gold ? sl.min : 0, ex); if (!ids.length && gold) ids = []; if (ids.length) { nw = ids[rnd(ids.length)]; if (ex) ex.add(nw); } }
-    const e = packCard(lg || genEnc(nw ? { ids: [nw], shm: P.shm } : { min: ep ? 3 : sl.min || 0, luck: sl.luck || 0, shm: P.shm, evo: P.evo || 0 }));
+    let e = packCard(lg || genEnc(nw ? { ids: [nw], shm: P.shm } : { min: ep ? 3 : sl.min || 0, luck: sl.luck || 0, shm: P.shm, evo: P.evo || 0 }));
+    if (cap < Infinity && !lg && !nw && !e.myst && !S.caught[e.id] && !seen.has(e.id)) { if (nn >= cap) { const o2 = { min: ep ? 3 : sl.min || 0, luck: sl.luck || 0, shm: P.shm, evo: 0, own: 1 }; if (wildPool(o2).pool.length) e = packCard(genEnc(o2)); } }
+    if (!e.myst && !S.caught[e.id] && !seen.has(e.id)) { seen.add(e.id); if (!nw) nn++; }
     if (sl.st && !e.sh && !e.myst && starsFor(e.iv.reduce((a, b) => a + b, 0)) < sl.st) e.iv = pkIvMin(sl.st);
     if (demo) { delete e.myst; if (lg) e.lg = 1; if (PKPS.includes(lineRoot(e.id))) e.ps = 1; } return e; });
+  } finally { PGPK--; PGPKK = kk0; }
 }
 /* PAKKEKORTENE ER DINE (v92, Jazz 24.11: «Valg B»; ALLE fra pk4, Jazz 25.11: «så slipper man å fange hver eneste episke encounter, un[ntatt]
    legendaries»): kortene går rett i samlingen når pakken åpnes, uten kast og uten baller, også epic og shiny (fra v92 til pk4 ventet de i gresset).
@@ -254,7 +259,7 @@ function openPacks(k, n) {
   const free = Math.min(n, (S.fpk && S.fpk[k]) || 0), pay = n - free;
   if (S.pend.length > PACKMAX || (pay > 0 && (S.coins < P.p * pay || (P.lv && tlv() < P.lv) || (P.dv && typeof divBest === 'function' && divBest() < P.dv)))) return null;
   const ex = new Set(), out = Array.from({ length: n }, () => packDraw(k, 0, ex));
-  if (n >= 10 && !out.some(p => p.some(e => e.t >= 2))) { const p = out[n - 1], sl = P.slots[P.slots.length - 1]; p[p.length - 1] = packCard(genEnc({ min: 2, luck: sl.luck || 0, shm: P.shm, evo: P.evo || 0 })); }
+  if (n >= 10 && !out.some(p => p.some(e => e.t >= 2))) { const p = out[n - 1], sl = P.slots[P.slots.length - 1]; PGPK++; try { p[p.length - 1] = packCard(genEnc({ min: 2, luck: sl.luck || 0, shm: P.shm, evo: P.evo || 0 })); } finally { PGPK--; } }
   pkPity(k, out);
   if (free) { S.fpk[k] -= free; if (S.fpk[k] <= 0) delete S.fpk[k]; }
   S.coins -= P.p * pay; out.cw = Object.assign({}, S.caught); out.nc = 0;
@@ -1888,7 +1893,7 @@ function addMon(id, lv, sh, egg, g) {
    flaksen (o.luck løfter de sjeldne), fagets typer og dagens typefest. Brukes av trekningen (genEnc) og av sjansene i Shop (tierDist). */
 function wildPool(o) {
   const fest = typeof evNow === 'function' && evNow() && evNow().k === 'type' ? [evNow().ty] : [];
-  const bias = (o.ty || F(o.fag).ty || []).concat(fest), L = o.luck || 0, pool = [], P = refLv(); let tot = 0;
+  const bias = (o.ty || F(o.fag).ty || []).concat(fest), L = o.luck || 0, pool = [], P = refLv(), nwW = typeof pgdxW === 'function' ? pgdxW() : 1; let tot = 0;   /* pgdx (c) */
   for (const r of S.routes && S.routes.length ? S.routes : [S.region]) for (let id = REG[r].a; id <= REG[r].b; id++) {
     if (isLeg(id)) continue;
     const d = D(id), t = tierOf(id);
@@ -1896,6 +1901,7 @@ function wildPool(o) {
     let w = wOf(id) * [1, 1 + 0.3 * L, 1 + 1.2 * L, 1 + 3 * L][t];
     if (d[6] & 4) w *= 0.5;
     if (bias.includes(d[1]) || bias.includes(d[2])) w *= 2.5;
+    if (!S.caught[id]) { if (o.own) continue; w *= nwW; }   /* pgdx: (b) bare arter du har, (c) en ny art veier mindre i møtene */
     pool.push([id, w]); tot += w;
   }
   return { pool, tot };
@@ -1903,6 +1909,9 @@ function wildPool(o) {
 /* Sjansen for hver klasse i ett vanlig møte, regnet nøyaktig av vektene. Utviklingen etterpå endrer ikke klassen (linja har én), og finnes
    det ingen med o.min, senkes kravet ett trinn, som i trekningen. */
 function tierDist(o) {
+  PGPK++; try { return tierDist0(o); } finally { PGPK--; }
+}
+function tierDist0(o) {
   let q = wildPool(o), m = o.min || 0; while (!q.pool.length && m > 0) q = wildPool(Object.assign({}, o, { min: --m }));
   const d = [0, 0, 0, 0, 0]; for (const [id, w] of q.pool) d[tierOf(id)] += w; return d.map(x => (q.tot ? x / q.tot : 0));
 }
@@ -1912,7 +1921,7 @@ function genEnc(o = {}) {
   const push = (id, w) => { pool.push([id, w]); tot += w; };
   if (o.egg) {
     /* gd1: typeegget (o.ety = typen, o.emin = laveste sjeldenhet). Finnes ingen, slakkes kravet. */
-    for (let id = 1; id <= 649; id++) { if (isLeg(id) || stageOf(id)) continue; if (o.ety != null && D(id)[1] !== o.ety && D(id)[2] !== o.ety) continue; const t = tierOf(id); if (o.ety != null && t < (o.emin || 0)) continue; push(id, (t >= 2 ? 3 : 1) * (D(id)[6] & 4 ? 2 : 1)); }
+    for (let id = 1; id <= 649; id++) { if (isLeg(id) || stageOf(id)) continue; if (typeof pgdx === 'function' && pgdx(1) && !S.regions.includes(regOf(id))) continue; if (o.ety != null && D(id)[1] !== o.ety && D(id)[2] !== o.ety) continue; const t = tierOf(id); if (o.ety != null && t < (o.emin || 0)) continue; push(id, (t >= 2 ? 3 : 1) * (D(id)[6] & 4 ? 2 : 1)); }
     if (!pool.length && o.ety != null) return genEnc(Object.assign({}, o, o.emin ? { emin: 0 } : { ety: null }));
   } else if (o.ids) {
     /* En bestemt gruppe arter (for eksempel de pseudo-legendariske), uansett rute og nivå. */
@@ -1929,7 +1938,8 @@ function genEnc(o = {}) {
   /* Med flaks er den utviklet så langt nivået ditt tillater (o.evo = sjansen; i økter følger den flaksen, EVOLUCK per poeng). Før steg 1.7 kom de
      utviklede av at de hadde høyere sjeldenhet enn grunnformen; nå har linja én klasse, og dette holder dem like vanlige som før. */
   const evoP = o.egg || o.ids || o.leg ? 0 : o.evo != null ? o.evo : EVOLUCK * L;
-  if (evoP > 0 && Math.random() < evoP) for (let nx; (nx = (EVO[id] || []).filter(y => reqLv(y) <= P && !isLeg(y) && S.regions.includes(regOf(y)))).length;) id = nx[rnd(nx.length)];
+  const nwE = !o.egg && !o.ids && !o.leg && typeof pgdxW === 'function' ? pgdxW() : 1;   /* pgdx (c)/(d) */
+  if (evoP > 0 && Math.random() < evoP) for (let nx; (nx = (EVO[id] || []).filter(y => reqLv(y) <= P && !isLeg(y) && S.regions.includes(regOf(y)))).length;) { const y = nx[rnd(nx.length)]; if (nwE < 1 && !S.caught[y] && Math.random() >= nwE) break; id = y; }
   const lv = o.egg ? 1 : wildLv(id, tierOf(id));
   return { id, lv, sh: Math.random() < Math.min(SHINYCAP, shinyOdds() * (o.egg ? 4 : 1) * (o.shm || 1) * (typeof evShiny === 'function' ? evShiny() : 1) * (typeof gdShm === 'function' ? gdShm(id) : 1)) ? 1 : 0, t: tierOf(id), tp: temperOf(id), tr: isLeg(id) ? 4 : TEMPER[temperOf(id)].tr, g: rollG(id) };
 }
@@ -2499,6 +2509,16 @@ function pgShinyCheck(R) { if (!(typeof pgOn === 'function' && pgOn())) return; 
     else if (k === 'prism') { S.prism = 1; tx = 'a Prism Lure for your next raid'; } else { S.fpk = S.fpk || {}; S.fpk.crown = (S.fpk.crown || 0) + c; tx = c > 1 ? `${c} Crown Packs` : 'a Crown Pack'; }
     if (R && R.gifts) R.gifts.push(`${at} shiny species: ${tx}.`); } }
 const pgDays = () => { let n = 0; for (const k in S.log || {}) if (S.log[k] && S.log[k].m > 0) n++; return n; };
+/* pgdx (10.7): Dex-tempoet. PGDX = grepene som er på (biter, se patch/pgdx1.py); PGDXX (simene) går foran. PGPK > 0 mens et kort til en pakke trekkes. */
+let PGDX = 13, PGPK = 0, PGPKK = ''; const PGDXB = 1, PGDXC = [0.5, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.35], PGDXW = [2, 17];   /* pgdx2: valgt 15.12 (MAALING_10_7.md) */
+try { const v = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.pgdx') : null; if (v != null && v !== '') PGDX = (+v) | 0; } catch (_) {}   /* fokusdex.pgdx = '0': tempoet fra 10.6 */
+const pgdx = b => !!(typeof pgOn === 'function' && pgOn() && ((typeof PGDXX !== 'undefined' ? PGDXX : PGDX) & b));
+const pgSwk = () => Math.floor(Math.max(0, pgDays() - 1) / 7) + 1;
+const pgdxIn = () => { const w = pgSwk(), W = typeof PGDXWX !== 'undefined' ? PGDXWX : PGDXW; return w >= W[0] && w <= W[1]; };
+const pgdxCap = k => pgdx(2) && PACKS[k] && !PACKS[k].fr && pgdxIn() ? (typeof PGDXBX !== 'undefined' ? PGDXBX : PGDXB) : Infinity;
+const pgdxW = () => { if (!(typeof pgOn === 'function' && pgOn()) || !pgdxIn()) return 1; const C = typeof PGDXCX !== 'undefined' ? PGDXCX : PGDXC, W = typeof PGDXWX !== 'undefined' ? PGDXWX : PGDXW,
+    c = Array.isArray(C) ? C[Math.min(C.length - 1, pgSwk() - W[0])] : C;   /* en trapp: C[0] i første uke av vinduet, C[1] i neste, osv. */
+  if (PGPK) return pgdx(8) && PGPKK && PACKS[PGPKK] && !PACKS[PGPKK].fr ? c : 1; return pgdx(4) ? c : 1; };
 const regReady = r => { if (pgOn()) { const g = PGREG[regOrder().indexOf(r)]; return !!g && (tlv() >= g.lv || pgDays() >= g.d); } const g = regNeed(r); return !!g && (tlv() >= g.lv || dexAll() >= g.dex); };
 function unlockRegions() {
   const out = [];
