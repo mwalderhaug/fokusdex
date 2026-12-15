@@ -1197,8 +1197,8 @@ const CHLST = Object.assign({}, TCL.e4, { n: 'Challenger', mons: 5 });
 const lineBase = id => { let b = id, g = 0; while (stageOf(b) && D(b)[4] && g++ < 4) b = D(b)[4]; return b; };
 const chlForce = () => typeof SBX !== 'undefined' && SBX && SBX.chl ? 1 : 0;
 function chlRoll() {
-  const L = S.lad; if (lgdAt(L.n)) return false;   /* lgd1: en dobbel står; utfordreren venter til en vanlig kamp */
-  if (chlForce()) return L.n < LAPN - 1;
+  const L = S.lad; if (chlForce()) return L.n < LAPN - 1;
+  if (lgdAt(L.n)) return false;   /* lgd1: en dobbel står; utfordreren venter til en vanlig kamp (den tvungne i sandkassa kommer likevel) */
   if (L.n < 2 || L.n > LAPN - 2 || L.chl === L.lap + 1 || (L.won || 0) < CHLMIN) return false;
   L.chn = (L.chn || 0) + 1;
   return L.chn >= CHLDRY || Math.random() < CHLP;
@@ -1247,11 +1247,11 @@ function forkInfo(t) { const p = leaguePlan(t), d = POOL[t.k][t.i]; return { k: 
    Med færre enn to på laget blir det én mot én. LGDLV: nivåtillegget for motstanderen i en dobbel, og LGDSK: andelen av gapet opp til ferdighet 1 som tettes
    der nivået alt er 100 (målt med sim/lgd_bal.js: med to inne vinner den med flest Pokémon mer, så uten tillegget var en dobbel lettere enn kampen den
    erstatter der laget må kjempe).
-   NØKKELEN: av som standard (som nf2). localStorage 'fokusdex.lgd' = '1' slår den på; lgdSet(1) i simene og sandkassa. LGDFORCE = [n, …] tvinger plassene
-   (testene og opptakene). */
-let LGD = 0; try { LGD = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.lgd') === '1' ? 1 : 0; } catch (_) {}
+   NØKKELEN: på som standard fra 15.12 (lgd1c, Jazz: «Doble kamper er godkjent»). localStorage 'fokusdex.lgd' = '0' slår dem av; lgdSet(v, true) lagrer valget
+   ('1' eller '0'), lgdSet(v) i simene og sandkassa. LGDFORCE = [n, …] tvinger plassene (testene og opptakene). */
+let LGD = 1; try { LGD = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.lgd') === '0' ? 0 : 1; } catch (_) {}
 const lgd = () => LGD;
-function lgdSet(v, keep) { LGD = v ? 1 : 0; if (keep) { try { if (LGD) localStorage.setItem('fokusdex.lgd', '1'); else localStorage.removeItem('fokusdex.lgd'); } catch (_) {} } return LGD; }
+function lgdSet(v, keep) { LGD = v ? 1 : 0; if (keep) { try { localStorage.setItem('fokusdex.lgd', LGD ? '1' : '0'); } catch (_) {} } return LGD; }
 const LGDK = [0.2, 0.55, 0.25];
 let LGDFORCE = null, LGDLV = 2, LGDSK = 1;
 /* Et fast tall fra teksten (FNV-1a) og en liten generator (mulberry32) som ikke rører Math.random. */
@@ -1264,8 +1264,8 @@ function lgdLap(day, lap) {
   for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = c[i]; c[i] = c[j]; c[j] = t; }
   return c.slice(0, k).sort((a, b) => a - b);
 }
-/* Dagens doble i runden som går (tom uten nøkkelen, i De fire og med færre enn to på laget). */
-const lgdList = () => { const L = S.lad; return lgd() && L && !L.g4 && S.party.map(monBy).filter(Boolean).length >= 2 ? lgdLap(L.day || dayKey(), L.lap) : []; };
+/* Dagens doble i runden som går (tom uten nøkkelen, i De fire, under reisen for nye spillere og med færre enn to på laget). */
+const lgdList = () => { const L = S.lad; return lgd() && L && !L.g4 && !(typeof jOn === 'function' && jOn()) && S.party.map(monBy).filter(Boolean).length >= 2 ? lgdLap(L.day || dayKey(), L.lap) : []; };
 /* Er kamp n i runden en dobbel? Utfordreren står alltid én mot én (t.ch). */
 const lgdAt = (n, t) => !(t && t.ch) && lgdList().includes(n);
 /* Den som venter nå (uten å trekke): en dobbel? */
