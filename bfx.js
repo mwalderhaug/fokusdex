@@ -475,7 +475,8 @@ const FX = (() => {
      Hvert er laget for én art: en tydelig oppladning hos angriperen, ett treff (o.hit) og et ettersmell hos målet, høyst rundt 1,6 s i vanlig fart.
      Tegnet med kode som de 16 over og bak samme nøkkel (FXOWN: 'Roar of Time=0' gir den gamle). Ingen egne kamerabevegelser, bare shake.
      SIG binder en signatur til arten der angrepet i appen har et annet navn: Kyogre sin Water Spout, Groudon sin Eruption og Rayquaza sin Outrage
-     (Origin Pulse, Precipice Blades og Dragon Ascent finnes ikke som angrep i appen). Andre arter som bruker de angrepene, får animasjonen de hadde. */
+     (Origin Pulse, Precipice Blades og Dragon Ascent finnes ikke som angrep i appen), og Kyurem sin Blizzard i raid (Glaciate). Andre arter som bruker
+     de angrepene, får animasjonen de hadde. */
   const lerp = (a, b, k) => a + (b - a) * k, bell = k => Math.sin(Math.PI * c01(k)), ein = k => c01(k) * c01(k), eback = k => { const q = c01(k) - 1; return 1 + 2.7 * q * q * q + 1.7 * q * q; };
   /* Bakken under en figur (midten er litt under midten av bildet), og aldri under tekstboksen. */
   const feet = p => Math.min(150, p.y + 22);
@@ -852,12 +853,162 @@ const FX = (() => {
       FN(T, (g, f) => sgDots(g, a.x, y, f / 0.6, 1 - seg(f, 0.74, 1)));
       shake(520, 1.6, 1); return T; },
   });
+  /* ---------- Signaturene, del 3: V-create, Relic Song, Glaciate, Bolt Strike, Fusion Flare og Fusion Bolt ---------- */
+  const ILD = ['#ffffff', '#fff3a6', '#ffb02a', '#ff5a1a', '#c21a0a'], LYN = ['#ffffff', '#c8f2ff', '#4fc0ff', '#1a5fd8', '#0a1430'], NOTC = ['#2f8a57', '#e0782a', '#d0508c'];
+  /* En V av ild: to tykke streker fra spissen (x, y); rot = retningen spissen peker, s = lengden på armene, w = tykkelsen, sv = halve åpningen. */
+  const sgVee = (g, x, y, s, w, rot, al, sv) => { if (al <= 0 || s < 1) return; g.lineCap = 'round'; g.lineJoin = 'round'; const path = () => { g.beginPath(); g.moveTo(x + Math.cos(rot + Math.PI - sv) * s, y + Math.sin(rot + Math.PI - sv) * s); g.lineTo(x, y); g.lineTo(x + Math.cos(rot + Math.PI + sv) * s, y + Math.sin(rot + Math.PI + sv) * s); };
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4 * al; g.strokeStyle = ILD[3]; g.lineWidth = w * 2.4; path(); g.stroke(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = al;
+    for (const [c, k] of [[ILD[4], 1.35], [ILD[3], 1], [ILD[2], 0.66], [ILD[1], 0.34], [ILD[0], 0.12]]) { g.strokeStyle = c; g.lineWidth = w * k; path(); g.stroke(); } };
+  /* En liten sol: hvit kjerne og flammetunger som slikker rundt randen. */
+  const sgSun = (g, x, y, r, f, al) => { if (r < 1) return; g.globalAlpha = al; g.globalCompositeOperation = 'lighter'; glow(g, x, y, r * 2.6, '255,150,50', 0.6); g.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 10; i++) { const q = i / 10 * TAU + f * 7, h = r * (0.55 + 0.25 * Math.sin(f * 50 + i * 2.3)); g.save(); g.translate(x + Math.cos(q) * r * 0.82, y + Math.sin(q) * r * 0.82); g.rotate(q + Math.PI / 2 + 0.5); tung(g, 0, 0, r * 0.62, h, 0, [ILD[1], ILD[2], ILD[3], ILD[4]]); g.restore(); }
+    g.globalAlpha = al; const cg = g.createRadialGradient(x - r * 0.25, y - r * 0.25, r * 0.1, x, y, r); cg.addColorStop(0, ILD[0]); cg.addColorStop(0.45, ILD[1]); cg.addColorStop(0.8, ILD[2]); cg.addColorStop(1, ILD[3]); g.fillStyle = cg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  /* Generatoren til Zekrom: en ring av lyn i seks buer som spinner. */
+  const sgGen = (g, x, y, r, rot, al) => { if (r < 2) return; g.globalAlpha = al; g.globalCompositeOperation = 'lighter'; glow(g, x, y, r * 1.8, '80,190,255', 0.5); g.globalCompositeOperation = 'source-over'; g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) { const q = rot + i / 6 * TAU; g.strokeStyle = i % 2 ? LYN[2] : LYN[1]; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r, q, q + 0.7); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.stroke(); } };
+  const gnist = (x, y, rx, ry, inn) => { const q = R() * TAU, p = [x + Math.cos(q) * rx, y + Math.sin(q) * ry]; add({ x: 0, y: 0, pts: jag2(p, inn ? [x + Math.cos(q) * 8, y + Math.sin(q) * 8] : [p[0] + (R() - 0.5) * 36, p[1] + (R() - 0.5) * 32], 3, 0.3), life: 0.09, c: LYN[2], k: 'bo', w: 2, hold: 1 }); };
+  Object.assign(OWN, {
+    /* V-create (Victini): en V av ild tennes over pannen til Victini og vokser; den slynges av gårde med spissen først og et spor av flammer,
+       og der den treffer, står en kjempe-V av ild til værs over målet. */
+    'V-create': (a, b, P, o) => {
+      const T = 1700, tH = 0.6, vx = a.x, vy = vis(a.y - 10, 26) + 8, ty = vis(b.y - 2, 20), an = Math.atan2(ty - vy, b.x - vx), gb = feet(b);
+      veil(T, 'rgba(255,150,40,1)', 'rgba(255,90,20,0)', 0.22, 0.2, 0.8);
+      FN(T, (g, f) => { if (f > tH + 0.02) return; const gk = eback(seg(f, 0.02, 0.22)), k = ein(seg(f, 0.32, tH)), rot = lerp(Math.PI / 2, an, eo(seg(f, 0.26, 0.4))), x = lerp(vx, b.x, k), y = lerp(vy, ty, k), s = 20 * gk + 16 * k, w = 5 + 3.5 * k;
+        g.globalAlpha = 1; glow(g, x, y, 26 + 14 * k, '255,150,50', 0.55 * Math.min(1, gk));
+        if (k > 0.05) for (let j = 2; j >= 1; j--) { const kk = Math.max(0, k - j * 0.08); sgVee(g, lerp(vx, b.x, kk), lerp(vy, ty, kk), s * 0.92, w, rot, 0.28 / j, 0.5); }
+        sgVee(g, x, y, s * (1 + 0.1 * Math.sin(f * 90)), w, rot, Math.min(1, gk) * (1 - seg(f, tH, tH + 0.02)), 0.5); });
+      add({ k: 'fn', x: 0, y: 0, s: 1, life: T / 1000, hold: 1, draw: () => {}, up: p => { const f = p.t / p.life; if (f > 0.06 && f < 0.3) { if (R() < 0.7) { const sg = R() < 0.5 ? -1 : 1; add({ x: vx + sg * (4 + R() * 8), y: vy - 6 - R() * 12, vy: -50 - R() * 40, s: 5 + R() * 3, gs: -8, life: 0.3, c: [ILD[1], ILD[2], ILD[3]], k: 'fl' }); } }
+          else if (f > 0.34 && f < tH && R() < 0.9) { const k = ein(seg(f, 0.32, tH)); add({ x: lerp(vx, b.x, k) + (R() - 0.5) * 14, y: lerp(vy, ty, k) + (R() - 0.5) * 14, vy: -30, s: 6 + R() * 4, gs: -12, life: 0.3, c: [ILD[1], ILD[2], ILD[3]], k: 'fl' }); } } });
+      at(T * tH, () => { const x = b.x, y = gb - 2; FN(T * (1 - tH) - 20, (g, f) => { const k = eback(seg(f, 0, 0.16)), fd = 1 - seg(f, 0.55, 1); if (fd <= 0) return; const s = 74 * k, ex = 1 - seg(f, 0.2, 0.6), er = 12 + 30 * eo(seg(f, 0, 0.3));
+          g.globalAlpha = fd; g.globalCompositeOperation = 'lighter'; glow(g, x, y - 30, 70, '255,140,40', 0.55); g.globalCompositeOperation = 'source-over';
+          if (ex > 0) { const eg = g.createRadialGradient(x, y - 6, 0, x, y - 6, er); eg.addColorStop(0, `rgba(255,255,255,${0.95 * ex})`); eg.addColorStop(0.5, `rgba(255,200,80,${0.8 * ex})`); eg.addColorStop(1, 'rgba(255,90,20,0)'); g.globalAlpha = 1; g.fillStyle = eg; g.beginPath(); g.arc(x, y - 6, er, 0, TAU); g.fill(); }
+          sgVee(g, x, y, s * (1 + 0.04 * Math.sin(f * 60)), 13, Math.PI / 2, fd, 0.44);
+          for (let i = 0; i < 6; i++) { const sg = i % 2 ? 1 : -1, u = 0.3 + 0.3 * Math.floor(i / 2), q = -Math.PI / 2 + sg * 0.44; g.globalAlpha = 0.9 * fd * Math.min(1, k); tung(g, x + Math.cos(q) * s * u, y + Math.sin(q) * s * u + 3, 12, (16 + 6 * Math.sin(f * 50 + i * 2)) * Math.min(1, k), Math.sin(f * 40 + i) * 3, [ILD[1], ILD[2], ILD[3], ILD[4]]); } });
+        shake(520, 7, 1); burst(x, gb - 10, [ILD[1], ILD[2], ILD[3]], 22, 170, 'fl', 6, 0.5, -30);
+        for (let i = 0; i < 16; i++) at(80 + i * 34, () => add({ x: x + (R() - 0.5) * 80, y: gb - 10 - R() * 50, vy: -50 - R() * 50, s: 2 + R() * 1.5, life: 0.5, c: [ILD[1], ILD[2]], k: 'sq' })); });
+      o.hit = Math.round(T * tH); return T;
+    },
+    /* Relic Song (Meloetta): fem notelinjer strømmer fra Meloetta i en myk bølge mot målet med noter som rir på dem, legger seg i en ring rundt målet,
+       og ringen brister i en klang av noter og lys. Lyst og lett, uten mørke slør. */
+    'Relic Song': (a, b, P, o) => {
+      const T = 1600, tH = 0.58, GR = ['#f4fff6', '#a8ecb8', '#4fb57a'], PN = '#ffc6e0', sx = a.x, sy = vis(a.y - 8, 20), cx = b.x, cy = vis(b.y - 4, 44), R0 = 34;
+      let an = Math.atan2(cy - sy, cx - sx), E = [cx, cy]; for (let i = 0; i < 3; i++) { E = [cx + Math.sin(an) * R0, cy - Math.cos(an) * R0]; an = Math.atan2(E[1] - sy, E[0] - sx); }
+      const ca = Math.cos(an), sa = Math.sin(an), d = Math.hypot(E[0] - sx, E[1] - sy), q0 = an - Math.PI / 2, L = d + R0 * TAU * 0.92;
+      /* punktet u piksler ut langs linje j (−2…2): først en bølge fra Meloetta, så rundt målet i en ring */
+      const pt = (u, j, f) => { if (u <= d) { const o2 = j * 3.2 + Math.sin(u * 0.07 - f * 26) * 9 * Math.sin(Math.PI * u / d); return [sx + ca * u - sa * o2, sy + sa * u + ca * o2]; } const q = q0 + (u - d) / R0, rr = R0 - j * 3.2; return [cx + Math.cos(q) * rr, cy + Math.sin(q) * rr]; };
+      const note = (g, x, y, c, s) => { g.fillStyle = c; g.strokeStyle = c; g.beginPath(); g.ellipse(x, y, 3.3 * s, 2.5 * s, -0.35, 0, TAU); g.fill(); g.lineCap = 'butt'; g.lineWidth = 1.3 * s; g.beginPath(); g.moveTo(x + 2.8 * s, y - 0.6 * s); g.lineTo(x + 2.8 * s, y - 10 * s); g.stroke(); g.lineWidth = 1.6 * s; g.beginPath(); g.moveTo(x + 2.8 * s, y - 10 * s); g.quadraticCurveTo(x + 7.5 * s, y - 8.5 * s, x + 6.2 * s, y - 4.5 * s); g.stroke(); };
+      veil(T, 'rgba(255,240,250,1)', 'rgba(220,255,235,0)', 0.2, 0.2, 0.8);
+      FN(T, (g, f) => { if (f > tH + 0.2) return; const uh = L * eio(seg(f, 0.04, 0.48)), ut = d * eio(seg(f, 0.3, 0.54)), tight = 1 - 0.26 * ein(seg(f, tH - 0.05, tH)), brk = seg(f, tH, tH + 0.2), inn = (u, p) => u > d ? [cx + (p[0] - cx) * tight, cy + (p[1] - cy) * tight] : p; if (uh <= 1) return;
+        if (brk <= 0) { g.lineCap = 'round'; g.lineJoin = 'round'; const n = 44; for (let j = -2; j <= 2; j++) { g.beginPath(); for (let i = 0; i <= n; i++) { const u = lerp(ut, uh, i / n), p = inn(u, pt(u, j, f)); g[i ? 'lineTo' : 'moveTo'](p[0], p[1]); } g.globalAlpha = 0.95; g.strokeStyle = j ? GR[1] : '#ffffff'; g.lineWidth = 1.4; g.stroke(); }
+          for (let i = 0; i < 8; i++) { const u = uh - 10 - i * 24; if (u < ut + 4 || u < 2) continue; const p = inn(u, pt(u, [1, -1, 2, 0, -2, 1, -1, 0][i], f)); g.globalAlpha = 1; note(g, p[0], p[1] + Math.sin(f * 40 + i) * 1.2, NOTC[i % 3], 1.15); } }
+        else { g.setLineDash([9, 7]); for (let j = -2; j <= 2; j++) { g.globalAlpha = 0.9 * (1 - brk); g.strokeStyle = j ? GR[1] : '#ffffff'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, R0 * 0.74 - j * 3.2 + 46 * eo(brk), 0, TAU); g.stroke(); } g.setLineDash([]); } });
+      at(T * tH, () => { FN(420, (g, f) => { g.globalCompositeOperation = 'lighter'; glow(g, cx, cy, 14 + 46 * eo(f), '255,225,240', 0.85 * (1 - f)); });
+        for (let i = 0; i < 12; i++) { const q = i / 12 * TAU + R() * 0.3, v = 70 + R() * 70; add({ x: cx + Math.cos(q) * 16, y: cy + Math.sin(q) * 16, vx: Math.cos(q) * v, vy: Math.sin(q) * v - 20, ay: 60, s: 8 + R() * 3, life: 0.6 + R() * 0.2, c: NOTC[i % 3], k: 'nt' }); }
+        for (let i = 0; i < 12; i++) at(30 + i * 30, () => add({ x: cx + (R() - 0.5) * 70, y: cy + (R() - 0.5) * 50, s: 6 + R() * 4, gs: -10, life: 0.36, c: ['#ffffff', PN, GR[1]][i % 3], k: 'sp' })); shake(260, 3, 2); });
+      for (let i = 0; i < 5; i++) at(40 + i * 70, () => add({ x: sx + (R() - 0.5) * 30, y: sy - 6, vx: (R() - 0.5) * 20, vy: -34 - R() * 20, s: 8, life: 0.6, c: NOTC[i % 3], k: 'nt' }));
+      o.hit = Math.round(T * tH); return T;
+    },
+    /* Glaciate (Kyurem): frosttåke velter ut langs bakken, en bre av istagger vokser fram mot målet, og målet fryses inn i en diger iskrystall
+       som slår sprekker og knuses. */
+    'Glaciate': (a, b, P, o) => {
+      const T = 1700, tH = 0.6, tS = 0.8, IC = ['#ffffff', '#dff6ff', '#9fe0f5', '#5fb0d8', '#2f6fa8'], dir = b.x >= a.x ? 1 : -1, ga = feet(a), gb = feet(b), x0 = a.x + dir * 10, cx = b.x, cy = vis(b.y - 4, 38), N = 13;
+      const RG = Array.from({ length: N }, (_, i) => { const k = (i + 0.5) / N; return { x: lerp(x0, b.x - dir * 18, k), y: lerp(ga, gb, k) + 2, h: 12 + 16 * Math.sin(Math.PI * k) + R() * 12 + k * 8, w: 9 + R() * 5, k, ln: (R() - 0.5) * 0.4 }; });
+      const KR = [0.5, 2.4, 4.3, 5.5].map(q => jag2([cx, cy], [cx + Math.cos(q) * 28, cy + Math.sin(q) * 34], 3, 0.18));
+      const spire = (g, q, k, al) => { const h = q.h * k, x = q.x, y = q.y, w = q.w, lx = q.ln * h, gr = g.createLinearGradient(0, y - h, 0, y); gr.addColorStop(0, IC[0]); gr.addColorStop(0.5, IC[2]); gr.addColorStop(1, IC[3]); g.globalAlpha = al; g.fillStyle = gr; g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x + lx, y - h); g.lineTo(x + w * 0.1, y); g.closePath(); g.fill();
+        g.fillStyle = IC[3]; g.beginPath(); g.moveTo(x + w * 0.1, y); g.lineTo(x + lx, y - h); g.lineTo(x + w / 2, y); g.closePath(); g.fill(); g.strokeStyle = IC[0]; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x + lx, y - h); g.stroke(); };
+      const block = (g, s, al) => { const w = 27 * s, h = 36 * s, P6 = [[0, -h], [w, -h * 0.5], [w, h * 0.5], [0, h], [-w, h * 0.5], [-w, -h * 0.5]].map(p => [cx + p[0], cy + p[1]]), ring = () => { g.beginPath(); P6.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.closePath(); };
+        const gr = g.createLinearGradient(cx - w, cy - h, cx + w, cy + h); gr.addColorStop(0, IC[0]); gr.addColorStop(0.45, IC[2]); gr.addColorStop(1, IC[3]); g.globalAlpha = 0.72 * al; g.fillStyle = gr; ring(); g.fill();
+        g.globalAlpha = 0.5 * al; g.fillStyle = IC[0]; g.beginPath(); g.moveTo(P6[0][0], P6[0][1]); g.lineTo(P6[5][0], P6[5][1]); g.lineTo(cx - w * 0.3, cy - h * 0.1); g.lineTo(cx, cy - h * 0.4); g.closePath(); g.fill();
+        g.globalAlpha = al; g.strokeStyle = IC[0]; g.lineWidth = 1.6; g.lineJoin = 'round'; ring(); g.stroke(); g.lineWidth = 0.9; g.globalAlpha = 0.7 * al; g.beginPath(); g.moveTo(P6[0][0], P6[0][1]); g.lineTo(cx, cy - h * 0.4); g.lineTo(P6[1][0], P6[1][1]); g.moveTo(cx, cy - h * 0.4); g.lineTo(cx, cy + h * 0.5); g.lineTo(P6[3][0], P6[3][1]); g.moveTo(P6[4][0], P6[4][1]); g.lineTo(cx, cy + h * 0.5); g.lineTo(P6[2][0], P6[2][1]); g.stroke(); };
+      veil(T, 'rgba(200,235,255,1)', 'rgba(120,180,230,1)', 0.34, 0.16, 0.84);
+      FN(T, (g, f) => { const k = eo(seg(f, 0, 0.3)), fd = 1 - seg(f, 0.82, 1); if (fd <= 0) return; for (let i = 0; i < 7; i++) { const u = (i + 0.5) / 7 * k; g.globalAlpha = 0.5 * fd * Math.min(1, k * 3); glow(g, lerp(x0, b.x, u) + Math.sin(f * 9 + i * 2) * 5, lerp(ga, gb, u) - 2, 22 + 6 * Math.sin(f * 7 + i), '225,245,255', 0.8); } });
+      FN(T, (g, f) => { const fd = 1 - seg(f, 0.84, 1); if (fd <= 0) return; for (const q of RG) { const t0 = 0.24 + q.k * 0.3, k = eback(seg(f, t0, t0 + 0.07)); if (k > 0.02) spire(g, q, k, fd); } });
+      FN(T, (g, f) => { if (f < tH - 0.03 || f > tS) return; block(g, eback(seg(f, tH - 0.03, tH + 0.04)), 1);
+        const gl = bell(seg(f, tH + 0.02, tH + 0.14)); if (gl > 0) { g.globalAlpha = gl; star4(g, cx - 12, cy - 18, 12 * gl, '#ffffff'); }
+        const kc = seg(f, tH + 0.1, tS - 0.01); if (kc > 0) { g.globalAlpha = 1; g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.lineJoin = 'round'; for (const Q of KR) { line2(g, Q.slice(0, Math.max(2, Math.ceil(Q.length * kc)))); g.stroke(); } } });
+      at(T * tH, () => { shake(300, 4, 0); burst(cx, cy + 20, [IC[0], IC[1], IC[2]], 12, 90, 'di', 4, 0.4, 60); });
+      at(T * tS, () => { for (let i = 0; i < 22; i++) { const q = i / 22 * TAU + R() * 0.3, v = 60 + R() * 130, r0 = 8 + R() * 22; add({ x: cx + Math.cos(q) * r0, y: cy + Math.sin(q) * r0, vx: Math.cos(q) * v, vy: Math.sin(q) * v - 40, ay: 260, s: 5 + R() * 8, life: 0.45 + R() * 0.3, c: [IC[0], IC[1], IC[2]], k: 'di', r: R() * TAU, vr: 8 - R() * 16 }); }
+        for (let i = 0; i < 8; i++) add({ x: cx + (R() - 0.5) * 50, y: cy + 16 + R() * 10, vx: (R() - 0.5) * 50, vy: -10 - R() * 14, s: 7, gs: 18, life: 0.6, c: ['#eaf8ff', '#cfe9f7'], k: 'ci', a: 0.5, ng: 1 }); shake(320, 5, 0); });
+      for (let i = 0; i < 22; i++) at(T * 0.3 + i * 40, () => add({ x: R() * 256, y: -4, vx: -14 + R() * 10, vy: 60 + R() * 50, s: 2, life: 1.2, c: ['#ffffff', IC[1]], k: 'sq' }));
+      o.hit = Math.round(T * tH); return T;
+    },
+    /* Bolt Strike (Zekrom): generatoren til Zekrom spinner opp som en ring av blått lyn, himmelen mørkner, og et spyd av lyn skyter fra Zekrom tvers
+       gjennom målet; lynet løper ut langs bakken, og gnistene knitrer igjen rundt målet. */
+    'Bolt Strike': (a, b, P, o) => {
+      const T = 1700, tH = 0.6, ax = a.x, ay = vis(a.y - 2, 26), tx = b.x, ty = vis(b.y - 2, 20), an = Math.atan2(ty - ay, tx - ax), ca = Math.cos(an), sa = Math.sin(an), gb = feet(b), E = [tx + ca * 150, ty + sa * 150];
+      veil(T, 'rgba(4,8,30,1)', 'rgba(10,20,60,1)', 0.56, 0.14, 0.82);
+      FN(T, (g, f) => { const k = eo(seg(f, 0, 0.14)) * (1 - seg(f, tH - 0.04, tH + 0.04)); if (k <= 0) return; const r = 24 * k; sgGen(g, ax, ay, r, f * f * 240, k);
+        const cg = g.createRadialGradient(ax, ay, 0, ax, ay, Math.max(1, r * 0.7)); cg.addColorStop(0, 'rgba(255,255,255,0.95)'); cg.addColorStop(0.5, 'rgba(120,210,255,0.6)'); cg.addColorStop(1, 'rgba(26,95,216,0)'); g.fillStyle = cg; g.globalAlpha = k * seg(f, 0.1, 0.5); g.beginPath(); g.arc(ax, ay, r * 0.7, 0, TAU); g.fill(); });
+      for (let i = 0; i < 9; i++) at(60 + i * 95, () => gnist(ax, ay, 40, 30, 1));
+      /* spydet: et tykt, hakkete lyn fra Zekrom gjennom målet og ut av bildet, tegnet på nytt et par ganger så det flimrer */
+      [0, 0.035, 0.07].forEach((dt, n) => at(T * (tH - 0.02 + dt), () => { const Q = jag2([ax + ca * 16, ay + sa * 16], E, 5, 0.1), BR = [0, 1, 2].map(() => { const s = Q[6 + Math.floor(R() * (Q.length - 14))]; return jag2(s, [s[0] + (R() - 0.5) * 70, s[1] + 14 + R() * 34], 3, 0.3); });
+        FN(n === 2 ? 300 : 90, (g, f) => { const k = n === 2 ? 1 - seg(f, 0.3, 1) : 1; g.lineCap = 'round'; g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter'; for (const [w, c, al] of [[16, LYN[3], 0.35], [8, LYN[2], 0.8], [3, '#ffffff', 1]]) { g.strokeStyle = c; g.globalAlpha = al * k; g.lineWidth = w; line2(g, Q); g.stroke(); g.lineWidth = w * 0.5; BR.forEach(q => { line2(g, q); g.stroke(); }); } }); }));
+      at(T * tH, () => { for (const sg of [-1, 1]) { const Q = jag2([tx, gb], [tx + sg * 86, gb + (R() - 0.5) * 8], 4, 0.12); FN(320, (g, f) => { const k = 1 - seg(f, 0.5, 1), Z = Q.slice(0, Math.max(2, Math.ceil(Q.length * eo(seg(f, 0, 0.4))))); g.lineCap = 'round'; g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.8 * k; g.strokeStyle = LYN[2]; g.lineWidth = 4; line2(g, Z); g.stroke(); g.globalAlpha = k; g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.stroke(); }); }
+        FN(380, (g, f) => { g.globalCompositeOperation = 'lighter'; glow(g, tx, ty, 16 + 40 * eo(f), '150,220,255', 0.85 * (1 - f)); });
+        burst(tx, ty, [LYN[0], LYN[1], LYN[2]], 18, 170, 'ln', 3, 0.3, 0); shake(480, 6.5, 0); for (let i = 0; i < 7; i++) at(90 + i * 60, () => gnist(tx, ty, 28, 22, 0)); });
+      o.hit = Math.round(T * tH); return T;
+    },
+    /* Fusion Flare: en liten sol tennes over angriperen med flammer som slikker rundt randen, kastes i en bue og slår ned som en kuppel av ild. */
+    'Fusion Flare': (a, b, P, o) => {
+      const T = 1700, tH = 0.6, sx = a.x, sy = Math.max(24, vis(a.y - 44, 22)), tx = b.x, ty = vis(b.y - 2, 20), gb = feet(b), cp = [(sx + tx) / 2, Math.min(sy, ty) - 30];
+      const pos = f => bz2([sx, sy], cp, [tx, ty], ein(seg(f, 0.36, tH)));
+      veil(T, 'rgba(255,150,40,1)', 'rgba(255,90,20,0)', 0.26, 0.2, 0.8);
+      korn(sx, sy, [ILD[1], ILD[2]], 16, 40, 420);
+      FN(T, (g, f) => { if (f > tH + 0.02) return; const [x, y] = pos(f); sgSun(g, x, y, (4 + 16 * eo(seg(f, 0.02, 0.32))) * (1 + 0.3 * seg(f, 0.36, tH)), f, 1 - seg(f, tH, tH + 0.02)); });
+      add({ k: 'fn', x: 0, y: 0, s: 1, life: T / 1000, hold: 1, draw: () => {}, up: p => { const f = p.t / p.life; if (f > 0.38 && f < tH && R() < 0.9) { const [x, y] = pos(f - 0.03); add({ x: x + (R() - 0.5) * 16, y: y + (R() - 0.5) * 16, vy: -24, s: 7 + R() * 4, gs: -14, life: 0.3, c: [ILD[1], ILD[2], ILD[3]], k: 'fl' }); } } });
+      at(T * tH, () => { FN(T * (1 - tH) - 20, (g, f) => { const k = eo(seg(f, 0, 0.3)), fd = 1 - seg(f, 0.5, 1); if (fd <= 0) return; const rx = 14 + 44 * k, ry = 10 + 52 * k;
+          g.globalAlpha = fd; g.globalCompositeOperation = 'lighter'; glow(g, tx, gb - 16, 76, '255,140,40', 0.5); g.globalCompositeOperation = 'source-over';
+          const dg = g.createRadialGradient(tx, gb, 2, tx, gb, Math.max(rx, ry)); dg.addColorStop(0, ILD[0]); dg.addColorStop(0.35, ILD[1]); dg.addColorStop(0.7, ILD[2]); dg.addColorStop(0.92, ILD[3]); dg.addColorStop(1, 'rgba(194,26,10,0.2)'); g.fillStyle = dg; g.globalAlpha = 0.92 * fd; g.beginPath(); g.ellipse(tx, gb, rx, ry, 0, Math.PI, TAU); g.closePath(); g.fill();
+          for (let i = 0; i < 9; i++) { const q = Math.PI + (i + 0.5) / 9 * Math.PI; g.save(); g.translate(tx + Math.cos(q) * rx * 0.9, gb + Math.sin(q) * ry * 0.9); g.rotate(q + Math.PI / 2); g.globalAlpha = 0.9 * fd; tung(g, 0, 0, 13, (16 + 8 * Math.sin(f * 44 + i * 1.7)) * k, 0, [ILD[1], ILD[2], ILD[3], ILD[4]]); g.restore(); } });
+        shake(500, 6.5, 1); burst(tx, gb - 12, [ILD[1], ILD[2], ILD[3]], 20, 170, 'fl', 6, 0.5, -20);
+        for (let i = 0; i < 16; i++) at(100 + i * 34, () => add({ x: tx + (R() - 0.5) * 90, y: gb - 4 - R() * 40, vy: -50 - R() * 50, s: 2 + R() * 1.5, life: 0.5, c: [ILD[1], ILD[2]], k: 'sq' })); });
+      o.hit = Math.round(T * tH); return T;
+    },
+    /* Fusion Bolt: lyn samler seg til en kule av blått tordenvær over angriperen, en mørk kjerne i et bur av lyn; kula faller i en bue ned i målet,
+       og lynet slår ned fra himmelen i samme øyeblikk. */
+    'Fusion Bolt': (a, b, P, o) => {
+      const T = 1700, tH = 0.6, sx = a.x, sy = Math.max(24, vis(a.y - 44, 22)), tx = b.x, ty = vis(b.y - 2, 20), cp = [(sx + tx) / 2, Math.min(sy, ty) - 34];
+      const pos = f => bz2([sx, sy], cp, [tx, ty], ein(seg(f, 0.38, tH)));
+      veil(T, 'rgba(4,8,30,1)', 'rgba(10,20,60,1)', 0.52, 0.14, 0.82);
+      FN(T, (g, f) => { if (f > tH + 0.02) return; const [x, y] = pos(f), r = (3 + 15 * eo(seg(f, 0.04, 0.32))) * (1 + 0.25 * seg(f, 0.38, tH)); if (r < 4) return; g.globalCompositeOperation = 'lighter'; glow(g, x, y, r * 2.8, '80,190,255', 0.7); g.globalCompositeOperation = 'source-over';
+        const cg = g.createRadialGradient(x, y, r * 0.2, x, y, r); cg.addColorStop(0, LYN[4]); cg.addColorStop(0.62, LYN[3]); cg.addColorStop(0.9, LYN[2]); cg.addColorStop(1, LYN[1]); g.fillStyle = cg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+        g.lineCap = 'round'; g.lineJoin = 'round'; const st = Math.floor(f * 60); for (let i = 0; i < 5; i++) { const q0 = (st * 2.4 + i * 1.9) % TAU, q1 = q0 + 1.6 + (i % 2) * 0.8, Q = []; for (let j = 0; j <= 6; j++) { const q = lerp(q0, q1, j / 6), rr = r * (0.75 + 0.5 * Math.abs(Math.sin(st * 1.7 + i * 2.3 + j * 1.3))); Q.push([x + Math.cos(q) * rr, y + Math.sin(q) * rr]); } g.strokeStyle = LYN[2]; g.lineWidth = 2.4; line2(g, Q); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 0.9; g.stroke(); } });
+      for (let i = 0; i < 8; i++) at(50 + i * 70, () => gnist(sx, sy, 44, 34, 1));
+      at(T * tH, () => { const BS = [-18, 0, 16].map(dx => jag2([tx + dx + (R() - 0.5) * 20, -6], [tx + dx * 0.25, ty], 5, 0.26));
+        FN(420, (g, f) => { const k = 1 - seg(f, 0.3, 1), dr = 12 + 40 * eo(seg(f, 0, 0.5)); g.lineCap = 'round'; g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter'; for (const [w, c, al] of [[13, LYN[3], 0.3], [6, LYN[2], 0.75], [2.4, '#ffffff', 1]]) { g.strokeStyle = c; g.globalAlpha = al * k; g.lineWidth = w; BS.forEach((Q, i) => { if (i === 1 || f < 0.5) { line2(g, Q); g.stroke(); } }); }
+          const dg = g.createRadialGradient(tx, ty, 0, tx, ty, dr); dg.addColorStop(0, `rgba(255,255,255,${0.9 * (1 - f)})`); dg.addColorStop(0.5, `rgba(120,210,255,${0.7 * (1 - f)})`); dg.addColorStop(1, 'rgba(26,95,216,0)'); g.globalAlpha = 1; g.fillStyle = dg; g.beginPath(); g.arc(tx, ty, dr, 0, TAU); g.fill(); });
+        burst(tx, ty, [LYN[0], LYN[1], LYN[2]], 18, 170, 'ln', 3, 0.3, 0); shake(480, 6.5, 0); for (let i = 0; i < 7; i++) at(90 + i * 60, () => gnist(tx, ty, 28, 22, 0)); });
+      o.hit = Math.round(T * tH); return T;
+    },
+  });
+  Object.assign(OWNG, {
+    'V-create': a => { const T = 900, x = a.x, y = vis(a.y - 10, 26) + 8;
+      FN(T, (g, f) => { const k = Math.min(eback(seg(f, 0, 0.3)), 1 - seg(f, 0.7, 1)); if (k <= 0.02) return; g.globalAlpha = 1; glow(g, x, y - 8, 30, '255,150,50', 0.5 * Math.min(1, k)); sgVee(g, x, y, 20 * k * (1 + 0.06 * Math.sin(f * 60)), 5, Math.PI / 2, Math.min(1, k), 0.5); });
+      for (let i = 0; i < 12; i++) at(60 + i * 50, () => { const sg = R() < 0.5 ? -1 : 1; add({ x: x + sg * (4 + R() * 8), y: y - 8 - R() * 10, vy: -50 - R() * 40, s: 5 + R() * 3, gs: -8, life: 0.3, c: [ILD[1], ILD[2], ILD[3]], k: 'fl' }); });
+      return T; },
+    'Relic Song': a => { const T = 900, x = a.x, y = vis(a.y - 8, 26);
+      FN(T, (g, f) => { const k = Math.min(eo(seg(f, 0, 0.3)), 1 - seg(f, 0.7, 1)); if (k <= 0) return; g.lineWidth = 1.3; g.lineCap = 'round'; for (let j = -2; j <= 2; j++) { g.globalAlpha = 0.9 * k; g.strokeStyle = j ? '#a8ecb8' : '#ffffff'; g.beginPath(); for (let i = 0; i <= 20; i++) { const u = i / 20, q = -Math.PI * (0.15 + 0.7 * u * k); g[i ? 'lineTo' : 'moveTo'](x + Math.cos(q) * (27 + j * 3), y + Math.sin(q) * (21 + j * 3) + Math.sin(u * 9 + f * 14) * 2); } g.stroke(); } });
+      for (let i = 0; i < 6; i++) at(40 + i * 110, () => add({ x: x + (R() - 0.5) * 44, y: y - 8, vx: (R() - 0.5) * 20, vy: -30 - R() * 20, s: 8, life: 0.6, c: NOTC[i % 3], k: 'nt' }));
+      return T; },
+    'Glaciate': a => { const T = 900, gy = feet(a);
+      FN(T, (g, f) => { const k = Math.min(eo(seg(f, 0, 0.35)), 1 - seg(f, 0.7, 1)); if (k <= 0) return; for (let i = 0; i < 5; i++) { g.globalAlpha = 0.5 * k; glow(g, a.x + (i - 2) * 16 + Math.sin(f * 8 + i) * 4, gy - 2, 20, '225,245,255', 0.8); }
+        for (let i = 0; i < 7; i++) { const x = a.x + (i - 3) * 12, h = (12 + (i * 7 % 13)) * k; g.globalAlpha = k; g.fillStyle = i % 2 ? '#9fe0f5' : '#dff6ff'; g.beginPath(); g.moveTo(x - 4.5, gy + 2); g.lineTo(x + (i % 3 - 1) * 2, gy + 2 - h); g.lineTo(x + 4.5, gy + 2); g.closePath(); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x - 4.5, gy + 2); g.lineTo(x + (i % 3 - 1) * 2, gy + 2 - h); g.stroke(); } });
+      for (let i = 0; i < 12; i++) at(i * 50, () => add({ x: a.x + (R() - 0.5) * 80, y: gy - 30 - R() * 30, vy: 26 + R() * 20, s: 2, life: 0.7, c: ['#ffffff', '#dff6ff'], k: 'sq' }));
+      return T; },
+    'Bolt Strike': a => { const T = 900, x = a.x, y = vis(a.y - 2, 26);
+      FN(T, (g, f) => { const k = Math.min(eo(seg(f, 0, 0.3)), 1 - seg(f, 0.7, 1)); if (k > 0) sgGen(g, x, y, 24 * k, f * 14, k); });
+      for (let i = 0; i < 6; i++) at(80 + i * 110, () => gnist(x, y, 40, 30, 1));
+      return T; },
+  });
   /* SIG: arten → angrepet den bruker i appen → signaturen som spilles (nøkkelen i OWN). STY: hvordan angriperen beveger seg under signaturen (stilene i bui.js:
      'cast' lader og skyter, 'stomp' hopper og slår i bakken), i stedet for det angrepets klasse ville gitt. */
-  const SIG = { 382: { 'Water Spout': 'Origin Pulse' }, 383: { 'Eruption': 'Precipice Blades' }, 384: { 'Outrage': 'Dragon Ascent' } };
+  const SIG = { 382: { 'Water Spout': 'Origin Pulse' }, 383: { 'Eruption': 'Precipice Blades' }, 384: { 'Outrage': 'Dragon Ascent' }, 646: { 'Blizzard': 'Glaciate' } };
+  /* ONLY: en signatur som bare gjelder én art, selv om flere har angrepet (Sacred Fire er tegnet for Ho-Oh; Entei beholder animasjonen den hadde). */
+  const ONLY = { 'Sacred Fire': 250 };
   const STY = { 'Origin Pulse': 'cast', 'Precipice Blades': 'stomp', 'Dragon Ascent': 'own', 'Roar of Time': 'cast', 'Spacial Rend': 'cast', 'Sacred Fire': 'cast',
-    'Shadow Force': 'own', 'Psystrike': 'cast', 'Judgment': 'cast', 'Aeroblast': 'cast', 'Crush Grip': 'cast' };
-  const ownKey = (m, uid) => { if (!m) return ''; const k = (uid && SIG[uid] && SIG[uid][m[0]]) || m[0]; return OWN[k] && FXOWN[k] ? k : ''; };
+    'Shadow Force': 'own', 'Psystrike': 'cast', 'Judgment': 'cast', 'Aeroblast': 'cast', 'Crush Grip': 'cast',
+    'V-create': 'cast', 'Relic Song': 'cast', 'Glaciate': 'cast', 'Bolt Strike': 'cast', 'Fusion Flare': 'cast', 'Fusion Bolt': 'cast' };
+  const ownKey = (m, uid) => { if (!m) return ''; const k = (uid && SIG[uid] && SIG[uid][m[0]]) || m[0]; return OWN[k] && FXOWN[k] && !(ONLY[k] && ONLY[k] !== uid) ? k : ''; };
   /* NØKKELEN (v2-kamp, kamp7): 1 = den egne animasjonen, 0 = som før. localStorage 'fokusdex.fxown' = 'alle=0' eller 'Leaf Blade=0,Surf=0'. */
   const FXOWN = (() => { const o = {}; Object.keys(OWN).forEach(k => { o[k] = 1; });
     try { const q = typeof localStorage !== 'undefined' ? localStorage.getItem('fokusdex.fxown') : ''; if (q) q.split(',').forEach(p => { const [a, v] = p.split('='); if (a === 'alle') Object.keys(o).forEach(k => { o[k] = +v; }); else if (a in o) o[a] = +v; }); } catch (_) {}
@@ -865,7 +1016,7 @@ const FX = (() => {
   F.OWNK = FXOWN; F.ownList = () => Object.keys(OWN);
   /* uid = arten som angriper: signaturene i SIG gjelder bare den arten. sigOf(nøkkel) gir arten og angrepet en bundet signatur spilles for (til testene). */
   F.own = (m, uid) => !!ownKey(m, uid); F.ownStyle = (m, uid) => STY[ownKey(m, uid)] || '';
-  F.sigOf = k => { for (const id in SIG) for (const n in SIG[id]) if (SIG[id][n] === k) return { id: +id, move: n }; return null; };
+  F.sigOf = k => { for (const id in SIG) for (const n in SIG[id]) if (SIG[id][n] === k) return { id: +id, move: n }; return ONLY[k] ? { id: ONLY[k], move: k } : null; };
   /* ---------- Det skjermen kaller ---------- */
   const wait = ms => new Promise(r => setTimeout(r, Math.max(0, ms) / F.speed));
   F.attach = c => { cv = c; g = c ? c.getContext('2d') : null; parts = []; jobs = []; holdT = 0; if (g) g.imageSmoothingEnabled = false; };
