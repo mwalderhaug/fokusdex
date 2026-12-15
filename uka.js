@@ -80,6 +80,8 @@ function ukaSheet() {
 }
 
 /* ---------- Profile: stjernene, eller «Start fresh» ---------- */
+/* «Start fresh» (NG+) står av i «Demo v2» selv om uka er på (huben 15.12: «lg2 og NG+ (Start fresh) står av»): localStorage 'fokusdex.ngf' = '1' viser den, eller v2-introen. */
+const ngfOn = () => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.ngf') === '1'; } catch (_) { return false; } };
 function ukaProf() {
   if (typeof S === 'undefined' || !S) return '';
   ukaCss();
@@ -87,7 +89,7 @@ function ukaProf() {
     const n = Math.max(0, Math.min(5, S.ng.s | 0)), pct = Math.round((ngMult() - 1) * 100);
     return `<div class="card"><div class="ukp"><span class="ukp-st" role="img" aria-label="${n} ${tl('stars')}">${ukaStars(n)}</span><span class="sp"><b>${tl('Semester stars')}</b><span class="sm">${tl('+{p} % XP, coins and Rare Candy all semester', { p: pct })}</span></span></div>${ngUndoOk() ? `<button type="button" class="btn wide nf ukp-u" data-a="ukundo">${tl('Undo the fresh start')}</button>` : ''}</div>`;
   }
-  if (!S.started || !((typeof ukaOn === 'function' && ukaOn()) || (typeof V2I !== 'undefined' && V2I.on()))) return '';
+  if (!S.started || !((typeof ukaOn === 'function' && ukaOn() && ngfOn()) || (typeof V2I !== 'undefined' && V2I.on()))) return '';
   const st = ngStars(); if (!st.stars) return '';
   return `<button type="button" class="card ukp ukp-go" data-a="ukfresh"><span class="ukp-st" role="img" aria-label="${st.stars} ${tl('stars')}">${ukaStars(st.stars)}</span><span class="sp"><b>${tl('Start fresh')}</b><span class="sm">${tl('A new team, and faster all semester')}</span></span>${icn('chev')}</button>`;
 }

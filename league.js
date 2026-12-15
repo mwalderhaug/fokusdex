@@ -546,9 +546,10 @@ Object.defineProperty(POOL, 'warden', { value: WARDEN, enumerable: false });
      (nfCoreMon, innenfor styrken treneren ellers ville hatt), og de to andre er leie-Pokémon som før. Hver har aktene sine, og samme trener
      kommer ikke to ganger på rad i et løp (R.nts). De gamle klassene står i blandingen, så en natt har både nye og kjente fjes.
    Tallene: dev/steg7/v2/NIGHTFALL_V2.md og BALANSE_V2.md i det private repoet. */
-let NF2 = 0; try { NF2 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.nf2') === '1' ? 1 : 0; } catch (_) {}
+/* «Demo v2» (huben 15.12, Jazz: «alt»): Nightfall v2 er på som standard; localStorage 'fokusdex.nf2' = '0' gir Nightfall som før (nf2Set(0, true)). */
+let NF2 = 0; try { NF2 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.nf2') !== '0' ? 1 : 0; } catch (_) {}
 const nf2 = () => NF2;
-function nf2Set(v, keep) { NF2 = v ? 1 : 0; if (keep) { try { if (NF2) localStorage.setItem('fokusdex.nf2', '1'); else localStorage.removeItem('fokusdex.nf2'); } catch (_) {} } return NF2; }
+function nf2Set(v, keep) { NF2 = v ? 1 : 0; if (keep) { try { localStorage.setItem('fokusdex.nf2', NF2 ? '1' : '0'); } catch (_) {} } return NF2; }
 /* NFO (v2-nfo, 15.12): motstanderlagene i Nightfall på nytt (nfoFoe og resten står ved facMon). PÅ som standard fra nfo10 (Jazz 15.12 18.30: «Ja de nye
    nightfall-motsatnderne skal slås på.»); det gamle: localStorage 'fokusdex.nfo' = '0' på enheten, eller nfoSet(0). Virker både med og uten NF2. */
 let NFO = 1; try { NFO = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.nfo') === '0' ? 0 : 1; } catch (_) {}
@@ -785,12 +786,12 @@ const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(),
    RESERVEN: Gym Leader finnes ikke ennå. Til den kommer (gymOn() fra v2-plan, med 'gym' i MODES og MODEN), er onsdag og søndag fritt valg, og linja
      sier det («Your pick», og «soon» i uka).
    DEN FØRSTE KAMPDAGEN (reisen, før første kamp, S.jx.b): ligaen med «Start here», som før. Den står hele den dagen (S.mode.f1).
-   todayMode(d) gir det skjermen trenger, én kilde for forsiden og kveldsbyen. Alt står bak NØKKELEN ukaOn(): av som standard, så appen er som før.
-   På: localStorage 'fokusdex.uka' = '1' (ukaSet(1, 1)) eller ?uka=1 i adressen. UKAV = 1 ved slippet av v2. */
+   todayMode(d) gir det skjermen trenger, én kilde for forsiden og kveldsbyen. NØKKELEN ukaOn(): på som standard fra «Demo v2» (huben 15.12); localStorage
+   'fokusdex.uka' = '0' (ukaSet(0, 1)) gir dagene som før; ?uka=1 i adressen slår den på uansett. «Start fresh» (NG+) har sin egen nøkkel (ngfOn i uka.js) og står av. */
 const UKAV = 0, UKAP = ['gym', 'league', 'factory', 'gym', 'league', 'week', 'factory'];
-let UKA = UKAV; try { if (!UKA) UKA = (typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.uka') === '1') || (typeof location !== 'undefined' && /[?&]uka=1(&|$)/.test(location.search || '')) ? 1 : 0; } catch (_) {}
+let UKA = UKAV; try { if (!UKA) UKA = (typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.uka') !== '0') || (typeof location !== 'undefined' && /[?&]uka=1(&|$)/.test(location.search || '')) ? 1 : 0; } catch (_) {}
 const ukaOn = () => !!UKA;
-function ukaSet(v, keep) { UKA = v ? 1 : 0; if (keep) try { if (UKA) localStorage.setItem('fokusdex.uka', '1'); else localStorage.removeItem('fokusdex.uka'); } catch (_) {} return UKA; }
+function ukaSet(v, keep) { UKA = v ? 1 : 0; if (keep) try { localStorage.setItem('fokusdex.uka', UKA ? '1' : '0'); } catch (_) {} return UKA; }
 /* Ukedagen til datoen d ('2026-12-18'): 0 = søndag … 6 = lørdag, regnet av kalenderen alene (ingen tidssone). */
 const ukaDow = d => { const q = String(d || '').split('-').map(Number), t = Date.UTC(q[0], q[1] - 1, q[2]); return isFinite(t) ? new Date(t).getUTCDay() : new Date().getDay(); };
 const ukaAdd = (d, n) => { const q = String(d).split('-').map(Number), t = new Date(Date.UTC(q[0], q[1] - 1, q[2] + n)); return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`; };
@@ -3891,9 +3892,10 @@ const finishLab = B => ({ mode: 'lab', win: B.over === 'win', ups: [], items: []
    (run.team er kopier på nivå GDLV, tatt da forsøket startet). XP-en går til de ekte Pokémonene (u).
    S.gd = { b: { type: { r: runden, d: dagen, us: laget } }, best: { type: beste kamp vunnet }, run: null | { ty, team, tp, k: neste kamp, sc: hovedpersonene
    i forsøket, foe, d }, tries: { d, n }, lp: { type: forrige hovedperson }, teams: { type: siste lag } }. */
-let GD2 = 0; try { GD2 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.gd2') === '1' ? 1 : 0; } catch (_) {}
+/* «Demo v2» (huben 15.12): Gym Leader er på som standard, med utfordrerne fra gd3; localStorage 'fokusdex.gd2' = '0' tar Gym Leader bort (gd2Set(0, true)). */
+let GD2 = 0; try { GD2 = typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.gd2') !== '0' ? 1 : 0; } catch (_) {}
 const gd2 = () => GD2;
-function gd2Set(v, keep) { GD2 = v ? 1 : 0; if (keep) { try { if (GD2) localStorage.setItem('fokusdex.gd2', '1'); else localStorage.removeItem('fokusdex.gd2'); } catch (_) {} } return GD2; }
+function gd2Set(v, keep) { GD2 = v ? 1 : 0; if (keep) { try { localStorage.setItem('fokusdex.gd2', GD2 ? '1' : '0'); } catch (_) {} } return GD2; }
 MODEN.gym = 'Gym Leader';
 const GDLV = 50, GDN = 6, GDTRY = 2, GDSZ = [3, 4, 4, 5, 5, 6], GDEGG = 120, GDEGGSH = 0.1, GDSHM = 2, GDXP = 1.2, GDC5 = 0.04, GDC6 = 0.5, GDCB = 1, GDCE = 0.1, GDCUP = 1.1, GDLUP = 2;   /* gd2 */
 /* Kamp 1–6: [vurdering mot lagets snitt, IV-grunnlag (facIvs), ferdighet, taktikk, motangrep (før GDTADJ), trente verdier (252 i de største)].
