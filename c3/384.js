@@ -564,7 +564,7 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
       return q; };
     const eye = t > Q.TOP - 1 ? [PCX, 0, PCZ] : [w.p[0], 0.9, w.p[2]];
     /* blikket mot treneren i løftet dreies som en vinkel (ikke en blanding av to retninger, som slo over på et øyeblikk når de sto langt fra hverandre) */
-    let lookP = eye, lookW = 0.75 * sm5((t - Q.STAIR[0] + 0.4) / 1.0); if (t <= Q.TOP - 1) { const p0 = cl(0), fe = nrm(sub(p0, cl(S.sn.sig[1]))), ld = nrm(sub(eye, p0)), k = 0.5 * lk * (1 - sm5((t - Q.B[2] + 1.1) / 1.8)), slr = (a, b, w) => { const om = Math.acos(max(-1, min(1, dot(a, b)))); return om < 1e-3 || w < 1e-4 ? a : nrm(add(mul(a, sin((1 - w) * om)), mul(b, sin(w * om)))); };
+    let lookP = eye, lookW = 0.75 * sm5((t - Q.STAIR[0] + 0.4) / 1.0); if (t <= Q.TOP - 1) { const p0 = cl(0), fe = nrm(sub(p0, cl(S.sn.sig[1]))), ld = nrm(sub(eye, p0)), k = HD() ? (0.5 + 0.12 * sm5((t - Q.B[1] - 1.3) / 1.0)) * lk * (1 - sm5((t - Q.B[2] + 0.9) / 2.4)) : 0.5 * lk * (1 - sm5((t - Q.B[2] + 1.1) / 1.8)), slr = (a, b, w) => { const om = Math.acos(max(-1, min(1, dot(a, b)))); return om < 1e-3 || w < 1e-4 ? a : nrm(add(mul(a, sin((1 - w) * om)), mul(b, sin(w * om)))); };
       /* hodet leder inn i svingen når han glir i gang og skrur seg opp (del 3): det ser 7 enheter fram langs banen, så vendingen starter før kroppen svinger (før: 130–280 grader/s rett etter hvilen) */
       const wA = 0.6 * sm5((sh - M.rest - 2) / 8) * (1 - sm5((t - Q.A1 + 1) / 1.5)), la = nrm(sub(PA.at(sh + 7), p0)), d2 = slr(slr(fe, la, wA), ld, k);
       if (k > 1e-4 || wA > 1e-4) { lookP = add(p0, mul(d2, 12)); lookW = 1; } else lookW = 0; }   /* uten blikk: hodet langs banen */
@@ -577,6 +577,8 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
   const SHB = t => MBs.rest - (X.fx ? 4.5 * (1 - sm5((t - Q.BACK + 1.4) / 3.6)) : 0);   /* han ligger i ro når kameraet er tilbake */
   const RDIR = nrm([0.94, 0, 0.34]);
   const BLK = () => /blokk/.test(alt());
+  /* sa32 (Jazz 15.12: «Rayquaza sitt hode må se mer nedover. Set rart ut å se undersiden»): blikket går lavere i løftet, i brølet og i Mega-ringen, så vi ser ansiktet og ikke haka. 'ghode' gir vinklene fra før */
+  const HD = () => !/ghode/.test(alt());
   const actB = (S, t) => { const ny = !BLK(), f = S.f, sh = SHB(t), w = wnAt(t), h0 = PB.at(sh), to = nrm([w.p[0] - h0[0], 0, w.p[2] - h0[2]]), le = SPG.lean(t), pre = SPG.pre(t), rr = ny ? SPG.roar2(t) : SPG.roar(t), nkR = SPG.neck(t), br = ny ? 0.12 + 0.2 * c01(pre) * (1 - c01(nkR)) : 0.12, ra = t - Q.ROAR;   /* innpusten: kveilen fylles før brølet */
     const cl = s => { const u = sh - s, p = PB.at(u), dx = p[0] - PCX, dz = p[2] - PCZ, r = Math.hypot(dx, dz) || 1, onC = (1 - sm5((r - 5.2) / 2)) * c01(s / 6), b = br * onC * sin(TAU * 0.2 * t - s * 0.045), nk = Math.exp(-s * s / 170), nh = Math.exp(-s * s / 50), nk2 = Math.exp(-(s - 14) * (s - 14) / 50);
       /* del 3 (Opus 8.12; Jazz: «Rett før brølet blir det også veldig unaturlig, og plutselig rare bevegelser til høyre»): svaien til siden er borte (den hadde ingen grunn). Han puster tungt etter
@@ -589,7 +591,7 @@ void main(){ float x = abs(vQ.x), n = fbm(vec2(vQ.x * 3., vW.y * .05 + uTime * 4
       const tlK = ny ? sm5((s - LCH + 16) / 12) * (0.5 * c01(pre) * (1 - c01(nkR)) * sin(TAU * 0.32 * t) + 0.9 * (wa > 0 ? Math.exp(-wa / 0.6) * sin(TAU * 1.6 * wa) : 0)) : 0;
       const rs = REIS(t), fwd = -1.6 * rs * nk + 1.0 * le * nk - pre * (1.0 * nk + 1.5 * nh) + rr * (3.0 * nh + 1.2 * (nk - nh)) + 0.6 * nkR * (nk - nh), dwn = rs * (7.4 * nk + 1.2 * nk2) + 1.4 * le * nk - pre * (2.0 * nk + 1.5 * nh) - bp * nk + rr * 1.2 * nh - 0.4 * nkR * (nk - nh) + sk;
       return [p[0] + dx / r * b + to[0] * fwd + RDIR[0] * tlK, p[1] - dwn, p[2] + dz / r * b + to[2] * fwd + RDIR[2] * tlK]; };
-    const lk = mix3([w.p[0], 1.2, w.p[2]], [-4.7, 4.5, 14.5], c01(0.2 * pre + 0.8 * c01(nkR)));   /* blikket: ned på treneren, og så løftet mot oss i brølet, så gapet synes fra kameraet i det vide bildet */
+    const lk = mix3([w.p[0], 1.2, w.p[2]], HD() ? [-4.3, -4, 13] : [-4.7, 4.5, 14.5], c01(0.2 * pre + 0.8 * c01(nkR)));   /* blikket: ned på treneren, og så løftet mot oss i brølet, så gapet synes fra kameraet i det vide bildet */
     S.sn.pose(cl, { upAt: upCoil, upW: 0.5, look: lk, lookW: 0.9, hup: [0, 1, 0] }); arms(S, S.sn, t);
     S.rw = t >= Q.ROAR - 0.045 ? c01(SPG.jaw(t)) : 0; S.sn.rg.rot('Jaw', new S.T.Vector3(1, 0, 0), JAW * (0.04 + 0.8 * max(0, SPG.jaw(t))));
     f.eye(0, 0, 0.95); };
@@ -797,7 +799,7 @@ void main(){ float r2 = dot(vQ, vQ); if (r2 > 1.) discard; vec2 w = vQ * 1.35 + 
       const f = K.figure(gl, { glow: [[/BodyA1|BodyB1/, YEL]] }); f.root.scale.setScalar(SC); S.scene.add(f.root); S.figs.push(f); S.f = f; S.sn = mkSnake(T, f, null, SC); S.RG = mkRings(T, f); S.FL = figLights(T, f); f.set('uKf', nrm([-0.3, 0.8, 0.5])); if (!/klosser/.test(alt())) { S.sn.smooth = mkSmooth(T, f, S.sn, SC); S.fins = mkFins(T, f); }
       { const fb = hasBr() && X.br.figure(K, T, S, { height: BRH, id: 240 }); if (fb) { BRS = fb.brs; S.br = fb; S.BL = figLights(T, fb);   /* Brendan i figurstilen, mørk med en smal lyskant (c3/br.js) */
         try { S.bk = mkBrendan(T, fb, S); } catch (e) { S.scene.remove(fb.root); S.figs.pop(); S.br = null; S.BL = null; } } }   /* gangen og skuespillet (del 3); uten den: den bygde figuren */
-      return S; },
+      window.__S384 = S; return S; },
     act(S, t, o) { const db = /db(\d)/.exec(alt()); if (db) return dbStill(S, +db[1]); if (S.fx) S.fx.bilde(t); const f = S.f, a = t - Q.LIFT;
       S.rw = 0; S.gly = t < Q.SMELL ? 0 : t < Q.LIFT ? 0.35 * hit(t, Q.SMELL, 2.5) + 0.12 : 0.45 + 0.6 * sm5((t - Q.SETTLE) / 1.5) + 0.5 * hit(t, Q.ROAR, 1.6) + 1.2 * Math.exp(-a / 0.8);
       stage(S, t, 0); ringsAt(S, t); f.root.visible = a < 0 || t >= Q.BACK - 0.02;
@@ -929,7 +931,7 @@ void main(){ float r2 = dot(vQ, vQ); if (r2 > 1.) discard; vec2 w = vQ * 1.35 + 
           if (WR) { const lv = sm5((t - PIN - 1.2) / 1.2), LM = S.sm.L, pre = sm5((t - PRO + 0.75) / 0.6) * (1 - sm5((t - PRO + 0.04) / 0.14)), ra = t - PRO, ov2 = ra > 0 ? Math.exp(-ra / 0.6) * sin(TAU * 1.3 * ra) : 0;
             S.sm.pose(s => { const u = sh - s, q = PM.at(u), tg = PM.dir(u, 0.8), w1 = nrm(cross(tg, [0, 0.3, 1])), sl = s / LM, A = (0.5 + 3.6 * Math.pow(sl, 1.4)) * lv * sm5(s / 10), ph = TAU * (s / (0.55 * LM) - 0.36 * t), b1 = A * sin(ph), wa = ra - s / 60, rl = wa > 0 ? 1.1 * Math.exp(-wa / 0.6) * sin(TAU * 1.4 * wa) * c01((s - 4) / 10) : 0, n1 = Math.exp(-s * s / 150), bob = 0.55 * lv * sin(TAU * 0.24 * t - s * 0.03);
                 return [q[0] + w1[0] * (b1 + rl) - fwm[0] * 2.6 * pre * n1 + fwm[0] * (3.4 * rr + 0.7 * ov2) * n1 - 1.6 * pre * n1, q[1] + w1[1] * (b1 + rl) + bob + 2.6 * pre * n1 - 0.8 * rr * n1 + fwm[1] * ov * nkM(s), q[2] + w1[2] * (b1 + rl) - fwm[2] * 2.6 * pre * n1 + fwm[2] * (3.4 * rr + 0.7 * ov2) * n1]; },
-              { look: [-19, 3.5 + 3 * rr, 30], lookW: 0.85 * sm5((t - PIN - 1.35) / 0.9), hup: t > PIN + 1.6 ? [0, 1, 0] : null }); }
+              { look: HD() ? [-13, -7, 27] : [-19, 3.5 + 3 * rr, 30], lookW: (HD() ? 0.95 : 0.85) * sm5((t - PIN - 1.35) / 0.9), hup: t > PIN + 1.6 ? [0, 1, 0] : null }); }
           else S.sm.pose(s => { const q = PM.at(sh - s), nk = Math.exp(-s * s / 200); return [q[0] + fwm[0] * ov * nk, q[1] + 2.2 * rr * nk + fwm[1] * ov * nk, q[2] + fwm[2] * ov * nk]; }, { look: [hp[0] + 16, hp[1] + 5 + 4 * rr, hp[2] + 8], lookW: 0.7 * sm5((t - PIN - 1.5) / 0.7) });
           const rg = S.sm.rg, ax = new T.Vector3(0, 1, 0), az = new T.Vector3(1, 0, 0), v = abs((SHM(t + 0.02) - SHM(t - 0.02)) / 0.04), wv = 0.05 + 0.05 * sm5(v / 60) + 0.05 * rr, ts = PIN + 1.75;
           /* følehornene (gjennomgangen: en sinus på 0,8 Hz per ledd, «tjue ganger for fort» for en kjede på 200 m): strake bak ham i fart, og når han bremser, svinger de forbi og bruker sekunder på å falle til ro.
