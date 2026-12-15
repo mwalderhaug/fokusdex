@@ -49,6 +49,8 @@
       amb: '#f0f6ff', lift: '#1c2a3c', rim: '#bfe0ff', rimA: 0.45, wind: 0, cs: 0, lvk: 0, bloom: 0.14, vig: 0.2 },
     night: { kind: 'night', zen: '#060a1e', hor: '#27386a', sun: [0.085, 0.172, -0.98], sunC: '#bcd0ff', sunK: 0.5, moon: 0.03, cl: 0.3, clL: '#5a6c9c', clD: '#101830', rdg: '#0c1426', hz: '#1c2a50', rh: 1.1, tl: 2, star: 1, ga: '#24443a', gb: '#3a6456', ca: '#4a7a62', clk: 0.6, wa: '#16324e', wb: '#081426', gl: 0.6,
       keyC: '#a8c0f0', keyK: 0.6, shC: '#18243c', fogC: '#1c2a4c', fog: [300, 0.6], amb: '#a8b8e0', lift: '#0c1430', rim: '#d4e2ff', rimA: 0.75, wind: 0.2, cs: 0, lvk: 0, tuft: 0.8, bloom: 0.22, vig: 0.32, sat: 0.95 } };
+  /* Frontier-trenerne (tr.arena 'factory'): fabrikkhallen er laben i mørkt stål og rav, der leie-Pokémonen hentes fra tankene. */
+  PL.factory = Object.assign({}, PL.lab, { ga: '#6c625c', gb: '#8c8078', wa: '#4c4440', wb: '#746860', liq: '#ffa83c', keyC: '#ffeed8', shC: '#5c5460', fogC: '#6c6058' });
   for (const k in PL) { const q = PL[k] = Object.assign({}, P0, PL[k]); for (const f in q) if (typeof q[f] === 'string' && q[f][0] === '#') q[f] = hex(q[f]); q.id = k; if (q.beam) q.beam = q.beam.map(v => typeof v === 'string' ? hex(v) : v); }
   /* Plassene til det som står på stedene: [x i bildet, avstand fra kameraet, …], brukt av både 3D og 2D. */
   const TRE = [[8, 46, 15, 6.5], [84, 100, 17, 7.5], [498, 64, 16, 7], [150, 170, 15, 7], [478, 150, 16, 7]], RCK = [[300, 46, 1.3], [226, 70, 1], [470, 40, 1.6]];
