@@ -2490,7 +2490,10 @@ function facWardenTeam(i, n, used) {
 /* Er et heldig løp gitt for kampdagen (facGx), brukes én gave, og løpet får R.gx = 1. Uten gaven er løpet som før (og uten feltet gx). */
 function facStart() {
   const gx = facGx() > 0 ? Math.max(1, S.fac.gx.k | 0) : 0; if (gx) S.fac.gx.n = facGx() - 1;   /* k = nivået (gx9) */
-  S.fac.pkn = 0; S.fac.pkk = {}; if (nfo()) nfoRunEnd(); S.fac.fsn = []; S.fac.run = { round: 1, w: 0, streak: 0, offer: facOffer(1, { gx }), open: 0, team: null, foe: null, map: facMapGen(), path: [], node: null }; if (gx) S.fac.run.gx = gx; if (nf2()) nfWdAt(S.fac.run, 1); save();
+  S.fac.pkn = 0; S.fac.pkk = {}; if (nfo()) nfoRunEnd(); S.fac.fsn = [];
+  /* seal1: det første løpet etter sealReset (game.js) bryter seglet av seg selv (Jazz: «første med seal og andre uten»). */
+  const fs1 = !!S.fac.fs1 && (S.items.fseal | 0) > 0; if (S.fac.fs1) S.fac.fs1 = 0; if (fs1) S.items.fseal--;
+  S.fac.run = { round: 1, w: 0, streak: 0, offer: fs1 ? facOffer(1, { gx: Math.max(FACSEALGX, gx), seal: 1, mg: 1 }) : facOffer(1, { gx }), open: 0, team: null, foe: null, map: facMapGen(), path: [], node: null }; if (gx) S.fac.run.gx = gx; if (fs1) S.fac.run.seal = 1; if (nf2()) nfWdAt(S.fac.run, 1); save();
 }
 /* fd5: det andre utkastet. Sju nye der minst én er et ess, og så dine fire (old) bak dem. segl1: dine fire står i used før trekningen, så ingen av
    de sju nye er samme art som en av dem (før kunne Dragonite stå både blant de nye og i laget). */
@@ -2588,11 +2591,11 @@ function finishFactory(B) {
     /* Sjelden boss: klassens egen belønning på toppen, som i ligaen. */
     res.perks.push(`${FACACT[r]} cleared.`); res.act = r;
     if (B.tr.ultra) { const c = B.tr.ci, extra = Math.round([600, 1000, 2000][c - 7] * sm * (B.dc || 1) * facDv()); res.coins += extra; S.coins += extra; rareLoot(c, res, give, [B.tr.ty], B.tr); if (res.lr) res.perks.push('A legendary raid waits for you: one attempt.'); ringAward(c, res); rarePrize(c, res); res.note = `${B.tr.cn}: extra rewards.`; }
-    { const sp = FACSEALP[r - 1] || 0; if (sp && Math.random() < sp) { S.items.fseal = (S.items.fseal || 0) + 1; res.items.push('1 × Fortune Seal'); res.perks.push('A Fortune Seal: break it before a draft, and every ball for the rest of the run holds a better Pokémon.'); res.seal = 1; } }
+    { const sp = FACSEALP[r - 1] || 0; if (Math.random() < sp) {   /* seal1: trekker alltid, som før (sjansen 0 i Dusk) */ S.items.fseal = (S.items.fseal || 0) + 1; res.items.push('1 × Fortune Seal'); res.perks.push('A Fortune Seal: break it before a draft, and every ball for the rest of the run holds a better Pokémon.'); res.seal = 1; } }
     { const sy = facBossOf(r).sym || 0; if (sy > (S.fac.sym || 0)) { S.fac.sym = sy; res.sym = sy; res.perks.push(`You earned the ${FACSYM[sy]} Sigil. Its prize waits under Profile, Achievements.`); } }
     res.roundDone = true; raidRoll(RAIDWIN); raidUnhide(); S.fac.keep = R.team.filter(x => x.rr !== 'leg').map(x => ({ id: x.id, sh: x.sh || 0, iv: (x.iv || []).slice(), nat: x.nat || 0 })); res.keep = S.fac.keep.length ? 1 : 0; if (!res.keep) S.fac.keep = null;
     if (r >= FACEND) { const d = S.lad.day || dayKey(); res.done = 1; res.note = 'First light. The night is yours.'; facSealGift(res); facPkEnd(res); S.fac.tries = { d, n: Math.max(facFails(), facLives()) }; S.fac.lost = d; S.fac.run = null; save(); return res; }
-    R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { const old = R.round > 1 ? R.team.map(x => Object.assign({}, x)) : []; R.team = null; R.offer = facOffer2(R.round, R.seal ? { gx: Math.max(1, R.gx | 0), seal: 1 } : { gx: R.gx }, old); R.old = old; R.open = 0; }   /* fd4: utkast i runde 1 og 3; segl1: seglet (R.seal) gjelder resten av løpet */
+    R.round++; R.w = 0; if (FACDRAFT.includes(R.round)) { const old = R.round > 1 ? R.team.map(x => Object.assign({}, x)) : []; R.team = null; R.offer = facOffer2(R.round, R.seal ? { gx: Math.max(FACSEALGX, R.gx | 0), seal: 1, mg: 1 } : { gx: R.gx }, old); R.old = old; R.open = 0; }   /* fd4: utkast i runde 1 og 3; segl1: seglet (R.seal) gjelder resten av løpet */
   } else res.swap = B.foe.map(f => f.src);
   R.foe = null;
   save();
@@ -2626,7 +2629,9 @@ const PWTN = 3, PWTCOIN = [360, 720, 1440], PWTCANDY = 2, ROUNDN = ['Quarter-fin
    260/520/1040 → 360/720/1440 legger dem på linje med ligaen, og PWTXP 3,2 → 3,8 fordi cupen er den korteste og ga minst XP. */
 const FACCOIN = 2.7, FACXP = 1.25, PWTXP = 3.8;
 /* Flaksgjenstanden (fseal1): sjansen for en Fortune Seal når bossen i runde 1–6 er slått. */
-const FACSEALP = [0.02, 0.06, 0.15, 0.5];
+/* seal1 (Jazz 15.12: «mye mer sjeldent, og mye bedre»): før [0.02, 0.06, 0.15, 0.5]. FACSEALGX = hvor heldig et beseglet utkast er (facOffer o.gx: 3 = legendarisk
+   20 % og mer, shiny 25 %, alltid et ess og flere til), og et beseglet utkast har alltid en Mega (o.mg). */
+const FACSEALP = [0, 0.005, 0.015, 0.05], FACSEALGX = 3;
 /* fbp1: FACPKK = hvor mye verdien er verdt i pakker (stilt mot ligaen med sim/m1b.js suite=day), FACPKC = hvor mye som blir mynter, FACPKT = seirene et løp
    må ha for trøstepakken. fbPacks legger pakkene i S.fpk og i res (items, perks og res.pk = [[nøkkel, antall]] til resultatkortet). */
 const FACPKM = 25, FACPKK = 0.6, FACPKTY = 6, FACPKC = 0.12, FACPKT = 2, FACPKS = 0.05, FACPKB = 0.1, FACPKJ = 0.025, FACPKUP = { fr: 'fsym', fsym: 'fbr', fbr: 'fbr' };
