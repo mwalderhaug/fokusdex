@@ -1694,8 +1694,6 @@ function ngStars(s) {
   const pts = parts[0] + parts[1] + parts[2], stars = NGSTAR.filter(x => pts >= x).length, mult = Math.round((1 + NGPER * stars) * 100) / 100;
   return { pts, parts, stars, mult, days, dayN: days ? Math.ceil(days / mult) : 0, h: Math.floor(min / 60), tl };
 }
-/* ng2: gangeren for en lagring som er startet på nytt med stjernene (S.ngs, fra v2-introen). Uten stjerner er den 1. */
-const ngM = () => S && S.ngs > 0 ? Math.round((1 + NGPER * Math.min(5, S.ngs | 0)) * 100) / 100 : 1;
 const monBy = u => S.mons.find(m => m.u === u) || null;
 const partner = () => monBy(S.party[0]);
 const countOf = id => S.mons.filter(m => m.id === id).length;
@@ -2117,7 +2115,6 @@ function grant(fag, real, full, plan, re) {
   R.coins = Math.round((okReal * 3 + (real - okReal) * 1.5) * mult) + (full ? 30 : 0);
   /* Fordel fra toppbosser: flere mynter i de neste øktene. */
   if (S.boost && S.boost.n > 0) { R.coins = Math.round(R.coins * S.boost.m); S.boost.n--; R.gifts.push(`Boss perk: ${S.boost.m}× coins${S.boost.n ? ` · ${S.boost.n} more session${S.boost.n > 1 ? 's' : ''}` : ''}`); if (!S.boost.n) S.boost = null; }
-  if (ngM() > 1) { R.xp = Math.round(R.xp * ngM()); R.coins = Math.round(R.coins * ngM()); }   /* ng2: semesterstjernene */
   S.xp += R.xp; S.coins += R.coins;
   /* Kampbonusen før og etter økta, til oppsummeringen. */
   const mulOf = m => typeof goalMin === 'function' ? Math.round((0.5 + Math.min(1, m / goalMin()) * (goalTop() - 0.5)) * 10) / 10 : null;
@@ -2134,7 +2131,7 @@ function grant(fag, real, full, plan, re) {
   { const A = achInit(), g0 = typeof goalMin === 'function' ? goalMin() : S.cap; A.bs = Math.max(A.bs || 0, streak()); if (A.gd !== k && day.m >= g0) { A.goal = (A.goal || 0) + 1; A.gd = k; } }
   S.party.forEach((u, i) => {
     const m = monBy(u); if (!m) return;
-    const l0 = m.lv; xpAdd(m, Math.round(real * 10 * xw * exf() * ngM() * (i ? 0.3 : 1)));
+    const l0 = m.lv; xpAdd(m, Math.round(real * 10 * xw * exf() * (i ? 0.3 : 1)));
     if (!i && w === 1) addEv(m, Math.floor(real / 2));
     if (m.lv > l0) R.ups.push(Object.assign({ u, l0, l1: m.lv, evo: evoOpts(m).some(x => x.ok) }, learnUp(m, l0)));
   });

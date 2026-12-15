@@ -667,7 +667,7 @@ const goalPart = () => Math.min(1, ladMin() / goalMin());
 const studyMult = () => Math.round((0.5 + goalPart() * (goalTop() - 0.5)) * 10) / 10;
 /* XP og Rare Candy fra kampene følger også fokustiden, fra ×0,7 uten studering til ×1,3 når dagsmålet er nådd (før 0,8–1,2 for XP, og ikke i det
    hele tatt for Rare Candy): da skiller studietiden mer på hvor fort laget vokser. candyRoll(x) = antall Rare Candy når satsen er x. */
-const xpMult = () => (0.7 + goalPart() * 0.6) * exf() * ngM();   /* ng2: stjernene */
+const xpMult = () => (0.7 + goalPart() * 0.6) * exf();
 const candyRoll = x => { const y = x * xpMult() * (diff().candy || 1); return Math.floor(y) + (Math.random() < y - Math.floor(y) ? 1 : 0); };
 /* Dagens første seier gir doble mynter (S.lad.fw = dagen den er brukt). */
 const firstWin = () => S.lad.fw !== (S.lad.day || dayKey());
@@ -758,7 +758,7 @@ function modePick(k) {
 /* Myntgangeren i en modus akkurat nå: studiebonusen, dagens event og dagens bonusmodus. */
 /* Fredagen 11.12 (Jazz): ligaen betaler med dagens bonus (DAYCOIN) for alle utenom eieren og vennen med lagringsrepo på egen konto (de får vanlig). */
 const friLg = () => (S.lad.day || dayKey()) === FRI.d && !(typeof isAdmin === 'function' && isAdmin()) && !(GH && GH.ok && !ADMIN.includes(String(GH.repo || '').split('/')[0].trim().toLowerCase()));
-const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k || (k === 'league' && friLg()) ? DAYCOIN : 1) * ngM() * 10) / 10;   /* ng2: stjernene */
+const smFor = k => Math.round((k === 'league' && ladGx() ? Math.max(studyMult(), topFor(LGXCAP)) : studyMult()) * evCoin() * (dayBoost().mode === k || (k === 'league' && friLg()) ? DAYCOIN : 1) * 10) / 10;
 
 /* ---------- Kampen som er i gang ----------
    Når en kamp starter, står den i lagringen (S.live = { m: modus, d: kampdag, dev: enheten, at, u: sjelden boss }), og selve kampen lagres på enheten
