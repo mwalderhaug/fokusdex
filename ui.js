@@ -288,7 +288,7 @@ function cryMob(a, src, buf, g, at, norm) {
 /* Filmens nivå på mobil (lyd.md 24): introene lå på −18,6 til −21,6 LUFS mot −16 ±2. Låta bærer nivået og skal ikke endres, og sengene skal ligge under den, så hele
    filmen (låta, sengen, lydene og brølet) løftes like mye i summen, med taket i den myke klipperen på −1,2 dBFS mens filmen går (sann topp høyst −1,2 dBTP i appen; etter AAC i en video kan den bli −0,4, så videoene legger lyden 1 dB ned). dB per film,
    målt med audio/mobil.py (tallene: NOTES 26.11 natt, «Lyden på mobil»). Filmer som ikke står her, er urørt. */
-const FILMDB = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c3:144': 4.6, 'c3:493': 4.6, 'c3:493p': 1.5, 'c3:dk150': 4.8, 'c3:dk150p': 2.6, 'c3:491': 4.3, 'c3:386': 5, 'c3:384': 3.3, 'c3:249': 7.1, 'c3:250': 3.2, 'c3:487': 3.0, 'c3:483': 3.9, 'c3:484': 3.3, 'c3:646': 6.3 }, FILMTAK = 0.87, FILMFALL = 0.2;   /* Deoxys 8.12 (Opus, dx7: −22,1 LUFS uten); Rayquaza 8.12 (del 5); Kyurem 8.12 (del 5 og lydnivået: sengen under låta, −17,0 LUFS med +6,3); Dialga og Palkia 8.12 (del 5); Giratina 8.12 (runde 2, den nye: 3,0; den gamle «Speilvendt» bak nøkkelen lå på 3,9) */   /* Shadow Mewtwo: mandag 1.12 (sm10); Darkrai 1.12 (Opus, dr7: −24,0 LUFS uten) */
+const FILMDB0 = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c3:144': 4.6, 'c3:493': 4.6, 'c3:493p': 1.5, 'c3:dk150': 4.8, 'c3:dk150p': 2.6, 'c3:491': 4.3, 'c3:386': 5, 'c3:384': 3.3, 'c3:249': 7.1, 'c3:250': 3.2, 'c3:487': 3.0, 'c3:483': 3.9, 'c3:484': 3.3, 'c3:646': 6.3 }, FILMTAK = 0.87, FILMFALL = 0.2;   /* Deoxys 8.12 (Opus, dx7: −22,1 LUFS uten); Rayquaza 8.12 (del 5); Kyurem 8.12 (del 5 og lydnivået: sengen under låta, −17,0 LUFS med +6,3); Dialga og Palkia 8.12 (del 5); Giratina 8.12 (runde 2, den nye: 3,0; den gamle «Speilvendt» bak nøkkelen lå på 3,9) */   /* Shadow Mewtwo: mandag 1.12 (sm10); Darkrai 1.12 (Opus, dr7: −24,0 LUFS uten) */
 /* LYDNIVÅET 8.12 (lyd1, Jazz: «musikken er litt lav til tider»): Lugia, Ho-Oh og Giratina fikk løft (lå 3–7 dB under de andre), og Groudon, Kyogre og Darkrai er regnet på nytt
    etter at sengene ble lagt under låta (bedmaster.py) og Born Sinister fikk riktig nivå i manifestet. Alle introene ligger nå på −17,0 ±0,6 LUFS (målingene: NOTES 8.12). */
 /* Ned igjen etter filmen (kontrollen av «Lyden på mobil», lm3): kampen fortsetter ofte på filmens låt (Kyogre, Articuno, Arceus), og et fall på 3–5 dB over 2 s hørtes
@@ -299,10 +299,14 @@ const FILMDB = { 'c3:383': 2.9, 'c3:383p': 0, 'c3:382': 5.4, 'c3:382p': 2.4, 'c3
    opptil 4 dB sterkere inn i den myke klipperen i tillegg til løftet, og sengens drønn (mye under 80 Hz) ble klippet til forvrengning i 1–5 kHz, der telefonen spiller
    (Groudon på 100: klipperen drevet til 1,85 mot kneet 0,86, forvrengningen over 3 kHz opp i −7 dB mot diskanten). I en film med løft holdes musikkbussen derfor på
    nivået fra målingen (filmMus); effektene følger sin egen knapp som før. På 70 og lavere er alt som før. */
+/* lyd4 (R3): i den nye miksen er filmene målt på nytt med musikken på 100 (MUSTRIM 1) og effektene uten løft, til −16 ±1 LUFS i appen, sann topp ≤ −1 dBTP og S max ≤ I + 5.
+   Filmene og kampen ligger da på samme nivå, så kampen som fortsetter på filmens låt, glir høyst rundt 1 dB. FILMDB0 er tallene fra før (den gamle miksen). */
+const FILMDB1 = { 'c3:383': -2.0, 'c3:383p': -4.9, 'c3:382': 0.5, 'c3:382p': -2.5, 'c3:144': -0.3, 'c3:493': -0.3, 'c3:493p': -3.4, 'c3:dk150': -0.1, 'c3:dk150p': -2.3, 'c3:491': -0.6, 'c3:386': 0.1, 'c3:384': -1.6, 'c3:249': 2.2, 'c3:250': -1.7, 'c3:487': -1.9, 'c3:483': -1.0, 'c3:484': -1.6, 'c3:646': 1.4 };
+const FILMDB = MIXOLD ? FILMDB0 : FILMDB1;
 const filmMus = () => { const m = v => Math.min(1, Math.pow(v / 100, 1.3)), n = m(S.mvol == null ? 70 : S.mvol); return n > 0 ? Math.min(1, m(70) / n) : 1; };
 function filmLvl(id, on, now, dur) {
   const b = bus(), a = ac(); if (!b || !b.post || !a) return;
-  const db = on ? FILMDB[id] || 0 : 0, k = Math.pow(10, db / 20), c = db ? FILMTAK : 1, m = MUSTRIM * (db ? filmMus() : 1), t = a.currentTime; b.fl = db;
+  const db = on ? FILMDB[id] || 0 : 0, k = Math.pow(10, db / 20), c = db ? FILMTAK : 1, m = MUSTRIM * (db && MIXOLD ? filmMus() : 1), t = a.currentTime; b.fl = db;   /* lyd4: musikken holdes ikke lenger på 70-nivået */
   if (now) { b.pre.gain.setValueAtTime(k / c / SUMIN, t); b.post.gain.setValueAtTime(c, t); b.mus.gain.setValueAtTime(m, t); return; }
   const p0 = b.pre.gain.value, q0 = b.post.gain.value, m0 = b.mus.gain.value;
   b.pre.gain.cancelScheduledValues(t); b.post.gain.cancelScheduledValues(t); b.mus.gain.cancelScheduledValues(t); b.pre.gain.setValueAtTime(p0, t); b.post.gain.setValueAtTime(q0, t); b.mus.gain.setValueAtTime(m0, t);
