@@ -890,6 +890,8 @@ function townXtraHtml(st) {
   if (S.fac && S.fac.keep && S.fac.keep.length) return `<button type="button" class="tw-xb" data-a="fkeeps">${icn('gift')}<b>${tl('Keep one of your rentals')}</b></button>`;
   const M = st.mode, T = typeof todayMode === 'function' && M.uka ? todayMode() : null, ks = S.mode && S.mode.day === S.lad.day ? S.mode.ks : [];
   if (T && T.open && T.k !== 'week' && ks.includes('week') && typeof ukaPlay === 'function' && ukaPlay('week')) return `<button type="button" class="tw-xb" data-a="wkisle">${icn('globe')}<b>${tl('The Expedition is still open')}</b></button>`;
+  if (T && T.open && T.k !== 'league' && typeof lg4On === 'function' && lg4On() && typeof ladderOpen === 'function' && ladderOpen()) { const n = Math.max(0, ladLives() - ladFails());   /* lg4 */
+    return `<button type="button" class="tw-xb tw-lg4" data-a="bpre">${icn('flag')}<b>${tl('Trainer League is open too')}</b><i>${n === 1 ? tl('1 try left today') : tl('{n} tries left today', { n })}</i></button>`; }
   /* Dagens event (huben 15.12: på eventdagen tok eventkortet plassen til byen): i eventets farger, og et trykk viser hva det gjør (evinfo). twev = '0': ingen. */
   const E = typeof evNow === 'function' && twevOn() ? evNow() : null, I = E && typeof evInfo === 'function' ? evInfo(E) : null;
   if (I) return `<button type="button" class="tw-xb tw-ev" data-a="evinfo" style="--ec:${I.c};--ec2:${I.c2 || I.c}" aria-label="${townEsc(tl('Special event'))}: ${townEsc(I.n)}"><span class="tw-evi" aria-hidden="true">${I.ic}</span><b>${townEsc(I.n)}</b><i>${townEsc(I.s)}</i></button>`;

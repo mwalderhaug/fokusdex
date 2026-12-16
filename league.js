@@ -728,7 +728,9 @@ const MODESN = 1;
 /* LIGADAGEN (lg9, Jazz 8.12 kl. 23.2x: «Sett sånn at alle får liga på neste dag nå.»): v131 kom først kl. 23.12 den 8.12, da datoen ga ligaen. Kampdagen LGDAY
    gir ligaen som dagens bonus (dayBoost), og ligaen er åpen for alle den dagen i tillegg til modusen de velger (modeOn, som gaven lg2), uten lg1 sine ekstra
    premier. S.dbx går foran. Velgeren og «Today» viser det (lgOpen). */
-const LGDAY = '2026-12-09', lgOpen = () => !!S.lad.day && (S.lad.day === LGDAY || friOn());
+const LGDAY = '2026-12-09', lgOpen = () => !!S.lad.day && (S.lad.day === LGDAY || friOn() || lg4On());
+/* lg4 (Jazz 16.12: «alle sammen får 2 ligaforsøk hver dag i tillegg til dagens modus frem til det stenges»): kampdagene 16.–19.12 (stengt fra søndag 20.12). */
+const LG4 = ['2026-12-16', '2026-12-19'], lg4On = () => !!S.lad && !!S.lad.day && S.lad.day >= LG4[0] && S.lad.day <= LG4[1];
 /* FREDAGSGAVEN 11.12 (Jazz: «må kose seg i dag, det er fredag!!!»): når ekspedisjonen er ferdig i dag, teller dagen som 6 timer studert (med belønningene,
    som en vanlig økt: grant) og ligaen er åpen i kveld i tillegg (lgOpen). Arket om gaven (friSheet i ui.js) kommer når du går ut av ekspedisjonen.
    S.fri = { k, d, n: arket er ikke vist, add, xp, c, e }. JZ: Jazz glemte å logge 1 t 30 min 11.12; gis én gang til eieren (isAdmin). */
@@ -998,7 +1000,7 @@ function facSecond(d, r) {
   if (d < FACSC0 || S.fac.sc === d || far > 1 || facFails() < facLives()) return false;
   S.fac.sc = d; if (S.fac.lost === d) S.fac.lost = ''; return true;
 }
-const ladLives = () => (diff().lives || LIVES) + (evIs('wind') ? 1 : 0), facLives = () => FACLIVES + (evIs('wind') ? 1 : 0) + facXb() + facGift() + facSc() + (NFEKSTRA && S.lad.day === '2026-12-15' && facFails() >= FACLIVES ? 1 : 0);
+const ladLives = () => (lg4On() ? Math.max(2, diff().lives || LIVES) : (diff().lives || LIVES)) + (evIs('wind') ? 1 : 0),   /* lg4: 2 forsøk */ facLives = () => FACLIVES + (evIs('wind') ? 1 : 0) + facXb() + facGift() + facSc() + (NFEKSTRA && S.lad.day === '2026-12-15' && facFails() >= FACLIVES ? 1 : 0);
 /* Et tap i ligaen på kampdagen d. Er forsøkene brukt opp, er runden over: ligaen stenger for dagen, og neste ligadag starter du på kamp 1 igjen
    (S.lad.fell = hvor langt du kom). Har du et forsøk igjen (Easy, eller Second Wind), står den samme treneren der til omkamp. Gir forsøk igjen i dag. */
 function ladLose(d, res) {

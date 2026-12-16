@@ -148,4 +148,5 @@ body:has(.tw-back) #nav{display:none}
 html.twev .wrap.evpage>.town{position:fixed;z-index:0}
 .tw-xb.tw-ev{background:linear-gradient(color-mix(in srgb,var(--ec2) 70%,#fff),var(--ec));border-color:color-mix(in srgb,var(--ec2) 50%,#fff);box-shadow:0 3px 0 color-mix(in srgb,var(--ec) 60%,#000),0 0 16px color-mix(in srgb,var(--ec) 45%,transparent);animation:none}
 .tw-ev .tw-evi{font-size:14px;line-height:1}
+.tw-lg4 i{font-style:normal;font-weight:600;font-size:13px;opacity:.75;white-space:nowrap}   /* lg4 */
 .tw-ev i{font-style:normal;font-weight:600;font-size:13px;opacity:.75;white-space:nowrap}
