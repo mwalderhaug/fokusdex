@@ -1805,7 +1805,10 @@ function examCheck() { if (S.exam && !examOn()) { examStop(); return true; } ret
 /* ex1 (9.12): eksamen ferdig teller som en full dag. examDoneQ = faget med eksamen i dag (når det ikke alt er meldt), examDone = løft dagen til dagstaket. */
 const EXDAYMIN = 360;   /* ex2: 6 timer for alle */
 function examDoneQ() { const k = dayKey(), d = S.log[k]; if (d && d.ex) return null; return Object.keys(S.fag || {}).find(id => S.fag[id].d === k) || null; }
-function examDone() { const f = examDoneQ(); if (!f) return 0; const k = dayKey(), d = S.log[k] || (S.log[k] = { m: 0, s: 0, f: {} }), add = Math.max(0, EXDAYMIN - (d.m || 0)); d.m = (d.m || 0) + add; d.f = d.f || {}; d.f[f] = (d.f[f] || 0) + add; d.ex = f; save(true); return add; }
+function examDone() { const f = examDoneQ(); if (!f) return 0; const k = dayKey(), d = S.log[k] || (S.log[k] = { m: 0, s: 0, f: {} }), add = Math.max(0, EXDAYMIN - (d.m || 0)); d.m = (d.m || 0) + add; d.f = d.f || {}; d.f[f] = (d.f[f] || 0) + add; d.ex = f; examClose(); save(true); return add; }
+/* ex3 (Jazz 17.12: «har ikke tilgang til liga»): en eksamensdag er ført uten økt, så kampdagen fra før (S.lad.day) lukkes som ved startTimer, og dagens
+   kamper kan åpnes («Open the battles»). Kalles også ved oppstarten, for lagringer der eksamensdagen alt var ført. true når noe ble lukket. */
+function examClose() { const k = dayKey(), d = S.log[k]; if (!d || !d.ex || S.timer || !S.lad || !S.lad.day || S.lad.day >= k) return false; S.lad.day = ''; return true; }
 /* ARBEIDSDAGER (v68): S.work = { fx: fast uke { days: [0–6, søndag = 0], s, e, br: [[fra, til]], from }, fx2: endret uke som gjelder fra i morgen,
    one: { dag: { s, e, br } } (en enkelt dag, lagt inn før den starter), early: { dag: minuttet «Done early» ble trykket }, cr: { dag: kreditt gitt } }.
    Tider er minutter fra midnatt. I arbeidstida er appen låst, utenom pausene. Når dagens arbeid er over, gir hver arbeidstime (uten pausene) WORKB
