@@ -467,6 +467,7 @@ function render() {
   if (typeof giftCheck === 'function' && giftCheck()) setTimeout(() => { if (!giftSheet()) return; }, 60);
   if (typeof giftBack === 'function' && giftBack()) setTimeout(() => { giftSheet(); }, 60);
   if (typeof jzCheck === 'function' && jzCheck()) setTimeout(() => toast(tl('1 h 30 min of study is logged for today, with its rewards.')), 900);
+  if (typeof exCheck === 'function' && exCheck()) setTimeout(() => toast(tl('The exam counts as 6 hours of study today, with its rewards. Well done!')), 900);
   if (typeof friCheck === 'function') friCheck();
   if (S.fri && S.fri.n) setTimeout(() => { friSheet(); }, 150);
   if (typeof jFriend === 'function') jFriend();

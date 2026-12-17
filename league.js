@@ -747,6 +747,15 @@ function jzCheck() {
   if (!S.started || S.jz === JZ.k || dayKey() !== JZ.d || friBusy() || typeof isAdmin !== 'function' || !isAdmin()) return false;
   S.jz = JZ.k; const R = friGrant(JZ.min); S.jzr = { xp: R.xp, c: R.coins, e: R.enc }; save(true); return true;
 }
+/* EX 17.12 (Jazz: «Har fullført eksamen, skal få registrert 6 timer studering»): eksamensdagen i MET2010 teller som 6 timer studert MET, med belønningene
+   (grant), én gang og bare for eieren (isAdmin). Er noe alt logget i dag, fylles det opp til 6 timer. S.ex = EX.k når den er gitt; S.exr = det den ga. */
+const EX = { k: 'e1712', d: '2026-12-17', min: 360, fag: 'met' };
+function exCheck() {
+  if (!S.started || S.ex === EX.k || dayKey() !== EX.d || friBusy() || typeof isAdmin !== 'function' || !isAdmin()) return 0;
+  const add = Math.max(0, EX.min - ((S.log[dayKey()] || {}).m || 0)); S.ex = EX.k;
+  if (add > 0) { const R = S.fag && S.fag[EX.fag] ? grant(EX.fag, add, true, add, { t: Date.now() - add * 60000 }) : friGrant(add); S.exr = { m: add, xp: R.xp, c: R.coins, e: R.enc }; }
+  save(true); return add;
+}
 function friCheck() {
   if (!S.started || !S.party.length || dayKey() !== FRI.d || (S.fri && S.fri.k === FRI.k) || friBusy() || typeof wkSt !== 'function') return false;
   const W = wkSt(); if (!W || W.run || !W.last || W.last.d !== FRI.d) return false;

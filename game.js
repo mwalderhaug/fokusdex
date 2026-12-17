@@ -1154,6 +1154,7 @@ const LNO = {
   'Battle Frontier is now Nightfall: fight through the night, from dusk to daybreak.': 'Battle Frontier heter nå Nightfall: kjemp deg gjennom natta, fra skumring til daggry.',
   'The League has a new look.': 'Ligaen har fått nytt utseende.',
   '1 h 30 min of study is logged for today, with its rewards.': '1 t 30 min studier er logget for i dag, med belønningene.',
+  'The exam counts as 6 hours of study today, with its rewards. Well done!': 'Eksamen teller som 6 timer studert i dag, med belønningene. Bra jobba!',
   'Today counts as 6 hours of study: +{x} XP, +{c} coins and {e} new encounters in the grass.': 'I dag teller som 6 timer studert: +{x} XP, +{c} mynter og {e} nye møter i gresset.',
   'You already studied 6 hours today. Well done!': 'Du har alt studert 6 timer i dag. Bra jobba!',
   'A special Friday gift!': 'En spesiell fredagsgave!',
