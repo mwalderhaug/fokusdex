@@ -144,8 +144,8 @@ const BALLS = ['poke', 'great', 'ultra', 'dusk', 'master'];
 const BALLM = { poke: 1, great: 1.5, ultra: 2.2, dusk: 2.2, master: 1 }, LEGBALL = 1.35, BERRYM = 1.15;
 /* Lokkemidlene varer LUREN økter. Shiny-røkelsen (sb: [ganger, timer]) varer i timer på klokka, og bare én brenner om gangen. */
 const LUREN = 3;
-const shopOwn = k => k === 'egg' ? S.eggs.length : k === 'incense' ? (S.incOn ? 1 : 0) : k === 'lure' ? S.lure || 0 : k === 'slure' ? S.slure || 0 : k === 'prism' ? (S.prism ? 1 : 0) : SHOP[k].sb ? (S.shb && S.shb.k === k && shinyBoost() > 1 ? 1 : 0) : S.items[k] || 0;
-const shopFull = k => k === 'egg' ? S.eggs.length >= 3 : k === 'incense' ? !!S.incOn : k === 'lure' ? S.lure > 0 : k === 'slure' ? S.slure > 0 : k === 'prism' ? !!S.prism : SHOP[k].sb ? shinyBoost() > 1 : SHOP[k].max ? (S.items[k] || 0) >= SHOP[k].max : false;
+const shopOwn = k => k === 'egg' ? S.eggs.length : k === 'incense' ? (S.incOn ? 1 : 0) : k === 'lure' ? S.lure || 0 : k === 'slure' ? S.slure || 0 : k === 'prism' ? (prismHas() ? 1 : 0) : SHOP[k].sb ? (S.shb && S.shb.k === k && shinyBoost() > 1 ? 1 : 0) : S.items[k] || 0;
+const shopFull = k => k === 'egg' ? S.eggs.length >= 3 : k === 'incense' ? !!S.incOn : k === 'lure' ? S.lure > 0 : k === 'slure' ? S.slure > 0 : k === 'prism' ? prismHas() : SHOP[k].sb ? shinyBoost() > 1 : SHOP[k].max ? (S.items[k] || 0) >= SHOP[k].max : false;
 /* Encounter-pakker: kjøpes for mynter og åpnes med en gang, som å åpne en kortpakke. Den siste plassen er den gode: jo dyrere pakke, jo bedre
    sjanser (min = laveste sjeldenhet, ep/leg = sjansen for en epic eller en legendarisk i den plassen, shm = så mye likere er en shiny, evo = sjansen
    for at et kort er utviklet så langt nivået ditt tillater).
@@ -390,7 +390,7 @@ function praidAdd(e, pk, by) {
      dette (som raidSpawn for det vanlige raidet): sjansen prismP for shiny, og pz = lokket ble brukt her. Er raidet alt shiny, står lokket til neste.
      Kortet i pakken (e.sh) røres ikke: om raidet ble shiny, ser du først i introen, som i det vanlige raidet. */
   let sh = e.sh ? 1 : 0, pz = 0;
-  if (!sh && S.prism && typeof prismP === 'function') { S.prism = 0; pz = 1; sh = Math.random() < prismP() ? 1 : 0; }
+  if (!sh && prismHas() && typeof prismP === 'function') { prismUse(); pz = 1; sh = Math.random() < prismP() ? 1 : 0; }   /* prism2: det faste lokket står */
   S.praid.push(Object.assign({ k, id: e.id, sh, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), at: dayKey(), pk: pk || '' }, by ? { by } : {}, pz ? { pz } : {}));
   e.pr = k; return true;
 }
@@ -1942,6 +1942,11 @@ const shinyBoost = () => S.shb && S.shb.until > Date.now() ? S.shb.m : 1;
 const SH2G = { n: 1000, cap: 1 / 100, kcap: 1 / 50 }, SH2P = { n: 1000, cap: 1 / 100, pity: 0 }, SH2PRISM = 0.2, SH2HUNT = 3;   /* prism1 (Jazz 19.12: «1 av 5»): 0.05 → 0.2, det butikken lover */
 /* Prism Lure: sjansen for shiny i raidet og i rematch (pg12), PRISMP, eller SH2PRISM (1 av 5 fra prism1, før 1 av 20) med sh2 (R2). Samlingen 15.12: huben, «rematch skal lese PRISMP (1/20 med R2)». */
 const prismP = () => typeof sh2On === 'function' && sh2On() ? SH2PRISM : PRISMP;
+/* prism2 (Jazz 19.12: «Alle mine raid framover»): et fast Prism Lure bare for eieren (S.prismAll i lagringen hans og isAdmin). prismHas = et lokk virker
+   nå (kjøpt eller fast); prismUse = det neste raidet tar lokket (et kjøpt brukes opp, det faste står). */
+const prismAll = () => !!S.prismAll && typeof isAdmin === 'function' && isAdmin();
+const prismHas = () => !!S.prism || prismAll();
+const prismUse = () => { if (!prismAll()) S.prism = 0; };
 const shHunt = () => typeof sh2On === 'function' && sh2On() && S.shy && S.shy.d === dayKey() && S.shy.t != null ? S.shy.t : -1;
 const shHuntM = id => { const t = shHunt(); return t >= 0 && id && D(id) && (D(id)[1] === t || D(id)[2] === t) ? SH2HUNT : 1; };
 const grassOdds = () => shinyOdds() * SHINYN / SH2G.n;

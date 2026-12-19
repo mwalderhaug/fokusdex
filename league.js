@@ -1271,7 +1271,7 @@ function purseOpen() { const p = S.purse, d = S.lad.day; if (!p || !d) return; i
 function rarePrize(ci, res) {
   if (ci < 8 || Math.random() >= RAREP[ci - 8]) return '';
   let x = Math.random() * RAREW.reduce((a, w) => a + w[1], 0), k = 'gold'; for (const w of RAREW) { x -= w[1]; if (x <= 0) { k = w[0]; break; } }
-  if ((k === 'master' && S.items.master >= 1) || (k === 'lure' && S.prism) || (k === 'purse' && S.purse && !S.purse.day)) k = 'gold';
+  if ((k === 'master' && S.items.master >= 1) || (k === 'lure' && prismHas()) || (k === 'purse' && S.purse && !S.purse.day)) k = 'gold';
   const who = ci === 9 ? 'Supreme Boss' : 'Champion';
   if (k === 'purse') { S.purse = { m: PURSEM, day: '', from: S.lad.day || dayKey() }; res.perks.push(`A rare prize: the ${who}'s purse. Your next battle day pays ${Math.round((PURSEM - 1) * 100)} % more coins.`); }
   else if (k === 'gold') { const c = Math.round((res.coins || 0) * RAREGOLD); S.coins += c; res.coins = (res.coins || 0) + c; res.perks.push(`A rare prize: a bag of ${c.toLocaleString('en-US')} coins.`); }
@@ -3155,7 +3155,7 @@ function raidSpawn(res) {
   S.rpity = t >= 4 && !mew ? 0 : (S.rpity || 0) + 1;
   /* hid = ikke vist ennå: den viser seg først når dagens kamper er spilt, simulert eller hoppet over (raidUnhide), som en overraskelse.
      sh = shiny: 1 av SHINYN, eller PRISMP når en Prism Lure er kjøpt (den brukes opp her). */
-  const pz = S.prism ? 1 : 0, sh = Math.random() < (S.prism ? prismP() : (legOwn(id) ? 3 : 1) / SHINYN) ? 1 : 0; S.prism = 0;   /* pg12: pz = lokket ble brukt her */   /* sh2: Prism Lure 1 av 20 (prismP) */   /* div9b: tre ganger sjansen når du alt har arten */
+  const pz = prismHas() ? 1 : 0, sh = Math.random() < (pz ? prismP() : (legOwn(id) ? 3 : 1) / SHINYN) ? 1 : 0; if (pz) prismUse();   /* prism2: det faste lokket står */   /* pg12: pz = lokket ble brukt her */   /* sh2: Prism Lure 1 av 20 (prismP) */   /* div9b: tre ganger sjansen når du alt har arten */
   S.raid = { id, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), day: '', tries: 0, at: dayKey(), nw: 0, hid: 1, sh }; if (pz) S.raid.pz = 1; S.rwait = 0; delete S.rnot;
   if (BEASTS.includes(id) && btFirst()) S.raid.bt = 1;   /* stor12: alle tre våkner, raidet venter på valget (btPick) */
   if (res) res.raid = id;

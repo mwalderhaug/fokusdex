@@ -806,7 +806,7 @@ function bonusArc(td, tq, add) {
 function fxTags() {
   const out = [];
   if (shinyBoost() > 1) out.push(`<span class="tg au">${icn('spark')}×${shinyBoost()}<i class="sep"></i>${hLeft(S.shb.until - Date.now())}</span>`);
-  if (S.prism) out.push(`<span class="tg au">${icn('spark')}Prism Lure</span>`);
+  if (prismHas()) out.push(`<span class="tg au">${icn('spark')}Prism Lure</span>`);
   if (S.boost) out.push(`<span class="tg au"><i class="c"></i>×${S.boost.m}<i class="sep"></i>${S.boost.n}</span>`);
   if (S.purse) { const pc = Math.round((S.purse.m - 1) * 100); if (S.purse.day && S.purse.day === S.lad.day) out.push(`<span class="tg au purse"><i class="c"></i>Purse open<i class="sep"></i>+${pc} %</span>`); else if (!S.purse.day) out.push('<span class="tg purse wt"><i class="c"></i>Purse waiting</span>'); }
   return out.join('');
@@ -836,7 +836,7 @@ function boostRow() {
 function todaySheet() {
   const td = todayMin(), L = S.log[dayKey()] || {}, tdb = L.b || 0, dx = L.x || 0, g = goalMin(), gh = Math.max(1, Math.round(g / 60)), top = goalTop(), t = td + tdb, nx = t < g ? Math.ceil((t + 1) / 60) * 60 : 0;
   const fx = [S.incOn ? 'Incense is lit for your next session.' : '', S.lure > 0 ? `Lure: one more encounter in your next ${S.lure} session${S.lure > 1 ? 's' : ''}.` : '', S.slure > 0 ? `Super Lure: rarer Pokémon in your next ${S.slure} session${S.slure > 1 ? 's' : ''}.` : '',
-    shinyBoost() > 1 ? `${SHOP[S.shb.k] ? SHOP[S.shb.k].n : 'Shiny incense'}: shiny odds ×${shinyBoost()} for ${hLeft(S.shb.until - Date.now())} more.` : '', S.prism ? 'Prism Lure: the next raid has a 1 in 5 chance of being shiny.' : '',
+    shinyBoost() > 1 ? `${SHOP[S.shb.k] ? SHOP[S.shb.k].n : 'Shiny incense'}: shiny odds ×${shinyBoost()} for ${hLeft(S.shb.until - Date.now())} more.` : '', prismAll() ? `Prism Lure: every raid has a 1 in ${Math.round(1 / prismP())} chance of being shiny.` : S.prism ? `Prism Lure: the next raid has a 1 in ${Math.round(1 / prismP())} chance of being shiny.` : '',
     S.boost ? `Boss perk: ${S.boost.m}× coins for your next ${S.boost.n} session${S.boost.n > 1 ? 's' : ''}.` : '', S.charm > 0 ? `Shiny Charm: ${CHARM.m}× shiny odds for your next ${S.charm} focus session${S.charm > 1 ? 's' : ''}.` : ''].filter(Boolean);
   openSheet(`<div class="row" style="justify-content:space-between"><h2 class="h" style="margin:0">Today</h2><span class="sm tn">${hm(td)} of ${hm(S.cap)}</span></div>${examDoneQ() ? `<button type="button" class="btn gold" data-a="exdone" style="margin:8px 0">${tl('My exam is done: count today as a full 6-hour day')}</button>` : ''}
     <div><div class="row" style="justify-content:space-between;align-items:baseline"><span class="lab" style="margin:0">Battle bonus ${hq('bonus', 'What is the battle bonus?')}</span><b class="mulnow tn">×${mulAt(t).toFixed(1)}</b></div>
@@ -1351,7 +1351,7 @@ function shHuntCard() {
 }
 /* Det raden sier om det du har: antall, eller hvor lenge noe virker. */
 const hLeft = ms => { const h = Math.max(1, Math.ceil(ms / 36e5)); return h >= 48 ? Math.ceil(h / 24) + ' days' : h + ' h'; };
-const shopHave = k => k === 'lure' || k === 'slure' ? (S[k] > 0 ? `${S[k]} session${S[k] > 1 ? 's' : ''} left` : 'not in use') : k === 'prism' ? (S.prism ? 'waiting for the next raid' : 'not in use') : SHOP[k].sb ? (S.shb && S.shb.k === k && shinyBoost() > 1 ? `burning · ${hLeft(S.shb.until - Date.now())} left` : 'not lit') : k === 'incense' ? (S.incOn ? 'lit' : 'not lit') : `own ${shopOwn(k)}`;
+const shopHave = k => k === 'lure' || k === 'slure' ? (S[k] > 0 ? `${S[k]} session${S[k] > 1 ? 's' : ''} left` : 'not in use') : k === 'prism' ? (prismAll() ? 'always on' : S.prism ? 'waiting for the next raid' : 'not in use') : SHOP[k].sb ? (S.shb && S.shb.k === k && shinyBoost() > 1 ? `burning · ${hLeft(S.shb.until - Date.now())} left` : 'not lit') : k === 'incense' ? (S.incOn ? 'lit' : 'not lit') : `own ${shopOwn(k)}`;
 const shopFullTxt = k => SHOP[k].sb && S.shb && S.shb.k !== k && SHOP[S.shb.k] && shinyBoost() > 1 ? `${SHOP[S.shb.k].n.replace(/ Incense$/, '')} is burning` : SHOP[k].sb || k === 'lure' || k === 'slure' || k === 'incense' || k === 'prism' ? 'Active' : 'Full';   /* finpussen 15.12: en annen røkelse brenner, ikke denne */
 /* Det hver hylle er til. Står i arket til varen (itemSheet), ikke på siden. */
 const SHELFD = {
