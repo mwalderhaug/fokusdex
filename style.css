@@ -4248,3 +4248,12 @@ body:has(#nav:not([hidden])) .xsnow{-webkit-mask-image:linear-gradient(#000 calc
 .ov .acts:has(>[data-a="raidgo"])::before{content:"";position:absolute;left:-20px;right:-20px;top:-30px;bottom:calc(-16px - env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(6,8,18,0),rgba(6,8,18,.85) 45%);z-index:-1;pointer-events:none}
 
 .wnimg{display:block;width:100%;height:auto;border-radius:12px;margin:8px 0 4px}   /* v164: bildene i What's new */
+
+/* dvv1 (Jazz 19.12): divisjonen under toppstripa. Over byen ligger den som toppstripa (z-index 3) og forsvinner med den i rommene. */
+.dvtop{display:inline-flex;align-self:flex-start;width:max-content;max-width:100%;align-items:center;gap:7px;margin:2px 0 4px;padding:4px 12px 4px 6px;border-radius:999px;border:1px solid color-mix(in srgb,var(--dc) 50%,transparent);background:color-mix(in srgb,#0b0f1e 70%,transparent);color:#fff;font:inherit;font-size:13px;line-height:1;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 14px -5px var(--dc)}
+.dvtop b{font-weight:600;letter-spacing:.01em}
+.dvtop .dvs.lgs{gap:2px}.dvtop .dvs.lgs i{width:13px;height:13px}
+.dvtop .dvsh{transform:scale(.8)}
+.dvtop:active{transform:scale(.97)}
+.wrap:has(>.town)>.dvtop{position:relative;z-index:3;transition:opacity .2s ease}
+.wrap:has(>.town.tw-rom)>.dvtop{opacity:0;pointer-events:none;transition-duration:.3s}

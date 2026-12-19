@@ -667,6 +667,38 @@ async function ligDemote(res) {
   /* Et lite håp på vei ut: fargen kommer tilbake i merket. */
   St.tween(V, 'amb', 0.9, 500); await St.tween(V, 'g1', 0, 500, ligEase.io);
 }
+/* STJERNEN (dvv1, Jazz 19.12): en vunnet runde uten opprykk. Merket står, de tomme stjernene står under, og den nye (eller de to nye, to runder på rad) flyr
+   inn én og én med en myk tone, gnister og litt lys. Så navnet («+1 star»), seierslåta, og linjene: stjernene, hvor langt det er igjen, og kveldens premie. */
+async function ligStar(res) {
+  const o = res.div, i = o.dv, D1 = DIVS[i], k = dvUpN(i), n1 = Math.min(o.ds | 0, k), n0 = Math.max(0, Math.min(o.ds0 | 0, n1)), col = ligGlow(i);
+  const St = ligStageOpen({ cls: 'promo star', label: `${D1.n}: +${o.d} ${o.d > 1 ? 'stars' : 'star'}` }), V = St.V;
+  Object.assign(V, { i0: 0, i1: i, a0: 0, a1: 1, h0: 0, h1: 0, s1: 0.86, y1: 0, amb: 0.7, mix: 1, rays: 0.15, bloom: 0.25, bc: col, anv: 0, ring: 1, glint: 0, gate: 0 });
+  ligStageUi(St, { k: `${D1.n} · lap won`, mid: ligStars(n0, i, { lg: 1 }) }); ligWaits(St); St.el.style.setProperty('--dc', col);
+  const mid = St.q('#lgsmid'), st = [...mid.querySelectorAll('.dvs i')]; await St.wait(520);
+  for (let j = n0; j < n1; j++) { const q = st[j]; if (!q) continue; q.classList.add('on', 'pop'); St.snd(() => { ligSnd.star(j); buzz(15); });
+    if (!St.skip && !St.still) ligBurst(q, 16, '#ffd27a'); St.shake(0.18); V.bloom = 0.75; St.tween(V, 'bloom', 0.3, 520); await St.wait(440); }
+  St.emit('sp', V.C.x, V.C.y, 40, { v: 380, g: 260, dr: 1.4, life: 0.9, r: 1.3, c: '#fff3c9', c2: col });
+  St.name(D1.n, `+${o.d} ${o.d > 1 ? 'stars' : 'star'}`);
+  if (LIG.fame) { const f = LIG.fame; LIG.fame = null; f(); }
+  await St.wait(500);
+  const left = Math.max(0, k - n1), up = i < DIVN ? ligName(i + 1) : '', togo = `${left} ${left === 1 ? tl('star to go') : tl('stars to go')}`;
+  await St.rows([
+    o.d > 1 ? ligRowEl(icn('flame'), tl('Two laps in a row'), '+2', 'au') : '',
+    ligRowEl(icn('star'), tl('Stars'), `${n1} / ${k}`),
+    up ? (divPromo() ? ligRowEl(icn('up'), tl('Next lap'), tl('promotion round to {d}', { d: up }), 'au') : ligRowEl(icn('up'), up, togo)) : ligRowEl(icn('up'), tl('Title defense'), divPromo() ? tl('next lap') : togo),
+    o.purse ? ligRowEl('<span class="coin"><i></i></span>', tl("Tonight's prize"), nb(o.purse), 'au') : '' ]);
+  await St.gate();
+  if (res.ace) await ligAceShow(St, res);
+}
+/* DIVISJONEN UNDER TOPPSTRIPA (dvv1, Jazz 19.12: «får heller ikke til å se hvilken liga jeg er i, det må legges til»): merket, navnet, stjernene og
+   skjoldet, alltid synlig når du har spilt ligaen. Trykk: stigen. Nøkkel: localStorage 'fokusdex.dvv' = '0' tar den bort. */
+const DVV = (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.dvv') === '0' ? 0 : 1; } catch (_) { return 1; } })();
+function dvTop() {
+  const L = typeof S !== 'undefined' && S && S.lad; if (!DVV || !L || !((L.dr | 0) > 0 || (L.dv | 0) > 1)) return '';
+  const d = divN(), k = dvUpN(d), n = Math.min(L.ds | 0, k), up = d < DIVN ? DIVS[d + 1].n : '';
+  const lab = `League: ${DIVS[d].n}, ${n} of ${k} ${k > 1 ? 'stars' : 'star'}${up ? ` to ${up}` : ''}${L.dsh ? ', with a shield' : ''}. Open the League ladder.`;
+  return `<button type="button" class="dvtop" data-a="dladder" style="--dc:${ligGlow(d)}" aria-label="${lab}">${ligBadge(d, { s: 22 })}<b>${DIVS[d].n}</b>${ligStars(n, d)}${L.dsh ? ligShield() : ''}</button>`;
+}
 /* MESTERENS ESS: en silhuett i 1,5 s med lysstriper bak (hjernen gjetter), så ett hvitt bilde, og den står der i farger med skriket og navnet. */
 async function ligAceShow(St, res) {
   const A = res.ace, V = St.V, tr = (BT.B && BT.B.tr) || {}, m = A.u ? monBy(A.u) : null, big = Math.round(Math.min(St.W * 0.5, 190));
@@ -688,12 +720,14 @@ async function ligAceShow(St, res) {
 }
 /* Hvilke rundeutfall som får en hel seremoni, og selve visningen. Etterpå spilles resultatskjermen inn på nytt (den sto skjult bak scenen første gang). */
 /* window.__ligOff (testene, pw/lib.js): ingen seremoni tar skjermen, så tester som spiller en runde ferdig, når resultatskjermen som før. */
-const ligBig = res => !!res && res.mode === 'league' && !!res.div && !!(res.div.up || res.div.td || res.div.g4 || res.div.down) && !(typeof window !== 'undefined' && window.__ligOff);
+/* dvv1 (Jazz 19.12: «Fikk ingen animasjon eller noe som viste det»): en vunnet runde uten opprykk får også en scene (ligStar), bak nøkkelen LIGSTAR. */
+const LIGSTAR = (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('fokusdex.ligstar') === '0' ? 0 : 1; } catch (_) { return 1; } })();
+const ligBig = res => !!res && res.mode === 'league' && !!res.div && !!(res.div.up || res.div.td || res.div.g4 || res.div.down || (LIGSTAR && res.div.won && res.div.d > 0)) && !(typeof window !== 'undefined' && window.__ligOff);
 async function ligShow(res) {
   const o = res.div; if (!o || LIG.c) return;
   /* Slutten (LIG.fin) kjøres av ligStageClose, også når scenen lukkes utenfra: seierslåta slippes, og resultatskjermen spilles inn på nytt om den står der. */
   LIG.fin = () => { if (LIG.fame) { const f = LIG.fame; LIG.fame = null; f(); } save(); if (BT.res === res && document.querySelector('#ov .hof') && !(BT.B && !BT.B.over)) { res.shown = 0; LIG.o.overview(); } };
-  try { if (o.g4) await ligGrand(res); else if (o.up) await ligPromo(res); else if (o.td) await ligTitle(res); else if (o.down) await ligDemote(res); } catch (e) { try { console.error('lig', e); } catch (_) {} }
+  try { if (o.g4) await ligGrand(res); else if (o.up) await ligPromo(res); else if (o.td) await ligTitle(res); else if (o.down) await ligDemote(res); else if (o.won && o.d > 0) await ligStar(res); } catch (e) { try { console.error('lig', e); } catch (_) {} }
   ligStageClose();
 }
 /* ---------- Kortet på resultatskjermen (divResEl) ----------

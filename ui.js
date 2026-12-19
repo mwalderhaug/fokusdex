@@ -776,7 +776,7 @@ function topBar() {
   return `<div class="top">${S.av ? `<button type="button" class="avb avf rk${R.i}" data-a="ach" style="--rk:${R.c}" aria-label="${lab}">${avIn(R)}<span class="avl tn">${l}</span>${as.open ? '<i class="dot"></i>' : ''}</button>`
     : `<button type="button" class="lvring" data-a="ach" style="--rk:${R.c};--f:${Math.round(f * 100)}" aria-label="${lab}"><b class="tn">${l}</b>${as.open ? '<i class="dot"></i>' : ''}</button>`}
     <div class="top-r"><b class="rkt" style="--rk:${R.c}">${R.n}</b>${S.av ? `<span class="bar" title="${nb(S.xp - a)} of ${nb(b - a)} XP to level ${l + 1}"><i style="width:${Math.round(f * 100)}%"></i></span>` : ''}</div>
-    ${st >= 2 ? `<span class="tk st" role="img" aria-label="${st}-day streak">${icn('flame')}<b class="tn">${st}</b></span>` : ''}${coinEl(S.coins)}${typeof townShow === 'function' && townShow() ? `<button type="button" class="tgear" data-a="tab" data-k="profil" aria-label="Profile and settings: sound, music, appearance and sync">${icn('gear')}</button>` : ''}</div>`;
+    ${st >= 2 ? `<span class="tk st" role="img" aria-label="${st}-day streak">${icn('flame')}<b class="tn">${st}</b></span>` : ''}${coinEl(S.coins)}${typeof townShow === 'function' && townShow() ? `<button type="button" class="tgear" data-a="tab" data-k="profil" aria-label="Profile and settings: sound, music, appearance and sync">${icn('gear')}</button>` : ''}</div>${typeof dvTop === 'function' ? dvTop() : ''}`;   /* dvv1: divisjonen under toppstripa */
 }
 
 /* Kampbonusen (multiplikatoren på mynter fra kamper) slik den står akkurat nå, og trinnene time for time fram til dagsmålet. */
