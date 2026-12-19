@@ -765,7 +765,7 @@ const modeSt = () => { const d = S.lad.day; if (d && (!S.mode || S.mode.day !== 
   if (M === S.mode && d === FRI.d && (M.ks.length !== 1 || M.ks[0] !== 'week') && friLock()) M.ks = ['week'];
   if (M === S.mode && d && ukaOn()) ukaFix(M);   /* uka1 */
   return M; };
-const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'factory' && S.lad.day === '2026-12-15') || (k === 'league' && (ladGx() || lgOpen())));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* lg2: gaven åpner ligaen */
+const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'factory' && S.lad.day === '2026-12-15') || (k === 'league' && (ladGx() || lgOpen())) || (typeof unlOn === 'function' && unlOn() && (MODES.includes(k) || (k === 'gym' && ukaGym()))));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* ul2: fritt valg til midnatt */   /* lg2: gaven åpner ligaen */
 const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : ukaOn() ? (modeSt(), ukaK().pick ? 1 : 0) : Math.max(0, MODESN - modeSt().ks.length);
 function modePick(k) {
   /* Ekspedisjonen (week.js) er et fjerde valg på dager den står åpen. Den har ingen special event: uka er lik for alle. */

@@ -887,6 +887,8 @@ const townOldQ = () => typeof dayOld === 'function' && dayOld() && typeof dayDon
    dit fra byen). localStorage fokusdex.twxt = '0' gir det gamle (ingen lapp). */
 function townXtraHtml(st) {
   try { if (localStorage.getItem('fokusdex.twxt') === '0') return ''; } catch (_) {}
+  /* ul2 (Jazz 19.12: «Fritt valg bare i kveld», for alle): fram til midnatt står de tre modusene her som tre knapper (en premie som venter, står først). */
+  if (!(S.fac && S.fac.keep && S.fac.keep.length) && typeof unlOn === 'function' && unlOn() && S.lad && S.lad.day && !(typeof dayStop === 'function' && dayStop())) { const h = townUl3(); if (h) return h; }
   if (S.fac && S.fac.keep && S.fac.keep.length) return `<button type="button" class="tw-xb" data-a="fkeeps">${icn('gift')}<b>${tl('Keep one of your rentals')}</b></button>`;
   const M = st.mode, T = typeof todayMode === 'function' && M.uka ? todayMode() : null, ks = S.mode && S.mode.day === S.lad.day ? S.mode.ks : [];
   if (T && T.open && T.k !== 'week' && ks.includes('week') && typeof ukaPlay === 'function' && ukaPlay('week')) return `<button type="button" class="tw-xb" data-a="wkisle">${icn('globe')}<b>${tl('The Expedition is still open')}</b></button>`;
@@ -896,6 +898,14 @@ function townXtraHtml(st) {
   const E = typeof evNow === 'function' && twevOn() ? evNow() : null, I = E && typeof evInfo === 'function' ? evInfo(E) : null;
   if (I) return `<button type="button" class="tw-xb tw-ev" data-a="evinfo" style="--ec:${I.c};--ec2:${I.c2 || I.c}" aria-label="${townEsc(tl('Special event'))}: ${townEsc(I.n)}"><span class="tw-evi" aria-hidden="true">${I.ic}</span><b>${townEsc(I.n)}</b><i>${townEsc(I.s)}</i></button>`;
   return '';
+}
+/* ul2: de tre modusene som tre knapper, dagens i ukeplanen markert (bonusen), og en som ikke kan spilles nå (ferdig, låst av et løp), er avslått. */
+const TWUL = { league: 'League', factory: 'Nightfall', gym: 'Gym' };   /* «Gym Leader» fikk ikke plass på 390 px */
+function townUl3() {
+  const T = typeof todayMode === 'function' ? todayMode() : null, ks = ['league', 'factory'].concat(typeof ukaGym === 'function' && ukaGym() ? ['gym'] : []);
+  const b = ks.map(k => { const ok = typeof ukaPlay === 'function' && ukaPlay(k), on = !!T && T.k === k;
+    return `<button type="button" class="tw-ulb${on ? ' on' : ''}" data-a="${UKAGO[k]}"${ok ? '' : ' disabled'} aria-label="${townEsc(tl(TWUL[k]))}${on ? ' · ' + townEsc(tl('bonus today')) : ''}">${icn(UKAIC[k] || 'spark')}<b>${townEsc(tl(TWUL[k]))}</b></button>`; }).join('');
+  return `<div class="tw-ul3" role="group" aria-label="${townEsc(tl('Free choice until midnight'))}"><div class="tw-ulr">${b}</div><i>${townEsc(tl('Free choice and unlimited tries until midnight'))}</i></div>`;
 }
 /* EVENTDAGEN (samlingen, huben 15.12): `.wrap.evpage>*{position:relative}` i style.css tok `position:fixed` fra byen, så på 390 × 844 ble den for liten
    (TWN.ok = 0) og den gamle lista kom i stedet. Med klassen twev på <html> står byen som andre dager (town.css), og eventet står i lappen over linja.
