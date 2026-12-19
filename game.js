@@ -395,6 +395,18 @@ function praidAdd(e, pk, by) {
   e.pr = k; return true;
 }
 const praidBy = k => (Array.isArray(S.praid) ? S.praid : []).find(r => r.k === k) || null;
+/* prg1 (Jazz 20.12: «legendaries man får i pakker … slitsomt å alltid må slåss mot de … om jeg allerede har de»; svarene: «Gresset, kast som før»,
+   «Bare meg»): et pakke-raid med en art du har fanget før, kan sendes til gresset i stedet. Der er den et vanlig legendarisk møte: nivået som for et
+   møte (som raidCatch), fire kast og vanlig fangstsjanse (den kan stikke av), og shiny som raidet var (også et trekk med Prism Lure). Ingen XP til
+   laget og ingen duplikatregel som i raidet. Bare pakke-raid (ikke premien fra en boss, R.by), og bare for eieren (isAdmin). e.prg = kom fra et raid. */
+const prgOk = R => !!(R && !R.by && typeof LEG !== 'undefined' && LEG[R.id] && S.caught && S.caught[R.id] && typeof isAdmin === 'function' && isAdmin());
+function praidGrass(k) {
+  const L = Array.isArray(S.praid) ? S.praid : [], i = L.findIndex(r => r.k === k), R = i >= 0 ? L[i] : null;
+  if (!prgOk(R)) return null;
+  const e = genEnc({ ids: [R.id] }); e.sh = R.sh ? 1 : 0; e.prg = 1;
+  L.splice(i, 1); S.pend.unshift(e); save();
+  return e;
+}
 /* Sjansene i en pakke slik de er for deg akkurat nå (rutene og nivået ditt teller), regnet nøyaktig: hver plass har sin fordeling
    (tierDist, pluss plassens egne sjanser for epic og legendarisk), og plassene er uavhengige. rare og epic = minst én i pakken,
    t = andelen av kortene i hver klasse. Gullpakken (god) er blandet inn med sin sjanse (pa1), så tallene stemmer med trekningen. */
@@ -900,7 +912,7 @@ function migrate11() {
 /* SPRÅK: forklaringer og introduksjoner kan leses på norsk (S.lang = 'no'). Navn, typer, angrep, knapper og faner står alltid på engelsk.
    tl(tekst, verdier): den engelske teksten er nøkkelen, LNO[tekst] den norske; {navn} byttes med verdier.navn. Mangler en oversettelse, står den engelske. */
 const LNO = {
-  'Trainer League is open too': 'Trainer League er også åpen', '1 try left today': '1 forsøk igjen i dag', '{n} tries left today': '{n} forsøk igjen i dag', 'Unlimited tries until midnight': 'Ubegrenset med forsøk til midnatt', 'Free choice and unlimited tries until midnight': 'Fritt valg og ubegrenset med forsøk til midnatt', 'Free choice until midnight': 'Fritt valg til midnatt', 'bonus today': 'bonus i dag',   /* lg4 */
+  'Trainer League is open too': 'Trainer League er også åpen', '1 try left today': '1 forsøk igjen i dag', '{n} tries left today': '{n} forsøk igjen i dag', 'Unlimited tries until midnight': 'Ubegrenset med forsøk til midnatt', 'Catch it in the grass instead': 'Fang den i gresset i stedet', 'It is waiting in the grass.': 'Den venter i gresset.', 'You have this species already. In the grass instead: four throws as usual, and it can flee. No XP for your team.': 'Du har arten fra før. I gresset i stedet: fire kast som vanlig, og den kan stikke av. Ingen XP til laget.', 'Free choice and unlimited tries until midnight': 'Fritt valg og ubegrenset med forsøk til midnatt', 'Free choice until midnight': 'Fritt valg til midnatt', 'bonus today': 'bonus i dag',   /* lg4 */
   'See their team': 'Se laget deres', 'New rentals after battle 8': 'Nye leie-Pokémon etter kamp 8',
   'Pick 4 of 11: your four and seven new.': 'Velg 4 av 11: dine fire og sju nye.',
   'My exam is done: count today as a full 6-hour day': 'Eksamen er ferdig: tell i dag som en full dag på 6 timer', 'Exam done: today counts as a full 6-hour day.': 'Eksamen ferdig: i dag teller som en full dag på 6 timer.', 'Today already counts as a full day.': 'I dag teller allerede som en full dag.',
