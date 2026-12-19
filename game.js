@@ -386,7 +386,12 @@ function praidAdd(e, pk, by) {
   if (typeof LEG === 'undefined' || !LEG[e.id] || typeof raidLvFor !== 'function') return false;
   const t = LEG[e.id].t, k = S.uid++;
   if (!Array.isArray(S.praid)) S.praid = [];
-  S.praid.push(Object.assign({ k, id: e.id, sh: e.sh ? 1 : 0, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), at: dayKey(), pk: pk || '' }, by ? { by } : {}));
+  /* prism1 (Jazz 19.12: «prism lure funker på raids i pakker, og alle raids»): et Prism Lure som venter, brukes av det neste raidet som dukker opp, også
+     dette (som raidSpawn for det vanlige raidet): sjansen prismP for shiny, og pz = lokket ble brukt her. Er raidet alt shiny, står lokket til neste.
+     Kortet i pakken (e.sh) røres ikke: om raidet ble shiny, ser du først i introen, som i det vanlige raidet. */
+  let sh = e.sh ? 1 : 0, pz = 0;
+  if (!sh && S.prism && typeof prismP === 'function') { S.prism = 0; pz = 1; sh = Math.random() < prismP() ? 1 : 0; }
+  S.praid.push(Object.assign({ k, id: e.id, sh, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), at: dayKey(), pk: pk || '' }, by ? { by } : {}, pz ? { pz } : {}));
   e.pr = k; return true;
 }
 const praidBy = k => (Array.isArray(S.praid) ? S.praid : []).find(r => r.k === k) || null;
@@ -1934,8 +1939,8 @@ const shinyBoost = () => S.shb && S.shb.until > Date.now() ? S.shb.m : 1;
    Raid: Prism Lure SH2PRISM.
    Alt annet (trenerne, egg, ekspedisjonen, reisen) er som før. Rekka, Shiny Charm, røkelsen og Lucky Day ganger som før, men aldri over taket.
    Typejakt: S.shy = { d: dag, t: type } gir ×SH2HUNT i gresset for arter med typen, den dagen. Uten nøkkelen er encShP nøyaktig det gamle uttrykket. */
-const SH2G = { n: 1000, cap: 1 / 100, kcap: 1 / 50 }, SH2P = { n: 1000, cap: 1 / 100, pity: 0 }, SH2PRISM = 0.05, SH2HUNT = 3;
-/* Prism Lure: sjansen for shiny i raidet og i rematch (pg12), PRISMP, eller SH2PRISM (1 av 20) med sh2 (R2). Samlingen 15.12: huben, «rematch skal lese PRISMP (1/20 med R2)». */
+const SH2G = { n: 1000, cap: 1 / 100, kcap: 1 / 50 }, SH2P = { n: 1000, cap: 1 / 100, pity: 0 }, SH2PRISM = 0.2, SH2HUNT = 3;   /* prism1 (Jazz 19.12: «1 av 5»): 0.05 → 0.2, det butikken lover */
+/* Prism Lure: sjansen for shiny i raidet og i rematch (pg12), PRISMP, eller SH2PRISM (1 av 5 fra prism1, før 1 av 20) med sh2 (R2). Samlingen 15.12: huben, «rematch skal lese PRISMP (1/20 med R2)». */
 const prismP = () => typeof sh2On === 'function' && sh2On() ? SH2PRISM : PRISMP;
 const shHunt = () => typeof sh2On === 'function' && sh2On() && S.shy && S.shy.d === dayKey() && S.shy.t != null ? S.shy.t : -1;
 const shHuntM = id => { const t = shHunt(); return t >= 0 && id && D(id) && (D(id)[1] === t || D(id)[2] === t) ? SH2HUNT : 1; };
