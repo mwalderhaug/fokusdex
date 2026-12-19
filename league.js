@@ -680,9 +680,12 @@ const xpMult = () => (0.7 + goalPart() * 0.6) * exf() * ngMult();   /* uka2: sem
 const candyRoll = x => { const y = x * xpMult() * (diff().candy || 1); return Math.floor(y) + (Math.random() < y - Math.floor(y) ? 1 : 0); };
 /* Dagens første seier gir doble mynter (S.lad.fw = dagen den er brukt). */
 const firstWin = () => S.lad.fw !== (S.lad.day || dayKey());
-const ladLost = () => !!S.lad.lost && S.lad.lost === (S.lad.day || dayKey());
+/* ul1 (Jazz 19.12 kl. 21.3x: «uendelig forsøk på alt frem til klokken 00.00 i natt for absolutt alle»): fram til midnatt (UNLEND, klokka på enheten) er
+   forsøkene ubegrenset for alle: ligaen (tap = omkamp, en vunnet runde stenger ikke), Battle Frontier, turneringen, Gym Leader, raidet og pakke-raidene. */
+const UNLEND = new Date(2026, 11, 20, 0, 0, 0).getTime(), unlOn = () => Date.now() < UNLEND;
+const ladLost = () => !unlOn() && !!S.lad.lost && S.lad.lost === (S.lad.day || dayKey());
 /* Én runde per ligadag: er runden vunnet i dag, er ligaen ferdig til neste ligadag. */
-const ladDone = () => !!S.lad.lapd && S.lad.lapd === (S.lad.day || dayKey());
+const ladDone = () => !unlOn() && !!S.lad.lapd && S.lad.lapd === (S.lad.day || dayKey());   /* ul1 */
 /* Kampene åpnes først når dagen har OPENMIN minutter fokus (før holdt det å starte og stoppe en økt). openNeed = minutter som mangler. */
 const openNeed = () => dayKey() === FRI.d ? 0 : Math.max(0, OPENMIN - todayMin());   /* fredagen 11.12: kampene (ekspedisjonen) åpnes uten studiekravet */
 /* Forsøk per dag: i ligaen avslutter et tap hele runden (LIVES; Easy tåler ett tap), Frontier tåler to løp (FACLIVES; tre fra 16.11 til steg 1b.6, mens den var for tung tidlig), turneringen er én cup og
@@ -699,7 +702,7 @@ const simPending = () => S.sim && S.lad.day && S.sim.day === S.lad.day ? S.sim :
 const dayStop = () => dayShut() || !!simPending();
 const ladderOpen = () => !!S.lad.day && !dayStop() && !ladLost() && !ladDone() && modeOn('league');
 /* Stengt når dagens tap har nådd taket. Tapene telles på nytt, så et høyere tak gir et nytt forsøk samme dag. */
-const facLost = () => !!S.fac.lost && S.fac.lost === (S.lad.day || dayKey()) && facFails() >= facLives();
+const facLost = () => !unlOn() && !!S.fac.lost && S.fac.lost === (S.lad.day || dayKey()) && facFails() >= facLives();   /* ul1 */
 const facOpen = () => !!S.lad.day && !dayStop() && !facLost() && modeOn('factory');
 /* Dagens bonus: datoen avgjør hvilken av de tre modusene som gir ekstra, likt for alle som spiller. Bonusen er DAYCOIN ganger mynter
    (i tillegg litt mer XP i ligaen og litt mer flaks i Frontier, som før). */
@@ -909,7 +912,7 @@ function runLock() {
   if (lm === 'wk') return 'week';
   if (lm === 'gd') return 'gym';   /* gd2 */
   const d = S.lad.day; if (!d || dayShut()) return '';
-  if (S.lad.lk === d && !ladLost() && !ladDone()) return 'league';
+  if (S.lad.lk === d && !ladLost() && !ladDone() && !unlOn()) return 'league';   /* ul1: ligaen låser ikke de andre i kveld */
   if (S.fac.run && S.fac.run.lk === d) return 'factory';
   const P = S.pwt && S.pwt.run; if (P && P.lk && P.day === d) return 'pwt';
   if (S.wk && S.wk.run && S.wk.run.lk === d) return 'week';
@@ -948,7 +951,7 @@ function liveLoss() {
   } else if (L.m === 'gd') { if (typeof gdLose === 'function') gdLose(d); what = 'Gym defense';   /* gd1 */
   } else if (L.m === 'raid') {
     const R = L.pkr ? null : S.raid; what = 'raid';
-    if (R) { R.day = dayKey(); R.tries = (R.tries || 0) + 1; R.told = 1; if (R.tries >= raidTries(R)) raidGone(); }
+    if (R && !unlOn()) { R.day = dayKey(); R.tries = (R.tries || 0) + 1; R.told = 1; if (R.tries >= raidTries(R)) raidGone(); }   /* ul1 */
   }
   stamp(); save();
   return what;
@@ -1004,7 +1007,7 @@ const ladLives = () => (lg4On() ? Math.max(2, diff().lives || LIVES) : (diff().l
 /* Et tap i ligaen på kampdagen d. Er forsøkene brukt opp, er runden over: ligaen stenger for dagen, og neste ligadag starter du på kamp 1 igjen
    (S.lad.fell = hvor langt du kom). Har du et forsøk igjen (Easy, eller Second Wind), står den samme treneren der til omkamp. Gir forsøk igjen i dag. */
 function ladLose(d, res) {
-  const L = S.lad, n = (L.tries && L.tries.d === d ? L.tries.n : 0) + 1, left = Math.max(0, ladLives() - n);
+  const L = S.lad, n = (L.tries && L.tries.d === d ? L.tries.n : 0) + 1, left = Math.max(unlOn() ? 1 : 0, ladLives() - n);   /* ul1: alltid omkamp */
   L.tries = { d, n };
   if (!left) { L.lost = d; L.fell = L.n; L.n = 0; L.c = 0; L.seen = []; L.next = null; L.fork = null; divRound(false, res); }
   else if (L.next) L.next.fail = d;
@@ -2753,7 +2756,7 @@ const cupNow = () => (SBX && SBX.cup != null && CUPS[SBX.cup]) || CUPS[new Date(
 const pwtRun = () => { const P = pwt(); if (P.run && P.run.day !== S.lad.day) { P.run = null; } return P.run; };
 /* Ekstra forsøk i cupen i dag, gitt i lagringen (S.pwt.xb = { d, n }; Jazz 17.11, bare eieren). carry rører det ikke. */
 const pwtXb = () => { const x = S.pwt && S.pwt.xb, d = S.lad.day || dayKey(); return x && x.d === d ? Math.max(0, x.n | 0) : 0; };
-const pwtOpen = () => !!S.lad.day && !dayStop() && modeOn('pwt') && (!!pwtRun() || pwt().day !== S.lad.day || pwtXb() > 0);
+const pwtOpen = () => !!S.lad.day && !dayStop() && modeOn('pwt') && (!!pwtRun() || pwt().day !== S.lad.day || pwtXb() > 0 || unlOn());   /* ul1 */
 /* ---------- Kampdagen er ferdig ----------
    modeDone(k) = modusen har ikke mer å gi denne kampdagen. Når dagen er ferdig (dayDone), viser raidet seg hvis et venter (raidUnhide).
    En kampdag fra i går kan spilles helt til en ny økt starter. Er den ferdig, går forsiden tilbake til vanlig (se ladderCard). */
@@ -3208,7 +3211,7 @@ function jRaid() {
   S.humb = 1; S.rwait = 0; S.raid = { id: 386, lv: 100, hx: 30, day: '', tries: 0, at: dayKey(), nw: 1, hid: 0, sh: 0, ev: 2 }; save(true); return true;
 }
 function raidGone() { S.raid = S.rst || null; delete S.rst; }
-const raidOpen = () => !!S.raid && !S.raid.hid && !!LEG[S.raid.id] && S.raid.day !== dayKey();
+const raidOpen = () => !!S.raid && !S.raid.hid && !!LEG[S.raid.id] && (S.raid.day !== dayKey() || unlOn());   /* ul1 */
 /* ---------- Stedet kjemper med ----------
    Hver legendarisk har et «domene» etter stedet sitt (LEG.bg). Hver RAIDEV-te runde skjer det noe der: din Pokémon mister litt HP (1/RAIDCHIP, og typer som tåler
    stedet slipper), får senket en verdi ett trinn, eller den legendariske henter seg litt inn. Første gang den legendariske er nede i halv HP, blir den rasende:
@@ -3854,6 +3857,7 @@ function finishRaid(B) {
     } else {
       raidCatch(id, 0, res, R && R.sh); raidGone(); res.note = `${nm} is yours.`;
     }
+  } else if (R && unlOn()) { R.told = 1; res.note = `${nm} is still here. Unlimited tries until midnight: try again.`;   /* ul1: ingen forsøk brukt */
   } else if (R) {
     R.day = dayKey(); R.tries = (R.tries || 0) + 1;
     const pre = R.r1 && !R.told ? `Mewtwo's rewards are yours: ${R.r1}. ` : ''; R.told = 1;
@@ -3882,6 +3886,7 @@ function finishPraid(B) {
   const win = B.over === 'win', id = B.tr.leg, P = B.pkd || praidBy(B.pkr) || {}, nm = B.tr.n, by = P.by || B.pkb || '', res = { mode: 'raid', pkr: 1, pkb: by, win, ups: [], items: [], encs: [], coins: 0, trade: null, perks: [], note: '', kind: 'legend', leg: id };
   const i = (S.praid || []).findIndex(r => r.k === B.pkr); if (i >= 0) S.praid.splice(i, 1);
   if (win) { grantXp(B, res); recCheck('raid:' + id, B.turn, res, 1); raidCatch(id, 0, res, P.sh != null ? P.sh : B.foe[0] && B.foe[0].sh === 1 ? 1 : 0); res.note = `${nm} is yours.`; }
+  else if (unlOn() && P && P.k != null) { if (!(S.praid || []).some(r => r.k === P.k)) (S.praid = S.praid || []).push(P); res.note = `${nm} is still waiting. Unlimited tries until midnight: try again.`; }   /* ul1: et tap tar ikke raidet */
   else res.note = by ? `${nm} is gone. A legendary from beating ${by} gives you one chance.` : `${nm} is gone. A legendary from a pack gives you one chance.`;
   save(); return res;
 }
@@ -3938,7 +3943,7 @@ const gdOfTy = (m, ty) => !!m && gdTys(m.id).includes(ty);
 const gdPw = id => facPow(id) || Math.round(bstSum(id) / 8);
 const gdDay = () => S.lad.day || dayKey();
 const gdFails = () => { const t = gdSt().tries; return t && t.d === gdDay() ? t.n : 0; };
-const gdLeft = () => Math.max(0, GDTRY - gdFails());
+const gdLeft = () => unlOn() ? Math.max(1, GDTRY - gdFails()) : Math.max(0, GDTRY - gdFails());   /* ul1 */
 const gdOn = () => !!gd2() && modeOn('gym');
 const gdOpen = () => gdOn() && !dayShut() && (!!gdSt().run || gdLeft() > 0);
 /* gdwk: krokene uka spør etter (ukaGym, ukaPlay): onsdag og søndag er Gym Leader når modusen finnes. På globalThis, så testene kan bytte dem ut. */
