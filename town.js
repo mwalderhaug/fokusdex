@@ -891,6 +891,9 @@ function townXtraHtml(st) {
   if (!(S.fac && S.fac.keep && S.fac.keep.length) && typeof unlOn === 'function' && unlOn() && S.lad && S.lad.day && !(typeof dayStop === 'function' && dayStop())) { const h = townUl3(); if (h) return h; }
   if (S.fac && S.fac.keep && S.fac.keep.length) return `<button type="button" class="tw-xb" data-a="fkeeps">${icn('gift')}<b>${tl('Keep one of your rentals')}</b></button>`;
   const M = st.mode, T = typeof todayMode === 'function' && M.uka ? todayMode() : null, ks = S.mode && S.mode.day === S.lad.day ? S.mode.ks : [];
+  /* gdrun1: et Gym-forsvar fra denne kampdagen som ikke er over, kan spilles ferdig selv om Gym ikke er kveldens modus (runOn i league.js). Etter midnatt viser byen neste dags modus (todayMode), som kan være Gym
+     uten å være åpen ennå: knappen står til Gym-dagen selv er åpnet. */
+  if (typeof runOn === 'function' && runOn('gym') && !(T && T.open && T.k === 'gym') && typeof gdOpen === 'function' && gdOpen()) return `<button type="button" class="tw-xb tw-lg4" data-a="gymgo">${icn(typeof UKAIC !== 'undefined' && UKAIC.gym || 'spark')}<b>${tl('Continue your Gym defense')}</b><i>${tl('Battle {n}', { n: S.gd.run.k })}</i></button>`;
   if (T && T.open && T.k !== 'week' && ks.includes('week') && typeof ukaPlay === 'function' && ukaPlay('week')) return `<button type="button" class="tw-xb" data-a="wkisle">${icn('globe')}<b>${tl('The Expedition is still open')}</b></button>`;
   if (T && T.open && T.k !== 'league' && typeof lg4On === 'function' && lg4On() && typeof ladderOpen === 'function' && ladderOpen()) { const n = Math.max(0, ladLives() - ladFails());   /* lg4 */
     return `<button type="button" class="tw-xb tw-lg4" data-a="bpre">${icn('flag')}<b>${tl('Trainer League is open too')}</b><i>${typeof unlOn === 'function' && unlOn() ? tl('Unlimited tries until midnight') : n === 1 ? tl('1 try left today') : tl('{n} tries left today', { n })}</i></button>`; }

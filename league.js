@@ -765,7 +765,10 @@ const modeSt = () => { const d = S.lad.day; if (d && (!S.mode || S.mode.day !== 
   if (M === S.mode && d === FRI.d && (M.ks.length !== 1 || M.ks[0] !== 'week') && friLock()) M.ks = ['week'];
   if (M === S.mode && d && ukaOn()) ukaFix(M);   /* uka1 */
   return M; };
-const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'factory' && S.lad.day === '2026-12-15') || (k === 'league' && (ladGx() || lgOpen())) || (typeof unlOn === 'function' && unlOn() && (MODES.includes(k) || (k === 'gym' && ukaGym()))));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* ul2: fritt valg til midnatt */   /* lg2: gaven åpner ligaen */
+/* gdrun1 (Jazz 20.12 kl. 01: «ble kastet ut midt i runden da klokka bikket 00.00»): et løp som ble startet denne kampdagen (lk) og ikke er over, holder
+   modusen sin åpen, også når den ikke er kveldens lenger (fritt valg til midnatt, ul2). Før låste løpet laget (runLock) uten at det kunne spilles ferdig. */
+const runOn = k => { const d = S.lad && S.lad.day; if (!d) return false; if (k === 'gym') return !!(S.gd && S.gd.run && S.gd.run.lk === d); if (k === 'factory') return !!(S.fac && S.fac.run && S.fac.run.lk === d); return false; };
+const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (runOn(k) || MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'factory' && S.lad.day === '2026-12-15') || (k === 'league' && (ladGx() || lgOpen())) || (typeof unlOn === 'function' && unlOn() && (MODES.includes(k) || (k === 'gym' && ukaGym()))));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* ul2: fritt valg til midnatt */   /* lg2: gaven åpner ligaen */
 const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : ukaOn() ? (modeSt(), ukaK().pick ? 1 : 0) : Math.max(0, MODESN - modeSt().ks.length);
 function modePick(k) {
   /* Ekspedisjonen (week.js) er et fjerde valg på dager den står åpen. Den har ingen special event: uka er lik for alle. */
