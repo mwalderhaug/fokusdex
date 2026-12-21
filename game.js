@@ -399,7 +399,8 @@ const praidBy = k => (Array.isArray(S.praid) ? S.praid : []).find(r => r.k === k
    «Bare meg»): et pakke-raid med en art du har fanget før, kan sendes til gresset i stedet. Der er den et vanlig legendarisk møte: nivået som for et
    møte (som raidCatch), fire kast og vanlig fangstsjanse (den kan stikke av), og shiny som raidet var (også et trekk med Prism Lure). Ingen XP til
    laget og ingen duplikatregel som i raidet. Bare pakke-raid (ikke premien fra en boss, R.by), og bare for eieren (isAdmin). e.prg = kom fra et raid. */
-const prgOk = R => !!(R && !R.by && typeof LEG !== 'undefined' && LEG[R.id] && S.caught && S.caught[R.id] && typeof isAdmin === 'function' && isAdmin());
+const prgOk0 = R => !!(R && !R.by && typeof LEG !== 'undefined' && LEG[R.id] && S.caught && S.caught[R.id] && typeof isAdmin === 'function' && isAdmin());
+const prgOk = (R) => nx('prgOk', prgOk0, R);
 function praidGrass(k) {
   const L = Array.isArray(S.praid) ? S.praid : [], i = L.findIndex(r => r.k === k), R = i >= 0 ? L[i] : null;
   if (!prgOk(R)) return null;
@@ -687,12 +688,14 @@ const goldM = m => st2On() && m && m.u != null && m.iv ? 1 + ST2G * Math.max(0, 
    ST2RL × (g − 1) × nivået i ekstranivåer, og Arceus HP × (1 + ST2ARC × ST2RL × (g − 1)). Stilt med sim/perleg.js mot laget til Jazz. */
 const ST2RL = 2, ST2ARC = 1.5;
 const goldTeam = party => { if (!st2On() || !party || !party.length) return 1; let s = 0; for (const m of party) s += goldM(m); return s / party.length; };
-const goldRaidXl = (party, lv) => Math.round(lv * ST2RL * (goldTeam(party) - 1));
+const goldRaidXl0 = (party, lv) => Math.round(lv * ST2RL * (goldTeam(party) - 1));
+const goldRaidXl = (party, lv) => nx('goldRaidXl', goldRaidXl0, party, lv);
 const goldRaidM = (party, id) => id === ARCEUS ? 1 + ST2ARC * ST2RL * (goldTeam(party) - 1) : 1;
 /* st2 (1A): Dex husker den beste fødte per art (S.gsv = { art: beste IV-sum }), også når den er solgt eller byttet bort. gstBest = stjernene. */
 function gstNote(m) { if (!m || !m.iv || m.sh) return; const s = m.iv.reduce((a, b) => a + b, 0), o = S.gsv || (S.gsv = {}); if ((o[m.id] || 0) < s) o[m.id] = s; }
 function gstBest(id) { let s = (S.gsv || {})[id] || 0; for (const m of S.mons) if (m.id === id && m.iv && !m.sh) s = Math.max(s, m.iv.reduce((a, b) => a + b, 0)); return s ? starsFor(s) : 0; }
-const pwOf = m => statsOf(m).reduce((a, b) => a + b, 0);
+const pwOf0 = m => statsOf(m).reduce((a, b) => a + b, 0);
+const pwOf = (m) => nx('pwOf', pwOf0, m);
 /* Det en shiny har over en vanlig av samme art med de samme nivåene og treningen (IV 15 i alt): per verdi, og hvor mye av det som er IV-ene. */
 function shinyGain(m) {
   if (m.sh !== 1) return null;
@@ -819,7 +822,8 @@ const encTr = e => isLeg(e.id) ? 4 : (TEMPER[e.tp] || TEMPER.calm).tr;
    (uten andre bonuser: 1 av 79 ved 10, 1 av 37 ved 20, 1 av 21 ved 30 og taket 1 av 15 fra 38; rundt én shiny i en kjede på 40).
    En fanget i kjeden fødes også litt bedre: hver IV er minst CHAINIV[0]·n (høyst CHAINIV[1]), og fra CHAINEGG[0] kan den kunne et egg-angrep. */
 const CHAINK = [0.2, 0.008], CHAINIV = [0.5, 15], CHAINEGG = [5, 0.05, 0.5];
-const chainOdds = (n, id) => typeof sh2On === 'function' && sh2On() ? Math.min(SH2G.kcap, grassOdds() * (1 + CHAINK[0] * n + CHAINK[1] * n * n) * shHuntM(id)) : Math.min(SHINYCAP, shinyOdds() * (1 + CHAINK[0] * n + CHAINK[1] * n * n));   /* sh2: gresset */
+const chainOdds0 = (n, id) => typeof sh2On === 'function' && sh2On() ? Math.min(SH2G.kcap, grassOdds() * (1 + CHAINK[0] * n + CHAINK[1] * n * n) * shHuntM(id)) : Math.min(SHINYCAP, shinyOdds() * (1 + CHAINK[0] * n + CHAINK[1] * n * n));   /* sh2: gresset */
+const chainOdds = (n, id) => nx('chainOdds', chainOdds0, n, id);
 const plainEnc = e => !e.sh && !e.myst && !e.sure && !e.pk && !e.iv && !e.rr && e.ch == null && e.t < 4 && !isLeg(e.id);
 function chainFuel() { const C = S.chain; if (!C) return null; const t = tierOf(C.id); let f = null; for (const e of S.pend) if (plainEnc(e) && e.t >= t && (!f || e.t < f.t)) f = e; return f; }
 function chainEnter() {
@@ -1959,7 +1963,8 @@ const prismP = () => typeof sh2On === 'function' && sh2On() ? SH2PRISM : PRISMP;
 const prismAll = () => !!S.prismAll && typeof isAdmin === 'function' && isAdmin();
 const prismHas = () => !!S.prism || prismAll();
 const prismUse = () => { if (!prismAll()) S.prism = 0; };
-const shHunt = () => typeof sh2On === 'function' && sh2On() && S.shy && S.shy.d === dayKey() && S.shy.t != null ? S.shy.t : -1;
+const shHunt0 = () => typeof sh2On === 'function' && sh2On() && S.shy && S.shy.d === dayKey() && S.shy.t != null ? S.shy.t : -1;
+const shHunt = () => nx('shHunt', shHunt0);
 const shHuntM = id => { const t = shHunt(); return t >= 0 && id && D(id) && (D(id)[1] === t || D(id)[2] === t) ? SH2HUNT : 1; };
 const grassOdds = () => shinyOdds() * SHINYN / SH2G.n;
 /* sh2c: gangeren fra Shiny Charm akkurat nå (1 uten), så linjene uten Charm kan regnes som shinyOdds() / charmM(). */
@@ -2451,7 +2456,8 @@ const IVTOP = 151, ivTop = m => m.iv.reduce((a, b) => a + b, 0) >= IVTOP;
 const PKSELL = 0.5;
 /* Salgsverdien følger sjeldenheten, ikke nivået: før vokste den med nivået (og ville Pokémon følger laget ditt), så salg av duplikater ble den
    største inntektskilden sent i spillet. */
-const sellValue = m => Math.max(SELLMIN, Math.round(SELL[tierOf(m.id)] * (m.sh ? 5 : 1) * (m.pk ? PKSELL : 1) * qualM(m)));
+const sellValue0 = m => Math.max(SELLMIN, Math.round(SELL[tierOf(m.id)] * (m.sh ? 5 : 1) * (m.pk ? PKSELL : 1) * qualM(m)));
+const sellValue = (m) => nx('sellValue', sellValue0, m);
 let SOLDPASS = null;
 function sell(m) {
   SOLDPASS = null;

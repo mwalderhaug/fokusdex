@@ -424,7 +424,8 @@ function press(el, fn) {
   }
 }
 const heldSnd = k => (HELD[k].g === 'once' ? sfx.berry : HELD[k].g === 'plate' ? sfx.keyitem : sfx.item)();
-const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (_) {} };
+const buzz0 = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (_) {} };
+const buzz = (p) => nx('buzz', buzz0, p);
 /* SHINY-EFFEKTEN (steg 1c): stjerner som glitrer rundt den, og lyden, så det er tydelig at dette er en shiny. Én effekt for alle steder en
    shiny viser seg (Frontier nå; møtet, raidet og pakkene i 1c.6). Tegnet i CSS (.shfx i style.css), så den virker uten pakken; har pakken
    lyden «shiny», spilles den i stedet for den innebygde. host = elementet Pokémonen står i (det må ha position). o.quiet = uten lyd. */

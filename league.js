@@ -3048,7 +3048,8 @@ const raidInfo = R => R && R.dk ? DARK : R ? LEG[R.id] : null;
 /* Det raidkortet viser før kampen. */
 /* Raidet slik det står mot laget som går inn nå (rlv1): nivå, gulv og HP-tillegg aldri lavere enn da det viste seg, men høyere hvis laget er sterkere eller
    skjevere nå. Gaven (ev) står på 100 som før. */
-const raidNow = R => { const t = R && !R.ev ? (raidInfo(R) || {}).t : 0; return !t ? R : Object.assign({}, R, { lv: Math.max(R.lv || 0, raidLvFor(t)), fl: Math.max(R.fl || 0, raidFloor()), hx: R.dk ? R.hx : Math.max(R.hx || 1, +raidHx(t).toFixed(2)) }); };
+const raidNow0 = R => { const t = R && !R.ev ? (raidInfo(R) || {}).t : 0; return !t ? R : Object.assign({}, R, { lv: Math.max(R.lv || 0, raidLvFor(t)), fl: Math.max(R.fl || 0, raidFloor()), hx: R.dk ? R.hx : Math.max(R.hx || 1, +raidHx(t).toFixed(2)) }); };
+const raidNow = (R) => nx('raidNow', raidNow0, R);
 const raidShow = R => ({ L: raidInfo(R), n: R.dk ? DARK.n : D(R.id)[0], sh: R.dk ? 2 : R.sh ? 1 : 0, lv: raidNow(R).lv });
 const raidTitle = (id, dk) => dk ? DARK.title : id === 493 ? 'The Original One' : LEG[id].t === 3 || id === 386 ? 'Mythical Pokémon' : 'Legendary Pokémon';
 const legOwn = id => S.mons.some(m => m.id === id) || (S.pend || []).some(e => e.id === id);
@@ -3109,7 +3110,8 @@ const divP0 = () => RAIDP0 * (0.7 + 0.15 * (divBest() - 1)), divCool = () => Mat
 /* pg8 (forslag 10c): fra Master eller PGLR legendariske gjelder Hard sine raidtall (rf og rc) på alle vanskelighetsgradene. */
 const PGDVR = 7, PGLR = 20, pgLate = () => typeof pgOn === 'function' && pgOn() && (divBest() >= PGDVR || Object.keys(S.caught || {}).filter(id => isLeg(+id)).length >= PGLR);
 const pgRc = () => pgLate() ? Math.min(diff().rc || 0, DIFF[2].rc || 0) : diff().rc || 0, pgRf = () => pgLate() ? Math.max(diff().rf || 1, DIFF[2].rf || 1) : diff().rf || 1;
-function raidRoll(p) {
+function raidRoll(p) { return nx('raidRoll', raidRoll0, p); }
+function raidRoll0(p) {
   if (S.raid || !S.party.length || (jOn() && !S.humb)) return false;
   /* Et bestilt raid (S.rforce = 'ÅÅÅÅ-MM-DD', settes bare for hånd i én lagring etter protokollen): ingen trekning før den dagen, og den første
      trekningen fra og med den dagen gir et raid. Det er en vanlig trekning (S.humb = 1: ikke det første møtet med Mewtwo eller Arceus), og
@@ -3176,9 +3178,11 @@ function raidSpawn(res) {
 }
 /* pg11 (forslag 10d): REMATCH. rmList() = de legendariske du har (én per art), rmChance(id) = shiny-sjansen for neste rematch mot arten, rmGo(id) bytter raidet. */
 const PGRM = 0.02, PGRMX = 0.1;
-const rmCan = () => { const R = S.raid; return !!(typeof pgOn === 'function' && pgOn() && R && R.nr && !R.rm && !(R.tries > 0) && !R.ev); };
+const rmCan0 = () => { const R = S.raid; return !!(typeof pgOn === 'function' && pgOn() && R && R.nr && !R.rm && !(R.tries > 0) && !R.ev); };
+const rmCan = () => nx('rmCan', rmCan0);
 const rmList = () => [...new Set(S.mons.filter(m => isLeg(m.id) && LEG[m.id]).map(m => m.id))].sort((a, b) => a - b);
-const rmChance = id => Math.min(PGRMX, PGRM * (((S.rmc || {})[id] || 0) + 1));
+const rmChance0 = id => Math.min(PGRMX, PGRM * (((S.rmc || {})[id] || 0) + 1));
+const rmChance = (id) => nx('rmChance', rmChance0, id);
 function rmGo(id) {
   if (!rmCan() || !LEG[id] || !rmList().includes(id)) return false;
   const R = S.raid, t = LEG[id].t, p = Math.max(rmChance(id), R.pz ? prismP() : 0); S.rmc = S.rmc || {}; S.rmc[id] = (S.rmc[id] || 0) + 1;   /* pg12: et kjøpt Prism Lure gjelder også rematchen */
@@ -3973,9 +3977,11 @@ function gdWhy(ty, us) {
   return '';
 }
 /* Kopien som kjemper: den ekte Pokémonen på nivå GDLV (u står, så XP-en finner veien hjem). */
-const gdCopy = m => { const x = JSON.parse(JSON.stringify(m)); x.lv = GDLV; x.xp = xpAt(GDLV); if (!x.mv || !x.mv.length) x.mv = defaultMoves(x.id, GDLV); delete x.mega; return x; };
+const gdCopy0 = m => { const x = JSON.parse(JSON.stringify(m)); x.lv = GDLV; x.xp = xpAt(GDLV); if (!x.mv || !x.mv.length) x.mv = defaultMoves(x.id, GDLV); delete x.mega; return x; };
+const gdCopy = (m) => nx('gdCopy', gdCopy0, m);
 /* Forslaget (knappen «Suggest» og simene): de sterkeste av typen i boksen etter vurderingen (en Mega teller litt ekstra), innenfor reglene. */
-function gdBest(ty, n) {
+function gdBest(ty, n) { return nx('gdBest', gdBest0, ty, n); }
+function gdBest0(ty, n) {
   const best = new Map();
   for (const m of S.mons) { if (!gdOfTy(m, ty)) continue; const o = best.get(m.id), s = (m.iv || []).reduce((a, b) => a + b, 0) + (m.ms ? 200 : 0); if (!o || s > o.s) best.set(m.id, { m, s }); }
   const c = [...best.values()].map(x => x.m).sort((a, b) => (gdPw(b.id) + (b.ms ? 6 : 0)) - (gdPw(a.id) + (a.ms ? 6 : 0)));
