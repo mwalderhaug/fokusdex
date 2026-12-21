@@ -894,7 +894,7 @@ function townXtraHtml(st) {
   /* gdrun1: et Gym-forsvar fra denne kampdagen som ikke er over, kan spilles ferdig selv om Gym ikke er kveldens modus (runOn i league.js). Etter midnatt viser byen neste dags modus (todayMode), som kan være Gym
      uten å være åpen ennå: knappen står til Gym-dagen selv er åpnet. */
   /* gdul1: på lørdagens kampdag står Gym åpent også uten et løp (gdUl), med forsøkene som er igjen. */
-  if (typeof runOn === 'function' && (runOn('gym') || (typeof gdUl === 'function' && gdUl())) && !(T && T.open && T.k === 'gym') && typeof gdOpen === 'function' && gdOpen()) { const Rg = S.gd && S.gd.run, nl = typeof gdLeft === 'function' ? gdLeft() : 1;
+  if (typeof runOn === 'function' && (runOn('gym') || (typeof gdUl === 'function' && gdUl()) || (typeof gdJz === 'function' && gdJz())) && !(T && T.open && T.k === 'gym') && typeof gdOpen === 'function' && gdOpen()) { const Rg = S.gd && S.gd.run, nl = typeof gdLeft === 'function' ? gdLeft() : 1;
     return `<button type="button" class="tw-xb tw-lg4" data-a="gymgo">${icn(typeof UKAIC !== 'undefined' && UKAIC.gym || 'spark')}<b>${Rg ? tl('Continue your Gym defense') : tl('Gym Leader is open too')}</b><i>${Rg ? tl('Battle {n}', { n: Rg.k }) : nl === 1 ? tl('1 try left today') : tl('{n} tries left today', { n: nl })}</i></button>`; }
   if (T && T.open && T.k !== 'week' && ks.includes('week') && typeof ukaPlay === 'function' && ukaPlay('week')) return `<button type="button" class="tw-xb" data-a="wkisle">${icn('globe')}<b>${tl('The Expedition is still open')}</b></button>`;
   if (T && T.open && T.k !== 'league' && typeof lg4On === 'function' && lg4On() && typeof ladderOpen === 'function' && ladderOpen()) { const n = Math.max(0, ladLives() - ladFails());   /* lg4 */

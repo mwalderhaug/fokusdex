@@ -668,7 +668,7 @@ const teamSize = (st, lap) => Math.min(6, st.mons + (lap >= 3 ? 2 : lap >= 1 ? 1
    å sette målet der du faktisk vil ligge – men bare hvis du når det. XP svinger mindre. Kampene er hovedkilden til mynter, så dette er
    den viktigste premien for å studere: samme seier betaler fem ganger så mye på en dag der målet er nådd som på en dag uten studering. */
 /* Med arbeidsdager kommer kreditten for arbeid og studier etter jobb i tillegg (day.b). */
-const ladMin = () => { const d = S.log[S.lad.day || dayKey()] || {}; return (d.m || 0) + (d.b || 0); };
+const ladMin = () => { const d = S.log[S.lad.day || dayKey()] || {}; return (d.m || 0) + (d.b || 0) + (typeof jz21 === 'function' && jz21() ? 120 : 0); };   /* jz21: +2 t for eieren 21.12 */
 const goalMin = () => Math.max(60, S.cap || 360);
 const topFor = c => Math.round((1 + Math.max(60, c) / 240) * exf() * 10) / 10;
 const goalTop = () => topFor(goalMin());
@@ -771,7 +771,11 @@ const runOn = k => { const d = S.lad && S.lad.day; if (!d) return false; if (k =
 /* gdul1 (Jazz 20.12 kl. 01.4x: «Gi meg nytt forsøk på ny badge»): kvelden med fritt valg (ul2) varer for Gym-forsvaret ut lørdagens kampdag, til søndagens
    kampdag er åpnet. Forsøkene er de vanlige (GDTRY per kampdag). */
 const GDULD = '2026-12-19', gdUl = () => !!S.lad && S.lad.day === GDULD;
-const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (runOn(k) || (k === 'gym' && gdUl()) || MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'factory' && S.lad.day === '2026-12-15') || (k === 'league' && (ladGx() || lgOpen())) || (typeof unlOn === 'function' && unlOn() && (MODES.includes(k) || (k === 'gym' && ukaGym()))));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* ul2: fritt valg til midnatt */   /* lg2: gaven åpner ligaen */
+/* jz21 (Jazz 21.12 18.3x: «Gi meg en en to spillforsøk på gym leader i dag, med økt studeringsbonus (si jeg har studert 2 timer til).»): bare eieren (isAdmin),
+   bare kampdagen 21.12. Gym står åpent ved siden av dagens modus med de vanlige forsøkene (GDTRY), og studiebonusen regner som om han har studert 120 min til
+   (ladMin). Ingenting skrives i lagringen, og ingen andre merker noe. */
+const JZ21 = '2026-12-21', jz21 = () => typeof isAdmin === 'function' && isAdmin() && (S.lad && S.lad.day || dayKey()) === JZ21, gdJz = () => !!S.lad && S.lad.day === JZ21 && jz21();
+const modeOn = k => !!S.lad.day && (friLock() ? k === 'week' : true) && (runOn(k) || (k === 'gym' && (gdUl() || gdJz())) || MODESN >= MODES.length || modeSt().ks.includes(k) || (k === 'factory' && S.lad.day === '2026-12-15') || (k === 'league' && (ladGx() || lgOpen())) || (typeof unlOn === 'function' && unlOn() && (MODES.includes(k) || (k === 'gym' && ukaGym()))));   /* lg2: gaven åpner ligaen; lg9: ligadagen */   /* ul2: fritt valg til midnatt */   /* lg2: gaven åpner ligaen */
 const modePicks = () => !S.lad.day || MODESN >= MODES.length ? 0 : ukaOn() ? (modeSt(), ukaK().pick ? 1 : 0) : Math.max(0, MODESN - modeSt().ks.length);
 function modePick(k) {
   /* Ekspedisjonen (week.js) er et fjerde valg på dager den står åpen. Den har ingen special event: uka er lik for alle. */
