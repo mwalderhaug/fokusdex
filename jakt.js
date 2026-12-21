@@ -22,12 +22,15 @@ const JKQ = [0.45, 0.45, 0.6, 1], JKSP = 4;
 /* Kjeden: et bom koster JKTAP[0] ledd, og stikker den av eller slippes, JKTAP[1] (før: hele kjeden). JKKC = taket for shiny-sjansen i kjeden mens du jakter. */
 const JKTAP = [3, 6], JKKC = 1 / 200;
 /* De legendariske: n trinn i ringen (ganget med JKG). win = seier over den du jakter på, oth = over en annen, prv = et forsøk som ikke holdt (så et svakt lag også
-   kommer fram), own = en kopi av den smelter inn, mlt = en annen kopi, pz = tillegget for et Prism Lure, tap = delen av ringen en tapt shiny gir. JKRS = shiny-sjansen i et raid: med Prism Lure, og i et raid du har valgt selv. */
-const JKL = { n: 20, win: 4, oth: 2, prv: 1, own: 2, mlt: 1, pz: 2, tap: 0.5 }, JKRS = [1 / 25, 1 / 100];
+   kommer fram), mlt = en kopi som smelter inn (Jazz: «shiny-jakten ett trinn»; ett til når alle hjørnene alt er gull), pz = tillegget for et Prism Lure, tap = delen av ringen en tapt shiny gir. JKRS = shiny-sjansen i et raid: med Prism Lure, og i et raid du har valgt selv. */
+const JKL = { n: 20, win: 4, oth: 2, prv: 1, mlt: 1, pz: 2, tap: 0.5 }, JKRS = [1 / 25, 1 / 100];
+/* Trinnene følger stjernene du valgte i raidet (B.rn.st i raidn.js; uten dem er alle raid tre stjerner): ellers ville én stjerne alltid vært det beste for jakten. */
+const JKST = [0, -1, 0, 0, 1, 2], jkVinn = (mine, st, pz) => Math.max(1, (mine ? JKL.win : JKL.oth) + (JKST[st == null ? 3 : st] || 0)) + (pz ? JKL.pz : 0), jkStj = B => B && B.rn && B.rn.st >= 1 && B.rn.st <= 5 ? B.rn.st | 0 : 3;
 /* Gullhjørnet (m.bd, en bit per verdi): JKB mer i verdien, for godt. Seks hjørner er fullt. */
 const JKB = 0.02;
-/* First Light: kronet én av JKKR; en tapt kamp tar JKSL av skaden med til neste forsøk, høyst JKSLM. */
-const JKKR = 8, JKSL = 0.5, JKSLM = 0.6;
+/* First Light: kronet én av JKKR. En tapt kamp: skaden (JKSL av den) sitter i til neste kveld, og minst JKSMI av full HP, til høyst JKSLM. Da vinner ethvert lag til slutt:
+   målt med ekte kamper (m_jakt.js lys) sto et svakt lag fast for alltid med halve skaden og et tak på 60 %. */
+const JKKR = 8, JKSL = 1, JKSMI = 0.15, JKSLM = 0.98;
 let JKTEST = 0;   /* testene: feil kastes i stedet for å svelges */
 const jkTry = f => { try { return f(); } catch (e) { if (JKTEST) throw e; return null; } };
 
@@ -105,7 +108,8 @@ function huntNaa(slag) {
   if (!nxOn('jakt')) return null; const kd = slag === 'gress' || slag === 'g' ? 'g' : slag === 'leg' || slag === 'l' ? 'l' : jkAktiv(), T = kd && jkMaal(kd);
   return T ? jkRing(jkKey(T.id), T.id) : null;
 }
-/* De du kan velge. slag som over (standard: alle), sok = tekst i navnet. Én rad per linje eller legendarisk art: ringen, hvor lang den er, og om du har den som shiny. */
+/* De du kan velge. slag som over (standard: alle), sok = tekst i navnet. Én rad per linje eller legendarisk art: ringen, hvor lang den er
+   (lang: studietimer, eller seire), hvor sterk den beste formen du har er (kraft 0–100, grad 0–3 = A, S, SS, SS+), og om du har den som shiny. */
 function huntListe(slag, sok) {
   if (!nxOn('jakt')) return []; const q = String(sok || '').trim().toLowerCase(), out = [], P = new Set(S.party.map(u => { const m = monBy(u); return m ? jkKey(m.id) : 0; })), sett = {};
   const T = { g: jkMaal('g'), l: jkMaal('l') };
@@ -117,7 +121,7 @@ function huntListe(slag, sok) {
   for (const k in sett) {
     const G = sett[k], t = T[G.leg ? 'l' : 'g'], best = t && jkKey(t.id) === G.k ? t.id : G.l.slice().sort((a, b) => stageOf(b) - stageOf(a) || (typeof facPow === 'function' ? (facPow(b) || 0) - (facPow(a) || 0) : 0) || a - b)[0];
     if (q && !G.l.some(id => D(id)[0].toLowerCase().includes(q))) continue;
-    const r = jkRing(G.k, best); r.former = G.l.sort((a, b) => a - b); r.lag = P.has(G.k) ? 1 : 0; r.lang = G.leg ? Math.ceil(r.str / JKL.win) : Math.round(r.str / JKH[tierOf(G.k)]); out.push(r);
+    const r = jkRing(G.k, best); r.former = G.l.sort((a, b) => a - b); r.lag = P.has(G.k) ? 1 : 0; r.kraft = Math.max(...G.l.map(id => typeof facPow === 'function' ? facPow(id) || 0 : 0)); r.lang = G.leg ? Math.ceil(r.str / JKL.win) : Math.round(r.str / JKH[tierOf(G.k)]); out.push(r);
   }
   return out.sort((a, b) => b.aktiv - a.aktiv || (b.f > 0) - (a.f > 0) || a.shiny - b.shiny || b.lag - a.lag || b.grad - a.grad || b.t - a.t || a.key - b.key);
 }
@@ -245,16 +249,16 @@ function gressNaa() {
 
 /* ---------- De legendariske: trinnene ---------- */
 /* Ett trinn, eller flere, i ringen til den du jakter på (slag: 'seier', 'tap' eller 'kopi'). Jakter du ikke på noen, er det den du nettopp møtte som får det, og den blir jakten. */
-function jkSteg(id, slag, pz, mer) {
+function jkSteg(id, slag, pz, mer, st) {
   const J = jkS(); let T = jkMaal('l'); if (!T) { if (!LEG[id] || (J.t.l && J.t.l.id === 0)) return null; T = J.t.l = { id, at: 1, a: 1 }; }
-  const mine = T.id === id, n = (slag === 'seier' ? (mine ? JKL.win : JKL.oth) + (pz ? JKL.pz : 0) : slag === 'tap' ? JKL.prv : mine ? JKL.own : JKL.mlt) + (mer || 0), a = jkRing(T.id, T.id); jkAdd(T.id, n); const z = jkRing(T.id, T.id);
+  const mine = T.id === id, n = (slag === 'seier' ? jkVinn(mine, st, pz) : slag === 'tap' ? JKL.prv : JKL.mlt) + (mer || 0), a = jkRing(T.id, T.id); jkAdd(T.id, n); const z = jkRing(T.id, T.id);
   return { id: T.id, key: T.id, navn: D(T.id)[0], n, mine: mine ? 1 : 0, f0: a.f, f1: z.f, seire: z.seire, full: z.full && !a.full ? 1 : 0 };
 }
 /* En shiny som gikk tapt i en kamp: ringen til arten får en halv ring, så den aldri er borte for godt. */
 function jkTapt(id) { if (!LEG[id]) return null; const a = jkRing(id, id); jkAdd(id, jkStr0(id) * JKL.tap); const z = jkRing(id, id); return { id, key: id, navn: D(id)[0], tapt: 1, f0: a.f, f1: z.f, full: z.full && !a.full ? 1 : 0 }; }
 { const f0 = finishRaid; finishRaid = function (B) {
     if (!nxOn('jakt')) return f0(B); const R = S.raid ? Object.assign({}, S.raid) : null, res = f0(B); if (!R || R.ev || (B.tr && B.tr.dk)) return res;
-    jkTry(() => { if (res.win) { res.jk = jkSteg(R.id, 'seier', R.pz); jkNyKopi(res); } else res.jk = R.sh && (!S.raid || S.raid.id !== R.id) ? jkTapt(R.id) : jkSteg(R.id, 'tap'); jkFix(); save(true); }); return res; }; }
+    jkTry(() => { if (res.win) { res.jk = jkSteg(R.id, 'seier', R.pz, 0, jkStj(B)); jkNyKopi(res); } else res.jk = R.sh && (!S.raid || S.raid.id !== R.id) ? jkTapt(R.id) : jkSteg(R.id, 'tap'); jkFix(); save(true); }); return res; }; }
 /* En ny kopi av en du hadde: skjermen kan tilby å smelte den inn med en gang (smelt('b:' + u)). Den gir et gullhjørne, men ikke et trinn til: det kom med seieren. */
 function jkNyKopi(res) { const c = res.cau, m = c && !c.isNew && monBy(c.u); if (m && !m.sh && jkMottaker(m.id, m.u)) res.smelt = 'b:' + m.u; }
 /* Prism Lure: litt flaks (JKRS[0]) og JKL.pz trinn til når du vinner. Uten lokk er sjansen som før, og i et raid du har valgt selv JKRS[1]. */
@@ -265,11 +269,13 @@ nxHook('rmChance', 'jakt', () => JKRS[1]);
 nxHook('rmCan', 'jakt', old => { const R = S.raid; return old() || !!(R && !R.hid && !R.rm && !R.ev && !R.dk && !R.bt && !(R.tries > 0) && rmList().length); });
 { const f0 = rmGo; rmGo = function (id) { const on = nxOn('jakt'), R = S.raid, sh = R && R.sh === 1 ? 1 : 0, ok = f0(id); if (ok && on) { const J = jkS(); S.raid.sh = sh; S.raid.rmp = JKRS[S.raid.pz ? 0 : 1]; if (!(J.t.l && J.t.l.id === id)) J.t.l = { id, at: jkNaa('l') }; save(true); } return ok; }; }
 /* Det raidkortet trenger: kan du velge selv (kan), er den som venter en du ikke har (ny = 1: da er den verdt å ta selv om du ikke vet hvem), hvem du jakter på, og hva en
-   seier gir i trinn. */
+   seier gir i trinn (stj = [den du jakter på, en annen] for 1–5 stjerner). */
 function raidValg() {
-  if (!nxOn('jakt') || !S.raid || S.raid.hid || S.raid.ev) return null; const R = S.raid, H = huntNaa('leg'), pz = R.pz ? JKL.pz : 0;
-  return { kan: rmCan() ? 1 : 0, valgt: R.rm ? 1 : 0, id: R.rm || R.seen ? R.id : 0, ny: R.dk || jkEier(R.id) ? 0 : 1, jakt: H, steg: { mine: JKL.win + pz, andre: JKL.oth + pz, tap: JKL.prv }, lokk: pz ? 1 : 0, sjanse: R.rm ? R.rmp || JKRS[1] : 0 };
+  if (!nxOn('jakt') || !S.raid || S.raid.hid || S.raid.ev) return null; const R = S.raid, H = huntNaa('leg'), pz = R.pz ? 1 : 0;
+  return { kan: rmCan() ? 1 : 0, valgt: R.rm ? 1 : 0, id: R.rm || R.seen ? R.id : 0, ny: R.dk || jkEier(R.id) ? 0 : 1, jakt: H, steg: { mine: jkVinn(1, 3, pz), andre: jkVinn(0, 3, pz), tap: JKL.prv, stj: [1, 2, 3, 4, 5].map(s => [jkVinn(1, s, pz), jkVinn(0, s, pz)]) }, lokk: pz, sjanse: R.rm ? R.rmp || JKRS[1] : 0 };
 }
+/* Trinnene en seier over raidet R (S.raid eller et i S.praid) gir i jakten på st stjerner: til lobbyen. */
+function raidSteg(R, st) { if (!nxOn('jakt') || !R || R.jk || R.ev || R.dk) return 0; const T = jkMaal('l'); return jkVinn(T ? T.id === R.id : 1, st, R.pz || (R.k != null && prismHas()) ? 1 : 0); }
 /* c9: LA RAIDET GÅ. Neste trekning kan komme alt neste studiedag. k = et pakke-raid (tomt: raidet i S.raid). o = { se: 1 } sier bare hva som skjer, { ja: 1 } gjelder
    også en shiny: den sier fra først (why 'skinn'), og lar du den gå likevel, får ringen dens en halv ring. ny = arten er ukjent eller mangler hos deg. */
 function raidForbi(k, o) {
@@ -286,7 +292,7 @@ function raidForbi(k, o) {
 
 /* ---------- c5: FIRST LIGHT, den store hendelsen når ringen til en legendarisk er full ---------- */
 /* NÅR: fra kvelden ringen er full, og den venter til du er klar. HVA DU VELGER: hva den er født for (naturen: fart, kraft eller seighet). KAMPEN: et raid mot den
-   skinnende utgaven, ett forsøk per dag. TAPER du, mister du ingenting: den er der i morgen, og halve skaden du gjorde, sitter i. ETT SJELDENT ØYEBLIKK: én av JKKR er
+   skinnende utgaven, ett forsøk per dag. TAPER du, mister du ingenting: den er der i morgen, og skaden du gjorde, sitter i (minst en sjuendedel hver kveld), så ingen lag står fast. ETT SJELDENT ØYEBLIKK: én av JKKR er
    KRONET (avgjort når ringen blir full, og kan ikke trekkes om): himmelen er gull, og den kommer på lagets nivå, ferdig trent og med tre gullhjørner.
    Raidet ligger i S.praid (jk = 1), så kampen, introen og låsen er de samme som i et pakke-raid. S.jk.e[art] = { at, n forsøk, w slitasje, d siste dag, nat, kr }. */
 const jkFro = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; return h >>> 0; };
@@ -295,8 +301,8 @@ function jkLys(id) {
   const E = J.e[id] || (J.e[id] = { at: dayKey(), n: 0, w: 0, d: '', nat: null, kr: jkFro(`${id}|${Math.round(J.c[id] || 0)}|${m0 ? m0.id + ':' + (m0.at || 0) : ''}`) % JKKR === 0 ? 1 : 0 });
   if (!Array.isArray(S.praid)) S.praid = []; const L = S.praid.filter(R => R.jk && R.id === id), open = E.d !== dayKey() || unlOn(), kamp = S.live && S.live.m === 'raid' && S.live.pkr === E.k;
   if (!open || kamp) { if (L.length) S.praid = S.praid.filter(R => !L.includes(R)); return E; }
-  if (L.length) { if (L.length > 1) S.praid = S.praid.filter(R => R === L[0] || !L.includes(R)); E.k = L[0].k; return E; }
-  const t = LEG[id].t, R = { k: S.uid++, id, sh: 1, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), at: dayKey(), pk: '', by: 'your hunt', jk: 1 }; S.praid.unshift(R); E.k = R.k; return E;
+  if (L.length) { if (L.length > 1) S.praid = S.praid.filter(R => R === L[0] || !L.includes(R)); E.k = L[0].k; L[0].slitt = E.w; return E; }
+  const t = LEG[id].t, R = { k: S.uid++, id, sh: 1, lv: raidLvFor(t), fl: raidFloor(), hx: +raidHx(t).toFixed(2), at: dayKey(), pk: '', by: 'your hunt', jk: 1, slitt: E.w }; S.praid.unshift(R); E.k = R.k; return E;
 }
 const jkNatN = (up, dn) => 5 * NST.indexOf(up) + NST.indexOf(dn);
 /* De tre naturene du kan velge, med tallene på nivå 100 (ferdig trent). std = forslaget. */
@@ -310,22 +316,25 @@ function lysListe() {
   return Object.keys(J.e).map(Number).filter(id => LEG[id] && jkFull(id)).map(id => { const E = J.e[id], R = (S.praid || []).find(r => r.jk && r.id === id);
     return { id, navn: D(id)[0], k: R ? R.k : 0, klar: R ? 1 : 0, siden: E.at, forsok: E.n, slitt: E.w, kronet: E.kr, natur: E.nat, valg: jkNaturer(id), lv: R ? raidNow(R).lv : 0, txt: R ? tl(E.kr ? 'The sky turns gold. Shiny {name} is here, crowned.' : 'First light. Shiny {name} has come to meet you.', { name: D(id)[0] }) : tl('It is still here tomorrow, and it is hurt.') }; });
 }
-/* Velger naturen (0–2) og gir raidet til raidBattle(leder, undefined, R). null = ikke klar i dag. */
-function lysStart(id, i) { if (!nxOn('jakt')) return null; const E = jkFull(id) ? jkLys(+id) : null, R = E && (S.praid || []).find(r => r.jk && r.id === +id); if (!R) return null; const N = jkNaturer(+id); E.nat = N[i] ? i : E.nat != null ? E.nat : N.findIndex(x => x.std); save(); return R; }
+/* Velger naturen (0–2) og gir raidet til raidBattle(leder, undefined, R). null = ikke klar i dag. First Light har ikke stjernevalg: den er alltid tre (R.st), og slites i stedet. */
+function lysStart(id, i) { if (!nxOn('jakt')) return null; const E = jkFull(id) ? jkLys(+id) : null, R = E && (S.praid || []).find(r => r.jk && r.id === +id); if (!R) return null; const N = jkNaturer(+id); E.nat = N[i] ? i : E.nat != null ? E.nat : N.findIndex(x => x.std); R.st = 3; save(); return R; }
+/* Det den er slitt fra før, er borte fra HP-en dens for godt (f.max), så den kan ikke lege det igjen, og skiftet kommer ved halvparten av det som er igjen. B.slitt = hvor mye
+   (0–0,98): skjermen kan vise det som en mørk del av måleren. */
 { const f0 = raidBattle; raidBattle = function (lead, demo, R0) {
-    const B = f0(lead, demo, R0); if (R0 && R0.jk && nxOn('jakt')) { const E = jkS().e[R0.id], f = B.foe[0]; if (E && E.w > 0) f.hp = Math.max(1, Math.round(f.max * (1 - Math.min(JKSLM, E.w)))); B.lys = R0.id; } return B; }; }
-/* Når kampen starter: forsøket i dag er brukt, og et Prism Lure som venter, tas av kampen (det brukes aldri på en kopi som smelter inn). */
+    const B = f0(lead, demo, R0); if (R0 && R0.jk && nxOn('jakt')) { const E = jkS().e[R0.id], f = B.foe[0]; if (E && E.w > 0) { B.slitt = Math.min(JKSLM, E.w); f.max = f.hp = Math.max(1, Math.round(f.max * (1 - B.slitt))); } B.lys = R0.id; } return B; }; }
+/* Når kampen starter: forsøket i dag er brukt, og et Prism Lure som venter, tas av kampen (det brukes aldri på en kopi som smelter inn). Flaksen trekkes her, før bildene hentes: da kan den
+   skinne når den kommer, også om kortet viste en vanlig. */
 { const f0 = praidUse; praidUse = function (B) {
     f0(B); const P = B && B.pkd; if (!P || !nxOn('jakt')) return;
-    jkTry(() => { const J = jkS(); if (P.jk) { const E = J.e[P.id]; if (E) E.d = dayKey(); } else { if (!P.pz && !P.sh && prismHas()) { P.pz = 1; prismUse(); } if (P.sh) J.pb = { id: P.id }; } save(true); }); }; }
+    jkTry(() => { const J = jkS(); if (P.jk) { const E = J.e[P.id]; if (E) E.d = dayKey(); } else { if (!P.pz && !P.sh && prismHas()) { P.pz = 1; prismUse(); if (Math.random() < prismP()) { P.sh = 1; if (B.foe && B.foe[0]) B.foe[0].sh = 1; } } if (P.sh) J.pb = { id: P.id }; } save(true); }); }; }
 { const f0 = finishPraid; finishPraid = function (B) {
     if (!nxOn('jakt')) return f0(B); const P = B.pkd || praidBy(B.pkr) || {}, id = B.tr.leg, E = jkS().e[id], lys = P.jk || B.lys || (E && E.k === B.pkr), res = f0(B); jkS().pb = null;
-    jkTry(() => { if (lys) jkLysSlutt(B, id, res); else if (res.win) { res.jk = jkSteg(id, 'seier', P.pz); jkNyKopi(res); } else res.jk = P.sh && !(S.praid || []).some(r => r.k === P.k) ? jkTapt(id) : jkSteg(id, 'tap'); jkFix(); save(true); }); return res; }; }
+    jkTry(() => { if (lys) jkLysSlutt(B, id, res); else if (res.win) { res.jk = jkSteg(id, 'seier', P.pz, 0, jkStj(B)); jkNyKopi(res); } else res.jk = P.sh && !(S.praid || []).some(r => r.k === P.k) ? jkTapt(id) : jkSteg(id, 'tap'); jkFix(); save(true); }); return res; }; }
 function jkLysSlutt(B, id, res) {
   const J = jkS(), E = J.e[id] || { n: 0, w: 0, nat: null, kr: 0 }, nm = D(id)[0]; S.praid = (S.praid || []).filter(r => !(r.jk && r.id === id)); res.lys = { id, kronet: E.kr, forsok: E.n + 1 };
   if (!res.win) {
-    const f = B.foe && B.foe[0], w0 = E.w || 0, skade = f && f.max ? Math.max(0, (1 - w0) - f.hp / f.max) : 0; E.n++; E.w = Math.round(Math.min(JKSLM, w0 + skade * JKSL) * 1000) / 1000; E.d = dayKey(); J.e[id] = E; res.lys.slitt = E.w;
-    res.note = tl('{name} got away, but it is still here tomorrow. Half the damage you did stays.', { name: nm }); return;
+    const f = B.foe && B.foe[0], w0 = E.w || 0, skade = f && f.max ? Math.max(0, (1 - w0) * (1 - f.hp / f.max)) : 0; E.n++; E.w = Math.round(Math.min(JKSLM, w0 + Math.max(JKSMI, skade * JKSL)) * 1000) / 1000; E.d = dayKey(); J.e[id] = E; res.lys.slitt = E.w;
+    res.note = tl('{name} got away, but it is still here tomorrow. The damage you did stays.', { name: nm }); return;
   }
   const m = monBy(res.cau && res.cau.u); if (!m) return; const N = jkNaturer(id), v = N[E.nat != null ? E.nat : N.findIndex(x => x.std)] || N[0];
   m.nat = v.nat; m.hu = dayKey();
@@ -338,7 +347,7 @@ function jkLysSlutt(B, id, res) {
 
 /* ---------- c1: EN LEGENDARISK DU HAR, SMELTER INN ---------- */
 /* Ingen kamp. Hver kopi gir det samme, og alltid noe som synes: (1) et gullhjørne på statsekskanten, en verdi du velger får JKB mer for godt (seks hjørner er fullt),
-   (2) den beste av de to IV-ene i hver verdi, og (3) trinn i den legendariske jakten. Er alle hjørnene gull, gir kopien ett trinn til i stedet. En shiny smelter aldri
+   (2) den beste av de to IV-ene i hver verdi, og (3) ett trinn i den legendariske jakten. Er alle hjørnene gull, gir kopien ett trinn til i stedet. En shiny smelter aldri
    inn: den er alltid en egen. Vil du heller kjempe, står raidet der som før, og en seier gir flere trinn (JKL). Kildene: 'r:<k>' et pakke-raid eller en premie (S.praid),
    'g:<nr>' et møte i gresset (Gym, Nightfall, ekspedisjonen, økter), 'b:<u>' en kopi i boksen (den gir hjørnet og IV-ene, men ikke trinn: de kom da du fikk den). */
 { const f0 = statsOf; statsOf = function (m) { const v = f0(m); if (!m.bd || !nxOn('jakt')) return v; for (let i = 0; i < 6; i++) if (m.bd >> i & 1) v[i] = Math.max(v[i] + 1, Math.floor(v[i] * (1 + JKB))); return v; }; }
@@ -372,10 +381,10 @@ function smeltBoks() {
 /* Det en kopi gir, før du velger: iv = verdiene som løftes, hj = de seks hjørnene (fra og til på nivået den har nå), std = forslaget, steg = trinnene i jakten. */
 function smeltSe(x, til) {
   const c = nxOn('jakt') ? jkKilde(x) : null; if (!c || c.sh) return null; const m = til && monBy(til) && monBy(til).id === c.id && til !== c.u ? monBy(til) : jkMottaker(c.id, c.u); if (!m) return null;
-  const iv1 = m.iv.map((v, i) => Math.max(v, c.iv[i] | 0)), m1 = Object.assign({}, m, { iv: iv1 }), a = statsOf(m), b = statsOf(m1), bd = m.bd | 0, std = jkHjorne(m), T = jkMaal('l'), mine = T ? T.id === c.id : 1, st = c.s === 'b' ? 0 : (mine ? JKL.own : JKL.mlt) + (std < 0 ? 1 : 0);
+  const iv1 = m.iv.map((v, i) => Math.max(v, c.iv[i] | 0)), m1 = Object.assign({}, m, { iv: iv1 }), a = statsOf(m), b = statsOf(m1), bd = m.bd | 0, std = jkHjorne(m), T = jkMaal('l'), mine = T ? T.id === c.id : 1, st = c.s === 'b' ? 0 : JKL.mlt + (std < 0 ? 1 : 0);
   return { x, id: c.id, navn: D(c.id)[0], fra: c.fra, u: m.u, sh: m.sh, lv: m.lv, iv: iv1.map((v, i) => ({ i, navn: SN[i], fra: m.iv[i], til: v })).filter(q => q.til > q.fra), stjerner: [bornStars(m), bornStars(m1)],
     hj: SN.map((n, i) => ({ i, navn: n, gull: bd >> i & 1, fra: a[i], til: bd >> i & 1 ? b[i] : statsOf(Object.assign({}, m1, { bd: bd | 1 << i }))[i] })), std, full: std < 0 ? 1 : 0, kraft: [pwOf(m), pwOf(Object.assign({}, m1, std >= 0 ? { bd: bd | 1 << std } : {}))],
-    steg: st, jakt: T ? T.id : c.id, kamp: c.s === 'r' ? { k: c.k, steg: mine ? JKL.win : JKL.oth } : null, kast: c.s === 'g' ? 1 : 0 };
+    steg: st, jakt: T ? T.id : c.id, kamp: c.s === 'r' ? { k: c.k, steg: jkVinn(mine, 3, prismHas()) } : null, kast: c.s === 'g' ? 1 : 0 };
 }
 /* Smelter inn. i = hjørnet du velger (standard: forslaget). */
 function smelt(x, i, til) {
@@ -484,7 +493,7 @@ if (typeof LNO !== 'undefined') for (const [k, v] of Object.entries({
   'Quiet now. Study 20 minutes and someone comes, maybe {name}.': 'Stille nå. Studer 20 minutter, så kommer noen, kanskje {name}.', 'Quiet now. Pick who to hunt, then study 20 minutes.': 'Stille nå. Velg hvem du jakter på, og studer 20 minutter.',
   'Look closer. This one shines. Let it go, and half its ring is yours.': 'Se nærmere. Denne skinner. Lar du den gå, får du halve ringen dens.', 'It moves on. The next one can show up on your next study day.': 'Den drar videre. Den neste kan komme neste studiedag.',
   'The sky turns gold. Shiny {name} is here, crowned.': 'Himmelen blir gull. Shiny {name} er her, kronet.', 'First light. Shiny {name} has come to meet you.': 'Første lys. Shiny {name} har kommet for å møte deg.', 'It is still here tomorrow, and it is hurt.': 'Den er her i morgen også, og den er skadet.',
-  '{name} got away, but it is still here tomorrow. Half the damage you did stays.': '{name} slapp unna, men den er her i morgen. Halve skaden du gjorde, sitter i.', 'It carried {stone}.': 'Den bar på {stone}.',
+  '{name} got away, but it is still here tomorrow. The damage you did stays.': '{name} slapp unna, men den er her i morgen. Skaden du gjorde, sitter i.', 'It carried {stone}.': 'Den bar på {stone}.',
   'Shiny {name} is yours, crowned.': 'Shiny {name} er din, kronet.', 'Shiny {name} is yours.': 'Shiny {name} er din.', 'Speed': 'Fart', 'Strength': 'Kraft', 'Toughness': 'Seighet', 'Saved team': 'Lagret lag',
   'You have them all, so you choose: hunt time or better potential.': 'Du har alle, så du velger: tid i jakten eller bedre evner.',
   'Win your next legendary raid and your hunt moves {n} steps more. A little shiny luck too · trainer level 20': 'Vinn neste legendariske raid, så går jakten {n} trinn til. Litt shiny-flaks også · trenernivå 20' })) if (LNO[k] == null) LNO[k] = v;
