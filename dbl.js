@@ -266,7 +266,7 @@ function dblSend(B, i, n) {
 }
 /* Evnene ved inngangen (Intimidate, Drizzle, Pressure …), for alle fire i fartsrekkefølge. I prøven treffer Intimidate bare motstanderen i paret. */
 function dblStartAb(B) {
-  const ev = []; GRAV = B.grav || 0; WILD = !!B.tr.wild;
+  const ev = nxOn('gjen') && typeof gjLinjer === 'function' ? gjLinjer(B) : []; GRAV = B.grav || 0; WILD = !!B.tr.wild;
   const all = []; for (const s of ['me', 'foe']) for (let i = 0; i < 2; i++) { const b = dblAt(B, s, i); if (b) all.push({ s, i, b }); }
   all.sort((a, b) => spdB(B, b.b) - spdB(B, a.b));
   for (const x of all) { if (B.over) break; const p = dblPt(B, x.s, x.i, dblAt(B, opp(x.s), x.i) ? x.i : 1 - x.i), n0 = ev.length; abEntry(B, x.s, ev); settle(B, ev); dblTag(ev, n0, p); dblIntim(B, x.s, x.i, x.s === 'me' ? p[1] : p[0], ev); }
