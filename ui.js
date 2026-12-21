@@ -2033,14 +2033,14 @@ const LGWAIT = 400;
 function letGoAsk() {
   const e = E.e, l = [], k = [e.sh === 2 ? 'Shadow' : e.sh ? 'shiny' : '', S.caught[e.id] ? '' : 'new to your collection'].filter(Boolean).join(' and ');
   if ((S.cst || 0) >= 3) l.push(`Your streak of ${S.cst} catches will end.`);
-  if (e.ch != null && S.chain) l.push(`Your chain of ${S.chain.n} will end.`);
+  if (e.ch != null && S.chain) l.push(chainLos(1));
   if (k) l.push(`This one is ${k}.`);
   U.lg = { e, t: performance.now() }; const tt = $('#toast'); if (tt) tt.hidden = true;
   openSheet(`<h2 class="h" style="margin-top:0">Let it go?</h2><p class="sm">${l.length ? l.join('<br>') : 'This encounter will be gone.'}</p>
     <div class="acts"><button type="button" class="btn gold" data-a="close">Keep trying</button><button type="button" class="btn nf" data-a="skip" data-ok="1">Let it go</button></div>`);
 }
 /* Slipper møtet som står (det «Let it go» gjorde før advarselen): rekka nullstilles, og en kjede fra kjedetua ender. */
-function letGo() { cancelAnimationFrame(E.raf); if (E.e && E.e.ch != null && S.chain) { toast(`Your chain of ${S.chain.n} ended.`); S.chain = null; } dropPend(E.e); S.cst = 0; if (engOn()) engDay().k = 0; save(); hunt(); }
+function letGo() { cancelAnimationFrame(E.raf); if (E.e && E.e.ch != null && S.chain) toast(chainLos()); dropPend(E.e); S.cst = 0; if (engOn()) engDay().k = 0; save(); hunt(); }
 /* Hvor god sjansen er med ballen som er valgt (i den grønne sonen). */
 const oddsEl = e => { const o = oddsOf(e, E.ball); return `Catch odds: <b class="od${o}">${['tough', 'even', 'good'][o]}</b>`; };
 /* Det du ser når fangsten sitter: potensialet avsløres stjerne for stjerne, og så det fangsten ga. */
@@ -2158,7 +2158,7 @@ const A = {
   rad: el => { const Q = U.rad, it = Q && Q.items[+el.dataset.i]; U.rad = null; if (!it) return hunt();
     if (it.k === 'chain') { const e = chainEnter(); return e ? meet(e) : hunt(); }
     if (!S.pend.includes(it.e)) return hunt();
-    if (Q.chain && S.chain) { toast(`Your chain of ${S.chain.n} ended.`); S.chain = null; save(); }
+    if (Q.chain && S.chain) { toast(chainLos()); save(); }
     meet(it.e); },
   toshop: () => { closeOv(); U.tab = 'butikk'; render(); },
   ball: el => { if (E.busy) return; E.ball = el.dataset.k; drawEnc(false); aim(); },

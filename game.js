@@ -842,6 +842,8 @@ function chainCaught(e, mon) {
   if (!C && !isLeg(e.id) && e.t < 4 && !e.sure) { S.chain = { id: b, n: 1, sg: rnd(3) }; return { n: 1, egg: -1, start: 1 }; }
   return null;
 }
+/* Kjeden når et møte i den slippes (letGo og radaren i ui.js): den ender. ask = bare teksten i spørsmålet. jakt.js tar over (den mister noen ledd). */
+function chainLos(ask) { const n = S.chain.n; if (!ask) S.chain = null; return ask ? `Your chain of ${n} will end.` : `Your chain of ${n} ended.`; }
 
 /* ---------- Tilstand ---------- */
 const KEY = 'fokusdex.v1';
@@ -885,7 +887,8 @@ function fresh() {
     sndc: 0,
     /* r3d: Kyogre, Groudon eller Articuno som et av de neste raidene (v98, migrate19, r3dPick i league.js): arten mens det venter, −arten når det er brukt,
        0 = ingen (nye spillere fra v98, og en lagring som ikke var startet). */
-    r3d: 0
+    r3d: 0,
+    jk: null   /* NATT: jakten (jkS i jakt.js fyller den) */
   };
 }
 let S = fresh();
@@ -1957,7 +1960,8 @@ const shinyBoost = () => S.shb && S.shb.until > Date.now() ? S.shb.m : 1;
    Typejakt: S.shy = { d: dag, t: type } gir ×SH2HUNT i gresset for arter med typen, den dagen. Uten nøkkelen er encShP nøyaktig det gamle uttrykket. */
 const SH2G = { n: 1000, cap: 1 / 100, kcap: 1 / 50 }, SH2P = { n: 1000, cap: 1 / 100, pity: 0 }, SH2PRISM = 0.2, SH2HUNT = 3;   /* prism1 (Jazz 19.12: «1 av 5»): 0.05 → 0.2, det butikken lover */
 /* Prism Lure: sjansen for shiny i raidet og i rematch (pg12), PRISMP, eller SH2PRISM (1 av 5 fra prism1, før 1 av 20) med sh2 (R2). Samlingen 15.12: huben, «rematch skal lese PRISMP (1/20 med R2)». */
-const prismP = () => typeof sh2On === 'function' && sh2On() ? SH2PRISM : PRISMP;
+const prismP0 = () => typeof sh2On === 'function' && sh2On() ? SH2PRISM : PRISMP;
+const prismP = () => nx('prismP', prismP0);
 /* prism2 (Jazz 19.12: «Alle mine raid framover»): et fast Prism Lure bare for eieren (S.prismAll i lagringen hans og isAdmin). prismHas = et lokk virker
    nå (kjøpt eller fast); prismUse = det neste raidet tar lokket (et kjøpt brukes opp, det faste står). */
 const prismAll = () => !!S.prismAll && typeof isAdmin === 'function' && isAdmin();
@@ -2489,7 +2493,8 @@ const dupCmpOf = pw => (a, b) => (b.sh ? 1 : 0) - (a.sh ? 1 : 0) || starsFor(ivS
 const dupCmp = dupCmpOf(dupPw);
 /* Det sjeldne en Pokémon (eller et kort) er født med: blir uten at du velger det, også i pakkene. sh = 2 er den mørke (Shadow Mewtwo). */
 const dupRare = m => m.sh === 2 ? 'Shadow' : m.sh ? 'Shiny' : isLeg(m.id) ? 'Legendary' : szOf(m) === 3 ? 'Giant' : ivSum(m) >= IVTOP ? starsFor(ivSum(m)) + ' stars' : '';
-const dupWhy = m => S.party.includes(m.u) ? 'Team' : m.fav ? 'Favourite' : '';
+const dupWhy0 = m => S.party.includes(m.u) ? 'Team' : m.fav ? 'Favourite' : '';
+const dupWhy = (m) => nx('dupWhy', dupWhy0, m);
 const dupSpot = m => { const e = typeof evNow === 'function' ? evNow() : null; return !!e && e.k === 'stars' && (e.stars || []).includes(m.u); };
 const dupKeep = (m, g) => m.kp === 1 ? 'Your pick' : m === g.best ? 'Best' : m.kp === 2 ? '' : dupRare(m) || (evSum(m) || (m.ht && m.ht.some(Boolean)) ? 'Trained' : m.ms ? 'Mega Stone' : heldOf(m) ? 'Item' : dupSpot(m) ? 'Spotlight' : '');
 function dupGroups() {
