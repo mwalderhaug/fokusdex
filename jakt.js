@@ -37,8 +37,8 @@ const jkTry = f => { try { return f(); } catch (e) { if (JKTEST) throw e; return
 /* ---------- Tilstanden: S.jk ---------- */
 /* v versjonen · t0 da jakten ble slått på · t { g: vanlig, l: legendarisk, s: den aktive } med { id, at, a: valgt av appen } · p poengene per ring og enhet ·
    c tatt ut · z størrelsen (låst når ringen får sitt første poeng) · k kjedene som hviler · e First Light per art · g valgene fra pakkene · n antall fullført ·
-   lg de siste · sp ringer som skylder deg et møte · f formen du valgte per ring · pb en shiny i en kamp som er i gang. */
-const jkNy = () => ({ v: 1, t0: 0, t: { g: null, l: null, s: null }, p: {}, c: {}, z: {}, k: {}, e: {}, g: [], n: { g: 0, l: 0, m: 0 }, lg: [], sp: {}, f: {}, pb: null });
+   lg de siste · sp ringer som skylder deg et møte · f formen du valgte per ring · pb en shiny i en kamp som er i gang · td dagen et tap sist ga et trinn. */
+const jkNy = () => ({ v: 1, t0: 0, t: { g: null, l: null, s: null }, p: {}, c: {}, z: {}, k: {}, e: {}, g: [], n: { g: 0, l: 0, m: 0 }, lg: [], sp: {}, f: {}, pb: null, td: '' });
 let _jkOk = null;
 function jkS() {
   let J = S.jk; if (J && J === _jkOk) return J;
@@ -254,11 +254,17 @@ function jkSteg(id, slag, pz, mer, st) {
   const mine = T.id === id, n = (slag === 'seier' ? jkVinn(mine, st, pz) : slag === 'tap' ? JKL.prv : JKL.mlt) + (mer || 0), a = jkRing(T.id, T.id); jkAdd(T.id, n); const z = jkRing(T.id, T.id);
   return { id: T.id, key: T.id, navn: D(T.id)[0], n, mine: mine ? 1 : 0, f0: a.f, f1: z.f, seire: z.seire, full: z.full && !a.full ? 1 : 0 };
 }
+/* Et tap gir ett trinn, men bare når du prøvde (tre runder, eller en tidel av HP-en), og høyst én gang om dagen så lenge raidet står der ennå: ellers kunne ringen fylles
+   ved å gi opp med en gang, om og om igjen. borte = raidet forsvant med tapet. */
+function jkTapSteg(B, id, borte) {
+  const J = jkS(), f = B.foe && B.foe[0]; if (!((B.turn | 0) >= 3 || (f && f.max && f.hp <= f.max * 0.9))) return null;
+  if (!borte) { if (J.td === dayKey()) return null; J.td = dayKey(); } return jkSteg(id, 'tap');
+}
 /* En shiny som gikk tapt i en kamp: ringen til arten får en halv ring, så den aldri er borte for godt. */
 function jkTapt(id) { if (!LEG[id]) return null; const a = jkRing(id, id); jkAdd(id, jkStr0(id) * JKL.tap); const z = jkRing(id, id); return { id, key: id, navn: D(id)[0], tapt: 1, f0: a.f, f1: z.f, full: z.full && !a.full ? 1 : 0 }; }
 { const f0 = finishRaid; finishRaid = function (B) {
     if (!nxOn('jakt')) return f0(B); const R = S.raid ? Object.assign({}, S.raid) : null, res = f0(B); if (!R || R.ev || (B.tr && B.tr.dk)) return res;
-    jkTry(() => { if (res.win) { res.jk = jkSteg(R.id, 'seier', R.pz, 0, jkStj(B)); jkNyKopi(res); } else res.jk = R.sh && (!S.raid || S.raid.id !== R.id) ? jkTapt(R.id) : jkSteg(R.id, 'tap'); jkFix(); save(true); }); return res; }; }
+    jkTry(() => { if (res.win) { res.jk = jkSteg(R.id, 'seier', R.pz, 0, jkStj(B)); jkNyKopi(res); } else res.jk = R.sh && (!S.raid || S.raid.id !== R.id) ? jkTapt(R.id) : jkTapSteg(B, R.id, 0); jkFix(); save(true); }); return res; }; }
 /* En ny kopi av en du hadde: skjermen kan tilby å smelte den inn med en gang (smelt('b:' + u)). Den gir et gullhjørne, men ikke et trinn til: det kom med seieren. */
 function jkNyKopi(res) { const c = res.cau, m = c && !c.isNew && monBy(c.u); if (m && !m.sh && jkMottaker(m.id, m.u)) res.smelt = 'b:' + m.u; }
 /* Prism Lure: litt flaks (JKRS[0]) og JKL.pz trinn til når du vinner. Uten lokk er sjansen som før, og i et raid du har valgt selv JKRS[1]. */
@@ -329,7 +335,7 @@ function lysStart(id, i) { if (!nxOn('jakt')) return null; const E = jkFull(id) 
     jkTry(() => { const J = jkS(); if (P.jk) { const E = J.e[P.id]; if (E) E.d = dayKey(); } else { if (!P.pz && !P.sh && prismHas()) { P.pz = 1; prismUse(); if (Math.random() < prismP()) { P.sh = 1; if (B.foe && B.foe[0]) B.foe[0].sh = 1; } } if (P.sh) J.pb = { id: P.id }; } save(true); }); }; }
 { const f0 = finishPraid; finishPraid = function (B) {
     if (!nxOn('jakt')) return f0(B); const P = B.pkd || praidBy(B.pkr) || {}, id = B.tr.leg, E = jkS().e[id], lys = P.jk || B.lys || (E && E.k === B.pkr), res = f0(B); jkS().pb = null;
-    jkTry(() => { if (lys) jkLysSlutt(B, id, res); else if (res.win) { res.jk = jkSteg(id, 'seier', P.pz, 0, jkStj(B)); jkNyKopi(res); } else res.jk = P.sh && !(S.praid || []).some(r => r.k === P.k) ? jkTapt(id) : jkSteg(id, 'tap'); jkFix(); save(true); }); return res; }; }
+    jkTry(() => { if (lys) jkLysSlutt(B, id, res); else if (res.win) { res.jk = jkSteg(id, 'seier', P.pz, 0, jkStj(B)); jkNyKopi(res); } else { const borte = !(S.praid || []).some(r => r.k === P.k); res.jk = P.sh && borte ? jkTapt(id) : jkTapSteg(B, id, borte); } jkFix(); save(true); }); return res; }; }
 function jkLysSlutt(B, id, res) {
   const J = jkS(), E = J.e[id] || { n: 0, w: 0, nat: null, kr: 0 }, nm = D(id)[0]; S.praid = (S.praid || []).filter(r => !(r.jk && r.id === id)); res.lys = { id, kronet: E.kr, forsok: E.n + 1 };
   if (!res.win) {
