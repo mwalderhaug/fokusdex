@@ -1,6 +1,6 @@
 'use strict';
 /* Fokusdex – NATT · jakt (21.12.2026): Hunt, eide legendariske som smelter inn, packs og duplikater. Bare regler, ingen DOM; skjermene leser funksjonene nederst
-   i hver del. Alt står bak nxOn('jakt'): med delen av er appen som v177. Målingene står i work/steg7/natt/sim/ og testen i work/sim/t_n_jakt.js.
+   i hver del. Alt står bak nxOn('jakt'): med delen av er appen som v177. Målingene: work/sim/m_jakt.js. Testen: work/sim/t_n_jakt.js.
 
    JAKTEN (c2, c4). Du velger én (huntSett), og en ring fylles til den er full. Full ring er en sikker shiny. En vanlig art fylles av studieminutter og fangster,
    en legendarisk av raidseire og kopier som smelter inn. Det den aktive jakten ikke kan bruke, går til den forrige av det andre slaget (studieminutter kan
@@ -10,20 +10,20 @@
    dobler dem. Merket i journalen (S.jr[].j) sier hvilke økter som er talt. Det som er tatt ut (S.jk.c), følger lagringen som vinner, sammen med Pokémonen det ga: taper lagringen med den nye shinyen, står ringen full igjen.
    Hvem du jakter på, er det siste valget (tidsstemplet). */
 
-/* ---------- Tallene (stilt med work/steg7/natt/sim/n_uke.js) ---------- */
+/* ---------- Tallene (stilt med work/sim/m_jakt.js) ---------- */
 /* Poengene i en vanlig ring etter klassen (common, uncommon, rare, epic), og gangeren etter karakteren til den beste formen (A og under, S, SS, SS+; JKGC i facPow). */
 const JKR = [1250, 1400, 1800, 2100], JKG = [1, 1.2, 1.4, 1.6], JKGC = [78, 85, 92];
 /* Poengene: ett per studieminutt (halvt etter dagstaket), any for en fangst, hit + ch per ledd i kjeden (til chm ledd) for en av linja du jakter på.
    JKH = poeng per studietime i vanlig spill (målt), bare til «omtrent så mange timer igjen». */
-const JKP = { any: 2, hit: 8, ch: 0.5, chm: 20 }, JKH = [104, 90, 82, 70];
+const JKP = { any: 2, hit: 8, ch: 0.5, chm: 20 }, JKH = [95, 88, 82, 69];
 /* Hvor ofte et vanlig møte blir den du jakter på, etter klassen. Det tar bare plassen til et møte i samme klasse (common og uncommon regnes som én), så jakten gir
    verken flere eller sjeldnere møter enn før, og myntene står. JKSP = ringen går forbi en fjerdedel: da er ett av møtene den, uansett klasse. */
-const JKQ = [0.35, 0.35, 0.6, 1], JKSP = 4;
+const JKQ = [0.45, 0.45, 0.6, 1], JKSP = 4;
 /* Kjeden: et bom koster JKTAP[0] ledd, og stikker den av eller slippes, JKTAP[1] (før: hele kjeden). JKKC = taket for shiny-sjansen i kjeden mens du jakter. */
 const JKTAP = [3, 6], JKKC = 1 / 200;
-/* De legendariske: n trinn i ringen (ganget med JKG). win = seier over den du jakter på, oth = over en annen, own = en kopi av den smelter inn, mlt = en annen kopi,
-   pz = tillegget for et Prism Lure, tap = delen av ringen en tapt shiny gir. JKRS = shiny-sjansen i et raid: med Prism Lure, og i et raid du har valgt selv. */
-const JKL = { n: 20, win: 4, oth: 2, own: 2, mlt: 1, pz: 2, tap: 0.5 }, JKRS = [1 / 25, 1 / 100];
+/* De legendariske: n trinn i ringen (ganget med JKG). win = seier over den du jakter på, oth = over en annen, prv = et forsøk som ikke holdt (så et svakt lag også
+   kommer fram), own = en kopi av den smelter inn, mlt = en annen kopi, pz = tillegget for et Prism Lure, tap = delen av ringen en tapt shiny gir. JKRS = shiny-sjansen i et raid: med Prism Lure, og i et raid du har valgt selv. */
+const JKL = { n: 20, win: 4, oth: 2, prv: 1, own: 2, mlt: 1, pz: 2, tap: 0.5 }, JKRS = [1 / 25, 1 / 100];
 /* Gullhjørnet (m.bd, en bit per verdi): JKB mer i verdien, for godt. Seks hjørner er fullt. */
 const JKB = 0.02;
 /* First Light: kronet én av JKKR; en tapt kamp tar JKSL av skaden med til neste forsøk, høyst JKSLM. */
@@ -244,29 +244,31 @@ function gressNaa() {
 }
 
 /* ---------- De legendariske: trinnene ---------- */
-/* Ett trinn, eller flere, i ringen til den du jakter på. Jakter du ikke på noen, er det den du nettopp møtte som får det, og den blir jakten. */
+/* Ett trinn, eller flere, i ringen til den du jakter på (slag: 'seier', 'tap' eller 'kopi'). Jakter du ikke på noen, er det den du nettopp møtte som får det, og den blir jakten. */
 function jkSteg(id, slag, pz, mer) {
   const J = jkS(); let T = jkMaal('l'); if (!T) { if (!LEG[id] || (J.t.l && J.t.l.id === 0)) return null; T = J.t.l = { id, at: 1, a: 1 }; }
-  const mine = T.id === id, n = (slag === 'seier' ? (mine ? JKL.win : JKL.oth) + (pz ? JKL.pz : 0) : mine ? JKL.own : JKL.mlt) + (mer || 0), a = jkRing(T.id, T.id); jkAdd(T.id, n); const z = jkRing(T.id, T.id);
+  const mine = T.id === id, n = (slag === 'seier' ? (mine ? JKL.win : JKL.oth) + (pz ? JKL.pz : 0) : slag === 'tap' ? JKL.prv : mine ? JKL.own : JKL.mlt) + (mer || 0), a = jkRing(T.id, T.id); jkAdd(T.id, n); const z = jkRing(T.id, T.id);
   return { id: T.id, key: T.id, navn: D(T.id)[0], n, mine: mine ? 1 : 0, f0: a.f, f1: z.f, seire: z.seire, full: z.full && !a.full ? 1 : 0 };
 }
 /* En shiny som gikk tapt i en kamp: ringen til arten får en halv ring, så den aldri er borte for godt. */
 function jkTapt(id) { if (!LEG[id]) return null; const a = jkRing(id, id); jkAdd(id, jkStr0(id) * JKL.tap); const z = jkRing(id, id); return { id, key: id, navn: D(id)[0], tapt: 1, f0: a.f, f1: z.f, full: z.full && !a.full ? 1 : 0 }; }
 { const f0 = finishRaid; finishRaid = function (B) {
     if (!nxOn('jakt')) return f0(B); const R = S.raid ? Object.assign({}, S.raid) : null, res = f0(B); if (!R || R.ev || (B.tr && B.tr.dk)) return res;
-    jkTry(() => { if (res.win) { res.jk = jkSteg(R.id, 'seier', R.pz); jkNyKopi(res); } else if (R.sh && (!S.raid || S.raid.id !== R.id)) res.jk = jkTapt(R.id); jkFix(); save(true); }); return res; }; }
+    jkTry(() => { if (res.win) { res.jk = jkSteg(R.id, 'seier', R.pz); jkNyKopi(res); } else res.jk = R.sh && (!S.raid || S.raid.id !== R.id) ? jkTapt(R.id) : jkSteg(R.id, 'tap'); jkFix(); save(true); }); return res; }; }
 /* En ny kopi av en du hadde: skjermen kan tilby å smelte den inn med en gang (smelt('b:' + u)). Den gir et gullhjørne, men ikke et trinn til: det kom med seieren. */
 function jkNyKopi(res) { const c = res.cau, m = c && !c.isNew && monBy(c.u); if (m && !m.sh && jkMottaker(m.id, m.u)) res.smelt = 'b:' + m.u; }
 /* Prism Lure: litt flaks (JKRS[0]) og JKL.pz trinn til når du vinner. Uten lokk er sjansen som før, og i et raid du har valgt selv JKRS[1]. */
 nxHook('prismP', 'jakt', () => JKRS[0]);
 nxHook('rmChance', 'jakt', () => JKRS[1]);
-/* Hvert raid som ikke er prøvd, kan byttes mot en legendarisk du har: det ukjente (kanskje en ny), eller den du jakter på. Den du velger, blir jakten. */
-nxHook('rmCan', 'jakt', old => { const R = S.raid; return old() || !!(R && !R.hid && !R.rm && !R.ev && !R.dk && !(R.tries > 0) && rmList().length); });
-{ const f0 = rmGo; rmGo = function (id) { const ok = f0(id); if (ok && nxOn('jakt')) { const J = jkS(); if (!(J.t.l && J.t.l.id === id)) J.t.l = { id, at: jkNaa('l') }; save(true); } return ok; }; }
-/* Det raidkortet trenger: kan du velge selv, hvem du jakter på, og hva en seier gir. */
+/* Hvert raid som ikke er prøvd, kan byttes mot en legendarisk du har: det ukjente, eller den du jakter på. Den du velger, blir jakten. Var raidet du byttet bort, shiny,
+   er den nye det også (sjansen er trukket én gang, da raidet kom), så et bytte aldri kaster en shiny du ikke visste om. */
+nxHook('rmCan', 'jakt', old => { const R = S.raid; return old() || !!(R && !R.hid && !R.rm && !R.ev && !R.dk && !R.bt && !(R.tries > 0) && rmList().length); });
+{ const f0 = rmGo; rmGo = function (id) { const on = nxOn('jakt'), R = S.raid, sh = R && R.sh === 1 ? 1 : 0, ok = f0(id); if (ok && on) { const J = jkS(); S.raid.sh = sh; S.raid.rmp = JKRS[S.raid.pz ? 0 : 1]; if (!(J.t.l && J.t.l.id === id)) J.t.l = { id, at: jkNaa('l') }; save(true); } return ok; }; }
+/* Det raidkortet trenger: kan du velge selv (kan), er den som venter en du ikke har (ny = 1: da er den verdt å ta selv om du ikke vet hvem), hvem du jakter på, og hva en
+   seier gir i trinn. */
 function raidValg() {
   if (!nxOn('jakt') || !S.raid || S.raid.hid || S.raid.ev) return null; const R = S.raid, H = huntNaa('leg'), pz = R.pz ? JKL.pz : 0;
-  return { kan: rmCan() ? 1 : 0, valgt: R.rm ? 1 : 0, id: R.rm || R.seen ? R.id : 0, jakt: H, steg: { mine: JKL.win + pz, andre: JKL.oth + pz }, lokk: pz ? 1 : 0, sjanse: R.rm ? R.rmp || JKRS[1] : 0 };
+  return { kan: rmCan() ? 1 : 0, valgt: R.rm ? 1 : 0, id: R.rm || R.seen ? R.id : 0, ny: R.dk || jkEier(R.id) ? 0 : 1, jakt: H, steg: { mine: JKL.win + pz, andre: JKL.oth + pz, tap: JKL.prv }, lokk: pz ? 1 : 0, sjanse: R.rm ? R.rmp || JKRS[1] : 0 };
 }
 /* c9: LA RAIDET GÅ. Neste trekning kan komme alt neste studiedag. k = et pakke-raid (tomt: raidet i S.raid). o = { se: 1 } sier bare hva som skjer, { ja: 1 } gjelder
    også en shiny: den sier fra først (why 'skinn'), og lar du den gå likevel, får ringen dens en halv ring. ny = arten er ukjent eller mangler hos deg. */
@@ -318,7 +320,7 @@ function lysStart(id, i) { if (!nxOn('jakt')) return null; const E = jkFull(id) 
     jkTry(() => { const J = jkS(); if (P.jk) { const E = J.e[P.id]; if (E) E.d = dayKey(); } else { if (!P.pz && !P.sh && prismHas()) { P.pz = 1; prismUse(); } if (P.sh) J.pb = { id: P.id }; } save(true); }); }; }
 { const f0 = finishPraid; finishPraid = function (B) {
     if (!nxOn('jakt')) return f0(B); const P = B.pkd || praidBy(B.pkr) || {}, id = B.tr.leg, E = jkS().e[id], lys = P.jk || B.lys || (E && E.k === B.pkr), res = f0(B); jkS().pb = null;
-    jkTry(() => { if (lys) jkLysSlutt(B, id, res); else if (res.win) { res.jk = jkSteg(id, 'seier', P.pz); jkNyKopi(res); } else if (P.sh && !(S.praid || []).some(r => r.k === P.k)) res.jk = jkTapt(id); jkFix(); save(true); }); return res; }; }
+    jkTry(() => { if (lys) jkLysSlutt(B, id, res); else if (res.win) { res.jk = jkSteg(id, 'seier', P.pz); jkNyKopi(res); } else res.jk = P.sh && !(S.praid || []).some(r => r.k === P.k) ? jkTapt(id) : jkSteg(id, 'tap'); jkFix(); save(true); }); return res; }; }
 function jkLysSlutt(B, id, res) {
   const J = jkS(), E = J.e[id] || { n: 0, w: 0, nat: null, kr: 0 }, nm = D(id)[0]; S.praid = (S.praid || []).filter(r => !(r.jk && r.id === id)); res.lys = { id, kronet: E.kr, forsok: E.n + 1 };
   if (!res.win) {
