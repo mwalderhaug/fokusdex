@@ -2,6 +2,7 @@
 /* Fokusdex – NATT (21.12.2026): nøkkelen og krokene for den store ombyggingen. Alt nytt fra natta ligger bak nxOn('<del>'), så det gamle kan slås på igjen.
    NØKKELEN: localStorage 'fokusdex.natt' === '0' gir hele den gamle appen (?natt=0 for siden). Én del av: ?nx=-raid,-jakt eller localStorage 'fokusdex.nx' = '-raid,-jakt'.
    DELENE: ds (designsystemet) · rom (navigeringen) · rate (karakteren F–SS+) · bygg (lagforslag og Make ready) · raid (raidreglene) · jakt (Hunt, eid legendary, packs, duplikater) ·
+   mega (mega, primal, permanent) · vekst (nivå, trening, EV, IV, størrelse, shiny) ·
    gjen (items: Equip team, Sash og bær tilbake, Workshop) · modus (liga, Nightfall, Gym, ekspedisjon, pass) · kamp (kampskjermen) · lyd.
    KROKENE: gamle funksjoner som er const, kan ikke pakkes inn utenfra. De kaller nx('<navn>', <den gamle>, ...argumentene), og en ny fil tar over med
    nxHook('<navn>', '<del>', (gammel, ...argumentene) => …). Uten krok, eller med delen av, svarer den gamle. En ny krok i en gammel fil er én linje og skrives i work/steg7/natt/KROKER.md. */
