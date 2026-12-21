@@ -5,7 +5,7 @@
    1. Det en Pokémon holder, er dens. Focus Sash og bær virker én gang per kamp og er tilbake når kampen er over, i alle moduser, og også når den gis opp,
       appen lukkes eller fristen går ut. Det tas aldri fra den ekte Pokémonen (kroken i heldUse, battle.js), så det finnes ingenting å gi tilbake eller miste.
    2. To på samme lag kan ikke bruke den samme tingen. Holder to den samme, beholder den som har mest nytte av den, og de andre LÅNER den nest beste for seg:
-      fra sekken, fra en i Box som ikke er med, eller fra huset (GJHUS: høyst like dyrt som det den holder, så ingen står tomhendt og ingen tjener på det).
+      fra sekken, fra en i Box som ikke er med, eller fra huset (GJHUSP: så ingen står tomhendt, og ingen har det verre enn før regelen).
       Lånet finnes bare i kampen (b.item): lagringen røres aldri, ingen i Box mister noe, og Arceus beholder typen sin. Kampen sier det (startAbil), og
       skjermene leser det samme svaret fra gjLag().
    3. Motstanderne følger samme regel (divHeld og gd3Items under; Nightfall gjorde det fra før).
@@ -14,10 +14,11 @@
    FOR SKJERMENE (ingen DOM, ingenting lagres, unntatt gjGi). us = u-er eller Pokémon, laget når den mangler. mo = 'liga' (som før), 'raid' eller 'lik' (Gym,
    Nightfall, cup og ekspedisjonen: like nivåer). Prosenten p er hvor mye mer den rekker før den besvimer.
      gjInfo(k)            { k, n, d, g: 'once' | 'plate' | 'gear', img, ty, ikon, tall, naar, en, pris, nv, ned }: tingen som ikon og tall
-     gjPasser(k, us, mo)  [{ u, p, o }]: hvem den passer best til, den beste først (o = 0–1, søylen mot den beste)
+     gjPasser(k, us, mo)  [{ u, p, o }]: hvem den passer best til, den beste først (o = 0–1, søylen mot den beste). Rundt 1 ms per ny Pokémon: et lag, ikke hele Box
      gjFor(m, mo, us)     [{ k, p, o, fra: 'her' | 'sekk' | 'lag' | 'box' | 'butikk' | 'laast', hos }]: alt for én, det beste først
      gjLedig(k, us)       { sekk, lag: [u], box: [u], alle, pris, nv, kan }: hvor den er (lag = på laget, box = hos andre)
-     gjLag(us, mo)        [{ u, k, b, fra, hos }]: det hver holder (k) og det den bruker i kampen (b); fra 'egen', eller lånt fra 'sekk', 'box' eller 'hus'
+     gjLag(us, mo)        [{ u, k, b, fra, hos }]: det hver holder (k) og det den bruker i kampen (b); fra 'egen', eller lånt fra 'sekk', 'box' eller 'hus'. Send mo: lånet
+                          kan være et annet i raid enn i ligaen
      gjTekst(r)           én linje om et lån · gjBeste(us, mo) [k]: den beste fordelingen av det du eier, uten to like (grunnlaget for Equip team)
      gjGi(m, k)           gir k til m uten at laget får to like: holder en på laget den, bytter de to. Antallet av hver ting er det samme før og etter. */
 const gjOn = () => nxOn('gjen');
@@ -37,7 +38,7 @@ function gjInfo(k) {
    Den spiller i tankene mot et panel (gjPanel: de 35 beste vanlige på divisjonens nivå, eller annenhver raidboss på nivået ditt), med spillets egen skaderegning
    (estDmg), til den besvimer. Tallet er hvor mange HP-streker den tar først (gjUt), og verdien er hvor mange flere det blir med tingen.
    GJMO: g = hvor hardt motstanderen slår mot panelet, o = hvor hardt du slår, n = handlingene bossen får per runde. GJW: vekten per virkning.
-   Stilt mot 252 000 simulerte kamper med tre lag i ligafinaler og raid. Hvilken ting som er best for laget, treffer den godt (r 0,88–0,97). Hvem av de seks som
+   Stilt mot over 250 000 simulerte kamper med tre lag i ligafinaler og raid. Hvilken ting som er best for laget, treffer den godt (r 0,88–0,97). Hvem av de seks som
    bør holde den, er mer usikkert (r rundt 0,5): bruk det til å foreslå, ikke som en fasit. Den som går ut først, står lengst inne (GJFORST). */
 const GJMO = { liga: { g: 1.3, o: 0.55, n: 1 }, lik: { g: 1.1, o: 0.6, n: 1 }, raid: { g: 1, o: 1, n: 1.8 } };
 const GJWL = { sash: 1.2, heal: 0.7, left: 1.3, lo: 0.3, belt: 0.7, helm: 0.8, fart: 0.7 }, GJW = { liga: GJWL, lik: GJWL, raid: { sash: 0.8, heal: 0.65, left: 0.9, lo: 1.2, helm: 1.3, bell: 0.5, fart: 0.2 } };
@@ -144,7 +145,11 @@ function gjFor(m, mo, us) {
 
 /* ---------- Ingen to like: hvem beholder, og hva de andre låner ---------- */
 const gjToLike = ms => { const s = new Set(); for (const m of ms) { const k = gjEn(m); if (!k) continue; if (s.has(k)) return true; s.add(k); } return false; };
-const GJHUSP = 300;   /* huset låner ut det som koster like mye eller mindre enn det den holder, og alltid et bær (≤ GJHUSP) */
+/* HUSET er til for at regelen ikke skal gjøre det verre for spilleren (oppdraget b7). Det låner ut det som koster like mye eller mindre enn det den holder, og alltid
+   bærene (GJHUSP). Er ingenting av det like godt, låner det ut den dyrere tingen som er nærmest over i verdi. Aldri en Focus Sash.
+   Målt i finalen (seks like, fylt på før hver kamp i den gamle regelen, tre lag, 2 000 kamper hver): fra −2,1 ±2,4 til +12,1. En strengere utgave, der også bærene bare
+   var det nærmeste, tok 3,9 ±1,6 fra det svake laget med seks Sash. Prisen er at to billige like kan gi et litt bedre bær gratis. */
+const GJHUSP = 300;
 /* Deler ut fra lista kand(m, i) = [{ k, v, fra, hos }] uten at noe i tatt går igjen: det som gir mest først, så to og to byttet når summen blir større. */
 function gjTildel(ms, kand, tatt) {
   const K = ms.map((m, i) => kand(m, i).filter(c => c.v > 0 && !tatt.has(c.k)).sort((a, b) => b.v - a.v)), ut = ms.map(() => null), T = new Set(tatt);
@@ -158,8 +163,11 @@ function gjLag(us, mo) {
   const ms = gjMons(us), L = ms.map(m => { const k = gjEn(m); return { u: m.u, k, b: k, fra: k ? 'egen' : '', hos: 0 }; }); if (!gjToLike(ms)) return L;
   const eid = ms.some(m => m.u != null) ? gjEid(ms, 0) : new Map(), tatt = new Set(L.map(r => r.k).filter(Boolean)), laan = [];
   const kand = (m, k0, i) => {
-    const C = [], ark = m.id === ARCEUS, mx1 = Math.max(GJHUSP, HELD[k0].p);   /* Arceus låner aldri en plate: typen følger den den selv holder */
-    for (const k in HELD) { const h = HELD[k]; if (tatt.has(k) || (ark && h.ty != null)) continue; const e = eid.get(k), hus = !e && !h.sash && h.p <= mx1; if (e || hus) C.push({ k, v: Math.max(gjVerdi(m, k, mo), 1e-6) * gjFw(i, mo) * (e ? 1.02 : 1), fra: e ? e.fra : 'hus', hos: e ? e.hos : 0 }); }
+    const C = [], ark = m.id === ARCEUS, mx1 = Math.max(GJHUSP, HELD[k0].p), f = gjFw(i, mo), v0 = gjVerdi(m, k0, mo) * f;   /* Arceus låner aldri en plate: typen følger den den selv holder */
+    for (const k in HELD) {
+      const h = HELD[k]; if (tatt.has(k) || (ark && h.ty != null)) continue; const e = eid.get(k), v = Math.max(gjVerdi(m, k, mo), 1e-6) * f;
+      if (e) C.push({ k, v: v * 1.02, fra: e.fra, hos: e.hos }); else if (!h.sash && (h.p <= mx1 || v >= v0)) C.push({ k, v: h.p <= mx1 ? v : v0 - (v - v0) * 1e-3, fra: 'hus', hos: 0 });   /* dyrere ting bare for å holde den skadesløs: den nærmeste over det den mister */
+    }
     return C;
   };
   for (const k of new Set(L.map(r => r.k).filter(Boolean))) {
@@ -217,11 +225,11 @@ function gjKamp(B) {
   return B;
 }
 { const f = mkBattle; mkBattle = function (me, foe, tr, x) { const B = f(me, foe, tr, x); return gjOn() ? gjKamp(B) : B; }; }
-/* Linja i kampen, før egenskapene: «Only one Life Orb per team. Dialga takes the Rocky Helmet!» Er det tre eller flere, sies det samlet. */
+/* Linja i kampen, før egenskapene: «Only one Life Orb per team. Dialga takes the Chople Berry!» (borrows når den ikke er fra sekken). Er det tre eller flere, sies det samlet. */
 function gjLinjer(B) {
   const L = (B.gjl || []).filter(r => r.b && B.me[r.i]); if (!L.length) return [];
   if (L.length > 2) return [{ t: 'msg', s: `Only one of each item per team. ${NUMW[L.length][0].toUpperCase() + NUMW[L.length].slice(1)} of yours take something else!` }];
-  return L.map(r => ({ t: 'msg', s: `Only one ${HELD[r.k].n} per team. ${B.me[r.i].short} takes the ${HELD[r.b].n}!` }));
+  return L.map(r => ({ t: 'msg', s: `Only one ${HELD[r.k].n} per team. ${B.me[r.i].short} ${r.fra === 'sekk' ? 'takes' : 'borrows'} the ${HELD[r.b].n}!` }));
 }
 if (typeof startAbil === 'function') { const f = startAbil; startAbil = function (B) { const L = gjOn() ? gjLinjer(B) : [], ev = f(B); return L.length ? L.concat(ev) : ev; }; }
 
