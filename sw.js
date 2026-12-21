@@ -60,4 +60,4 @@ FILES.push('./fig.js', './fig.css', './lag.js', './lag.css', './dex.js', './dex.
 /* enk.js og enk.css (enk1): enklere å bytte laget og se raidene (bak enkOn()). På en egen linje, så FILES-linja ikke kolliderer mellom grenene. */
 FILES.push('./enk.js', './enk.css');
 /* NATT (21.12): designsystemet, reglene og de nye skjermene. */
-FILES.push('./natt.js', './ds.js', './rate.js', './bygg.js', './gjen.js', './raidn.js', './jakt.js', './modn.js', './rom.js', './romlag.js', './rompakk.js', './romraid.js', './kampn.js', './rommod.js', './ds.css', './rom.css', './romlag.css', './rompakk.css', './romraid.css', './kampn.css', './rommod.css');
+FILES.push('./natt.js', './ds.js', './tegnting.js', './tegnmod.js', './vekst.js', './mega.js', './rate.js', './bygg.js', './gjen.js', './raidn.js', './jakt.js', './modn.js', './rom.js', './romlag.js', './rompakk.js', './romraid.js', './kampn.js', './rommod.js', './ds.css', './rom.css', './romlag.css', './rompakk.css', './romraid.css', './kampn.css', './rommod.css');
