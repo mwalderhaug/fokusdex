@@ -30,7 +30,7 @@ const JKTAP = [3, 6], JKKC = 1 / 200, JKKG = 2;
    JKRS = shiny-sjansen i et raid: med Prism Lure, og i et raid du har valgt selv. */
 const JKL = { n: 16, tim: 20, win: 4, oth: 2, prv: 1, mlt: 1, pz: 2, tap: 0.5 }, JKGL = [1, 1.15, 1.25, 1.35], JKRS = [1 / 25, 1 / 100];
 /* Trinnene følger stjernene du vant på (B.rn.st i raidn.js; uten dem er alle raid tre stjerner): 2, 3, 4, 5 og 6 mot den du jakter på. Så lønner det seg å gå så høyt laget tåler, også for
-   jakten (ekte kamper med lagringen til Jazz, 600 uker hver: 0,82 skinnende legendariske i uka på den anbefalte, 0,75 på alltid én stjerne, og like mange mynter; med 4, 4, 4, 5 og 6 var det 0,85 og 0,98).
+   jakten (ekte kamper med lagringen til Jazz: 1 500 uker hver, 0,82 skinnende legendariske i uka på den anbefalte mot 0,75 på alltid én stjerne, og like mange mynter; med 4, 4, 4, 5 og 6 var det 0,85 mot 0,98 på 600 uker).
    Over en annen gir en seier alltid JKL.oth. Et tap gir alltid mindre enn en seier. */
 const JKST = [0, -2, -1, 0, 1, 2], jkVinn = (mine, st, pz) => (mine ? JKL.win + (JKST[st == null ? 3 : st] || 0) : JKL.oth) + (pz ? JKL.pz : 0), jkStj = B => B && B.rn && B.rn.st >= 1 && B.rn.st <= 5 ? B.rn.st | 0 : 3;
 /* Gullhjørnet (m.bd, en bit per verdi): JKB mer i verdien, for godt. Seks hjørner er fullt. */
@@ -160,6 +160,8 @@ function jkFix(lett) {
   if (J.pb && !(S.live && S.live.m === 'raid')) { const b = J.pb; J.pb = null; if (typeof BT === 'undefined' || !BT.B) jkTapt(b.id); }
   for (const R of S.praid || []) if (!R.iv && !R.jk) R.iv = jkIv();
 }
+/* Skjermene som leser raidene som venter (enkRaids i enk.js, byen og kortet på Home), rydder først: skifter dagen mens appen står åpen, er First Light tilbake i det første spørsmålet. */
+nxHook('praids', 'jakt', old => { jkTry(jkFix); return old(); });
 /* RINGEN ER BRUKT: den sikre shinyen (mon) er din. Er det den du jaktet på, foreslår appen den neste (aldri en du alt har som shiny), og det som var til overs, følger med til den du
    jakter på nå. Den samme slutten for gresset, First Light og en som ble fanget i en eldre app. */
 function jkFerdig(k, mon, x) {
@@ -605,7 +607,7 @@ function pakkeValg(u, fra) {
 /* Tar valget: nr = nummeret fra pakkeValg, en liste av dem eller 'alle', hva = 'jakt' eller 'evne', u = hvem. Et nummer som er brukt, gjør ingenting (ok: 0). rest = de av dem som fortsatt
    venter (evnene tok slutt fordi alle er perfekte). */
 function pakkeVelg(nr, hva, u) {
-  if (!nxOn('jakt')) return { ok: 0, why: 'off' }; const J = jkS(), l = nr === 'alle' ? J.g.slice() : Array.isArray(nr) ? J.g.filter(g => nr.includes(g[3])) : J.g.filter(g => g[3] === +nr), n0 = l.length; if (!n0) return { ok: 0, why: 'no' }; let r;
+  if (!nxOn('jakt')) return { ok: 0, why: 'off' }; const J = jkS(), l = nr === 'alle' ? J.g.slice() : Array.isArray(nr) ? J.g.filter(g => nr.some(q => +q === g[3])) : J.g.filter(g => g[3] === +nr), n0 = l.length; if (!n0) return { ok: 0, why: 'no' }; let r;
   if (hva !== 'jakt' && hva !== 'evne') return { ok: 0, why: 'hva' };
   if (hva === 'jakt') {
     const T = jkMaal('g'); if (!T) return { ok: 0, why: 'hunt' }; const k = lineRoot(T.id), a = jkRing(k, T.id), n = l.reduce((x, g) => x + g[1], 0), mote = l.filter(g => g[1] >= JKPM).length; jkAdd(k, n); for (let i = 0; i < mote; i++) S.pend.push(Object.assign(jkMote(T), { jv: 1 }));

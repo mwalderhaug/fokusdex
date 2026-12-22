@@ -296,7 +296,7 @@ function raidCard() {
    pakken ble åpnet, så trening før kampen hjelper. Artens filer i 3D hentes i bakgrunnen alt nå (som for raidkortet), så introen er klar.
    Et raid fra Cynthia eller Ghetsis (R.by, cg1) står her på samme måte, som «Legendary raid» med navnet på bossen i stedet for pakken. */
 function praidCards() {
-  const L = Array.isArray(S.praid) ? S.praid.filter(R => LEG[R.id]) : []; if (!L.length || !S.party.length) return '';
+  const L = nx('praids', () => Array.isArray(S.praid) ? S.praid : []).filter(R => LEG[R.id]); if (!L.length || !S.party.length) return '';
   try { if (typeof G3C !== 'undefined' && !calm() && G3D.can()) L.forEach(R => { if (G3C.has(R.id)) G3C.warm(R.id).catch(() => {}); }); } catch (_) {}
   return L.map(R => nx('praidTxt', x => x, `<div class="card k-ultra raidc myst prc"><div class="pre-foe"><span class="raid-sp qm" aria-hidden="true"><i>?</i></span><div class="sp"><div class="sm">${R.by ? `Legendary raid · from ${esc(R.by)} · one&nbsp;attempt` : `Pack raid · ${PACKS[R.pk] ? PACKS[R.pk].n : 'a pack'} · one attempt`}</div><b class="bossn">A legendary Pokémon</b><div class="sm tn">Who it is, you see when you face it</div></div></div><button type="button" class="btn gold wide" data-a="praid" data-k="${R.k}" style="margin-top:10px">Face it</button>${prgOk(R) ? `<button type="button" class="btn wide nf prg-b" data-a="prgrass" data-k="${R.k}" style="margin-top:8px">${tl('Catch it in the grass instead')}</button>` : ''}</div>`, R, 'kort')).join('');   /* prg1 · praidTxt: NATT jakt */
 }

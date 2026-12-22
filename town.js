@@ -827,7 +827,7 @@ function townMode() {
 }
 /* Raidet: 'raid' (kan tas nå), 'praid' (fra en pakke, ett forsøk), 'later' (i morgen) eller null. Tårnet lyser bare for de to første. */
 function townRaid() {
-  const pr = Array.isArray(S.praid) ? S.praid.filter(x => LEG[x.id]) : []; if (pr.length && S.party.length) return { k: 'praid', R: pr[0] };
+  const pr = nx('praids', () => Array.isArray(S.praid) ? S.praid : []).filter(x => LEG[x.id]); if (pr.length && S.party.length) return { k: 'praid', R: pr[0] };
   const R = S.raid; if (R && !R.hid && LEG[R.id]) return { k: raidOpen() ? 'raid' : 'later', R };
   return null;
 }

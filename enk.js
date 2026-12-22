@@ -40,7 +40,7 @@ const enkRoomQ = () => enkOn() && typeof lagOn === 'function' && lagOn() && type
 function enkRaids() {
   const L = [];
   if (typeof S === 'undefined' || !S || typeof LEG === 'undefined') return L;
-  if (S.party.length) for (const R of Array.isArray(S.praid) ? S.praid : []) if (LEG[R.id]) L.push({ k: 'praid', R });
+  if (S.party.length) for (const R of nx('praids', () => Array.isArray(S.praid) ? S.praid : [])) if (LEG[R.id]) L.push({ k: 'praid', R });
   if (typeof raidOpen === 'function' && raidOpen()) L.push({ k: 'raid', R: S.raid });
   return L;
 }
