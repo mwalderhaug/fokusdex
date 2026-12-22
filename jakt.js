@@ -189,7 +189,7 @@ function jkFlettE(a) {
   for (const id in a.e) {
     const x = a.e[id], y = J.e[id]; if (!x || typeof x !== 'object' || !LEG[id] || ((a.c || {})[id] | 0) !== (J.c[id] | 0)) continue;
     if (!y) { J.e[id] = Object.assign({}, x, { k: 0 }); ch = true; continue; }
-    const st = (p, q) => (p || '') > (q || '') ? p : q, n = { w: Math.max(+x.w || 0, +y.w || 0), n: Math.max(x.n | 0, y.n | 0), d: st(x.d, y.d) || '', nd: st(x.nd, y.nd) || '', at: x.at && x.at < y.at ? x.at : y.at, nat: y.nat != null ? y.nat : x.nat != null ? x.nat : null };
+    const st = (p, q) => (p || '') > (q || '') ? p : q, n = { w: Math.max(+x.w || 0, +y.w || 0), n: Math.max(x.n | 0, y.n | 0), d: st(x.d, y.d) || '', nd: st(x.nd, y.nd) || '', at: x.at && x.at < y.at ? x.at : y.at, nat: y.nat != null ? y.nat : x.nat != null ? x.nat : null, st: Math.min(x.st || 9, y.st || 9) }; if (n.st > 5) delete n.st;
     for (const q in n) if (y[q] !== n[q]) { y[q] = n[q]; ch = true; }
   }
   return ch;
@@ -381,7 +381,7 @@ function raidForbi(k, o) {
    kamp (villig: lysTa), også når du prøver en gang til og taper. Så ingen lag står fast, og den kan aldri gå tapt. ETT SJELDENT ØYEBLIKK: én av JKKR er KRONET (avgjort når ringen blir
    full, og kan ikke trekkes om): himmelen er gull, og den kommer på lagets nivå, ferdig trent og med tre gullhjørner.
    Raidet ligger i S.praid (jk = 1), så kampen, introen og låsen er de samme som i et pakke-raid. S.jk.e[art] = { at fra når, n tapte kvelder, nd den siste av dem, w slitasje, d den siste
-   kvelden du prøvde (dagen kampen startet, så et tap etter midnatt ikke tar neste kveld også), nat, kr, k raidet }. */
+   kvelden du prøvde (dagen kampen startet, så et tap etter midnatt ikke tar neste kveld også), nat, kr, st stjernene (jkLysStj), k raidet }. */
 const jkFro = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; return h >>> 0; };
 const jkVillig = E => E.n >= JKVIL;
 function jkLys(id) {
@@ -400,17 +400,20 @@ function jkNaturer(id) {
   return [[5, 'Speed'], [a, 'Strength'], [d, 'Toughness']].map(([u, n], i) => { const m = { u: 0, id, lv: 100, sh: 1, iv: [31, 31, 31, 31, 31, 31], ev: [0, 0, 0, 0, 0, 0], nat: jkNatN(u, o) }; if (defForm(id)) m.mega = defForm(id); m.ev = recEv(m); return { i, nat: m.nat, navn: tl(n), natur: NAT[m.nat], opp: SN[u], ned: SN[o], st: statsOf(m), std: i === std ? 1 : 0 }; });
 }
 /* Hendelsene som er klare: hvem, raidet (k, 0 = i morgen), de tapte kveldene (forsok) og hvor mange det er igjen til den kommer uten kamp (igjen), villig = den gjør det nå (lysTa),
-   hvor sliten den er, valgene og om himmelen er gull. */
+   hvor sliten den er, stjernene (stj), valgene og om himmelen er gull. */
 function lysListe() {
   if (!nxOn('jakt')) return []; jkTry(jkFix); const J = jkS();
   return Object.keys(J.e).map(Number).filter(id => LEG[id] && jkFull(id)).map(id => { const E = J.e[id], R = (S.praid || []).find(r => r.jk && r.id === id), v = jkVillig(E) ? 1 : 0, name = D(id)[0];
-    return { id, navn: name, k: R ? R.k : 0, klar: R ? 1 : 0, siden: E.at, forsok: E.n, igjen: Math.max(0, JKVIL - E.n), villig: v, slitt: E.w, kronet: E.kr, natur: E.nat, valg: jkNaturer(id), lv: R ? raidNow(R).lv : 0,
+    return { id, navn: name, k: R ? R.k : 0, klar: R ? 1 : 0, siden: E.at, forsok: E.n, igjen: Math.max(0, JKVIL - E.n), villig: v, slitt: E.w, kronet: E.kr, natur: E.nat, valg: jkNaturer(id), lv: R ? raidNow(R).lv : 0, stj: R ? jkLysStj(E, R) : 0,
       txt: R ? tl(v ? 'Shiny {name} has seen enough. It will come with you, battle or not.' : E.kr ? 'The sky turns gold. Shiny {name} is here, crowned.' : 'First light. Shiny {name} has come to meet you.', { name }) : tl(v ? 'Tomorrow, shiny {name} comes with you.' : 'It is still here tomorrow, and it is hurt.', { name }) }; });
 }
-/* Velger naturen (0–2) og gir raidet til raidBattle(leder, undefined, R). null = ikke klar i dag. First Light har ikke stjernevalg: den er alltid tre (R.st), og slites i stedet. */
+/* Stjernene i First Light: dem appen anbefaler for laget (raidn.js), minst tre, og aldri flere enn kvelden før. Så er den en ordentlig kamp for et sterkt lag også (målt: på tre stjerner vant
+   et middels lag 97 % den første kvelden, på den anbefalte 79 %, og alle innen tre kvelder). Uten raidreglene er alle raid tre. */
+const jkLysStj = (E, R) => Math.min(E.st || 5, nxOn('raid') && typeof anbefaltStjerne === 'function' ? Math.max(3, Math.min(5, jkTry(() => anbefaltStjerne(R, S.party.map(monBy).filter(Boolean))) || 3)) : 3);
+/* Velger naturen (0–2) og gir raidet til raidBattle(leder, undefined, R). null = ikke klar i dag. First Light har ikke stjernevalg (R.st står på raidet). */
 function lysStart(id, i) {
   id = +id; if (!nxOn('jakt') || !LEG[id]) return null; const E = jkFull(id) ? jkLys(id) : null, R = E && (S.praid || []).find(r => r.jk && r.id === id); if (!R) return null;
-  const N = jkNaturer(id); E.nat = N[i] ? +i : E.nat != null ? E.nat : N.findIndex(x => x.std); R.st = 3; save(); return R;
+  const N = jkNaturer(id); E.nat = N[i] ? +i : E.nat != null ? E.nat : N.findIndex(x => x.std); R.st = E.st = jkLysStj(E, R); save(); return R;
 }
 /* Når den er villig: den blir med deg uten kamp. Svaret (res) er som det fra finishPraid, så resultatskjermen er den samme. */
 function lysTa(id, i) {
