@@ -205,7 +205,7 @@ const hi = (B, b) => b && b.item && !(B && B.mroom) && !b.v.embargo ? HELD[b.ite
 function heldUse(B, s, b, ev) {
   const k = b.item, h = HELD[k]; if (!h) return null;
   b.item = ''; b.used = k; ev.push({ t: 'held', side: s, n: h.n });
-  if (h.g === 'once' && s === 'me' && b.stole !== k && b.src && b.src.u && typeof monBy === 'function') {   /* mek11 L35: ikke et stjålet */ const m = monBy(b.src.u); if (m && m.item === k) delete m.item; if (b.src.item === k) delete b.src.item; }
+  if (!nxOn('gjen') && h.g === 'once' && s === 'me' && b.stole !== k && b.src && b.src.u && typeof monBy === 'function') {   /* mek11 L35: ikke et stjålet */ const m = monBy(b.src.u); if (m && m.item === k) delete m.item; if (b.src.item === k) delete b.src.item; }
   return h;
 }
 /* Bær som virker når HP-en er lav: Oran og Sitrus ved halv HP, de fem som løfter en verdi ved en firedel. */

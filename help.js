@@ -169,9 +169,9 @@ const HELP = [
     ${hNote('Neither can go past its cap, so a fully trained Pokémon here is exactly as strong as a fully trained one in the games. Start with the one or two you use the most.')}` },
 
   { k: 'held', n: 'Items to hold', s: 'Berries, plates and gear for your team', ic: () => heldEl('sitrus', '30px'), body: () => `
-    ${hP('Each Pokémon can hold <b>one item</b>. It works by itself in battle: in the League, the tournament and raids. The rentals in Nightfall hold nothing, and neither do your opponents.')}
+    ${hP('Each Pokémon can hold <b>one item</b>. It works by itself in battle: in the League, the tournament and raids. ' + (nxOn('gjen') ? 'Strong opponents hold items too. The ones you rent in Nightfall start with nothing.' : 'The rentals in Nightfall hold nothing, and neither do your opponents.'))}
     ${hH('Three kinds')}
-    ${hRow(heldEl('sitrus', '30px'), 'Berries', 'Used up when they work. A Sitrus Berry gives back a quarter of its HP at half HP, a Lum Berry cures a status condition, and there is a berry against every type that halves one super effective hit. The Focus Sash is used up the same way.')}
+    ${hRow(heldEl('sitrus', '30px'), 'Berries', (nxOn('gjen') ? 'They work once a battle and are back after it. Only one of each item per team: if two hold the same, one of them borrows another for the battle.' : 'Used up when they work.') + ' A Sitrus Berry gives back a quarter of its HP at half HP, a Lum Berry cures a status condition, and there is a berry against every type that halves one super effective hit. ' + (nxOn('gjen') ? 'The Focus Sash comes back the same way.' : 'The Focus Sash is used up the same way.'))}
     ${hRow(heldEl('p9', '30px'), 'Plates', `They last. One type of move hits ${Math.round((PLATEX - 1) * 100)} % harder. There is one for every type but Normal.`)}
     ${hRow(heldEl('leftovers', '30px'), 'Gear', 'It lasts. Leftovers heal a little every turn, a Life Orb makes every move hit harder at a cost, an Eviolite toughens a Pokémon that can still evolve, and so on.')}
     ${hH('Where they come from')}
