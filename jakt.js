@@ -12,10 +12,10 @@
 
 /* ---------- Tallene (stilt med work/sim/m_jakt.js) ---------- */
 /* Poengene i en ring i gresset etter klassen (common, uncommon, rare, epic), og gangeren etter karakteren til den beste formen (A og under, S, SS, SS+; JKGC i facPow). */
-const JKR = [1250, 1400, 1800, 2100], JKG = [1, 1.2, 1.4, 1.6], JKGC = [78, 85, 92];
+const JKR = [1000, 1200, 1800, 2100], JKG = [1, 1.2, 1.4, 1.6], JKGC = [78, 85, 92];
 /* Poengene: ett per studieminutt (halvt etter dagstaket), any for en fangst, hit + ch per ledd i kjeden (til chm ledd) for en av linja du jakter på.
    JKH = poeng per studietime i vanlig spill (målt), bare til «omtrent så mange timer igjen». */
-const JKP = { any: 2, hit: 8, ch: 0.5, chm: 20 }, JKH = [95, 88, 82, 69];
+const JKP = { any: 2, hit: 8, ch: 0.5, chm: 20 }, JKH = [80, 75, 78, 68];
 /* Hvor ofte et vanlig møte blir den du jakter på, etter klassen. Det tar bare plassen til et møte i samme klasse (common og uncommon regnes som én), så jakten gir
    verken flere eller sjeldnere møter enn før, og myntene står. JKSP = ringen går forbi en fjerdedel: da er ett av møtene den, uansett klasse. */
 const JKQ = [0.45, 0.45, 0.6, 1], JKSP = 4;
@@ -25,7 +25,7 @@ const JKTAP = [3, 6], JKKC = 1 / 200;
    mlt = en kopi som smelter inn (Jazz: «shiny-jakten ett trinn»; ett til når alle hjørnene alt er gull), pz = tillegget for et Prism Lure, tap = delen av ringen en tapt shiny gir.
    prv = et raid du prøvde og tapte: én gang per raid, og seieren trekker det fra (R.jt), så et tap aldri gir like mye som en seier, og to tap aldri mer enn ett trinn.
    JKRS = shiny-sjansen i et raid: med Prism Lure, og i et raid du har valgt selv. */
-const JKL = { n: 17, tim: 20, win: 4, oth: 2, prv: 1, mlt: 1, pz: 3, tap: 0.5 }, JKGL = [1, 1.15, 1.25, 1.35], JKRS = [1 / 25, 1 / 100];
+const JKL = { n: 16, tim: 20, win: 4, oth: 2, prv: 1, mlt: 1, pz: 2, tap: 0.5 }, JKGL = [1, 1.15, 1.25, 1.35], JKRS = [1 / 25, 1 / 100];
 /* Trinnene følger stjernene du valgte i raidet (B.rn.st i raidn.js; uten dem er alle raid tre stjerner): fire og fem stjerner mot den du jakter på gir mer, og en seier er en seier på resten. */
 const JKST = [0, 0, 0, 0, 1, 2], jkVinn = (mine, st, pz) => (mine ? JKL.win + (JKST[st == null ? 3 : st] || 0) : JKL.oth) + (pz ? JKL.pz : 0), jkStj = B => B && B.rn && B.rn.st >= 1 && B.rn.st <= 5 ? B.rn.st | 0 : 3;
 /* Gullhjørnet (m.bd, en bit per verdi): JKB mer i verdien, for godt. Seks hjørner er fullt. */
@@ -41,13 +41,13 @@ const huntTall = () => ({ gress: { minutt: 1, fangst: JKP.any, mine: JKP.hit }, 
 /* ---------- Tilstanden: S.jk ---------- */
 /* v versjonen · t0 da jakten ble slått på · t { g: gresset, l: legendarisk, s: den aktive } med { id, at, a: valgt av appen } · p det som står i hver ring · c rundene ringen er brukt ·
    z størrelsen (låst når ringen får sitt første poeng) · q S.uid sist den sikre shinyen sto ute (jkAlt) · k kjedene som hviler · e First Light per art · g valgene fra pakkene
-   [pakke, minutter, poeng, nummer] · gn det siste nummeret · n antall fullført · lg de siste · sp møter ringen skylder deg · f formen du valgte per ring · pb en shiny i en kamp som er i
+   [pakke, minutter, poeng, nummer] · gn det siste nummeret · n antall fullført · lg de siste · sp møter ringen skylder deg · f formen du valgte per ring · a det som er arvet fra en jakt født på en annen enhet (jkArv) · pb en shiny i en kamp som er i
    gang. PÅ RAIDET (S.raid og S.praid): jt = trinnene et tap alt ga, sp = shiny-sjansen det ble trukket med. I JOURNALEN (S.jr): jg og jl = ringene som fikk minuttene, jp = poengene. */
-const jkNy = () => ({ v: 2, t0: 0, t: { g: null, l: null, s: null }, p: {}, c: {}, z: {}, q: {}, k: {}, e: {}, g: [], gn: 0, n: { g: 0, l: 0, m: 0 }, lg: [], sp: {}, f: {}, pb: null });
-let _jkOk = null, JKNY = null;   /* JKNY = en tilstand laget av ingenting: lagringen som ble tatt inn, kom fra en app uten jakten (jkArv) */
+const jkNy = () => ({ v: 2, t0: 0, t: { g: null, l: null, s: null }, p: {}, c: {}, z: {}, q: {}, k: {}, e: {}, g: [], gn: 0, n: { g: 0, l: 0, m: 0 }, lg: [], sp: {}, f: {}, a: {}, pb: null });
+let _jkOk = null;
 function jkS() {
   let J = S.jk; if (J && J === _jkOk) return J;
-  const N = jkNy(); if (!J || typeof J !== 'object' || J.v !== N.v) JKNY = J = {};
+  const N = jkNy(); if (!J || typeof J !== 'object' || J.v !== N.v) J = {};
   for (const k in N) { const v = J[k], n = N[k]; if (v == null || typeof v !== typeof n && n !== null || Array.isArray(v) !== Array.isArray(n) && n !== null) J[k] = n; }
   for (const k in N.t) if (!J.t[k] || typeof J.t[k] !== 'object') J.t[k] = null;
   for (const k in N.n) J.n[k] = +J.n[k] || 0;
@@ -65,7 +65,7 @@ const jkStr0 = k => Math.round(isLeg(k) ? JKL.n * JKGL[jkTopp(k)] : (JKR[tierOf(
 const jkStr = k => jkS().z[k] || jkStr0(+k);
 const jkHar = k => Math.max(0, +jkS().p[k] || 0);
 const jkFull = k => jkHar(k) >= jkStr(k) - 1e-6;
-const jkRund = n => Math.round(n * 1000) / 1000;
+const jkRund = n => Math.round(n * 1e5) / 1e5;
 function jkAdd(k, n) { if (!(n > 0)) return; const J = jkS(); if (!J.z[k]) J.z[k] = jkStr0(+k); J.p[k] = jkRund(jkHar(k) + n); }
 /* Tar ut en full ring. Svaret er det som var til overs. */
 function jkUt(k) { const J = jkS(), r = Math.max(0, jkRund(jkHar(k) - jkStr(k))); J.c[k] = (J.c[k] | 0) + 1; for (const o of [J.p, J.z, J.q, J.sp]) delete o[k]; return r; }
@@ -140,7 +140,7 @@ function jkForm(id) { const P = refLv(); let x = id; while (reqLv(x) > P && D(x)
 /* Trygg å kalle når som helst (lett = uten journalen, midt i en fletting): forslaget når du ikke har valgt, økter som ikke er talt (gjort i en eldre app), kjeden, den sikre shinyen
    i gresset, First Light i raidlista, og en shiny som ble borte da appen ble lukket. */
 function jkFix(lett) {
-  if (!nxOn('jakt') || !S.mons.length) return; const J = jkS();
+  if (!nxOn('jakt') || !S.mons.length) return; const J = jkS(); if (!Array.isArray(S.pend) || S.pend.some(e => !e)) S.pend = (Array.isArray(S.pend) ? S.pend : []).filter(Boolean);   /* tomme plasser stopper gresset */
   /* Ingen valgt ennå, eller en foreslått som du ikke har lenger: appen foreslår (a = 1), så ingen minutter går tapt. Et valg du har gjort selv, står. */
   for (const kd of ['g', 'l']) { const t = J.t[kd]; if (t && !(t.a && !jkKan(t.id))) continue; const id = jkForslag(kd); J.t[kd] = id ? { id, at: t && t.at || 1, a: 1 } : null; }
   if (!lett) jkJour();
@@ -181,7 +181,7 @@ function jkJour() {
     x.jp = n; if (a) jkAdd(x.jg = lineRoot(G.id), n); if (b) jkAdd(x.jl = L.id, n / 60 / JKL.tim);
   }
 }
-{ const f0 = adopt; adopt = function (o) { JKNY = null; const r = f0(o); if (nxOn('jakt')) jkTry(() => jkFix(1)); return r; }; }
+{ const f0 = adopt; adopt = function (o) { const r = f0(o); if (nxOn('jakt')) jkTry(() => jkFix(1)); return r; }; }
 /* FLETTINGEN. First Light: er ringen i den samme runden på begge, gjelder den største skaden, de fleste kveldene og den siste brukte kvelden, så et brukt forsøk aldri kommer tilbake og
    skaden aldri blir borte. Er rundene ulike, er den ene alt vunnet: da beholder lagringen som vant, sin egen (er ringen dens full, er det den som gjelder, med skaden du gjorde der). */
 function jkFlettE(a) {
@@ -195,21 +195,34 @@ function jkFlettE(a) {
   return ch;
 }
 function jkFlett(o) {
-  const a = o && o.jk; if (!nxOn('jakt') || !a || typeof a !== 'object' || a.v !== 2) return false; if (S.mons.length && jkTom()) { jkArv(o); jkTry(() => jkFix(1)); return true; } const J = jkS(); let ch = jkFlettE(a);
+  const a = o && o.jk; if (!nxOn('jakt') || !a || typeof a !== 'object' || a.v !== 2) return false; if (S.mons.length && jkFremmed(a)) { jkArv(o); jkTry(() => jkFix(1)); return true; } const J = jkS(); let ch = jkFlettE(a);
   for (const kd of ['g', 'l', 's']) { const x = a.t && a.t[kd], y = J.t[kd]; if (x && +x.at > (y ? +y.at || 0 : 0)) { J.t[kd] = Object.assign({}, x); ch = true; } }
   if (ch) jkTry(() => jkFix(1)); return ch;
 }
-/* Lagringen som gjelder, kommer fra en app som aldri har hatt jakten: den arver den fra den andre. Øktene hentes av journalen rett etterpå, så minuttene deres trekkes fra (jp). Pakkevalgene
-   blir ikke med (myntene kom tilbake), og en shiny jakten ga som ikke finnes her, gir ringen full igjen. */
-const jkTom = () => !S.jk || (S.jk === JKNY && ['p', 'c', 'e', 'g', 'lg'].every(k => !Object.keys(S.jk[k] || {}).length));
+/* TO JAKTER SOM ER FØDT HVER FOR SEG. Lagringen som gjelder, har aldri møtt jakten til den andre: den kommer fra en app uten feltet, eller feltet ble laget på nytt her før de to møttes (t0 er
+   ulik). Da gjelder den eldste jakten, og det denne har samlet selv, legges til. Øktene kjennes igjen i journalen: de bare den andre har, hentes av jrMerge rett etterpå (minuttene trekkes fra
+   her), de begge har, får merkene fra den som talte dem, og de bare denne har, teller jkJour. Pakkevalgene er lagringens egne (myntene følger den). En shiny jakten ga den andre, og som ikke
+   finnes her, gir ringen full igjen. */
+const jkTomt = J => ['p', 'c', 'e', 'g', 'lg'].every(k => !Object.keys(J[k] || {}).length);
+const jkFremmed = a => !S.jk || (S.jk.t0 !== a.t0 && (jkTomt(S.jk) || S.jk.t0 > a.t0));
 function jkArv(p) {
-  const J = JSON.parse(JSON.stringify(p.jk)); J.g = []; J.pb = null; S.jk = J; _jkOk = JKNY = null; jkS();
-  for (const x of jrMissing(p, S)) for (const [k, n] of [[x.jg, x.jp], [x.jl, (x.jp || 0) / 60 / JKL.tim]]) if (k && n > 0 && J.p[k] > 0) J.p[k] = Math.max(0, jkRund(J.p[k] - n));
-  for (const g of J.lg) { const k = jkKey(g.id); if (!jkFull(k) && !S.mons.some(m => m.sh === 1 && jkKey(m.id) === k)) { J.z[k] = jkStr0(k); J.p[k] = J.z[k]; } }
+  const U = jkS(), l = (Array.isArray(S.jr) ? S.jr : []).filter(Boolean), der = new Map((Array.isArray(p.jr) ? p.jr : []).filter(Boolean).map(x => [x.t, x])), eldst = der.size >= JRN ? Math.min(...der.keys()) : 0, eget = {};
+  const okt = (x, f) => { if (x.jp > 0) { if (x.jg) f(x.jg, x.jp); if (x.jl) f(x.jl, x.jp / 60 / JKL.tim); } };
+  if (l.length < JRN || l[0].t <= U.t0) { Object.assign(eget, U.p); for (const x of l) okt(x, (k, n) => { if (eget[k]) eget[k] -= n; }); }   /* fangster, raid og kopier; er noen av øktene for gamle for journalen, kan de ikke skilles ut */
+  const J = JSON.parse(JSON.stringify(p.jk)), T = J.t || {}; S.jk = J; _jkOk = null; jkS();
+  for (const kd in J.t) if (U.t[kd] && +U.t[kd].at > (T[kd] ? +T[kd].at || 0 : 0)) J.t[kd] = U.t[kd];
+  for (const x of jrMissing(p, S)) okt(x, (k, n) => { if (J.p[k] > 0) J.p[k] = Math.max(0, jkRund(J.p[k] - n)); });
+  /* J.a = det som alt er lagt til fra denne jakten: de to kan møtes flere ganger før den andre enheten har fått svaret. */
+  const alt = J.a[U.t0] || {}, mer = q => { const fra = q === 'p' ? eget : U[q]; for (const k in fra) { const n = fra[k] - ((alt[q] || {})[k] || 0); if (n > 1e-4) J[q][k] = jkRund((+J[q][k] || 0) + n); } }; ['p', 'c', 'n'].forEach(mer);
+  for (const k in eget) if (J.p[k] > 0 && !J.z[k]) J.z[k] = U.z[k] || jkStr0(+k); J.a = { [U.t0]: { p: eget, c: Object.assign({}, U.c), n: Object.assign({}, U.n) } };
+  J.t0 = Math.min(J.t0 || U.t0, U.t0); J.g = U.g; J.gn = Math.max(J.gn, U.gn); J.pb = U.pb; J.q = U.q; for (const k of ['k', 'sp', 'f']) Object.assign(J[k], U[k]); jkFlettE({ v: 2, e: U.e, c: J.c });
+  for (const g of J.lg) { const k = g && jkKey(g.id); if (k && !jkFull(k) && (p.mons || []).some(m => m && m.u === g.u && m.sh === 1) && !S.mons.some(m => m.sh === 1 && jkKey(m.id) === k)) { J.z[k] = jkStr0(k); J.p[k] = J.z[k]; } }
+  J.lg = J.lg.concat(U.lg.filter(g => g && !J.lg.some(h => h && h.u === g.u && h.id === g.id && h.d === g.d))).slice(-12); const G = jkMaal('g'), L = jkMaal('l');
+  for (const x of l) { const y = der.get(x.t); if (!y && x.t < eldst) { if (G && !x.jg) x.jg = lineRoot(G.id); if (L && !x.jl) x.jl = L.id; } else for (const q of ['jg', 'jl', 'jp']) if (y && y[q]) x[q] = y[q]; else delete x[q]; }
 }
 mergeReg(jkFlett);
 /* carry går også når bare lagringen byttes (ghLink), uten flettingen: forsøket og skaden følger med der også. */
-carryReg(p => { if (!nxOn('jakt') || !p || !p.jk || p.jk.v !== 2 || !S.mons.length) return; if (jkTom()) jkArv(p); else if (!jkFlettE(p.jk)) return; jkTry(() => jkFix(1)); });
+carryReg(p => { if (!nxOn('jakt') || !p || !p.jk || p.jk.v !== 2 || !S.mons.length) return; if (jkFremmed(p.jk)) jkArv(p); else if (!jkFlettE(p.jk)) return; jkTry(() => jkFix(1)); });
 /* En økt som hentes fra den andre lagringen (grant med again), går i ringen den gikk i der (merkene i journalen dens). */
 let JKJP = null;
 { const f0 = jrMerge; jrMerge = function (p) { JKJP = p; try { return f0(p); } finally { JKJP = null; if (nxOn('jakt')) jkTry(jkFix); } }; }
