@@ -214,6 +214,9 @@
 .ds-kort-bak{position:absolute;inset:0 0 var(--tykk);border-radius:var(--ds-r);overflow:hidden;display:grid;place-items:center;color:rgba(255,226,170,.9);
   background:var(--ds-tx-emalje,none) 0 0/256px 256px,repeating-linear-gradient(45deg,rgba(255,255,255,0) 0 9px,rgba(255,255,255,.035) 9px 10px),repeating-linear-gradient(-45deg,rgba(255,255,255,0) 0 9px,rgba(255,255,255,.035) 9px 10px),radial-gradient(90% 70% at 50% 40%,#2a3c7e,#121a40 70%,#0a1030);
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.28),inset 0 0 0 1px var(--ds-kant-2),inset 0 0 0 6px rgba(10,16,44,.5),inset 0 0 0 7px rgba(255,214,140,.45)}
+/* merket på baksiden: fyret i en ring med lys rundt, som et preg i emaljen */
+.ds-kort-bak::before{content:"";position:absolute;left:50%;top:50%;width:min(52%,96px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,140,.2),rgba(255,214,140,.05) 62%,rgba(255,214,140,0) 70%);box-shadow:inset 0 0 0 1.5px rgba(255,214,140,.55),inset 0 0 0 5px rgba(10,16,44,.45),inset 0 0 0 6px rgba(255,214,140,.22),0 0 18px rgba(255,200,120,.18)}
+.ds-kort-bak>.ds-ikon{position:relative}
 .ds-kort-to .ds-kort-k{transform-style:preserve-3d}
 .ds-kort-to .ds-kort-f,.ds-kort-to .ds-kort-bak{-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .ds-kort-to .ds-kort-bak{transform:rotateY(180deg)}
