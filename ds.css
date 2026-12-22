@@ -174,13 +174,13 @@
 /* ---------- Kortet: en Pokémon du kan holde. Tykkelse, skygge, og glans som følger fingeren (DS.start setter --rx, --ry og --gx) ---------- */
 .ds-kort{--kt:var(--ds-t0);--tykk:4px;position:relative;display:block;width:100%;height:100%;perspective:800px;text-align:left}
 .ds-kort-sk{position:absolute;left:9%;right:3%;bottom:-9px;height:22px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,2,12,.62),rgba(0,2,12,0));transition:transform var(--ds-opp) var(--ds-e-fjaer),opacity var(--ds-opp) linear}
-.ds-kort-k{position:absolute;inset:0;border-radius:var(--ds-r);background:linear-gradient(#0d1535,#050919);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .45s var(--ds-e-fjaer);will-change:transform}
+.ds-kort-k{position:absolute;inset:0;border-radius:var(--ds-r);background:linear-gradient(#0d1535,#050919);box-shadow:0 0 18px color-mix(in srgb,var(--kt) 26%,transparent);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .45s var(--ds-e-fjaer);will-change:transform}
 .ds-kort.ds-ned .ds-kort-k{transition:transform var(--ds-ned) linear}
-.ds-kort-f{position:absolute;inset:0 0 var(--tykk);border-radius:var(--ds-r);overflow:hidden;background:var(--ds-tx-emalje,none) 0 0/256px 256px,linear-gradient(165deg,#2b3d7c,#18224e 58%,#101839);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.3),inset 0 0 0 1px var(--ds-kant-2);transition:transform var(--ds-opp) var(--ds-e-fjaer)}
+.ds-kort-f{position:absolute;inset:0 0 var(--tykk);border-radius:var(--ds-r);overflow:hidden;background:var(--ds-tx-emalje,none) 0 0/256px 256px,linear-gradient(165deg,color-mix(in srgb,var(--kt) 30%,#2b3d7c),color-mix(in srgb,var(--kt) 14%,#18224e) 58%,#101839);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.34),inset 0 0 0 1px color-mix(in srgb,var(--kt) 42%,rgba(170,195,255,.55));transition:transform var(--ds-opp) var(--ds-e-fjaer)}
 .ds-kort.ds-ned .ds-kort-f{transform:translateY(calc(var(--tykk) - 1px));transition:transform var(--ds-ned) linear}
 /* vinduet: figuren står i lyset fra typen sin, med føttene på underkanten */
 .ds-kort-v{position:absolute;left:6px;right:6px;top:6px;bottom:var(--fot,62px);border-radius:11px;overflow:hidden;
-  background:radial-gradient(62% 46% at 50% 100%,color-mix(in srgb,var(--kt) 88%,#fff),color-mix(in srgb,var(--kt) 46%,transparent) 55%,transparent),radial-gradient(120% 80% at 20% 0,#2c3f84,#0c1236 70%);
+  background:radial-gradient(92% 66% at 50% 104%,color-mix(in srgb,var(--kt) 86%,#fff),color-mix(in srgb,var(--kt) 58%,transparent) 46%,transparent 80%),radial-gradient(120% 80% at 20% 0,color-mix(in srgb,var(--kt) 34%,#2c3f84),#0c1236 72%);
   box-shadow:inset 0 0 0 1px rgba(190,210,255,.24),inset 0 10px 18px -10px rgba(0,2,18,.7)}
 .ds-kort-v::after{content:"";position:absolute;left:16%;right:16%;bottom:6px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(4,6,24,.55),rgba(4,6,24,0))}
 .ds-kort-fig{position:absolute;left:0;right:0;bottom:calc(var(--fot,62px) + var(--loft,13px));display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
