@@ -437,7 +437,7 @@ const PIX = (() => {
     stripe: ['blokk tekst', stripeM, (b, x, y, o, st, m) => { T.stripe(b, y, m.hs); if (m.bl) tekst(b, o.blokk, 8, y + 3, 12, 'snowW', { sk: 'dk', gap: m.bl.gap }); }],
     mynt: ['tall hoyde', o => { const s = nb(o.tall); return o.hoyde === 24 ? m0(bredde(s, 24) + 32, 30) : m0(bredde(s, 12) + 24, 18); }, (b, x, y, o, st, m) => { if (o.hoyde === 24) return T.pris(b, x + m.w / 2, y, nb(o.tall), 1); b.form(okt(x, y, m.w, 18, 3), 'K'); T.myntet(b, x + 4, y + 3); tekst(b, nb(o.tall), x + 19, y + 3, 12, 'OR'); }],
     stempel: ['ord hoyde flate skrift skf', o => m0(bredde(o.ord, o.hoyde) + 8, (o.hoyde || 12) + 7, 2, 2, 3, 4), (b, x, y, o) => T.stempel(b, x, y, o.ord, o)],
-    bilde: ['*', o => m0(o.w || M.W, o.h || M.H), (b, x, y, o) => { const fn = LAG[o.lag]; if (fn) fn(b, o); }]
+    bilde: ['*', o => m0(o.w || M.W, o.h || M.H), (b, x, y, o, st) => { const fn = LAG[o.lag]; if (fn) fn(b, o, st || {}); }]
   };
   /* Det som står i lesskriften på hver del (lagt over lerretet av mal()): [klasse, felt] */
   const LES2 = {
