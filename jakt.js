@@ -274,7 +274,7 @@ function jkFangst(e, mon) {
     if (!nxOn('jakt')) return f0(e, mon);
     const C = S.chain, T = jkMaal('g'), mine = T && C && C.id === lineRoot(T.id) && lineRoot(e.id) === C.id && e.jk == null && e.t < 4;
     if (mine && e.ch == null) e.ch = C.n;   /* en av linja teller i kjeden, uansett hvilken tue den sto i */
-    const r = f0(e, mon);
+    const r = f0(e, mon); if (e.jv && mon && !mon.sh) mon.pk = 1;   /* møtet kom fra en pakke: det selges som kortene derfra (PKSELL) */
     if (!jkS().t.g && !isLeg(e.id) && e.t < 4) jkS().t.g = { id: e.id, at: 1, a: 1 };   /* den første fangsten starter jakten av seg selv */
     jkTry(() => jkFangst(e, mon)); return r; }; }
 /* Kjedetua bruker opp et møte som venter. Jakter du på arten, er kjeden alltid i gang, så tua ville spist rare og epic for å gi deg en vanlig (målt: 10–14 % færre mynter for et svakt lag).
@@ -535,7 +535,8 @@ function legSelgAlle() { const gr = 'alle' + ++JKGN; let n = 0, v = 0; for (cons
 
 /* ---------- c6: PAKKENE FOR DEN SOM HAR ALT ---------- */
 /* Plassen «en ny art» (nw i PACKS) er et vanlig kort når du har alle. Da følger det et valg med i tillegg: MER JAKT (minutter i ringen i gresset, og fra JKPM minutter kommer den du jakter
-   på med en gang) eller BEDRE EVNER (en du bruker, får høyere medfødte verdier: gullstjernene stiger). Kortet, prisen og salgsverdien er som før. Verdien følger prisen per plass.
+   på med en gang) eller BEDRE EVNER (en du bruker, får høyere medfødte verdier: gullstjernene stiger). Kortet, prisen og salgsverdien er som før, og møtet du får med mer jakt,
+   selges som et kort fra pakken (e.jv): ingen pakke skal lønne seg å kjøpe for å selge. Verdien følger prisen per plass.
    Valgene venter i S.jk.g til du tar dem, og hvert har sitt eget nummer, så et dobbelttrykk aldri bruker to. */
 const JKPM = 20;
 const jkNw = k => { const P = PACKS[k]; return P ? P.slots.filter(sl => sl.nw).length + (k === 'master' && typeof pgOn === 'function' && pgOn() && Object.keys(S.caught || {}).length >= PGMDX ? 1 : 0) : 0; };
@@ -560,7 +561,7 @@ function pakkeValg(u, fra) {
 function pakkeVelg(nr, hva, u) {
   if (!nxOn('jakt')) return { ok: 0, why: 'off' }; const J = jkS(), l = nr === 'alle' ? J.g.slice() : J.g.filter(g => g[3] === +nr); if (!l.length) return { ok: 0, why: 'no' }; let r;
   if (hva === 'jakt') {
-    const T = jkMaal('g'); if (!T) return { ok: 0, why: 'hunt' }; const k = lineRoot(T.id), a = jkRing(k, T.id), n = l.reduce((x, g) => x + g[1], 0), mote = l.filter(g => g[1] >= JKPM).length; jkAdd(k, n); for (let i = 0; i < mote; i++) S.pend.push(jkMote(T));
+    const T = jkMaal('g'); if (!T) return { ok: 0, why: 'hunt' }; const k = lineRoot(T.id), a = jkRing(k, T.id), n = l.reduce((x, g) => x + g[1], 0), mote = l.filter(g => g[1] >= JKPM).length; jkAdd(k, n); for (let i = 0; i < mote; i++) S.pend.push(Object.assign(jkMote(T), { jv: 1 }));
     const z = jkRing(k, T.id); r = { ok: 1, hva, id: T.id, p: n, f0: a.f, f1: z.f, full: z.full && !a.full ? 1 : 0, mote };
   } else {
     if (locked()) return { ok: 0, why: 'lock' }; const brukt = [], ut = []; for (const g of l) { const m = u && monBy(u) && ivSum(monBy(u)) < 186 ? monBy(u) : jkEvneTil(); if (!m) break; const v = jkEvne(m, g[2]); ut.push({ u: m.u, fra: m.iv.slice(), til: v }); m.iv = v; gstNote(m); dupUnmark(m); brukt.push(g); }
