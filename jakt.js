@@ -31,7 +31,7 @@ const JKST = [0, 0, 0, 0, 1, 2], jkVinn = (mine, st, pz) => (mine ? JKL.win + (J
 /* Gullhjørnet (m.bd, en bit per verdi): JKB mer i verdien, for godt. Seks hjørner er fullt. */
 const JKB = 0.02;
 /* First Light: kronet én av JKKR. En tapt kamp: skaden sitter i til neste kveld, minst JKSMI av full HP og til sammen høyst JKSLM. Etter JKVIL tapte kvelder kommer den med deg uten kamp:
-   slitasjen alene er ikke et løfte (målt: et lag på én eller to vinner aldri mot 14 % av artene, uansett hvor lite HP de har igjen). */
+   slitasjen alene er ikke et løfte (målt: et lag på ett medlem trenger den femte kvelden i 17 % av jaktene, og uten den sto noen av dem fast for alltid). */
 const JKKR = 8, JKSMI = 0.15, JKSLM = 0.98, JKVIL = 4;
 let JKTEST = 0;   /* testene: feil kastes i stedet for å svelges */
 const jkTry = f => { try { return f(); } catch (e) { if (JKTEST) throw e; return null; } };
@@ -408,7 +408,7 @@ function lysListe() {
       txt: R ? tl(v ? 'Shiny {name} has seen enough. It will come with you, battle or not.' : E.kr ? 'The sky turns gold. Shiny {name} is here, crowned.' : 'First light. Shiny {name} has come to meet you.', { name }) : tl(v ? 'Tomorrow, shiny {name} comes with you.' : 'It is still here tomorrow, and it is hurt.', { name }) }; });
 }
 /* Stjernene i First Light: dem appen anbefaler for laget (raidn.js), minst tre, og aldri flere enn kvelden før. Så er den en ordentlig kamp for et sterkt lag også (målt: på tre stjerner vant
-   et middels lag 97 % den første kvelden, på den anbefalte 79 %, og alle innen tre kvelder). Uten raidreglene er alle raid tre. */
+   et middels lag 97 % den første kvelden, på den anbefalte 82 %, og alle innen tre kvelder). Uten raidreglene er alle raid tre. */
 let _jkStj = ['', 3];   /* det siste svaret: utregningen tar noen ms, og skjermene spør ofte. Nøkkelen er laget og raidet slik de er */
 function jkLysStj(E, R) {
   if (!nxOn('raid') || typeof anbefaltStjerne !== 'function') return Math.min(E.st || 5, 3); const L = S.party.map(monBy).filter(Boolean), k = JSON.stringify([R.id, R.lv, R.fl, R.hx, S.diff, L]);
