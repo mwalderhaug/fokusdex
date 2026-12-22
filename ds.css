@@ -1,1 +1,478 @@
-/* Fokusdex – NATT · ds */
+/* Fokusdex – NATT · ds: designsystemet «TINGENE» (v2, designbanen ds 22.12). Les DS.md (work/steg7/natt/design/ds/DS.md) før du bruker det.
+   Alt er ting du kan ta på: kort med tykkelse, en ravstein i en treplanke, skilt på kjetting, medaljer i månestål, lakksegl, spaker og prislapper.
+   ÉN LYSKILDE: månen oppe til venstre. Hver ting har lys kant øverst, 4 px tykkelse nederst og en egen skygge som faller ned mot høyre.
+   ETT TRYKK: toppen av tingen synker ned i sin egen kant (bare transform), 60 ms ned og 220 ms opp med fjær.
+   FARGENE BETYR NOE: rav = hovedhandling og «noe venter» · fiolett = raid · rødt = nytt (bare prikk) · gull = medfødte stjerner · diamant = shiny ·
+   månestål = karakteren F–SS+ (og GOD) · tre = steder og veien videre · nattemalje = flater med innhold · papir = det som kan selges.
+   MATERIALENE ER MALT: ds.js baker årer, fiber, børstet stål, emalje og snø til små bilder én gang (DS.mal) og legger dem i --ds-tx-…;
+   uten dem (eldre nettleser, før første bilde) står de rene CSS-flatene under, så ingenting blir tomt.
+   REGEL FOR BEVEGELSE: plass settes med layout eller transform. Bevegelse (ds.js) bruker bare translate, rotate, scale og opacity, og ingen animasjon blir
+   stående etter at den er ferdig. Derfor kan en bevegelse aldri slå ut en plassering.
+   Alt heter ds-…, og variablene --ds-…, så den gamle appen ikke merker fila. */
+
+:root{
+  /* Natta: flatene, mørkest bakerst */
+  --ds-natt-0:#04071a;--ds-natt-1:#0a1026;--ds-natt-2:#111a3b;--ds-natt-3:#1a2650;--ds-natt-4:#26356a;--ds-natt-5:#3a4c8c;
+  --ds-kant:rgba(170,195,255,.2);--ds-kant-2:rgba(170,195,255,.4);--ds-kant-lys:#8fa6e0;
+  /* Tekst: varm hvit, som lyset fra vinduene */
+  --ds-tekst:#fbf3e2;--ds-dempet:#b9c3e0;--ds-svak:#8f9abb;
+  /* Farger med fast mening */
+  --ds-rav:#ffb545;--ds-rav-lys:#ffe6b0;--ds-rav-dyp:#b3611a;--ds-rav-kant:#7d3f0c;--ds-pa-rav:#2b1608;
+  --ds-fiolett:#7450e0;--ds-fiolett-lys:#d2c0ff;--ds-fiolett-dyp:#3b2494;--ds-fiolett-kant:#24135e;--ds-pa-fiolett:#fff;
+  --ds-rod:#ff5a5f;
+  --ds-gull:#ffd463;--ds-gull-dyp:#b97410;
+  --ds-solv:#dfe6f1;--ds-solv-dyp:#77839a;
+  --ds-dia:#bfe9ff;
+  --ds-ok:#62dd9a;--ds-obs:#f6d55c;--ds-fare:#ff7a6b;
+  /* Tre (skilt og planke) og papir (lapper) */
+  --ds-tre-1:#8a5a36;--ds-tre-2:#6e4426;--ds-tre-3:#4d2d18;--ds-tre-4:#2e190c;--ds-tre-skrift:#ffeac2;
+  --ds-planke-1:#4a3222;--ds-planke-2:#24160e;--ds-planke-kant:#120a05;
+  --ds-papir:#f3e8cf;--ds-papir-2:#dccba4;--ds-blekk:#3a2916;
+  /* Månestål: karakterene, fra ulyst jern (F) til fullt månelys (SS+), og GOD i gull */
+  --ds-k0:#7886b0;--ds-k1:#8d9dc8;--ds-k2:#a2b3dc;--ds-k3:#b7c8ee;--ds-k4:#c9d8fb;--ds-k5:#e1eaff;--ds-k6:#f3f7ff;--ds-k7:#ffffff;--ds-k8:#ffe9a8;
+  /* Typene (de samme som i resten av appen) */
+  --ds-t0:#a8a48f;--ds-t1:#c8705e;--ds-t2:#9fb0e0;--ds-t3:#a97bbd;--ds-t4:#c9a86a;--ds-t5:#b3a374;--ds-t6:#a3b556;--ds-t7:#8676b3;--ds-t8:#a9b3c2;
+  --ds-t9:#e28d5c;--ds-t10:#6f9fe0;--ds-t11:#7fbf7a;--ds-t12:#e3c85a;--ds-t13:#e2809f;--ds-t14:#8fd0d0;--ds-t15:#8473e6;--ds-t16:#8a776b;--ds-t17:#e3a8cb;--ds-pa-type:#17130f;
+  /* Skrift: Georgia til skilt, titler, navn og helter. Systemskriften til alt annet og til alle tall. Aldri under 13 px. Linjehøyde 1,25. */
+  --ds-serif:Georgia,"Times New Roman",serif;
+  --ds-ui:-apple-system,system-ui,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  --ds-s-helt:2.125rem;--ds-s-tittel:1.75rem;--ds-s-tall:1.4375rem;--ds-s-stor:1.125rem;--ds-s-knapp:1.0625rem;--ds-s-tekst:1rem;--ds-s-liten:.875rem;--ds-s-min:.8125rem;
+  --ds-s-kjempe:2.75rem;--ds-lh:1.25;
+  /* Mål */
+  --ds-marg:14px;--ds-gap:10px;--ds-r:16px;--ds-r-liten:10px;--ds-linje-h:66px;--ds-trykk:48px;--ds-luft:8px;
+  --ds-topp:env(safe-area-inset-top,0px);--ds-bunn:env(safe-area-inset-bottom,0px);
+  /* Bevegelse: inn 0,3 s, ut 0,2 s. Fjæra er for ting som lander. (ds.js bytter fjærene til ekte fjærkurver der nettleseren kan linear().) */
+  --ds-inn:.3s;--ds-ut:.2s;--ds-e-inn:cubic-bezier(.2,.8,.2,1);--ds-e-ut:cubic-bezier(.4,0,1,1);--ds-e-fjaer:cubic-bezier(.3,1.55,.5,1);--ds-e-tung:cubic-bezier(.5,0,.15,1);
+  --ds-ned:60ms;--ds-opp:220ms;
+  /* Månen oppe til venstre: skyggen faller ned mot høyre */
+  --ds-sk-1:1px 3px 4px rgba(2,4,16,.5);--ds-sk-2:2px 7px 12px rgba(2,4,16,.5);--ds-sk-3:4px 14px 26px rgba(2,4,16,.55);
+}
+
+/* ---------- Roten: alt som bruker ds, står inni en .ds-rot ---------- */
+.ds-rot{color:var(--ds-tekst);font:400 var(--ds-s-tekst)/var(--ds-lh) var(--ds-ui);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums lining-nums;-webkit-tap-highlight-color:transparent}
+.ds-rot *,.ds-rot *::before,.ds-rot *::after{box-sizing:border-box}
+.ds-rot [hidden]{display:none!important}
+.ds-rot button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;-webkit-user-select:none;user-select:none}
+.ds-rot button:focus-visible,.ds-rot [tabindex]:focus-visible{outline:2px solid var(--ds-rav);outline-offset:3px}
+.ds-tittel{margin:0;font:700 var(--ds-s-tittel)/1.15 var(--ds-serif);letter-spacing:.01em;color:var(--ds-tekst)}
+.ds-helt{margin:0;font:700 var(--ds-s-helt)/1.15 var(--ds-serif);letter-spacing:.01em}
+.ds-kjempe{margin:0;font:700 var(--ds-s-kjempe)/1.1 var(--ds-serif);letter-spacing:.01em}
+.ds-navn{margin:0;font:700 var(--ds-s-knapp)/var(--ds-lh) var(--ds-serif)}
+.ds-undertittel{margin:0;font:700 1.25rem/var(--ds-lh) var(--ds-serif)}
+.ds-ord{font:500 var(--ds-s-liten)/var(--ds-lh) var(--ds-ui);color:var(--ds-dempet)}
+.ds-fet{font:650 var(--ds-s-tekst)/var(--ds-lh) var(--ds-ui)}
+.ds-etikett{margin:0;font:700 var(--ds-s-min)/var(--ds-lh) var(--ds-serif);letter-spacing:.1em;text-transform:uppercase;color:var(--ds-dempet)}
+.ds-dempet{color:var(--ds-dempet)}
+.ds-skjult{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- Ikonene: én familie. 24-rutenett, strek 2, runde ender og hjørner ---------- */
+.ds-ikon{display:block;flex:none;width:var(--is,20px);height:var(--is,20px);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.ds-ikon .f{fill:currentColor;stroke:none}
+
+/* ---------- Trykket: toppen (…-f) synker ned i kanten. .ds-ned settes ved pointerdown (DS.start), :active er reserven ---------- */
+.ds-knapp{--kl:var(--ds-rav-lys);--km:var(--ds-rav);--kb:#f39a2c;--kd:var(--ds-rav-dyp);--kk:var(--ds-rav-kant);--kt:var(--ds-pa-rav);--tykk:4px;
+  position:relative;display:inline-flex;flex:none;min-width:88px;height:52px;border-radius:26px;padding:0 0 var(--tykk);background:linear-gradient(var(--kd),var(--kk));box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.ds-knapp::before{content:"";position:absolute;left:10%;right:2%;bottom:-8px;height:15px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,0));transition:opacity var(--ds-opp) linear;pointer-events:none}
+.ds-knapp::after{content:"";position:absolute;inset:-6px -4px}   /* trykkflaten er større enn steinen */
+.ds-knapp-f{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;padding:0 20px;border-radius:inherit;overflow:hidden;white-space:nowrap;
+  color:var(--kt);font:700 var(--ds-s-knapp)/var(--ds-lh) var(--ds-ui);letter-spacing:.005em;
+  background:var(--ds-tx-rav,none) 0 0/220px 52px,radial-gradient(120% 90% at 50% 118%,rgba(255,244,200,.78),rgba(255,244,200,0) 55%),linear-gradient(var(--kl),var(--km) 46%,var(--kb));
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.85),inset 0 0 0 1px rgba(255,255,255,.18),inset 0 -6px 10px -6px var(--kd);
+  transition:transform var(--ds-opp) var(--ds-e-fjaer);will-change:transform}
+/* glansen i steinen: en lys flekk oppe til venstre, der månen treffer */
+.ds-knapp-f::before{content:"";position:absolute;left:9px;top:4px;width:44%;height:36%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.78),rgba(255,255,255,0));transform:rotate(-8deg);pointer-events:none}
+.ds-knapp.ds-ned .ds-knapp-f,.ds-knapp:active .ds-knapp-f{transform:translateY(var(--tykk));transition:transform var(--ds-ned) linear}
+.ds-knapp.ds-ned::before,.ds-knapp:active::before{opacity:.35}
+.ds-knapp-p{display:inline-flex;align-items:center;gap:5px;padding-left:9px;margin-left:1px;border-left:1.5px solid rgba(43,22,8,.28);font-weight:800}
+.ds-knapp-fiolett{--kl:#f1e6ff;--km:#b895ff;--kb:#8c63ef;--kd:var(--ds-fiolett-dyp);--kk:var(--ds-fiolett-kant);--kt:#1d0e3d}
+.ds-knapp-fiolett .ds-knapp-f{background:var(--ds-tx-ametyst,none) 0 0/220px 52px,radial-gradient(120% 90% at 50% 118%,rgba(240,225,255,.8),rgba(240,225,255,0) 55%),linear-gradient(var(--kl),var(--km) 46%,var(--kb))}
+.ds-knapp-fiolett .ds-knapp-p{border-left-color:rgba(29,14,61,.3)}
+/* Den andre knappen: kontur i samme høyde. Tar aldri oppmerksomheten fra steinen. */
+.ds-knapp-kontur{--kd:#0a1026;--kk:#060a1c;--kt:var(--ds-tekst);--tykk:3px}
+.ds-knapp-kontur .ds-knapp-f{background:var(--ds-tx-emalje,none) 0 0/256px 256px,linear-gradient(var(--ds-natt-4),var(--ds-natt-3));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.22),inset 0 0 0 1px var(--ds-kant-2);font-weight:650}
+.ds-knapp-kontur .ds-knapp-f::before{display:none}
+/* Sekundærknappen i tre (Ideas, Undo, Bet): samme materiale som planken, risset inn */
+.ds-knapp-tre{--kd:#1a0f08;--kk:#0c0603;--kt:var(--ds-rav-lys);--tykk:3px}
+.ds-knapp-tre .ds-knapp-f{background:var(--ds-tx-tre,none) 0 0/320px 64px,linear-gradient(#6a4628,#4a2e1a);box-shadow:inset 0 1.5px 0 rgba(255,226,170,.42),inset 0 0 0 1px rgba(255,214,140,.5);font-weight:650;text-shadow:0 1px 0 rgba(20,8,2,.7)}
+.ds-knapp-tre .ds-knapp-f::before{display:none}
+/* For dyrt: grå stein med prisen stående. Den kan leses, men den synker ikke. */
+.ds-knapp-dyr{--kl:#aab3cc;--km:#8590ae;--kb:#6c7796;--kd:#3d4663;--kk:#262c44;--kt:#10142a}
+.ds-knapp-dyr .ds-knapp-f{background:var(--ds-tx-stal,none) 0 0/240px 52px,linear-gradient(var(--kl),var(--km) 46%,var(--kb));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.14)}
+.ds-knapp-dyr .ds-knapp-f::before{opacity:.35}
+.ds-knapp-dyr.ds-ned .ds-knapp-f,.ds-knapp-dyr:active .ds-knapp-f{transform:translateY(1px)}
+.ds-knapp-bred{display:flex;width:100%}
+.ds-knapp-liten{height:48px;min-width:64px;border-radius:24px}.ds-knapp-liten .ds-knapp-f{padding:0 15px;font-size:var(--ds-s-tekst)}
+.ds-knapp[disabled]{opacity:.5;pointer-events:none}
+/* Rund knapp med ikon (tilbake, tannhjul, kryss): emalje, 48 × 48 */
+.ds-rund{--tykk:4px;position:relative;display:inline-flex;flex:none;width:48px;height:48px;border-radius:24px;padding:0 0 var(--tykk);background:linear-gradient(#0c1330,#060a1c);box-shadow:0 0 0 1px rgba(0,0,0,.3),var(--ds-sk-2)}
+.ds-rund-f{flex:1;display:grid;place-items:center;border-radius:24px;color:var(--ds-tekst);background:var(--ds-tx-emalje,none) 0 0/256px 256px,radial-gradient(120% 90% at 30% 10%,var(--ds-natt-5),var(--ds-natt-3) 70%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.3),inset 0 0 0 1px var(--ds-kant-2);transition:transform var(--ds-opp) var(--ds-e-fjaer)}
+.ds-rund.ds-ned .ds-rund-f,.ds-rund:active .ds-rund-f{transform:translateY(var(--tykk));transition:transform var(--ds-ned) linear}
+
+/* ---------- Linja: planken nederst med den ene steinen. 66 px, alltid på samme sted. Bare steinen er rav ---------- */
+.ds-linje{position:relative;display:flex;align-items:center;gap:8px;height:var(--ds-linje-h);padding:0 7px 0 10px;border-radius:33px;container-type:inline-size;
+  background:var(--ds-tx-tre,none) 0 0/320px 64px,linear-gradient(var(--ds-planke-1),var(--ds-planke-2));
+  box-shadow:inset 0 1.5px 0 rgba(255,226,170,.42),inset 0 0 0 1px rgba(255,214,140,.4),0 4px 0 var(--ds-planke-kant),0 0 0 1px rgba(0,0,0,.4),4px 16px 28px rgba(0,0,0,.55)}
+/* ikonet står i en mørk sirkel med ravkant: det viser hvor du er, det er ikke en knapp */
+.ds-linje-i{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--ds-rav);background:radial-gradient(90% 90% at 32% 22%,#2a1d14,#120b07 70%);box-shadow:inset 0 0 0 1.5px rgba(255,181,69,.78),inset 0 3px 5px rgba(0,0,0,.6),0 1px 0 rgba(255,226,170,.25)}
+.ds-linje-i .ds-ikon{--is:23px}
+.ds-linje-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;overflow:hidden;padding:9px 6px;margin:-9px -6px}
+.ds-linje-t>b{font:680 var(--ds-s-knapp)/var(--ds-lh) var(--ds-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 rgba(20,8,2,.6)}
+.ds-linje-t>i{font:500 var(--ds-s-liten)/var(--ds-lh) var(--ds-ui);font-style:normal;color:#e9dcc6;display:flex;align-items:center;gap:6px;white-space:nowrap;min-height:20px}
+/* eget innhold i midten (lagets medalje): tar plassen det trenger, og resten er luft fram til knappene */
+.ds-linje-m{flex:none;display:flex;align-items:center;gap:8px;margin-right:auto;overflow:visible;padding:0;margin-top:0;margin-bottom:0;margin-left:2px;flex-direction:row}
+.ds-linje .ds-knapp{height:52px}.ds-linje .ds-knapp-f{padding:0 17px}.ds-linje .ds-knapp-liten{height:52px;min-width:0}.ds-linje .ds-knapp-liten .ds-knapp-f{padding:0 14px}
+.ds-linje-fiolett{background:var(--ds-tx-tre,none) 0 0/320px 64px,linear-gradient(#3b2763,#1a1034);box-shadow:inset 0 1.5px 0 rgba(226,206,255,.4),inset 0 0 0 1px rgba(205,172,255,.5),0 4px 0 #0c0620,0 0 0 1px rgba(0,0,0,.4),4px 16px 28px rgba(0,0,0,.55)}
+.ds-linje-fiolett .ds-linje-i{color:var(--ds-fiolett-lys);background:radial-gradient(90% 90% at 32% 22%,#2a1c50,#120a2a 70%);box-shadow:inset 0 0 0 1.5px rgba(205,172,255,.8),inset 0 3px 5px rgba(0,0,0,.6)}
+.ds-linje-fiolett .ds-linje-t>i{color:#e6dcff}
+/* Smal skjerm: ikonet viker før teksten kuttes, og med to knapper går ikonet først */
+@container (max-width:330px){.ds-linje-i{display:none}.ds-linje{padding-left:16px}}
+@container (max-width:372px){.ds-linje-to .ds-linje-i{display:none}.ds-linje-to{padding-left:16px}}
+@container (max-width:350px){.ds-linje-to>.ds-knapp .ds-knapp-f{padding:0 11px;font-size:var(--ds-s-tekst);gap:6px}.ds-linje-to>.ds-knapp-liten .ds-knapp-f{padding:0 10px}.ds-linje-to>.ds-knapp{min-width:0}.ds-linje-to .ds-knapp-p{padding-left:7px;gap:4px}.ds-linje-to .ds-linje-m{margin-left:-4px}}
+/* Innholdet i linja byttes uten at planken flytter seg: ut 100 ms, inn 200 ms (DS.linjeBytt) */
+.ds-linje-inn{animation:ds-linje-inn .2s var(--ds-e-inn) backwards}
+@keyframes ds-linje-inn{from{opacity:0;translate:0 9px}}
+
+/* ---------- Ruta: en plate i nattemalje. Kan den trykkes, har den tykkelse (ds-rute-t) ---------- */
+.ds-rute{position:relative;border-radius:var(--ds-r);background:var(--ds-tx-emalje,none) 0 0/256px 256px,linear-gradient(160deg,rgba(46,64,128,.82),rgba(22,32,74,.9));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.16),inset 0 0 0 1px var(--ds-kant),inset 0 -14px 22px -14px rgba(2,4,20,.5)}
+.ds-rute-t{--tykk:4px;display:block;width:100%;text-align:left;border-radius:var(--ds-r);padding:0 0 var(--tykk);background:linear-gradient(#0b1230,#050919);box-shadow:var(--ds-sk-2)}
+.ds-rute-t>.ds-rute{display:block;transition:transform var(--ds-opp) var(--ds-e-fjaer);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.2),inset 0 0 0 1px var(--ds-kant-2),inset 0 -14px 22px -14px rgba(2,4,20,.5)}
+.ds-rute-t.ds-ned>.ds-rute,.ds-rute-t:active>.ds-rute{transform:translateY(var(--tykk));transition:transform var(--ds-ned) linear}
+.ds-rute-fiolett{background:var(--ds-tx-emalje,none) 0 0/256px 256px,linear-gradient(160deg,#3b2a6c,#1c1438);box-shadow:inset 0 1.5px 0 rgba(226,206,255,.3),inset 0 0 0 1px rgba(205,172,255,.34),inset 0 -14px 22px -14px rgba(6,2,20,.5)}
+
+/* ---------- Skiltet: treskilt med årer og snø. Ytre element = plassen (og trykkflaten), .ds-skilt-i = det som svinger og synker ---------- */
+.ds-skilt{position:relative;display:inline-flex;flex:none;vertical-align:top}
+.ds-skilt[data-a]::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,56px);height:max(100%,56px);transform:translate(-50%,-50%)}
+.ds-skilt-i{position:relative;display:inline-flex;flex-direction:column;align-items:center;transform-origin:50% -5px;transition:transform var(--ds-opp) var(--ds-e-fjaer);will-change:transform}
+.ds-skilt.ds-ned .ds-skilt-i{transform:translateY(2px) rotate(-2.5deg) scale(.96);transition:transform var(--ds-ned) linear}
+.ds-skilt-b{position:relative;display:flex;align-items:center;gap:5px;height:25px;padding:0 9px 0 7px;border-radius:3.5px;color:var(--ds-tre-skrift);white-space:nowrap;
+  background:var(--ds-tx-tre,repeating-linear-gradient(178deg,rgba(44,22,10,0) 0 2.2px,rgba(44,22,10,.3) 2.2px 2.8px)) 0 0/320px 64px,linear-gradient(var(--ds-tre-1),var(--ds-tre-2) 50%,var(--ds-tre-3));
+  box-shadow:inset 0 0 0 1px var(--ds-tre-4),inset 0 1.5px 0 rgba(255,214,160,.4),inset 0 -2px 0 rgba(30,14,6,.5),2px 4px 4px rgba(5,10,30,.6)}
+.ds-skilt-b b{font:700 .875rem/1.25 var(--ds-serif);letter-spacing:.1em;text-shadow:.6px 1px 0 #24110a;padding-top:1px}
+.ds-skilt-b .ds-ikon{--is:15px;stroke-width:2.2;filter:drop-shadow(.6px 1px 0 #24110a)}
+/* snøen ligger oppå, litt utenfor kantene, slik den ligger på skiltene i byen */
+.ds-skilt-sno .ds-skilt-b::before{content:"";position:absolute;left:-3px;right:-3px;top:-6px;height:11px;background:var(--ds-tx-sno,linear-gradient(#fff,#d5e2fa)) 0 0/100% 100% no-repeat;border-radius:var(--ds-snor,50% 50% 38% 38%/85% 85% 25% 25%);pointer-events:none}
+.ds-skilt-s{position:relative;display:flex;align-items:center;gap:5px;height:24px;margin-top:5px;padding:0 9px;border-radius:12px;font:700 var(--ds-s-min)/var(--ds-lh) var(--ds-ui);color:var(--ds-tekst);white-space:nowrap;
+  background:linear-gradient(rgba(20,28,62,.96),rgba(10,15,40,.97));box-shadow:inset 0 0 0 1px var(--ds-kant-2),2px 3px 4px rgba(0,0,0,.5)}
+.ds-skilt-s::before,.ds-skilt-s::after{content:"";position:absolute;top:-5px;width:1.5px;height:6px;background:#1a1410;box-shadow:.5px 0 0 rgba(255,220,170,.3)}
+.ds-skilt-s::before{left:22%}.ds-skilt-s::after{right:22%}
+.ds-skilt-s .ds-ikon{--is:14px;stroke-width:2.3}
+.ds-skilt-venter .ds-skilt-s{color:var(--ds-pa-rav);background:linear-gradient(#ffe2a4,#f7ae46);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 0 var(--ds-rav-kant),0 0 14px rgba(255,180,80,.55)}
+.ds-skilt-tom .ds-skilt-s{color:var(--ds-dempet)}
+.ds-skilt-bar .ds-skilt-s{background:none;box-shadow:none;padding:0;height:auto;margin-top:4px}.ds-skilt-bar .ds-skilt-s::before,.ds-skilt-bar .ds-skilt-s::after{display:none}
+.ds-skilt-raid .ds-skilt-b{color:#f6eeff;background:var(--ds-tx-tre,none) 0 0/320px 64px,linear-gradient(#5b3a94,#2c1b50);box-shadow:inset 0 0 0 1px rgba(217,196,255,.7),inset 0 1.5px 0 rgba(240,226,255,.5),0 0 14px rgba(165,123,255,.6),2px 4px 4px rgba(5,10,30,.6)}
+.ds-skilt-raid .ds-skilt-b b{text-shadow:.6px 1px 0 #160a2e}.ds-skilt-raid .ds-skilt-b .ds-ikon{filter:drop-shadow(.6px 1px 0 #160a2e)}
+.ds-skilt-raid .ds-skilt-s{color:#1d0e3d;background:linear-gradient(#efe2ff,#b592ff);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 0 var(--ds-fiolett-kant),0 0 14px rgba(165,123,255,.6)}
+/* låst: skiltet er mørkt, men kan leses (kontrast over 4,5:1) */
+.ds-skilt-laast .ds-skilt-b{color:#c5d0ea;background:var(--ds-tx-tre,none) 0 0/320px 64px,linear-gradient(#33466e,#22335a);box-shadow:inset 0 0 0 1px rgba(92,121,168,.6),2px 4px 4px rgba(5,10,30,.6)}
+.ds-skilt-laast .ds-skilt-b b{text-shadow:.6px 1px 0 #0c1830}
+/* Skiltet som tittel øverst i et rom: større, uten lapp og snø. DS.pass krymper skriften til 14 px før noe kuttes. */
+.ds-skilt-tittel{max-width:100%}.ds-skilt-tittel .ds-skilt-i{max-width:100%}
+.ds-skilt-tittel .ds-skilt-b{height:36px;padding:0 13px 0 10px;border-radius:5px;gap:7px;max-width:100%}
+.ds-skilt-tittel .ds-skilt-b b{font-size:var(--skf,1.0625rem);letter-spacing:var(--sks,.1em)}.ds-skilt-smal .ds-skilt-b>.ds-ikon{display:none}.ds-skilt-smal .ds-skilt-b{padding-left:12px}.ds-skilt-to .ds-skilt-b{height:auto;min-height:36px;white-space:normal;padding-top:4px;padding-bottom:4px}.ds-skilt-to .ds-skilt-b b{line-height:1.15}.ds-skilt-tittel .ds-skilt-b .ds-ikon{--is:19px}
+.ds-skilt-b .ds-skilt-pil{--is:14px;margin-left:-1px;opacity:.85}   /* skilt som kan trykkes (typen i Gym): en liten pil */
+
+/* ---------- Kortet: en Pokémon du kan holde. Tykkelse, skygge, og glans som følger fingeren (DS.start setter --rx, --ry og --gx) ---------- */
+.ds-kort{--kt:var(--ds-t0);--tykk:4px;position:relative;display:block;width:100%;height:100%;perspective:800px;text-align:left}
+.ds-kort-sk{position:absolute;left:9%;right:3%;bottom:-9px;height:22px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,2,12,.62),rgba(0,2,12,0));transition:transform var(--ds-opp) var(--ds-e-fjaer),opacity var(--ds-opp) linear}
+.ds-kort-k{position:absolute;inset:0;border-radius:var(--ds-r);background:linear-gradient(#0d1535,#050919);box-shadow:0 0 18px color-mix(in srgb,var(--kt) 26%,transparent);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .45s var(--ds-e-fjaer);will-change:transform}
+.ds-kort.ds-ned .ds-kort-k{transition:transform var(--ds-ned) linear}
+.ds-kort-f{position:absolute;inset:0 0 var(--tykk);border-radius:var(--ds-r);overflow:hidden;background:var(--ds-tx-emalje,none) 0 0/256px 256px,linear-gradient(165deg,color-mix(in srgb,var(--kt) 30%,#2b3d7c),color-mix(in srgb,var(--kt) 14%,#18224e) 58%,#101839);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.34),inset 0 0 0 1px color-mix(in srgb,var(--kt) 42%,rgba(170,195,255,.55));transition:transform var(--ds-opp) var(--ds-e-fjaer)}
+.ds-kort.ds-ned .ds-kort-f{transform:translateY(calc(var(--tykk) - 1px));transition:transform var(--ds-ned) linear}
+/* vinduet: figuren står i lyset fra typen sin, med føttene på underkanten */
+.ds-kort-v{position:absolute;left:6px;right:6px;top:6px;bottom:var(--fot,62px);border-radius:11px;overflow:hidden;
+  background:radial-gradient(92% 66% at 50% 104%,color-mix(in srgb,var(--kt) 86%,#fff),color-mix(in srgb,var(--kt) 58%,transparent) 46%,transparent 80%),radial-gradient(120% 80% at 20% 0,color-mix(in srgb,var(--kt) 34%,#2c3f84),#0c1236 72%);
+  box-shadow:inset 0 0 0 1px rgba(190,210,255,.24),inset 0 10px 18px -10px rgba(0,2,18,.7)}
+.ds-kort-v::after{content:"";position:absolute;left:16%;right:16%;bottom:6px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(4,6,24,.55),rgba(4,6,24,0))}
+.ds-kort-fig{position:absolute;left:0;right:0;bottom:calc(var(--fot,62px) + var(--loft,13px));display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
+.ds-kort-f{container-type:inline-size}
+.ds-kort-n{position:absolute;left:11px;right:10px;bottom:31px;display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.ds-kort-n b{font:650 var(--ds-s-knapp)/var(--ds-lh) var(--ds-ui);font-size:clamp(.8125rem,12.4cqw,1.0625rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ds-kort-u{position:absolute;left:11px;right:10px;bottom:8px;height:22px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+/* på smale kort krymper stjernene før nivået kuttes */
+.ds-kort-u>.ds-stj>i{width:min(var(--s,14px),10.5cqw);height:min(var(--s,14px),10.5cqw)}
+.ds-kort-u>u{flex:none;margin-left:auto;text-decoration:none;font:750 var(--ds-s-tekst)/var(--ds-lh) var(--ds-ui);font-size:clamp(.8125rem,11cqw,1rem);color:var(--ds-dempet)}
+/* helten: det ene store kortet (den beste i pakken). Navnet i Georgia */
+.ds-kort-helt .ds-kort-n b{font:700 var(--ds-s-tittel)/1.15 var(--ds-serif);font-size:clamp(1.25rem,13cqw,1.75rem)}
+.ds-kort-pl{position:absolute;left:12px;top:12px;z-index:1}.ds-kort-rolle+.ds-kort-pl{top:44px}
+.ds-kort-rolle{position:absolute;left:11px;top:11px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--ds-tekst);background:rgba(8,12,34,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.ds-kort-rolle .ds-ikon{--is:16px}
+.ds-kort-kar{position:absolute;right:-9px;top:-10px;z-index:2}
+/* ikke klar: mørk medalje og 60 % lys i vinduet. Aldri sepia, aldri fargefilter på figuren */
+.ds-kort-uklar .ds-kort-f::after{content:"";position:absolute;left:6px;right:6px;top:6px;bottom:var(--fot,62px);border-radius:11px;background:rgba(5,8,28,.42);pointer-events:none}
+/* glansen: et lysbånd som ligger utenfor kortet til fingeren kommer */
+.ds-kort-gl{position:absolute;inset:-30% -60%;background:linear-gradient(112deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.1) 46%,rgba(255,255,255,.3) 50%,rgba(255,255,255,.08) 54%,rgba(255,255,255,0) 60%);transform:translateX(var(--gx,-70%));opacity:var(--go,0);transition:transform .45s var(--ds-e-fjaer),opacity .3s linear;pointer-events:none;z-index:1}
+.ds-kort.ds-ned .ds-kort-gl{transition:transform var(--ds-ned) linear,opacity var(--ds-ned) linear}
+/* shiny: regnbuefolie i vinduet som flytter seg med glansen */
+.ds-kort-holo{position:absolute;inset:0 -50%;background:linear-gradient(112deg,rgba(150,226,255,0) 22%,rgba(150,226,255,.3) 36%,rgba(255,198,236,.3) 50%,rgba(255,240,170,.26) 62%,rgba(180,255,228,0) 78%);transform:translateX(calc(var(--gx,-70%) * .35));transition:transform .45s var(--ds-e-fjaer);pointer-events:none}
+.ds-kort-valgt .ds-kort-f{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),inset 0 0 0 2px var(--ds-rav)}
+.ds-kort-loft .ds-kort-sk{transform:translateY(8px) scale(.92);opacity:.6}
+/* gjenstanden: en liten sokkel. Tom sokkel = noe mangler */
+.ds-sokkel{position:relative;flex:none;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:var(--ds-tekst);background:linear-gradient(#0c1232,#141d48);box-shadow:inset 0 1.5px 2px rgba(0,0,0,.6),inset 0 0 0 1px rgba(170,195,255,.26)}
+.ds-sokkel .ds-ikon{--is:15px}
+.ds-sokkel-tom{color:var(--ds-rav);background:rgba(255,181,69,.1);box-shadow:inset 0 0 0 1.5px rgba(255,181,69,.75)}
+/* baksiden: nattblå med fyret. Kortet kan vendes (DS.vend): begge sider står i .ds-kort-k, som dreier */
+.ds-kort-bak{position:absolute;inset:0 0 var(--tykk);border-radius:var(--ds-r);overflow:hidden;display:grid;place-items:center;color:rgba(255,226,170,.9);
+  background:var(--ds-tx-emalje,none) 0 0/256px 256px,repeating-linear-gradient(45deg,rgba(255,255,255,0) 0 9px,rgba(255,255,255,.035) 9px 10px),repeating-linear-gradient(-45deg,rgba(255,255,255,0) 0 9px,rgba(255,255,255,.035) 9px 10px),radial-gradient(90% 70% at 50% 40%,#2a3c7e,#121a40 70%,#0a1030);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.28),inset 0 0 0 1px var(--ds-kant-2),inset 0 0 0 6px rgba(10,16,44,.5),inset 0 0 0 7px rgba(255,214,140,.45)}
+/* merket på baksiden: fyret i en ring med lys rundt, som et preg i emaljen */
+.ds-kort-bak::before{content:"";position:absolute;left:50%;top:50%;width:min(52%,96px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,140,.2),rgba(255,214,140,.05) 62%,rgba(255,214,140,0) 70%);box-shadow:inset 0 0 0 1.5px rgba(255,214,140,.55),inset 0 0 0 5px rgba(10,16,44,.45),inset 0 0 0 6px rgba(255,214,140,.22),0 0 18px rgba(255,200,120,.18)}
+.ds-kort-bak>.ds-ikon{position:relative}
+.ds-kort-to .ds-kort-k{transform-style:preserve-3d}
+.ds-kort-to .ds-kort-f,.ds-kort-to .ds-kort-bak{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.ds-kort-to .ds-kort-bak{transform:rotateY(180deg)}
+.ds-kort-bakside .ds-kort-k{rotate:y 180deg}
+.ds-kort-bakside .ds-kort-kar{visibility:hidden}
+
+/* ---------- Karakteren: en medalje i månestål med bokstav. Tykk lys bue = nå, tynn ravbue = mulig. Mørk medalje = ikke klar ---------- */
+.ds-kar{position:relative;display:inline-grid;place-items:center;flex:none;width:var(--s,48px);height:var(--s,48px)}
+.ds-kar>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ds-kar-spor{fill:none;stroke:#1c2752;stroke-linecap:round}
+.ds-kar-naa{fill:none;stroke-linecap:round}
+.ds-kar-mulig{fill:none;stroke:var(--ds-rav);stroke-linecap:round}
+/* skiva: stål som fanger månen oppe til venstre. Tre trinn i lys (F–C, B–A, S–SS+) og gull for GOD */
+.ds-kar-d{position:relative;width:54%;height:54%;border-radius:50%;display:grid;place-items:center;
+  background:var(--ds-tx-skive,none) 50% 50%/100% 100%,radial-gradient(95% 95% at 30% 22%,var(--d1,#7183ba),var(--d2,#27346a) 62%,var(--d3,#141c44));
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px var(--dk,#7183ba),inset 0 -3px 4px -1px rgba(4,8,30,.55),0 2px 0 var(--d4,#0b1030),2px 4px 5px rgba(0,2,14,.55)}
+.ds-kar-d>b{position:relative;font:800 max(13px,calc(var(--s,48px) * var(--bf,.36)))/1 var(--ds-ui);letter-spacing:-.02em;color:var(--db,#dbe5ff);text-shadow:0 1px 0 var(--dsk,rgba(4,8,30,.7))}
+.ds-kar-d>i{position:absolute;right:3%;top:12%;width:27%;height:27%;display:grid;place-items:center;color:var(--db,#dbe5ff)}
+.ds-kar-pl{--bf:.27}.ds-kar-pl .ds-kar-d>b{margin:8% 16% 0 0}   /* plusset i SS+ er et tegn, ikke skrift */
+.ds-kar-d>i .ds-ikon{width:100%;height:100%;stroke-width:4.4}
+.ds-kar-t1 .ds-kar-d{--d1:#c3d2f8;--d2:#5a70b6;--d3:#2a3a78;--dk:#b4c6f4;--db:#fff}
+.ds-kar-t2 .ds-kar-d{--d1:#fff;--d2:#e6edff;--d3:#a9bbec;--dk:#fff;--db:#0d1532;--dsk:rgba(255,255,255,.8);--d4:#59668f}
+.ds-kar-t3 .ds-kar-d{--d1:#fffbe6;--d2:#ffd463;--d3:#c98a1c;--dk:#fff3c0;--db:#3a2204;--dsk:rgba(255,246,200,.8);--d4:#7c4a08}
+.ds-kar-to{--bf:.3}.ds-kar-tre{--bf:.24}
+.ds-kar-lys .ds-kar-d{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 0 0 1px var(--dk),inset 0 -3px 4px -1px rgba(60,80,150,.5),0 2px 0 var(--d4),2px 4px 5px rgba(0,2,14,.55),0 0 12px rgba(214,228,255,.55)}
+.ds-kar-t3 .ds-kar-d{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 0 0 1px var(--dk),inset 0 -3px 4px -1px rgba(120,70,6,.5),0 2px 0 var(--d4),2px 4px 5px rgba(0,2,14,.55),0 0 14px rgba(255,212,99,.6)}
+.ds-kar-mork .ds-kar-d{--d1:#3a4670;--d2:#1b2346;--d3:#0e1430;--dk:#4a588c;--db:#aab6d8;--dsk:rgba(2,4,16,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px var(--dk),0 2px 0 #070b20,2px 4px 5px rgba(0,2,14,.55)}
+.ds-kar-mork .ds-kar-naa{stroke:#56648f!important}
+/* to medaljer side om side: før og etter (pil), eller X mot Y (vs) */
+.ds-karpar{display:inline-flex;align-items:flex-start;gap:8px}
+.ds-karpar>span.ds-karpar-m{display:flex;flex-direction:column;align-items:center;gap:4px}
+.ds-karpar-m>em{font:650 var(--ds-s-min)/var(--ds-lh) var(--ds-ui);font-style:normal;color:var(--ds-dempet);white-space:nowrap}
+.ds-karpar-p{align-self:center;display:grid;place-items:center;color:var(--ds-dempet);font:700 var(--ds-s-liten)/1 var(--ds-serif);letter-spacing:.06em}
+.ds-karpar-p .ds-ikon{--is:18px}
+
+/* ---------- Ringen og stolpen: bilde før tall. Ringen er framgang, aldri vinnersjanse ---------- */
+.ds-ring{position:relative;display:inline-grid;place-items:center;flex:none;width:var(--s,64px);height:var(--s,64px)}
+.ds-ring>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.ds-ring-spor{fill:none;stroke:rgba(6,10,34,.7)}.ds-ring-v{fill:none;stroke:var(--rf,var(--ds-tekst));stroke-linecap:round}.ds-ring-v2{fill:none;stroke:var(--ds-rav);stroke-linecap:round;opacity:.9}
+.ds-ring-i{position:relative;display:grid;place-items:center;font:760 var(--ds-s-stor)/1 var(--ds-ui)}
+.ds-stolpe{position:relative;display:block;height:var(--h,10px);border-radius:999px;overflow:hidden;background:rgba(4,8,28,.7);box-shadow:inset 0 1px 2px rgba(0,0,0,.6),inset 0 0 0 1px rgba(170,195,255,.14)}
+.ds-stolpe>i{position:absolute;inset:0;border-radius:999px;background:linear-gradient(var(--sf1,#fff2c2),var(--sf,var(--ds-rav)));transform:translateX(calc(-100% + var(--v,0) * 100%));transition:transform .6s var(--ds-e-inn)}
+.ds-stolpe>i.ds-stolpe-2{background:repeating-linear-gradient(115deg,rgba(255,255,255,.5) 0 5px,rgba(255,255,255,.22) 5px 10px);transform:translateX(calc(-100% + var(--v2,0) * 100%))}
+.ds-stolpe-ok{--sf:var(--ds-ok);--sf1:#c9ffe0}.ds-stolpe-obs{--sf:var(--ds-obs);--sf1:#fff5c4}.ds-stolpe-fare{--sf:var(--ds-fare);--sf1:#ffd2ca}
+
+/* ---------- Månen: vinnersjanse. Det lyse arealet er sjansen nå, ravbuen langs kanten er sjansen når laget er klart. Alltid med % ved siden av ---------- */
+.ds-maane{display:inline-flex;align-items:center;gap:calc(var(--s,40px) * .2);flex:none;white-space:nowrap}
+.ds-maane>svg{display:block;flex:none;width:var(--s,40px);height:var(--s,40px);overflow:visible}
+.ds-maane>b{font:760 max(1rem,calc(var(--s,40px) * .46))/1 var(--ds-ui);display:inline-flex;align-items:baseline;gap:2px}
+.ds-maane>b>small{font:700 max(.8125rem,.6em)/1 var(--ds-ui);color:var(--ds-dempet)}
+.ds-maane-under{flex-direction:column;gap:3px}
+
+/* ---------- Lyktene: ett steg hver (studietime, ligakamp, raidforsøk, varde, etappe). Alle synes, tente og slukkede, uten boks bak ---------- */
+.ds-lykter{display:inline-flex;align-items:center;flex:none;line-height:0;padding:0 calc(var(--s,16px) * .5)}
+.ds-lykt{display:block;flex:none;width:calc(var(--s,16px) * 2);height:calc(var(--s,16px) * 2);margin:calc(var(--s,16px) * -.36) calc(var(--s,16px) * -.5);background:var(--ds-tx-lykt-av,radial-gradient(closest-side,#3a4468 30%,transparent 32%)) 50% 50%/100% 100% no-repeat}
+.ds-lykt-paa{background-image:var(--ds-tx-lykt-paa,radial-gradient(closest-side,#ffcf7a 30%,rgba(255,181,92,.4) 34%,transparent))}
+.ds-lykt-halv{background-image:var(--ds-tx-lykt-halv,radial-gradient(closest-side,#a8884e 30%,transparent 32%))}
+.ds-lykter-fiolett .ds-lykt-paa{background-image:var(--ds-tx-lykt-fi,radial-gradient(closest-side,#d2c0ff 30%,rgba(165,123,255,.4) 34%,transparent))}
+.ds-lykt-naa{position:relative}.ds-lykt-naa::after{content:"";position:absolute;left:50%;bottom:4%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ds-rav);box-shadow:0 0 0 1.5px rgba(20,8,2,.6)}
+.ds-fremdrift{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ds-fremdrift>b{font:650 var(--ds-s-liten)/var(--ds-lh) var(--ds-ui)}
+
+/* ---------- Stjernene: gull = født, sølv = trent, diamant = shiny, tom = utskåret (bildene legges inn av ds.js) ---------- */
+.ds-stj{display:inline-flex;align-items:center;gap:var(--g,2px);flex:none;line-height:0}
+.ds-stj>i{display:block;flex:none;width:var(--s,14px);height:var(--s,14px);background:center/contain no-repeat}
+.ds-stj-inn>i{animation:ds-stj-inn .42s var(--ds-e-fjaer) backwards;animation-delay:calc(var(--k,0) * 70ms)}
+@keyframes ds-stj-inn{from{opacity:0;scale:2.2;rotate:-30deg}}
+
+/* ---------- Typesteinen: en rund stein i typens farge med ikonet risset inn i mørk strek. ×2 og ×4 står ved siden av ---------- */
+.ds-typ{display:inline-grid;place-items:center;flex:none;width:var(--s,26px);height:var(--s,26px);border-radius:50%;color:var(--ds-pa-type);background:radial-gradient(90% 90% at 32% 24%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 70%,#000));box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 1.5px 0 rgba(0,0,0,.45)}
+.ds-typ .ds-ikon{width:62%;height:62%;stroke-width:2.3}
+.ds-typ-x{position:relative;margin-right:calc(1.9em + 2px)}.ds-typ-x>em{position:absolute;left:100%;top:50%;margin:-.625em 0 0 4px;font:750 var(--ds-s-liten)/1.25 var(--ds-ui);font-style:normal;color:var(--ds-tekst);white-space:nowrap}
+
+/* ---------- Tall som ruller, mynten og kapselen (mynter, nivå og streak står alltid på en mørk plate, aldri rett på maleriet) ---------- */
+.ds-tall{display:inline-flex;align-items:baseline;font-weight:760;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.ds-siffer{display:inline-block;height:1.02em;line-height:1.02;overflow:hidden;vertical-align:bottom}
+.ds-siffer>b{display:block;font-weight:inherit;transform:translateY(calc(var(--d,0) * -1.02em));transition:transform var(--t,.7s) var(--ds-e-tung);transition-delay:calc(var(--i,0) * 45ms)}
+.ds-siffer>b>i{display:block;height:1.02em;font-style:normal}
+.ds-mynt{display:inline-flex;align-items:center;gap:.4em;font:700 var(--ds-s-knapp)/1 var(--ds-ui)}
+.ds-mynt-m{flex:none;width:.95em;height:.95em;border-radius:50%;background:radial-gradient(circle at 36% 32%,#fff3c4,#f2c35c 46%,#a86f16);box-shadow:inset 0 0 0 .09em rgba(255,243,200,.6),0 .06em 0 #6b430c}
+.ds-kapsel{position:relative;display:inline-flex;align-items:center;gap:7px;flex:none;height:36px;padding:0 13px 0 10px;border-radius:18px;font:700 var(--ds-s-tekst)/1 var(--ds-ui);color:var(--ds-tekst);white-space:nowrap;
+  background:linear-gradient(rgba(14,20,50,.9),rgba(6,10,30,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px var(--ds-kant-2),var(--ds-sk-1)}
+.ds-kapsel .ds-ikon{--is:17px;color:var(--ds-rav)}.ds-kapsel .ds-mynt{font-size:inherit}
+.ds-kapsel[data-a]::after{content:"";position:absolute;inset:-6px -2px}
+.ds-kapsel.ds-ned{transform:translateY(2px)}
+.ds-kapsel-ring{padding:0;width:48px;height:48px;border-radius:50%;justify-content:center}.ds-kapsel-ring .ds-ring-i{font-size:var(--ds-s-tekst)}
+
+/* ---------- Plusset: noe mangler her, og kan ordnes. Alltid ravgult, alltid samme tegn ---------- */
+.ds-pluss{position:relative;display:inline-grid;place-items:center;flex:none;width:var(--s,24px);height:var(--s,24px);border-radius:50%;color:var(--ds-pa-rav);background:radial-gradient(90% 90% at 35% 25%,#fff2cf,#ffcf7a 45%,#f0a040);box-shadow:inset 0 0 0 1px rgba(255,246,214,.6),0 1.5px 0 var(--ds-rav-kant),0 0 8px rgba(255,180,80,.45)}
+.ds-pluss .ds-ikon{width:62%;height:62%;stroke-width:3}
+.ds-pluss[data-a]::after{content:"";position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px}
+.ds-pluss-ord{display:inline-flex;align-items:center;gap:6px;font:650 var(--ds-s-liten)/var(--ds-lh) var(--ds-ui);color:var(--ds-rav-lys);white-space:nowrap}
+
+/* ---------- Arket: kommer opp nedenfra, aldri hele skjermen. Kryss oppe til høyre, og et trykk utenfor lukker ---------- */
+.ds-slor{position:absolute;inset:0;background:rgba(2,4,16,.62);opacity:0;transition:opacity var(--ds-inn) linear}
+.ds-slor.ds-paa{opacity:1}
+.ds-ark{position:absolute;left:0;right:0;bottom:0;max-height:88%;display:flex;flex-direction:column;border-radius:28px 28px 0 0;padding:8px var(--ds-marg) calc(var(--ds-bunn) + var(--ds-marg));
+  background:var(--ds-tx-emalje,none) 0 0/256px 256px,linear-gradient(#1d2a5a,#111a3d 40%,#0c1330);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.24),inset 0 0 0 1px var(--ds-kant-2),0 -18px 40px rgba(0,0,0,.5);
+  transform:translateY(105%);transition:transform var(--ds-ut) var(--ds-e-ut);will-change:transform}
+.ds-ark.ds-paa{transform:none;transition:transform var(--ds-inn) var(--ds-e-ark,cubic-bezier(.2,.9,.25,1.06))}
+.ds-ark-grep{align-self:center;flex:none;width:44px;height:5px;border-radius:3px;background:rgba(200,215,255,.45);margin-bottom:4px}
+.ds-ark-h{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;margin-bottom:8px}
+.ds-ark-h .ds-tittel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds-ark-k{min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ds-ark-fot{display:flex;gap:var(--ds-gap);margin-top:var(--ds-marg)}
+.ds-ark-bak{transition:scale var(--ds-inn) var(--ds-e-inn)}.ds-ark-bak.ds-paa{scale:.94}
+
+/* ---------- Spaken (ett valg av flere, to til fire) og bryteren (av og på): en knott som flytter seg i et spor. Trykkflatene er 48 px ---------- */
+.ds-spak{--n:3;--i:0;position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);height:58px;padding:5px;border-radius:29px;background:linear-gradient(#070b20,#0e1536);box-shadow:inset 0 2px 4px rgba(0,0,0,.7),inset 0 0 0 1px rgba(170,195,255,.18)}
+.ds-spak-k{position:absolute;left:5px;top:5px;bottom:8px;width:calc((100% - 10px) / var(--n));border-radius:24px;background:var(--ds-tx-emalje,none) 0 0/256px 256px,linear-gradient(var(--ds-natt-5),var(--ds-natt-4));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(200,215,255,.45),0 3px 0 #070b20,2px 6px 8px rgba(0,0,0,.45);transform:translateX(calc(var(--i) * 100%));transition:transform .28s var(--ds-e-fjaer)}
+.ds-spak button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:48px;padding-bottom:3px;font:650 var(--ds-s-tekst)/var(--ds-lh) var(--ds-ui);color:var(--ds-dempet);transition:color .2s linear}
+.ds-spak button[aria-pressed="true"]{color:var(--ds-tekst)}
+.ds-spak button>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds-bryter{position:relative;flex:none;width:64px;height:48px;display:inline-grid;place-items:center}
+.ds-bryter-s{position:relative;width:60px;height:34px;border-radius:17px;background:linear-gradient(#070b20,#0e1536);box-shadow:inset 0 2px 4px rgba(0,0,0,.7),inset 0 0 0 1px rgba(170,195,255,.2)}
+.ds-bryter-l{position:absolute;inset:3px;border-radius:14px;background:linear-gradient(#ffe2a4,#f7ae46);opacity:0;transition:opacity .2s linear}
+.ds-bryter-k{position:absolute;left:3px;top:3px;width:28px;height:25px;border-radius:14px;background:linear-gradient(#f4f7ff,#b9c5e6);box-shadow:inset 0 1.5px 0 #fff,0 3px 0 #59668f,2px 5px 6px rgba(0,0,0,.5);transition:transform .26s var(--ds-e-fjaer)}
+.ds-bryter[aria-checked="true"] .ds-bryter-l{opacity:1}.ds-bryter[aria-checked="true"] .ds-bryter-k{transform:translateX(26px)}
+
+/* ---------- Seglet (lakk), prislappen (papir med fiber, på snor) og nåla (beholdes) ---------- */
+.ds-segl{position:relative;display:inline-grid;place-items:center;flex:none;width:var(--s,56px);height:var(--s,56px);color:var(--sc2,#5a1410);transform:rotate(var(--rot,-10deg))}
+.ds-segl svg.ds-segl-l{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(2px 3px 3px rgba(0,0,0,.5))}
+.ds-segl>.ds-ikon,.ds-segl>b{position:relative}
+.ds-segl>b{font:800 var(--ds-s-min)/1 var(--ds-ui);letter-spacing:.08em}
+.ds-segl-inn{animation:ds-segl-inn .5s var(--ds-e-fjaer) backwards}
+@keyframes ds-segl-inn{0%{opacity:0;scale:2.6;rotate:-24deg}55%{opacity:1}}
+.ds-lapp{position:relative;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px 0 14px;font:800 var(--ds-s-liten)/1 var(--ds-ui);color:var(--ds-blekk);white-space:nowrap;
+  background:var(--ds-tx-papir,none) 0 0/128px 128px,linear-gradient(var(--ds-papir),var(--ds-papir-2));clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 50%);filter:drop-shadow(1px 2px 2px rgba(0,0,0,.5))}
+.ds-lapp::before{content:"";position:absolute;left:6px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:#2a1c0e}
+.ds-lapp .ds-mynt-m{width:12px;height:12px}
+.ds-naal{position:relative;display:inline-grid;place-items:center;flex:none;width:var(--s,26px);height:var(--s,26px);border-radius:50%;color:#0d1532;background:radial-gradient(90% 90% at 32% 24%,#fff,#dfe6f1 50%,#8f9cc0);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 2px 0 #4b566c,2px 3px 4px rgba(0,0,0,.5)}
+.ds-naal .ds-ikon{width:62%;height:62%;stroke-width:2.4}
+
+/* ---------- Prikken (nytt) og merket (noe venter). Ingen andre merker ---------- */
+.ds-prikk{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a9d,var(--ds-rod) 60%);box-shadow:0 0 0 2px var(--ds-natt-1)}
+.ds-merke{display:inline-grid;place-items:center;flex:none;width:var(--s,20px);height:var(--s,20px);border-radius:50%;font:900 .875rem/1 var(--ds-ui);color:var(--ds-pa-rav);background:linear-gradient(#ffe2a4,#f7ae46);box-shadow:0 0 0 2px var(--ds-natt-1),0 0 10px rgba(255,180,80,.6)}
+
+/* skiva (lagtypen: Fast, Setup, Sun …) er et ikon i månestål. brikka er et tall på rav (nivået på ringen). stat er et tall med ett ord under */
+.ds-skive{display:inline-grid;place-items:center;flex:none;width:var(--s,40px);height:var(--s,40px);border-radius:50%;color:#0d1532;background:var(--ds-tx-skive,none) 50% 50%/100% 100%,radial-gradient(95% 95% at 30% 22%,#fff,#c9d8fb 60%,#93a8dc);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),0 2px 0 #4b5a8c,2px 4px 5px rgba(0,2,14,.45)}
+.ds-skive .ds-ikon{width:55%;height:55%}
+.ds-brikke{display:inline-grid;place-items:center;flex:none;min-width:40px;height:28px;padding:0 9px;border-radius:14px;font:800 var(--ds-s-tekst)/1 var(--ds-ui);color:var(--ds-pa-rav);background:linear-gradient(#ffe2a4,#f7ae46);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 0 var(--ds-rav-kant)}
+.ds-stat{display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;min-width:0}.ds-stat>b{font:760 var(--ds-s-stor)/var(--ds-lh) var(--ds-ui)}.ds-stat>span{font:500 var(--ds-s-liten)/var(--ds-lh) var(--ds-ui);color:var(--ds-dempet)}
+/* raidmerket på laget mot akkurat denne motstanderen: grønt, gult eller rødt, alltid med hake, strek eller kryss */
+.ds-mot{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;color:#06101c;background:var(--ds-ok);box-shadow:0 0 0 2px var(--ds-natt-1)}.ds-mot .ds-ikon{--is:14px;stroke-width:3}
+.ds-mot-1{background:var(--ds-obs)}.ds-mot-2{background:var(--ds-fare)}
+
+/* ---------- Toppen: 56 px under hakket. ‹ 48 × 48 · treskiltet som tittel · mynter i kapsel · tannhjul 48 × 48 ---------- */
+.ds-topp{display:flex;align-items:center;gap:8px;height:56px;padding:0 var(--ds-marg)}
+.ds-topp-m{flex:1;min-width:0;display:flex;justify-content:flex-start;align-items:center;padding-left:2px}
+.ds-topp-h{display:flex;align-items:center;gap:8px;flex:none}
+.ds-topp-tom{flex:none;width:48px;height:48px}
+
+/* ---------- Medaljongen: framgangen i en modus som et lite bilde der lysene er framgangen. Den er også en dør (med data-a) ---------- */
+.ds-med{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.ds-med-b{position:relative;width:var(--s,92px);height:var(--s,92px);border-radius:50%;display:grid;place-items:center;overflow:visible;background:var(--ds-tx-emalje,none) 0 0/256px 256px,radial-gradient(90% 90% at 35% 22%,#31458c,#162052 60%,#0b1130);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),inset 0 0 0 1px var(--ds-kant-2),0 4px 0 #050919,3px 10px 14px rgba(0,0,0,.4);transition:transform var(--ds-opp) var(--ds-e-fjaer)}
+.ds-med.ds-ned .ds-med-b{transform:translateY(3px);transition:transform var(--ds-ned) linear}
+.ds-med-b>svg.ds-med-r{position:absolute;inset:-5px;width:calc(100% + 10px);height:calc(100% + 10px);transform:rotate(-90deg);overflow:visible}
+.ds-med-b>svg.ds-med-bilde,.ds-med-b>canvas.ds-med-bilde{width:100%;height:100%;border-radius:50%;overflow:hidden}
+.ds-med-b>svg.ds-med-bilde{width:74%;height:74%;overflow:visible;border-radius:0}
+.ds-med b{font:760 var(--ds-s-stor)/var(--ds-lh) var(--ds-ui)}
+.ds-med span{font:500 var(--ds-s-liten)/var(--ds-lh) var(--ds-ui);color:var(--ds-dempet)}
+
+/* ---------- Tabellen uten rutenett: tall i rader. Ord til venstre, stolpe i midten (om den finnes), tallet til høyre, endringen ytterst ---------- */
+.ds-tab{display:flex;flex-direction:column;gap:2px}
+.ds-tab-r{display:grid;grid-template-columns:auto minmax(0,1fr) var(--sb,minmax(0,1.1fr)) auto auto;align-items:center;column-gap:10px;min-height:34px;padding:0 4px;font:500 var(--ds-s-tekst)/var(--ds-lh) var(--ds-ui)}
+.ds-tab-r>.ds-tab-i{display:grid;place-items:center;width:22px;color:var(--ds-dempet)}.ds-tab-r>.ds-tab-i .ds-ikon{--is:18px}
+.ds-tab-r>.ds-tab-t{color:var(--ds-dempet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-tab-r>b{font-weight:760;text-align:right;min-width:2.4em}
+.ds-tab-r>em{font:700 var(--ds-s-liten)/var(--ds-lh) var(--ds-ui);font-style:normal;text-align:right;min-width:2.6em;color:var(--ds-ok)}
+.ds-tab-r>em.ned{color:var(--ds-fare)}.ds-tab-r>em.lik{color:var(--ds-svak)}
+.ds-tab-utenstolpe{--sb:0px}.ds-tab-utenstolpe .ds-tab-r{column-gap:8px}
+.ds-tab-h{font:700 var(--ds-s-min)/var(--ds-lh) var(--ds-serif);letter-spacing:.1em;text-transform:uppercase;color:var(--ds-svak);padding:6px 4px 2px}
+/* styrker og svakheter: ikon, tall og to til fire ord */
+.ds-hvorfor{display:flex;flex-direction:column;gap:8px}
+.ds-hvorfor-r{display:flex;align-items:center;gap:10px;min-height:40px}
+.ds-hvorfor-r>.ds-hvorfor-i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:#06101c;background:radial-gradient(90% 90% at 32% 24%,#d6ffe8,var(--ds-ok) 60%,#2f9a66);box-shadow:0 2px 0 #1c5a3e}
+.ds-hvorfor-r.svak>.ds-hvorfor-i{color:#2a0a06;background:radial-gradient(90% 90% at 32% 24%,#ffe0da,var(--ds-fare) 60%,#b5463a);box-shadow:0 2px 0 #6a2018}
+.ds-hvorfor-r>b{font:780 var(--ds-s-stor)/1 var(--ds-ui);min-width:2.6em}
+.ds-hvorfor-r>span{font:500 var(--ds-s-tekst)/var(--ds-lh) var(--ds-ui);color:var(--ds-tekst)}
+
+/* ---------- Tom og låst: en tegnet ting i dempet lys, én linje, og (om noe kan gjøres) én knapp ---------- */
+.ds-tom{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:18px 24px}
+.ds-tom-b{position:relative;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;color:var(--ds-svak);background:radial-gradient(90% 90% at 35% 22%,#1f2c5e,#111a3d 60%,#0a1030);box-shadow:inset 0 3px 8px rgba(0,0,0,.6),inset 0 0 0 1px var(--ds-kant)}
+.ds-tom-b .ds-ikon{--is:40px;stroke-width:1.6}
+.ds-tom>h3{margin:0;font:700 1.25rem/var(--ds-lh) var(--ds-serif)}
+.ds-tom>p{margin:0;max-width:17em;font:500 var(--ds-s-liten)/1.35 var(--ds-ui);color:var(--ds-dempet)}
+.ds-tom>.ds-knapp{margin-top:6px}
+.ds-laast .ds-tom-b{color:#c9d4f2;background:var(--ds-tx-skive,none) 50% 50%/100% 100%,radial-gradient(90% 90% at 30% 22%,#8d9dc8,#3a4a82 60%,#1a2450);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 0 0 1px #8d9dc8,0 3px 0 #0b1030,2px 6px 8px rgba(0,2,14,.5)}
+.ds-laast-krav{display:inline-flex;align-items:center;gap:8px;font:650 var(--ds-s-liten)/var(--ds-lh) var(--ds-ui);color:var(--ds-tekst)}
+
+/* ---------- Meldingen (toast): en liten treplate som kommer ned under toppen, sier én ting og går igjen ---------- */
+.ds-meld{position:absolute;left:50%;top:calc(var(--ds-topp) + 62px);z-index:30;transform:translateX(-50%);display:flex;align-items:center;gap:9px;max-width:calc(100% - 28px);min-height:44px;padding:8px 16px 8px 12px;border-radius:14px;color:var(--ds-tre-skrift);font:650 var(--ds-s-tekst)/var(--ds-lh) var(--ds-ui);
+  background:var(--ds-tx-tre,none) 0 0/320px 64px,linear-gradient(var(--ds-planke-1),var(--ds-planke-2));box-shadow:inset 0 1.5px 0 rgba(255,226,170,.42),inset 0 0 0 1px rgba(255,214,140,.4),0 3px 0 var(--ds-planke-kant),var(--ds-sk-3);pointer-events:none}
+.ds-meld .ds-ikon{--is:20px;color:var(--ds-rav);flex:none}
+.ds-meld>span{min-width:0}
+.ds-meld-bunn{top:auto;bottom:calc(max(var(--ds-bunn),12px) + var(--ds-linje-h) + 14px)}
+
+/* ---------- Sideveksleren: ‹ prikker › . Prikken som lyser, er siden du står på ---------- */
+.ds-sider{display:inline-flex;align-items:center;gap:4px}
+.ds-sider-p{display:inline-flex;align-items:center;gap:7px;padding:0 6px}
+.ds-sider-p>i{width:8px;height:8px;border-radius:50%;background:#1a2450;box-shadow:inset 0 0 0 1.5px rgba(190,208,255,.45);transition:transform .25s var(--ds-e-fjaer)}
+.ds-sider-p>i.paa{width:20px;border-radius:4px;background:linear-gradient(#ffe2a4,#f7ae46);box-shadow:0 0 8px rgba(255,180,80,.6)}
+.ds-sider-k{display:grid;place-items:center;width:48px;height:48px;color:var(--ds-tekst)}.ds-sider-k[disabled]{color:var(--ds-svak);opacity:.5}
+.ds-sider-k.ds-ned{transform:translateY(2px)}
+
+/* ---------- Flisa: en steinflis som kan trykkes (angrepene i kampen, valgene i Settings). Typekanten til venstre, tallet til høyre ---------- */
+.ds-flis{--tykk:4px;--c:var(--ds-natt-5);position:relative;display:block;width:100%;min-height:52px;border-radius:14px;padding:0 0 var(--tykk);text-align:left;background:linear-gradient(#0b1230,#050919);box-shadow:var(--ds-sk-2)}
+.ds-flis-f{position:relative;display:flex;align-items:center;gap:9px;height:100%;min-height:inherit;padding:8px 10px 8px 9px;border-radius:14px;overflow:hidden;
+  background:var(--ds-tx-stal,none) 0 0/240px 52px,linear-gradient(165deg,#34467f,#1c2857 60%,#141c44);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.26),inset 0 0 0 1px var(--ds-kant-2);transition:transform var(--ds-opp) var(--ds-e-fjaer)}
+.ds-flis.ds-ned .ds-flis-f,.ds-flis:active .ds-flis-f{transform:translateY(var(--tykk));transition:transform var(--ds-ned) linear}
+.ds-flis-type .ds-flis-f{padding-left:15px}.ds-flis-type .ds-flis-f::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(color-mix(in srgb,var(--c) 80%,#fff),var(--c))}
+.ds-flis-f>span.ds-flis-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.ds-flis-t>b{font:680 var(--ds-s-tekst)/var(--ds-lh) var(--ds-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-flis-t>i{display:flex;align-items:center;gap:7px;font:600 var(--ds-s-liten)/var(--ds-lh) var(--ds-ui);font-style:normal;color:var(--ds-dempet)}
+.ds-flis-x{flex:none;display:inline-grid;place-items:center;min-width:32px;height:22px;padding:0 6px;border-radius:11px;font:800 var(--ds-s-liten)/1 var(--ds-ui);font-style:normal;color:#06101c;background:linear-gradient(#c9ffe0,var(--ds-ok));box-shadow:0 1.5px 0 #1c5a3e}
+.ds-flis-best .ds-flis-f{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.3),inset 0 0 0 2px var(--ds-ok)}
+.ds-flis-hoy .ds-flis-f{flex-direction:column;justify-content:center;gap:6px;padding:10px 6px;text-align:center}.ds-flis-hoy .ds-flis-t{flex:none;align-items:center}.ds-flis-hoy .ds-ikon{--is:24px}
+.ds-flis-paa .ds-flis-f{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.3),inset 0 0 0 2px var(--ds-tekst)}
+
+/* ---------- Navneplata: navn, nivå og HP på en mørk plate (står på feltet i kampen) ---------- */
+.ds-plate{display:block;min-width:150px;padding:7px 11px 9px;border-radius:12px;background:linear-gradient(rgba(20,28,62,.95),rgba(10,15,40,.96));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.2),inset 0 0 0 1px var(--ds-kant-2),0 3px 0 #050919,var(--ds-sk-2)}
+.ds-plate>span{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px;font:700 var(--ds-s-tekst)/var(--ds-lh) var(--ds-ui)}
+.ds-plate>span>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-plate>span>u{flex:none;text-decoration:none;font-size:var(--ds-s-liten);color:var(--ds-dempet)}
+.ds-plate>em{display:block;margin-top:4px;text-align:right;font:700 var(--ds-s-liten)/var(--ds-lh) var(--ds-ui);font-style:normal}
+
+/* ---------- Scenen: figuren står med føttene på underkanten, i et dempet lys i typens farge ---------- */
+.ds-staa{--c:var(--ds-t0);position:relative;display:inline-flex;align-items:flex-end;justify-content:center;flex:none;width:var(--w,64px);height:var(--h,64px)}
+.ds-staa::before{content:"";position:absolute;left:8%;right:8%;bottom:-5px;height:34%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 70%,transparent),color-mix(in srgb,var(--c) 26%,transparent) 55%,transparent);pointer-events:none}
+.ds-staa>*{position:relative}
+
+/* ---------- Feiringen: fyrstråler og segl. Én i hele appen, 0,7 s, så ro. Aldri lys over hele skjermen ---------- */
+.ds-feir{position:absolute;inset:0;pointer-events:none;overflow:hidden;contain:strict}
+.ds-feir-p{position:absolute;left:var(--x,50%);top:var(--y,50%);width:0;height:0}
+.ds-feir-s{position:absolute;left:0;top:-1px;width:var(--l,440px);height:2px;transform-origin:0 50%;transform:rotate(var(--a,0deg))}
+.ds-feir-s>i{position:absolute;left:0;top:calc(var(--b,64px) / -2);width:100%;height:var(--b,64px);clip-path:polygon(0 50%,100% 0,100% 100%);background:linear-gradient(90deg,rgba(255,246,220,.62),rgba(255,230,160,.26) 45%,rgba(255,226,150,0));transform-origin:0 50%}
+.ds-feir-glod{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,236,190,.55),rgba(255,200,110,.18) 45%,rgba(255,200,110,0))}
+.ds-feir-ring{position:absolute;left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;box-shadow:inset 0 0 0 3px rgba(255,240,200,.9),0 0 18px rgba(255,220,150,.6)}
+.ds-feir-g{position:absolute;left:0;top:0;width:var(--s,8px);height:var(--s,8px);margin:calc(var(--s,8px) / -2) 0 0 calc(var(--s,8px) / -2);background:center/contain no-repeat}
+.ds-feir-segl{position:absolute;left:0;top:0;transform:translate(-50%,-50%)}
+.ds-feir-fiolett .ds-feir-s>i{background:linear-gradient(90deg,rgba(236,224,255,.5),rgba(190,160,255,.2) 45%,rgba(190,160,255,0))}
+.ds-feir-fiolett .ds-feir-glod{background:radial-gradient(closest-side,rgba(214,196,255,.55),rgba(150,110,255,.18) 45%,rgba(150,110,255,0))}
+/* de gamle navnene (DS.fest) bruker samme lag */
+.ds-fest{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ds-rist{animation:ds-rist .32s linear}
+@keyframes ds-rist{18%{translate:-3px 2px}36%{translate:3px -2px}54%{translate:-2px 1px}72%{translate:1px -1px}}
+/* gløden fra døra: en myk, rund flekk, høyst 40 % av bredden */
+.ds-glod{position:absolute;left:var(--x,50%);top:var(--y,50%);width:var(--d,150px);height:var(--d,150px);margin:calc(var(--d,150px) / -2) 0 0 calc(var(--d,150px) / -2);border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,var(--c,rgba(255,200,120,.5)),transparent)}
+/* tenningen: det som tennes, løfter seg et øyeblikk og faller på plass. Figuren står hele tiden (ingen toning) */
+.ds-tent{animation:ds-tent .42s var(--ds-e-fjaer)}
+@keyframes ds-tent{0%{scale:.96}40%{scale:1.07}}
+
+/* ---------- «Reduser bevegelse»: bare toning på 0,15 s, ingen fjær, ingen ting som flyr ---------- */
+@media (prefers-reduced-motion:reduce){
+  :root{--ds-inn:.15s;--ds-ut:.15s;--ds-e-fjaer:linear;--ds-e-tung:linear;--ds-opp:.1s}
+  .ds-kort-k,.ds-kort-gl,.ds-kort-holo{transition:none}
+  .ds-siffer>b{transition:none}
+  .ds-stj-inn>i,.ds-segl-inn,.ds-rist,.ds-linje-inn,.ds-tent{animation:none}
+  .ds-ark,.ds-ark.ds-paa{transition:opacity .15s linear}.ds-ark-bak,.ds-ark-bak.ds-paa{transition:none;scale:1}
+}
