@@ -4,11 +4,10 @@
 /* ---------- TILBAKE ETTER KAMPEN, OG INGEN TO LIKE (b7, 21.12, skrevet om 22.12) ----------
    1. Det en Pokémon holder, er dens. Focus Sash og bær virker én gang per kamp og er tilbake når kampen er over, i alle moduser, og også når den gis opp,
       appen lukkes eller fristen går ut. Det tas aldri fra den ekte Pokémonen (kroken i heldUse, battle.js), så det finnes ingenting å gi tilbake eller miste.
-   2. To på samme lag kan ikke bruke den samme tingen. Holder to den samme, beholder den som taper mest på å miste den, og de andre LÅNER det beste for seg:
-      fra sekken eller en i Box som ikke er med, og fra huset når du ikke har noe som er like godt. Lånet finnes bare i kampen (b.item): lagringen røres aldri,
-      ingen i Box mister noe, og Arceus beholder typen sin. Kampen sier det (startAbil), og skjermene leser det samme svaret fra gjKampLag().
-      Huset er raust med vilje: regelen skal ikke gjøre noen dårligere. Men det låner bare ut det som er åpent på nivået ditt i butikken (gjDel), og ingen skjerm kan
-      lage to like lenger: giveHeld bytter de to. Det gjelder altså gamle lag, og når en fra Box som holder det samme, blir med på laget.
+   2. To på samme lag kan ikke bruke den samme tingen. Holder to den samme, beholder den som taper mest på å miste den, og de andre LÅNER noe annet i kampen: det beste ledige av ditt
+      (sekken, så en i Box som ikke er med) når det veier opp for tapet, ellers et vanlig bær av huset (NATT.md §13, gjDel). Lånet finnes bare i kampen (b.item): lagringen røres aldri,
+      ingen i Box mister noe, og Arceus beholder typen sin. Kampen sier hvem som bruker hva (startAbil), og skjermene leser det samme svaret fra gjKampLag().
+      Ingen skjerm kan lage to like lenger: giveHeld bytter de to. Lånet gjelder altså gamle lag, og når en fra Box som holder det samme, blir med på laget.
    3. Motstanderne følger samme regel (divHeld og gd3Items under; Nightfall gjorde det fra før).
    Testen: work/sim/t_n_gjen.js. Regnestykker (mkBattle uten modus) er urørt, og ingenting her trekker av spillets tilfeldige tall.
 
@@ -229,29 +228,30 @@ const _gjl = new Map(); let gjFeil = null;   /* skulle noe i regnestykket svikte
 function gjLag(us, mo) {
   const ms = gjMons(us), L = ms.map(m => { const k = gjEn(m); return { u: m.u, k, b: k, fra: k ? 'egen' : '', hos: 0 }; }); if (!gjToLike(ms)) return L;
   const eid = ms.some(m => m.u != null) ? gjEid(ms, 0) : new Map(); let D;
-  try { const G = gjGrunn(ms, gjM(mo)), key = [G.key, L.map(r => r.k).join(), [...eid].map(([k, e]) => k + e.fra + e.hos).join(), tlv()].join('|'); D = _gjl.get(key); if (!D) { D = gjDel(G, L.map(r => r.k), eid); if (_gjl.size > 60) _gjl.clear(); _gjl.set(key, D); } }
+  try { const G = gjGrunn(ms, gjM(mo)), key = [G.key, L.map(r => r.k).join(), [...eid].map(([k, e]) => k + e.fra + e.hos).join()].join('|'); D = _gjl.get(key); if (!D) { D = gjDel(G, L.map(r => r.k), eid); if (_gjl.size > 60) _gjl.clear(); _gjl.set(key, D); } }
   catch (e) { D = gjNod(L.map(r => r.k), eid); gjFeil = e; }
   D.forEach((c, i) => { if (c) { L[i].b = c.k; L[i].fra = c.fra; L[i].hos = c.hos; } }); return L;
 }
-/* Uten regnestykket: den første beholder, og de andre tar det første i sekken. */
-function gjNod(har, eid) { const tatt = new Set(har.filter(Boolean)), sett = new Set(); return har.map(k => { if (!k || !sett.has(k)) { sett.add(k); return null; } for (const [x, e] of eid) if (!tatt.has(x)) { tatt.add(x); return { k: x, fra: e.fra, hos: e.hos }; } return { k: '', fra: '', hos: 0 }; }); }
-/* Svaret for hver: null (som den er), eller lånet { k, fra, hos }. Tingen blir hos den som taper mest på å miste den. De andre får det beste du eier og som er ledig, når det er
-   minst like godt. Ellers låner huset ut: taper den over ett poeng, det beste som er ledig. Taper den mindre, det billigste som er klart bedre. Huset låner bare ut det som er åpent på
-   nivået ditt i butikken (alt til og med GJNIV er alltid åpent: bær, plater og det enkleste utstyret), og det som åpner like tidlig som tingen du alt har to av. */
-const GJNIV = 10, GJHUS = 6;   /* GJHUS = så mange huset låner ut til ett lag, høyst. 6 = så mange det trengs */
+/* Uten regnestykket: den første beholder, og de andre tar det første du har ledig, ellers et vanlig bær. */
+function gjNod(har, eid) { const tatt = new Set(har.filter(Boolean)), sett = new Set(), alle = [...eid.keys(), 'sitrus', ...Object.keys(HELD).filter(gjVanlig)]; return har.map(k => { if (!k || !sett.has(k)) { sett.add(k); return null; } const x = alle.find(q => !tatt.has(q)), e = eid.get(x); tatt.add(x); return { k: x, fra: e ? e.fra : 'hus', hos: e ? e.hos : 0 }; }); }
+/* Svaret for hver: null (som den er), eller lånet { k, fra, hos }. Tingen blir hos den som taper mest på å miste den. De andre får det beste du eier og som er ledig (sekken, så Box) når det
+   veier opp for tapet. HUSET trer bare inn når ingenting av ditt gjør det, og det låner bare ut VANLIGE BÆR (Oran, Sitrus og de som demper én type), aldri mer enn det som trengs: det
+   minste bæret som klart veier opp, og ellers det beste av dem (NATT.md §13). Er noe av ditt bedre enn det igjen, brukes ditt. Slik er seks Oran ikke en hel hylle med de beste bærene, og
+   den som har én Oran i sekken, står ikke dårligere enn den som har tom sekk (det gjør den når huset bare åpner for en helt tom sekk). */
+const gjVanlig = k => k === 'oran' || k === 'sitrus' || HELD[k].res != null;
 function gjDel(G, har, eid) {
-  const it = har.slice(), nv = Math.max(GJNIV, tlv()), tatt = new Set(har.filter(Boolean)), ut = har.map(() => null), laan = [], pris = c => HELD[c.k].p, plate = (i, k) => G.L[i].id === ARCEUS && HELD[k].ty != null;
-  let hus = 0; const kand = (i, k0) => Object.keys(HELD).filter(k => !tatt.has(k) && !plate(i, k) && (eid.has(k) || (hus < GJHUS && HELD[k].lv <= Math.max(nv, HELD[k0].lv))));   /* Arceus låner aldri en plate: typen følger den den selv holder */
+  const it = har.slice(), tatt = new Set(har.filter(Boolean)), ut = har.map(() => null), laan = [], plate = (i, k) => G.L[i].id === ARCEUS && HELD[k].ty != null;   /* Arceus beholder plata si og låner aldri en: typen følger den */
+  const laaner = (i, k0) => {   /* v = det k0 er verdt for den, c = det den får i stedet */
+    const fri = Object.keys(HELD).filter(k => !tatt.has(k) && !plate(i, k)), B = fri.filter(gjVanlig), E = fri.filter(k => eid.has(k) && !gjVanlig(k));
+    const v = gjGir(G, it, i, [k0], 1024)[0], C = gjTopp(G, it, i, B.concat(E.length > 3 ? gjTopp(G, it, i, E, 256).slice(0, 3).map(c => c.k) : E), 1024);
+    const W = C.filter(c => gjVanlig(c.k)), hus = W.filter(c => c.v >= Math.max(0, v) * 1.3 + 0.003).pop() || W[0], egen = C.find(c => eid.has(c.k)); return { v, c: egen && (egen.v >= Math.max(0, v) || egen.v >= hus.v) ? egen : hus };
+  };
   for (const k of new Set(tatt)) {
     const I = har.map((x, i) => i).filter(i => har[i] === k); if (I.length < 2) continue; I.forEach(i => { it[i] = ''; });
-    const W = I.map(i => { const v = gjGir(G, it, i, [k], 1024)[0]; return { i, k, v, tap: plate(i, k) ? 9 : v - Math.max(0, ...gjFaa(G, it, i, kand(i, k), 3).map(c => c.v)) }; }).sort((a, b) => b.tap - a.tap || a.i - b.i);
+    const W = I.map(i => { const { v, c } = laaner(i, k); return { i, k, v, tap: plate(i, k) ? 9 : v - Math.max(0, c.v) }; }).sort((a, b) => b.tap - a.tap || a.i - b.i);
     it[W[0].i] = k; laan.push(...W.slice(1));
   }
-  for (const { i, k } of laan.sort((a, b) => b.v - a.v || a.i - b.i)) {
-    const v = Math.max(0, gjGir(G, it, i, [k])[0]), C = gjTopp(G, it, i, kand(i, k)), egen = C.find(c => eid.has(c.k)), maal = v * 1.6 + 0.003 + Math.min(0.012, HELD[k].p / 4e5);
-    const c = egen && egen.v >= v ? egen : v > 0.01 ? gjTopp(G, it, i, C.slice(0, 5).map(c => c.k), 1024)[0] : C.filter(c => c.v >= maal && pris(c) >= Math.min(250, HELD[k].p)).sort((a, b) => pris(a) - pris(b) || a.v - b.v)[0] || C[0];
-    const e = c && eid.get(c.k); it[i] = c ? c.k : ''; if (c) { tatt.add(c.k); if (!e) hus++; } ut[i] = { k: it[i], fra: e ? e.fra : c ? 'hus' : '', hos: e ? e.hos : 0 };
-  }
+  for (const { i, k } of laan.sort((a, b) => b.v - a.v || a.i - b.i)) { const { c } = laaner(i, k), e = eid.get(c.k); it[i] = c.k; tatt.add(c.k); ut[i] = { k: c.k, fra: e ? e.fra : 'hus', hos: e ? e.hos : 0 }; }
   return ut;
 }
 const gjKampLag = (lead, mo, us, lead2) => gjLag(gjRekke(lead, us, lead2), mo);
@@ -315,7 +315,9 @@ function gjLinjer(B) {
 }
 if (typeof startAbil === 'function') { const f = startAbil; startAbil = function (B) { const L = gjOn() ? gjLinjer(B) : [], ev = f(B); return L.length ? L.concat(ev) : ev; }; }
 
-/* ---------- Tekstene ---------- */
+/* ---------- Prisen og tekstene ---------- */
+/* Focus Sash brukes ikke opp lenger, så den koster det samme som Life Orb (NATT.md §13). Nivået er det samme, og de som har kjøpt den, beholder den. */
+{ const p = HELD.sash.p; Object.defineProperty(HELD.sash, 'p', { get: () => gjOn() ? HELD.lifeorb.p : p, configurable: true, enumerable: true }); }
 Object.defineProperty(HELDG[0], 1, { get: () => gjOn() ? 'Berries · back after the battle' : 'Berries · used up when they work', configurable: true, enumerable: true });
 if (typeof LNO !== 'undefined') for (const [k, v] of Object.entries({
   'Only one {a} per team: {m} uses the {b}.': 'Bare én {a} per lag: {m} bruker {b}.', 'Only one {a} per team.': 'Bare én {a} per lag.'
