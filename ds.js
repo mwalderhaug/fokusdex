@@ -110,11 +110,16 @@ const DS = (() => {
   /* linjeBytt(el, o): planken står stille, bare innholdet byttes. Det gamle toner ut på 100 ms mens det nye kommer på 200 ms, så den aldri er tom. */
   function linjeBytt(el, o = {}) {
     el = el && (el.classList.contains('ds-linje') ? el : el.querySelector('.ds-linje')); if (!el) return null;
-    const r = rolig(), sp = document.createElement('div'); sp.setAttribute('aria-hidden', 'true'); sp.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:inherit;pointer-events:none';
-    el.querySelectorAll(':scope>[data-ds-spok]').forEach(x => x.remove()); sp.dataset.dsSpok = '1'; while (el.firstChild) sp.appendChild(el.firstChild);
-    el.className = linjeCls(o); el.innerHTML = linjeInn(o); el.appendChild(sp);
-    const a = an(sp, [{ opacity: 1 }, { opacity: 0 }], { duration: r ? TID.rolig : TID.linjeUt, fill: 'forwards' }); (a ? a.finished : Promise.resolve()).catch(() => 0).then(() => sp.remove());
-    if (!r) [...el.children].forEach(c => { if (c !== sp) an(c, [{ opacity: 0, translate: '0 9px' }, { opacity: 1, translate: '0 0' }], { duration: TID.linjeInn, easing: E.inn }); });
+    const r = rolig(), rolle = c => c.classList.contains('ds-linje-i') ? 'i' : c.classList.contains('ds-linje-t') ? 't' : c.classList.contains('ds-knapp') ? (c === c.parentNode.lastElementChild ? 'k' : 'k2') : 'x';
+    el.querySelectorAll(':scope>[data-ds-spok]').forEach(x => x.remove()); const er = el.getBoundingClientRect(), gml = {}, sp = document.createElement('div');
+    [...el.children].forEach(c => { const b = c.getBoundingClientRect(); gml[rolle(c)] = { c, x: b.left - er.left, y: b.top - er.top, w: b.width, h: b.height, html: c.outerHTML }; });
+    sp.dataset.dsSpok = '1'; sp.setAttribute('aria-hidden', 'true'); sp.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+    el.className = linjeCls(o); const tmp = document.createElement('div'); tmp.innerHTML = linjeInn(o); const nye = [...tmp.children], inn_ = [];
+    while (el.firstChild) el.removeChild(el.firstChild);
+    for (const n of nye) { const g = gml[rolle(n)]; if (g && g.html === n.outerHTML) { el.appendChild(g.c); g.staar = 1; continue; } el.appendChild(n); if (g && rolle(n) === 'k' && g.c.className === n.className) { g.staar = 1; inn_.push([n.querySelector('.ds-knapp-f') ? [...n.querySelector('.ds-knapp-f').children] : [], 1]); } else inn_.push([[n], 0]); }
+    for (const k in gml) { const g = gml[k]; if (g.staar) continue; g.c.style.cssText += `;position:absolute;left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px;margin:0`; sp.appendChild(g.c); }
+    if (sp.firstChild) { el.appendChild(sp); const a = an(sp, r ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -12px' }], { duration: r ? TID.rolig : TID.linjeUt, easing: E.ut, fill: 'forwards' }); (a ? a.finished : Promise.resolve()).catch(() => 0).then(() => sp.remove()); }
+    if (!r) for (const [els, ord] of inn_) els.forEach(c => an(c, ord ? [{ opacity: 0.25 }, { opacity: 1 }] : [{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: ord ? 140 : TID.linjeInn - 40, delay: ord ? 0 : 40, easing: E.inn }));
     return el;
   }
   /* rute(inn, { trykk, a, k, cls, stil, fiolett }): en plate i nattemalje. Med trykk er den en knapp med tykkelse. */
@@ -290,9 +295,9 @@ const DS = (() => {
     return loefte(L);
   }
   /* skyv(ut, inn, { retning: 1 | -1 }): to sider ved siden av hverandre (Laget og Ideas). 1 = den nye kommer fra høyre. */
-  function skyv(u, i, o = {}) { const r = rolig(), d = (o.retning || 1) * (o.w || 120), L = [];
-    if (u) { const a = an(u, r ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: `${-d * 0.6}px 0` }], { duration: r ? TID.rolig : TID.ut, easing: E.ut, fill: 'forwards' }); if (a) { L.push(a); a.finished.catch(() => 0).then(() => { u.hidden = true; try { a.cancel(); } catch (_) {} }); } }
-    if (i) L.push(an(i, r ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: `${d}px 0` }, { opacity: 1, translate: '0 0' }], { duration: r ? TID.rolig : TID.inn, easing: r ? 'linear' : E.myk }));
+  function skyv(u, i, o = {}) { const r = rolig(), d = (o.retning || 1) * (o.w || 90), L = [];
+    if (u) { const a = an(u, r ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: `${-d}px 0` }], { duration: r ? TID.rolig : 140, easing: E.ut, fill: 'forwards' }); if (a) { L.push(a); a.finished.catch(() => 0).then(() => { u.hidden = true; try { a.cancel(); } catch (_) {} }); } }
+    if (i) L.push(an(i, r ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: `${d}px 0` }, { opacity: 1, translate: '0 0' }], { duration: r ? TID.rolig : TID.inn - 70, delay: r ? 0 : 70, easing: r ? 'linear' : E.myk }));
     return loefte(L); }
   /* loft(ut, inn): kameraet løftes (til profilen): det gamle synker ned og blekner, det nye kommer ovenfra. */
   function loft(u, i, o = {}) { const r = rolig(), L = [], ned = o.ned ? -1 : 1;
@@ -308,7 +313,7 @@ const DS = (() => {
     return loefte(L); }
   /* tenn(els, { steg, hver }): én om gangen (160 ms mellom, 120–200 er lov). hver(el, i) gjør selve endringen; elementet får et kort lysskjær. */
   function tenn(els, o = {}) { els = [...els]; const r = rolig(), steg = r ? 0 : o.steg == null ? TID.tenn : o.steg; let av = 0;
-    const p = new Promise(res => { if (!els.length) return res(); els.forEach((e, i) => setTimeout(() => { if (av) return; if (o.hver) o.hver(e, i); if (e && !r) { e.classList.remove('ds-tent'); void e.offsetWidth; e.classList.add('ds-tent'); setTimeout(() => e.classList.remove('ds-tent'), 460); } if (i === els.length - 1) res(); }, i * steg)); });
+    const p = new Promise(res => { if (!els.length) return res(); els.forEach((e, i) => setTimeout(() => { if (av) return; if (o.hver) o.hver(e, i); if (e && !r) { e.classList.remove('ds-tent'); void e.offsetWidth; e.classList.add('ds-tent'); setTimeout(() => e.classList.remove('ds-tent'), 460); const gl = e.querySelector && e.querySelector('.ds-kort-gl'); if (gl) an(gl, [{ opacity: 0, translate: '-10% 0' }, { opacity: 1, translate: '50% 0', offset: 0.4 }, { opacity: 0, translate: '130% 0' }], { duration: 460, easing: 'ease-out' }); } if (i === els.length - 1) res(); }, i * steg)); });
     p.hopp = () => { if (av) return; av = 1; }; return p; }
   /* flyTil(el, maal, { ms, skala, behold }): tingen flyr i en bue til målet (de solgte til myntene), krymper og er borte. 0,3 s. */
   function flyTil(el, maal, o = {}) { if (!el || !maal) return Promise.resolve(); const r = rolig(), a = el.getBoundingClientRect(), b = maal.getBoundingClientRect ? maal.getBoundingClientRect() : maal, dx = b.left + b.width / 2 - a.left - a.width / 2, dy = b.top + b.height / 2 - a.top - a.height / 2, s = o.skala == null ? 0.22 : o.skala;
@@ -316,7 +321,7 @@ const DS = (() => {
     const p = (A ? A.finished.catch(() => 0) : Promise.resolve()).then(() => { if (!o.behold) el.hidden = true; el.style.zIndex = ''; if (A) try { A.cancel(); } catch (_) {} }); p.anim = A ? [A] : []; return p; }
   /* flip(el, fra, { ms }): el står der det skal ende. Det flyr dit fra rektangelet fra (skiltet fra huset til tittelplassen) og lander med litt overskyting. */
   function flip(el, fra, o = {}) { if (!el || !fra || rolig()) return loefte([]); const b = el.getBoundingClientRect(); if (!b.width || !fra.width) return loefte([]); const s = o.h ? fra.height / b.height : fra.width / b.width;
-    return loefte([an(el, [{ translate: `${(fra.left + fra.width / 2 - b.left - b.width / 2).toFixed(1)}px ${(fra.top + fra.height / 2 - b.top - b.height / 2).toFixed(1)}px`, scale: s.toFixed(3) }, { translate: '0 0', scale: 1 }], { duration: o.ms || TID.inn, delay: o.vent || 0, easing: o.easing || E.land })]); }
+    return loefte([an(el, [{ translate: `${(fra.left + fra.width / 2 - b.left - b.width / 2).toFixed(1)}px ${(fra.top + fra.height / 2 - b.top - b.height / 2).toFixed(1)}px`, scale: s.toFixed(3) }, { translate: '0 0', scale: 1 }], { duration: o.ms || TID.inn, delay: o.vent || 0, easing: o.easing || E.myk })]); }
   /* flytt(el, transform, { ms }): plassen til el byttes (kameraet i byen, et kort som åpner seg). Den nye plassen settes som stil, og bevegelsen går fra den
      gamle, så ingenting står igjen å rydde opp. */
   function flytt(el, til, o = {}) { if (!el) return loefte([]); const fra = o.fra || getComputedStyle(el).transform; el.style.transform = til; if (rolig()) return loefte([]);

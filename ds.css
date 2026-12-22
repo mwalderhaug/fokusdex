@@ -188,6 +188,8 @@
 .ds-kort-n{position:absolute;left:11px;right:10px;bottom:31px;display:flex;align-items:baseline;justify-content:space-between;gap:6px}
 .ds-kort-n b{font:650 var(--ds-s-knapp)/var(--ds-lh) var(--ds-ui);font-size:clamp(.8125rem,12.4cqw,1.0625rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .ds-kort-u{position:absolute;left:11px;right:10px;bottom:8px;height:22px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+/* på smale kort krymper stjernene før nivået kuttes */
+.ds-kort-u>.ds-stj>i{width:min(var(--s,14px),10.5cqw);height:min(var(--s,14px),10.5cqw)}
 .ds-kort-u>u{flex:none;margin-left:auto;text-decoration:none;font:750 var(--ds-s-tekst)/var(--ds-lh) var(--ds-ui);font-size:clamp(.8125rem,11cqw,1rem);color:var(--ds-dempet)}
 /* helten: det ene store kortet (den beste i pakken). Navnet i Georgia */
 .ds-kort-helt .ds-kort-n b{font:700 var(--ds-s-tittel)/1.15 var(--ds-serif);font-size:clamp(1.25rem,13cqw,1.75rem)}
@@ -446,7 +448,7 @@
 .ds-feir{position:absolute;inset:0;pointer-events:none;overflow:hidden;contain:strict}
 .ds-feir-p{position:absolute;left:var(--x,50%);top:var(--y,50%);width:0;height:0}
 .ds-feir-s{position:absolute;left:0;top:-1px;width:var(--l,440px);height:2px;transform-origin:0 50%;transform:rotate(var(--a,0deg))}
-.ds-feir-s>i{position:absolute;left:0;top:calc(var(--b,64px) / -2);width:100%;height:var(--b,64px);clip-path:polygon(0 50%,100% 0,100% 100%);background:linear-gradient(90deg,rgba(255,244,214,.5),rgba(255,226,150,.2) 45%,rgba(255,226,150,0));transform-origin:0 50%}
+.ds-feir-s>i{position:absolute;left:0;top:calc(var(--b,64px) / -2);width:100%;height:var(--b,64px);clip-path:polygon(0 50%,100% 0,100% 100%);background:linear-gradient(90deg,rgba(255,246,220,.62),rgba(255,230,160,.26) 45%,rgba(255,226,150,0));transform-origin:0 50%}
 .ds-feir-glod{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,236,190,.55),rgba(255,200,110,.18) 45%,rgba(255,200,110,0))}
 .ds-feir-ring{position:absolute;left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;box-shadow:inset 0 0 0 3px rgba(255,240,200,.9),0 0 18px rgba(255,220,150,.6)}
 .ds-feir-g{position:absolute;left:0;top:0;width:var(--s,8px);height:var(--s,8px);margin:calc(var(--s,8px) / -2) 0 0 calc(var(--s,8px) / -2);background:center/contain no-repeat}
@@ -459,9 +461,9 @@
 @keyframes ds-rist{18%{translate:-3px 2px}36%{translate:3px -2px}54%{translate:-2px 1px}72%{translate:1px -1px}}
 /* gløden fra døra: en myk, rund flekk, høyst 40 % av bredden */
 .ds-glod{position:absolute;left:var(--x,50%);top:var(--y,50%);width:var(--d,150px);height:var(--d,150px);margin:calc(var(--d,150px) / -2) 0 0 calc(var(--d,150px) / -2);border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,var(--c,rgba(255,200,120,.5)),transparent)}
-/* tenningen: det som tennes, får et kort lysskjær (DS.tenn) */
-.ds-tent{animation:ds-tent .42s var(--ds-e-inn)}
-@keyframes ds-tent{0%{scale:.86;opacity:.3}45%{scale:1.14;opacity:1}}
+/* tenningen: det som tennes, løfter seg et øyeblikk og faller på plass. Figuren står hele tiden (ingen toning) */
+.ds-tent{animation:ds-tent .42s var(--ds-e-fjaer)}
+@keyframes ds-tent{0%{scale:.96}40%{scale:1.07}}
 
 /* ---------- «Reduser bevegelse»: bare toning på 0,15 s, ingen fjær, ingen ting som flyr ---------- */
 @media (prefers-reduced-motion:reduce){
