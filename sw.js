@@ -61,3 +61,5 @@ FILES.push('./fig.js', './fig.css', './lag.js', './lag.css', './dex.js', './dex.
 FILES.push('./enk.js', './enk.css');
 /* NATT (21.12): designsystemet, reglene og de nye skjermene. */
 FILES.push('./natt.js', './ds.js', './tegnting.js', './tegnmod.js', './vekst.js', './mega.js', './rate.js', './bygg.js', './gjen.js', './raidn.js', './jakt.js', './modn.js', './rom.js', './romlag.js', './rompakk.js', './romraid.js', './kampn.js', './rommod.js', './ds.css', './rom.css', './romlag.css', './rompakk.css', './romraid.css', './kampn.css', './rommod.css');
+/* pix.js og pix.css (22.12): tegneverktøyet for byen og rommene. På en egen linje, så FILES-linja ikke kolliderer mellom grenene. */
+FILES.push('./pix.js', './pix.css');
