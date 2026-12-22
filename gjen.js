@@ -238,16 +238,17 @@ function gjLag(us, mo) {
 /* Uten regnestykket: den første beholder, og de andre tar det første du har ledig, ellers et vanlig bær. */
 function gjNod(har, eid) { const tatt = new Set(har.filter(Boolean)), sett = new Set(), alle = [...eid.keys(), 'sitrus', ...Object.keys(HELD).filter(gjVanlig)]; return har.map(k => { if (!k || !sett.has(k)) { sett.add(k); return null; } const x = alle.find(q => !tatt.has(q)), e = eid.get(x); tatt.add(x); return { k: x, fra: e ? e.fra : 'hus', hos: e ? e.hos : 0 }; }); }
 /* Svaret for hver: null (som den er), eller lånet { k, fra, hos }. Tingen blir hos den som taper mest på å miste den. De andre får det beste du eier og som er ledig (sekken, så Box) når det
-   veier opp for tapet. HUSET trer bare inn når ingenting av ditt gjør det, og det låner bare ut VANLIGE BÆR (Oran, Sitrus og de som demper én type), aldri mer enn det som trengs: det
-   minste bæret som klart veier opp, og ellers det beste av dem (NATT.md §13). Er noe av ditt bedre enn det igjen, brukes ditt. Slik er seks Oran ikke en hel hylle med de beste bærene, og
-   den som har én Oran i sekken, står ikke dårligere enn den som har tom sekk (det gjør den når huset bare åpner for en helt tom sekk). */
+   veier opp for tapet. HUSET trer bare inn når ingenting av ditt gjør det, og låner bare ut VANLIGE BÆR (Oran, Sitrus og de som demper én type; NATT.md §13). Er noe av ditt likevel bedre
+   enn det, brukes ditt. Den som har én Oran i sekken, står da ikke dårligere enn den som har tom sekk (det gjør den når huset bare åpner for en helt tom sekk).
+   gjHus: aldri mer enn det som trengs. Det minste bæret som klart veier opp. Er det over to poeng for mye, heller det beste av dem som veier opp uten å gi mer enn det. Ellers det beste. */
 const gjVanlig = k => k === 'oran' || k === 'sitrus' || HELD[k].res != null;
+const gjHus = (W, tap) => { const c = W.filter(c => c.v >= tap * 1.3 + 0.003).pop(); return c && c.v > tap + 0.02 && W.find(c => c.v >= tap && c.v <= tap + 0.02) || c || W[0]; };
 function gjDel(G, har, eid) {
   const it = har.slice(), tatt = new Set(har.filter(Boolean)), ut = har.map(() => null), laan = [], plate = (i, k) => G.L[i].id === ARCEUS && HELD[k].ty != null;   /* Arceus beholder plata si og låner aldri en: typen følger den */
-  const laaner = (i, k0) => {   /* v = det k0 er verdt for den, c = det den får i stedet */
+  const laaner = (i, k0) => {   /* v = det k0 er verdt for den, c = det den får i stedet (det beste står først i C) */
     const fri = Object.keys(HELD).filter(k => !tatt.has(k) && !plate(i, k)), B = fri.filter(gjVanlig), E = fri.filter(k => eid.has(k) && !gjVanlig(k));
     const v = gjGir(G, it, i, [k0], 1024)[0], C = gjTopp(G, it, i, B.concat(E.length > 3 ? gjTopp(G, it, i, E, 256).slice(0, 3).map(c => c.k) : E), 1024);
-    const W = C.filter(c => gjVanlig(c.k)), hus = W.filter(c => c.v >= Math.max(0, v) * 1.3 + 0.003).pop() || W[0], egen = C.find(c => eid.has(c.k)); return { v, c: egen && (egen.v >= Math.max(0, v) || egen.v >= hus.v) ? egen : hus };
+    const tap = Math.max(0, v), hus = gjHus(C.filter(c => gjVanlig(c.k)), tap), egen = C.find(c => eid.has(c.k)); return { v, c: egen && egen.v >= Math.min(tap, hus.v) ? egen : hus };
   };
   for (const k of new Set(tatt)) {
     const I = har.map((x, i) => i).filter(i => har[i] === k); if (I.length < 2) continue; I.forEach(i => { it[i] = ''; });
