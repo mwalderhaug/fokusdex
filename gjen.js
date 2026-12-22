@@ -7,7 +7,8 @@
    2. To på samme lag kan ikke bruke den samme tingen. Holder to den samme, beholder den som taper mest på å miste den, og de andre LÅNER det beste for seg:
       fra sekken eller en i Box som ikke er med, og fra huset når du ikke har noe som er like godt. Lånet finnes bare i kampen (b.item): lagringen røres aldri,
       ingen i Box mister noe, og Arceus beholder typen sin. Kampen sier det (startAbil), og skjermene leser det samme svaret fra gjKampLag().
-      Huset er raust med vilje: regelen skal ikke gjøre noen dårligere. Bare gamle lag har to like, for gjGi lager dem aldri.
+      Huset er raust med vilje: regelen skal ikke gjøre noen dårligere. Men det låner bare ut det som er åpent på nivået ditt i butikken (gjDel), og ingen skjerm kan
+      lage to like lenger: giveHeld bytter de to. Det gjelder altså gamle lag, og når en fra Box som holder det samme, blir med på laget.
    3. Motstanderne følger samme regel (divHeld og gd3Items under; Nightfall gjorde det fra før).
    Testen: work/sim/t_n_gjen.js. Regnestykker (mkBattle uten modus) er urørt, og ingenting her trekker av spillets tilfeldige tall.
 
@@ -35,7 +36,7 @@
      gjTekst(r)           én linje om et lån
      gjBeste(us, mo)      [k]: den beste fordelingen av det du eier, uten to like, i samme rekkefølge som us (Equip team)
      gjGi(m, k)           gir k til m uten at laget får to like: holder en på laget den, bytter de to. { u, k, fra: 'sekk' | 'box' | 'lag', hos }, eller { nei: 'laast' | 'har' |
-                          'eier' }. Antallet av hver ting er det samme før og etter
+                          'eier' }. Antallet av hver ting er det samme før og etter. gjHos(m, k) sier hvem den i så fall tas fra (vis det før det skjer)
    TIDEN (ledig Mac): gjPasser og gjFor 20–120 ms første gang for et lag og en modus, så under 1. gjBeste 35–170. gjLag 0,1, 30–130 første gang når to er like. Regn med det firedobbelte
    på telefon: tegn skjermen først, og spør etterpå. */
 const gjOn = () => nxOn('gjen');
@@ -228,39 +229,43 @@ const _gjl = new Map(); let gjFeil = null;   /* skulle noe i regnestykket svikte
 function gjLag(us, mo) {
   const ms = gjMons(us), L = ms.map(m => { const k = gjEn(m); return { u: m.u, k, b: k, fra: k ? 'egen' : '', hos: 0 }; }); if (!gjToLike(ms)) return L;
   const eid = ms.some(m => m.u != null) ? gjEid(ms, 0) : new Map(); let D;
-  try { const G = gjGrunn(ms, gjM(mo)), key = [G.key, L.map(r => r.k).join(), [...eid].map(([k, e]) => k + e.fra + e.hos).join()].join('|'); D = _gjl.get(key); if (!D) { D = gjDel(G, L.map(r => r.k), eid); if (_gjl.size > 60) _gjl.clear(); _gjl.set(key, D); } }
+  try { const G = gjGrunn(ms, gjM(mo)), key = [G.key, L.map(r => r.k).join(), [...eid].map(([k, e]) => k + e.fra + e.hos).join(), tlv()].join('|'); D = _gjl.get(key); if (!D) { D = gjDel(G, L.map(r => r.k), eid); if (_gjl.size > 60) _gjl.clear(); _gjl.set(key, D); } }
   catch (e) { D = gjNod(L.map(r => r.k), eid); gjFeil = e; }
   D.forEach((c, i) => { if (c) { L[i].b = c.k; L[i].fra = c.fra; L[i].hos = c.hos; } }); return L;
 }
 /* Uten regnestykket: den første beholder, og de andre tar det første i sekken. */
 function gjNod(har, eid) { const tatt = new Set(har.filter(Boolean)), sett = new Set(); return har.map(k => { if (!k || !sett.has(k)) { sett.add(k); return null; } for (const [x, e] of eid) if (!tatt.has(x)) { tatt.add(x); return { k: x, fra: e.fra, hos: e.hos }; } return { k: '', fra: '', hos: 0 }; }); }
 /* Svaret for hver: null (som den er), eller lånet { k, fra, hos }. Tingen blir hos den som taper mest på å miste den. De andre får det beste du eier og som er ledig, når det er
-   minst like godt. Ellers låner huset ut: taper den over ett poeng, det beste som er ledig. Taper den mindre, det billigste som er klart bedre. */
+   minst like godt. Ellers låner huset ut: taper den over ett poeng, det beste som er ledig. Taper den mindre, det billigste som er klart bedre. Huset låner bare ut det som er åpent på
+   nivået ditt i butikken (alt til og med GJNIV er alltid åpent: bær, plater og det enkleste utstyret), og det som åpner like tidlig som tingen du alt har to av. */
+const GJNIV = 10, GJHUS = 6;   /* GJHUS = så mange huset låner ut til ett lag, høyst. 6 = så mange det trengs */
 function gjDel(G, har, eid) {
-  const it = har.slice(), tatt = new Set(har.filter(Boolean)), ut = har.map(() => null), laan = [], pris = c => HELD[c.k].p, plate = (i, k) => G.L[i].id === ARCEUS && HELD[k].ty != null;
-  const kand = i => Object.keys(HELD).filter(k => !tatt.has(k) && !plate(i, k));   /* Arceus låner aldri en plate: typen følger den den selv holder */
+  const it = har.slice(), nv = Math.max(GJNIV, tlv()), tatt = new Set(har.filter(Boolean)), ut = har.map(() => null), laan = [], pris = c => HELD[c.k].p, plate = (i, k) => G.L[i].id === ARCEUS && HELD[k].ty != null;
+  let hus = 0; const kand = (i, k0) => Object.keys(HELD).filter(k => !tatt.has(k) && !plate(i, k) && (eid.has(k) || (hus < GJHUS && HELD[k].lv <= Math.max(nv, HELD[k0].lv))));   /* Arceus låner aldri en plate: typen følger den den selv holder */
   for (const k of new Set(tatt)) {
     const I = har.map((x, i) => i).filter(i => har[i] === k); if (I.length < 2) continue; I.forEach(i => { it[i] = ''; });
-    const W = I.map(i => { const v = gjGir(G, it, i, [k], 1024)[0]; return { i, k, v, tap: plate(i, k) ? 9 : v - Math.max(0, ...gjFaa(G, it, i, kand(i), 3).map(c => c.v)) }; }).sort((a, b) => b.tap - a.tap || a.i - b.i);
+    const W = I.map(i => { const v = gjGir(G, it, i, [k], 1024)[0]; return { i, k, v, tap: plate(i, k) ? 9 : v - Math.max(0, ...gjFaa(G, it, i, kand(i, k), 3).map(c => c.v)) }; }).sort((a, b) => b.tap - a.tap || a.i - b.i);
     it[W[0].i] = k; laan.push(...W.slice(1));
   }
   for (const { i, k } of laan.sort((a, b) => b.v - a.v || a.i - b.i)) {
-    const v = Math.max(0, gjGir(G, it, i, [k])[0]), C = gjTopp(G, it, i, kand(i)), egen = C.find(c => eid.has(c.k)), maal = v * 1.6 + 0.003 + Math.min(0.012, HELD[k].p / 4e5);
+    const v = Math.max(0, gjGir(G, it, i, [k])[0]), C = gjTopp(G, it, i, kand(i, k)), egen = C.find(c => eid.has(c.k)), maal = v * 1.6 + 0.003 + Math.min(0.012, HELD[k].p / 4e5);
     const c = egen && egen.v >= v ? egen : v > 0.01 ? gjTopp(G, it, i, C.slice(0, 5).map(c => c.k), 1024)[0] : C.filter(c => c.v >= maal && pris(c) >= Math.min(250, HELD[k].p)).sort((a, b) => pris(a) - pris(b) || a.v - b.v)[0] || C[0];
-    const e = c && eid.get(c.k); it[i] = c ? c.k : ''; if (c) tatt.add(c.k); ut[i] = { k: it[i], fra: e ? e.fra : c ? 'hus' : '', hos: e ? e.hos : 0 };
+    const e = c && eid.get(c.k); it[i] = c ? c.k : ''; if (c) { tatt.add(c.k); if (!e) hus++; } ut[i] = { k: it[i], fra: e ? e.fra : c ? 'hus' : '', hos: e ? e.hos : 0 };
   }
   return ut;
 }
 const gjKampLag = (lead, mo, us, lead2) => gjLag(gjRekke(lead, us, lead2), mo);
 const gjLaan = (us, mo) => gjLag(us, mo).filter(r => r.b !== r.k);
 function gjTekst(r) { const m = r && monBy(r.u); return m && r.b !== r.k && HELD[r.k] ? r.b ? tl('Only one {a} per team: {m} uses the {b}.', { a: HELD[r.k].n, m: mName(m), b: HELD[r.b].n }) : tl('Only one {a} per team.', { a: HELD[r.k].n }) : ''; }
+/* Den på laget som alt holder k, når m også er på laget. Da bytter de to, også fra det gamle kortet (heldgive i ui.js), så ingen skjerm kan lage to like. */
+const gjHos = (m, k) => gjOn() && m && k && m.item !== k && S.party.includes(m.u) && S.party.map(monBy).find(x => x && x !== m && x.item === k) || null;
+if (typeof giveHeld === 'function') { const f = giveHeld; giveHeld = function (m, k) { const h = locked() ? null : gjHos(m, k), k0 = gjEn(m); if (!h) return f(m, k); m.item = k; if (k0) h.item = k0; else delete h.item; dupUnmark(m); dupUnmark(h); save(); return true; }; }
 /* Gir k til m ('' tar den av). Svaret sier hvor den kom fra: { u, k, fra: 'sekk' | 'box' | 'lag', hos }, eller hvorfor det ikke gikk: { nei: 'laast' (laget er låst) | 'har'
    (den holder den alt) | 'eier' (du har ingen ledig) }. */
 function gjGi(m, k) {
   const nei = x => ({ nei: x }); if (!m || (typeof locked === 'function' && locked())) return nei('laast'); if (gjEn(m) === (k || '')) return nei('har');
   if (!k) return giveHeld(m, '') ? { u: m.u, k: '', fra: '', hos: 0 } : nei('laast'); if (!HELD[k]) return nei('eier');
-  const h = S.party.includes(m.u) ? S.party.map(monBy).find(x => x && x !== m && x.item === k) : null;
-  if (h) { const k0 = gjEn(m); m.item = k; if (k0) h.item = k0; else delete h.item; dupUnmark(m); dupUnmark(h); save(); return { u: m.u, k, fra: 'lag', hos: h.u }; }
+  const h = gjHos(m, k); if (h) return giveHeld(m, k) ? { u: m.u, k, fra: 'lag', hos: h.u } : nei('laast');
   if (S.items[k] > 0) return giveHeld(m, k) ? { u: m.u, k, fra: 'sekk', hos: 0 } : nei('laast');
   const b = S.mons.find(x => x !== m && x.item === k && !S.party.includes(x.u)); if (!b) return nei('eier');
   delete b.item; S.items[k] = (S.items[k] || 0) + 1; return giveHeld(m, k) ? { u: m.u, k, fra: 'box', hos: b.u } : nei('laast');

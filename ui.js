@@ -2217,7 +2217,7 @@ const A = {
   mvsave: el => { const m = monBy(+el.dataset.u); if (!U.mvsel.length) { $('#mv-err').textContent = 'Keep at least one move.'; return snd('warn'); } m.mv = U.mvsel.slice(); save(); monSheet(m); toast('Moves saved.'); },
   candy: el => { const m = monBy(+el.dataset.u), l0 = m ? m.lv : 0, k = m ? useCandyN(m, Math.max(1, +el.dataset.n || 1)) : 0; if (k) { sfx.coin(); render(); monSheet(m, 1); if (k > 1 || m.lv > l0) toast(`${mName(m)}: ${k} Rare Candy${m.lv > l0 ? `, Lv ${l0} → ${m.lv}` : ''}.`); } },
   held: el => { const m = monBy(+el.dataset.u); if (m) { sfx.open(); heldSheet(m); } },
-  heldgive: el => { const m = monBy(+el.dataset.u), k = el.dataset.k; if (m && giveHeld(m, k)) { heldSnd(k); render(); monSheet(m); toast(`${mName(m)} now holds the ${HELD[k].n}.`); } },
+  heldgive: el => { const m = monBy(+el.dataset.u), k = el.dataset.k, fra = nxOn('gjen') && gjHos(m, k); if (m && giveHeld(m, k)) { heldSnd(k); render(); monSheet(m); toast(fra ? `Only one per team: ${mName(m)} took the ${HELD[k].n} from ${mName(fra)}.` : `${mName(m)} now holds the ${HELD[k].n}.`); } },
   heldoff: el => { const m = monBy(+el.dataset.u), n = heldOf(m) ? heldOf(m).n : ''; if (m && giveHeld(m, '')) { sfx.close(); render(); monSheet(m); toast(`The ${n} is back in the bag.`); } },
   heldshop: el => { sfx.open(); heldShop(el && el.dataset.u ? +el.dataset.u : 0); },
   heldbuy: el => { const k = el.dataset.k, u = el.dataset.u ? +el.dataset.u : 0; if (buyHeld(k)) { heldSnd(k); render(); heldShop(u); toast(`${HELD[k].n} bought.`); } },
