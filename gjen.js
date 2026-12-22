@@ -13,21 +13,24 @@
 
    HVA TALLENE ER, OG HVOR SIKRE DE ER. p er poeng: hvor mye sjansen for å vinne en hard kamp stiger med tingen (3,2 = fra f.eks. 50 til 53,2 %). Den kommer fra
    tankekampen under: laget spiller 512 kjappe kamper mot 128 finaler i divisjonen (eller alle raidbossene, eller jevne lag) i den rekkefølgen det stiller.
-   Målt med boten agent2 (0,9), Hard, ligafinaler, vektet med margen (n_gjplass.js; ± er 95 %):
-   - Hvem den passer til, på 24 lagrekkefølger (seks av dem laget etter at tankekampen var ferdig): den gjPasser setter først, får i snitt +4,8 av Focus Sash (en tilfeldig plass +2,1), +5,3 av
-     Rocky Helmet (+3,1), +3,3 av Salac (+1,2), +3,1 av Leftovers (+1,5) og +2,1 av Sitrus (+1,5), og er aldri mer enn 3 poeng under den beste plassen for Sash, Salac, Leftovers og Rocky
-     Helmet. Eierens lag: Sash til Zekrom (+11,6) og Salac til Dialga (+9,0). LIFE ORB ER USIKKER: 6 av 24 førstevalg var mer enn 3 poeng feil (gjInfo.sikker = 0: vis alle med topp).
-   - gjBeste (1200 finaler, samme frø): eierens utstyr 20,8 → 27,0 % (±2,8). Med en Sash i sekken 40,9 % (eget utstyr med Sash på Zekrom: 36,0). Middels lag 76,3 → 83,3, svakt
-     12,4 → 14,1 (±2,6), og et tredje 63,7 → 69,0. I raid er den ikke bedre enn et fornuftig utvalg (eieren beholder sitt).
-   - To like (n_gjpar.js, 126 oppsett × 1200 kamper: liga for fire lag, raid for tre), mot at begge var fylt på før HVER kamp: to like +1,2 i snitt, seks like +4,1. 44 er klart bedre, 10 klart
-     verre. DET SOM IKKE LAR SEG VEIE OPP: to Sash på to som begge trenger den (middels lag Gengar og Espeon −5,4 ±1,7, eierens Zekrom og Mewtwo −3,3 ±2,0), og to Rocky Helmet (Blastoise og
-     Snorlax −5,3 ±2,5). Raid: to Leftovers −3,1 ±2,5 og to Life Orb −2,5 ±1,4 på det verste. Mot den gamle regelen slik den var (det brukte er borte, tre finaler på rad, åtte oppsett) er
-     ingen verre: de samme Sash-parene −0,1 ±1,9 og +7,4 ±2,8.
+   Kontrollert 22.12 mot ekte kamper med boten agent2 (0,9), Hard, parvis på de samme frøene. ± er 95 %. Ikke prøvd med mennesker.
+   - gjPasser SIER BARE DET DEN VET (NATT.md §13). Poeng = seier og margen vektet sammen (n_gjplass.js). Den peker på noen i 225 av 382 svar i ligaen (25 lagrekkefølger), og de får +2,1 ±0,3
+     poeng mer av tingen enn de andre på laget. I fire av dem var en annen over 3 poeng bedre. I raid (9 lag) peker den i 15 av 108 (+1,1 ±0,6), i jevne kamper (8 lag) i 28 av 96 (+1,9 ±0,5),
+     og ingen av dem var så feil. Eierens lag i ligaen: Focus Sash til Zekrom, Salac til Dialga. Med hans eget utstyr ellers gir Sash på Zekrom 21,4 → 36,6 % seire (±2,5, 1200 finaler).
+   - gjFor: den første på lista ga +4,6 poeng i ligaen (en vanlig ting +1,1) og +1,9 i raid (+0,7). En annen var over 3 poeng bedre i 4 % og 2 %.
+   - gjBeste (n_gjtrykk.js): et lag som alt har seks tilfeldige ting, og trykker Equip, får +8,7 ±0,8 % seire i ligaen (8 lag, 640 starter × 40 kamper), +3,2 ±0,3 i raid (11 lag, 1100 starter)
+     og +3,2 ±0,5 i jevne kamper (8 lag, 400), også når starten alt er god (den beste fjerdedelen: +6,4, +2,7 og +2,2). Eierens eget utstyr i ligaen: 21,4 → 27,4 % (±2,9, 1200 finaler), og med
+     en Sash i sekken 43,2. I raid beholder han sitt.
+   - To like (n_gjpar.js), med tom sekk, så bare huset låner. MOT REGELEN SLIK DEN VAR (bær og Sash ble brukt opp: tre finaler på rad. Resten varte): 141 oppsett, +0,8 % seire i snitt, 32 klart
+     bedre og 12 KLART VERRE: to Rocky Helmet på Blastoise og Snorlax (middels lag, −6,3 ±2,5), to Life Orb på det samme laget i raid (−3,8 ±1,9), to Sash på Heracross og Espeon (−3,3 ±2,0).
+     Mot at begge var fylt på før HVER kamp: 270 oppsett, +0,3, 49 klart bedre og 31 klart verre, og da er to Sash på to som begge trenger den verst (eierens Zekrom og Mewtwo −6,3 ±1,7).
+     Et vanlig bær veier ikke opp for en sterk ting. Det kan bare noe av ditt eget, eller å få verdien tilbake for den andre (b8).
    FOR SKJERMENE (ingen DOM, ingenting lagres, unntatt gjGi). us = u-er eller Pokémon i den rekkefølgen de stiller: DEN SOM GÅR UT FØRST, STÅR FØRST, og bare de som er med
    (laget når den mangler). Rekkefølgen og hvem som er med, endrer svaret. mo = 'liga' (som før), 'raid' eller 'lik' (Gym, Nightfall, cup og ekspedisjonen).
-     gjInfo(k)            { k, n, d, g: 'once' | 'plate' | 'gear', img, ty, st, ikon, tall, naar, en, pris, nv, ned, raid, sikker }: tingen som ikon og tall. raid 'team': én gang for laget
-     gjPasser(k, us, mo)  [{ u, p, o, topp }]: hvem den passer best til, den beste først. o = 0–1, søylen mot den beste. topp = 1: like god som den beste (innen ett poeng).
-                          Vis alle med topp som gode valg. Er det bare én, er valget klart. p kan være under null
+     gjInfo(k, mo)        { k, n, d, g: 'once' | 'plate' | 'gear', img, ty, st, ikon, tall, naar, en, pris, nv, ned, raid, sikker }: tingen som ikon og tall. raid 'team': én gang for laget.
+                          sikker = 0: gjPasser sier aldri noe om den i denne modusen
+     gjPasser(k, us, mo)  [{ u, p, o, topp }]: hvem den passer best til, den beste først. topp = 1: pek på den (alle innen ett poeng av den beste). o = 0–1, søylen mot den beste.
+                          HAR INGEN topp, vet den det ikke: o er 0 for alle, laget står i sin egen rekkefølge, og skjermen skal ikke si noe. p er tankekampens tall, og kan være under null
      gjFor(m, mo, us)     [{ k, p, o, topp, fra: 'her' | 'sekk' | 'lag' | 'box' | 'butikk' | 'laast', hos }]: alt for én, det beste først. Er m ikke i us, står den sist
      gjLedig(k, us)       { sekk, lag: [u], box: [u], alle, pris, nv, kan }: hvor den er (lag = på laget, box = hos andre)
      gjKampLag(lead, mo, us, lead2)  [{ u, k, b, fra, hos }] i kampens rekkefølge: det hver holder (k) og det den bruker i kampen (b); fra 'egen', eller lånt fra 'sekk', 'box'
@@ -36,8 +39,8 @@
      gjBeste(us, mo)      [k]: den beste fordelingen av det du eier, uten to like, i samme rekkefølge som us (Equip team)
      gjGi(m, k)           gir k til m uten at laget får to like: holder en på laget den, bytter de to. { u, k, fra: 'sekk' | 'box' | 'lag', hos }, eller { nei: 'laast' | 'har' |
                           'eier' }. Antallet av hver ting er det samme før og etter. gjHos(m, k) sier hvem den i så fall tas fra (vis det før det skjer)
-   TIDEN (ledig Mac): gjPasser og gjFor 20–120 ms første gang for et lag og en modus, så under 1. gjBeste 35–170. gjLag 0,1, 30–130 første gang når to er like. Regn med det firedobbelte
-   på telefon: tegn skjermen først, og spør etterpå. */
+   TIDEN (ledig Mac): gjPasser og gjFor 20–120 ms første gang for et lag og en modus, så under 1. gjBeste 35–170. gjLag 0,1, men første gang når to er like 20–70, og 200 på det verste (seks Sash og
+   full sekk). Regn med det firedobbelte på telefon: tegn skjermen først, og spør etterpå. */
 const gjOn = () => nxOn('gjen');
 
 /* ---------- Tingen som ikon og tall ---------- */
@@ -189,7 +192,7 @@ const gjM = mo => mo === 'raid' || mo === 'lik' ? mo : 'liga', gjP = v => Math.r
 const gjRekke = (lead, us, lead2) => gjMons(us).sort((a, b) => (b.u === lead) - (a.u === lead) || (lead2 ? (b.u === lead2) - (a.u === lead2) : 0));
 const gjBar = L => { L.sort((a, b) => b.v - a.v); const t = L.length ? L[0].v : 0; return L.map(({ v, ...x }) => Object.assign(x, { p: gjP(v), o: t > 0 ? Math.max(0, Math.round(v / t * 100) / 100) : 0, topp: gjP(v) > 0 && t - v < 0.01 ? 1 : 0 })); };
 /* NÅR DEN SIER NOE: bare når svaret holder mot ekte kamper (n_gjplass, tallene øverst). Innen ett poeng er like god, og er mer enn halve laget like gode, er det ingen å peke på. Life Orb og
-   Lum Berry treffer ikke bedre enn å trekke lodd, og i raid holder bare fire ting. Da er topp og o 0 for alle, i lagets rekkefølge, og skjermen sier ingenting. */
+   Lum Berry bommet klart på 4 av 25 lag, og i raid er det bare fire ting målingen støtter. Da er topp og o 0 for alle, i lagets rekkefølge, og skjermen sier ingenting. */
 const gjSikker = (k, mo) => mo === 'raid' ? +['sash', 'petaya', 'liechi', 'rockyhelmet'].includes(k) : +!(HELD[k].lo || HELD[k].cure);
 function gjPasser(k, us, mo) {
   const ms = gjMons(us); if (!HELD[k] || !ms.length) return []; mo = gjM(mo); const G = gjGrunn(ms, mo), it = ms.map(m => gjEn(m) === k ? '' : gjEn(m)), L = ms.map((m, i) => ({ u: m.u, v: gjGir(G, it, i, [k])[0] })), t = Math.max(...L.map(x => x.v));
@@ -239,7 +242,8 @@ function gjLag(us, mo) {
 function gjNod(har, eid) { const tatt = new Set(har.filter(Boolean)), sett = new Set(), alle = [...eid.keys(), 'sitrus', ...Object.keys(HELD).filter(gjVanlig)]; return har.map(k => { if (!k || !sett.has(k)) { sett.add(k); return null; } const x = alle.find(q => !tatt.has(q)), e = eid.get(x); tatt.add(x); return { k: x, fra: e ? e.fra : 'hus', hos: e ? e.hos : 0 }; }); }
 /* Svaret for hver: null (som den er), eller lånet { k, fra, hos }. Tingen blir hos den som taper mest på å miste den. De andre får det beste du eier og som er ledig (sekken, så Box) når det
    veier opp for tapet. HUSET trer bare inn når ingenting av ditt gjør det, og låner bare ut VANLIGE BÆR (Oran, Sitrus og de som demper én type; NATT.md §13). Er noe av ditt likevel bedre
-   enn det, brukes ditt. Den som har én Oran i sekken, står da ikke dårligere enn den som har tom sekk (det gjør den når huset bare åpner for en helt tom sekk).
+   enn det, brukes ditt. Den som har én Oran i sekken, står da ikke dårligere enn den som har tom sekk. Skal huset være stengt så lenge noe av ditt hjelper litt («bare når sekken er tom»),
+   byttes vilkåret for egen i laaner ut med egen.v > 0. Målt på par i ligaen med tre tilfeldige ting i sekken: +0,6 i stedet for +1,2 poeng, og over to poeng verre i 9 i stedet for 7 %.
    gjHus: aldri mer enn det som trengs. Det minste bæret som klart veier opp. Er det over to poeng for mye, heller det beste av dem som veier opp uten å gi mer enn det. Ellers det beste. */
 const gjVanlig = k => k === 'oran' || k === 'sitrus' || HELD[k].res != null;
 const gjHus = (W, tap) => { const c = W.filter(c => c.v >= tap * 1.3 + 0.003).pop(); return c && c.v > tap + 0.02 && W.find(c => c.v >= tap && c.v <= tap + 0.02) || c || W[0]; };
