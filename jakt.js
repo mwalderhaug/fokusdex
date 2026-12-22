@@ -593,8 +593,13 @@ function jkBedre(out) {
     if (!nxOn('jakt')) return f0(k, n); const nw = jkNw(k), fri = nw ? pkNewIds(0).length : 0, out = f0(k, n); if (!out) return out; JKO++; jkTry(() => jkBedre(out));
     if (nw) jkTry(() => { const g = Math.max(0, nw * out.length - fri), J = jkS(), nr = []; for (let i = 0; i < g; i++) { J.g.push([...jkGave(k), ++J.gn]); nr.push(J.gn); } out.gv = g; if (g) { if (valg) out.valg = pakkeVelg(nr, valg.hva || valg, valg.u); save(true); } });
     return out; }; }
-/* Det «ny art»-plassen gir i pakken k akkurat nå: 'ny' (det finnes arter du mangler) eller 'valg' (minuttene og poengene). null = pakken har ingen slik plass. */
-function pakkePlass(k) { const n = nxOn('jakt') ? jkNw(k) : 0; if (!n) return null; if (pkNewIds(0).length) return { slag: 'ny', n }; const g = jkGave(k); return { slag: 'valg', n, min: g[1], evne: g[2], mote: g[1] >= JKPM ? 1 : 0, txt: tl('You have them all, so you choose: hunt time or better potential.') }; }
+/* Det «ny art»-plassene gir i a pakker av slaget k (standard: én) akkurat nå: 'ny' (n arter du mangler, helt sikkert, og rest = plassene som blir et valg likevel, fordi du mangler færre enn
+   det er plasser) eller 'valg' (n plasser). min, evne og mote er det ÉN slik plass gir når du velger. null = pakken har ingen slik plass. Som før kan en legendarisk ta plassen
+   til en ny art, og en gullpakke, der alt er episk, finner bare de episke du mangler (3 av 100 åpninger til sammen), men et valg tar de aldri. */
+function pakkePlass(k, a) {
+  const p = nxOn('jakt') ? jkNw(k) * Math.max(1, a | 0) : 0; if (!p) return null; const g = jkGave(k), v = { min: g[1], evne: g[2], mote: g[1] >= JKPM ? 1 : 0 }, ny = Math.min(p, pkNewIds(0).length);
+  return ny ? { slag: 'ny', n: ny, rest: p - ny, ...v } : { slag: 'valg', n: p, ...v, txt: tl('You have them all, so you choose: hunt time or better potential.') };
+}
 /* Den som får bedre evner: laget først, så de lagrede lagene, så den sterkeste i boksen som ikke er perfekt. */
 function jkEvneTil() { const pf = m => m && m.iv && !m.sh && ivSum(m) < 186, L = S.party.map(monBy).filter(pf); if (L.length) return L.sort((a, b) => ivSum(a) - ivSum(b))[0]; const V = [...jkLagrede()].map(monBy).filter(pf); if (V.length) return V.sort((a, b) => ivSum(a) - ivSum(b))[0]; return S.mons.filter(pf).sort((a, b) => pwOf(b) - pwOf(a))[0] || null; }
 /* n poeng inn i de medfødte verdiene: den laveste som ikke er hypertrent først. Gir verdiene etterpå. */
