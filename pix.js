@@ -1,7 +1,7 @@
 'use strict';
 /* Fokusdex – NATT · pix: tegneverktøyet for byen og rommene (STIL.md, bruken i work/steg7/natt/PIX.md). Tegningene er flyttet hit fra stilprøvene: platene,
    knappene og blokkskriften fra A, det indekserte lerretet med natt, dag og skumring fra B, klistrekanten og kjempebokstaven fra C.
-   KJERNEN  rute() · W() · H() · Buf · C (fargenavn) · tid() · tidNaa() · skygge() · merke() · kjempe() · tekst() · bredde() · figur() · fordel().
+   KJERNEN  rute() · W() · H() · Buf · C (fargenavn) · tid() · tidNaa() · skygge() · merke() · kjempe() · tekst() · bredde() · figur() · fordel() · likt().
    DELENE   er HTML-tekst som resten av appen: hoved · knapp · tilbake · fane · plate · karakter · type · skilt · soyle · ark · plata · stripe · mynt · stempel ·
             bilde (rommets egen tegning, meldt inn med nytt()) · rull (liste). tegn(rot) tegner alt nytt under rot. T er de samme delene rett i en Buf.
    RUTA     et lerret har 1 piksel per rute, og CSS forstørrer det med et helt antall skjermpiksler (image-rendering: pixelated). Alle mål er i ruter.
@@ -134,7 +134,7 @@ const PIX = (() => {
     '!': '##|##|##|##|##|##|##|##|..|..|##|##', v: '.......|.......|.......|.......|.......|##...##|##...##|##...##|.##.##.|.##.##.|..###..|..###..',
     '-': '.....|.....|.....|.....|.....|#####|#####|.....|.....|.....|.....|.....', '.': '..|..|..|..|..|..|..|..|..|..|##|##', ',': '...|...|...|...|...|...|...|...|...|.##|.##|##.',
     /* Lagt til i pix.js, i samme strek: norske tegn, É, og tegnene i navn, tid og regnestykker. */
-    'Æ': '.##########|###########|##...##....|##...##....|##...##....|##########.|##########.|##...##....|##...##....|##...##....|##...######|##...######', 'Ø': '..#####.#|.########|.##..###.|.##..###.|.##.####.|.##.####.|.####.##.|.####.##.|.###..##.|.###..##.|########.|#.#####..',
+    'Æ': '.##########|###########|##...##....|##...##....|##...##....|##########.|##########.|##...##....|##...##....|##...##....|##...######|##...######', 'Ø': '..#######|.########|.##..####|.##..####|.##.##.##|.##.##.##|.####..##|.####..##|.###...##|.###...##|########.|#######..',
     'Å': '..###..|..#.#..|..###..|.#####.|#######|##...##|##...##|#######|#######|##...##|##...##|##...##', 'É': '....##.|...##..|#######|#######|##.....|##.....|######.|######.|##.....|##.....|#######|#######',
     '/': '....##|....##|....##|...##.|...##.|..##..|..##..|.##...|.##...|##....|##....|##....', ':': '..|..|..|##|##|..|..|..|##|##|..|..', "'": '.##|.##|##.|...|...|...|...|...|...|...|...|...',
     '×': '.......|.......|.......|##...##|###.###|.#####.|..###..|.#####.|###.###|##...##|.......|.......', '?': '.#####.|#######|##...##|.....##|.....##|...####|..####.|..##...|..##...|.......|..##...|..##...',
@@ -243,11 +243,12 @@ const PIX = (() => {
     steel: ['...####...', '..######..', '.###..###.', '###....###', '##......##', '##......##', '###....###', '.###..###.', '..######..', '...####...'],
     fairy: ['.##....##.', '####..####', '##########', '##########', '.########.', '..######..', '...####...', '....##....', '..........', '..........'] };
   const GNIST = ['...s...', '...s...', '..sss..', 'sssssss', '..sss..', '...s...', '...s...'];
+  const GNISTL = ['..s..', '..s..', 'sssss', '..s..', '..s..'];
   const PIL = ['.....KK.............', '....KKK.............', '...KKKK.............', '..KKKKKKKKKKKKKKKK..', '.KKKKKKKKKKKKKKKKKK.', 'KKKKKKKKKKKKKKKKKKKK', '.KKKKKKKKKKKKKKKKKK.', '..KKKKKKKKKKKKKKKK..', '...KKKK.............', '....KKK.............', '.....KK.............'];
   const seks = (x, y, w, h) => { const d = Math.round(h / 2 * 0.577); return [[x, y + h / 2], [x + d, y], [x + w - d, y], [x + w, y + h / 2], [x + w - d, y + h], [x + d, y + h]]; };
   const okt = (x, y, w, h, c) => [[x + c, y], [x + w - c, y], [x + w, y + c], [x + w, y + h - c], [x + w - c, y + h], [x + c, y + h], [x, y + h - c], [x, y + c]];
   const mod = (a, n) => (a % n + n) % n, prikk = (x, y) => { x = mod(x, 6); y = mod(y, 6); return (x === 0 && y === 0) || (x === 3 && y === 3); };
-  const AV = ['PD', 'PD', 'PL'], FARGE = { blaa: ['B1', 'B2', 'B3'], rod: ['R1', 'R2', 'R3'] }; for (const k in HUS) FARGE[k] = HUS[k].f;
+  const AV = ['PD', 'PD', 'PL'], FLAT = ['PD', 'PD', 'PD'], FARGE = { blaa: ['B1', 'B2', 'B3'], rod: ['R1', 'R2', 'R3'] }; for (const k in HUS) FARGE[k] = HUS[k].f;
   const tonene = v => Array.isArray(v) ? v : FARGE[v] || FARGE.blaa;
   const KF = { F: 'GR', D: 'GR', C: 'BW', B: 'BW', A: 'W', S: 'W', SS: 'OR', 'SS+': 'OR' };
   const typ = t => typeof t === 'number' ? TYPER[t] || 'normal' : TY[String(t || '').toLowerCase()] ? String(t).toLowerCase() : 'normal';
@@ -266,45 +267,52 @@ const PIX = (() => {
       tekst(b, ord, Math.round(cx - p.w / 2), y + (to ? 5 : (h >> 1) - 13) + (24 - p.h >> 1), p.h, sf, sf === 'W' ? { sk: t[2], gap: p.gap } : { gap: p.gap });
       if (pris && !o.av) T.pris(b, cx, y + h - 38, pris, o.mynt, st);
     },
-    /* Hovedknappen, kuppelen i byen (formen fra B, streken fra A). cx, y1 = midten av grunnlinja. Ordet i 36, eller 24 med pris under. */
+    /* Hovedknappen, kuppelen i byen (formen fra B, streken fra A). cx, y1 = midten av grunnlinja. Ordet i 36, eller 24 med pris under.
+       o.av = grå i én flat tone, med ordet i 24 og plass til grunnen under. */
     kuppel(b, cx, y1, rx, ry, ord, pris, o = {}, st = {}) {
-      const t = st.mork ? AV : tonene(o.farge || 'rod'), dy = st.dy || 0, el = (x, y, X, Y, a, c) => { const u = (x + .5 - X) / a, v = (y + .5 - Y) / c; return u * u + v * v; }, q = y1 + dy, c1 = f(t[st.trykt ? 1 : 0]), c2 = f(t[1]), c3 = f(t[2]);
+      const t = o.av ? FLAT : st.mork ? AV : tonene(o.farge || 'rod'), dy = st.dy || 0, el = (x, y, X, Y, a, c) => { const u = (x + .5 - X) / a, v = (y + .5 - Y) / c; return u * u + v * v; }, q = y1 + dy, c1 = f(t[st.trykt ? 1 : 0]), c2 = f(t[1]), c3 = f(t[2]);
       for (let y = y1 - ry - 5; y < y1; y++) for (let x = cx - rx - 5; x < cx + rx + 5; x++) { if (el(x, y, cx, q, rx, ry) <= 1) b.set(x, y, el(x, y, cx + 6, q + 8, rx, ry) > 1 ? c1 : el(x, y, cx, q + 26, rx * 1.3, 40) < 1 ? c3 : c2); else if (el(x, y, cx, y1, rx + 2, ry + 2) <= 1) b.set(x, y, C.K); else if (el(x, y, cx, y1, rx + 5, ry + 5) <= 1) b.set(x, y, st.mork ? C.BW : C.W); }
-      const topp = pris ? 63 : 52, p = passer(ord, 2 * rx * Math.sqrt(1 - Math.pow((topp - 3) / ry, 2)) - 12, pris ? [24, 12] : [36, 24, 12]), sf = t === AV ? 'GR' : paa(t[1]);
-      tekst(b, ord, Math.round(cx - p.w / 2), q - topp + ((pris ? 24 : 36) - p.h >> 1), p.h, sf, sf === 'W' ? { sk: t[2], gap: p.gap } : { gap: p.gap }); if (pris) T.pris(b, cx, q - 34, pris, o.mynt, st);
+      const to = pris || o.av, topp = to ? 63 : 52, p = passer(ord, 2 * rx * Math.sqrt(1 - Math.pow((topp - 3) / ry, 2)) - 12, to ? [24, 12] : [36, 24, 12]), sf = t === AV || t === FLAT ? 'GR' : paa(t[1]);
+      tekst(b, ord, Math.round(cx - p.w / 2), q - topp + ((to ? 24 : 36) - p.h >> 1), p.h, sf, sf === 'W' ? { sk: t[2], gap: p.gap } : { gap: p.gap }); if (pris && !o.av) T.pris(b, cx, q - 34, pris, o.mynt, st);
     },
-    /* Vanlig knapp: åttekant i én ren farge, lys stripe øverst og skygge nederst. o.av = grå, uten stripe og uten skygge på skriften. o.opp = ordet flyttet opp. */
+    /* Vanlig knapp: åttekant i én ren farge, lys stripe øverst og skygge nederst. o.av = grå, uten stripe og uten skygge på skriften.
+       o.grunn = hvor mange ruter ned ordet (i 12) står når grunnen skal stå under: da er hele flaten én tone. */
     knapp(b, x, y, w, h, farger, ord, o = {}, st = {}) {
-      const graa = o.av || st.mork, t = graa ? AV : tonene(farger); y += st.dy || 0; b.form(okt(x, y, w, h, o.c || 10), (X, Y) => Y < y + 5 ? t[st.trykt ? 1 : 0] : Y >= y + h - 7 ? t[2] : t[1], 'K', 2);
-      if (!ord) return; const p = passer(ord, w - 12, o.hoyde === 12 ? [12] : [24, 12]), sf = graa ? 'GR' : paa(t[1]); tekst(b, ord, x + Math.round((w - p.w) / 2), y + (o.opp ? 4 + (24 - p.h >> 1) : Math.round((h - p.h) / 2) - 1), p.h, sf, sf === 'W' ? { sk: 'K', gap: p.gap } : { gap: p.gap });
+      const graa = o.av || st.mork, t = o.grunn ? FLAT : graa ? AV : tonene(farger); y += st.dy || 0; b.form(okt(x, y, w, h, o.c || 10), (X, Y) => Y < y + 5 ? t[st.trykt ? 1 : 0] : Y >= y + h - 7 ? t[2] : t[1], 'K', 2);
+      if (!ord) return; const p = passer(ord, w - 12, o.hoyde === 12 || o.grunn ? [12] : [24, 12]), sf = graa ? 'GR' : paa(t[1]); tekst(b, ord, x + Math.round((w - p.w) / 2), y + (o.grunn || Math.round((h - p.h) / 2) - 1), p.h, sf, sf === 'W' ? { sk: 'K', gap: p.gap } : { gap: p.gap });
     },
     tilbake(b, x, y, w, h, ord, st = {}) {
       y += st.dy || 0; b.form(okt(x, y, w, h, 10), (X, Y) => Y < y + 5 ? (st.mork ? 'PD' : st.trykt ? 'BW' : 'W') : Y >= y + h - 7 ? (st.mork ? 'PL' : 'WM') : st.mork ? 'PD' : 'BW', 'K', 2); const c = st.mork ? 'GR' : 'K';
       b.art(PIL, x + ((w - 20) >> 1), y + 7, { K: c }); const p = passer(ord, w - 8, [12]); tekst(b, ord, x + Math.round((w - p.w) / 2), y + 22, 12, c, { gap: p.gap });
     },
-    fane(b, x, y, w, ord, valgt, st = {}) { y += st.dy || 0; b.form(seks(x, y, w, 40), valgt ? (st.mork ? 'BW' : 'W') : 'PD', 'K', 2); const p = passer(ord, w - 12, String(ord).length > 2 ? [12] : [24, 12]); tekst(b, ord, x + Math.round((w - p.w) / 2), y + (40 - p.h >> 1), p.h, valgt ? 'K' : st.mork ? 'GR' : 'W', { gap: p.gap }); },
+    /* o.les = ordet står i lesskriften i stedet (LES), når raden er trang */
+    fane(b, x, y, w, ord, valgt, st = {}, o = {}) { y += st.dy || 0; b.form(seks(x, y, w, 40), valgt ? (st.mork ? 'BW' : 'W') : 'PD', 'K', 2); if (o.les) return; const hs = String(ord).length > 2 || o.hoyde === 12 ? 12 : 24, p = o.gap ? { h: hs, gap: o.gap, w: bredde(ord, hs, { gap: o.gap }) } : passer(ord, w - 12, String(ord).length > 2 ? [12] : [24, 12]); tekst(b, ord, x + Math.round((w - p.w) / 2), y + (40 - p.h >> 1), p.h, valgt ? 'K' : st.mork ? 'GR' : 'W', { gap: p.gap }); },
     karb: k => k === 'SS+' ? 39 : k.length > 1 ? 31 : bredde(k, 24),
-    /* karakteren i 24 (eller 48, da med hard skygge): SS har 3 ruter mellom, og plusset er halvt så høyt og hevet */
-    kar(b, x, y, k, o = {}) { const h = o.hoyde || 24, n = h / 24, c = o.farge || KF[k] || 'W', v = o.sk ? { sk: o.sk, skd: 2 } : {}; if (k.length === 1) { tekst(b, k, x, y, h, c, v); return; } tekst(b, 'S', x, y, h, c, v); tekst(b, 'S', x + 17 * n, y, h, c, v); if (k === 'SS+') tekst(b, '+', x + 33 * n, y, h / 2, c, v); },
+    /* karakteren i 24 (eller 48, da med hard skygge): SS har 3 ruter mellom (o.tett: 2, når et navn trenger plassen), og plusset er halvt så høyt og hevet */
+    kar(b, x, y, k, o = {}) { const h = o.hoyde || 24, n = h / 24, c = o.farge || KF[k] || 'W', v = o.sk ? { sk: o.sk, skd: 2 } : {}, s2 = o.tett ? 16 : 17; if (k.length === 1) { tekst(b, k, x, y, h, c, v); return; } tekst(b, 'S', x, y, h, c, v); tekst(b, 'S', x + s2 * n, y, h, c, v); if (k === 'SS+') tekst(b, '+', x + (s2 + 16) * n, y, h / 2, c, v); },
     karbrikke(b, x, y, k, st = {}) { const w = T.karb(k) + 8; b.form(okt(x, y, w, 30, 4), 'K'); T.kar(b, x + 4, y + 3, k, st.mork ? { farge: 'GR' } : {}); return w; },
     /* Plata til én Pokémon, w × 30: klo i klar typefarge, navnet på den mørke, karakteren på svart. m = { navn, kar, t, sh, valgt, svak }, eller null for en tom plass.
-       Får ikke navnet plass: 1 rute mellom bokstavene, så kortere klo (7 → 3), så karakteren i 12 ruter, og til slutt
-       navnet i lesskriften på 15 px (plass().les, lagt over av mal()). Navnet krymper og kuttes aldri. */
+       Karakteren står alltid i 24 og navnet i 12 når det går. m.form er hvordan den er satt opp (plass() under): 0 blokk, 1 navnet i lesskriften, 2 karakteren i 12 også. */
     plate(b, x, y, w, m, st = {}) {
       const h = 30; y += st.dy || 0; const mid = y + 15;
       if (!m) { b.form(seks(x, y, w, h), (X, Y) => prikk(X - x, Y - y) ? 'PD' : 'PL', 'GR', 1); tekst(b, '+', x + (w - 12 >> 1), y + 3, 24, 'GR'); return; }
-      const t = 't_' + typ(m.t), p = T.plass(m.navn, m.kar, w), kb = p.kb, klo = p.klo, lys = st.mork ? 'PL' : st.trykt ? t + 2 : t + 1, midt = st.mork ? 'PD' : t + 2, felt = m.svak && !st.mork ? 'R3' : 'K';
+      const t = 't_' + typ(m.t), p = T.plass(m.navn, m.kar, w, m), kb = p.kb, klo = p.klo, lys = st.mork ? 'PL' : st.trykt ? t + 2 : t + 1, midt = st.mork ? 'PD' : t + 2, felt = m.svak && !st.mork ? 'R3' : 'K';
       if (m.valgt) { b.form(seks(x - 5, y - 3, w + 10, h + 6), 'K'); b.form(seks(x - 3, y - 2, w + 6, h + 4), st.mork ? 'BW' : 'W'); }
       const cl = f(lys), cm = f(midt), cf = f(felt); b.form(seks(x, y, w, h), (X, Y) => { const e = Math.abs(Y + 0.5 - mid) * 9 / 15, u = X - x; return u < e + klo ? cl : kb && u > w - 1 - (e + kb) ? cf : cm; }, 'K', 2);
       if (!p.les) tekst(b, m.navn, x + 4 + klo, y + 9, 12, st.mork ? 'GR' : 'W', st.mork ? { gap: p.gap } : { sk: 'K', gap: p.gap });
-      if (m.sh) b.art(GNIST, x + 1, y + 12, { s: st.mork ? 'GR' : 'K' });
-      if (!m.kar) return; if (p.liten) tekst(b, m.kar, x + w - p.kw - 6, y + 9, 12, st.mork ? 'GR' : KF[m.kar] || 'W'); else T.kar(b, x + w - p.kw - 8, y + 3, m.kar, st.mork ? { farge: 'GR' } : {});
+      if (m.sh) T.gnist(b, x, y, klo, st);
+      if (!m.kar) return; if (p.liten) tekst(b, m.kar, x + w - p.kw - 6, y + 9, 12, st.mork ? 'GR' : KF[m.kar] || 'W'); else T.kar(b, x + w - p.kw - 8, y + 3, m.kar, st.mork ? { farge: 'GR', tett: p.tett } : { tett: p.tett });
     },
-    /* Hvor mye plass navnet får: [gap, klo, luft til feltet], først med karakteren i 24, så i 12. les = bare lesskriften går inn. */
-    plass(navn, kar, w) {
-      const v = (kw, kb, steg) => { for (const [gap, klo, luft] of steg) if (4 + klo + bredde(navn, 12, { gap }) <= w - (kb || 3) - luft) return { kw, kb, gap, klo }; return null; }, kw = kar ? T.karb(kar) : 0, kb = kar ? kw + 8 : 0, k2 = bredde(kar, 12);
-      let p = v(kw, kb, [[2, 7, 7], [1, 7, 7], [1, 6, 7], [1, 5, 7], [1, 4, 7], [1, 3, 7], [1, 3, 5]]); if (p) return p; if (kar) { p = v(k2, k2 + 6, [[2, 7, 7], [1, 7, 7], [1, 5, 7], [1, 3, 7], [1, 3, 5], [1, 2, 5]]); if (p) return Object.assign(p, { liten: 1 }); }
-      const stor = 7 + lesB(navn, 15) <= w - kb - 4; return { kw: stor ? kw : k2, kb: stor ? kb : k2 + 6, gap: 1, klo: 3, liten: !stor, les: 1 }; },
+    /* Gnisten på kloa: kloa går hel rundt den ytterst, også på mørk bunn. Kort klo får den lille. */
+    gnist(b, x, y, klo, st = {}) { const c = { s: st.mork ? 'GR' : 'K' }; if (klo > 6) b.art(GNIST, x + 2, y + 12, c); else b.art(GNISTL, x + 2, y + 13, c); },
+    /* Hvor mye plass navnet får: { form, gap, klo, kw, kb, les, liten, tett }. Form 0 er navnet i blokk og karakteren i 24. Da krymper luft, klo (7 → 3, shiny 5) og avstanden i SS
+       før noe annet. Form 1: navnet i lesskriften på 15 px, karakteren i 24. Form 2: lesskrift, og karakteren i 12. o.form er den laveste som brukes (hele lista lik, se likt()). */
+    plass(navn, kar, w, o = {}) {
+      const minst = o.sh ? 5 : 3, fra = o.form | 0, kw = kar ? T.karb(kar) : 0, dobbel = kar && kar.length > 1 ? 1 : 0;
+      if (!fra) for (const [gap, klo, luft, tett] of [[2, 7, 7], [1, 7, 7], [1, 6, 7], [1, 5, 7], [1, 4, 7], [1, 3, 7], [1, 3, 5], [1, 3, 4], [1, 3, 4, 1]]) { const k = Math.max(klo, minst), W1 = kw - (tett ? dobbel : 0), kb = kar ? W1 + 8 : 0; if (4 + k + bredde(navn, 12, { gap }) <= w - (kb || 3) - luft) return { form: 0, kw: W1, kb, gap, klo: k, tett: tett ? dobbel : 0 }; }
+      const nb = lesB(navn, 15); if (fra < 2) for (const [klo, tett] of [[7, 0], [5, 0], [3, 0], [3, 1]]) { const k = Math.max(klo, minst), W1 = kw - (tett ? dobbel : 0), kb = kar ? W1 + 8 : 0; if (4 + k + nb <= w - (kb || 3) - 4) return { form: 1, les: 1, kw: W1, kb, gap: 1, klo: k, tett: tett ? dobbel : 0 }; }
+      const k2 = kar ? bredde(kar, 12) : 0, kb = kar ? k2 + 6 : 0; for (const klo of [7, 5, 3]) { const k = Math.max(klo, minst); if (4 + k + nb <= w - (kb || 3) - 4 || klo === 3) return { form: 2, les: 1, liten: 1, kw: k2, kb, gap: 1, klo: k, trang: 4 + k + nb > w - (kb || 3) - 3 }; }
+    },
     type(b, x, y, t) { t = typ(t); b.form(okt(x, y, 16, 16, 3), (X, Y) => Y < y + 3 ? 't_' + t + 1 : 't_' + t + 2, 'K', 1); b.art(IKON[t], x + 3, y + 4, { '#': 'W' }); },
     /* Navneskiltet (B): blekk med ord og kant i husets lyse farge, kuttet én rute i hjørnene. Med stolper er det 24 høyt. */
     skiltB: ord => bredde(ord, 12) + 8,
@@ -312,16 +320,18 @@ const PIX = (() => {
     /* Søylen: før er lys, veksten oransje, tapet røde skråstriper. Streken viser hvor den sto før. foer og etter er 0–1. */
     soyle(b, x, y, h, foer, etter) { b.rect(x, y, 24, h, 'K'); b.rect(x + 2, y + 2, 20, h - 4, 'PD'); const a = Math.round((h - 4) * foer), e = Math.round((h - 4) * etter), bunn = y + h - 2; b.rect(x + 2, bunn - Math.min(a, e), 20, Math.min(a, e), 'BW');
       if (e > a) b.rect(x + 2, bunn - e, 20, e - a, 'OR'); else for (let j = 0; j < a - e; j++) for (let i = 0; i < 20; i++) if ((i + j) % 4 < 2) b.set(x + 2 + i, bunn - a + j, 'R1'); b.rect(x + 2, bunn - a, 20, 1, 'K'); },
-    /* Arket: lys flate over hele bredden, toppen faller 5 grader, høyre hjørne er kuttet, og over ligger en hard svart skygge. oy = hvor prikkene starter. */
-    ark(b, y0, bunn, tittel, oy = 0) { const w = b.w; for (let x = 0; x < w; x++) { const t = y0 + Math.floor(x * 2 / 23) + (x > w - 28 ? x - w + 28 : 0); b.rect(x, t - 3, 1, 3, 'K'); b.rect(x, t, 1, 2, 'W'); for (let y = t + 2; y < bunn; y++) b.set(x, y, prikk(x, y + oy) ? C.W : C.BW); } if (tittel) tekst(b, tittel, 10, y0 + 14, 24, 'K'); },
+    /* Arket: lys flate over hele bredden, toppen faller 5 grader, høyre hjørne er kuttet, og over ligger en hard svart skygge. oy = hvor prikkene starter.
+       Tittelen går aldri inn i kanten som faller: 24 ruter der det er plass (seks bokstaver øverst, ni litt lavere), ellers 12. */
+    tittel(s, w) { const plass = y => { let x = 10; while (x < w && Math.floor(x * 2 / 23) + Math.max(0, x - w + 29) + 3 < y) x++; return x - 11; }; for (const [h, y] of [[24, 14], [24, 18], [12, 22]]) for (const gap of [2, 1]) if (bredde(s, h, { gap }) <= plass(y)) return { h, y, gap }; sagt('ark', s); return { h: 12, y: 22, gap: 1 }; },
+    ark(b, y0, bunn, tittel, oy = 0) { const w = b.w; for (let x = 0; x < w; x++) { const t = y0 + Math.floor(x * 2 / 23) + (x > w - 28 ? x - w + 28 : 0); b.rect(x, t - 3, 1, 3, 'K'); b.rect(x, t, 1, 2, 'W'); for (let y = t + 2; y < bunn; y++) b.set(x, y, prikk(x, y + oy) ? C.W : C.BW); } if (tittel) { const p = T.tittel(tittel, w); tekst(b, tittel, 10, y0 + p.y, p.h, 'K', { gap: p.gap }); } },
     /* Streken over plata: stor starter 171 ruter over bunnen, faller 2 per 23 til x = 70 og stuper 1 per 2 ned i hovedknappen. Lav faller jevnt over hele bredden. */
     linje(lav, w, H) { if (!lav) return x => H - 171 + Math.floor(Math.min(x, 70) * 2 / 23) + (x > 70 ? Math.floor((x - 70) / 2) : 0); const y = H - 73 - Math.floor(w * 2 / 23); return x => y + Math.floor(x * 2 / 23); },
     /* Plata i skjermens koordinater, forskjøvet oy ruter opp. v = det som venter: { tall, ord, typer } til venstre på den store. */
     plata(b, lav, H, oy, v) { const L = T.linje(lav, b.w, H), bunn = H - 148; for (let x = 0; x < b.w; x++) { const l = L(x), g = lav || x < 72 ? l : Math.min(l, bunn); for (let y = g; y < H; y++) b.set(x, y - oy, prikk(x, y) ? C.PD : C.PL); if (lav || l < bunn) { b.set(x, l - 1 - oy, C.K); b.rect(x, l - oy, 1, 2, 'W'); } }
       if (!v || lav) return; const ty = (v.typer || []).slice(0, 2), s = v.tall == null ? '' : String(v.tall), h = s.length > 1 ? 24 : 36, y = H - 161 - oy; let bx = 30; if (s) { const e = tekst(b, s, 4, h === 24 ? y + 9 : y, h, 'OR', { sk: 'K', skd: 2 }); bx = Math.max(30, e + 5); } else bx = 4;
       ty.forEach((t, i) => { if (bx < 44) T.type(b, bx, y + 1 + i * 18, t); }); if (v.ord) { const p = passer(v.ord, 46, [12]); tekst(b, v.ord, 4, y + 40, 12, 'W', { gap: p.gap }); } },
-    /* Tekststripa (B): blekk fra kant til kant, 16 ruter og en linje under */
-    stripe(b, y) { const w = b.w; b.rect(0, y, w, 16, 'ink'); b.hl(0, y, w, 'snowS'); b.hl(0, y + 1, w, 'teal2'); b.hl(0, y + 16, w, 'dk'); },
+    /* Tekststripa (B): blekk fra kant til kant, 16 ruter (h, når setningen trenger to linjer) og en linje under */
+    stripe(b, y, h = 16) { const w = b.w; b.rect(0, y, w, h, 'ink'); b.hl(0, y, w, 'snowS'); b.hl(0, y + 1, w, 'teal2'); b.hl(0, y + h, w, 'dk'); },
     /* Stempelet (C): en firkant der ingen sider er parallelle, med klistrekant rundt. Tar med luft til kant og skygge: 2 over, 3 til høyre, 4 under. */
     stempel(b, x, y, ord, o = {}) { const h = o.hoyde || 12, w = bredde(ord, h), S = new Buf(b.w, b.h), X = x + 4, Y = y + 4; S.form([[X - 3, Y - 3], [X + w + 3, Y - 4], [X + w + 4, Y + h + 3], [X - 4, Y + h + 2]], o.flate || 'gul'); tekst(S, ord, X, Y, h, o.skrift || paa(o.flate || 'gul')); return merke(b, S, { skf: o.skf || 'skGul' }); }
   };
@@ -365,15 +375,20 @@ const PIX = (() => {
     });
     FIG.set(k, p); if (FIG.size > 500) { const g = FIG.keys().next().value; FIG.delete(g); FERDIG.delete(g); } return p;
   }
-  /* Alfa under 128 er tomt. Et bilde i en annen størrelse legges nederst på midten, aldri strukket. b.ramme = [x0, y0, x1, y1] rundt det som er tegnet. */
+  /* Alfa under 128 er tomt. Et bilde i en annen størrelse legges nederst på midten, aldri strukket. b.ramme = [x0, y0, x1, y1] rundt det som er tegnet, og
+     b.ansikt = raden haka står på, regnet fra toppen av ramma. De fleste har hodet øverst (32 rader holder). ANS er de store der vinger, haler eller horn står over hodet, lest av bildene. */
+  const ANS = { 6: 55, 144: 34, 146: 62, 249: 74, 250: 70, 382: 56, 384: 40, 491: 38, 494: 38, 646: 66, 10007: 40, 10018: 36, 10021: 60, 10022: 44, 10077: 62 };
   function lesBilde(im, mork) {
     const w = im.naturalWidth, h = im.naturalHeight; if (!LES) { LES = document.createElement('canvas'); LES.x = LES.getContext('2d', { willReadFrequently: true }); } LES.width = w; LES.height = h; LES.x.drawImage(im, 0, 0); const q = LES.x.getImageData(0, 0, w, h); if (mork && typeof CINE !== 'undefined' && CINE.darken) CINE.darken(q.data);
     const d = q.data, b = new Buf(96, 96), ox = 96 - w >> 1, oy = 96 - h; let x0 = 96, y0 = 96, x1 = 0, y1 = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, X = x + ox, Y = y + oy; if (d[i + 3] < 128 || X < 0 || Y < 0 || X > 95 || Y > 95) continue; b.d[Y * 96 + X] = farge(d[i], d[i + 1], d[i + 2]); if (X < x0) x0 = X; if (X >= x1) x1 = X + 1; if (Y < y0) y0 = Y; if (Y >= y1) y1 = Y + 1; }
-    b.ramme = x1 ? [x0, y0, x1, y1] : [0, 0, 1, 1]; return b;
+    b.ramme = x1 ? [x0, y0, x1, y1] : [0, 0, 1, 1]; b.ansikt = Math.min(b.ramme[3] - b.ramme[1], ANS[(/(\d+)\.png/.exec(im.src) || [])[1]] || 32); return b;
   }
-  /* Deler høyden mellom figurene i én rad med plater: gir fh for hver, så høye som det er plass til. Bare de høyeste skjules litt bak plata. */
-  function fordel(figurer, hoyde, luft = 3) { const h = figurer.map(b => b ? Math.max(8, b.ramme[3] - b.ramme[1]) : 8), sum = c => h.reduce((s, v) => s + Math.min(v - 6, c), 0) + h.length * 30 + (h.length - 1) * luft; let tak = 100; while (tak > 10 && sum(tak) > hoyde) tak--; return h.map(v => Math.min(v - 6, tak)); }
+  /* Deler høyden mellom figurene i én rad med plater: gir fh for hver, så høye som det er plass til. Bare de høyeste skjules litt bak plata, og ansiktet går foran resten av kroppen. */
+  function fordel(figurer, hoyde, luft = 3) {
+    const v = figurer.map(b => (b ? Math.max(8, b.ramme[3] - b.ramme[1]) : 8) - 6), plass = hoyde - v.length * 30 - (v.length - 1) * luft, a = v.map((h, i) => Math.min(h, (figurer[i] && figurer[i].ansikt || 0) + 2)), ut = (g, c) => v.map((h, i) => Math.min(h, Math.max(c, g ? a[i] : 0))), sum = l => l.reduce((x, y) => x + y, 0);
+    const g = sum(a) <= plass; let tak = 100; while (tak > 10 && sum(ut(g, tak)) > plass) tak--; return ut(g, tak);
+  }
 
   /* ---------- 9 Delene som HTML. En del er [felter som tegnes, mål(o) → { w, h, l, t, r, b } med luft utenfor boksen, tegn(b, x, y, o, st, m)]. ---------- */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), nb = n => typeof n === 'number' ? Math.round(n).toLocaleString('en-US') : String(n);
@@ -382,29 +397,53 @@ const PIX = (() => {
   const pent = s => { s = String(s == null ? '' : s); return s.length > 2 && s === s.toUpperCase() ? s[0] + s.slice(1).toLowerCase() : s; };
   const typNavn = t => { t = typ(t); return t[0].toUpperCase() + t.slice(1); };
   const m0 = (w, h, l = 0, t = 0, r = 0, b = 0) => ({ w, h, l, t, r, b });
-  const LESSKRIFT = '"Arial Rounded MT Bold","Avenir Next Condensed","Roboto Condensed",sans-serif'; let MT = null;
-  const lesB = (s, px) => { if (!HAR) return 0; if (!MT) MT = document.createElement('canvas').getContext('2d'); MT.font = `700 ${px}px ${LESSKRIFT}`; return Math.ceil(MT.measureText(s).width / M.r); };
+  /* Lesskriften på delene: måles før den settes, så ingenting stikker utenfor. */
+  const LESSKRIFT = '"Arial Rounded MT Bold","Avenir Next Condensed","Roboto Condensed",sans-serif', BR = new Map(), SAGT = new Set(); let MT = null;
+  const lesPx = (s, px) => { if (!HAR) return 0; const k = px + s; let v = BR.get(k); if (v != null) return v; if (!MT) MT = document.createElement('canvas').getContext('2d'); MT.font = `700 ${px}px ${LESSKRIFT}`; v = MT.measureText(s).width; if (BR.size > 3000) BR.clear(); BR.set(k, v); return v; }, lesB = (s, px) => Math.ceil(lesPx(String(s), px) / M.r);
+  /* en tekst som er lengre enn PIX.md tillater: den kuttes med … på flaten, og sies fra om i konsollen */
+  function sagt(del, s) { const k = del + '|' + s; if (SAGT.has(k)) return; SAGT.add(k); if (HAR) console.warn(`PIX.${del}: for lang tekst: ${s}`); }
+  /* én linje, eller to som er så like lange som mulig. plass = bredden til hver linje i ruter. Gir null når det ikke går. */
+  function delt(s, px, plass) { if (plass.length < 2) return lesB(s, px) <= plass[0] ? [s] : null; const o = s.split(' '); let best = null, bv = 1e9; for (let i = 1; i < o.length; i++) { const a = o.slice(0, i).join(' '), c = o.slice(i).join(' '), x = lesB(a, px), y = lesB(c, px); if (x <= plass[0] && y <= plass[1] && Math.max(x, y) < bv) { bv = Math.max(x, y); best = [a, c]; } } return best; }
+  /* Setter s midt i feltet fra topp til bunn, der bredde(t, b) er plassen mellom radene t og b. valg = [skriftstørrelse, linjer] i den rekkefølgen de prøves. */
+  function settes(s, topp, bunn, bredde, valg, tving) {
+    for (const [px, n] of valg) { const lh = px + 2, hr = n * lh / M.r; if (hr > bunn - topp + .01) continue; const y = topp + (bunn - topp - hr) / 2, w = []; for (let i = 0; i < n; i++) w.push(Math.floor(bredde(y + i * lh / M.r, y + (i + 1) * lh / M.r))); const l = delt(s, px, w); if (l) return { l, px, lh, y }; if (tving && px === tving[0] && n === tving[1]) { let q = s; while (q.length > 1) { q = q.slice(0, -1).trimEnd(); const k = delt(q + '…', px, w); if (k) return { l: k, px, lh, y, kuttet: 1 }; } } }
+    return null;
+  }
+  const VALG = [[17, 1], [17, 2], [15, 1], [15, 2]];
   const hovedM = o => { const x = o.x == null ? 54 : o.x, ut = o.w == null, w = ut ? M.W - x + 24 : o.w, syn = ut ? M.W - x : w; return Object.assign(m0(w, 70, 4, 3, 4, 5), { cx: ut ? 6 + (syn >> 1) : w >> 1, syn: ut ? syn : 0 }); };
   const kuppelM = () => { const rx = 112 + (M.W - 234 >> 1); return Object.assign(m0(M.W - 28, 72, 5, 5, 0, 0), { rx }); };
   const plateM = o => { const e = o.valgt ? 5 : 0, w = o.w || M.pw; return Object.assign(m0(w, 30 + (o.fh | 0), e, e ? 3 : 0, e, e ? 5 : 2)); };
+  /* Grunnen til at en knapp er av: { l, px, lh, y } fra toppen av knappen, og x og w feltet den er midtstilt i. */
+  const grHoved = (o, m) => { const w = m.w, h = 70, d = Math.round(h / 2 * 0.577), k = (t, b) => d * Math.max(Math.abs(t - 35), Math.abs(b - 35)) / 35 + 6, hoyre = m.syn || w, br = (t, b) => 2 * Math.min(m.cx - k(t, b), (m.syn ? hoyre - 5 : w - k(t, b)) - m.cx), f = () => settes(si(o.av), 31, h - 11, br, VALG, [15, 2]), g = f(); if (g && g.kuttet) sagt('hoved', si(o.av)); return g && Object.assign(g, { x: 0, w: 2 * m.cx }); };
+  const grKuppel = (o, m) => { const g = settes(si(o.av), 35, 70, t => 2 * m.rx * Math.sqrt(1 - Math.pow((72 - t) / 72, 2)) - 18, VALG, [15, 2]); if (g && g.kuttet) sagt('hoved', si(o.av)); return g && Object.assign(g, { x: 0, w: 2 * m.rx }); };
+  /* Den vanlige knappen: ordet i 12 og grunnen i 15 px under, sentrert sammen. Knappen vokser bare når to linjer ikke holder. */
+  const grKnapp = (s, w, h, tving) => { for (const n of [1, 2]) { const hr = n * 17 / M.r, oy = Math.max(4, Math.round((h - 14 - hr) / 2)), t = oy + 14; if (t + hr > h - 2.4) continue; const g = settes(s, t, t + hr + .1, (a, b) => w - 2 * Math.max(6, 15 - Math.min(a, h - b)), [[15, n]], tving && n === 2 ? [15, 2] : 0); if (g) return Object.assign(g, { oy, x: 0, w }); } return null; };
+  const knappM = o => { const h = o.h || 44, ord = bredde(o.ord, o.hoyde || 24) + 12, w0 = Math.min(Math.max(o.w || 0, ord, 44), o.maks || 1e9); if (!o.av) return m0(w0, h, 0, 0, 0, 2); const s = si(o.av), tak = Math.max(w0, o.maks || M.W - 8); let w = w0, g = null; while (!(g = grKnapp(s, w, h)) && w < tak) w = Math.min(tak, w + 2); if (!g) { g = grKnapp(s, w, h, 1); sagt('knapp', s); } return Object.assign(m0(w, h, 0, 0, 0, 2), { gr: g }); };
+  /* Tekststripa: 17 px, så 15, så to linjer (da er den høyere). Får ikke blokkskriften plass, står ordene i lesskriften. */
+  const stripeM = o => { const w = M.W - 16; let bl = o.blokk ? passer(o.blokk, w, [12]) : null; if (bl && bl.w > w) bl = null; const s = bl ? '' : String(o.tekst || o.blokk || ''); let g = null, h = 16; if (s) for (const [px, n] of [[17, 1], [15, 1], [17, 2], [15, 2]]) { const lh = px + 2, l = delt(s, px, n > 1 ? [w, w] : [w]) || (px === 15 && n === 2 ? (sagt('stripe', s), [s]) : null); if (!l) continue; h = n > 1 ? Math.ceil(n * lh / M.r) + 5 : 16; g = { l, px, lh, y: 2 + (h - 2 - n * lh / M.r) / 2, x: 8, w, venstre: 1 }; break; } return Object.assign(m0(M.W, h + 1), { bl, g, hs: h }); };
   const DEL = {
     hoved: ['ord pris mynt farge x w av', hovedM, (b, x, y, o, st, m) => T.hoved(b, x, y, m.w, 70, o.ord, o.pris, { mynt: o.mynt, farge: o.farge, av: o.av, cx: x + m.cx, syn: m.syn }, st)],
-    kuppel: ['ord pris mynt farge', kuppelM, (b, x, y, o, st, m) => T.kuppel(b, x + m.rx, y + 72, m.rx, 72, o.ord, o.pris, o, st)],
-    knapp: ['ord farge w h hoyde av', o => { const g = o.av ? lesB(si(o.av), 15) + 12 : 0; return m0(Math.max(o.w || 0, bredde(o.ord, o.hoyde || 24) + 12 > (o.maks || 1e9) ? 0 : bredde(o.ord, o.hoyde || 24) + 12, g, 44), o.h || 44, 0, 0, 0, 2); }, (b, x, y, o, st, m) => T.knapp(b, x, y, m.w, m.h, o.farge, o.ord, { av: o.av, hoyde: o.hoyde, opp: o.av }, st)],
+    kuppel: ['ord pris mynt farge av', kuppelM, (b, x, y, o, st, m) => T.kuppel(b, x + m.rx, y + 72, m.rx, 72, o.ord, o.pris, o, st)],
+    knapp: ['ord farge w h hoyde av maks', knappM, (b, x, y, o, st, m) => T.knapp(b, x, y, m.w, m.h, o.farge, o.ord, { av: o.av, hoyde: o.hoyde, grunn: m.gr && m.gr.oy }, st)],
     tilbake: ['ord', o => m0(Math.max(60, bredde(o.ord, 12) + 12), 44, 0, 0, 0, 2), (b, x, y, o, st, m) => T.tilbake(b, x, y, m.w, 44, o.ord, st)],
-    fane: ['ord valgt', o => m0(faneB(o.ord), 40, 0, 0, 0, 2), (b, x, y, o, st, m) => T.fane(b, x, y, m.w, o.ord, o.valgt, st)],
-    plate: ['navn t kar sh valgt svak tom w fh fig hoyre', plateM, (b, x, y, o, st, m) => T.plate(b, x, y + (o.fh | 0), m.w, o.tom ? null : o, st)],
+    fane: ['ord valgt w gap les hoyde', o => m0(o.w || faneB(o.ord), 40, 0, 0, 0, 2), (b, x, y, o, st, m) => T.fane(b, x, y, m.w, o.ord, o.valgt, st, o)],
+    plate: ['navn t kar sh valgt svak tom w fh fig hoyre form ansikt mega', plateM, (b, x, y, o, st, m) => T.plate(b, x, y + (o.fh | 0), m.w, o.tom ? null : o, st)],
     karakter: ['kar stor farge', o => o.stor ? m0(o.kar.length < 2 ? 28 : o.kar === 'SS+' ? 78 : 62, 48, 0, 0, 2, 2) : m0(T.karb(o.kar) + 8, 30), (b, x, y, o, st) => o.stor ? T.kar(b, x, y, o.kar, { hoyde: 48, farge: o.farge || 'OR', sk: 'K' }) : T.karbrikke(b, x, y, o.kar, st)],
     type: ['t ord farge', o => m0(16 + (o.ord ? 4 + bredde(typ(o.t), 12) : 0), 16), (b, x, y, o) => { T.type(b, x, y, o.t); if (o.ord) tekst(b, typ(o.t), x + 20, y + 2, 12, o.farge || 'W'); }],
     skilt: ['ord hus stolper', o => m0(T.skiltB(o.ord), o.stolper ? 23 : 18, 0, 0, 0, 2), (b, x, y, o, st) => T.skilt(b, x, y, o.ord, o.hus, o, st)],
     soyle: ['h foer etter', o => m0(24, o.h || 70), (b, x, y, o, st, m) => T.soyle(b, x, y, m.h, o.foer, o.etter == null ? o.foer : o.etter)],
     ark: ['tittel h', o => m0(M.W, o.h || 110, 0, 3), (b, x, y, o, st, m) => T.ark(b, y, y + m.h, o.tittel, M.H - m.h - 3)],
     plata: ['lav venter', o => { const y = T.linje(o.lav, M.W, M.H)(0); return m0(M.W, M.H - y, 0, 1); }, (b, x, y, o, st, m) => T.plata(b, o.lav, M.H, M.H - m.h - 1, o.venter)],
-    stripe: ['blokk', () => m0(M.W, 17), (b, x, y, o) => { T.stripe(b, y); if (o.blokk) tekst(b, o.blokk, 8, y + 3, 12, 'snowW', { sk: 'dk' }); }],
+    stripe: ['blokk tekst', stripeM, (b, x, y, o, st, m) => { T.stripe(b, y, m.hs); if (m.bl) tekst(b, o.blokk, 8, y + 3, 12, 'snowW', { sk: 'dk', gap: m.bl.gap }); }],
     mynt: ['tall hoyde', o => { const s = nb(o.tall); return o.hoyde === 24 ? m0(bredde(s, 24) + 32, 30) : m0(bredde(s, 12) + 24, 18); }, (b, x, y, o, st, m) => { if (o.hoyde === 24) return T.pris(b, x + m.w / 2, y, nb(o.tall), 1); b.form(okt(x, y, m.w, 18, 3), 'K'); T.myntet(b, x + 4, y + 3); tekst(b, nb(o.tall), x + 19, y + 3, 12, 'OR'); }],
     stempel: ['ord hoyde flate skrift skf', o => m0(bredde(o.ord, o.hoyde) + 8, (o.hoyde || 12) + 7, 2, 2, 3, 4), (b, x, y, o) => T.stempel(b, x, y, o.ord, o)],
     bilde: ['*', o => m0(o.w || M.W, o.h || M.H), (b, x, y, o) => { const fn = LAG[o.lag]; if (fn) fn(b, o); }]
   };
+  /* Det som står i lesskriften på hver del (lagt over lerretet av mal()): [klasse, felt] */
+  const LES2 = {
+    hoved: (o, m) => o.av ? ['pix-grunn', grHoved(o, m)] : null, kuppel: (o, m) => o.av ? ['pix-grunn', grKuppel(o, m)] : null, knapp: (o, m) => m.gr ? ['pix-grunn', m.gr] : null, stripe: (o, m) => m.g ? ['pix-stripet', m.g] : null,
+    plate: (o, m, st) => { if (o.tom) return null; const p = T.plass(o.navn, o.kar || '', m.w, o); return p.les ? ['pix-navn', { l: [o.navn], px: 15, lh: 20 * M.r, y: (o.fh | 0) + 5 + (st.dy || 0), x: 4 + p.klo, w: m.w - (p.kb || 3) - 4 - p.klo, venstre: 1, farge: st.mork ? 'GR' : 'W' }] : null; },
+    fane: (o, m, st) => o.les ? ['pix-navn', { l: [String(o.ord)], px: 15, lh: 20 * M.r, y: 10 + (st.dy || 0), x: 0, w: m.w, farge: o.valgt ? 'K' : st.mork ? 'GR' : 'W' }] : null };
   const faneB = ord => Math.max(44, bredde(ord, String(ord).length > 2 ? 12 : 24) + (String(ord).length > 2 ? 24 : 12)), LAG = Object.create(null);
   /* rommets egen tegning: fn(buf, o) får feltene fra bilde({ lag: navn, … }) */
   const nytt = (navn, fn) => { LAG[navn] = fn; HUSK.clear(); husket = 0; };
@@ -417,19 +456,31 @@ const PIX = (() => {
   /* Boksen er trykkflaten: minst 48 px hver vei, med tegningen midt i. */
   const boks = (m, knapp) => { const n = knapp ? Math.ceil(48 / M.r - 1e-6) : 0, w = Math.max(m.w, n), h = Math.max(m.h, n); return { w, h, dx: w - m.w >> 1, dy: h - m.h >> 1 }; };
   function html(del, o, q = {}) {
-    sikker(); const D = DEL[del], m = D[1](o), knapp = q.knapp != null ? q.knapp : !!o.a, b = boks(m, knapp), t = {}; if (D[0] === '*') for (const k in o) { if (!/^(a|k|id|navn|x|y|fraH|fraB|data)$/.test(k)) t[k] = o[k]; } else for (const k of D[0].split(' ')) if (o[k] != null && o[k] !== false && o[k] !== '') t[k] = o[k];
+    sikker(); const D = DEL[del], m = D[1](o), knapp = q.knapp != null ? q.knapp : !!o.a, b = boks(m, knapp), t = {}; if (D[0] === '*') for (const k in o) { if (!/^(a|k|id|navn|x|y|fraH|fraB|data)$/.test(k)) t[k] = o[k]; } else for (const k of D[0].split(' ')) if (o[k] != null && o[k] !== false && o[k] !== '' && !(o[k] === 0 && del === 'fane' && k !== 'ord')) t[k] = o[k];
     const navn = o.navn2 || q.navn, tag = knapp ? 'button' : q.tag || 'span', at = (knapp ? ` type="button"${o.av ? ' disabled' : ''}` : q.tag ? '' : navn ? ' role="img"' : ' aria-hidden="true"') + (o.a && !o.av ? ` data-a="${esc(o.a)}"` : '') + (o.k != null ? ` data-k="${esc(o.k)}"` : '') + (o.id != null ? ` id="${esc(o.id)}"` : '') + (navn ? ` aria-label="${esc(navn)}"` : '') + (q.at || '');
     let mer = ''; for (const k in o.data || {}) mer += ` data-${esc(k)}="${esc(o.data[k])}"`;
     return `<${tag} class="pix pix-${del}${q.kl ? ' ' + q.kl : ''}"${at}${mer} data-pix="${del}" data-o="${esc(JSON.stringify(t))}" style="${sted(o, m, b.dx, b.dy, q.std)}--w:${b.w};--h:${b.h}">${q.inn || ''}</${tag}>`;
   }
-  const grunn = (s, cx) => s ? `<span class="pix-grunn" aria-hidden="true"${cx ? ` style="left:0;width:calc(var(--pix-r)*${cx * 2})"` : ''}>${esc(si(s))}</span>` : '', avN = o => o.av ? `, ${si('not available')}: ${si(o.av)}` : '';
+  const avN = o => o.av ? `, ${si('not available')}: ${si(o.av)}` : '';
   /* o.form = 'kuppel' gir ballen i byen. pris = tekst på svart («+12%»), med mynt: 1 foran. av = hvorfor den er av. */
-  function hoved(o) { sikker(); const p = o.pris == null ? '' : nb(o.pris), v = Object.assign({}, o, { pris: p }), k = o.form === 'kuppel', navn = o.navn || pent(o.ord) + (p ? ' ' + p + (o.mynt ? ' ' + si('coins') : '') : '') + avN(o), m = hovedM(v); return html(k ? 'kuppel' : 'hoved', v, { knapp: true, navn, std: k ? [28, 92] : [54, 145], inn: k ? '' : grunn(o.av, m.cx) }); }
-  const knapp = o => html('knapp', Object.assign({}, o, { farge: o.farge || o.hus }), { knapp: true, navn: (o.navn || pent(o.ord)) + avN(o), inn: grunn(o.av) });
+  function hoved(o) { sikker(); const p = o.pris == null ? '' : nb(o.pris), v = Object.assign({}, o, { pris: p }), k = o.form === 'kuppel', navn = o.navn || pent(o.ord) + (p ? ' ' + p + (o.mynt ? ' ' + si('coins') : '') : '') + avN(o); return html(k ? 'kuppel' : 'hoved', v, { knapp: true, navn, std: k ? [28, 92] : [54, 145] }); }
+  const knapp = o => html('knapp', Object.assign({}, o, { farge: o.farge || o.hus }), { knapp: true, navn: (o.navn || pent(o.ord)) + avN(o) });
   const tilbake = o => html('tilbake', o, { knapp: true, navn: o.navn || `${si('Back')}: ${pent(o.ord)}`, std: [4, 65] });
-  /* Én fane, eller hele raden nederst til høyre: { a, liste: [{ ord, navn, k, valgt }] } */
+  /* Raden av faner mellom tilbakeknappen og høyre kant: { x, y (fra bunnen), w, gap, les } for hver. Får de ikke plass i vanlig størrelse, går først luften ned (6 → 1) og bredden inn til ordet
+     (minst 48 px), så 1 rute mellom bokstavene, så tallene fra 24 til 12, så ordene i lesskriften. Alt gjelder hele raden. Er det fortsatt for trangt, står raden på en egen linje over tilbakeknappen. fra = der plassen starter. */
+  function faneRad(ord, fra = 66) {
+    ord = ord.map(String); const n = ord.length, min = Math.ceil(48 / M.r - 1e-6), full = ord.map(faneB), sum = l => l.reduce((s, w) => s + w, 0), h = (o, l) => l || o.length > 2 ? 12 : 24, kant = (o, l) => h(o, l) > 12 ? 22 : 13;
+    if (sum(full) + 6 * (n - 1) <= M.W - 2 - fra) { const s = sum(full) + 6 * (n - 1); let x = M.W - s - Math.max(2, Math.min(12, M.W - fra - 2 - s)); return ord.map((o, i) => { const r = { x, y: 63, w: full[i] }; x += full[i] + 6; return r; }); }
+    for (const [a, y] of [[fra, 63], [4, 109]]) { const P = M.W - 2 - a; for (const [gap, les, liten] of [[2, 0], [1, 0], [1, 0, 1], [1, 1]]) {
+      const w = ord.map(o => Math.max(min, les ? lesB(o, 15) + 14 : bredde(o, h(o, liten), { gap }) + kant(o, liten))); let fri = P - sum(w) - (n - 1); if (fri < 0) continue; let luft = 1; while (luft < 4 && fri >= n - 1) { luft++; fri -= n - 1; } for (let k = 1; k && fri > 0;) { k = 0; for (let i = 0; i < n && fri > 0; i++) if (w[i] < full[i]) { w[i]++; fri--; k = 1; } }
+      let x = M.W - 2 - sum(w) - luft * (n - 1); return ord.map((o, i) => { const r = { x, y, w: w[i], gap: les ? 0 : gap, les, hoyde: liten ? 12 : 0 }; x += w[i] + luft; return r; }); } }
+    sagt('fane', ord.join(' ')); const w = Math.max(min, (M.W - 6 - (n - 1)) / n | 0); return ord.map((o, i) => ({ x: 4 + i * (w + 1), y: 109, w, les: 1 }));
+  }
+  /* Én fane, eller hele raden nederst til høyre: { a, liste: [{ ord, navn, k, valgt }], fra } */
   function fane(o) { sikker(); const en = (v, s) => html('fane', v, { knapp: true, navn: v.navn || pent(String(v.ord)), std: s, at: ` aria-pressed="${!!v.valgt}"` }); if (!o.liste) return en(o);
-    const b = o.liste.map(v => faneB(v.ord)), sum = b.reduce((s, w) => s + w, 0) + 6 * (b.length - 1); let x = M.W - sum - Math.max(2, Math.min(12, M.W - 64 - 4 - sum)); return `<div class="pix-faner" role="group"${o.navn ? ` aria-label="${esc(o.navn)}"` : ''}>${o.liste.map((v, i) => { const s = en(Object.assign({ a: o.a }, v), [x, 63]); x += b[i] + 6; return s; }).join('')}</div>`; }
+    const rad = faneRad(o.liste.map(v => v.ord), o.fra); return `<div class="pix-faner" role="group"${o.navn ? ` aria-label="${esc(o.navn)}"` : ''}${o.fra ? ` data-fra="${+o.fra}"` : ''}${o.liste.some(v => v.y != null || v.fraB != null) ? ' data-fast="1"' : ''}>${o.liste.map((v, i) => en(Object.assign({ a: o.a }, v, { w: rad[i].w, gap: rad[i].gap, les: rad[i].les, hoyde: rad[i].hoyde }), [rad[i].x, rad[i].y])).join('')}</div>`; }
+  /* skjermen er snudd: raden regnes ut på nytt på det nye målet */
+  function faneSnu(rad) { const R = [...rad.children].map(e => E.get(e)); if (!R.length || R.some(r => !r)) return; const p = faneRad(R.map(r => r.o.ord), +rad.dataset.fra || undefined); R.forEach((r, i) => { const o = r.o; for (const k of ['w', 'gap', 'les', 'hoyde']) if (p[i][k]) o[k] = p[i][k]; else delete o[k]; r.s = r.el.dataset.o = JSON.stringify(o); const m = DEL.fane[1](o), b = boks(m, r.knapp), c = document.createElement('i'); c.style.cssText = sted({}, m, b.dx, b.dy, [p[i].x, p[i].y]); r.el.style.left = c.style.left; if (!rad.dataset.fast) r.el.style.top = c.style.top; }); }
   /* Pokémon: id (tallet) gir navn, type og figur fra appens tabeller, og navn, t og fig går foran. fh = hvor mye av figuren som synes over plata (0 = bare plata). */
   function plate(o) {
     const v = Object.assign({}, o), har = typeof D === 'function' && o.id != null ? D(o.id) : null; if (har) { if (v.navn == null) v.navn = har[0]; if (v.t == null) v.t = har[1]; } v.t = typ(v.t); v.kar = v.kar || ''; v.navn = v.navn || '';
@@ -445,12 +496,16 @@ const PIX = (() => {
   const ark = o => { sikker(); const h = o.h || 110; return (o.a ? `<button type="button" class="pix-bak" data-a="${esc(o.a)}"${o.k != null ? ` data-k="${esc(o.k)}"` : ''} aria-label="${esc(si('Close'))}"></button>` : '') + html('ark', { tittel: o.tittel, h, id: o.id }, { knapp: false, tag: 'section', navn: o.navn || pent(o.tittel), at: ' role="dialog" aria-modal="true"', std: [0, h], inn: o.inn || '' }); };
   const plata = (o = {}) => { sikker(); const v = o.venter, m = DEL.plata[1](o); return html('plata', o, { navn: v ? [v.tall, pent(v.ord)].filter(x => x != null && x !== '').join(' ') + ((v.typer || []).length ? ': ' + v.typer.map(t => typNavn(t)).join(', ') : '') : '', std: [0, m.h] }); };
   /* tekst = en setning i lesskriften, eller høyst fire ord i blokk */
-  const stripe = o => html('stripe', { blokk: o.blokk, x: o.x, y: o.y, fraB: o.fraB, id: o.id }, { tag: 'p', std: [0, 112], inn: o.blokk ? `<span class="pix-skjult">${esc(pent(o.blokk))}</span>` : `<span class="pix-stripet">${esc(o.tekst)}</span>` });
+  const stripe = o => { sikker(); return html('stripe', { blokk: o.blokk, tekst: o.tekst, x: o.x, y: o.y, fraB: o.fraB, id: o.id }, { tag: 'p', std: [0, 95 + stripeM(o).h], inn: `<span class="pix-skjult">${esc(o.tekst || pent(o.blokk))}</span>` }); };
   const mynt = o => html('mynt', o, { navn: o.navn || `${nb(o.tall)} ${si('coins')}` });
   const stempel = o => html('stempel', o, { navn: o.navn || pent(o.ord) });
   const bilde = o => html('bilde', Object.assign({ x: 0, y: 0 }, o), { navn: o.navn });
-  /* En liste som ruller mellom y og fraB ruter fra bunnen. inn = platene, to i bredden. */
-  const rull = o => { sikker(); return `<div class="pix-rull"${o.id ? ` id="${esc(o.id)}"` : ''} style="top:calc(var(--pix-r)*${o.y || 0});height:calc(var(--pix-r)*(var(--pix-H) - ${(o.y || 0) + (o.fraB || 0)}))"><div class="pix-liste">${o.inn || ''}</div></div>`; };
+  /* Den samme oppsettingen for alle platene i en gruppe: gi svaret som form til hver PIX.plate. Den laveste som holder for alle på bredden w (0 blokk, 1 lesskrift, 2 lesskrift og liten karakter). */
+  const somPlate = o => { const har = typeof D === 'function' && o.id != null ? D(o.id) : null; return Object.assign({}, o, { navn: o.navn == null && har ? har[0] : o.navn || '', kar: o.kar || '' }); };
+  function likt(liste, w) { sikker(); let f = 0; for (const o of liste) { if (!o || o.tom) continue; const v = somPlate(o); f = Math.max(f, T.plass(v.navn, v.kar, w || o.w || M.pw, { sh: v.sh }).form); } return f; }
+  /* En liste som ruller mellom y og fraB ruter fra bunnen. plater = feltene til hver plate: to i bredden når alle navnene går i blokk ved siden av karakteren i 24 (112 ruter brede, eller så brede som skjermen gir), ellers én i bredden for hele lista.
+     (inn = ferdig HTML i stedet, to i bredden.) */
+  const rull = o => { sikker(); let inn = o.inn || '', en = 0, venstre = ''; if (o.plater) { const bred = M.W - 10 >> 1, w = !likt(o.plater, M.pw) ? M.pw : !likt(o.plater, bred) ? bred : M.W - 10; en = w > bred ? 1 : 0; if (!en) venstre = ` style="padding-left:calc(var(--pix-r)*${M.W - 2 * w - 2 >> 1})"`; inn = o.plater.map(v => plate(Object.assign({}, v, { w }))).join(''); } return `<div class="pix-rull${en ? ' pix-en' : ''}"${o.id ? ` id="${esc(o.id)}"` : ''} style="top:calc(var(--pix-r)*${o.y || 0});height:calc(var(--pix-r)*(var(--pix-H) - ${(o.y || 0) + (o.fraB || 0)}))"><div class="pix-liste"${venstre}>${inn}</div></div>`; };
 
   /* ---------- 10 tegn(rot): bare det som synes, får et lerret, og like tegninger tegnes én gang ---------- */
   const E = new WeakMap(), LEV = new Set(), HUSK = new Map(), KASSE = new Map(), IOer = new WeakMap(), ST = [{}, { dy: 2, trykt: 1 }, { mork: 1 }, { dy: 0, trykt: 1 }];
@@ -465,18 +520,19 @@ const PIX = (() => {
   function mal(r) {
     const D = DEL[r.t], o = r.o, m = D[1](o), b = boks(m, r.knapp), s = tilst(r), k = [r.t, r.s, s, TID, M.W, M.H, M.n].join('|'); r.el.style.setProperty('--w', b.w); r.el.style.setProperty('--h', b.h);
     legg(r, 'c', husk(k, () => { const q = new Buf(m.w + m.l + m.r, m.h + m.t + m.b); D[2](q, m.l, m.t, o, ST[s], m); return q; }), b.dx - m.l, b.dy - m.t);
-    if (r.t === 'plate') navnLag(r, m, b, ST[s]); if (o.fig != null) figLag(r, m, b); if (r.t === 'ark' && !r.inne) { r.inne = 1; opp(r.el, m.h); }
+    lesLag(r, m, b, ST[s]); if (o.fig != null) figLag(r, m, b); if (r.t === 'ark' && !r.inne) { r.inne = 1; opp(r.el, m.h); }
   }
-  /* de få navnene som bare går inn i lesskriften */
-  function navnLag(r, m, b, st) {
-    const o = r.o, p = o.tom ? {} : T.plass(o.navn, o.kar || '', m.w); if (!p.les) { if (r.n) { r.n.remove(); r.n = null; } return; }
-    if (!r.n) { r.n = document.createElement('span'); r.n.className = 'pix-navn'; r.n.setAttribute('aria-hidden', 'true'); } r.n.textContent = o.navn; r.n.style.cssText = `left:calc(var(--pix-r)*${b.dx + 7});top:calc(var(--pix-r)*${b.dy + (o.fh | 0) + 5 + (st.dy || 0)})${st.mork ? ';color:#9A9CA6' : ''}`; r.el.appendChild(r.n);
+  /* lesskriften over lerretet */
+  function lesLag(r, m, b, st) {
+    const v = LES2[r.t] && LES2[r.t](r.o, m, st), q = v && v[1]; if (!q) { if (r.n) { r.n.remove(); r.n = null; } return; }
+    if (!r.n) { r.n = document.createElement('span'); r.n.setAttribute('aria-hidden', 'true'); r.el.appendChild(r.n); } r.n.className = v[0]; r.n.textContent = q.l.join('\n');
+    r.n.style.cssText = `left:calc(var(--pix-r)*${b.dx + q.x});top:calc(var(--pix-r)*${+(b.dy + q.y).toFixed(3)});width:calc(var(--pix-r)*${q.w});font-size:${q.px}px;line-height:${+q.lh.toFixed(3)}px;text-align:${q.venstre ? 'left' : 'center'}${q.farge && q.farge !== 'W' ? ';color:' + PAL[C[q.farge]][1] : ''}`;
   }
-  /* Figuren bak plata: foten står 3 ruter ned bak kanten, og fh er det som synes over. */
+  /* Figuren bak plata: foten står 3 ruter ned bak kanten, og fh er det som synes over. Er ansiktet lenger ned enn fh, flyttes figuren opp så det synes, og det øverste (vinger, hale) er bak det som står over. */
   function figLag(r, m, b) {
     const o = r.o, v = { sh: o.sh, mega: o.mega }, fb = FERDIG.get(figNavn(o.fig, v)); if (!fb) { if (r.venter) return; r.venter = 1; figur(o.fig, v).then(x => { r.venter = 0; if (x && r.c && LEV.has(r)) figLag(r, DEL[r.t][1](o), boks(m, r.knapp)); }); return; }
-    const fh = o.fh, k = ['fig', o.fig, o.sh | 0, fh, m.w, o.hoyre | 0, TID].join('|');
-    legg(r, 'f', husk(k, () => { const q = new Buf(m.w, fh + 3), a = fb.ramme, fw = a[2] - a[0], vis = Math.min(Math.max(8, a[3] - a[1]) - 6, fh); q.blit(fb, (o.hoyre ? m.w - 6 - fw : (m.w >> 1) - (fw >> 1)) - a[0], fh - vis - a[1]); return q; }), b.dx, b.dy);
+    const fh = o.fh, k = ['fig', o.fig, o.sh | 0, o.mega | 0, fh, m.w, o.hoyre | 0, o.ansikt | 0, TID].join('|');
+    legg(r, 'f', husk(k, () => { const q = new Buf(m.w, fh + 3), a = fb.ramme, fw = a[2] - a[0], hel = Math.max(8, a[3] - a[1]) - 6, vis = Math.min(hel, fh), opp = Math.max(0, Math.min(hel, (o.ansikt || fb.ansikt) + 2) - vis); q.blit(fb, (o.hoyre ? m.w - 6 - fw : (m.w >> 1) - (fw >> 1)) - a[0], fh - vis - a[1] - opp); return q; }), b.dx, b.dy);
   }
   function opp(el, h) { if (rolig() || !el.animate) return; const n = 12, k = []; for (let i = 0; i <= n; i++) k.push({ transform: `translateY(${Math.round(h * (1 - i / n)) * M.r}px)`, offset: i / n, easing: 'steps(1,end)' }); el.animate(k, 200); }
   function slett(r) { gjem(r.c); gjem(r.f); r.c = r.f = null; if (r.n) { r.n.remove(); r.n = null; } }
@@ -491,7 +547,7 @@ const PIX = (() => {
       const q = R[i]; if (r.c || (q.width && q.bottom > -80 && q.top < vh && q.right > -80 && q.left < vw)) mal(r); });
   }
   /* boksene måles på nytt når skjermen er en annen, og alt som har et lerret, tegnes igjen */
-  function omtegn(snudd) { if (!HAR) return; for (const r of LEV) { if (snudd) { const b = boks(DEL[r.t][1](r.o), r.knapp); r.el.style.setProperty('--w', b.w); r.el.style.setProperty('--h', b.h); } if (r.c) mal(r); } }
+  function omtegn(snudd) { if (!HAR) return; if (snudd) for (const d of document.querySelectorAll('.pix-faner')) faneSnu(d); for (const r of LEV) { if (snudd) { const b = boks(DEL[r.t][1](r.o), r.knapp); r.el.style.setProperty('--w', b.w); r.el.style.setProperty('--h', b.h); } if (r.c) mal(r); } }
 
   /* ---------- 11 Trykk (STIL.md §9): flaten går 2 ruter ned med en gang, den lyse stripa forsvinner, og de andre knappene mørkner til den slippes. ---------- */
   function ned(el) {
@@ -509,6 +565,6 @@ const PIX = (() => {
     const klokke = () => { if (!d.hidden) tid(); }; klokke(); setInterval(klokke, 60000); d.addEventListener('visibilitychange', klokke);
   }
 
-  return { rute: () => sikker().r, W: () => sikker().W, H: () => sikker().H, pw: () => sikker().pw, C, HUS, TYPER, FARGER: PAL, Buf, T, OUT, SH, rng, farge, paa, kontrast, tid, tidNaa, skygge, merke, kjempe, tekst, bredde, passer, figur, fordel,
+  return { rute: () => sikker().r, W: () => sikker().W, H: () => sikker().H, pw: () => sikker().pw, C, HUS, TYPER, FARGER: PAL, Buf, T, OUT, SH, rng, farge, paa, kontrast, tid, tidNaa, skygge, merke, kjempe, tekst, bredde, passer, figur, fordel, likt,
     hoved, knapp, tilbake, fane, plate, karakter, type, skilt, soyle, ark, plata, stripe, mynt, stempel, bilde, nytt, rull, tegn, rolig, bildet, tilstand: () => ({ levende: LEV.size, tegnet: [...LEV].filter(r => r.c).length, husket: HUSK.size }) };
 })();

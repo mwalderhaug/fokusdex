@@ -15,12 +15,9 @@ button.pix:active{transform:none}
 /* Tastatur: hard hvit ring med svart utenfor */
 button.pix:focus{outline:none}
 button.pix:focus-visible{outline:calc(var(--pix-r)*2) solid #fff;outline-offset:calc(var(--pix-r)*2);box-shadow:0 0 0 calc(var(--pix-r)*2) #0B0C0F;z-index:1}
-/* Hvorfor en knapp er av, under ordet */
-.pix-grunn{position:absolute;left:0;bottom:calc(var(--pix-r)*4);width:100%;color:#fff;font:700 15px/17px var(--pix-les);text-align:center;white-space:nowrap;pointer-events:none}
-.pix-hoved .pix-grunn{bottom:calc(var(--pix-r)*17);font-size:17px;line-height:20px}
-.pix-navn{position:absolute;height:calc(var(--pix-r)*20);color:#fff;font:700 15px/calc(var(--pix-r)*20) var(--pix-les);white-space:nowrap;pointer-events:none}
+/* Lesskriften på delene. Plass, størrelse og linjer settes av pix.js (lesLag), som måler ordene først. */
+.pix-grunn,.pix-navn,.pix-stripet{position:absolute;color:#fff;font:700 15px/17px var(--pix-les);white-space:pre;pointer-events:none}
 .pix-stripe{margin:0}
-.pix-stripet{position:absolute;left:calc(var(--pix-r)*8);right:calc(var(--pix-r)*8);top:calc(var(--pix-r)*2);height:calc(var(--pix-r)*14);color:#fff;font:700 17px/calc(var(--pix-r)*14) var(--pix-les);white-space:nowrap}
 .pix-skjult{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Arket ligger over alt annet i rommet. Lesskrift på arket får flat bunn, så prikkene aldri går bak ordene. */
 .pix-ark{z-index:20;color:#0B0C0F}
@@ -30,3 +27,4 @@ button.pix:focus-visible{outline:calc(var(--pix-r)*2) solid #fff;outline-offset:
 .pix-rull{position:absolute;left:0;width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-y}
 .pix-rull::-webkit-scrollbar{display:none}
 .pix-liste{display:grid;grid-template-columns:repeat(2,max-content);gap:calc(var(--pix-r)*3) calc(var(--pix-r)*2);padding:calc(var(--pix-r)*4) 0 calc(var(--pix-r)*4) calc(var(--pix-r)*var(--pix-lm));justify-content:start}
+.pix-en .pix-liste{grid-template-columns:max-content;padding-left:calc(var(--pix-r)*5)}
