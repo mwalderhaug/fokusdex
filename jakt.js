@@ -409,7 +409,11 @@ function lysListe() {
 }
 /* Stjernene i First Light: dem appen anbefaler for laget (raidn.js), minst tre, og aldri flere enn kvelden før. Så er den en ordentlig kamp for et sterkt lag også (målt: på tre stjerner vant
    et middels lag 97 % den første kvelden, på den anbefalte 79 %, og alle innen tre kvelder). Uten raidreglene er alle raid tre. */
-const jkLysStj = (E, R) => Math.min(E.st || 5, nxOn('raid') && typeof anbefaltStjerne === 'function' ? Math.max(3, Math.min(5, jkTry(() => anbefaltStjerne(R, S.party.map(monBy).filter(Boolean))) || 3)) : 3);
+let _jkStj = ['', 3];   /* det siste svaret: utregningen tar noen ms, og skjermene spør ofte. Nøkkelen er laget og raidet slik de er */
+function jkLysStj(E, R) {
+  if (!nxOn('raid') || typeof anbefaltStjerne !== 'function') return Math.min(E.st || 5, 3); const L = S.party.map(monBy).filter(Boolean), k = JSON.stringify([R.id, R.lv, R.fl, R.hx, S.diff, L]);
+  if (_jkStj[0] !== k) _jkStj = [k, Math.max(3, Math.min(5, jkTry(() => anbefaltStjerne(R, L)) || 3))]; return Math.min(E.st || 5, _jkStj[1]);
+}
 /* Velger naturen (0–2) og gir raidet til raidBattle(leder, undefined, R). null = ikke klar i dag. First Light har ikke stjernevalg (R.st står på raidet). */
 function lysStart(id, i) {
   id = +id; if (!nxOn('jakt') || !LEG[id]) return null; const E = jkFull(id) ? jkLys(id) : null, R = E && (S.praid || []).find(r => r.jk && r.id === id); if (!R) return null;
