@@ -18,7 +18,7 @@
      poeng mer av tingen enn de andre på laget. I fire av dem var en annen over 3 poeng bedre. I raid (9 lag) peker den i 15 av 108 (+1,1 ±0,6), i jevne kamper (8 lag) i 28 av 96 (+1,9 ±0,5),
      og ingen av dem var så feil. Eierens lag i ligaen: Focus Sash til Zekrom, Salac til Dialga. Med hans eget utstyr ellers gir Sash på Zekrom 21,4 → 36,6 % seire (±2,5, 1200 finaler).
    - gjFor: den første på lista ga +4,6 poeng i ligaen (en vanlig ting +1,1) og +1,9 i raid (+0,7). En annen var over 3 poeng bedre i 4 % og 2 %.
-   - gjBeste (n_gjtrykk.js): et lag som alt har seks tilfeldige ting, og trykker Equip, får +8,7 ±0,8 % seire i ligaen (8 lag, 640 starter × 40 kamper), +3,2 ±0,3 i raid (11 lag, 1100 starter)
+   - gjBeste (n_gjtrykk.js): et lag som alt har seks tilfeldige ting, og trykker Equip, får +8,6 ±0,8 % seire i ligaen (8 lag, 640 starter × 40 kamper), +3,1 ±0,3 i raid (11 lag, 1100 starter)
      og +3,2 ±0,5 i jevne kamper (8 lag, 400), også når starten alt er god (den beste fjerdedelen: +6,4, +2,7 og +2,2). Eierens eget utstyr i ligaen: 21,4 → 27,4 % (±2,9, 1200 finaler), og med
      en Sash i sekken 43,2. I raid beholder han sitt.
    - To like (n_gjpar.js), med tom sekk, så bare huset låner. MOT REGELEN SLIK DEN VAR (bær og Sash ble brukt opp: tre finaler på rad. Resten varte): 141 oppsett, +0,8 % seire i snitt, 32 klart
