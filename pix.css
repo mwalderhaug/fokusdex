@@ -1,0 +1,31 @@
+/* Fokusdex – NATT · pix: stilen til delene i pix.js (STIL.md). Alle mål er i ruter: --pix-r er én rute i px (settes av pix.js, alltid hele skjermpiksler),
+   --pix-W og --pix-H er skjermen i ruter. Bare klasser som starter med pix, så resten av appen er urørt. */
+/* Lesskriften (STIL.md §2): ligger på iPhone fra før. Setninger, forklaringer og lister, minst 15 px, alltid på én flat farge. */
+:root{--pix-les:"Arial Rounded MT Bold","Avenir Next Condensed","Roboto Condensed",sans-serif;--pix-r:1.6666667px;--pix-W:234;--pix-H:507;--pix-lm:4}
+.pix-rom{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#0B0C0F;color:#fff;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pix-les{margin:0;font:700 17px/1.25 var(--pix-les);letter-spacing:0;-webkit-font-smoothing:antialiased}
+.pix-les.liten{font-size:15px}.pix-les.stor{font-size:24px;line-height:1.1}
+
+.pix{position:relative;display:inline-block;vertical-align:top;box-sizing:border-box;width:calc(var(--pix-r)*var(--w));height:calc(var(--pix-r)*var(--h));min-width:0;min-height:0;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;transform:none;filter:none;transition:none;overflow:visible;color:inherit;font:700 15px/1.15 var(--pix-les);letter-spacing:0;text-align:left;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+button.pix{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button.pix:disabled{opacity:1;cursor:default}
+button.pix:active{transform:none}
+/* Tegningen: ett bildepunkt per rute, forstørret uten utjevning */
+.pix>canvas{position:absolute;display:block;max-width:none;max-height:none;margin:0;pointer-events:none;image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges;image-rendering:pixelated}
+/* Tastatur: hard hvit ring med svart utenfor */
+button.pix:focus{outline:none}
+button.pix:focus-visible{outline:calc(var(--pix-r)*2) solid #fff;outline-offset:calc(var(--pix-r)*2);box-shadow:0 0 0 calc(var(--pix-r)*2) #0B0C0F;z-index:1}
+/* Lesskriften på delene. Plass, størrelse og linjer settes av pix.js (lesLag), som måler ordene først. */
+.pix-grunn,.pix-navn,.pix-stripet{position:absolute;color:#fff;font:700 15px/17px var(--pix-les);white-space:pre;pointer-events:none}
+.pix-stripe{margin:0}
+.pix-skjult{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Arket ligger over alt annet i rommet. Lesskrift på arket får flat bunn, så prikkene aldri går bak ordene. */
+.pix-ark{z-index:20;color:#0B0C0F}
+.pix-ark:focus{outline:none}
+.pix-ark .pix-les{background:#DAD7EC}
+.pix-bak{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;background:none;z-index:19}
+/* Lista: to plater i bredden, 2 ruter mellom og 3 under */
+.pix-rull{position:absolute;left:0;width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-y}
+.pix-rull::-webkit-scrollbar{display:none}
+.pix-liste{display:grid;grid-template-columns:repeat(2,max-content);gap:calc(var(--pix-r)*3) calc(var(--pix-r)*2);padding:calc(var(--pix-r)*4) 0 calc(var(--pix-r)*4) calc(var(--pix-r)*var(--pix-lm));justify-content:start}
+.pix-en .pix-liste{grid-template-columns:max-content;padding-left:calc(var(--pix-r)*5)}
