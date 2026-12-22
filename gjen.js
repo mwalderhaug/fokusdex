@@ -44,13 +44,13 @@ const gjOn = () => nxOn('gjen');
 /* ikon = det den gjør: hit (mer skade), crit, heal, hold (overlever), shield (tåler mer), thorn (den som slår, tar skade), up (en verdi stiger), cure.
    naar = når: all, type, super, phys, spec, turn, dealt, half, quarter, full, contact, evolve, status, once (= ett treff av typen). ned = det den koster.
    raid = 'team': i raid virker den én gang for hele laget (Focus Sash, og den deler den ene gangen med evnen Sturdy).
-   sikker = 0: gjPasser treffer for dårlig til å peke ut én (Life Orb). */
-function gjInfo(k) {
+   sikker = 0: gjPasser treffer for dårlig til å si noe om den i denne modusen (gjSikker). */
+function gjInfo(k, mo) {
   const h = HELD[k]; if (!h) return null;
   const pc = x => `+${Math.round(x * 100)} %`, [ikon, tall, naar, ned] = h.lo ? ['hit', pc(0.3), 'all', '−10 % HP'] : h.ty != null ? ['hit', pc(PLATEX - 1), 'type'] : h.belt ? ['hit', pc(0.2), 'super'] : h.band ? ['hit', pc(0.1), 'phys'] : h.glass ? ['hit', pc(0.1), 'spec']
     : h.scope ? ['crit', '×3', 'all'] : h.left ? ['heal', '1/16', 'turn'] : h.bell ? ['heal', '1/8', 'dealt'] : h.heal ? ['heal', `${Math.round(h.heal * 100)} %`, 'half'] : h.hp ? ['heal', `${h.hp} HP`, 'half'] : h.cure ? ['cure', '1', 'status']
     : h.sash ? ['hold', '1 HP', 'full'] : h.pinch ? ['up', '+1', 'quarter'] : h.res != null ? ['shield', '½', 'once'] : h.helm ? ['thorn', '1/6', 'contact'] : h.evio ? ['shield', '×1.5', 'evolve'] : ['hit', '', 'all'];
-  return { k, n: h.n, d: h.d, g: h.g, img: h.img, ty: h.ty != null ? h.ty : h.res != null ? h.res : -1, st: h.pinch || 0, ikon, tall, naar, en: h.g === 'once' ? 1 : 0, pris: h.p, nv: h.lv, ned: ned || '', raid: h.sash && typeof RAIDSASH !== 'undefined' && RAIDSASH === 1 ? 'team' : '', sikker: h.lo ? 0 : 1 };
+  return { k, n: h.n, d: h.d, g: h.g, img: h.img, ty: h.ty != null ? h.ty : h.res != null ? h.res : -1, st: h.pinch || 0, ikon, tall, naar, en: h.g === 'once' ? 1 : 0, pris: h.p, nv: h.lv, ned: ned || '', raid: h.sash && typeof RAIDSASH !== 'undefined' && RAIDSASH === 1 ? 'team' : '', sikker: gjSikker(k, gjM(mo)) };
 }
 
 /* ---------- TANKEKAMPEN: hva en ting er verdt for laget ---------- */
@@ -188,9 +188,12 @@ const gjM = mo => mo === 'raid' || mo === 'lik' ? mo : 'liga', gjP = v => Math.r
 /* Laget slik kampen stiller det: den som går ut først, står først (i dobbeltkamper de to). */
 const gjRekke = (lead, us, lead2) => gjMons(us).sort((a, b) => (b.u === lead) - (a.u === lead) || (lead2 ? (b.u === lead2) - (a.u === lead2) : 0));
 const gjBar = L => { L.sort((a, b) => b.v - a.v); const t = L.length ? L[0].v : 0; return L.map(({ v, ...x }) => Object.assign(x, { p: gjP(v), o: t > 0 ? Math.max(0, Math.round(v / t * 100) / 100) : 0, topp: gjP(v) > 0 && t - v < 0.01 ? 1 : 0 })); };
+/* NÅR DEN SIER NOE: bare når svaret holder mot ekte kamper (n_gjplass, tallene øverst). Innen ett poeng er like god, og er mer enn halve laget like gode, er det ingen å peke på. Life Orb og
+   Lum Berry treffer ikke bedre enn å trekke lodd, og i raid holder bare fire ting. Da er topp og o 0 for alle, i lagets rekkefølge, og skjermen sier ingenting. */
+const gjSikker = (k, mo) => mo === 'raid' ? +['sash', 'petaya', 'liechi', 'rockyhelmet'].includes(k) : +!(HELD[k].lo || HELD[k].cure);
 function gjPasser(k, us, mo) {
-  const ms = gjMons(us); if (!HELD[k] || !ms.length) return []; const G = gjGrunn(ms, gjM(mo)), it = ms.map(m => gjEn(m) === k ? '' : gjEn(m));
-  return gjBar(ms.map((m, i) => ({ u: m.u, v: gjGir(G, it, i, [k])[0] })));
+  const ms = gjMons(us); if (!HELD[k] || !ms.length) return []; mo = gjM(mo); const G = gjGrunn(ms, mo), it = ms.map(m => gjEn(m) === k ? '' : gjEn(m)), L = ms.map((m, i) => ({ u: m.u, v: gjGir(G, it, i, [k])[0] })), t = Math.max(...L.map(x => x.v));
+  return gjSikker(k, mo) && L.filter(x => t - x.v < 0.01).length <= Math.max(1, ms.length / 2) ? gjBar(L) : L.map(x => ({ u: x.u, p: gjP(x.v), o: 0, topp: 0 }));
 }
 function gjFor(m, mo, us) {
   let ms = gjMons(us), i = ms.findIndex(x => x === m || (m.u != null && x.u === m.u)); if (i < 0) { ms = ms.slice(0, 5).concat(m); i = ms.length - 1; }
