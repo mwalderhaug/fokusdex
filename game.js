@@ -435,7 +435,7 @@ const STARSELL2 = [1, 1, 1.5, 2, 4, 10];
 /* Et salg gir aldri under SELLMIN (dup1, 1.12): et vanlig duplikat fra en pakke ga 3 mynter. Det løfter en pakke med under 10 mynter i snitt (en Poké Pack
    gir rundt halve prisen tilbake om alt selges, med PKSELL 0,5 fra dup8), så ingen pakke blir lønnsom å kjøpe for å selge. */
 const SELLMIN = 10;
-const qualM = m => (m.iv && !m.sh ? (st2On() ? STARSELL2 : STARSELL)[starsFor(m.iv.reduce((a, b) => a + b, 0))] : 1) * SZSELL[szOf(m)];
+const qualM = m => (m.iv && !m.sh ? (st2On() ? STARSELL2 : STARSELL)[starsFor(m.bs != null ? m.bs : m.iv.reduce((a, b) => a + b, 0))] : 1) * SZSELL[szOf(m)];
 /* Et kort fra en pakke kan slippes for mynter (sammendraget etter åpningen): det gir det den ville vært verdt solgt. Et vanlig kort er alt i samlingen
    (e.u, v92) og selges derfra (sell, samme verdi); et som venter i gresset, tas bort derfra. Legendariske slippes ikke. */
 const encValue = e => Math.max(SELLMIN, Math.round(SELL[e.t] * (e.sh ? 5 : 1) * (e.pk ? PKSELL : 1) * qualM(e)));

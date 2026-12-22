@@ -853,7 +853,7 @@ function townCard(k, st) {
   if (k === 'raid') {
     const q = st.raid;
     if (!q) return { ic: 'spark', t: tl('Raid'), l: tl('No raid right now'), b: { t: tl('Quiet'), off: 1 } };
-    if (q.k === 'praid') return { ic: 'spark', t: tl('Raid'), l: q.R.by ? tl('From {n} · one attempt', { n: q.R.by }) : tl('From a pack · one attempt'), b: { a: 'praid', d: q.R.k, t: rw(tl('Fight'), tl('Face it')) } };
+    if (q.k === 'praid') return { ic: 'spark', t: tl('Raid'), l: nx('praidTxt', x => x, q.R.by ? tl('From {n} · one attempt', { n: q.R.by }) : tl('From a pack · one attempt'), q.R, 'by'), b: { a: 'praid', d: q.R.k, t: rw(tl('Fight'), tl('Face it')) } };
     const R = q.R, nt = (R.tries || 0) + 1, V = typeof raidShow === 'function' ? raidShow(R) : { n: '' }, who = R.seen && V.n ? V.n : tl('A legendary Pokémon');
     return q.k === 'raid' ? { ic: 'spark', t: tl('Raid'), l: `${who} · ${tl('attempt {n} of {m}', { n: nt, m: raidTries(R) })}`, b: { a: 'raid', t: rw(tl('Fight'), tl('Challenge')) } } : { ic: 'spark', t: tl('Raid'), l: tl('Again tomorrow'), b: { t: tl('Tomorrow'), off: 1 } };
   }

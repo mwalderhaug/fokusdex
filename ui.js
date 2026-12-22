@@ -2070,7 +2070,7 @@ function aim() {
 function doThrow() {
   if (E.busy || !E.e || E.done) return;
   const e = E.e, z = zones(e, E.ball), dist = Math.abs(E.pos - E.c), zone = dist <= z.au / 2 ? 2 : dist <= z.g / 2 ? 1 : 0;
-  const r = engThrow(e, E.ball, zone, true);   /* hele scenen: terningen som før, og komboen følger kastet (game.js «ENGA») */
+  const r = engThrow(e, E.ball, zone, true); if (!r && nxOn('jakt') && !S.pend.includes(e)) return hunt();   /* hele scenen: terningen som før, og komboen følger kastet (game.js «ENGA») */
   if (!r) return;
   E.busy = true; cancelAnimationFrame(E.raf);
   const st = $('#e-stage'), msg = $('#e-msg'), hearts = $('#e-hearts').children;
