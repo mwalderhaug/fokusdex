@@ -139,6 +139,8 @@ const PIX = (() => {
     '/': '....##|....##|....##|...##.|...##.|..##..|..##..|.##...|.##...|##....|##....|##....', ':': '..|..|..|##|##|..|..|..|##|##|..|..', "'": '.##|.##|##.|...|...|...|...|...|...|...|...|...',
     '×': '.......|.......|.......|##...##|###.###|.#####.|..###..|.#####.|###.###|##...##|.......|.......', '?': '.#####.|#######|##...##|.....##|.....##|...####|..####.|..##...|..##...|.......|..##...|..##...',
     '(': '..##|.###|###.|##..|##..|##..|##..|##..|##..|###.|.###|..##', ')': '##..|###.|.###|..##|..##|..##|..##|..##|..##|.###|###.|##..',
+    '→': '..........|..........|.....##...|.....###..|......###.|##########|##########|......###.|.....###..|.....##...|..........|..........',
+    '✓': '..........|..........|........##|.......###|......###.|##...###..|###.###...|.#####....|..###.....|...#......|..........|..........',
     '♀': '.######.|########|##....##|##....##|########|.######.|...##...|...##...|.######.|.######.|...##...|...##...', '♂': '.....#####|.....#####|.......###|......####|.######.##|#######...|##...##...|##...##...|##...##...|##...##...|#######...|.#####....' };
   const F = {}, GLY = new Map(); for (const k in F12) F[k] = F12[k].split('|');
   /* Tegnene slik de står i skriften. Ukjente tegn mister aksenten, og finnes de fortsatt ikke, blir de en strek. */
@@ -290,6 +292,8 @@ const PIX = (() => {
     karb: k => k === 'SS+' ? 39 : k.length > 1 ? 31 : bredde(k, 24),
     /* karakteren i 24 (eller 48, da med hard skygge): SS har 3 ruter mellom (o.tett: 2, når et navn trenger plassen), og plusset er halvt så høyt og hevet */
     kar(b, x, y, k, o = {}) { const h = o.hoyde || 24, n = h / 24, c = o.farge || KF[k] || 'W', v = o.sk ? { sk: o.sk, skd: 2 } : {}, s2 = o.tett ? 16 : 17; if (k.length === 1) { tekst(b, k, x, y, h, c, v); return; } tekst(b, 'S', x, y, h, c, v); tekst(b, 'S', x + s2 * n, y, h, c, v); if (k === 'SS+') tekst(b, '+', x + (s2 + 16) * n, y, h / 2, c, v); },
+    /* «Lv 8» i feltet til karakteren (INNHOLD.md del 0.6): 12 høyt, midt i et felt så bredt som SS. Lange tall mister luften først. */
+    lv(n) { if (n == null || n === '') return null; let v = null; for (const [s, gap] of [['Lv ' + n, 2], ['Lv ' + n, 1], ['Lv' + n, 1]]) { v = { s, gap, w: bredde(s, 12, { gap }) }; if (v.w <= 31) break; } return v; },
     karbrikke(b, x, y, k, st = {}) { const w = T.karb(k) + 8; b.form(okt(x, y, w, 30, 4), 'K'); T.kar(b, x + 4, y + 3, k, st.mork ? { farge: 'GR' } : {}); return w; },
     /* Plata til én Pokémon, w × 30: klo i klar typefarge, navnet på den mørke, karakteren på svart. m = { navn, kar, t, sh, valgt, svak }, eller null for en tom plass.
        Karakteren står alltid i 24 og navnet i 12 når det går. m.form er hvordan den er satt opp (plass() under): 0 blokk, 1 navnet i lesskriften, 2 karakteren i 12 også. */
@@ -301,6 +305,7 @@ const PIX = (() => {
       const cl = f(lys), cm = f(midt), cf = f(felt); b.form(seks(x, y, w, h), (X, Y) => { const e = Math.abs(Y + 0.5 - mid) * 9 / 15, u = X - x; return u < e + klo ? cl : kb && u > w - 1 - (e + kb) ? cf : cm; }, 'K', 2);
       if (!p.les) tekst(b, m.navn, x + 4 + klo, y + 9, 12, st.mork ? 'GR' : 'W', st.mork ? { gap: p.gap } : { sk: 'K', gap: p.gap });
       if (m.sh) T.gnist(b, x, y, klo, st);
+      const lv = T.lv(m.nivaa); if (lv) { tekst(b, lv.s, x + w - p.kw - (p.liten ? 6 : 8) + (p.kw - lv.w >> 1), y + 9, 12, st.mork ? 'GR' : 'BW', { gap: lv.gap }); return; }
       if (!m.kar) return; if (p.liten) tekst(b, m.kar, x + w - p.kw - 6, y + 9, 12, st.mork ? 'GR' : KF[m.kar] || 'W'); else T.kar(b, x + w - p.kw - 8, y + 3, m.kar, st.mork ? { farge: 'GR', tett: p.tett } : { tett: p.tett });
     },
     /* Gnisten på kloa: kloa går hel rundt den ytterst, også på mørk bunn. Kort klo får den lille. */
@@ -308,10 +313,10 @@ const PIX = (() => {
     /* Hvor mye plass navnet får: { form, gap, klo, kw, kb, les, liten, tett }. Form 0 er navnet i blokk og karakteren i 24. Da krymper luft, klo (7 → 3, shiny 5) og avstanden i SS
        før noe annet. Form 1: navnet i lesskriften på 15 px, karakteren i 24. Form 2: lesskrift, og karakteren i 12. o.form er den laveste som brukes (hele lista lik, se likt()). */
     plass(navn, kar, w, o = {}) {
-      const minst = o.sh ? 5 : 3, fra = o.form | 0, kw = kar ? T.karb(kar) : 0, dobbel = kar && kar.length > 1 ? 1 : 0;
+      const lv = T.lv(o.nivaa); if (lv) kar = 'SS'; const minst = o.sh ? 5 : 3, fra = o.form | 0, kw = lv ? Math.max(31, lv.w) : kar ? T.karb(kar) : 0, dobbel = !lv && kar && kar.length > 1 ? 1 : 0;
       if (!fra) for (const [gap, klo, luft, tett] of [[2, 7, 7], [1, 7, 7], [1, 6, 7], [1, 5, 7], [1, 4, 7], [1, 3, 7], [1, 3, 5], [1, 3, 4], [1, 3, 4, 1]]) { const k = Math.max(klo, minst), W1 = kw - (tett ? dobbel : 0), kb = kar ? W1 + 8 : 0; if (4 + k + bredde(navn, 12, { gap }) <= w - (kb || 3) - luft) return { form: 0, kw: W1, kb, gap, klo: k, tett: tett ? dobbel : 0 }; }
       const nb = lesB(navn, 15); if (fra < 2) for (const [klo, tett] of [[7, 0], [5, 0], [3, 0], [3, 1]]) { const k = Math.max(klo, minst), W1 = kw - (tett ? dobbel : 0), kb = kar ? W1 + 8 : 0; if (4 + k + nb <= w - (kb || 3) - 4) return { form: 1, les: 1, kw: W1, kb, gap: 1, klo: k, tett: tett ? dobbel : 0 }; }
-      const k2 = kar ? bredde(kar, 12) : 0, kb = kar ? k2 + 6 : 0; for (const klo of [7, 5, 3]) { const k = Math.max(klo, minst); if (4 + k + nb <= w - (kb || 3) - 4 || klo === 3) return { form: 2, les: 1, liten: 1, kw: k2, kb, gap: 1, klo: k, trang: 4 + k + nb > w - (kb || 3) - 3 }; }
+      const k2 = lv ? lv.w : kar ? bredde(kar, 12) : 0, kb = kar ? k2 + 6 : 0; for (const klo of [7, 5, 3]) { const k = Math.max(klo, minst); if (4 + k + nb <= w - (kb || 3) - 4 || klo === 3) return { form: 2, les: 1, liten: 1, kw: k2, kb, gap: 1, klo: k, trang: 4 + k + nb > w - (kb || 3) - 3 }; }
     },
     type(b, x, y, t) { t = typ(t); b.form(okt(x, y, 16, 16, 3), (X, Y) => Y < y + 3 ? 't_' + t + 1 : 't_' + t + 2, 'K', 1); b.art(IKON[t], x + 3, y + 4, { '#': 'W' }); },
     /* Navneskiltet (B): blekk med ord og kant i husets lyse farge, kuttet én rute i hjørnene. Med stolper er det 24 høyt. */
@@ -427,8 +432,8 @@ const PIX = (() => {
     knapp: ['ord farge w h hoyde av maks', knappM, (b, x, y, o, st, m) => T.knapp(b, x, y, m.w, m.h, o.farge, o.ord, { av: o.av, hoyde: o.hoyde, grunn: m.gr && m.gr.oy }, st)],
     tilbake: ['ord', o => m0(Math.max(60, bredde(o.ord, 12) + 12), 44, 0, 0, 0, 2), (b, x, y, o, st, m) => T.tilbake(b, x, y, m.w, 44, o.ord, st)],
     fane: ['ord valgt w gap les hoyde', o => m0(o.w || faneB(o.ord), 40, 0, 0, 0, 2), (b, x, y, o, st, m) => T.fane(b, x, y, m.w, o.ord, o.valgt, st, o)],
-    plate: ['navn t kar sh valgt svak tom w fh fig hoyre form ansikt mega', plateM, (b, x, y, o, st, m) => T.plate(b, x, y + (o.fh | 0), m.w, o.tom ? null : o, st)],
-    karakter: ['kar stor farge', o => o.stor ? m0(o.kar.length < 2 ? 28 : o.kar === 'SS+' ? 78 : 62, 48, 0, 0, 2, 2) : m0(T.karb(o.kar) + 8, 30), (b, x, y, o, st) => o.stor ? T.kar(b, x, y, o.kar, { hoyde: 48, farge: o.farge || 'OR', sk: 'K' }) : T.karbrikke(b, x, y, o.kar, st)],
+    plate: ['navn t kar nivaa sh valgt svak tom w fh fig hoyre form ansikt mega', plateM, (b, x, y, o, st, m) => T.plate(b, x, y + (o.fh | 0), m.w, o.tom ? null : o, st)],
+    karakter: ['kar stor farge nivaa', o => T.lv(o.nivaa) ? m0(Math.max(31, T.lv(o.nivaa).w) + 8, 30) : o.stor ? m0(o.kar.length < 2 ? 28 : o.kar === 'SS+' ? 78 : 62, 48, 0, 0, 2, 2) : m0(T.karb(o.kar) + 8, 30), (b, x, y, o, st) => { const lv = T.lv(o.nivaa); if (!lv) return o.stor ? T.kar(b, x, y, o.kar, { hoyde: 48, farge: o.farge || 'OR', sk: 'K' }) : T.karbrikke(b, x, y, o.kar, st); const w = Math.max(31, lv.w) + 8; b.form(okt(x, y, w, 30, 4), 'K'); tekst(b, lv.s, x + (w - lv.w >> 1), y + 9, 12, st.mork ? 'GR' : 'BW', { gap: lv.gap }); }],
     type: ['t ord farge', o => m0(16 + (o.ord ? 4 + bredde(typ(o.t), 12) : 0), 16), (b, x, y, o) => { T.type(b, x, y, o.t); if (o.ord) tekst(b, typ(o.t), x + 20, y + 2, 12, o.farge || 'W'); }],
     skilt: ['ord hus stolper', o => m0(T.skiltB(o.ord), o.stolper ? 23 : 18, 0, 0, 0, 2), (b, x, y, o, st) => T.skilt(b, x, y, o.ord, o.hus, o, st)],
     soyle: ['h foer etter', o => m0(24, o.h || 70), (b, x, y, o, st, m) => T.soyle(b, x, y, m.h, o.foer, o.etter == null ? o.foer : o.etter)],
@@ -485,10 +490,10 @@ const PIX = (() => {
   function plate(o) {
     const v = Object.assign({}, o), har = typeof D === 'function' && o.id != null ? D(o.id) : null; if (har) { if (v.navn == null) v.navn = har[0]; if (v.t == null) v.t = har[1]; } v.t = typ(v.t); v.kar = v.kar || ''; v.navn = v.navn || '';
     if (v.fh && !v.tom) v.fig = v.fig === undefined ? o.id : v.fig; else { delete v.fig; } if (v.sh) v.sh = +v.sh; v.id = null;
-    const navn = o.navn2 || (o.tom ? si('Empty place') : [pent(v.navn), typNavn(v.t), v.kar && `${si('grade')} ${v.kar}`, v.sh && si('shiny'), v.svak && si('weak'), v.valgt && si('selected')].filter(Boolean).join(', '));
+    const navn = o.navn2 || (o.tom ? si('Empty place') : [pent(v.navn), typNavn(v.t), v.nivaa != null && v.nivaa !== '' ? `${si('level')} ${v.nivaa}` : v.kar && `${si('grade')} ${v.kar}`, v.sh && si('shiny'), v.svak && si('weak'), v.valgt && si('selected')].filter(Boolean).join(', '));
     return html('plate', v, { navn, at: o.a && o.valgt ? ' aria-current="true"' : '' });
   }
-  const karakter = o => html('karakter', o, { navn: o.navn || `${si('Grade')} ${o.kar}` });
+  const karakter = o => html('karakter', o, { navn: o.navn || (T.lv(o.nivaa) ? `${si('Level')} ${o.nivaa}` : `${si('Grade')} ${o.kar}`) });
   const type = o => html('type', o, { navn: o.navn || typNavn(o.t) });
   const skilt = o => html('skilt', o, { navn: o.navn || pent(o.ord) });
   const soyle = o => { const p = v => Math.round(v * 100) + '%'; return html('soyle', o, { navn: o.navn || (o.etter == null || o.etter === o.foer ? p(o.foer) : `${si('Before')} ${p(o.foer)}, ${si('after')} ${p(o.etter)}`) }); };
@@ -502,7 +507,7 @@ const PIX = (() => {
   const bilde = o => html('bilde', Object.assign({ x: 0, y: 0 }, o), { navn: o.navn });
   /* Den samme oppsettingen for alle platene i en gruppe: gi svaret som form til hver PIX.plate. Den laveste som holder for alle på bredden w (0 blokk, 1 lesskrift, 2 lesskrift og liten karakter). */
   const somPlate = o => { const har = typeof D === 'function' && o.id != null ? D(o.id) : null; return Object.assign({}, o, { navn: o.navn == null && har ? har[0] : o.navn || '', kar: o.kar || '' }); };
-  function likt(liste, w) { sikker(); let f = 0; for (const o of liste) { if (!o || o.tom) continue; const v = somPlate(o); f = Math.max(f, T.plass(v.navn, v.kar, w || o.w || M.pw, { sh: v.sh }).form); } return f; }
+  function likt(liste, w) { sikker(); let f = 0; for (const o of liste) { if (!o || o.tom) continue; const v = somPlate(o); f = Math.max(f, T.plass(v.navn, v.kar, w || o.w || M.pw, { sh: v.sh, nivaa: v.nivaa }).form); } return f; }
   /* En liste som ruller mellom y og fraB ruter fra bunnen. plater = feltene til hver plate: to i bredden når alle navnene går i blokk ved siden av karakteren i 24 (112 ruter brede, eller så brede som skjermen gir), ellers én i bredden for hele lista.
      (inn = ferdig HTML i stedet, to i bredden.) */
   const rull = o => { sikker(); let inn = o.inn || '', en = 0, venstre = ''; if (o.plater) { const bred = M.W - 10 >> 1, w = !likt(o.plater, M.pw) ? M.pw : !likt(o.plater, bred) ? bred : M.W - 10; en = w > bred ? 1 : 0; if (!en) venstre = ` style="padding-left:calc(var(--pix-r)*${M.W - 2 * w - 2 >> 1})"`; inn = o.plater.map(v => plate(Object.assign({}, v, { w }))).join(''); } return `<div class="pix-rull${en ? ' pix-en' : ''}"${o.id ? ` id="${esc(o.id)}"` : ''} style="top:calc(var(--pix-r)*${o.y || 0});height:calc(var(--pix-r)*(var(--pix-H) - ${(o.y || 0) + (o.fraB || 0)}))"><div class="pix-liste"${venstre}>${inn}</div></div>`; };
