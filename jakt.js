@@ -327,11 +327,12 @@ nxHook('kjedeRad', 'jakt', () => tl(jkMaal('g') ? 'the one you hunt, again and a
 nxHook('shHunt', 'jakt', () => -1);
 /* Møtene en økt på min minutter gir akkurat nå (som i grant): ett per 20 minutter innenfor dagsmålet, ett til for en hel økt på 25 eller mer, og det røkelse og Lure legger til. */
 function jkMoter(min) { const ok = Math.max(0, Math.min(min, S.cap - ((S.log[dayKey()] || {}).m || 0))), l = S.lure > 0 && ok > 0 ? 1 : 0; return Math.min(6 + l, Math.floor(ok / 20) + (min >= 25 && ok >= min ? 1 : 0) + (S.incOn && ok > 0 ? 1 : 0) + l); }
-/* Gresset er alltid åpent. tilst: 'sikker' (den sikre shinyen venter), 'moter' (noen venter), 'tomt'. okt = møtene en økt gir nå, etter lengden, og neste = den korteste av dem som gir
-   ett (0 = dagsmålet er nådd, så det kommer ingen flere i dag). */
+/* Gresset er alltid åpent. tilst: 'sikker' (den sikre shinyen venter), 'moter' (noen venter), 'tomt'. okt = møtene en økt gir nå, for hver lengde en skjerm kan vise (også de korte
+   den første kvelden), og neste = den korteste økta du kan velge (LENS i ui.js) som gir ett (0 = dagsmålet er nådd, så det kommer ingen flere i dag). */
+const JKOKT = [10, 15, 20, 25, 35, 45, 60, 75, 90], jkLengder = () => typeof LENS !== 'undefined' && Array.isArray(LENS) ? LENS : [25, 45, 60, 75, 90];
 function gressNaa() {
   if (!nxOn('jakt')) return null; jkTry(jkFix); const J = jkS(), P = engPeek(), H = huntNaa('gress'), sure = S.pend.filter(e => e.jk != null), mine = H ? S.pend.filter(e => lineRoot(e.id) === H.key).length : 0;
-  const tilst = sure.length ? 'sikker' : P.n ? 'moter' : 'tomt', nm = sure.length ? D(sure[0].id)[0] : H ? H.navn : '', okt = [20, 25, 45, 60, 90].map(m => [m, jkMoter(m)]), neste = (okt.find(o => o[1] > 0) || [0])[0];
+  const tilst = sure.length ? 'sikker' : P.n ? 'moter' : 'tomt', nm = sure.length ? D(sure[0].id)[0] : H ? H.navn : '', okt = JKOKT.map(m => [m, jkMoter(m)]), neste = jkLengder().find(m => jkMoter(m) > 0) || 0;
   const txt = tilst === 'sikker' ? tl('A shiny {name} is waiting. It cannot get away.', { name: nm }) : tilst === 'moter' ? (mine ? tl('{name} is here.', { name: nm }) : tl('{n} waiting in the grass.', { n: P.n })) : !neste ? tl('Quiet now. The grass wakes again tomorrow.') : H ? tl('Quiet now. Study {n} minutes and someone comes, maybe {name}.', { n: neste, name: nm }) : tl('Quiet now. Pick who to hunt, then study {n} minutes.', { n: neste });
   return { apen: 1, tilst, txt, n: P.n, store: P.hot, nye: P.nw, mine, sikker: sure.map(e => e.id), jakt: H, neste, okt, kjede: S.chain ? { id: S.chain.id, n: S.chain.n, bom: JKTAP[0], slipp: JKTAP[1], sjanse: chainOdds(S.chain.n, S.chain.id) } : null, ferdig: J.lg[J.lg.length - 1] || null };
 }
@@ -510,13 +511,17 @@ function jkKilde(x) {
 const jkPris = c => c.s === 'b' ? sellValue(c.m) : sellValue({ u: 0, id: c.id, lv: 50, sh: 0, pk: 1, iv: c.iv, ev: [0, 0, 0, 0, 0, 0], nat: 0 });
 /* Arbeid du har lagt i en kopi (trening, stein, noe den holder, et klart høyere nivå enn b, den som får den) eller noe den er født med (Giant): den foreslås aldri, men kan velges. */
 const jkTrent = (m, b) => evSum(m) > 0 || (m.ht && m.ht.some(Boolean)) ? 'Trained' : m.ms ? 'Mega Stone' : heldOf(m) ? 'Item' : szOf(m) === 3 ? 'Giant' : m.lv > b.lv + 5 ? 'Higher level' : '';
-/* De legendariske som venter: smelt = du har den (id og navn er åpne), ny = du har den ikke (hemmelig til kampen), skinn = du har den, men denne smelter ikke inn: den skinner.
-   skygge = den eneste du har, er Shadow Mewtwo. v = prisen om du selger den. lys = First Light. k = raidet du kan kjempe i (0 = et møte i gresset). */
-function legVenter() {
+/* De legendariske som venter i RAID: alltid de samme som enkRaids() (enk.js), i samme rekkefølge, så huset i byen og lista har ett tall. smelt = du har den (id og navn er åpne), ny = du har
+   den ikke (hemmelig til kampen), skinn = du har den, men denne smelter ikke inn: den skinner. skygge = den eneste du har, er Shadow Mewtwo. v = prisen om du selger den. lys = First Light.
+   k = raidet du kan kjempe i. KVELDENS EGET RAID (kveld = 1, k = null som i raidForbi) er med fra det viser seg, aldri før Done. Det er en kamp og smelter ikke inn: bare de fra pakkene gjør
+   det (c1), og en seier gir to til seks trinn der en kopi gir ett. Navnet er åpent når du har arten eller har møtt den. alle = 1 tar med dem i gresset (gress = 1, k = 0: de er alt med i
+   tallet på GRASS). */
+function legVenter(alle) {
   if (!nxOn('jakt')) return []; jkTry(jkFix); const out = [];
-  const rad = (x, id, sh, o) => { const m = o.lys ? null : jkMottaker(id), kan = m && !sh ? 1 : 0; return Object.assign({ x, k: 0, id: m || o.lys ? id : 0, navn: m || o.lys ? D(id)[0] : '', smelt: kan, ny: m || o.lys ? 0 : 1, skinn: m && sh ? 1 : 0, skygge: kan && m.sh === 2 ? 1 : 0, v: kan ? jkPris(jkKilde(x)) : 0, lys: 0, fra: '', at: '' }, o); };
-  for (const R of S.praid || []) if (LEG[R.id]) out.push(rad('r:' + R.k, R.id, R.sh, { k: R.k, lys: R.jk ? 1 : 0, fra: R.jk ? '' : R.by || (PACKS[R.pk] ? PACKS[R.pk].n : ''), at: R.at }));
-  for (const e of S.pend) if (e && isLeg(e.id)) { if (e.jq == null) e.jq = S.uid++; out.push(rad('g:' + e.jq, e.id, e.sh, {})); }
+  const rad = (x, id, sh, o) => { const m = o.lys ? null : jkMottaker(id), kan = m && !sh ? 1 : 0; return Object.assign({ x, k: 0, id: m || o.lys ? id : 0, navn: m || o.lys ? D(id)[0] : '', smelt: kan, ny: m || o.lys ? 0 : 1, skinn: m && sh ? 1 : 0, skygge: kan && m.sh === 2 ? 1 : 0, v: kan ? jkPris(jkKilde(x)) : 0, lys: 0, kveld: 0, gress: 0, fra: '', at: '' }, o); };
+  if (alle || S.party.length) for (const R of S.praid || []) if (LEG[R.id]) out.push(rad('r:' + R.k, R.id, R.sh, { k: R.k, lys: R.jk ? 1 : 0, fra: R.jk ? '' : R.by || (PACKS[R.pk] ? PACKS[R.pk].n : ''), at: R.at }));
+  if (raidOpen()) { const R = S.raid, eg = !R.dk && jkEier(R.id), aap = eg || R.seen || R.rm; out.push({ x: 'kveld', k: null, id: aap ? R.id : 0, navn: aap ? R.dk ? DARK.n : D(R.id)[0] : '', smelt: 0, ny: eg ? 0 : 1, skinn: 0, skygge: 0, v: 0, lys: 0, kveld: 1, gress: 0, fra: '', at: R.at || '' }); }
+  if (alle) for (const e of S.pend) if (e && isLeg(e.id)) { if (e.jq == null) e.jq = S.uid++; out.push(rad('g:' + e.jq, e.id, e.sh, { gress: 1 })); }
   return out;
 }
 /* Kopiene i boksen som kan smelte inn i den beste du har av arten (til). Aldri laget, favoritter, lagrede lag, en shiny, en du har valgt å beholde, eller inn i Shadow Mewtwo. En du har
@@ -548,14 +553,14 @@ function smelt(x, i, til, gr) {
   return { ok: 1, id: P.id, navn: P.navn, u: m.u, iv: P.iv, stjerner: P.stjerner, hj: h, hjN: h >= 0 ? SN[h] : '', fra: h >= 0 ? P.hj[h].fra : 0, til: h >= 0 ? P.hj[h].til : 0, bd: m.bd | 0, kraft: [P.kraft[0], pwOf(m)], jk, angre: dupAngreSe() };
 }
 /* Alt som venter på én gang, med forslagene (aldri inn i Shadow Mewtwo). Angres samlet. */
-function smeltAlle() { const out = [], gr = 'alle' + ++JKGN; for (const w of legVenter()) if (w.smelt && !w.skygge) { const r = smelt(w.x, null, 0, gr); if (r.ok) out.push(r); else if (r.why === 'lock') return { ok: 0, why: 'lock', txt: r.txt, l: out }; } return { ok: 1, n: out.length, l: out, jk: out.length ? out[out.length - 1].jk : null, angre: dupAngreSe() }; }
+function smeltAlle(alle) { const out = [], gr = 'alle' + ++JKGN; for (const w of legVenter(alle)) if (w.smelt && !w.skygge) { const r = smelt(w.x, null, 0, gr); if (r.ok) out.push(r); else if (r.why === 'lock') return { ok: 0, why: 'lock', txt: r.txt, l: out }; } return { ok: 1, n: out.length, l: out, jk: out.length ? out[out.length - 1].jk : null, angre: dupAngreSe() }; }
 /* Selger kopien i stedet for å smelte den (prisen: v på raden og i smeltSe). Kan angres. En shiny og en du ikke har, selges ikke herfra. */
 function legSelg(x, gr) {
   const c = nxOn('jakt') ? jkKilde(x) : null; if (!c) return { ok: 0, why: 'no' }; if (c.sh) return { ok: 0, why: 'skinn' }; if (!jkMottaker(c.id, c.u)) return { ok: 0, why: 'ny' };
   const p = jkPris(c), v = jkSalg(() => { if (c.s === 'b') return sell(c.m); jkBort(c); S.coins += p; return p; }, gr); if (!v) return { ok: 0, why: 'no' }; jkFix(); save(); return { ok: 1, id: c.id, navn: D(c.id)[0], v, angre: dupAngreSe() };
 }
 /* Alle kopiene som venter, solgt på én gang: like lett som å smelte dem (smeltAlle). Angres samlet. */
-function legSelgAlle() { const gr = 'alle' + ++JKGN; let n = 0, v = 0; for (const w of legVenter()) if (w.smelt && !w.skygge) { const r = legSelg(w.x, gr); if (r.ok) { n++; v += r.v; } } return { ok: n ? 1 : 0, n, v, angre: dupAngreSe() }; }
+function legSelgAlle(alle) { const gr = 'alle' + ++JKGN; let n = 0, v = 0; for (const w of legVenter(alle)) if (w.smelt && !w.skygge) { const r = legSelg(w.x, gr); if (r.ok) { n++; v += r.v; } } return { ok: n ? 1 : 0, n, v, angre: dupAngreSe() }; }
 /* Prism Lure brukes ikke opp av en pakke eller en premie lenger (praidUse tar det når du kjemper), og kopien får IV-ene sine her: minst som når et raid er vunnet, og bedre der kortet var det. */
 { const f0 = praidAdd; praidAdd = function (e, pk, by) {
     if (!nxOn('jakt')) return f0(e, pk, by); const p = S.prism, a = S.prismAll; S.prism = 0; S.prismAll = 0; let r; try { r = f0(e, pk, by); } finally { S.prism = p; if (a === undefined) delete S.prismAll; else S.prismAll = a; }
@@ -571,9 +576,20 @@ const JKPM = 20, JKPT = [4 / 3, 2 / 3];
 const jkNw = k => { const P = PACKS[k]; return P ? P.slots.filter(sl => sl.nw).length + (k === 'master' && typeof pgOn === 'function' && pgOn() && Object.keys(S.caught || {}).length >= PGMDX ? 1 : 0) : 0; };
 const jkGave = k => { const v = PACKS[k].p / 1000 / Math.max(1, jkNw(k)); return [k, Math.max(1, Math.round(v * JKPT[0])), Math.max(1, Math.round(v * JKPT[1]))]; };
 let JKO = 0;   /* åpningene mens appen har vært åpen: salget fra én åpning angres samlet (releaseEncs under) */
-{ const f0 = openPacks; openPacks = function (k, n) {
-    if (!nxOn('jakt')) return f0(k, n); const nw = jkNw(k), fri = nw ? pkNewIds(0).length : 0, out = f0(k, n); if (!out) return out; JKO++;
-    if (nw) jkTry(() => { const g = Math.max(0, nw * out.length - fri), J = jkS(); for (let i = 0; i < g; i++) J.g.push([...jkGave(k), ++J.gn]); out.gv = g; if (g) save(true); });
+/* BEDRE ENN DIN: det beste kortet av hver art du hadde fra før, når det er født med flere stjerner enn den beste av dine (eller skinner når din ikke gjør det). Rekkefølgen er den samme
+   som avgjør hva som blir (dupCmp), så et slikt kort foreslås aldri solgt. Like mange stjerner og noen nivåer mer er ikke bedre: det kan trenes. Det står på kortet, e.br = { u: din egen,
+   stj: [din, kortet], iv: [din, kortet] }, så en avbrutt åpning (S.pkv) også vet det, og out.br = de kortene, den sjeldneste og best fødte først. En du har merket for salg, teller ikke. */
+function jkBedre(out) {
+  const K = out.reduce((a, p) => a.concat(p), []).filter(e => e && e.u), nye = new Set(K.map(e => e.u)), eg = {}, kort = {}, br = [];
+  for (const e of K) (kort[e.id] = kort[e.id] || []).push(e); for (const m of S.mons) if (kort[m.id] && !nye.has(m.u) && m.kp !== 2) (eg[m.id] = eg[m.id] || []).push(m);
+  for (const id in eg) { const m = eg[id].sort(dupCmp)[0], e = kort[id].slice().sort(dupCmp)[0]; if (e.sh ? !m.sh || starsFor(ivSum(e)) > bornStars(m) : !m.sh && starsFor(ivSum(e)) > bornStars(m)) { e.br = { u: m.u, stj: [bornStars(m), starsFor(ivSum(e))], iv: [ivSum(m), ivSum(e)] }; br.push(e); } }
+  out.br = br.sort((a, b) => b.t - a.t || b.br.stj[1] - a.br.stj[1] || b.br.iv[1] - a.br.iv[1]);
+}
+/* valg = det du valgte FØR pakka ble revet: 'jakt', 'evne' eller { hva, u }. Da tas valgene fra akkurat denne åpningen med en gang, og out.valg er svaret fra pakkeVelg. Går det ikke (ingen å
+   jakte på, laget er låst, alt er perfekt), står de og venter som før (out.valg.ok = 0 og why). Uten valg venter de også. out.gv = hvor mange valg åpningen ga. */
+{ const f0 = openPacks; openPacks = function (k, n, valg) {
+    if (!nxOn('jakt')) return f0(k, n); const nw = jkNw(k), fri = nw ? pkNewIds(0).length : 0, out = f0(k, n); if (!out) return out; JKO++; jkTry(() => jkBedre(out));
+    if (nw) jkTry(() => { const g = Math.max(0, nw * out.length - fri), J = jkS(), nr = []; for (let i = 0; i < g; i++) { J.g.push([...jkGave(k), ++J.gn]); nr.push(J.gn); } out.gv = g; if (g) { if (valg) out.valg = pakkeVelg(nr, valg.hva || valg, valg.u); save(true); } });
     return out; }; }
 /* Det «ny art»-plassen gir i pakken k akkurat nå: 'ny' (det finnes arter du mangler) eller 'valg' (minuttene og poengene). null = pakken har ingen slik plass. */
 function pakkePlass(k) { const n = nxOn('jakt') ? jkNw(k) : 0; if (!n) return null; if (pkNewIds(0).length) return { slag: 'ny', n }; const g = jkGave(k); return { slag: 'valg', n, min: g[1], evne: g[2], mote: g[1] >= JKPM ? 1 : 0, txt: tl('You have them all, so you choose: hunt time or better potential.') }; }
@@ -586,9 +602,11 @@ function pakkeValg(u, fra) {
   if (!nxOn('jakt')) return null; const J = jkS(), T = huntNaa('gress'), m = u ? monBy(u) : jkEvneTil(), min = J.g.reduce((a, g) => a + g[1], 0), ev = J.g.reduce((a, g) => a + g[2], 0), kort = g => { const v = m ? jkEvne(m, g[2]) : null; return { nr: g[3], pk: g[0], navn: PACKS[g[0]] ? PACKS[g[0]].n : '', min: g[1], evne: g[2], jakt: T ? { id: T.id, navn: T.navn, f0: T.f, f1: Math.min(1, T.f + g[1] / T.str), mote: g[1] >= JKPM ? 1 : 0 } : null, til: m ? { u: m.u, navn: mName(m), l: v.map((x, i) => ({ i, navn: SN[i], fra: m.iv[i], til: x })).filter(q => q.til > q.fra), stjerner: [bornStars(m), starsFor(v.reduce((a, b) => a + b, 0))] } : null }; };
   fra = Math.max(0, fra | 0); return { n: J.g.length, min, evne: ev, fra, l: J.g.slice(fra, fra + 20).map(kort), txt: tl('Better potential makes it stronger. What it sells for stays the same.') };
 }
-/* Tar valget: nr = nummeret fra pakkeValg eller 'alle', hva = 'jakt' eller 'evne', u = hvem. Et nummer som er brukt, gjør ingenting (ok: 0). */
+/* Tar valget: nr = nummeret fra pakkeValg, en liste av dem eller 'alle', hva = 'jakt' eller 'evne', u = hvem. Et nummer som er brukt, gjør ingenting (ok: 0). rest = de av dem som fortsatt
+   venter (evnene tok slutt fordi alle er perfekte). */
 function pakkeVelg(nr, hva, u) {
-  if (!nxOn('jakt')) return { ok: 0, why: 'off' }; const J = jkS(), l = nr === 'alle' ? J.g.slice() : J.g.filter(g => g[3] === +nr); if (!l.length) return { ok: 0, why: 'no' }; let r;
+  if (!nxOn('jakt')) return { ok: 0, why: 'off' }; const J = jkS(), l = nr === 'alle' ? J.g.slice() : Array.isArray(nr) ? J.g.filter(g => nr.includes(g[3])) : J.g.filter(g => g[3] === +nr), n0 = l.length; if (!n0) return { ok: 0, why: 'no' }; let r;
+  if (hva !== 'jakt' && hva !== 'evne') return { ok: 0, why: 'hva' };
   if (hva === 'jakt') {
     const T = jkMaal('g'); if (!T) return { ok: 0, why: 'hunt' }; const k = lineRoot(T.id), a = jkRing(k, T.id), n = l.reduce((x, g) => x + g[1], 0), mote = l.filter(g => g[1] >= JKPM).length; jkAdd(k, n); for (let i = 0; i < mote; i++) S.pend.push(Object.assign(jkMote(T), { jv: 1 }));
     const z = jkRing(k, T.id); r = { ok: 1, hva, id: T.id, p: n, f0: a.f, f1: z.f, full: z.full && !a.full ? 1 : 0, mote };
@@ -596,7 +614,7 @@ function pakkeVelg(nr, hva, u) {
     if (locked()) return { ok: 0, why: 'lock' }; const brukt = [], ut = []; for (const g of l) { const m = u && monBy(u) && ivSum(monBy(u)) < 186 ? monBy(u) : jkEvneTil(); if (!m) break; const v = jkEvne(m, g[2]); ut.push({ u: m.u, fra: m.iv.slice(), til: v }); jkFodt(m); m.iv = v; gstNote(m); dupUnmark(m); brukt.push(g); }
     if (!brukt.length) return { ok: 0, why: 'full' }; l.length = 0; l.push(...brukt); r = { ok: 1, hva: 'evne', l: ut };
   }
-  J.g = J.g.filter(g => !l.includes(g)); jkFix(); save(); return r;
+  r.rest = n0 - l.length; J.g = J.g.filter(g => !l.includes(g)); jkFix(); save(); return r;
 }
 
 /* ---------- c8: DUPLIKATENE, ETT SYSTEM ---------- */
