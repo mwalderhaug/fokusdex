@@ -1293,7 +1293,7 @@ function rarePrize(ci, res) {
     const it = gear.length ? gear[rnd(Math.min(3, gear.length))] : pl.length ? pl[rnd(pl.length)] : 'p' + (1 + rnd(17));
     S.items[it] = (S.items[it] || 0) + 1; res.items.push(HELD[it].n); res.perks.push(`A rare prize: ${/^[AEIOU]/.test(HELD[it].n) ? 'an' : 'a'} ${HELD[it].n} for a Pokémon to hold.`);
   }
-  else if (k === 'lure') { S.prism = 1; res.perks.push('A rare prize: a Prism Lure. Your next legendary raid has a 1 in 5 chance of being shiny.'); }
+  else if (k === 'lure') { S.prism = 1; res.perks.push(`A rare prize: a Prism Lure. Your next legendary raid has a 1 in ${Math.round(1 / prismP())} chance of being shiny.`); }
   else if (k === 'master') { S.items.master = 1; res.items.push('1 × Master Ball'); res.perks.push('A rare prize: a Master Ball.'); }
   else { const e = genEnc({ luck: 2, min: 2 }); e.sh = 1; pushEnc(res, e); res.perks.push('A rare prize: a shiny Pokémon is waiting in the grass.'); }
   res.rare = k; return k;

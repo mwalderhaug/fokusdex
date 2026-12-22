@@ -1347,6 +1347,7 @@ function specSheet(id, sh) {
 /* ---------- Butikk ---------- */
 /* sh2: typejakten. Én type om dagen, gratis: ville Pokémon av typen er SH2HUNT ganger så ofte shiny i gresset den dagen. */
 function shHuntCard() {
+  if (nxOn('jakt')) return '';   /* NATT · jakt: huntSett er det ene systemet */
   const t = shHunt();
   return `<div class="card shyh"><div class="row" style="justify-content:space-between"><b>Shiny hunt</b><span class="sm">${t >= 0 ? esc(TYN[t]) + ' today' : 'Pick a type'}</span></div><p class="sm" style="margin:6px 0 10px">${tl('Pick a type for today. Wild Pokémon of that type are 3 times as likely to be shiny.')}</p><div class="shyt">${TYN.map((n, i) => `<button type="button" class="ty tyk" data-a="shyhunt" data-k="${i}" style="background:var(--t${i})" aria-pressed="${i === t}">${TYG[i] ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TYG[i]}"/></svg>` : ''}${n}</button>`).join('')}</div></div>`;
 }

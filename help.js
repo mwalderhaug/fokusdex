@@ -153,7 +153,7 @@ const HELP = [
     ${hP('It is yours. Winning the raid is the catch: no throws. You also get a pile of coins, Rare Candy and XP for the whole team.')}
     ${hH('Help from the Shop')}
     ${hRow(hSym('✚', 'var(--gold)'), 'Sacred Ash', `Once in a raid: every fainted Pokémon is back with half its HP. From trainer level ${SHOP.ash.lv}.`)}
-    ${hRow(hSym('✦', 'var(--violet)'), 'Prism Lure', `The next raid has a 1 in ${Math.round(1 / (typeof sh2On === 'function' && sh2On() ? SH2PRISM : PRISMP))} chance of being shiny. From trainer level ${SHOP.prism.lv}.`)}` },
+    ${hRow(hSym('✦', 'var(--violet)'), 'Prism Lure', `The next raid has a 1 in ${Math.round(1 / prismP())} chance of being shiny. From trainer level ${SHOP.prism.lv}.`)}` },
 
   { k: 'train', n: 'Training: IVs and EVs', s: 'What they are, why they matter, and their caps', ic: () => hSym('▲', 'var(--red)'), body: () => `
     ${helpTrain()}
